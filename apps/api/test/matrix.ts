@@ -1645,6 +1645,12 @@ export const MATRIX: Record<string, MatrixEntry> = {
   // A test sent to oneself: by whoever imports templates; a text waits for lot R.
   // A PDF preview: asked by whoever reads templates, read by whoever asked it alone.
   'POST /staff/templates/:id/preview': { path: () => '/staff/templates/amiable/preview', body: () => ({ sample: 'bp' }), expect: staffOf(200) },
+  // The editor of the espace (14/12/2026): by whoever imports templates, asked of PostgreSQL too; nothing kept.
+  'POST /staff/templates/:id/draft': {
+    path: () => '/staff/templates/amiable/draft',
+    body: () => ({ source: TEMPLATE_SOURCE, sample: 'bp', highlight: false }),
+    expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 403 }),
+  },
   'GET /staff/templates/previews/:id/file': { path: () => `/staff/templates/previews/${randomUUID()}/file`, expect: staffOf(404) },
   'POST /staff/templates/:id/test': {
     path: () => '/staff/templates/sms/test',
@@ -1665,6 +1671,11 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: () => '/staff/transactional-emails/case-closed/import',
     body: () => ({ source: '<p>x</p>', fileName: 'x.hbs' }),
     expect: only({ director: 204, manager: 204, managerAlone: 204, liar: 403 }),
+  },
+  'POST /staff/transactional-emails/:id/draft': {
+    path: () => '/staff/transactional-emails/case-closed/draft',
+    body: () => ({ source: '<p>x</p>' }),
+    expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 403 }),
   },
   'DELETE /staff/transactional-emails/:id/import': {
     path: () => '/staff/transactional-emails/case-closed/import',

@@ -1,4 +1,13 @@
-import { REQUEST_BODIES, templateCreated, templateDetail, templatePreviewAsked, templateRender, templateRenderQuery, templatesData } from '@legarec/contracts';
+import {
+  REQUEST_BODIES,
+  templateCreated,
+  templateDetail,
+  templateDraft,
+  templatePreviewAsked,
+  templateRender,
+  templateRenderQuery,
+  templatesData,
+} from '@legarec/contracts';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Query, StreamableFile } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
@@ -19,6 +28,8 @@ const Validates = () => StaffOrOfficeDelegate(['ADMINISTRATIVE'], 'DIRECTOR');
 const TESTS: RateLimit = { name: 'template-tests', max: 20, seconds: 3_600 };
 /** Chromium writes each one: a colleague asks a few, never hundreds. */
 const PREVIEWS: RateLimit = { name: 'template-previews', max: 60, seconds: 3_600 };
+/** The editor checks as one writes, a pause after each change: a long afternoon of writing, never a flood. */
+export const DRAFTS: RateLimit = { name: 'template-drafts', max: 1_200, seconds: 3_600 };
 
 @ApiTags('templates')
 @Controller('staff/templates')
@@ -144,6 +155,19 @@ export class TemplatesController {
   @ApiNoContentResponse()
   submit(@Param('id') id: string, @Body({ schema: bodies['POST /templates/:id/submit'] }) { acknowledged }: In<'POST /templates/:id/submit'>) {
     return this.templates.submit(id, acknowledged);
+  }
+
+  /**
+   * The editor of the espace (14/12/2026): the text being written, checked as an import and rendered once accepted, nothing
+   * kept. By whoever imports templates, as what it prepares is an import.
+   */
+  @Post(':id/draft')
+  @Edits()
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: templateDraft })
+  async draft(@Param('id') id: string, @Body({ schema: bodies['POST /templates/:id/draft'] }) { source, sample, highlight }: In<'POST /templates/:id/draft'>) {
+    await this.limits.take(DRAFTS, (currentActor() as StaffActor).userId);
+    return this.templates.draft(id, source, sample, highlight);
   }
 
   /** « Télécharger l’aperçu (PDF) »: written by the worker with an example of the preview, never a real case. */

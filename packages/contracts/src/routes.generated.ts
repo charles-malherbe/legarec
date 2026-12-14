@@ -4096,6 +4096,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/templates/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TemplatesController_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/templates/{id}/preview": {
         parameters: {
             query?: never;
@@ -4186,6 +4202,22 @@ export interface paths {
         get: operations["TransactionalEmailsController_detail"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/transactional-emails/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TransactionalEmailsController_draft"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13168,6 +13200,7 @@ export interface operations {
                                 label: string;
                                 detail: string;
                             }[];
+                            source: string;
                         } | null;
                         versions: {
                             number: number;
@@ -13321,6 +13354,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    TemplatesController_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        accepted: boolean;
+                        checks: {
+                            /** @enum {string} */
+                            level: "OK" | "WARNING" | "ERROR";
+                            label: string;
+                            detail: string;
+                        }[];
+                        render: {
+                            subject: string;
+                            html: string;
+                            segments: {
+                                text: string;
+                                field: string | null;
+                            }[];
+                            incomplete: boolean;
+                        } | null;
+                    };
+                };
             };
         };
     };
@@ -13485,6 +13554,7 @@ export interface operations {
                                 label: string;
                                 detail: string;
                             }[];
+                            source: string;
                         } | null;
                         canImport: boolean;
                         canValidate: boolean;
@@ -13496,6 +13566,37 @@ export interface operations {
                             /** @enum {string} */
                             state: "PUBLISHED" | "ARCHIVED";
                         }[];
+                    };
+                };
+            };
+        };
+    };
+    TransactionalEmailsController_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        accepted: boolean;
+                        checks: {
+                            /** @enum {string} */
+                            level: "OK" | "WARNING" | "ERROR";
+                            label: string;
+                            detail: string;
+                        }[];
+                        preview: {
+                            subject: string;
+                            html: string;
+                        } | null;
                     };
                 };
             };

@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import {
   creditorRequestContactEmail,
   creditorRequestEmail,
+  EMAIL_CONFIG_FIELDS,
   emailConfig,
   emailSchemas,
   planSignatureCodeEmail,
@@ -11,7 +12,7 @@ import {
   scheduledReportEmail,
   staffMessage,
 } from './emails';
-import { scanHtml } from './templateCheck';
+import { closestOf, htmlProblem, scanHtml, syntaxError } from './templateCheck';
 import type { TemplateCheck } from './templates';
 import { REMINDER_EMAILS, splitEmailFile } from './transactionalEmails';
 
@@ -83,8 +84,20 @@ export function emailFields(id: string): string[] {
 }
 export const isKnownEmail = (id: string) => id in DATA;
 
+/** The blocks of the common layout of the kit: Legarec puts them around the message itself. */
+const LAYOUT_BLOCKS = new Set(['en_tete', 'content', 'preheader', 'accent', 'mentions']);
+/** The head of a whole page: the common layout pasted into the message rather than its content alone. */
+const PAGE_HEAD = /<(?:!doctype|html|head|body|meta|title)\b/iu;
+const PASTED_LAYOUT =
+  'Legarec ajoute lui-même autour du message le gabarit commun (<html>, <head>, <meta>, en-tête et pied de page) : ne gardez que le contenu du message, entre {{#*inline "content"}} et {{/inline}}.';
+
 type Node = hbs.AST.Statement;
 type Mode = 'root' | 'html' | 'accent' | 'text' | 'subject';
+/**
+ * What the data hold where a path is read, and where that is from the root (`case`, in `{{#with case}}`); null in an item
+ * of a list. The access code is found by where it is, however it is named (`{{../case.access_code}}`, `{{@root.…}}`).
+ */
+type Scope = { shape: Shape; at: string | null };
 export function checkEmailTemplate(id: string, source: string): { accepted: boolean; checks: TemplateCheck[]; fields: string[] } {
   const errors: TemplateCheck[] = [];
   const passed: TemplateCheck[] = [];
@@ -127,13 +140,10 @@ export function checkEmailTemplate(id: string, source: string): { accepted: bool
     const value = /\s([a-z][a-z-]*)="([^"]*)$/iu.exec(html.slice(open));
     return { attribute: value?.[1]?.toLowerCase() ?? null, value: value?.[2] ?? '' };
   };
-  /** A path read in its scope: its shape, or null when the data never give it. */
-  const resolve = (expression: hbs.AST.Expression, scopes: Shape[], loops: number): Shape | null => {
-    const path = expression as hbs.AST.PathExpression;
-    if (path.type !== 'PathExpression') return null;
-    if (path.data) return loops > 0 && path.parts.length === 1 && ['index', 'first', 'last', 'key'].includes(path.parts[0]!) ? LEAF : null;
-    let shape: Shape | undefined = scopes[scopes.length - 1 - path.depth];
-    for (const part of path.parts) {
+  /** Follows the parts of a path from a shape: what they lead to, or null. */
+  const follow = (from: Shape | undefined, parts: string[]): Shape | null => {
+    let shape = from;
+    for (const part of parts) {
       if (!shape) return null;
       if (shape.kind === 'object') shape = shape.fields.get(part);
       else if (shape.kind === 'list' && /^\d+$/u.test(part)) shape = shape.item;
@@ -141,23 +151,56 @@ export function checkEmailTemplate(id: string, source: string): { accepted: bool
     }
     return shape ?? null;
   };
-  const known = (expression: hbs.AST.Expression, scopes: Shape[], loops: number, line: number, mode: Mode): Shape | null => {
+  /** A path read in its scope: its shape and where it is from the root, or null when the data never give it. */
+  const resolve = (expression: hbs.AST.Expression, scopes: Scope[], loops: number): { shape: Shape; code: string | null } | null => {
     const path = expression as hbs.AST.PathExpression;
-    const code = path.type === 'PathExpression' ? path.original : 'expression';
-    const shape = resolve(expression, scopes, loops);
-    if (!shape) {
-      fail(`Champ inconnu, ligne ${line}`, `{{${code}}} : ce champ n’existe pas pour cet e-mail`);
+    if (path.type !== 'PathExpression') return null;
+    if (path.data) {
+      if (loops > 0 && path.parts.length === 1 && ['index', 'first', 'last', 'key'].includes(path.parts[0]!)) return { shape: LEAF, code: null };
+      // `{{@root.case.deadline}}` (14/12/2026): a field of the e-mail, from inside a loop.
+      if (path.parts[0] === 'root' && path.parts.length > 1) {
+        const shape = follow(scopes[0]!.shape, path.parts.slice(1));
+        return shape ? { shape, code: path.parts.slice(1).join('.') } : null;
+      }
       return null;
     }
-    if (scopes.length === 1 && code === ACCESS_CODE && (mode === 'subject' || !reminder)) {
+    const scope = scopes[scopes.length - 1 - path.depth];
+    const shape = scope ? follow(scope.shape, path.parts) : null;
+    if (!shape) return null;
+    return { shape, code: scope!.at === null ? null : [scope!.at, ...path.parts].filter(Boolean).join('.') };
+  };
+  const known = (expression: hbs.AST.Expression, scopes: Scope[], loops: number, line: number, mode: Mode): Shape | null => {
+    const path = expression as hbs.AST.PathExpression;
+    const code = path.type === 'PathExpression' ? path.original : 'expression';
+    const found = resolve(expression, scopes, loops);
+    if (!found) {
+      // A field of the e-mail written inside a loop, where the item of the list is read (14/12/2026).
+      if (path.type === 'PathExpression' && !path.data && path.depth === 0 && scopes.length > 1 && follow(scopes[0]!.shape, path.parts)) {
+        fail(
+          `Champ hors de la liste, ligne ${line}`,
+          `Entre {{#each …}} et {{/each}}, un champ se lit sur l’élément de la liste en cours : pour {{${code}}}, champ de l’e-mail, écrivez {{@root.${code}}}, ou placez-le hors de la boucle`,
+        );
+        return null;
+      }
+      const guess =
+        path.type === 'PathExpression' && !path.data
+          ? closestOf(code, [...emailFields(id).filter((item) => !item.includes('[]')), ...EMAIL_CONFIG_FIELDS])
+          : undefined;
+      fail(
+        `Champ inconnu, ligne ${line}`,
+        `{{${code}}} : ce champ n’existe pas pour cet e-mail${guess && guess !== code ? ` ; vouliez-vous dire {{${guess}}} ?` : ''}`,
+      );
+      return null;
+    }
+    if (found.code === ACCESS_CODE && (mode === 'subject' || !reminder)) {
       fail(
         mode === 'subject' ? 'Code d’accès interdit dans l’objet' : `Code d’accès interdit, ligne ${line}`,
         'Le code d’accès n’est permis que dans le texte des relances par e-mail, jamais dans l’objet',
       );
       return null;
     }
-    if (scopes.length === 1 && path.depth === 0 && !path.data) fields.add(code);
-    return shape;
+    if (found.code) fields.add(found.code);
+    return found.shape;
   };
   const simple = (node: { params: unknown[]; hash?: hbs.AST.Hash }) => node.params.length === 0 && !node.hash?.pairs.length;
   /** Adds what the body writes: in the HTML of the message, or only its lines elsewhere, so that a line said is the file's. */
@@ -165,14 +208,21 @@ export function checkEmailTemplate(id: string, source: string): { accepted: bool
     html += mode === 'html' ? text : '\n'.repeat(text.split('\n').length - 1);
   };
 
-  const walk = (body: Node[], mode: Mode, scopes: Shape[], loops: number) => {
+  const walk = (body: Node[], mode: Mode, scopes: Scope[], loops: number) => {
     for (const node of body) {
       const line = node.loc.start.line;
       switch (node.type) {
         case 'ContentStatement': {
           const text = (node as hbs.AST.ContentStatement).value;
-          if ((mode === 'root' && text.trim()) || (mode === 'accent' && text.trim() && !COLOUR.test(text.trim())))
-            fail(mode === 'root' ? `Texte hors du message, ligne ${line}` : `Couleur du bandeau, ligne ${line}`, text.trim().slice(0, 40));
+          if (mode === 'root' && text.trim())
+            fail(
+              PAGE_HEAD.test(text) ? `Gabarit commun collé dans le fichier, ligne ${line}` : `Texte hors du message, ligne ${line}`,
+              PAGE_HEAD.test(text)
+                ? PASTED_LAYOUT
+                : `« ${text.trim().slice(0, 40)} » : le texte de l’e-mail s’écrit entre {{#*inline "content"}} et {{/inline}}, à l’intérieur de {{#> layout}}`,
+            );
+          else if (mode === 'accent' && text.trim() && !COLOUR.test(text.trim()))
+            fail(`Couleur du bandeau, ligne ${line}`, `${text.trim().slice(0, 40)} : la couleur du bandeau s’écrit #RRVVBB, par exemple #002B74`);
           if ((mode === 'text' || mode === 'subject') && /[<>]/u.test(text))
             fail(`Balise interdite, ligne ${line}`, 'L’objet et le texte d’aperçu sont du texte seul');
           write(text, mode);
@@ -224,7 +274,8 @@ export function checkEmailTemplate(id: string, source: string): { accepted: bool
             html += '';
             break;
           }
-          fail(`Bloc inconnu, ligne ${line}`, `{{> ${name || '?'}}}`);
+          if (LAYOUT_BLOCKS.has(name)) fail(`Bloc du gabarit commun, ligne ${line}`, `{{> ${name}}} : ${PASTED_LAYOUT}`);
+          else fail(`Bloc inconnu, ligne ${line}`, `{{> ${name || '?'}}} : seuls {{> signature}} et {{> mentions_recouvrement}} se placent dans un e-mail`);
           break;
         }
         case 'DecoratorBlock': {
@@ -292,7 +343,9 @@ export function checkEmailTemplate(id: string, source: string): { accepted: bool
             fail(`Groupe inconnu, ligne ${line}`, `{{#with ${(block.params[0] as hbs.AST.PathExpression).original}}}`);
             break;
           }
-          const inner = helper === 'each' && shape.kind === 'list' ? [...scopes, shape.item] : helper === 'with' ? [...scopes, shape] : scopes;
+          const at = resolve(block.params[0]!, scopes, loops)?.code ?? null;
+          const inner: Scope[] =
+            helper === 'each' && shape.kind === 'list' ? [...scopes, { shape: shape.item, at: null }] : helper === 'with' ? [...scopes, { shape, at }] : scopes;
           if (mode === 'html') html += '';
           walk(block.program.body, mode, inner, loops + (helper === 'each' ? 1 : 0));
           if (mode === 'html') html += '';
@@ -310,15 +363,17 @@ export function checkEmailTemplate(id: string, source: string): { accepted: bool
   try {
     program = Handlebars.parseWithoutProcessing(source);
   } catch (error) {
-    fail('Syntaxe des champs incorrecte', error instanceof Error ? (error.message.split('\n')[0] ?? '') : '');
+    const problem = syntaxError(error);
+    fail(problem.label, problem.detail);
     return result();
   }
-  walk(program.body, 'root', [root], 0);
+  walk(program.body, 'root', [{ shape: root, at: '' }], 0);
   if (subject) {
     try {
-      walk(Handlebars.parseWithoutProcessing(subject).body, 'subject', [root], 0);
+      walk(Handlebars.parseWithoutProcessing(subject).body, 'subject', [{ shape: root, at: '' }], 0);
     } catch (error) {
-      fail('Syntaxe de l’objet incorrecte', error instanceof Error ? (error.message.split('\n')[0] ?? '') : '');
+      const problem = syntaxError(error, 'de l’objet');
+      fail(problem.label.replace(/, ligne \d+$/u, ''), problem.detail);
     }
   }
   if (errors.every((item) => !/^(Champ|Code|Liste|Groupe)/u.test(item.label)))
@@ -335,8 +390,11 @@ export function checkEmailTemplate(id: string, source: string): { accepted: bool
   // the kit sets the background of a button on its cell, and the colour of its words on the link inside.
   const scanned = html.replace(/ target="_blank"/gu, '');
   const problem = scanHtml(scanned, true);
-  if (problem)
-    fail(`Script, formulaire ou ressource externe, ligne ${scanned.slice(0, problem.index).split('\n').length}`, `Élément non autorisé : ${problem.found}`);
-  else pass('Aucun script, formulaire ni ressource externe');
+  if (problem) {
+    // The whole layout pasted in the message: its head is refused, and is said as such rather than by its first attribute.
+    const head = PAGE_HEAD.exec(scanned);
+    const said = head ? { label: 'Gabarit commun collé dans le message', detail: PASTED_LAYOUT } : htmlProblem(problem.found);
+    fail(`${said.label}, ligne ${scanned.slice(0, head?.index ?? problem.index).split('\n').length}`, said.detail);
+  } else pass('Aucun script, formulaire ni ressource externe');
   return result();
 }

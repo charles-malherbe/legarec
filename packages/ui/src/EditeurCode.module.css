@@ -1,0 +1,81 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1h);
+  min-width: 0;
+}
+.label {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text);
+}
+.help {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+/* The numbers and the text share their font and their line height: each number stays beside its line. */
+.frame {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  height: min(70vh, 640px);
+  min-height: 320px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+}
+.gutter {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  /* Below the last number, the room of the horizontal scroll bar of the text: the two scroll to the same line. */
+  padding: var(--sp-2) var(--sp-2) var(--sp-6) var(--sp-3);
+  border-right: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-3);
+  text-align: right;
+  user-select: none;
+}
+.gutter span {
+  min-width: 3ch;
+  white-space: nowrap;
+}
+.gutter span[data-mark='error'] {
+  color: var(--danger-fg);
+  background: var(--danger-bg);
+  font-weight: 700;
+}
+.gutter span[data-mark='warning'] {
+  color: var(--warning-fg);
+  background: var(--warning-bg);
+  font-weight: 700;
+}
+.input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: 0;
+  resize: none;
+  overflow: auto;
+  white-space: pre;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  line-height: inherit;
+  tab-size: 2;
+}
+/* Wrapped: the text alone, each long line on several rows. */
+.frame[data-wrap] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.frame[data-wrap] .input {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

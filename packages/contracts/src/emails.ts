@@ -269,6 +269,8 @@ export const emailConfig = z.object({
   website_label: text,
 });
 export type EmailConfig = z.infer<typeof emailConfig>;
+/** The values of the firm every e-mail may name: `{{config.firm_name}}`… (offered by the editor of the espace, 14/12/2026). */
+export const EMAIL_CONFIG_FIELDS = Object.keys(emailConfig.shape).map((key) => `config.${key}`);
 
 /**
  * Scheduled report of « Rapports », to a member of the team (lot U): an addition outside the kit, on its layout, by Resend.

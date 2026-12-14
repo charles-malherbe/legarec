@@ -326,6 +326,9 @@ export const templateCreateBody = z.object({
 export const templateImportBody = z.object({ source: z.string().max(1_000_000), fileName: z.string().max(200) });
 /** The example of the preview a PDF is written with (`TEMPLATE_SAMPLES`): never a real case. */
 export const templatePreviewBody = z.object({ sample: z.string().min(1).max(20) });
+/** The text of the editor of the espace, checked and rendered without being kept (14/12/2026); beyond the size of a template, 413. */
+export const templateDraftBody = z.object({ source: z.string().max(1_000_000), sample: z.string().min(1).max(20), highlight: z.boolean() });
+export const transactionalEmailDraftBody = z.object({ source: z.string().max(1_000_000) });
 export const templateRestoreBody = z.object({ version: z.number().int().positive().max(100_000).optional() });
 export const templateSubmitBody = z.object({ acknowledged: z.boolean() });
 export const templateReviewBody = z.object({ approved: z.boolean(), reason });
@@ -488,10 +491,12 @@ export const REQUEST_BODIES = {
     'POST /templates/:id/import': templateImportBody,
     'POST /templates/:id/restore': templateRestoreBody,
     'POST /templates/:id/preview': templatePreviewBody,
+    'POST /templates/:id/draft': templateDraftBody,
     'POST /templates/:id/submit': templateSubmitBody,
     'POST /templates/:id/review': templateReviewBody,
     // « E-mails transactionnels » changed by the firm (lot H3): the same bodies as a template.
     'POST /transactional-emails/:id/import': templateImportBody,
+    'POST /transactional-emails/:id/draft': transactionalEmailDraftBody,
     'POST /transactional-emails/:id/restore': templateRestoreBody,
     'POST /transactional-emails/:id/submit': templateSubmitBody,
     'POST /transactional-emails/:id/review': templateReviewBody,

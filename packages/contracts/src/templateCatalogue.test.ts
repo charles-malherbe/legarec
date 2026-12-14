@@ -38,6 +38,11 @@ describe('the templates of Facturation (13/12/2026)', () => {
     ]);
     expect(failures(invoice, good.replace('{{designation}}', '{{client.nom}}'))[0]).toMatch(/^Champ hors de la liste, ligne 1 — Entre \{\{#each lignes\}\}/u);
     expect(failures(invoice, `${good}<p>{{lignes}}</p>`)[0]).toMatch(/^Liste écrite comme un champ/u);
+    // A field of the document from inside the loop, with @root (14/12/2026); checked as if written outside it.
+    expect(failures(invoice, good.replace('{{designation}}', '{{client.nom}}'))[0]).toMatch(/écrivez \{\{@root\.client\.nom\}\}/u);
+    expect(checkTemplate(invoice, good.replace('{{designation}}', '{{designation}} {{@root.client.nom}}')).accepted).toBe(true);
+    expect(failures(invoice, good.replace('{{designation}}', '{{@root.designation}}'))[0]).toMatch(/^Champ inconnu/u);
+    expect(failures(invoice, good.replace('{{designation}}', '{{@root.debiteur.raison_sociale}}'))[0]).toMatch(/^Champ du recouvrement/u);
     // Its {{else}}, for a list without lines, reads the fields around it.
     expect(checkTemplate(invoice, good.replace('{{/each}}', '{{else}}<tr><td>{{document.numero}}</td></tr>{{/each}}')).accepted).toBe(true);
     // In a loop, a condition on a field of the line.

@@ -152,7 +152,7 @@ export const templateHandlers = [
       const { source, fileName } = (await request.json()) as { source: string; fileName: string };
       if (new Blob([source]).size > TEMPLATE_MAX_BYTES) return HttpResponse.json({ code: 'FILE_TOO_LARGE' }, { status: 413 });
       const report = checkTemplate({ ...item, block: blockOf(item) }, source);
-      const pending = { fileName, accepted: report.accepted, checks: report.checks };
+      const pending = { fileName, accepted: report.accepted, checks: report.checks, source };
       sources[item.id] = { ...sources[item.id], pending: report.accepted ? source : undefined };
       progress[item.id] = { status: report.accepted ? 'IMPORTED' : 'PUBLISHED', pending, by: session.userId, bump: progress[item.id]?.bump ?? 0 };
       return done();
@@ -237,6 +237,28 @@ export const templateHandlers = [
       } catch {
         return HttpResponse.json({ code: 'TEMPLATE_UNREADABLE' }, { status: 422 });
       }
+    }),
+  ),
+  // The editor of the espace (14/12/2026): the text checked as an import, rendered once accepted; nothing kept.
+  http.post(
+    '/api/templates/:id/draft',
+    onTemplate(imports, async (item, _session, { request }) => {
+      const { source, sample: sampleId, highlight } = (await request.json()) as { source: string; sample: string; highlight: boolean };
+      if (new Blob([source]).size > TEMPLATE_MAX_BYTES) return HttpResponse.json({ code: 'FILE_TOO_LARGE' }, { status: 413 });
+      const sample = SAMPLES.find((entry) => entry.id === sampleId);
+      if (!sample) return HttpResponse.json({ code: 'UNKNOWN_SAMPLE' }, { status: 422 });
+      const report = checkTemplate({ ...item, block: blockOf(item) }, source);
+      const billing = item.kind === 'INVOICE' || item.kind === 'CONTRACT' ? billingSample(item) : { lignes: [], values: {} };
+      let render = null;
+      if (report.accepted)
+        try {
+          render = simulatedRender(item.kind, source, item.subject ?? item.name, { ...sample.values, ...billing.values }, highlight, {
+            lignes: billing.lignes,
+          });
+        } catch {
+          render = null;
+        }
+      return HttpResponse.json({ accepted: report.accepted, checks: report.checks, render });
     }),
   ),
   // A PDF of the example chosen, written at once here; the API has the worker write it.

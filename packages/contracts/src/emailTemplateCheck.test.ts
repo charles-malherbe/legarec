@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { checkEmailTemplate, emailFields } from './emailTemplateCheck';
+import { checkLine } from './templates';
 import { ADDITION_SUBJECTS, emailFile, isEditableEmail, REMINDER_EMAILS, SECURITY_EMAILS, splitEmailFile, TRANSACTIONAL_EMAILS } from './transactionalEmails';
 
 const KIT = join(dirname(fileURLToPath(import.meta.url)), '../../../apps/api/templates/emails');
@@ -44,8 +45,8 @@ describe('the checks of an e-mail imported by the firm (lot H3)', () => {
     expect(errorsOf('receipt', RECEIPT().replace('{{payment.amount}}', '{{payment.montant}}'))[0]).toMatch(
       /^Champ inconnu, ligne \d+ \{\{payment\.montant\}\}/u,
     );
-    expect(errorsOf('receipt', RECEIPT().replace('reçu --}}', '{{debtor.name}} --}}'))).toContain(
-      'Champ inconnu, ligne 1 {{debtor.name}} : ce champ n’existe pas pour cet e-mail',
+    expect(errorsOf('receipt', RECEIPT().replace('reçu --}}', '{{debtor.name}} --}}'))[0]).toMatch(
+      /^Champ inconnu, ligne 1 \{\{debtor\.name\}\} : ce champ n’existe pas pour cet e-mail/u,
     );
     expect(emailFields('payment-plan-decision')).toContain('plan.installments[].due_date');
     expect(emailFields('receipt')).not.toContain('config.iban');
@@ -95,5 +96,45 @@ describe('the checks of an e-mail imported by the firm (lot H3)', () => {
     expect(errorsOf('receipt', RECEIPT().replace(content, `${content}<p><a href="mailto:{{config.collection_email}}" target="_blank">écrire</a></p>`))).toEqual(
       [],
     );
+  });
+
+  it('say why a file is refused and how to correct it (14/12/2026)', () => {
+    const decision = kitFile('payment-plan-decision');
+    // A field of the e-mail inside the loop over the installments: read with @root, refused as written.
+    const inLoop = decision.replace('{{number}}', '{{number}} avant le {{case.deadline}}');
+    expect(errorsOf('payment-plan-decision', inLoop)).toEqual([
+      expect.stringMatching(/^Champ hors de la liste, ligne \d+ .*écrivez \{\{@root\.case\.deadline\}\}/u),
+    ]);
+    expect(errorsOf('payment-plan-decision', inLoop.replace('{{case.deadline}}', '{{@root.case.deadline}}'))).toEqual([]);
+    expect(errorsOf('payment-plan-decision', inLoop.replace('{{case.deadline}}', '{{@root.case.inconnu}}'))[0]).toMatch(/^Champ inconnu/u);
+    // The common layout pasted in the message: said as such, not by its first attribute.
+    const pasted = RECEIPT().replace(
+      '{{#*inline "content"}}',
+      '{{#*inline "content"}}\n<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta http-equiv="X-UA-Compatible" content="IE=edge">\n</head>',
+    );
+    expect(errorsOf('receipt', pasted)).toEqual([
+      expect.stringMatching(/^Gabarit commun collé dans le message, ligne \d+ .*ne gardez que le contenu du message/u),
+    ]);
+    expect(errorsOf('receipt', RECEIPT().replace('{{#*inline "content"}}', '{{#*inline "content"}}{{> en_tete}}'))[0]).toMatch(/^Bloc du gabarit commun/u);
+    // A mistyped field: the closest one is offered; a block closed by another: said in French, with its line.
+    expect(errorsOf('receipt', RECEIPT().replace('{{payment.amount}}', '{{payment.amout}}'))[0]).toMatch(/vouliez-vous dire \{\{payment\.amount\}\} \?$/u);
+    const report = checkEmailTemplate('payment-plan-decision', decision.replace('{{/each}}', '{{/if}}'));
+    expect(report.checks[0]).toMatchObject({ level: 'ERROR', label: expect.stringMatching(/^Syntaxe des champs incorrecte, ligne \d+$/u) });
+    expect(report.checks[0]!.detail).toMatch(/^\{\{#each\}\} est fermé par \{\{\/if\}\}/u);
+    expect(checkLine(report.checks[0]!)).toBeGreaterThan(1);
+    expect(checkLine({ label: 'Objet absent' })).toBeNull();
+    // An attribute refused is named as one.
+    expect(errorsOf('receipt', RECEIPT().replace('{{#*inline "content"}}', '{{#*inline "content"}}<p onclick="x()">x</p>'))[0]).toMatch(
+      /^Attribut non autorisé, ligne \d+ L’attribut onclick n’est pas permis/u,
+    );
+  });
+
+  it('find the access code however it is named', () => {
+    const reminder = kitFile('reminder-1');
+    for (const written of ['{{#with case}}{{access_code}}{{/with}}', '{{@root.case.access_code}}'])
+      expect(errorsOf('reminder-1', reminder.replace(/^\{\{!-- Objet : /u, `{{!-- Objet : ${written} `)), written).toContain(
+        'Code d’accès interdit dans l’objet Le code d’accès n’est permis que dans le texte des relances par e-mail, jamais dans l’objet',
+      );
+    expect(errorsOf('reminder-1', reminder.replace('{{case.reference}}', '{{#with case}}{{access_code}}{{/with}}'))).toEqual([]);
   });
 });

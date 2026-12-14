@@ -9,6 +9,7 @@ import {
   type TemplateCheck,
   type TransactionalEmail,
   type TransactionalEmailDetail,
+  type TransactionalEmailDraft,
   type transactionalEmailPreviewQuery,
 } from '@legarec/contracts';
 import { checkEmailTemplate, emailFields } from '@legarec/contracts/emailTemplateCheck';
@@ -22,7 +23,7 @@ import { Database } from '../../platform/database/database';
 import { ApiError, conflict, notFound } from '../../platform/errors/api-error';
 import type { StaffActor } from '../cases/cases.service';
 import { SettingValues } from '../settings/values';
-import { shortened, validatorOf } from './templates.service';
+import { mustImport, shortened, validatorOf } from './templates.service';
 
 const date = (value: Date) => new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' }).format(value);
 const size = (text: string) => `${(Buffer.byteLength(text) / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Ko`;
@@ -104,7 +105,7 @@ export class TransactionalEmailsService {
       fileSize: size(source),
       source,
       fields: emailFields(id),
-      pending: pending ? { fileName: pending.fileName, accepted: pending.accepted, checks: pending.checks as TemplateCheck[] } : null,
+      pending: pending ? { fileName: pending.fileName, accepted: pending.accepted, checks: pending.checks as TemplateCheck[], source: pending.source } : null,
       // Whoever imports templates, and validates them: the same as for « Recouvrement »; nobody for an e-mail of security.
       canImport: editable && (actor.role === 'DIRECTOR' || actor.role === 'COLLECTION_MANAGER'),
       canValidate: editable && administersOffice({ role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId }),
@@ -137,6 +138,27 @@ export class TransactionalEmailsService {
     } catch {
       throw new ApiError(422, 'TEMPLATE_UNREADABLE');
     }
+  }
+
+  /**
+   * The editor of the espace (14/12/2026): the text being written, checked as an import is, then rendered with the
+   * demonstration once accepted. Nothing is kept; never for an e-mail of security (409).
+   */
+  async draft(id: string, source: string): Promise<TransactionalEmailDraft> {
+    const item = this.editable(id);
+    await mustImport(this.database.tx);
+    if (Buffer.byteLength(source) > TEMPLATE_MAX_BYTES) throw new ApiError(413, 'FILE_TOO_LARGE');
+    const report = checkEmailTemplate(id, source);
+    let preview: RenderedEmail | null = null;
+    if (report.accepted) {
+      const firm = await this.firm();
+      try {
+        preview = renderDemonstration(this.renderer.using({ [id]: { number: null, source } }), item.id, firm, this.config);
+      } catch {
+        preview = null;
+      }
+    }
+    return { accepted: report.accepted, checks: shortened(report.checks), preview: preview && { subject: preview.subject, html: preview.html } };
   }
 
   /** Checked here (fields of the e-mail, layout, scripts, external resources, subject), then kept for the validation. */

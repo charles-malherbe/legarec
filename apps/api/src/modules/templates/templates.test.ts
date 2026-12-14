@@ -1,4 +1,4 @@
-import { templateCreated, templateDetail, templateRender, templatesData } from '@legarec/contracts';
+import { templateCreated, templateDetail, templateDraft, templateRender, templatesData } from '@legarec/contracts';
 import { sourceOf, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import { checkTemplate } from '@legarec/contracts/templateCheck';
 import { randomUUID } from 'node:crypto';
@@ -47,7 +47,8 @@ describe('templates', () => {
     expect((await detail('manager', 'demeure')).fileName).toBe('mise-en-demeure-v1.hbs');
     expect((await call('manager', 'POST', '/demeure/import', { source: SOURCE(), fileName: 'demeure.hbs' })).status).toBe(204);
     const imported = await detail('manager', 'demeure');
-    expect(imported).toMatchObject({ status: 'IMPORTED', pending: { fileName: 'demeure.hbs', accepted: true } });
+    // With its text (14/12/2026), corrected in the editor of the espace.
+    expect(imported).toMatchObject({ status: 'IMPORTED', pending: { fileName: 'demeure.hbs', accepted: true, source: SOURCE() } });
     // The file waiting is previewed as it would leave, by whoever reads the template.
     const waiting = await render('officerA', 'demeure', '?version=pending');
     expect(waiting.body?.html).toContain('nous revenons vers vous');
@@ -303,5 +304,35 @@ describe('templates', () => {
       expect((await call('officerA', 'GET', '/amiable/render?version=pending')).status).toBe(404);
       expect((await call('officerA', 'GET', '/inconnu/render')).status).toBe(404);
     });
+  });
+
+  it('checks and renders the text of the editor as an import, and keeps nothing (14/12/2026)', async () => {
+    const draft = async (as: string, source: string, extra: object = {}, id = 'rappel') => {
+      const answer = await call(as, 'POST', `/${id}/draft`, { source, sample: 'bp', highlight: false, ...extra });
+      return { status: answer.status, body: answer.status === 200 ? templateDraft.parse(answer.body) : null };
+    };
+    const source = sourceOf(TEMPLATE_CATALOGUE.find((item) => item.id === 'rappel')!).replace('<p>', '<p>Texte écrit dans l’espace. ');
+    const accepted = await draft('manager', source);
+    expect(accepted.status).toBe(200);
+    expect(accepted.body?.accepted).toBe(true);
+    expect(accepted.body?.checks.filter((check) => check.level === 'ERROR')).toEqual([]);
+    expect(accepted.body?.render?.html).toContain('Texte écrit dans l’espace');
+    // Refused: the same report as an import, and no preview.
+    const refused = await draft('manager', `${source}<p>{{dossier.inconnu}}</p>`);
+    expect(refused.body).toMatchObject({ accepted: false, render: null });
+    expect(refused.body?.checks[0]).toMatchObject({ level: 'ERROR', label: expect.stringMatching(/^Champ inconnu, ligne \d+$/u) });
+    // A field of the invoice read from inside the loop over its lines, with @root.
+    const invoice = sourceOf(TEMPLATE_CATALOGUE.find((item) => item.id === 'fac-forfait')!);
+    expect(invoice).toContain('{{designation}}');
+    const billed = await draft('manager', invoice.replace('{{designation}}', '{{designation}} pour {{@root.client.nom}}'), {}, 'fac-forfait');
+    expect(billed.body?.accepted).toBe(true);
+    expect(billed.body?.render?.html).toMatch(/ pour [^<\s]/u);
+    // Nothing kept: the template has no file waiting.
+    expect((await detail('manager', 'rappel')).pending).toBeNull();
+    // By whoever imports templates; too large, or an unknown example, refused.
+    expect((await draft('officerA', source)).status).toBe(403);
+    expect((await draft('manager', 'x'.repeat(500_001))).status).toBe(413);
+    expect((await draft('manager', source, { sample: 'zz' })).status).toBe(422);
+    expect((await call('manager', 'POST', '/inconnu/draft', { source, sample: 'bp', highlight: false })).status).toBe(404);
   });
 });
