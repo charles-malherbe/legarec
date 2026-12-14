@@ -173,6 +173,11 @@ export function RegisterCard({ data, onCorrect }: RegisterCardProps) {
   const otherName = plain(record.name) !== plain(data.name);
   const known = postalCodeOf(data.mainContact.address);
   const otherPlace = !!place && !!known && place.postalCode !== '' && place.postalCode !== known;
+  // An address already written in « Contact principal » is not written twice: its line leaves the card (14/12/2026, demande
+  // de l'utilisateur).
+  const placeText = (where: { line: string; postalCode: string; city: string }) =>
+    [where.line, [where.postalCode, where.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') || '—';
+  const elsewhere = (where: { line: string; postalCode: string; city: string }) => !sameAddress(data.mainContact.address, where);
   const facts: [string, string][] = [
     ['Raison sociale', companyName(record.name)],
     ['Forme juridique', record.legalForm || '—'],
@@ -180,10 +185,9 @@ export function RegisterCard({ data, onCorrect }: RegisterCardProps) {
     ['Activité', record.activity ? [record.activity, record.sector].filter(Boolean).join(' · ') : '—'],
     ['Effectif', record.workforce || '—'],
     ['TVA', vatText(record.vatNumber) || '—'],
-    ['Siège', [record.line, [record.postalCode, record.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') || '—'],
   ];
-  if (place && place.siret !== record.siret)
-    facts.push(['Établissement', [place.line, [place.postalCode, place.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') || '—']);
+  if (elsewhere(record)) facts.push(['Siège', placeText(record)]);
+  if (place && place.siret !== record.siret && elsewhere(place)) facts.push(['Établissement', placeText(place)]);
   return (
     <Carte title={title} badge={record.active ? 'Active' : 'Cessée'} badgeTone={record.active ? 'success' : 'danger'}>
       <div className={layout.stack}>

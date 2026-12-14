@@ -1024,6 +1024,25 @@ describe('company of the debtor (Sirene register, 06/12/2026)', () => {
     await userEvent.click(within(card as HTMLElement).getByRole('button', { name: 'Modifier le débiteur' }));
     expect(await screen.findByLabelText(/Nom du débiteur/)).toBeVisible();
   });
+  it('writes an address once: the head office at the address of « Contact principal » leaves the card (14/12/2026)', async () => {
+    register(
+      company({
+        siege: { siret: '51233487100088', numero_voie: '12', type_voie: 'RUE', libelle_voie: 'DES ARTISANS', code_postal: '69007', libelle_commune: 'LYON' },
+      }),
+    );
+    openAs('cl', '/debiteurs/demo');
+    const card = (await screen.findByRole('heading', { name: 'Identité de l’entreprise' })).closest('section') ?? document.body;
+    expect(await within(card as HTMLElement).findByText('10 à 19 salariés')).toBeVisible();
+    expect(within(card as HTMLElement).queryByText('Siège')).toBeNull();
+    expect(within(card as HTMLElement).queryByText(/Artisans/iu)).toBeNull();
+  });
+  it('keeps a head office elsewhere, and drops an establishment at the address of the contact', async () => {
+    register(company());
+    openAs('cl', '/debiteurs/demo');
+    const card = (await screen.findByRole('heading', { name: 'Identité de l’entreprise' })).closest('section') ?? document.body;
+    expect(await within(card as HTMLElement).findByText(/des Lilas/iu)).toBeVisible();
+    expect(within(card as HTMLElement).queryByText('Établissement')).toBeNull();
+  });
   it('warns of a ceased company and of a closed establishment', async () => {
     register(company({ etat_administratif: 'C', date_fermeture: '2025-06-30' }));
     openAs('cl', '/debiteurs/demo');

@@ -548,17 +548,23 @@ describe('tabs in the address', () => {
     open();
     await screen.findByRole('heading', { name: 'Bonjour Camille' });
     await userEvent.click(screen.getByRole('button', { name: /^Compte de / }));
-    // Only « Mon profil » in the menu since 13/12/2026: Sécurité et connexion, Notifications and Préférences are tabs.
-    const links = within(screen.getByRole('navigation', { name: 'Mon compte' })).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(['Mon profil']);
+    // Only « Voir mon profil » since 13/12/2026, a button at the top right of the menu since 14/12: Sécurité et connexion,
+    // Notifications and Préférences are tabs.
+    const account = screen.getByRole('region', { name: 'Compte' });
+    expect(within(account).queryByRole('navigation', { name: 'Mon compte' })).toBeNull();
+    expect(
+      within(account)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Voir mon profil']);
     expect(screen.queryByRole('link', { name: /Tous les réglages d’affichage/ })).toBeNull();
-    await userEvent.click(links[0]!);
+    await userEvent.click(within(account).getByRole('link', { name: 'Voir mon profil' }));
     expect(await screen.findByRole('tab', { name: 'Profil' })).toHaveAttribute('aria-selected', 'true');
     await userEvent.click(screen.getByRole('tab', { name: 'Sécurité et connexion' }));
     expect(await screen.findByText('Sessions actives')).toBeVisible();
     // Already on the page: the link still moves to its tab.
     await userEvent.click(screen.getByRole('button', { name: /^Compte de / }));
-    await userEvent.click(within(screen.getByRole('navigation', { name: 'Mon compte' })).getByRole('link', { name: 'Mon profil' }));
+    await userEvent.click(within(screen.getByRole('region', { name: 'Compte' })).getByRole('link', { name: 'Voir mon profil' }));
     expect(await screen.findByRole('tab', { name: 'Profil' })).toHaveAttribute('aria-selected', 'true');
     // And the « Préférences » of the bell open the notifications.
     await userEvent.click(screen.getByRole('button', { name: /^Notifications, / }));
@@ -714,7 +720,7 @@ describe('my account', () => {
     open('/compte?onglet=notifications');
     await screen.findByRole('tab', { name: 'Notifications', selected: true }, { timeout: 5000 });
     await userEvent.click(screen.getByRole('button', { name: /^Compte de / }));
-    await userEvent.click(screen.getByRole('link', { name: /Mon profil/ }));
+    await userEvent.click(screen.getByRole('link', { name: 'Voir mon profil' }));
     expect(await screen.findByLabelText('Prénom')).toBeVisible();
   });
 });
