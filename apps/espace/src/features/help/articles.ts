@@ -884,11 +884,11 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Dans [Paramètres › Scénarios de relance](/parametres/scenarios), la carte « Scénarios de relance » liste les scénarios du cabinet, chacun avec sa clientèle, ses étapes actives et le nombre de mandats en cours et de dossiers ouverts qui le suivent ; « Voir les étapes » les déplie. Les deux du catalogue, « Professionnels (B2B), standard » et « Particuliers (B2C) », gardent leur nom et leur clientèle, et leurs étapes se modifient. Le cabinet ajoute les siens avec « Nouveau scénario », ou part d’un autre avec « Dupliquer » : un nom (60 caractères au plus, jamais deux fois le même), une clientèle (Professionnels ou Particuliers) et de 1 à 12 étapes.',
+            text: 'Dans [Paramètres › Scénarios de relance](/parametres/scenarios), la carte « Scénarios de relance » liste les scénarios du cabinet, chacun avec sa clientèle, ses étapes actives et le nombre de mandats en cours et de dossiers ouverts qui le suivent ; sous son nom, une frise donne le jour et le canal de chaque étape (grisée et marquée « désactivée » pour une étape désactivée), et « Voir l’intitulé des étapes » déplie leur intitulé. Les deux du catalogue, « Professionnels (B2B), standard » et « Particuliers (B2C) », gardent leur nom et leur clientèle, et leurs étapes se modifient. Le cabinet ajoute les siens avec « Nouveau scénario », ou part d’un autre avec « Dupliquer » : un nom (60 caractères au plus, jamais deux fois le même), une clientèle (Professionnels ou Particuliers) et de 1 à 12 étapes.',
           },
           {
             kind: 'p',
-            text: 'Chaque étape a un jour compté depuis l’échéance de la plus ancienne facture impayée (« 7 » pour J+7, « -3 » pour trois jours avant, de J−30 à J+365), un canal (E-mail, SMS, Appel, Courrier ou LRAR), un intitulé et un interrupteur : une étape désactivée reste dans le scénario sans apparaître sur les dossiers. Les étapes sont rangées par jour à l’enregistrement. Aucune étape ne part toute seule. Les étapes de « Professionnels (B2B), standard » à la mise en service :',
+            text: 'Chaque étape a un jour compté depuis l’échéance de la plus ancienne facture impayée (« 7 » pour J+7, « -3 » pour trois jours avant, de J−30 à J+365), un canal (E-mail, SMS, Appel, Courrier ou LRAR), un intitulé et un interrupteur : une étape désactivée reste dans le scénario sans apparaître sur les dossiers. Dans le formulaire, chaque étape tient sur une ligne : son numéro et ce qu’elle donne (« J+7 · E-mail »), puis « Jour », « Canal », « Intitulé », l’interrupteur « Active » et la corbeille ; sur téléphone, un bloc par étape. Les étapes sont rangées par jour à l’enregistrement. Aucune étape ne part toute seule. Les étapes de « Professionnels (B2B), standard » à la mise en service :',
           },
           {
             kind: 'list',
@@ -935,7 +935,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['agenda-des-relances', 'envoyer-une-relance'],
-    updated: '13/12/2026',
+    updated: '14/12/2026',
   },
   {
     slug: 'agenda-des-relances',
