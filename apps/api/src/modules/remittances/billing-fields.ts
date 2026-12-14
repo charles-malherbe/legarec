@@ -1,4 +1,4 @@
-import { sirenText, vatText } from '@legarec/contracts';
+import { sirenText, vatText, withCentsMark } from '@legarec/contracts';
 import { BILLING_SAMPLE_LINES, sourceOf, TEMPLATE_CATALOGUE, TEMPLATE_SAMPLES, type StoredTemplate } from '@legarec/contracts/templateCatalogue';
 import type { BillingFacts } from '../templates/engine';
 import type { BillingPrint, billingView } from './billing-pdf.jobs';
@@ -110,7 +110,10 @@ const isoDay = (text: string | undefined) =>
  * path as a real one, so that the preview shows what leaves; nothing of a real client.
  */
 export function samplePrint(item: Pick<StoredTemplate, 'id' | 'kind' | 'quote'>, index: number): { print: BillingPrint } | { offer: CommercialPrint } {
-  const values = TEMPLATE_SAMPLES[index]?.values ?? {};
+  // The amounts of the example written as the firm writes them (« Séparateur des centimes », 14/12/2026).
+  const values: Record<string, string> = Object.fromEntries(
+    Object.entries(TEMPLATE_SAMPLES[index]?.values ?? {}).map(([code, value]) => [code, withCentsMark(value)]),
+  );
   const [street = '', town = ''] = (values['client.adresse'] ?? '').split(/\n|,\s*(?=\d{5}\s)/u);
   const [, postalCode = null, city = null] = /^(\d{5})\s+(.+)$/u.exec(town.trim()) ?? [];
   const client = {
@@ -126,6 +129,7 @@ export function samplePrint(item: Pick<StoredTemplate, 'id' | 'kind' | 'quote'>,
   const offer = item.kind === 'CONTRACT' || item.quote;
   const lines = (offer ? (item.quote ? BILLING_SAMPLE_LINES.quote : []) : BILLING_SAMPLE_LINES.invoice).map((line) => ({
     ...line,
+    detail: withCentsMark(line.detail),
     gross: line.net + line.vat,
   }));
   const net = lines.reduce((sum, line) => sum + line.net, 0);

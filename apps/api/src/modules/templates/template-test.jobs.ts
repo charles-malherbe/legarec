@@ -1,4 +1,4 @@
-import { formatCents, sirenGroups } from '@legarec/contracts';
+import { formatCents, parseCents, sirenGroups, withCentsMark } from '@legarec/contracts';
 import { customTemplate, sourceOf, TEMPLATE_CATALOGUE, TEMPLATE_SAMPLES, type StoredTemplate } from '@legarec/contracts/templateCatalogue';
 import { nestedValues } from '@legarec/contracts/templateRender';
 import { AUTOMATIC_SENDER, type AutomaticMessage } from '../../emails/emails.service';
@@ -43,7 +43,9 @@ export async function templateOfTask(tx: Transaction, payload: Record<string, un
 
 /** The values of an example of the preview (the first by default), as the template reads them (`{{debiteur.contact}}`). */
 function sampleData(index = 0): Record<string, Record<string, string>> {
-  return nestedValues(TEMPLATE_SAMPLES[index]?.values ?? {});
+  // The amounts of the example written as the firm writes them (« Séparateur des centimes », 14/12/2026).
+  const values = Object.entries(TEMPLATE_SAMPLES[index]?.values ?? {}).map(([code, value]) => [code, withCentsMark(value)]);
+  return nestedValues(Object.fromEntries(values));
 }
 
 /**
@@ -53,7 +55,8 @@ function sampleData(index = 0): Record<string, Record<string, string>> {
 function sampleInvoices(sample: Record<string, Record<string, string>>) {
   const text = sample.creance?.factures ?? '';
   const numbers = text.split(/\s*(?:,|\set\s)\s*/u).filter(Boolean);
-  const principal = Math.round(Number((sample.creance?.principal ?? '0').replace(/[^\d,]/gu, '').replace(',', '.')) * 100) || 0;
+  // Read with the point or the comma before the cents.
+  const principal = parseCents(sample.creance?.principal ?? '') ?? 0;
   const share = Math.floor(principal / Math.max(numbers.length, 1));
   const items = numbers.map((numero, index) => ({
     facture: {

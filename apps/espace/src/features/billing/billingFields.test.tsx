@@ -48,6 +48,8 @@ describe('the fields of « Créer depuis un modèle » (03/12/2026)', () => {
       setCentsSeparator('comma');
       openAs('ad', '/facturation');
       const price = await screen.findByLabelText('Prix unitaire HT, ligne 1');
+      // The unit price of the template is prefilled with the comma too.
+      expect((price as HTMLInputElement).value).toMatch(/^\d+,\d{2}$/u);
       await userEvent.clear(price);
       await userEvent.type(price, '1200.5');
       await userEvent.tab();

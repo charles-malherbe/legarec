@@ -6,6 +6,7 @@ import {
   templatePreviewAsked,
   templateRender,
   templatesData,
+  withCentsMark,
   type TemplateDetail,
 } from '@legarec/contracts';
 import { download as downloadFile, saveFile } from '@legarec/platform';
@@ -383,7 +384,7 @@ function Template({ item }: { item: TemplateDetail }) {
               </div>
               <div className={layout.chips}>
                 {used.map((code) => (
-                  <span key={code} className={css.code} title={values[code]}>{`{{${code}}}`}</span>
+                  <span key={code} className={css.code} title={values[code] && withCentsMark(values[code])}>{`{{${code}}}`}</span>
                 ))}
               </div>
             </div>

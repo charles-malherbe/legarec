@@ -55,4 +55,9 @@ export class FirmCents {
     }
     return this.known.separator;
   }
+
+  /** The firm has just changed its choice: the next request reads it again, without waiting for the end of `KEPT_MS`. */
+  forget(): void {
+    this.known = null;
+  }
 }
