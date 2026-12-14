@@ -255,7 +255,7 @@
   padding: 0;
 }
 .panel[data-width='account'] {
-  width: 280px;
+  width: 320px;
   max-height: calc(100vh - 80px);
   overflow-y: auto;
 }
@@ -376,6 +376,15 @@
   cursor: pointer;
   background: transparent;
   color: var(--text-2);
+}
+.themes button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+}
+.detail {
+  padding: 0 var(--sp-2) var(--sp-1);
 }
 .themes button[aria-checked='true'] {
   background: var(--surface);
