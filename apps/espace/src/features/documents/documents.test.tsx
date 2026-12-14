@@ -309,6 +309,31 @@ it('opens the history on a line of its own, never squeezed beside the buttons (1
   // jsdom lays nothing out: the class that gives it the whole line.
   expect(panel).toHaveClass('panel');
 });
+it('reads a long history page by page (14/12/2026)', async () => {
+  const at = (index: number) => new Date(Date.UTC(2026, 10, 1, 8, index)).toISOString();
+  server.use(
+    http.get('/api/documents/:id/history', () =>
+      HttpResponse.json({
+        items: Array.from({ length: 30 }, (_, index) => ({ at: at(index), title: `Téléchargé n°${index + 1}`, who: 'Claire Lambert', tone: 'neutral' })),
+      }),
+    ),
+  );
+  openAs('cl', '/documents');
+  const list = await listed();
+  await userEvent.click(await list.findByRole('button', { name: /Relance n°2 – Bâtiplus SAS/ }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Historique (30)' }));
+  const history = await screen.findByRole('list', { name: 'Historique du document' });
+  expect(within(history).getAllByRole('listitem')).toHaveLength(25);
+  const pages = within(screen.getByRole('navigation', { name: 'Pagination de l’historique du document' }));
+  expect(pages.getByText('1–25 sur 30 événements')).toBeVisible();
+  await userEvent.click(pages.getByRole('button', { name: 'Page 2' }));
+  expect(
+    within(screen.getByRole('list', { name: 'Historique du document' }))
+      .getAllByRole('listitem')
+      .map((item) => item.querySelector('strong')!.textContent),
+  ).toEqual(['Téléchargé n°26', 'Téléchargé n°27', 'Téléchargé n°28', 'Téléchargé n°29', 'Téléchargé n°30']);
+  expect(await axeViolations(document.body)).toEqual([]);
+});
 it('shows the document shared as soon as it is (11/12/2026)', async () => {
   openAs('cl', '/documents');
   const list = await listed();

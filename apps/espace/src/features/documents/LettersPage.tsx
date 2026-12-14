@@ -11,6 +11,7 @@ import {
 } from '@legarec/contracts';
 import { Badge, Bouton, PageHeader, Pagination, Tableau, Toolbar, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
+import { TexteSuivi } from '../../shared/TexteSuivi';
 import { useDebouncedValue } from '@mantine/hooks';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -262,7 +263,11 @@ export function LettersPage() {
                   <span>
                     <Badge label={DELIVERY_LABELS[row.delivery]} tone={DELIVERY[row.delivery]} />
                   </span>
-                  {row.text && <span className={layout.hint}>{row.text}</span>}
+                  {row.text && (
+                    <span className={layout.hint}>
+                      <TexteSuivi text={row.text} />
+                    </span>
+                  )}
                   {row.acknowledgmentId && (
                     <span>
                       <Bouton

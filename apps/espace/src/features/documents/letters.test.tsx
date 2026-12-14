@@ -42,7 +42,10 @@ it('imports the letters sent outside Legarec after a confirmation, and matches b
   expect(waiting.getByText('Ets Valmont')).toBeVisible();
   expect(waiting.getByText('8 avenue Jean Jaurès, 69007 Lyon')).toBeVisible();
   expect(waiting.getByText('Société Nouvelle de Transports')).toBeVisible();
-  expect(waiting.getByText(/Envoyé le 22\/09\/2026 · distribué le 25\/09\/2026 · N° de suivi 1A09876543210/)).toBeVisible();
+  // The number La Poste tracks it by, as plain text: never a call link of the click-to-call extension (14/12/2026).
+  const number = waiting.getByText('1A09876543210');
+  expect(number.tagName).toBe('CODE');
+  expect(number.parentElement!.textContent).toBe('Envoyé le 22/09/2026 · distribué le 25/09/2026 · N° de suivi 1A09876543210 · courrier simulé');
   // Bâtiplus SAS, alone of its name at that postal code: in the list, with its badge and « Dissocier ».
   const row = (await screen.findByRole('button', { name: /Dissocier du dossier Bâtiplus SAS/ })).closest('tr')!;
   expect(within(row).getByText('Importé')).toBeVisible();
@@ -127,7 +130,7 @@ it('downloads the signed acknowledgment of a registered letter from its line', a
   }
 });
 
-const RUN = { since: '13/12/2025', askedAt: '13/12/2026 à 23:05', finishedAt: null, read: 0, added: 0, matched: 0, failure: null };
+const RUN = { since: '13/12/2025', askedAt: '13/12/2026 à 23:05', finishedAt: null, read: 0, added: 0, matched: 0, earlier: 0, failure: null };
 
 it('says an import is running, with what it read so far, and waits for it before another one', async () => {
   setLetterImportRun({ ...RUN, state: 'RUNNING', read: 42 });

@@ -3,6 +3,7 @@ import { Badge, Bouton, Tableau, useConfirm, useToast, type EtatListeProps } fro
 import layout from '@legarec/ui/layout.module.css';
 import { useChange } from '../../app/data';
 import { counted, eachOf, isBigGroup, namesOf } from '../../shared/groupAction';
+import { TexteSuivi } from '../../shared/TexteSuivi';
 import { CATEGORY_TONE, saveDocument } from './documentFiles';
 import css from './Documents.module.css';
 
@@ -73,7 +74,7 @@ export function DocumentList({ items, view, state, current, onPick, selection, i
           ),
         },
         inCase
-          ? { key: 'tracking', label: 'Suivi', value: (row) => row.tracking }
+          ? { key: 'tracking', label: 'Suivi', render: (row) => <TexteSuivi text={row.tracking} /> }
           : { key: 'debtor', label: 'Débiteur · créancier', value: (row) => ({ text: row.debtor, sub: row.creditor }) },
         { key: 'status', label: 'Statut', render: (row) => <Badge label={row.status} tone={row.tone} /> },
         { key: 'date', label: 'Date', align: 'right', value: (row) => formatDate(row.date) },
