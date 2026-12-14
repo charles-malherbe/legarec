@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { resetSettings, setFirmText } from '../../mocks/routes/settings';
 import { resetSteering } from '../../mocks/routes/steering';
 import { call, mockApi, openAs } from '../../testing';
+import { wholeText } from '../../../../../packages/ui/src/testing';
 
 mockApi();
 beforeEach(() => {
@@ -40,7 +41,7 @@ describe('invoices typed by hand (question 298)', () => {
     expect(dialog.getByText('Échéance')).toBeVisible();
     expect(dialog.getByText(/toute correction passera par un avoir/u)).toBeVisible();
     await userEvent.click(dialog.getByRole('button', { name: 'Émettre la facture' }));
-    expect(await screen.findByText('Facture FA-2026-0118 émise.')).toBeVisible();
+    expect(await screen.findByText(wholeText('Facture FA-2026-0118 émise.'))).toBeVisible();
     // The draft became the invoice: it is no longer listed.
     const row = await within(await invoices()).findByRole('row', { name: /FA-2026-0118/u });
     expect(row).toHaveTextContent('Émise');
@@ -75,7 +76,7 @@ describe('invoices typed by hand (question 298)', () => {
     expect(dialog.getByText('Chèque')).toBeVisible();
     expect(dialog.getByText(/1\s284\.00\s€/u)).toBeVisible();
     await userEvent.click(dialog.getByRole('button', { name: 'Marquer réglée' }));
-    expect(await screen.findByText('Facture FA-2026-0114 marquée réglée.')).toBeVisible();
+    expect(await screen.findByText(wholeText('Facture FA-2026-0114 marquée réglée.'))).toBeVisible();
     const settled = await within(await invoices()).findByRole('row', { name: /FA-2026-0114/u });
     expect(await within(settled).findByText('Réglée')).toBeVisible();
     expect(within(settled).queryByRole('button', { name: 'Marquer réglée FA-2026-0114' })).toBeNull();

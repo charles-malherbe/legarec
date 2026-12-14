@@ -51,7 +51,9 @@ export function Carte({
         <div className={css.head} data-open={children ? true : undefined} data-action={actionLabel ? actionVariant : undefined}>
           <div className={css.text}>
             <div className={css.heading}>
-              <h2 className={css.title}>{title}</h2>
+              <h2 className={css.title}>
+                <TexteIdentifiants text={title} />
+              </h2>
               {badge && <Badge label={badge} tone={badgeTone} />}
             </div>
             {description && (

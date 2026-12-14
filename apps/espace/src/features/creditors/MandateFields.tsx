@@ -1,4 +1,4 @@
-import { formatDate, MANDATE_INTEREST_LABELS, parseCents, PLAN_MONTHS, type MandateForm, type MandateVersion } from '@legarec/contracts';
+import { centsMark, formatDate, MANDATE_INTEREST_LABELS, parseCents, PLAN_MONTHS, type MandateForm, type MandateVersion } from '@legarec/contracts';
 import { Badge, Case, Champ, Tableau } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
@@ -69,8 +69,8 @@ export const asText = (mandate: MandateForm): MandateText => ({
   endsOn: mandate.endsOn ?? '',
   amicableRate: percentOf(mandate.amicableRateBp),
   litigationRate: percentOf(mandate.litigationRateBp),
-  // An amount, with its decimal point (13/12/2026): « 15.00 »; the rates keep their comma.
-  openingFee: mandate.openingFeeCents ? (mandate.openingFeeCents / 100).toFixed(2) : '',
+  // An amount, with the separator of the firm (14/12/2026): « 15.00 » or « 15,00 »; the rates keep their comma.
+  openingFee: mandate.openingFeeCents ? (mandate.openingFeeCents / 100).toFixed(2).replace('.', centsMark()) : '',
   planMonths: String(mandate.planMonthsWithoutConsent),
   discountMax: percentOf(mandate.discountMaxBp),
   litigationNeedsConsent: mandate.litigationNeedsConsent,

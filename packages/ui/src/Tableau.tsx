@@ -15,7 +15,7 @@ import { Badge } from './Badge';
 import { Case } from './Case';
 import { EtatListe, type EtatListeProps } from './EtatListe';
 import { Icone } from './Icone';
-import { TexteIdentifiants } from './Identifiant';
+import { Identifiant, TexteIdentifiants } from './Identifiant';
 import { Statut } from './Statut';
 import css from './Tableau.module.css';
 import type { LayoutProps, Tone } from './types';
@@ -26,6 +26,11 @@ export interface CellValue {
   tone?: Tone;
   strong?: boolean;
   mono?: boolean;
+  /**
+   * The text is a number as a whole (an invoice, a credit note, the creditor's own reference): kept from the click-to-call
+   * extension whatever its shape, digits alone included (14/12/2026).
+   */
+  identifier?: boolean;
   type?: 'text' | 'badge' | 'status';
 }
 export interface TableauColumn<Row> {
@@ -237,7 +242,7 @@ function Cell({ value, type = 'text' }: { value: CellValue | string; type?: Cell
   return (
     <span className={css.cell}>
       <span className={css.value} data-strong={cell.strong || undefined} data-mono={cell.mono || undefined}>
-        <TexteIdentifiants text={cell.text} />
+        {cell.identifier ? <Identifiant value={cell.text} /> : <TexteIdentifiants text={cell.text} />}
       </span>
       {cell.sub && (
         <span className={css.sub}>

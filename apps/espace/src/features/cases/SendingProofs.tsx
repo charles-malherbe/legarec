@@ -1,6 +1,7 @@
 import { formatDate, PROOF_LABELS, PROVIDER_LABELS, type SendingProof } from '@legarec/contracts';
 import { Badge, Bouton, useFenetre, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
+import { TexteSuivi } from '../../shared/TexteSuivi';
 import { useState } from 'react';
 import { DocumentPreview } from '../documents/DocumentPreview';
 import { proofPath, saveProof } from '../documents/documentFiles';
@@ -30,7 +31,11 @@ export function SendingProofs({ proofs }: { proofs: SendingProof[] }) {
               <strong className={layout.strong}>{PROOF_LABELS[proof.kind]}</strong>
               <span className={layout.muted}>{proof.title}</span>
               <span className={layout.hint}>
-                {[PROVIDER_LABELS[proof.provider], formatDate(proof.date), proof.tracking && `N° ${proof.tracking}`, proof.size].filter(Boolean).join(' · ')}
+                <TexteSuivi
+                  text={[PROVIDER_LABELS[proof.provider], formatDate(proof.date), proof.tracking && `N° ${proof.tracking}`, proof.size]
+                    .filter(Boolean)
+                    .join(' · ')}
+                />
               </span>
             </span>
             <span className={layout.inline}>

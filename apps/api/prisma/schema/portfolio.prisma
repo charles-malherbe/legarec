@@ -665,6 +665,8 @@ model LetterImport {
   trackingNumber      String?            @map("tracking_number")
   deliveredAt         DateTime?          @map("delivered_at") @db.Timestamptz(3)
   recipientName       String?            @map("recipient_name")
+  /// The company of the address, when MySendingBox kept a name too (14/12/2026).
+  recipientCompany    String?            @map("recipient_company")
   recipientLine       String?            @map("recipient_line")
   recipientPostalCode String?            @map("recipient_postal_code")
   recipientCity       String?            @map("recipient_city")
@@ -695,6 +697,8 @@ model LetterImportRun {
   readCount    Int                   @default(0) @map("read_count")
   addedCount   Int                   @default(0) @map("added_count")
   matchedCount Int                   @default(0) @map("matched_count")
+  /// Letters still waiting from an earlier import, matched by this one (14/12/2026).
+  earlierCount Int                   @default(0) @map("earlier_count")
   askedBy      String                @default(dbgenerated("app.user_id()")) @map("asked_by") @db.Uuid
   askedAt      DateTime              @default(dbgenerated("now()")) @map("asked_at") @db.Timestamptz(3)
   finishedAt   DateTime?             @map("finished_at") @db.Timestamptz(3)

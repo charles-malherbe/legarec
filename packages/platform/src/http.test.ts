@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { api, ApiError, upload } from './http';
+import { api, ApiError, onCentsSeparator, upload } from './http';
 
 const sent: { method: string; key: string | null; init: RequestInit; url: string }[] = [];
 let answer: () => Response | Promise<Response>;
@@ -240,6 +240,23 @@ describe('requests', () => {
     expect(refused).toMatchObject({ status: 409, body: { code: 'SELECTION_CHANGED', count: 3 }, message: 'API error 409' });
     answer = () => new Response('<html>', { status: 502 });
     expect(await api(z.undefined(), '/cases').catch((error: unknown) => error)).toMatchObject({ status: 502, body: undefined });
+  });
+
+  it('tell the separator of the amounts sent by the API (14/12/2026), and nothing when it sends none or another value', async () => {
+    const told: string[] = [];
+    const stop = onCentsSeparator((separator) => told.push(separator));
+    answer = () => Response.json({ id: '1' }, { headers: { 'X-Cents-Separator': 'comma' } });
+    await api(z.object({ id: z.string() }), '/cases/1');
+    answer = () => Response.json({ code: 'NOT_FOUND' }, { status: 404, headers: { 'X-Cents-Separator': 'point' } });
+    await api(z.undefined(), '/cases/2').catch(() => undefined);
+    answer = () => Response.json({ id: '1' }, { headers: { 'X-Cents-Separator': 'virgule' } });
+    await api(z.object({ id: z.string() }), '/cases/1');
+    answer = () => Response.json({ id: '1' });
+    await api(z.object({ id: z.string() }), '/cases/1');
+    stop();
+    answer = () => Response.json({ id: '1' }, { headers: { 'X-Cents-Separator': 'comma' } });
+    await api(z.object({ id: z.string() }), '/cases/1');
+    expect(told).toEqual(['comma', 'point']);
   });
 
   it('send a file as it is: its name goes nowhere', async () => {

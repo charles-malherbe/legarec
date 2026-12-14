@@ -27,7 +27,13 @@ const shown = (at: Date) => new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe
 const SINCE = dayOf(ago(365));
 
 /** A case of the creditor A at a postal code, for a company or for a person, held by `officer` (nobody by default). */
-const made = async (name: string, postalCode: string, officer: string | null = null, kind: 'COMPANY' | 'INDIVIDUAL' = 'COMPANY') => {
+const made = async (
+  name: string,
+  postalCode: string,
+  officer: string | null = null,
+  kind: 'COMPANY' | 'INDIVIDUAL' = 'COMPANY',
+  address = '1 rue de la Paix',
+) => {
   reference += 1;
   const [debtor] = await rows<{ id: string }>('INSERT INTO debtors (kind, name, siren) VALUES ($1, $2, $3) RETURNING id', [
     kind,
@@ -36,8 +42,8 @@ const made = async (name: string, postalCode: string, officer: string | null = n
   ]);
   const [found] = await rows<{ id: string }>(
     `INSERT INTO cases (reference, creditor_id, debtor_id, officer_id, status, debtor_address, debtor_postal_code, debtor_city)
-     VALUES ($1, $2, $3, $4, 'REMINDER', '1 rue de la Paix', $5, 'Ville') RETURNING id`,
-    [`LGR-2026-${reference}`, test.s.creditorA, debtor!.id, officer, postalCode],
+     VALUES ($1, $2, $3, $4, 'REMINDER', $6, $5, 'Ville') RETURNING id`,
+    [`LGR-2026-${reference}`, test.s.creditorA, debtor!.id, officer, postalCode, address],
   );
   return found!.id;
 };
@@ -172,7 +178,7 @@ describe('the list of the letters of MySendingBox', () => {
         live: true,
         createdAt: new Date('2026-03-02T09:15:00.000Z'),
         postage: 'REGISTERED_LETTER',
-        recipient: { name: `Menuiserie Arnal ${'x'.repeat(28)}`, line: '18 chemin des Scieurs', postalCode: '38500', city: 'Voiron' },
+        recipient: { name: `Menuiserie Arnal ${'x'.repeat(28)}`, company: null, line: '18 chemin des Scieurs', postalCode: '38500', city: 'Voiron' },
         trackingNumber: '1A23456789012',
         deliveredAt: new Date('2026-03-04T10:00:00.000Z'),
         fromLegarec: false,
@@ -182,7 +188,7 @@ describe('the list of the letters of MySendingBox', () => {
         live: true,
         createdAt: new Date('2026-03-01T09:15:00.000Z'),
         postage: 'LETTER',
-        recipient: { name: 'Garage Valmont', line: null, postalCode: null, city: null },
+        recipient: { name: 'Garage Valmont', company: null, line: null, postalCode: null, city: null },
         trackingNumber: null,
         deliveredAt: null,
         fromLegarec: false,
@@ -656,5 +662,87 @@ describe('in production, the letters of Legarec still in test mode (13/12/2026)'
     await rows(cleanup[0]!);
     expect(await imported('sim_left')).toEqual([]);
     expect(await rows('SELECT provider_ref FROM letter_imports WHERE simulated')).toEqual(matched);
+  });
+});
+
+describe('the import finds more of the cases (14/12/2026)', () => {
+  const live = (ref: string, to: Record<string, string>): Raw => ({
+    _id: ref,
+    mode: 'live',
+    postage_type: 'ecopli',
+    created_at: ago(15).toISOString(),
+    to,
+    events: [{ name: 'letter.sent', created_at: ago(15).toISOString() }],
+  });
+  const runOf = async () => letterImports.parse((await call('manager', 'GET', '/letters/imports')).body).run;
+  let roux = '';
+  let durand = '';
+  let foch = '';
+
+  beforeAll(async () => {
+    await worker.stop();
+    worker = startMailWorker(test, { letters, proofs, realLetters: true });
+    await storeKey('MYSENDINGBOX_API_KEY', 'live_abcdefghij');
+    roux = await made('Roux Frères', '13001');
+    durand = await made('Pauline Durand', '44000', null, 'INDIVIDUAL');
+    foch = await made('Garage Martin', '67000', null, 'COMPANY', '5 Avenue Foch');
+    await made('Garage Martin', '67000');
+    await made('Atelier Bon', '31000', null, 'COMPANY', '9 rue Alsace');
+    await made('Atelier Bon', '31000', null, 'COMPANY', '9 rue Alsace');
+    account = [
+      // The company of the address, « Ets » left out.
+      live('ltr_company', { name: 'M. Jean Martin', company: 'Ets Roux Frères', address_line1: '4 rue du Port', address_postalcode: '13001' }),
+      // The words of the name in another order.
+      live('ltr_order', { name: 'Mme DURAND Pauline', address_line1: '7 allée des Pins', address_postalcode: '44 000' }),
+      // Two cases of that name: the one at the same street.
+      live('ltr_street', { name: 'GARAGE MARTIN', address_line1: '5, avenue Foch', address_postalcode: '67000' }),
+      // Two cases of that name at the same street: a person chooses.
+      live('ltr_twins', { name: 'Mme Claire Bon', company: 'Atelier Bon', address_line1: '9 rue Alsace', address_postalcode: '31000' }),
+      // No case yet.
+      live('ltr_later', { name: 'Boulangerie Petit', address_line1: '1 place du Marché', address_postalcode: '59000' }),
+    ];
+  });
+
+  it('matches by the company of the address, the words in any order, and the street between two cases of that name', async () => {
+    expect((await call('manager', 'POST', '/letters/imports', { since: SINCE })).status).toBe(204);
+    await worker.run();
+    expect(await imported('ltr_company')).toMatchObject([{ status: 'MATCHED', case_id: roux, automatic: true }]);
+    expect(await imported('ltr_order')).toMatchObject([{ status: 'MATCHED', case_id: durand, automatic: true }]);
+    expect(await imported('ltr_street')).toMatchObject([{ status: 'MATCHED', case_id: foch, automatic: true }]);
+    expect(await imported('ltr_twins')).toMatchObject([{ status: 'PENDING', case_id: null }]);
+    expect(await imported('ltr_later')).toMatchObject([{ status: 'PENDING' }]);
+    expect(await runOf()).toMatchObject({ state: 'DONE', read: 5, added: 5, matched: 3, earlier: 0 });
+    // The company is kept beside the name, and shown to whoever matches it.
+    const list = letterImports.parse((await call('manager', 'GET', '/letters/imports')).body);
+    expect(list.items.find((item) => item.recipient === 'Mme Claire Bon')).toMatchObject({ company: 'Atelier Bon', postalCode: '31000' });
+    expect(await historyOf(roux, 'LETTER_IMPORTED')).toEqual([
+      { title: 'Courrier importé de MySendingBox', detail: expect.stringMatching(/^Courrier simple · envoyé le .* · rattaché automatiquement$/u) },
+    ]);
+  });
+
+  it('tries again the letters still waiting: one whose case came since joins it, an ignored one stays so', async () => {
+    const [twins] = await imported('ltr_twins');
+    expect((await call('manager', 'PUT', `/letters/imports/${twins!.id}`, { ignored: true })).status).toBe(204);
+    const petit = await made('Boulangerie Petit', '59000');
+    await made('Atelier Bon', '31000', null, 'COMPANY', '10 rue Alsace');
+    expect((await call('manager', 'POST', '/letters/imports', { since: SINCE })).status).toBe(204);
+    await worker.run();
+    expect(await imported('ltr_later')).toMatchObject([{ status: 'MATCHED', case_id: petit, automatic: true }]);
+    expect(await imported('ltr_twins')).toMatchObject([{ status: 'IGNORED' }]);
+    expect(await runOf()).toMatchObject({ state: 'DONE', added: 0, matched: 0, earlier: 1 });
+    // Counts only in the journal.
+    for (const entry of test.logs) expect(entry).not.toMatch(/Petit|Roux|Durand|Foch/u);
+  });
+
+  it('never matches on a case its author does not act on: the Director imports, the case of someone else waits', async () => {
+    const other = await made('Fromagerie Blanc', '21000', test.s.manager);
+    account = [live('ltr_director', { name: 'Fromagerie Blanc', address_postalcode: '21000' })];
+    expect((await call('director', 'POST', '/letters/imports', { since: SINCE })).status).toBe(204);
+    await worker.run();
+    expect(await imported('ltr_director')).toMatchObject([{ status: 'PENDING', case_id: null }]);
+    // Asked again by the manager, who acts on it: it joins its case.
+    expect((await call('manager', 'POST', '/letters/imports', { since: SINCE })).status).toBe(204);
+    await worker.run();
+    expect(await imported('ltr_director')).toMatchObject([{ status: 'MATCHED', case_id: other, automatic: true }]);
   });
 });

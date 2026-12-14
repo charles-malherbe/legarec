@@ -329,12 +329,12 @@ describe('rights of the roles inside', () => {
       'documents UPDATE (category, title)',
       // Letters sent through MySendingBox outside the application (13/12/2026): read by an import in one's own name, ignored or
       // taken back by hand; matched by app.match_letter_import only.
-      'letter_imports INSERT (delivered_at, postage, provider_ref, recipient_city, recipient_line, recipient_name, recipient_postal_code, sent_at, simulated, tracking_number)',
-      'letter_imports SELECT (automatic, case_id, created_at, creditor_id, delivered_at, expires_on, id, imported_by, matched_at, matched_by, postage, provider_ref, recipient_city, recipient_line, recipient_name, recipient_postal_code, sending_id, sent_at, simulated, status, tracking_number)',
+      'letter_imports INSERT (delivered_at, postage, provider_ref, recipient_city, recipient_company, recipient_line, recipient_name, recipient_postal_code, sent_at, simulated, tracking_number)',
+      'letter_imports SELECT (automatic, case_id, created_at, creditor_id, delivered_at, expires_on, id, imported_by, matched_at, matched_by, postage, provider_ref, recipient_city, recipient_company, recipient_line, recipient_name, recipient_postal_code, sending_id, sent_at, simulated, status, tracking_number)',
       'letter_imports UPDATE (status)',
       'letter_import_runs INSERT (since)',
-      'letter_import_runs SELECT (added_count, asked_at, asked_by, failure, finished_at, id, matched_count, read_count, since, status)',
-      'letter_import_runs UPDATE (added_count, failure, finished_at, matched_count, read_count, status)',
+      'letter_import_runs SELECT (added_count, asked_at, asked_by, earlier_count, failure, finished_at, id, matched_count, read_count, since, status)',
+      'letter_import_runs UPDATE (added_count, earlier_count, failure, finished_at, matched_count, read_count, status)',
       'claim_deposits SELECT (address, by_staff, created_at, creditor_id, debtor_name, decided_at, decided_by, deposited_by, email, files, id, invoice_count, invoices, on_behalf_of_id, opened_case, other_emails, other_phones, phone, reason, siret, status, total_cents)',
       // The Director's own imports (30/11/2026): read, kept until confirmed, then emptied.
       'claim_imports INSERT (by_staff, claims, creditor_id, errors, headers, id, lines, pending_rows, status, total_cents, uploaded_by, valid)',
@@ -767,7 +767,7 @@ describe('rights of the roles inside', () => {
       'sendings UPDATE (failure, sent_at, status)',
       // A letter sent through MySendingBox outside the application, matched with a case (app.match_letter_import, 13/12/2026).
       'sendings INSERT (case_id, channel, confirmed_at, created_at, creditor_id, delivered_at, provider_ref, sent_at, simulated, status, template, tracking_number)',
-      'letter_imports SELECT (case_id, delivered_at, id, postage, provider_ref, recipient_name, recipient_postal_code, sending_id, sent_at, simulated, status, tracking_number)',
+      'letter_imports SELECT (case_id, delivered_at, id, postage, provider_ref, recipient_company, recipient_line, recipient_name, recipient_postal_code, sending_id, sent_at, simulated, status, tracking_number)',
       'letter_imports UPDATE (automatic, case_id, creditor_id, matched_at, matched_by, sending_id, status)',
       'service_accounts INSERT (created_by, id, name, scopes, token_hash)',
       'service_accounts SELECT (id, last_used_at, name, revoked_at, scopes, token_hash)',
@@ -1084,6 +1084,9 @@ describe('rights on the functions', () => {
     ['unmatch_letter_import', ['staff']],
     ['forget_imported_letter', ['forgetter']],
     ['forget_letter_imports', []],
+    // The names and streets compared by app.match_letter_import (14/12/2026): called by it only.
+    ['name_words', []],
+    ['street_key', []],
     // The sign-in.
     ...[
       'account_of',
@@ -1128,6 +1131,8 @@ describe('rights on the functions', () => {
     ['maintenance', ['public']],
     // « Retour prévu » (13/12/2026): the text typed, read before anyone is known.
     ['maintenance_end', ['public']],
+    // « Séparateur des centimes » (14/12/2026): 'point' or 'comma', read before anyone is known and by each task.
+    ['cents_separator', ['public', 'worker']],
     // Which keys of the storage a row holds: asked by the sweep of the files without a row.
     ['referenced_files', ['retention']],
     // Which of them the worker copies into the bucket, and back to the disk (13/12/2026): documents and agreements only.
@@ -1355,7 +1360,7 @@ describe('rights on the functions', () => {
       'purge_sign_ins anonymize_accounts account_of account_of_link dead_link inviter_name resume_session take_attempt clear_attempts subject proved_subject tell_reset',
       'invite_member cancel_invitation hand_over_invitation disable_member enable_member set_member_role change_member set_extension support account_states locked set_delegation open_ticket acts_as_director administers_office',
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
-      'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings maintenance maintenance_end',
+      'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings maintenance maintenance_end cents_separator',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys record_ovh_mailbox close_found_requests',
       'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms mask_received_text debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document link_email_creditor queue_director_alerts portal_notice_sms lift_sms_stop forward_recipients',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations require_for_developer plain_name keep_account_history keep_catalogue_scenarios',
@@ -1410,7 +1415,7 @@ describe('rights on the functions', () => {
       // The written report to a creditor (question 313).
       'note_creditor_report',
       // Letters sent through MySendingBox outside the application (13/12/2026).
-      'match_letter_import unmatch_letter_import forget_imported_letter forget_letter_imports',
+      'match_letter_import unmatch_letter_import forget_imported_letter forget_letter_imports name_words street_key',
       // The e-mail addresses checked by Hunter.io (13/12/2026).
       'hunter_key hunter_ready unchecked_emails invalidate_checked_contact tell_email_check',
       // « État des services » of the help page (13/12/2026).

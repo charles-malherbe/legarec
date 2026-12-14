@@ -10,8 +10,8 @@ import {
   type Coordinate,
 } from '@legarec/contracts';
 import { Badge, Bouton, Case, Champ, useConfirm, useToast, type Tone } from '@legarec/ui';
-import { useEffect, useState } from 'react';
-import { useCallsChange } from './callsDemo';
+import { useContext, useEffect, useState } from 'react';
+import { CallsDemo, useCallsChange } from './callsDemo';
 import layout from '@legarec/ui/layout.module.css';
 import css from './Calls.module.css';
 import { EmailLink } from '../../app/EmailLink';
@@ -58,6 +58,8 @@ export function Coordinates({
   const change = useCallsChange();
   const confirm = useConfirm();
   const toast = useToast();
+  // Without an API key (the demonstration since 14/12/2026), nothing of the debtor's numbers is shared with 3CX.
+  const noKey = useContext(CallsDemo);
   const [edit, setEdit] = useState<Edit | null>(null);
   const [value, setValue] = useState('');
   const [label, setLabel] = useState('');
@@ -131,7 +133,7 @@ export function Coordinates({
         <h3 id="coord-titre" className={css.h3}>
           3. Coordonnées du débiteur
         </h3>
-        <span className={layout.hint}>Synchronisées avec 3CX</span>
+        {!noKey && <span className={layout.hint}>Synchronisées avec 3CX</span>}
       </div>
       {(['PHONE', 'EMAIL'] as const).map((kind) => (
         <div key={kind} className={layout.tightStack}>

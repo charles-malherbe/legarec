@@ -6,7 +6,8 @@ import { holdsDelegation, type Session } from './roles';
  * The letters sent through MySendingBox outside Legarec (request of the user, 13/12/2026: « Récupérer les courriers déjà
  * envoyés par MySendingBox et les associer aux débiteurs existants »): read by « Importer depuis MySendingBox » of Documents ›
  * Suivi des courriers, then matched with a case, by the import itself when one case only has the same name and the same
- * postal code (question 452), otherwise by a person. The Director and the Responsable du recouvrement, and the Developer for
+ * postal code (question 452; its company too, words in any order, the street to tell two cases apart: 14/12/2026),
+ * otherwise by a person. The Director and the Responsable du recouvrement, and the Developer for
  * the Director under the administrative delegation.
  */
 
@@ -36,6 +37,8 @@ export const letterImportItem = z.object({
   channel: z.enum(['LETTER', 'REGISTERED_LETTER']),
   /** To whom it went, as MySendingBox kept it; null when it kept nothing. */
   recipient: z.string().nullable(),
+  /** The company of the address, when MySendingBox kept a name too (14/12/2026). */
+  company: z.string().nullable(),
   line: z.string().nullable(),
   postalCode: z.string().nullable(),
   city: z.string().nullable(),
@@ -65,6 +68,8 @@ export const letterImportRun = z.object({
   read: z.number().int().nonnegative(),
   added: z.number().int().nonnegative(),
   matched: z.number().int().nonnegative(),
+  /** Letters still waiting from an earlier import, matched by this one (14/12/2026). */
+  earlier: z.number().int().nonnegative(),
   /** Why it failed: `NO_PROVIDER_KEY`, `PROVIDER_KEY_REFUSED`, `PROVIDER_BUSY`, `PROVIDER_UNREACHABLE`, `PROVIDER_FAILED`… */
   failure: z.string().max(40).nullable(),
 });

@@ -1,5 +1,5 @@
 import { formatCents, formatDate, portalBilling, portalPayouts, statementPeriod, todayInParis } from '@legarec/contracts';
-import { Bouton, EtatListe, Tableau, usePages } from '@legarec/ui';
+import { Bouton, EtatListe, Identifiant, Tableau, usePages } from '@legarec/ui';
 import css from '../app/Portal.module.css';
 import { useApi, useDownload, usePreparedPdf } from '../app/data';
 
@@ -129,8 +129,14 @@ export function PayoutsPage() {
                     label: 'Numéro',
                     render: (row) => (
                       <span className={css.pick}>
-                        {row.number}
-                        <small>{row.kind === 'CREDIT_NOTE' ? `Avoir sur ${row.corrects ?? 'une facture'}` : 'Facture de commission'}</small>
+                        <Identifiant value={row.number} />
+                        <small>
+                          {row.kind === 'CREDIT_NOTE' ? (
+                            <>Avoir sur {row.corrects ? <Identifiant value={row.corrects} /> : 'une facture'}</>
+                          ) : (
+                            'Facture de commission'
+                          )}
+                        </small>
                       </span>
                     ),
                   },

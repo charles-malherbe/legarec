@@ -9,6 +9,8 @@ import { Commits, NoTransaction } from '../http/transaction.interceptor';
 import { ACCESS, allow, Anonymous, AnyStaff, Debtor, Health, Hook, Partner, Public, ServiceAccount, Staff, StaffOrDelegate, type AccessRule } from './access';
 import { AccessGuard } from './access.guard';
 import type { Maintenance } from './maintenance';
+import type { FirmCents } from '../cents';
+import type { CentsSeparator } from '@legarec/contracts';
 import { checkRoutes, routesOf } from './routes';
 
 type StaffActor = Extract<Actor, { kind: 'staff' }>;
@@ -127,17 +129,26 @@ describe('guard', () => {
   }
   const request = (handler: () => void, type: Type = Routes) => {
     const http = { method: 'GET', headers: {} } as Record<string, unknown>;
+    const sent = new Map<string, string>();
+    const answer = { setHeader: (name: string, value: string) => sent.set(name, value) };
     return {
       http,
-      context: { getHandler: () => handler, getClass: () => type, switchToHttp: () => ({ getRequest: () => http }) } as unknown as ExecutionContext,
+      sent,
+      context: {
+        getHandler: () => handler,
+        getClass: () => type,
+        switchToHttp: () => ({ getRequest: () => http, getResponse: () => answer }),
+      } as unknown as ExecutionContext,
     };
   };
   const { prototype } = Routes;
   /** Stands for the switch of Paramètres techniques › Maintenance. */
   const maintenance = (closed: boolean) => ({ on: () => Promise.resolve(closed), endsAt: () => Promise.resolve(null) }) as unknown as Maintenance;
-  const guard = (actor: Actor | null, closed = false) => {
+  /** Stands for « Séparateur des centimes » of Paramètres du cabinet › Cabinet. */
+  const cents = (separator: CentsSeparator = 'point') => ({ read: () => Promise.resolve(separator) }) as unknown as FirmCents;
+  const guard = (actor: Actor | null, closed = false, separator: CentsSeparator = 'point') => {
     const resolve = vi.fn(() => Promise.resolve(actor));
-    return { resolve, guard: new AccessGuard(new Reflector(), { resolve }, CONFIG, maintenance(closed)) };
+    return { resolve, guard: new AccessGuard(new Reflector(), { resolve }, CONFIG, maintenance(closed), cents(separator)) };
   };
 
   it('refuses a route without any rule, even to the Director, without looking who calls', async () => {
@@ -202,8 +213,17 @@ describe('guard', () => {
       expect(await guard(null, true).guard.canActivate(request(open).context)).toBe(true);
   });
 
+  it('tells the screen the separator of the amounts chosen by the firm (14/12/2026), once someone is let in', async () => {
+    const allowed = request(prototype.partner);
+    expect(await guard(ACTORS.partner!, false, 'comma').guard.canActivate(allowed.context)).toBe(true);
+    expect(allowed.sent.get('X-Cents-Separator')).toBe('comma');
+    const refused = request(prototype.staff);
+    await expect(guard(null, false, 'comma').guard.canActivate(refused.context)).rejects.toMatchObject({ status: 401 });
+    expect(refused.sent.size).toBe(0);
+  });
+
   it('lets nobody in until the sessions exist', async () => {
-    const target = new AccessGuard(new Reflector(), { resolve: () => Promise.resolve(null) }, CONFIG, maintenance(false));
+    const target = new AccessGuard(new Reflector(), { resolve: () => Promise.resolve(null) }, CONFIG, maintenance(false), cents());
     await expect(target.canActivate(request(prototype.staff).context)).rejects.toMatchObject({ status: 401 });
   });
 });

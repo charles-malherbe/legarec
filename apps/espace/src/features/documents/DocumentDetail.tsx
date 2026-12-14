@@ -8,12 +8,13 @@ import {
   type DocumentItem,
 } from '@legarec/contracts';
 import { ApiError, download, saveFile } from '@legarec/platform';
-import { Alerte, Badge, Bouton, EtatListe, useConfirm, useFenetre, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, EtatListe, useConfirm, useFenetre, usePages, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState, type Ref } from 'react';
 import { Link } from 'react-router';
 import { useApi, useChange } from '../../app/data';
 import { soon } from '../../app/features';
+import { TexteSuivi } from '../../shared/TexteSuivi';
 import { AttachToCase } from './AttachToCase';
 import { saveDocument } from './documentFiles';
 import { DocumentPreview } from './DocumentPreview';
@@ -162,7 +163,9 @@ export function DocumentDetail({ item, onBack, ref, under }: Props) {
           {item.tracking !== '—' && (
             <div>
               <dt>Suivi</dt>
-              <dd>{item.tracking}</dd>
+              <dd>
+                <TexteSuivi text={item.tracking} />
+              </dd>
             </div>
           )}
         </dl>
@@ -240,10 +243,14 @@ function refusalOf(error: unknown): string | null {
   return code.success ? DOCUMENT_SENDING_REFUSALS[code.data] : null;
 }
 
-/** « Historique » of a document: what the role may read of its life, shown under the actions when asked for. */
+/**
+ * « Historique » of a document: what the role may read of its life, shown under the actions when asked for; in pages once
+ * longer than the first page size (request of the user, 14/12/2026: « historique sur plusieurs pages si trop long »).
+ */
 function HistoryButton({ id }: { id: string }) {
   const [open, setOpen] = useState(false);
   const { data, error, refetch } = useApi(documentHistory, `/documents/${id}/history`);
+  const pages = usePages(data?.items ?? [], 'événements', 'Pagination de l’historique du document');
   const list = `historique-${id}`;
   return (
     <>
@@ -259,21 +266,24 @@ function HistoryButton({ id }: { id: string }) {
           {!data ? (
             <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} compact />
           ) : (
-            <ol className={layout.timeline} aria-label="Historique du document">
-              {data.items.map((item, index) => (
-                <li key={`${item.at}:${index}`}>
-                  <span aria-hidden className={layout.dot} data-tone={item.tone === 'neutral' ? undefined : item.tone} />
-                  <span className={layout.text}>
-                    <strong className={layout.strong}>{item.title}</strong>
-                    {item.detail && <span>{item.detail}</span>}
-                    <span className={layout.hint}>
-                      {formatDateTime(item.at)}
-                      {item.who ? ` · ${item.who}` : ''}
+            <>
+              <ol className={layout.timeline} aria-label="Historique du document">
+                {pages.shown.map((item, index) => (
+                  <li key={`${item.at}:${index}`}>
+                    <span aria-hidden className={layout.dot} data-tone={item.tone === 'neutral' ? undefined : item.tone} />
+                    <span className={layout.text}>
+                      <strong className={layout.strong}>{item.title}</strong>
+                      {item.detail && <span>{item.detail}</span>}
+                      <span className={layout.hint}>
+                        {formatDateTime(item.at)}
+                        {item.who ? ` · ${item.who}` : ''}
+                      </span>
                     </span>
-                  </span>
-                </li>
-              ))}
-            </ol>
+                  </li>
+                ))}
+              </ol>
+              {pages.bar}
+            </>
           )}
         </div>
       )}

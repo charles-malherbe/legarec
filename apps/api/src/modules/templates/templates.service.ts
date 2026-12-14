@@ -197,7 +197,7 @@ export class TemplatesService {
             checks: pending.checks as TemplateCheck[],
           }
         : null,
-      fileName: `${slug(item.name)}-v${version}.${item.kind === 'SMS' ? 'txt' : 'html'}`,
+      fileName: `${slug(item.name)}-v${version}.hbs`,
       fileSize: size(source),
       source,
       canImport: actor.role === 'DIRECTOR' || actor.role === 'COLLECTION_MANAGER',
@@ -298,7 +298,7 @@ export class TemplatesService {
     const item = await this.item(id);
     if (Buffer.byteLength(source) > TEMPLATE_MAX_BYTES) throw new ApiError(413, 'FILE_TOO_LARGE');
     const report = checkTemplate({ ...item, block: blockOf(item) }, source);
-    await this.database.tx.$executeRaw`SELECT app.import_template(${id}, ${source}, ${fileName.trim() || 'modele.html'}, ${report.accepted},
+    await this.database.tx.$executeRaw`SELECT app.import_template(${id}, ${source}, ${fileName.trim() || 'modele.hbs'}, ${report.accepted},
       ${JSON.stringify(shortened(report.checks))}::jsonb, ${report.checks.some((check) => check.level === 'WARNING')}, false)`;
   }
 
@@ -319,7 +319,7 @@ export class TemplatesService {
       source = found.source;
     }
     const report = checkTemplate({ ...item, block: blockOf(item) }, source);
-    await this.database.tx.$executeRaw`SELECT app.import_template(${id}, ${source}, ${`${slug(item.name)}-v${wanted}.${item.kind === 'SMS' ? 'txt' : 'html'}`},
+    await this.database.tx.$executeRaw`SELECT app.import_template(${id}, ${source}, ${`${slug(item.name)}-v${wanted}.hbs`},
       ${report.accepted}, ${JSON.stringify(shortened(report.checks))}::jsonb, ${report.checks.some((check) => check.level === 'WARNING')}, true)`;
   }
 

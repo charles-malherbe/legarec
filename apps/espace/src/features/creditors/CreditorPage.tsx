@@ -269,7 +269,9 @@ export function CreditorPage() {
                               <Link to={`/debiteurs/${debtor.id}`} className={layout.strong}>
                                 {companyName(debtor.name)}
                               </Link>
-                              {/* The SIRET rather than our reference (06/12/2026): what the creditor knows the company by. */}
+                              {/* Three lines (14/12/2026): the name, our reference, then the SIRET, what the creditor knows the
+                                  company by (06/12/2026). */}
+                              <span className={layout.hint}>{debtor.reference}</span>
                               {debtor.identifier && (
                                 <span className={layout.hint}>
                                   <TexteIdentifiants text={debtor.identifier} />
@@ -297,8 +299,8 @@ export function CreditorPage() {
                                 rows={debtor.invoices}
                                 rowId={(row) => row.number}
                                 columns={[
-                                  { key: 'number', label: 'N° facture', value: (row) => ({ text: row.number, strong: true }) },
-                                  { key: 'ref', label: 'Réf. créancier', value: (row) => row.externalRef },
+                                  { key: 'number', label: 'N° facture', value: (row) => ({ text: row.number, strong: true, identifier: true }) },
+                                  { key: 'ref', label: 'Réf. créancier', value: (row) => ({ text: row.externalRef, identifier: true }) },
                                   { key: 'due', label: 'Échéance', value: (row) => formatDate(row.due) },
                                   { key: 'total', label: 'Montant TTC', align: 'right', value: (row) => formatCents(row.total, { decimals: 'never' }) },
                                   {

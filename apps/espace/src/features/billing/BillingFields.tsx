@@ -1,3 +1,4 @@
+import { centsMark } from '@legarec/contracts';
 import { Case, Champ } from '@legarec/ui';
 import css from './Billing.module.css';
 
@@ -10,7 +11,8 @@ const NOTICES = ['1 mois', '2 mois', '3 mois', '6 mois'];
 const PLANS = ['jusqu’à 3 mois', 'jusqu’à 6 mois', 'jusqu’à 12 mois'];
 /**
  * The number written in a term (« 8,5 % HT » → « 8,5 », « 15.50 € HT » → « 15.50 »), with the separator of its kind: the
- * comma of a rate, the point of an amount (13/12/2026); the other one, typed or written in an old draft, is read too.
+ * comma of a rate, the separator chosen by the firm for an amount (the point by default, 14/12/2026); the other one,
+ * typed or written in an old draft, is read too.
  */
 const numberIn = (value: string, separator: ',' | '.') => /\d+(?:[,.]\d*)?/u.exec(value)?.[0]?.replace(/[,.]/u, separator) ?? '';
 const decimal = (typed: string, separator: ',' | '.') => typed.replace(/[^\d,.]/gu, '').replace(/[,.]/u, separator);
@@ -42,8 +44,8 @@ export function ContractTermField({ id, label, value, onChange }: { id: string; 
           inputMode="decimal"
           maxLength={8}
           suffix="€ HT"
-          value={numberIn(value, '.')}
-          onChange={(typed) => onChange(`${decimal(typed, '.')} € HT`)}
+          value={numberIn(value, centsMark())}
+          onChange={(typed) => onChange(`${decimal(typed, centsMark())} € HT`)}
         />
       );
     case 'start':

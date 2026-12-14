@@ -1,4 +1,4 @@
-import { callsData, companyName, formatCents, fullName, phoneText, siretText, type CallTarget } from '@legarec/contracts';
+import { CALL_OUTCOMES, callsData, companyName, formatCents, fullName, phoneText, siretText, type CallTarget } from '@legarec/contracts';
 import { openExternal, startCall } from '@legarec/platform';
 import {
   Alerte,
@@ -21,7 +21,8 @@ import type { z } from 'zod';
 import { useCreditorScope } from '../../app/creditorScope';
 import { useApi } from '../../app/data';
 import { CallsDemo, useCallsChange } from './callsDemo';
-import { demoCalls } from './demo';
+import { DEMO_LAST_DROP, DEMO_EXTENSIONS, demoCalls, demoRecordings } from './demo';
+import { RecordingsJournal, totalLength } from './RecordingsJournal';
 import layout from '@legarec/ui/layout.module.css';
 import { listState, matches } from '../../shared/listState';
 import { acwText, callReducer, clock, idle } from './callMachine';
@@ -131,6 +132,24 @@ function Workspace({
   const scope = useCreditorScope();
   const toast = useToast();
   const change = useCallsChange();
+  // The demonstration follows the firm's licence, 3CX without an API key (mock-up of 13/12/2026): the call starts in the 3CX
+  // app of the extension, Legarec times it and keeps its sheet; mute, hold and transfer stay in 3CX; no missed calls.
+  const noKey = data.demo;
+  // « Appels enregistrés », a section of the page in the demonstration only (question 463), kept in the address.
+  const [params, setParams] = useSearchParams();
+  const section = noKey && params.get('onglet') === 'enregistres' ? 'recordings' : 'queue';
+  const showSection = (next: 'queue' | 'recordings') =>
+    setParams(
+      (before) => {
+        const after = new URLSearchParams(before);
+        if (next === 'recordings') after.set('onglet', 'enregistres');
+        else after.delete('onglet');
+        return after;
+      },
+      { replace: true },
+    );
+  const [recordings, setRecordings] = useState(demoRecordings);
+  const tabs = noKey ? TABS.filter(([id]) => id !== 'missed') : TABS;
   const [state, dispatch] = useReducer(callReducer, data, (initial) => {
     const index = Math.max(
       0,
@@ -155,7 +174,7 @@ function Workspace({
   const phone =
     current.coordinates.find((item) => item.kind === 'PHONE' && item.primary && item.status !== 'INVALID') ??
     current.coordinates.find((item) => item.kind === 'PHONE' && item.status !== 'INVALID');
-  const test = TABS.find(([id]) => id === tab)?.[2] ?? (() => true);
+  const test = tabs.find(([id]) => id === tab)?.[2] ?? (() => true);
   const rows = data.targets
     .map((item, index) => ({ item, index }))
     .filter(
@@ -187,7 +206,7 @@ function Workspace({
       if (!data.demo) startCall(value);
       dispatch({ type: 'dial' });
     },
-    [down, data.demo],
+    [down, data.demo, dispatch],
   );
   /**
    * The summary of the call just ended, asked to the assistant by « Résumer » once its recording was announced, never at
@@ -210,7 +229,7 @@ function Workspace({
     if (state.inCall) void change(`/calls/${current.caseId}/hangup`);
     else if (!down && phone && !data.demo) startCall(phone.value);
     if (state.inCall || !down) dispatch({ type: 'toggleCall' });
-  }, [change, current.caseId, data.demo, down, phone, state.inCall]);
+  }, [change, current.caseId, data.demo, down, phone, state.inCall, dispatch]);
   /** The announcement of the recording; confirmed after the call, « Résumer » is offered (question 362). */
   const announce = () => dispatch({ type: 'announce' });
   const onSaved = (label: string, sent: boolean) => {
@@ -229,6 +248,8 @@ function Workspace({
   };
 
   useEffect(() => {
+    // The keys of the queue, not of « Appels enregistrés ».
+    if (section === 'recordings') return;
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
         event.preventDefault();
@@ -243,28 +264,31 @@ function Workspace({
         return;
       }
       const key = event.key.toLowerCase();
-      if (key === 'm') dispatch({ type: 'mute' });
-      else if (key === 'a') dispatch({ type: 'hold' });
-      else if (key === 't') setTransferOpen((open) => !open);
+      // Without an API key, mute, hold and transfer are done in the 3CX app: only H ends the call (« Appel terminé »).
+      if (key === 'm' && !noKey) dispatch({ type: 'mute' });
+      else if (key === 'a' && !noKey) dispatch({ type: 'hold' });
+      else if (key === 't' && !noKey) setTransferOpen((open) => !open);
       else if (key === 'h') toggleCall();
       else return;
       event.preventDefault();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [tool, toggleCall]);
+  }, [tool, toggleCall, noKey, section]);
 
-  const status = down
-    ? { label: '3CX injoignable · mode manuel', tone: 'danger' as const }
-    : state.inCall
-      ? {
-          label: state.hold ? '3CX · appel en attente' : `3CX · en communication · poste ${data.extension ?? '—'}`,
-          tone: state.hold ? ('warning' as const) : ('success' as const),
-        }
-      : {
-          label: state.secs > 0 ? `3CX · post-appel · poste ${data.extension ?? '—'}` : `3CX connecté · poste ${data.extension ?? '—'}`,
-          tone: 'success' as const,
-        };
+  const status = noKey
+    ? { label: '3CX sans clé API · statut des postes non disponible', tone: 'neutral' as const }
+    : down
+      ? { label: '3CX injoignable · mode manuel', tone: 'danger' as const }
+      : state.inCall
+        ? {
+            label: state.hold ? '3CX · appel en attente' : `3CX · en communication · poste ${data.extension ?? '—'}`,
+            tone: state.hold ? ('warning' as const) : ('success' as const),
+          }
+        : {
+            label: state.secs > 0 ? `3CX · post-appel · poste ${data.extension ?? '—'}` : `3CX connecté · poste ${data.extension ?? '—'}`,
+            tone: 'success' as const,
+          };
   const FAIL = {
     busy: ['occupée', 'Le débiteur est déjà en ligne. 3CX propose un nouvel essai dans 15 minutes.', 6, 'Qualifier : pas de réponse'],
     noanswer: ['pas de réponse', 'Aucune réponse après 30 secondes, pas de messagerie détectée.', 6, 'Qualifier : pas de réponse'],
@@ -277,12 +301,59 @@ function Workspace({
     return () => window.removeEventListener('legarec:call-failed', listener);
   }, []);
   const s = data.stats;
+  /** « Qualifier » a call recorded without its sheet: its case, in the queue. */
+  const qualify = (caseId: string) => {
+    const index = data.targets.findIndex((item) => item.caseId === caseId);
+    showSection('queue');
+    if (index >= 0) dispatch({ type: 'pick', index });
+  };
+  const sections = noKey && (
+    <Onglets
+      variant="underline"
+      label="Sections de la page Appels"
+      items={[
+        { label: 'File d’appels', selected: section === 'queue', pick: () => showSection('queue') },
+        { label: 'Appels enregistrés', count: recordings.length, selected: section === 'recordings', pick: () => showSection('recordings') },
+      ]}
+    />
+  );
+  const demoNotice = noKey && (
+    <Alerte
+      tone="info"
+      title="Démonstration"
+      text="La téléphonie est en mode « Simulé » (Paramètres techniques › Téléphonie) : les débiteurs ci-dessous sont des exemples. Aucun numéro n’est composé et rien n’est enregistré dans un dossier."
+    />
+  );
+  if (section === 'recordings') {
+    const seconds = recordings.reduce((sum, item) => sum + item.seconds, 0);
+    const attached = recordings.filter((item) => item.caseId).length;
+    return (
+      <>
+        <PageHeader
+          title="Appels"
+          description="Déposés par 3CX sur ftp.legarec.fr (FTPS) · rattachés par poste, numéro et heure · conservés 6 mois"
+          status={{ label: `Dernier dépôt de 3CX : ${DEMO_LAST_DROP} · ${DEMO_EXTENSIONS.length} postes`, tone: 'success' }}
+          statsLabel="Appels enregistrés"
+          stats={[
+            { label: 'Appels enregistrés aujourd’hui', value: String(recordings.length) },
+            { label: 'Durée totale', value: totalLength(seconds) },
+            { label: 'Rattachés à un dossier', value: String(attached) },
+            { label: 'À rattacher', value: String(recordings.length - attached), tone: recordings.length > attached ? 'warning' : undefined },
+            { label: 'Transcriptions reçues', value: String(recordings.filter((item) => item.transcript === 'READY').length) },
+          ]}
+        />
+        {sections}
+        {demoNotice}
+        <RecordingsJournal recordings={recordings} onChange={setRecordings} targets={data.targets} onQualify={qualify} />
+      </>
+    );
+  }
 
   return (
     <>
       <PageHeader
         title="Appels"
-        description={`Campagne « ${data.campaign} » · téléphonie 3CX · ligne ${data.line}${data.extension ? ` · votre poste ${data.extension}` : ''}`}
+        description={`Campagne « ${data.campaign} »${noKey ? '' : ' · téléphonie 3CX'} · ligne ${data.line}${data.extension ? ` · votre poste ${data.extension}` : ''}`}
         status={status}
         statsLabel="Ma session d'appels"
         stats={
@@ -310,12 +381,14 @@ function Workspace({
           { label: 'Appel suivant', primary: true, kbd: 'N', onPress: () => panel.current?.save() },
         ]}
       />
+      {sections}
       {campaignPanel}
-      {data.demo && (
+      {demoNotice}
+      {noKey && (
         <Alerte
           tone="info"
-          title="Démonstration"
-          text="La téléphonie est en mode « Simulé » (Paramètres techniques › Téléphonie) : les débiteurs ci-dessous sont des exemples. Aucun numéro n’est composé et rien n’est enregistré dans un dossier."
+          title="Licence 3CX 4 postes, sans clé API"
+          text="L’appel part de l’application 3CX de votre poste. Legarec chronomètre l’appel et garde votre fiche ; l’enregistrement et sa transcription arrivent du serveur FTP quelques minutes après, rattachés au dossier par poste, numéro et heure."
         />
       )}
       <Toolbar
@@ -325,7 +398,7 @@ function Workspace({
         digitKeys={false}
         query={query}
         onQuery={setQuery}
-        tabs={TABS.map(([id, label, check]) => ({ label, count: data.targets.filter(check).length, selected: id === tab, pick: () => setTab(id) }))}
+        tabs={tabs.map(([id, label, check]) => ({ label, count: data.targets.filter(check).length, selected: id === tab, pick: () => setTab(id) }))}
         scope={{
           name: scope.id === 'all' ? 'Tous les créanciers' : (rows[0]?.item.creditor ?? 'Créancier'),
           onReset: scope.id === 'all' ? undefined : () => scope.setId('all'),
@@ -424,14 +497,29 @@ function Workspace({
                   Pour le compte de {companyName(current.creditor)} · SIRET <Identifiant value={siretText(current.siret)} />
                 </span>
                 <span className={css.muted}>
-                  Via 3CX · poste {data.extension ?? '—'} · présentation {data.line}
+                  {noKey ? (state.inCall ? 'Lancé dans l’application 3CX' : 'Par l’application 3CX') : 'Via 3CX'} · poste {data.extension ?? '—'} · présentation{' '}
+                  {data.line}
                 </span>
               </span>
             </div>
             <div className={layout.inline}>
               <span role="status">
                 <Badge
-                  label={state.inCall ? (state.hold ? 'En attente' : 'En communication') : state.secs > 0 ? 'Post-appel' : 'Prêt à appeler'}
+                  label={
+                    noKey
+                      ? state.inCall
+                        ? 'Appel en cours'
+                        : state.secs > 0
+                          ? 'Appel terminé'
+                          : 'Prêt à appeler'
+                      : state.inCall
+                        ? state.hold
+                          ? 'En attente'
+                          : 'En communication'
+                        : state.secs > 0
+                          ? 'Post-appel'
+                          : 'Prêt à appeler'
+                  }
                   tone={state.inCall ? (state.hold ? 'warning' : 'success') : 'neutral'}
                   size="md"
                 />
@@ -439,6 +527,7 @@ function Workspace({
               <span className={css.timer} role="timer">
                 {clock(state.inCall ? state.secs : 0)}
               </span>
+              {noKey && <span className={css.timerNote}>chronomètre Legarec</span>}
             </div>
             <dl className={css.facts}>
               <div>
@@ -477,56 +566,83 @@ function Workspace({
                 }}
               />
             )}
-            {state.inCall && state.hold && !state.transfer?.pending && (
+            {noKey && <p className={css.soft}>Muet, attente et transfert se font dans l’application 3CX : sans clé API, Legarec ne pilote pas l’appel.</p>}
+            {noKey && (
+              <div className={css.actions}>
+                {state.inCall && (
+                  <Bouton
+                    variant="dark"
+                    size="lg"
+                    label="Pas de réponse"
+                    onPress={() => {
+                      toggleCall();
+                      panel.current?.pick(CALL_OUTCOMES.findIndex((item) => item.code === 'NO_ANSWER'));
+                    }}
+                  />
+                )}
+                <Bouton
+                  variant={state.inCall ? 'danger' : 'success'}
+                  size="lg"
+                  icon={state.inCall ? 'phone-off' : 'phone'}
+                  label={state.inCall ? 'Appel terminé' : 'Appeler'}
+                  title="Raccourci : H"
+                  disabled={!state.inCall && !phone}
+                  onPress={toggleCall}
+                />
+              </div>
+            )}
+            {!noKey && state.inCall && state.hold && !state.transfer?.pending && (
               <div role="status" className={css.box}>
                 <strong>Débiteur en attente · {clock(state.holdSecs)}</strong>
                 <span>Musique d’attente 3CX · au-delà de 1 min, reprenez ou prévenez le débiteur</span>
                 <Bouton label="Reprendre l’appel" icon="play" variant="success" kbd="A" onPress={() => dispatch({ type: 'hold' })} />
               </div>
             )}
-            <div className={layout.inline}>
-              <Bouton
-                variant="dark"
-                size="lg"
-                icon="mic-off"
-                label={state.muted ? 'Micro coupé' : 'Muet'}
-                title="Raccourci : M"
-                pressed={state.muted}
-                disabled={!state.inCall}
-                onPress={() => dispatch({ type: 'mute' })}
-              />
-              <Bouton
-                variant="dark"
-                size="lg"
-                icon="pause"
-                label={state.hold ? 'Reprendre' : 'Attente'}
-                title="Raccourci : A"
-                pressed={state.hold}
-                disabled={!state.inCall}
-                onPress={() => dispatch({ type: 'hold' })}
-              />
-              <Bouton
-                variant="dark"
-                size="lg"
-                icon="transfer"
-                label="Transférer"
-                title="Raccourci : T"
-                expanded={transferOpen}
-                disabled={!state.inCall}
-                onPress={() => setTransferOpen(!transferOpen)}
-              />
-              <Bouton
-                variant={state.inCall ? 'danger' : 'success'}
-                size="lg"
-                icon={state.inCall ? 'phone-off' : 'phone'}
-                label={state.inCall ? 'Raccrocher' : 'Appeler'}
-                title="Raccourci : H"
-                disabled={!state.inCall && (down || !phone)}
-                onPress={toggleCall}
-                layout={{ marginLeft: 'auto' }}
-              />
-            </div>
-            {transferOpen && state.inCall && (
+            {!noKey && (
+              <div className={layout.inline}>
+                <Bouton
+                  variant="dark"
+                  size="lg"
+                  icon="mic-off"
+                  label={state.muted ? 'Micro coupé' : 'Muet'}
+                  title="Raccourci : M"
+                  pressed={state.muted}
+                  disabled={!state.inCall}
+                  onPress={() => dispatch({ type: 'mute' })}
+                />
+                <Bouton
+                  variant="dark"
+                  size="lg"
+                  icon="pause"
+                  label={state.hold ? 'Reprendre' : 'Attente'}
+                  title="Raccourci : A"
+                  pressed={state.hold}
+                  disabled={!state.inCall}
+                  onPress={() => dispatch({ type: 'hold' })}
+                />
+                <Bouton
+                  variant="dark"
+                  size="lg"
+                  icon="transfer"
+                  label="Transférer"
+                  title="Raccourci : T"
+                  expanded={transferOpen}
+                  disabled={!state.inCall}
+                  onPress={() => setTransferOpen(!transferOpen)}
+                />
+                <Bouton
+                  variant={state.inCall ? 'danger' : 'success'}
+                  size="lg"
+                  icon={state.inCall ? 'phone-off' : 'phone'}
+                  label={state.inCall ? 'Raccrocher' : 'Appeler'}
+                  title="Raccourci : H"
+                  disabled={!state.inCall && (down || !phone)}
+                  onPress={toggleCall}
+                  layout={{ marginLeft: 'auto' }}
+                />
+              </div>
+            )}
+            {!noKey && transferOpen && state.inCall && (
               <div role="group" aria-label="Transférer vers un poste 3CX" className={css.box}>
                 <strong>Transférer via 3CX</strong>
                 <Onglets
@@ -557,7 +673,7 @@ function Workspace({
                 ))}
               </div>
             )}
-            {state.transfer && (
+            {!noKey && state.transfer && (
               <div role="status" className={css.box}>
                 <span>
                   {state.transfer.pending
@@ -576,7 +692,11 @@ function Workspace({
               <input type="checkbox" checked={state.announced} onChange={announce} />
               <span>
                 Annonce de l’enregistrement faite au débiteur{' '}
-                <span className={css.muted}>· obligatoire · enregistrement 3CX rattaché au dossier, conservé 6 mois</span>
+                <span className={css.muted}>
+                  {noKey
+                    ? '· obligatoire · l’enregistrement de 3CX arrive par le serveur FTP, se rattache au dossier et est conservé 6 mois'
+                    : '· obligatoire · enregistrement 3CX rattaché au dossier, conservé 6 mois'}
+                </span>
               </span>
             </label>
           </section>
@@ -588,7 +708,8 @@ function Workspace({
                 items={[
                   { label: 'Script', selected: tool === 'script', pick: () => setTool('script') },
                   { label: 'Historique du débiteur', selected: tool === 'history', pick: () => setTool('history') },
-                  { label: 'Clavier', selected: tool === 'keypad', pick: () => setTool('keypad') },
+                  // The keypad sends its tones through 3CX during the call: not without an API key.
+                  ...(noKey ? [] : [{ label: 'Clavier', selected: tool === 'keypad', pick: () => setTool('keypad') }]),
                 ]}
               />
             </div>
@@ -659,7 +780,8 @@ function Workspace({
           target={current}
           state={state}
           dispatch={dispatch}
-          acw={!state.inCall && state.secs > 0 ? acwText(state.acw) : null}
+          // The wrap-up time is that of 3CX, read through its API: none without a key.
+          acw={!noKey && !state.inCall && state.secs > 0 ? acwText(state.acw) : null}
           aiAfterCall={data.aiAfterCall}
           summaryAsked={asking === current.caseId}
           onSummarize={() => void askSummary(current.caseId)}

@@ -1,4 +1,5 @@
 import {
+  centsMark,
   companyName,
   CREDIT_NOTE_FOLLOW_UP_LABELS,
   creditedVat,
@@ -46,8 +47,8 @@ import css from './Billing.module.css';
 
 const PLACEHOLDER = /\[[A-ZÀ-ÖØ-Þ][^[\]]{2,}\]/gu;
 const money = (value: number) => formatCents(value, { decimals: 'always' });
-/** Typed amount, as the field shows it: « 208.80 » (decimal point, 13/12/2026); a comma typed is read too. */
-const typed = (cents: number) => (cents / 100).toFixed(2);
+/** Typed amount, as the field shows it: « 208.80 », or « 208,80 » under the comma of the firm (14/12/2026); the other one typed is read too. */
+const typed = (cents: number) => (cents / 100).toFixed(2).replace('.', centsMark());
 const sirenLine = (client: CorrectableInvoice['client']) =>
   client.siren ? `SIREN ${formatSiren(client.siren)}${client.vatNumber ? ` · TVA ${client.vatNumber}` : ''}` : 'SIREN à renseigner';
 type Failure = { kind: 'firm'; missing: string[] } | { kind: 'changed' } | { kind: 'debtor' } | { kind: 'error' };
@@ -223,7 +224,7 @@ function Form({
   const followUp: CreditNoteFollowUp = settled ? (chosen === 'TRANSFER' ? 'TRANSFER' : 'NEXT_REMITTANCE') : 'DEDUCTED';
 
   const lines = invoice.lines.map((line) => {
-    const text = scope === 'TOTAL' ? typed(line.leftNet) : (amounts[line.id] ?? '0.00');
+    const text = scope === 'TOTAL' ? typed(line.leftNet) : (amounts[line.id] ?? typed(0));
     const net = scope === 'TOTAL' ? line.leftNet : parseCents(text || '0');
     const problem =
       net === null || net < 0
@@ -444,7 +445,9 @@ function Form({
               <dd>{money(gross)}</dd>
             </div>
             <div>
-              <dt>Reste facturé sur {invoice.number}</dt>
+              <dt>
+                Reste facturé sur <Identifiant value={invoice.number} />
+              </dt>
               <dd>{money(invoice.left - gross)}</dd>
             </div>
           </dl>
@@ -511,7 +514,7 @@ function Form({
               </span>
             </div>
             <strong>
-              Objet : Avoir {scope === 'TOTAL' || gross === invoice.left ? 'total' : 'partiel'} sur la facture {invoice.number} du{' '}
+              Objet : Avoir {scope === 'TOTAL' || gross === invoice.left ? 'total' : 'partiel'} sur la facture <Identifiant value={invoice.number} /> du{' '}
               {formatDate(invoice.issuedOn)}
             </strong>
             <table className={css.table}>
@@ -553,8 +556,8 @@ function Form({
             {reason.trim() && <p className={css.paragraph}>Motif : {reason.trim()}</p>}
             <p className={css.paragraph}>{sentence}</p>
             <p className={css.legal}>
-              Cet avoir corrige la facture {invoice.number} du {formatDate(invoice.issuedOn)} ; la TVA correspondante vient en diminution de la TVA déductible
-              du client. Catégorie de l’opération : prestation de services. {data.firm.rcs}
+              Cet avoir corrige la facture <Identifiant value={invoice.number} /> du {formatDate(invoice.issuedOn)} ; la TVA correspondante vient en diminution
+              de la TVA déductible du client. Catégorie de l’opération : prestation de services. {data.firm.rcs}
             </p>
           </article>
         </div>
@@ -638,7 +641,11 @@ export function CreditNotesList({
         rowId={(row) => row.id}
         state={state}
         columns={[
-          { key: 'number', label: 'Numéro', value: (row) => ({ text: row.kind === 'draft' ? 'Brouillon' : row.item.number, strong: true }) },
+          {
+            key: 'number',
+            label: 'Numéro',
+            value: (row) => (row.kind === 'draft' ? { text: 'Brouillon', strong: true } : { text: row.item.number, strong: true, identifier: true }),
+          },
           {
             key: 'client',
             label: 'Client',
@@ -652,8 +659,12 @@ export function CreditNotesList({
             label: 'Facture corrigée',
             value: (row) =>
               row.kind === 'draft'
-                ? row.draft.invoice
-                : { text: row.item.invoice, sub: `statut : ${row.item.invoiceStatus === 'CANCELLED' ? 'Annulée par avoir' : 'Avoir partiel'}` },
+                ? { text: row.draft.invoice, identifier: true }
+                : {
+                    text: row.item.invoice,
+                    identifier: true,
+                    sub: `statut : ${row.item.invoiceStatus === 'CANCELLED' ? 'Annulée par avoir' : 'Avoir partiel'}`,
+                  },
           },
           {
             key: 'date',

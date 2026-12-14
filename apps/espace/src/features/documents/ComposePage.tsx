@@ -43,7 +43,7 @@ import {
   useToast,
 } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type KeyboardEvent } from 'react';
+import { Fragment, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import type { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
@@ -728,7 +728,9 @@ function Letter({ firm, recipient, template, delay, months, table, pay, indemnit
                 ))
               : recipient.invoices.map((item) => (
                   <tr key={item.number} className={css.filled}>
-                    <td>{item.number}</td>
+                    <td>
+                      <Identifiant value={item.number} />
+                    </td>
                     <td>{formatDate(item.due)}</td>
                     <td>{formatCents(item.amount)}</td>
                   </tr>
@@ -762,9 +764,15 @@ function Letter({ firm, recipient, template, delay, months, table, pay, indemnit
         compte d’autrui. Créancier : {companyName(recipient.creditor)}, [ADRESSE DU CRÉANCIER].{' '}
         {template !== 'CLEARANCE' && (
           <>
-            Fondement : factures {recipient.invoices.map((item) => item.number).join(', ')}. Somme à payer :{' '}
-            {formatCents(letterAmount(template, recipient, indemnity))}, selon les modalités indiquées dans ce courrier. Article L111-8 du Code des procédures
-            civiles d’exécution : {L111_8}
+            Fondement : factures{' '}
+            {recipient.invoices.map((item, index) => (
+              <Fragment key={item.number}>
+                {index > 0 && ', '}
+                <Identifiant value={item.number} />
+              </Fragment>
+            ))}
+            . Somme à payer : {formatCents(letterAmount(template, recipient, indemnity))}, selon les modalités indiquées dans ce courrier. Article L111-8 du
+            Code des procédures civiles d’exécution : {L111_8}
           </>
         )}
       </div>

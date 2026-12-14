@@ -8,6 +8,7 @@ import { setupServer } from 'msw/node';
 import QRCode from 'qrcode';
 import { MemoryRouter } from 'react-router';
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { clickToCallNumbers } from '../../../packages/ui/src/testing';
 import { App } from './app/App';
 import { handlers, openSession, resetDebtors, unverified } from './mocks/handlers';
 
@@ -370,6 +371,16 @@ it('downloads the copy of an invoice under its number, and says when there is no
   } finally {
     HTMLAnchorElement.prototype.click = click;
   }
+});
+it('keeps the invoice numbers from the click-to-call extension of the firm, read as they are written (14/12/2026)', async () => {
+  open('/espace', 'durand');
+  const list = within((await screen.findByRole('heading', { name: 'Factures concernées' })).closest('section')!);
+  for (const number of ['F-2026-0902', 'F-2026-0927']) {
+    const code = await list.findByText(number);
+    expect(code.tagName).toBe('CODE');
+    expect(code).toHaveAttribute('role', 'none');
+  }
+  expect(clickToCallNumbers(list.getByRole('list'))).toEqual([]);
 });
 it('shows nothing more of a debtor once another tab has changed the session', async () => {
   open('/espace', 'durand');

@@ -71,6 +71,10 @@
   font-size: var(--fs-sm);
   color: var(--on-dark-2);
 }
+p.soft {
+  margin: 0;
+  line-height: 1.5;
+}
 .muted {
   font-size: var(--fs-sm);
   color: var(--on-dark-muted);
@@ -297,6 +301,46 @@
   width: min(380px, calc(100vw - 2 * var(--sp-3)));
   box-sizing: border-box;
 }
+/* « Appels enregistrés » (demonstration, 14/12/2026): the list, and the call chosen beside it. */
+.journal {
+  display: grid;
+  grid-template-columns: minmax(0, 2.4fr) minmax(300px, 1fr);
+  gap: var(--sp-6);
+  align-items: start;
+}
+.chosen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+}
+.chosen p {
+  margin: 0;
+  line-height: 1.5;
+}
+.player {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+/* The buttons of the call without an API key, at the end of their line as the mock-up places them. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2h);
+  justify-content: flex-end;
+}
+.number {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.timerNote {
+  font-size: var(--fs-sm);
+  color: var(--on-dark-muted);
+}
 @media (max-width: 1279px) {
   .workspace,
   .workspace[data-collapsed] {
@@ -307,6 +351,9 @@
   }
   .panel {
     grid-column: 1 / -1;
+  }
+  .journal {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 1023px) {

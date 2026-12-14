@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { axeViolations, figureText } from '../../../../../packages/ui/src/testing';
+import { axeViolations, figureText, wholeText } from '../../../../../packages/ui/src/testing';
 import { resetSettings, setFirmText } from '../../mocks/routes/settings';
 import { resetSteering } from '../../mocks/routes/steering';
 import { call, mockApi, openAs } from '../../testing';
@@ -27,18 +27,18 @@ it('computes billing totals in cents and VAT numbers', () => {
   expect(vatNumber('401 228 975')).toMatch(/^FR\d{2} 401 228 975$/);
 });
 
-describe('« Rapports » with the section « Équipe » (13/12/2026)', () => {
+describe('« Statistiques » (« Rapports » until 14/12/2026) with the section « Performance » (13/12/2026)', () => {
   const nav = () => screen.getByRole('navigation', { name: 'Navigation principale' });
   it('shows the two sections to the Director, « Équipe » in the address, under the same title', async () => {
     const { container } = openAs('ad', '/rapports');
-    const sections = await screen.findByRole('tablist', { name: 'Sections des rapports' });
+    const sections = await screen.findByRole('tablist', { name: 'Sections des statistiques' });
     expect(within(sections).getByRole('tab', { name: 'Recouvrement' })).toHaveAttribute('aria-selected', 'true');
     expect(within(nav()).queryByRole('link', { name: /^Équipe/ })).toBeNull();
-    expect(within(nav()).getByRole('link', { name: /^Rapports/ })).toHaveAttribute('href', '/rapports');
-    await userEvent.click(within(sections).getByRole('tab', { name: 'Équipe' }));
+    expect(within(nav()).getByRole('link', { name: /^Statistiques/ })).toHaveAttribute('href', '/rapports');
+    await userEvent.click(within(sections).getByRole('tab', { name: 'Performance' }));
     expect(await screen.findByRole('heading', { name: 'Gestionnaires' })).toBeVisible();
-    expect(screen.getByRole('heading', { level: 1, name: 'Rapports' })).toBeVisible();
-    expect(within(screen.getByRole('tablist', { name: 'Sections des rapports' })).getByRole('tab', { name: 'Équipe' })).toHaveAttribute(
+    expect(screen.getByRole('heading', { level: 1, name: 'Statistiques' })).toBeVisible();
+    expect(within(screen.getByRole('tablist', { name: 'Sections des statistiques' })).getByRole('tab', { name: 'Performance' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
@@ -47,8 +47,8 @@ describe('« Rapports » with the section « Équipe » (13/12/2026)', () => {
   it('leads the old address /equipe to the section « Équipe »', async () => {
     openAs('cl', '/equipe');
     expect(await screen.findByRole('heading', { name: 'Gestionnaires' })).toBeVisible();
-    expect(screen.getByRole('heading', { level: 1, name: 'Rapports' })).toBeVisible();
-    expect(within(screen.getByRole('tablist', { name: 'Sections des rapports' })).getByRole('tab', { name: 'Équipe' })).toHaveAttribute(
+    expect(screen.getByRole('heading', { level: 1, name: 'Statistiques' })).toBeVisible();
+    expect(within(screen.getByRole('tablist', { name: 'Sections des statistiques' })).getByRole('tab', { name: 'Performance' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
@@ -56,7 +56,7 @@ describe('« Rapports » with the section « Équipe » (13/12/2026)', () => {
   it('keeps the Gestionnaire on his own results, without the section « Équipe »', async () => {
     openAs('hb', '/rapports?onglet=equipe');
     expect(await screen.findByRole('heading', { name: 'Vos résultats' })).toBeVisible();
-    expect(screen.queryByRole('tablist', { name: 'Sections des rapports' })).toBeNull();
+    expect(screen.queryByRole('tablist', { name: 'Sections des statistiques' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Gestionnaires' })).toBeNull();
     expect(within(nav()).queryByRole('link', { name: /^Équipe/ })).toBeNull();
   });
@@ -64,8 +64,8 @@ describe('« Rapports » with the section « Équipe » (13/12/2026)', () => {
     openAs('dev', '/equipe');
     expect(await screen.findByRole('heading', { level: 1, name: 'Équipe' })).toBeVisible();
     expect(within(nav()).getByRole('link', { name: /^Équipe/ })).toHaveAttribute('href', '/equipe');
-    expect(within(nav()).queryByRole('link', { name: /^Rapports/ })).toBeNull();
-    expect(screen.queryByRole('tablist', { name: 'Sections des rapports' })).toBeNull();
+    expect(within(nav()).queryByRole('link', { name: /^Statistiques/ })).toBeNull();
+    expect(screen.queryByRole('tablist', { name: 'Sections des statistiques' })).toBeNull();
   });
 });
 
@@ -385,7 +385,7 @@ describe('billing', () => {
     const dialog = await inDialog();
     expect(dialog.getByText(/avoir/)).toBeVisible();
     await userEvent.click(dialog.getByRole('button', { name: 'Émettre la facture' }));
-    expect(await screen.findByText('Facture FA-2026-0118 émise.')).toBeVisible();
+    expect(await screen.findByText(wholeText('Facture FA-2026-0118 émise.'))).toBeVisible();
   });
   it('shows no banner to the Director and refuses the others', async () => {
     openAs('ad', '/facturation');

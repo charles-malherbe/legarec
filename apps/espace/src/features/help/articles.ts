@@ -58,7 +58,7 @@ export const CATEGORIES = [
   { id: 'documents', label: 'Documents et modèles', text: 'Rédiger un courrier, classer, modèles et champs de fusion', icon: 'file', tone: 'surface-3|text-2' },
   {
     id: 'reports',
-    label: 'Rapports et tableaux de bord',
+    label: 'Statistiques et tableaux de bord',
     text: 'Tableau de bord par rôle, rapports, activité de l’équipe',
     icon: 'chart',
     tone: 'bleu-pale|marine-text',
@@ -113,7 +113,7 @@ export const ARTICLES: Article[] = [
             kind: 'table',
             head: ['Rubrique', 'Pages'],
             rows: [
-              ['Pilotage', 'Tableau de bord, Rapports, Équipe, Facturation'],
+              ['Pilotage', 'Tableau de bord, Statistiques, Équipe, Facturation'],
               ['Portefeuille', 'Créanciers, Débiteurs'],
               ['Recouvrement', 'Relances, Échéanciers, Contentieux'],
               ['Communication', 'Appels, E-mails, SMS'],
@@ -137,7 +137,7 @@ export const ARTICLES: Article[] = [
               'Le fil d’Ariane indique où vous êtes (par exemple Portefeuille › Débiteurs › nom du débiteur).',
               'La recherche trouve débiteurs, créanciers, factures et pages. Avant toute saisie, elle propose vos derniers dossiers ouverts.',
               '« Créer » ouvre un débiteur, un créancier, une relance planifiée, un courrier, un échéancier ou un import de factures, selon vos droits.',
-              'La cloche affiche les notifications ; le bouton « Mode malvoyant » (un œil, avec son nom sur un écran large) active le [mode malvoyant](/aide/regler-l-affichage).',
+              'La cloche affiche les notifications. Votre avatar, tout à droite, ouvre le menu du compte : « Voir mon profil », « Verrouiller », « Mode malvoyant » (voir [régler l’affichage](/aide/regler-l-affichage)), le thème et « Se déconnecter ».',
               'Le menu de votre compte mène à votre profil par le bouton « Voir mon profil », en haut à droite ; Sécurité et connexion, Notifications et Préférences sont des onglets de [Mon compte](/compte). « Se déconnecter » demande confirmation : ce qui n’est pas enregistré sera perdu.',
             ],
           },
@@ -153,7 +153,7 @@ export const ARTICLES: Article[] = [
             rows: [
               ['Gestionnaire de créances', 'Tableau de bord (priorités du jour), puis Relances et Appels'],
               ['Responsable du recouvrement', 'Débiteurs (dossiers à attribuer), Échéanciers (demandes à valider)'],
-              ['Directeur', 'Tableau de bord (chiffres globaux), Rapports, Facturation'],
+              ['Directeur', 'Tableau de bord (chiffres globaux), Statistiques, Facturation'],
               [
                 'Développeur',
                 'Paramètres techniques et support des comptes ; aucun dossier, sauf avec la délégation administrative, qui lui ouvre ceux du Responsable (jamais ceux d’un Directeur)',
@@ -322,7 +322,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'En haut de l’écran, le bouton « Mode malvoyant » (un œil, suivi de son nom quand la barre a la place) active ou retire le mode malvoyant en un clic, et la lune le mode sombre sur les pages publiques.',
+              'Dans l’espace, « Mode malvoyant » est dans le menu du compte, ouvert en cliquant sur votre avatar en haut à droite : un clic l’active ou le retire. Sur les pages publiques, le bouton « Mode malvoyant » (un œil) est en haut de l’écran, et la lune y règle le mode sombre.',
               'Le menu du compte (le rond à vos initiales) choisit le thème clair, sombre ou système ; tous les autres réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences).',
               'Tous les réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences) : « Mode malvoyant » et « Thème » en tête, le reste sous « Réglages détaillés », qui s’ouvre d’un clic (et de lui-même quand vous avez réglé un affichage à vous). Chaque changement s’applique tout de suite.',
             ],
@@ -339,7 +339,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Le bouton « Mode malvoyant », en haut de l’écran (un œil, avec son nom écrit à côté sur un écran large), l’active ou le retire en un clic ; il reste coloré tant que le mode est actif.',
+            text: '« Mode malvoyant », dans le menu ouvert par votre avatar en haut à droite (et en haut des pages publiques), l’active ou le retire en un clic ; une coche le signale tant que le mode est actif.',
           },
           {
             kind: 'p',
@@ -396,7 +396,7 @@ export const ARTICLES: Article[] = [
               'Un téléphone de France s’écrit « 01 87 88 02 98 », un numéro étranger avec son indicatif (« +32 2 123 45 67 ») ; un clic l’appelle par votre poste.',
               'Une adresse e-mail s’affiche en minuscules ; un clic ouvre votre messagerie.',
               'SIREN « 512 384 920 », SIRET « 512 384 920 00027 », IBAN par groupes de quatre, BIC en capitales sans espace.',
-              'Un montant s’écrit avec une espace fine entre les milliers et un point avant les centimes : « 13 547.25 € », ou « 48 200 € » quand il est rond. Les pourcentages et les taux gardent la virgule (« 10,15 % »). Dans un champ, tapez le montant avec le point ou la virgule : « 1250.50 » et « 1 250,50 » sont lus pareil.',
+              'Un montant s’écrit avec une espace fine entre les milliers et, par défaut, un point avant les centimes : « 13 547.25 € », ou « 48 200 € » quand il est rond. Le cabinet peut choisir la virgule (« 13 547,25 € ») dans [Paramètres › Cabinet](/parametres/cabinet), « Séparateur des centimes » : le choix vaut pour tous, dans les trois espaces, les PDF, les e-mails, les SMS et les courriers. Les pourcentages et les taux gardent la virgule (« 10,15 % »). Dans un champ, tapez le montant avec le point ou la virgule : « 1250.50 » et « 1 250,50 » sont lus pareil.',
               'Dans les listes (débiteurs, plans de paiement, contentieux, appels, fiche d’un créancier, tableau de bord, rapports), les montants sont arrondis à l’euro, sans centimes ; le montant exact se lit dans la fiche du dossier. Facturation, avoirs et reversements gardent leurs centimes.',
             ],
           },
@@ -405,7 +405,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'espace-debiteur'],
-    updated: '13/12/2026',
+    updated: '14/12/2026',
   },
   // Dossiers
   {
@@ -428,6 +428,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Débiteurs](/debiteurs) et cliquez sur « + Nouveau débiteur » (touche N), ou passez par « Créer › Débiteur ».',
+              'Dans la liste, chaque débiteur tient sur trois lignes : son nom, la référence du dossier (LGR-…), puis son SIRET (ou « Particulier »).',
               '1. Créancier : choisissez le créancier. Il doit avoir un mandat actif.',
               '2. Débiteur : entreprise ou particulier. Pour une entreprise, saisissez son SIRET (14 chiffres) : la recherche dans les registres pré-remplit la fiche.',
               '3. Coordonnées : téléphones, e-mails et adresses (« + Ajouter un numéro », « + Ajouter une adresse »).',
@@ -715,7 +716,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Elle réunit « Débiteurs et factures » (sous le nom de chaque entreprise, son SIRET, ou « SIRET à compléter » ; dépliez un débiteur pour voir ses factures ; sur un écran étroit, chaque débiteur et chaque facture s’affichent en fiche, sans rien de coupé), « Mandat et contact », les reversements et l’activité sur le portefeuille. « Rapport créancier » (Directeur, ou délégation administrative) télécharge en PDF son rapport du dernier mois entier, le même que son espace lui montre ; le téléchargement est noté au journal d’audit.',
+            text: 'Elle réunit « Débiteurs et factures » (sous le nom de chaque entreprise, sur deux lignes, la référence du dossier puis le SIRET, ou « SIRET à compléter » ; dépliez un débiteur pour voir ses factures ; sur un écran étroit, chaque débiteur et chaque facture s’affichent en fiche, sans rien de coupé), « Mandat et contact », les reversements et l’activité sur le portefeuille. « Rapport créancier » (Directeur, ou délégation administrative) télécharge en PDF son rapport du dernier mois entier, le même que son espace lui montre ; le téléchargement est noté au journal d’audit.',
           },
           { kind: 'p', text: 'Le Gestionnaire de créances consulte les créanciers sans pouvoir les modifier.' },
         ],
@@ -748,7 +749,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['releve-de-reversement', 'importer-des-creances', 'espace-creancier'],
-    updated: '13/12/2026',
+    updated: '14/12/2026',
   },
   {
     slug: 'releve-de-reversement',
@@ -1556,7 +1557,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Si « Transcription et résumé des appels » est activé dans [Paramètres › Assistant IA](/parametres/ia) et que l’enregistrement a été annoncé, l’appel peut être transcrit une fois terminé, jamais pendant, et seulement à votre demande : après « Raccrocher » (l’annonce cochée, ou confirmée après l’appel par « L’annonce a été faite »), « Résumer » demande sa transcription et son résumé à l’assistant ; rien n’est demandé au raccrochage. L’enregistrement est alors lu chez 3CX et le panneau affiche « Transcription et résumé de l’appel en préparation… ». Quelques secondes plus tard, le résultat proposé, ce que l’appel relève, un résumé et quelques phrases de l’appel (« Vous » pour vous, « Interlocuteur » pour le débiteur) s’affichent dans « Assistant IA · résumé de l’appel ». « Appliquer à la fiche » reprend le résultat, le montant, la date, les factures et le résumé, à vérifier avant d’enregistrer ; « Ignorer » laisse la fiche telle quelle ; une proposition ni appliquée ni ignorée est notée « ignorée » à l’enregistrement de la fiche. Si le résumé n’a pas pu être préparé (enregistrement introuvable, appel trop long, budget du mois atteint…), le panneau le dit : qualifiez l’appel vous-même. La transcription d’un appel résumé est gardée 6 mois, chiffrée, comme l’enregistrement, puis effacée (tout de suite si le dossier est effacé) ; les phrases citées sont effacées du journal de l’IA au bout de 6 mois. Quand la fiche est enregistrée avec l’annonce cochée, l’enregistrement de l’appel est copié de 3CX dans le bucket des enregistrements, chiffré, gardé 6 mois puis effacé ; le Directeur et le Responsable l’écoutent depuis [Rapports › Équipe](/rapports?onglet=equipe), « Appels passés », ou depuis l’onglet « Échanges » de la fiche du dossier, comme le Développeur avec la délégation administrative depuis la fiche des dossiers qu’il traite. Sans annonce, il n’est jamais copié ; tant que le bucket des enregistrements n’est pas réglé dans Paramètres techniques, aucun enregistrement n’est copié : il reste chez 3CX quelques jours.',
+            text: 'Si « Transcription et résumé des appels » est activé dans [Paramètres › Assistant IA](/parametres/ia) et que l’enregistrement a été annoncé, l’appel peut être transcrit une fois terminé, jamais pendant, et seulement à votre demande : après « Raccrocher » (l’annonce cochée, ou confirmée après l’appel par « L’annonce a été faite »), « Résumer » demande sa transcription et son résumé à l’assistant ; rien n’est demandé au raccrochage. L’enregistrement est alors lu chez 3CX et le panneau affiche « Transcription et résumé de l’appel en préparation… ». Quelques secondes plus tard, le résultat proposé, ce que l’appel relève, un résumé et quelques phrases de l’appel (« Vous » pour vous, « Interlocuteur » pour le débiteur) s’affichent dans « Assistant IA · résumé de l’appel ». « Appliquer à la fiche » reprend le résultat, le montant, la date, les factures et le résumé, à vérifier avant d’enregistrer ; « Ignorer » laisse la fiche telle quelle ; une proposition ni appliquée ni ignorée est notée « ignorée » à l’enregistrement de la fiche. Si le résumé n’a pas pu être préparé (enregistrement introuvable, appel trop long, budget du mois atteint…), le panneau le dit : qualifiez l’appel vous-même. La transcription d’un appel résumé est gardée 6 mois, chiffrée, comme l’enregistrement, puis effacée (tout de suite si le dossier est effacé) ; les phrases citées sont effacées du journal de l’IA au bout de 6 mois. Quand la fiche est enregistrée avec l’annonce cochée, l’enregistrement de l’appel est copié de 3CX dans le bucket des enregistrements, chiffré, gardé 6 mois puis effacé ; le Directeur et le Responsable l’écoutent depuis [Statistiques › Performance](/rapports?onglet=equipe), « Appels passés », ou depuis l’onglet « Échanges » de la fiche du dossier, comme le Développeur avec la délégation administrative depuis la fiche des dossiers qu’il traite. Sans annonce, il n’est jamais copié ; tant que le bucket des enregistrements n’est pas réglé dans Paramètres techniques, aucun enregistrement n’est copié : il reste chez 3CX quelques jours.',
           },
           {
             kind: 'p',
@@ -1617,9 +1618,32 @@ export const ARTICLES: Article[] = [
           },
         ],
       },
+      {
+        id: 'demonstration',
+        title: 'La démonstration : 3CX sans clé API',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Tant que la téléphonie est en mode « Simulé » (Paramètres techniques › Téléphonie), [Appels](/appels) montre des débiteurs d’exemple sous le bandeau « Démonstration » : aucun numéro n’est composé, rien n’est lu sur le serveur FTP et rien n’est enregistré dans un dossier. Depuis le 14/12/2026, elle montre la page telle qu’elle fonctionnerait avec la licence du cabinet, 3CX 4 postes sans clé API (bandeau « Licence 3CX 4 postes, sans clé API », pastille grise « 3CX sans clé API · statut des postes non disponible »). Ce fonctionnement n’est pas encore celui de la production : il attend la réponse du cabinet.',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Pendant l’appel : l’appel part de l’application 3CX de votre poste (« Lancé dans l’application 3CX »), Legarec le chronomètre (« chronomètre Legarec ») et garde votre fiche. Muet, attente et transfert se font dans l’application 3CX ; la file n’a pas d’onglet « Manqués » ni de clavier.',
+              '« Appel terminé » (touche H) arrête le chronomètre ; « Pas de réponse » l’arrête et choisit ce résultat dans la fiche.',
+              'La fiche garde son code dans Legarec (« Code gardé dans Legarec ») ; la durée du récapitulatif est celle du chronomètre, remplacée par la durée de l’enregistrement à son arrivée.',
+              'Après l’appel, 3CX dépose l’enregistrement et sa transcription sur le serveur FTP du cabinet (ftp.legarec.fr), quelques minutes plus tard : l’onglet « Appels enregistrés », sous le titre de la page, les rattache au dossier par poste, numéro et heure, sinon « À rattacher ».',
+            ],
+          },
+          {
+            kind: 'p',
+            text: '« Appels enregistrés » donne le dernier dépôt de 3CX, les chiffres du jour (appels enregistrés, durée totale, rattachés, à rattacher, transcriptions reçues) et la liste, filtrée par « Tous », « À rattacher », « Sans fiche d’appel », par poste et par période. « Rattacher » choisit le dossier d’un enregistrement à rattacher (« Annuler » dans le message le défait) ; « Qualifier » ouvre la fiche d’un appel enregistré sans fiche dans la file d’appels. Cliquer sur une ligne l’affiche à droite : son lecteur, « Transcription (3CX) », « Résumé proposé par l’IA, à vérifier » avec « Appliquer à la fiche » ou « Ignorer », et le chemin du fichier sur le serveur. « Écouter », le lecteur et « Lire » sont réservés au Directeur et au Responsable du recouvrement ; dans la démonstration, aucun son n’est lu et rien n’est noté au journal d’audit.',
+          },
+        ],
+      },
     ],
     related: ['recherche-et-raccourcis', 'agenda-des-relances'],
-    updated: '13/12/2026',
+    updated: '14/12/2026',
   },
   {
     slug: 'repondre-aux-e-mails',
@@ -1891,7 +1915,7 @@ export const ARTICLES: Article[] = [
               'Cherchez par nom de fichier, débiteur, créancier, référence du dossier ou n° de facture : la recherche porte sur tous vos documents, pas seulement sur la page affichée.',
               'Filtrez par catégorie (chaque catégorie donne son nombre de documents selon les autres filtres) et par « Statut » : À classer, Analyse en cours, Bloqué par l’antivirus, Partagé au créancier, Reçu. « Trier par » : Plus récents ou Nom (A à Z). Le créancier actif du menu s’applique aussi ; la croix « Revenir à tous les créanciers », à côté de son nom, les remet tous. Affichez en Liste ou en Vignettes.',
               'La liste se lit page par page (25, 50 ou 100 documents). Changer un filtre, la recherche ou le tri revient à la première page ; changer de page ou de filtre vide aussi les cases cochées par le Directeur.',
-              'Sélectionnez un document pour son aperçu et son historique ; « Télécharger », « Envoyer » ou « Partager au créancier ». Le détail suit la page affichée : un document qui n’y est plus laisse place au premier de la liste. « Suivi » donne le dernier envoi du document (e-mail, courrier simple ou lettre recommandée), dès qu’il y en a un ; pour une lettre recommandée, son numéro La Poste, l’avis de passage (« avisée le …, en instance au bureau de poste »), la distribution ou le retour (« non distribuée le … (retour à l’expéditeur) »). Quand le détail s’affiche sous la liste (écran étroit), il vient à l’écran au choix d’un document, et « Retour à la liste » ramène à ce document.',
+              'Sélectionnez un document pour son aperçu et son historique ; « Télécharger », « Envoyer » ou « Partager au créancier ». « Historique (N) » s’ouvre sous les boutons ; au-delà de 25 événements, il se lit page par page (25, 50 ou 100), et garde les 100 derniers envois et les 200 derniers téléchargements du document. Le détail suit la page affichée : un document qui n’y est plus laisse place au premier de la liste. « Suivi » donne le dernier envoi du document (e-mail, courrier simple ou lettre recommandée), dès qu’il y en a un ; pour une lettre recommandée, son numéro La Poste, l’avis de passage (« avisée le …, en instance au bureau de poste »), la distribution ou le retour (« non distribuée le … (retour à l’expéditeur) »). Quand le détail s’affiche sous la liste (écran étroit), il vient à l’écran au choix d’un document, et « Retour à la liste » ramène à ce document.',
               'L’aperçu montre le fichier lui-même, PDF ou image : pages, « Rechercher dans le document », zoom, « Tourner » et « Plein écran ». Un PDF protégé demande son mot de passe. « Ouvrir dans une fenêtre » le garde à l’écran pendant que vous en ouvrez un second, pour comparer les deux ; les fenêtres se déplacent par leur titre ou avec « À gauche » et « À droite », et se ferment avec Échap ou en changeant de page. Un fichier Word n’a pas d’aperçu (« Aperçu indisponible ») : téléchargez-le. Pendant l’analyse antivirus : « Aperçu disponible après l’analyse ». Un document rattaché à aucun de vos dossiers (pour le Directeur, celui du dossier d’un autre ; pour tous, un fichier à classer) s’ouvre sur demande, par « Afficher l’aperçu » : son ouverture est inscrite au journal d’audit et dans l’historique du document, comme un téléchargement.',
               'Le détail dit aussi quand le document a été ajouté, le résultat de l’antivirus et avec qui il est partagé (créancier, débiteur). Il ne propose que ce qui est possible : « Partager au créancier » et « Envoyer » demandent un document analysé, rattaché à un dossier sur lequel vous agissez et sans code d’accès du débiteur (« Envoyer » : un PDF) ; sinon une phrase dit pourquoi. Sur le dossier d’un autre, le Directeur lit en « Lecture seule ». « Agrandir l’aperçu » le montre sur toute la largeur de la page, « Réduire l’aperçu » le remet à sa place.',
               'Directeur : un courrier de relance parti avec le code d’accès du débiteur garde son original, chiffré. « Original avec code », dans le détail du document, le télécharge après une confirmation ; chaque consultation est inscrite au journal d’audit et dans l’historique du document. La copie classée au dossier n’a jamais le code.',
@@ -1902,7 +1926,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: '[Suivi des courriers](/documents/courriers) (menu Documents) liste les courriers simples et les LRAR envoyés par MySendingBox depuis vos dossiers : date, débiteur, courrier avec son type (Courrier, LRAR), statut (En attente, Envoyé, Distribué, Accusé de réception reçu, Non distribué, Incertain, Erreur) avec, dessous, le numéro de suivi de La Poste et ce qu’elle a dit (avis de passage, distribution, retour). Filtrez par type (Tous, Courriers simples, LRAR), statut et période, cherchez par débiteur, référence ou numéro de suivi ; le nom du débiteur ouvre les échanges de son dossier. Un courrier envoyé par MySendingBox en dehors de Legarec, puis rattaché, porte le badge « Importé » ([Reprendre les courriers envoyés en dehors de Legarec](/aide/classer-les-documents#courriers-importes)).',
+            text: '[Suivi des courriers](/documents/courriers) (menu Documents) liste les courriers simples et les LRAR envoyés par MySendingBox depuis vos dossiers : date, débiteur, courrier avec son type (Courrier, LRAR), statut (En attente, Envoyé, Distribué, Accusé de réception reçu, Non distribué, Incertain, Erreur) avec, dessous, le numéro de suivi de La Poste et ce qu’elle a dit (avis de passage, distribution, retour). Filtrez par type (Tous, Courriers simples, LRAR), statut et période, cherchez par débiteur, référence ou numéro de suivi ; le nom du débiteur ouvre les échanges de son dossier. Le numéro de suivi s’affiche en texte simple, à lire ou copier, jamais en lien d’appel souligné, ici comme dans les échanges et les preuves d’envoi des dossiers et dans le détail d’un document. Un courrier envoyé par MySendingBox en dehors de Legarec, puis rattaché, porte le badge « Importé » ([Reprendre les courriers envoyés en dehors de Legarec](/aide/classer-les-documents#courriers-importes)).',
           },
           {
             kind: 'list',
@@ -1931,9 +1955,10 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               '« Importer depuis MySendingBox » : choisissez « Depuis le » (douze mois en arrière par défaut), puis « Importer… » et confirmez. Seuls les courriers simples et les LRAR envoyés en production sont lus ; jamais ceux que Legarec a envoyés, ni ceux déjà importés : un import relancé n’ajoute rien deux fois. L’import lit votre vrai compte MySendingBox avec sa clé de production (Paramètres techniques › Secrets), même si les envois de Legarec sont encore en test : lire n’envoie rien. Les courriers apparaissent au fur et à mesure ; un seul import à la fois.',
-              'Le cadre « Dernier import », au-dessus de la liste, dit où il en est : « Import en cours » avec le nombre de courriers déjà lus, puis combien ont été lus, combien étaient nouveaux et combien ont rejoint seuls leur dossier. S’il n’aboutit pas, il dit pourquoi : clé de production absente ou refusée (le Directeur ou le Développeur la corrige dans Paramètres techniques › Secrets), MySendingBox trop sollicité ou qui ne répond pas ; relancez alors l’import, les courriers déjà lus restent. Un import qui tourne depuis plus d’une heure s’est arrêté en route : relancez-le.',
-              'Un courrier rejoint seul son dossier quand un seul des dossiers que vous lisez porte le même nom de débiteur (accents, ponctuation, forme juridique et civilité mis à part) et le même code postal, et que vous agissez sur ce dossier. L’historique du dossier note « Courrier importé de MySendingBox » (« rattaché automatiquement »).',
-              'Les autres attendent dans « Courriers importés à rattacher (N) » : destinataire, adresse, date d’envoi, distribution, type et numéro de suivi. « Rattacher à… » propose jusqu’à trois de vos dossiers du même code postal, les noms les plus proches d’abord ; « Autre dossier » cherche par débiteur, SIRET ou référence. « Rattacher » demande une confirmation. « Ignorer » retire le courrier de la liste ; « Annuler », dans le message, l’y remet. Un courrier en attente ou ignoré est effacé six mois après sa lecture.',
+              'Le cadre « Dernier import », au-dessus de la liste, dit où il en est : « Import en cours » avec le nombre de courriers déjà lus, puis combien ont été lus, combien étaient nouveaux et combien ont rejoint seuls leur dossier, et combien de courriers qui attendaient déjà l’ont rejoint à leur tour. S’il n’aboutit pas, il dit pourquoi : clé de production absente ou refusée (le Directeur ou le Développeur la corrige dans Paramètres techniques › Secrets), MySendingBox trop sollicité ou qui ne répond pas ; relancez alors l’import, les courriers déjà lus restent. Un import qui tourne depuis plus d’une heure s’est arrêté en route : relancez-le.',
+              'Un courrier rejoint seul son dossier quand un seul des dossiers que vous lisez a le même code postal et un débiteur au nom du destinataire ou de sa société (MySendingBox garde les deux, « M. Jean Martin » et « Roux Frères ») ; les noms sont comparés sans accents, ponctuation, forme juridique, « Ets » ni civilité, et dans n’importe quel ordre (« DURAND Pauline » est « Pauline Durand »). Si plusieurs dossiers portent ce nom, celui qui est seul à la même rue l’emporte ; sinon, le courrier vous attend. Il faut aussi que vous agissiez sur ce dossier. L’historique du dossier note « Courrier importé de MySendingBox » (« rattaché automatiquement »). MySendingBox ne garde ni SIREN ni SIRET : ils ne servent pas ici.',
+              'Chaque import compare de nouveau les courriers qui attendent (pas ceux que vous avez ignorés) : un courrier dont le dossier a été créé depuis le rejoint seul. Le Directeur n’agit que sur ses dossiers : un courrier du dossier d’un autre attend après son import, et rejoint son dossier quand le Responsable du recouvrement relance l’import.',
+              'Les autres attendent dans « Courriers importés à rattacher (N) » : destinataire et sa société, adresse, date d’envoi, distribution, type et numéro de suivi. « Rattacher à… » propose jusqu’à trois de vos dossiers du même code postal, les noms les plus proches d’abord ; « Autre dossier » cherche par débiteur, SIRET ou référence. « Rattacher » demande une confirmation. « Ignorer » retire le courrier de la liste ; « Annuler », dans le message, l’y remet. Un courrier en attente ou ignoré est effacé six mois après sa lecture.',
               'Rattaché, le courrier s’affiche dans la liste avec le badge « Importé », à sa date d’envoi, et dans les échanges du dossier. Legarec demande ensuite à MySendingBox sa copie PDF, sa preuve de dépôt et, pour une LRAR distribuée, l’accusé de réception signé : ils rejoignent les documents du dossier après l’analyse antivirus. Il ne vaut jamais premier courrier du dossier. Revenu à l’expéditeur, il ne bloque pas l’adresse du dossier : l’historique le dit, à vous de vérifier.',
               '« Dissocier », sur la ligne d’un courrier importé : il quitte le dossier avec sa copie et ses preuves, et attend de nouveau d’être rattaché ; « Annuler », dans le message, le rattache au même dossier. Le Directeur ne rattache et ne dissocie un courrier que sur ses propres dossiers.',
             ],
@@ -1942,7 +1967,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'modeles-de-documents'],
-    updated: '13/12/2026',
+    updated: '14/12/2026',
   },
   {
     slug: 'modeles-de-documents',
@@ -1964,11 +1989,15 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Paramètres › Modèles de documents](/parametres/modeles) et choisissez le modèle.',
-              '« Télécharger » le fichier, modifiez-le dans votre éditeur, puis déposez-le dans la zone, ou « Choisir un fichier ».',
+              '« Télécharger le fichier HBS » (ou « Télécharger » dans la carte « Fichier HBS du modèle ») : le modèle est un fichier Handlebars .hbs, nommé d’après le modèle et sa version, par exemple mise-en-demeure-v4.hbs. Modifiez-le dans votre éditeur, puis déposez-le dans la zone, ou « Choisir un fichier ».',
               'Contrôlez l’aperçu avec un dossier réel (« Dossier utilisé pour l’aperçu ») et « Repérer les champs ». Si des alertes s’affichent, vérifiez-les et cochez « J’ai vérifié ces alertes et je les accepte ».',
               '« Soumettre pour validation ». Le modèle passe « En attente de validation ».',
               'Le Directeur, ou un délégué, le relit puis « Valider et publier » ou « Refuser ».',
             ],
+          },
+          {
+            kind: 'p',
+            text: 'Tous les modèles sont des fichiers Handlebars .hbs, SMS compris : un courrier, un e-mail, une facture ou un contrat y garde son texte HTML ; un SMS reste du texte brut, sans balise, avec ses champs entre accolades. La zone accepte encore les fichiers .html (.txt pour un SMS) téléchargés avant le 14/12/2026 : c’est le contenu qui est contrôlé, pas l’extension, et la version importée garde le nom du fichier déposé.',
           },
           {
             kind: 'p',
@@ -2067,7 +2096,7 @@ export const ARTICLES: Article[] = [
     audience: 'Gestionnaires, Responsable, Directeur',
     screens: [
       { label: 'Tableau de bord', href: '/' },
-      { label: 'Rapports', href: '/rapports' },
+      { label: 'Statistiques', href: '/rapports' },
     ],
     sections: [
       {
@@ -2100,7 +2129,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Rapports](/rapports) et choisissez la période et le créancier. La page a deux onglets : « Recouvrement », ouvert en premier, avec les chiffres du portefeuille, et « Équipe », avec l’activité des gestionnaires, les appels passés et les comptes (pas pour un Gestionnaire). La période reste dans l’adresse de la page : un rechargement ou un lien envoyé à un collègue la garde. Sous le titre, la page dit de qui sont les chiffres : « tous créanciers », le nom du créancier choisi, ou « vos dossiers ».',
+              'Ouvrez [Statistiques](/rapports) et choisissez la période et le créancier. La page a deux onglets : « Recouvrement », ouvert en premier, avec les chiffres du portefeuille, et « Performance », avec l’activité des gestionnaires, les appels passés et les comptes (pas pour un Gestionnaire). La période reste dans l’adresse de la page : un rechargement ou un lien envoyé à un collègue la garde. Sous le titre, la page dit de qui sont les chiffres : « tous créanciers », le nom du créancier choisi, ou « vos dossiers ».',
               'Lisez « Créances confiées et montants recouvrés » et « Issue des dossiers clos ». « Performance des gestionnaires » (« Vos résultats » pour un Gestionnaire) donne les chiffres de la période choisie : voir plus bas.',
               '« Exporter Excel » ou « Générer le PDF » : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez : un classeur Excel (.xlsx), où montants et dates se calculent et se trient, ou un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le PDF dessine le confié et le recouvré en barres, donne le taux de recouvrement de chaque période et leur total, la répartition des dossiers clos et le total de l’équipe ; une partie sans chiffres le dit. Le téléchargement est noté au journal d’audit.',
               'Dans « Rapports programmés », donnez un nom et un envoi pour recevoir le rapport régulièrement : chaque destinataire reçoit un e-mail avec les chiffres de la période, le rapport en PDF à la charte du cabinet (« rapport-AAAA-MM-JJ.pdf ») et le détail en CSV, calculés sur les dossiers qu’il lit lui-même.',
@@ -2108,7 +2137,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Dans Rapports aussi, les graphiques ne remplacent jamais les chiffres, toujours écrits à côté. « Créances confiées et montants recouvrés » dessine, pour chaque semaine du mois ou chaque mois du trimestre et de l’année, la barre claire du confié et la barre marine du recouvré côte à côte, et écrit leurs montants dessous, chacun après une marque de sa couleur (« 182 k€ », ou le montant entier sous 10 000 €) ; quand une colonne manque de place pour ses montants (un téléphone, l’année entière sur un écran étroit, un texte agrandi), chaque période devient une ligne : la période, ses deux barres, ses deux montants. « Voir les données » donne les mêmes chiffres en tableau, à l’euro. « Issue des dossiers clos » est un anneau, chaque issue écrite avec sa part dans la légende.',
+            text: 'Dans Statistiques aussi, les graphiques ne remplacent jamais les chiffres, toujours écrits à côté. « Créances confiées et montants recouvrés » dessine, pour chaque semaine du mois ou chaque mois du trimestre et de l’année, la barre claire du confié et la barre marine du recouvré côte à côte, et écrit leurs montants dessous, chacun après une marque de sa couleur (« 182 k€ », ou le montant entier sous 10 000 €) ; quand une colonne manque de place pour ses montants (un téléphone, l’année entière sur un écran étroit, un texte agrandi), chaque période devient une ligne : la période, ses deux barres, ses deux montants. « Voir les données » donne les mêmes chiffres en tableau, à l’euro. « Issue des dossiers clos » est un anneau, chaque issue écrite avec sa part dans la légende.',
           },
           {
             kind: 'p',
@@ -2144,7 +2173,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Dans [Rapports](/rapports), choisissez la période et le créancier, puis « Proposer un commentaire » dans « Commentaire de la période ».',
+              'Dans [Statistiques](/rapports), choisissez la période et le créancier, puis « Proposer un commentaire » dans « Commentaire de la période ».',
               'Quelques secondes plus tard, la proposition s’affiche, marquée « Proposé par l’IA ». Relisez-la.',
               '« Appliquer au PDF » : le commentaire figure dans votre prochain PDF de cette période, le même jour, avec votre nom comme validateur. « Annuler » le retire. « Ignorer » : le PDF sort sans commentaire.',
             ],
@@ -2161,7 +2190,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Réservé au Directeur, et au Responsable du recouvrement qui a la délégation administrative (jamais au Développeur). Dans [Rapports](/rapports), choisissez un créancier : la carte « Rapport rédigé au créancier » permet d’écrire, pour un mois terminé, la « Synthèse », les « Actions menées », les « Points d’attention » et les « Recommandations et prochaines étapes ».',
+            text: 'Réservé au Directeur, et au Responsable du recouvrement qui a la délégation administrative (jamais au Développeur). Dans [Statistiques](/rapports), choisissez un créancier : la carte « Rapport rédigé au créancier » permet d’écrire, pour un mois terminé, la « Synthèse », les « Actions menées », les « Points d’attention » et les « Recommandations et prochaines étapes ».',
           },
           {
             kind: 'steps',
@@ -2184,7 +2213,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'L’onglet [Équipe](/rapports?onglet=equipe) de Rapports montre l’activité des gestionnaires et les appels passés de la période choisie (Aujourd’hui, 7 jours, 30 jours), montants à l’euro, et les points d’attention. « Objectifs de l’équipe » ouvre [Paramètres › Règles et validations](/parametres/regles), bloc « Objectifs ». Réservé au Responsable et au Directeur. Le Développeur, qui ne lit pas les rapports, garde l’entrée « Équipe » du menu, où il ne gère que les comptes. Tant que la téléphonie (3CX) n’est pas connectée, le tableau « Gestionnaires » montre le portefeuille suivi, les promesses relevées par Legarec et l’encaissé, sans colonne d’appels, et la recherche trouve un gestionnaire par son nom ou par le créancier qu’il suit. Avec la téléphonie, le détail d’un gestionnaire dessine ses « Appels par heure », de 8 h à 18 h : chaque heure et son nombre d’appels sont écrits sous sa barre, ou sur une ligne par heure quand la place manque.',
+            text: 'L’onglet [Performance](/rapports?onglet=equipe) de Statistiques montre l’activité des gestionnaires et les appels passés de la période choisie (Aujourd’hui, 7 jours, 30 jours), montants à l’euro, et les points d’attention. « Objectifs de l’équipe » ouvre [Paramètres › Règles et validations](/parametres/regles), bloc « Objectifs ». Réservé au Responsable et au Directeur. Le Développeur, qui ne lit pas les rapports, garde l’entrée « Équipe » du menu, où il ne gère que les comptes. Tant que la téléphonie (3CX) n’est pas connectée, le tableau « Gestionnaires » montre le portefeuille suivi, les promesses relevées par Legarec et l’encaissé, sans colonne d’appels, et la recherche trouve un gestionnaire par son nom ou par le créancier qu’il suit. Avec la téléphonie, le détail d’un gestionnaire dessine ses « Appels par heure », de 8 h à 18 h : chaque heure et son nombre d’appels sont écrits sous sa barre, ou sur une ligne par heure quand la place manque.',
           },
           {
             kind: 'p',
@@ -2194,7 +2223,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'gerer-les-comptes'],
-    updated: '13/12/2026',
+    updated: '14/12/2026',
   },
   // Comptes, rôles et sécurité
   {
@@ -2266,7 +2295,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Pour verrouiller tout de suite : le bouton en forme de cadenas, en haut de l’écran à côté du bouton « Mode malvoyant ». Tous les onglets ouverts se verrouillent ensemble. Sans code choisi, le cadenas mène à Mon compte › Sécurité et connexion pour en choisir un.',
+              'Pour verrouiller tout de suite : cliquez sur votre avatar en haut à droite, puis sur « Verrouiller ». Tous les onglets ouverts se verrouillent ensemble. Sans code choisi, « Verrouiller » mène à Mon compte › Sécurité et connexion pour en choisir un.',
               'Écran « Espace verrouillé » : tapez vos 4 chiffres, ou « Se déconnecter » pour fermer vraiment la session (pour laisser le poste à quelqu’un d’autre, par exemple). Rien de la page n’est gardé derrière l’écran.',
               'L’écran rappelle votre prénom et l’heure du verrouillage (« Verrouillé le 13/12/2026 à 14 h 05 ») ; le code se tape dans les 4 cases de « Code de verrouillage », sous lesquelles l’écran rappelle « Après 5 codes incorrects, la session se ferme. ». Après un code incorrect, il dit combien d’essais il vous reste. Code oublié : « Code oublié ? Reconnectez-vous avec votre mot de passe » vous déconnecte et ouvre la page de connexion ; vous pourrez ensuite changer le code dans Mon compte. Au clavier, Tab passe du code à « Déverrouiller », au lien et à « Se déconnecter », puis revient au code. L’onglet du navigateur prend le titre « Espace verrouillé », sans rien garder de la page quittée.',
               'Après 5 codes incorrects, la session se ferme : reconnectez-vous avec votre mot de passe. 12 heures après la connexion, la session se ferme dans tous les cas.',
@@ -2278,7 +2307,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['mon-compte', 'roles-et-permissions'],
-    updated: '13/12/2026',
+    updated: '14/12/2026',
   },
   {
     slug: 'mon-compte',
@@ -2298,7 +2327,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Profil, ouvert en premier : prénom et nom (non modifiables : une correction se demande au Directeur), fonction, poste 3CX, « Mobile personnel » (facultatif, modifiable, puis « Enregistrer » ; vu par vous, les Directeurs et le Responsable du recouvrement dans [Rapports › Équipe](/rapports?onglet=equipe), jamais par un collègue, un créancier ou un débiteur ; aucun SMS n’y part ; effacé quand le compte est désactivé), langue et fuseau horaire.',
+              'Profil, ouvert en premier : prénom et nom (non modifiables : une correction se demande au Directeur), fonction, poste 3CX, « Mobile personnel » (facultatif, modifiable, puis « Enregistrer » ; vu par vous, les Directeurs et le Responsable du recouvrement dans [Statistiques › Performance](/rapports?onglet=equipe), jamais par un collègue, un créancier ou un débiteur ; aucun SMS n’y part ; effacé quand le compte est désactivé), langue et fuseau horaire.',
               'Activité : un calendrier de ce que vous avez fait jour par jour depuis six mois (appels qualifiés, relances et messages envoyés, paiements enregistrés) et la part atteinte de vos objectifs (appels du mois, promesses tenues sur 30 jours, encaissements du mois sur vos dossiers). Le Développeur, qui ne voit aucun dossier, n’a pas cet onglet.',
               'Sécurité et connexion : mot de passe, double authentification, [code de verrouillage](/aide/double-authentification), sessions actives.',
               'Notifications : pour chaque événement, Dans l’app et E-mail ; résumé quotidien à 8:00 ; ne pas déranger en dehors de 8:00–19:00.',
@@ -2465,7 +2494,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Rapports › Équipe](/rapports?onglet=equipe) (Développeur : [Équipe](/equipe)) ou [Paramètres › Comptes utilisateurs](/parametres/users), carte « Collaborateurs ».',
+              'Ouvrez [Statistiques › Performance](/rapports?onglet=equipe) (Développeur : [Équipe](/equipe)) ou [Paramètres › Comptes utilisateurs](/parametres/users), carte « Collaborateurs ».',
               'Cliquez sur « + Créer un compte ».',
               'Saisissez prénom, nom, rôle et adresse. Pour un collaborateur : une adresse @legarec.fr (initiales ; en double, ajoutez la deuxième lettre du nom). Les adresses partagées (recouvrement@, support@, contact@, dpo@, no-reply@…) sont refusées : « Adresse partagée réservée » ; administratif@ peut être le compte d’une personne. Pour un créancier : l’adresse de l’interlocuteur et le créancier.',
               '« Envoyer l’invitation » et confirmez.',
@@ -2500,7 +2529,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['roles-et-permissions', 'double-authentification'],
-    updated: '13/12/2026',
+    updated: '14/12/2026',
   },
   {
     slug: 'demande-rgpd',
@@ -2573,7 +2602,7 @@ export const ARTICLES: Article[] = [
             kind: 'table',
             head: ['Section', 'Contenu'],
             rows: [
-              ['Cabinet', 'Identité, identifiants et compte dédié, mentions légales, obligations de l’activité, courriers MySendingBox'],
+              ['Cabinet', 'Identité, identifiants et compte dédié, mentions légales, obligations de l’activité, courriers MySendingBox, écriture des montants'],
               ['Comptes utilisateurs', 'Équipe, accès des créanciers, invitations'],
               ['Rôles et permissions', 'Qui peut faire quoi'],
               ['Kit média', 'Logos, icône adaptative des portails, couleurs à télécharger ou à partager'],
@@ -2604,6 +2633,10 @@ export const ARTICLES: Article[] = [
             text: 'Cabinet › Courriers MySendingBox : « Mode des courriers » vaut « Test » au départ, et aucun courrier réel ne part. Le Directeur seul peut choisir « Production », après confirmation ; le changement est noté dans le journal d’audit. Une lettre ou une LRAR n’est réellement postée et facturée que si le serveur est aussi en production : sinon, elle passe par le compte test. Repasser en « Test » arrête aussitôt les envois réels.',
           },
           {
+            kind: 'p',
+            text: 'Cabinet › Écriture des montants : « Séparateur des centimes » choisit ce qui sépare les euros des centimes, « Point (13 547.25 €) » au départ, ou « Virgule (13 547,25 €) ». Le choix vaut pour tout le cabinet : les écrans des trois espaces (collaborateurs, créanciers, débiteurs), les PDF (courriers, factures, avoirs, devis, contrats, relevés, rapports, échéanciers, quittances), les e-mails, les SMS et les textes proposés par l’IA. Les pourcentages, les taux et les autres nombres gardent la virgule ; les exports Excel et CSV ne changent pas ; les documents déjà émis gardent leur écriture. Le Directeur le modifie, ou le Responsable et le Développeur par délégation administrative ; le changement est noté dans le journal d’audit et s’applique aux pages ouvertes ensuite.',
+          },
+          {
             kind: 'note',
             text: 'Les valeurs entre crochets, comme [SIREN] ou [IBAN DU COMPTE DÉDIÉ], restent à saisir par le Directeur, après confirmation. Elles ne sont jamais inventées. Une fois le nom du cabinet, le titulaire, l’IBAN et le BIC saisis, le RIB en PDF de l’espace de paiement est prêt dans les dix minutes ; il est refait après chaque changement de l’une de ces valeurs. Le titulaire, l’IBAN et le BIC servent aussi au QR code de virement des courriers et de l’espace de paiement, absent tant que l’un d’eux reste entre crochets.',
           },
@@ -2626,7 +2659,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-techniques', 'assistant-ia', 'parametrer-un-scenario'],
-    updated: '13/12/2026',
+    updated: '14/12/2026',
   },
   {
     slug: 'parametres-techniques',
@@ -2789,7 +2822,7 @@ export const ARTICLES: Article[] = [
               'Synthèse des dossiers en tête de la fiche débiteur ; avec « Synthèse refaite automatiquement », chaque nouvel événement envoie le dossier au fournisseur sans qu’un collaborateur l’ait ouvert.',
               'Colonnes des fichiers importés : une correspondance proposée quand un fichier de factures n’a pas les colonnes du modèle ; seuls les noms des colonnes et la forme des valeurs sont envoyés.',
               'Lecture des factures importées, et recherche en langage courant.',
-              'Commentaire des rapports et rapport rédigé au créancier, proposés dans [Rapports](/rapports) et relus avant d’entrer dans le PDF ou avant l’envoi (voir [Tableau de bord et rapports](/aide/tableau-de-bord-et-rapports)).',
+              'Commentaire des rapports et rapport rédigé au créancier, proposés dans [Statistiques](/rapports) et relus avant d’entrer dans le PDF ou avant l’envoi (voir [Tableau de bord et rapports](/aide/tableau-de-bord-et-rapports)).',
             ],
           },
         ],
@@ -2820,7 +2853,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'repondre-aux-e-mails', 'sms-de-relance'],
-    updated: '13/12/2026',
+    updated: '14/12/2026',
   },
   // Espaces externes
   {
@@ -2877,13 +2910,13 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Quand le cabinet a envoyé le rapport rédigé du mois (Rapports › « Rapport rédigé au créancier »), le PDF « Rapport mensuel » de ce mois s’ouvre sur sa « Synthèse », ses « Actions menées », ses « Points d’attention » et ses « Recommandations et prochaines étapes », avant les dossiers, les encaissements et les reversements. À l’envoi, chaque compte actif du créancier reçoit l’e-mail « Votre rapport mensuel est disponible », qui mène à « Relevés et rapports ».',
+            text: 'Quand le cabinet a envoyé le rapport rédigé du mois (Statistiques › « Rapport rédigé au créancier »), le PDF « Rapport mensuel » de ce mois s’ouvre sur sa « Synthèse », ses « Actions menées », ses « Points d’attention » et ses « Recommandations et prochaines étapes », avant les dossiers, les encaissements et les reversements. À l’envoi, chaque compte actif du créancier reçoit l’e-mail « Votre rapport mensuel est disponible », qui mène à « Relevés et rapports ».',
           },
         ],
       },
     ],
     related: ['valider-un-depot', 'releve-de-reversement', 'espace-debiteur'],
-    updated: '13/12/2026',
+    updated: '14/12/2026',
   },
   {
     slug: 'espace-debiteur',

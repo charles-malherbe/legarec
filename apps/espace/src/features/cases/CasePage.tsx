@@ -354,7 +354,7 @@ function CaseView({ data }: { data: CaseDetail }) {
                 rows={data.invoices}
                 rowId={(row) => row.number}
                 columns={[
-                  { key: 'number', label: 'N° facture', value: (row) => ({ text: row.number, strong: true }) },
+                  { key: 'number', label: 'N° facture', value: (row) => ({ text: row.number, strong: true, identifier: true }) },
                   { key: 'issued', label: 'Émise le', value: (row) => formatDate(row.issued) },
                   { key: 'due', label: 'Échéance', value: (row) => formatDate(row.due) },
                   { key: 'amount', label: 'Montant TTC', align: 'right', value: (row) => ({ text: formatCents(row.amount), strong: true }) },
@@ -375,8 +375,12 @@ function CaseView({ data }: { data: CaseDetail }) {
                   <li key={item.id}>
                     <span aria-hidden className={layout.dot} data-tone={item.tone} />
                     <span className={layout.text}>
-                      <strong className={layout.strong}>{item.title}</strong>
-                      <span className={layout.muted}>{item.detail}</span>
+                      <strong className={layout.strong}>
+                        <TexteIdentifiants text={item.title} />
+                      </strong>
+                      <span className={layout.muted}>
+                        <TexteIdentifiants text={item.detail} />
+                      </span>
                       <span className={layout.hint}>
                         {item.date}
                         {item.actor && ` · ${actorText(item.actor)}`}

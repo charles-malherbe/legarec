@@ -490,12 +490,16 @@ describe('dashboard', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     await waitFor(() => expect(screen.getByText('1 / 6 faites')).toBeVisible());
   });
-  it('applies « Mode malvoyant » from the bar in one click, and undoes it in another; no « Aa » any more (13/12/2026)', async () => {
+  it('applies « Mode malvoyant » from the account menu in one click, and undoes it in another; no « Aa » any more (14/12/2026)', async () => {
     setAccount('cl');
     open();
     await screen.findByRole('heading', { name: 'Bonjour Camille' });
     expect(screen.queryByRole('button', { name: 'Affichage' })).toBeNull();
-    const button = screen.getByRole('button', { name: 'Mode malvoyant' });
+    // No longer in the bar: in the menu opened by the avatar.
+    expect(screen.queryByRole('button', { name: 'Mode malvoyant' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /^Compte de / }));
+    const button = await screen.findByRole('button', { name: /^Mode malvoyant/ });
+    expect(button).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(button);
     // The preset of 13/12/2026 (light theme, text at 110 %, very legible font…), kept in the profile and on the device.
     await waitFor(() => expect(document.documentElement.dataset.textSize).toBe('110'));
@@ -504,6 +508,7 @@ describe('dashboard', () => {
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(state.preferences.get(currentSession()!.userId)).toMatchObject({ theme: 'light', display: LOW_VISION_PRESET, displayChosen: true });
     expect(JSON.parse(localStorage.getItem('lg-display')!)).toMatchObject({ theme: 'light', display: LOW_VISION_PRESET });
+    expect(button).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(button);
     await waitFor(() => expect(document.documentElement.dataset.textSize).toBe('100'));
   });
@@ -515,7 +520,7 @@ describe('dashboard', () => {
     await waitFor(() => expect(state.preferences.get(currentSession()!.userId)).toMatchObject({ display: LOW_VISION_PRESET, displayChosen: true }));
     expect(document.documentElement.dataset.textSize).toBe('110');
   });
-  it('has no « Aa » button, and no low-vision switch in the account menu', async () => {
+  it('has no « Aa » button; the account menu chooses the theme and turns « Mode malvoyant » on, never with a switch', async () => {
     setAccount('cl');
     open();
     await screen.findByRole('heading', { name: 'Bonjour Camille' });
@@ -524,11 +529,12 @@ describe('dashboard', () => {
     expect(screen.queryByRole('button', { name: 'Affichage' })).toBeNull();
     expect(screen.queryByRole('switch', { name: /malvoyant/i })).toBeNull();
   });
-  it('shows the padlock in the bar even without a code, leading where it is chosen (13/12/2026)', async () => {
+  it('offers « Verrouiller » in the account menu even without a code, leading where it is chosen (14/12/2026)', async () => {
     setAccount('cl');
     open();
     await screen.findByRole('heading', { name: 'Bonjour Camille' });
-    expect(screen.getByRole('link', { name: 'Verrouiller : choisir un code de verrouillage' })).toHaveAttribute('href', '/compte?onglet=securite');
+    await userEvent.click(screen.getByRole('button', { name: /^Compte de / }));
+    expect(await screen.findByRole('link', { name: /^Verrouiller/ })).toHaveAttribute('href', '/compte?onglet=securite');
   });
   it('offers the same settings in Mon compte › Préférences, the detail folded under « Réglages détaillés » (13/12/2026)', async () => {
     setAccount('cl');
@@ -552,11 +558,12 @@ describe('tabs in the address', () => {
     // Notifications and Préférences are tabs.
     const account = screen.getByRole('region', { name: 'Compte' });
     expect(within(account).queryByRole('navigation', { name: 'Mon compte' })).toBeNull();
+    // Without a code yet, « Verrouiller » leads where it is chosen (14/12/2026).
     expect(
       within(account)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Voir mon profil']);
+    ).toEqual(['Voir mon profil', 'VerrouillerChoisir d’abord un code à 4 chiffres']);
     expect(screen.queryByRole('link', { name: /Tous les réglages d’affichage/ })).toBeNull();
     await userEvent.click(within(account).getByRole('link', { name: 'Voir mon profil' }));
     expect(await screen.findByRole('tab', { name: 'Profil' })).toHaveAttribute('aria-selected', 'true');
@@ -697,7 +704,7 @@ it('restricts technical settings and billing by role', () => {
   for (const path of ['/debiteurs/nouveau', '/creanciers/nouveau', '/creanciers/c1/modifier', '/rapports']) expect(canOpen(path, delegate), path).toBe(false);
   expect(delegationFor('/debiteurs/demo', delegate)).toBe('administrative');
   expect(delegationFor('/debiteurs/demo', user('COLLECTION_MANAGER', ['ADMINISTRATIVE']))).toBeNull();
-  // The section « Équipe » of « Rapports » manages the team as `/equipe` did (13/12/2026); « Recouvrement » does not.
+  // The section « Performance » of « Statistiques » manages the team as `/equipe` did (13/12/2026); « Recouvrement » does not.
   expect(delegationFor('/rapports', user('COLLECTION_MANAGER', ['ADMINISTRATIVE']), '?onglet=equipe')).toBe('administrative');
   expect(delegationFor('/rapports', user('COLLECTION_MANAGER', ['ADMINISTRATIVE']), '?periode=mois')).toBeNull();
   expect(delegationFor('/rapports', user('COLLECTION_MANAGER'), '?onglet=equipe')).toBeNull();

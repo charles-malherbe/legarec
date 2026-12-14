@@ -921,10 +921,13 @@ describe('templates', () => {
   it('imports, acknowledges the warnings, submits, then publishes by delegation', async () => {
     openAs('cl', '/parametres/modeles/demeure');
     await screen.findByRole('heading', { name: 'Mise en demeure', level: 1 });
-    await userEvent.upload(
-      screen.getByLabelText('Déposez le fichier .html modifié ici'),
-      new File([`${good}<p>Sommation</p>`], 'mise-en-demeure-v5.html', { type: 'text/html' }),
-    );
+    // A Handlebars file, downloaded and imported as `.hbs`; the `.html` kept before still comes in (14/12/2026).
+    expect(screen.getByRole('heading', { name: 'Fichier HBS du modèle' })).toBeVisible();
+    expect(screen.getByText('mise-en-demeure-v4.hbs')).toBeVisible();
+    const zone = screen.getByLabelText('Déposez le fichier .hbs modifié ici');
+    expect(zone).toHaveAttribute('accept', '.hbs,.html');
+    await userEvent.upload(zone, new File([`${good}<p>Sommation</p>`], 'mise-en-demeure-v5.hbs', { type: 'text/x-handlebars-template' }));
+    expect(await screen.findByText('mise-en-demeure-v5.hbs')).toBeVisible();
     const submit = await screen.findByRole('button', { name: 'Soumettre pour validation' });
     expect(submit).toBeDisabled();
     // Rendered by the API with Handlebars (13/12/2026), in a frame without any right.

@@ -19,6 +19,7 @@ import { useState } from 'react';
 import { api } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
+import { TexteSuivi } from '../../shared/TexteSuivi';
 import { CHANNEL } from '../cases/exchangeBadges';
 import css from './Documents.module.css';
 
@@ -56,7 +57,7 @@ export function ImportAsk({ id, onClose, onAsked }: { id: string; onClose: () =>
   const ask = () =>
     confirm({
       title: 'Importer les courriers de MySendingBox ?',
-      body: 'Legarec lit les courriers envoyés par MySendingBox en dehors de Legarec depuis cette date. Un courrier rejoint seul son dossier quand un seul de vos dossiers porte le même nom et le même code postal ; les autres attendent sur cette page que vous les rattachiez ou les ignoriez.',
+      body: 'Legarec lit les courriers envoyés par MySendingBox en dehors de Legarec depuis cette date. Un courrier rejoint seul son dossier quand un seul de vos dossiers porte le même nom (ou celui de la société de l’adresse) et le même code postal, ou, entre plusieurs dossiers de ce nom, un seul à la même rue. Les courriers qui attendent déjà sont comparés de nouveau ; les autres attendent sur cette page que vous les rattachiez ou les ignoriez.',
       confirmLabel: 'Importer',
       details: [
         { k: 'Depuis le', v: formatDate(since) },
@@ -156,6 +157,10 @@ export function ImportStatus({ run }: { run: LetterImportRun }) {
     );
   }
   const waiting = run.added - run.matched;
+  // Letters still waiting from an earlier import, matched by this one (14/12/2026).
+  const earlier = run.earlier
+    ? ` ${plural(run.earlier, 'courrier qui attendait a rejoint son dossier', 'courriers qui attendaient ont rejoint leur dossier')}.`
+    : '';
   const text =
     run.read === 0
       ? `aucun courrier envoyé par MySendingBox en dehors de Legarec depuis le ${run.since}.`
@@ -166,7 +171,7 @@ export function ImportStatus({ run }: { run: LetterImportRun }) {
             'rattaché seul à son dossier',
             'rattachés seuls à leur dossier',
           )}, ${waiting} à rattacher ci-dessous.`;
-  return <Alerte compact tone="success" title="Dernier import" text={`Le ${run.finishedAt ?? run.askedAt} : ${text}`} />;
+  return <Alerte compact tone="success" title="Dernier import" text={`Le ${run.finishedAt ?? run.askedAt} : ${text}${earlier}`} />;
 }
 
 function PendingList({ data }: { data: { items: LetterImportItem[]; total: number } }) {
@@ -208,16 +213,19 @@ function PendingLetter({ item }: { item: LetterImportItem }) {
       <Badge label={CHANNEL[item.channel].label} tone={CHANNEL[item.channel].tone} />
       <span className={`${layout.text} ${layout.grow}`}>
         <strong className={layout.strong}>{item.recipient ?? 'Destinataire non précisé'}</strong>
+        {item.company && <span className={layout.muted}>{item.company}</span>}
         <span className={layout.muted}>{place || 'Adresse non précisée'}</span>
         <span className={layout.hint}>
-          {[
-            `Envoyé le ${item.date}`,
-            item.delivered ? `distribué le ${item.delivered}` : null,
-            item.tracking ? `N° de suivi ${item.tracking}` : null,
-            item.simulated ? 'courrier simulé' : null,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
+          <TexteSuivi
+            text={[
+              `Envoyé le ${item.date}`,
+              item.delivered ? `distribué le ${item.delivered}` : null,
+              item.tracking ? `N° de suivi ${item.tracking}` : null,
+              item.simulated ? 'courrier simulé' : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          />
         </span>
       </span>
       <span className={layout.inline}>

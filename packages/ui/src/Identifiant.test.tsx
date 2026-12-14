@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { Alerte } from './Alerte';
 import { Bouton } from './Bouton';
 import { Carte } from './Carte';
+import { Case } from './Case';
 import { Champ } from './Champ';
 import { ChampChoix } from './ChampChoix';
 import { useConfirm } from './Confirm';
@@ -85,6 +86,10 @@ describe('TexteIdentifiants', () => {
     'IBAN FR76 3000 6000 0112 3456 7890 189',
     'LGR-2026-00142',
     'Chèque 0004512',
+    'Échéance 2/4 payée le 05/11',
+    'Du 2026-12-14 au 2026-12-31',
+    'Rappeler au 01-87-88-02-98',
+    'Saint-Étienne, 3 factures',
   ])('leaves « %s » as it is', (text) => {
     const { container } = renderUi(
       <p>
@@ -94,6 +99,36 @@ describe('TexteIdentifiants', () => {
     const paragraph = container.querySelector('p');
     expect(paragraph?.childNodes).toHaveLength(1);
     expect(paragraph?.textContent).toBe(text);
+  });
+
+  it.each([
+    ['Facture F-2026-0712 marquée réglée.', ['F-2026-0712']],
+    ['Avoir AV-2026-0001 sur la facture FA-2026-0012', ['AV-2026-0001', 'FA-2026-0012']],
+    ['2026-1184 (1 240,00 €, échue le 12/11/2026), MA-1077', ['2026-1184', 'MA-1077']],
+    ['Devis Q-2026-00012 · contrat CT-2026-0002', ['Q-2026-00012', 'CT-2026-0002']],
+    ['F-2026-0712.pdf', ['F-2026-0712']],
+    ['LGR-2026-00142 · F-2026-0712 · SIRET 512 334 871 00088', ['F-2026-0712', '512 334 871 00088']],
+  ])('keeps the invoice numbers of « %s » from the extension', (text, numbers) => {
+    const { container } = renderUi(
+      <p>
+        <TexteIdentifiants text={text} />
+      </p>,
+    );
+    expect(container.querySelector('p')?.textContent).toBe(text);
+    expect([...container.querySelectorAll('code[role="none"]')].map((code) => code.textContent)).toEqual(numbers);
+    expect(clickToCallNumbers(container)).toEqual([]);
+  });
+
+  it('keeps the numbers it is given from the extension, whatever their shape, each as a whole word', () => {
+    const text = 'Factures 20261184, FA 2026 0412 et 201 · 1 248,00 €';
+    const { container } = renderUi(
+      <p>
+        <TexteIdentifiants text={text} values={['20261184', 'FA 2026 0412', '20', '']} />
+      </p>,
+    );
+    expect(clickToCallNumbers(container)).toEqual([]);
+    expect(container.querySelector('p')?.textContent).toBe(text);
+    expect([...container.querySelectorAll('code')].map((code) => code.textContent)).toEqual(['20261184', 'FA 2026 0412']);
   });
 
   it('leaves a phone number to the extension, beside a SIRET it no longer sees', () => {
@@ -118,6 +153,7 @@ function Demander() {
           details: [
             { k: 'Créancier', v: 'Matériaux Delta · SIREN 401 228 975' },
             { k: 'Téléphone', v: '04 72 00 00 00' },
+            { k: 'Factures', v: '20261184, F-2026-0712', identifiers: ['20261184'] },
           ],
           onConfirm: async () => undefined,
         })
@@ -148,9 +184,44 @@ describe('the texts of the library', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ouvrir' }));
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText('401 228 975').tagName).toBe('CODE');
+    expect(within(dialog).getByText('20261184').tagName).toBe('CODE');
+    expect(within(dialog).getByText('F-2026-0712').tagName).toBe('CODE');
     expect(dialled(document.body)).toEqual(['0472000000']);
     expect(container).toHaveTextContent('Le répertoire ne liste pas l’établissement du SIRET 512 334 871 00088 : vérifiez le numéro.');
     expect(container).toHaveTextContent('SIREN 401 228 975 · TVA FR66 401 228 975');
+  });
+
+  it('keep the invoice numbers from the extension, digits alone included, as a screen reader still reads them', async () => {
+    const { container } = renderUi(
+      <>
+        <Tableau
+          caption="Factures du dossier"
+          rowId={(row) => row.number}
+          rows={[
+            { number: '20261184', ref: '4821097', note: 'Avoir sur F-2026-0712' },
+            { number: 'FA 2026 0412', ref: '', note: 'Facture 2026-1184' },
+          ]}
+          columns={[
+            { key: 'number', label: 'N° facture', value: (row) => ({ text: row.number, strong: true, identifier: true }) },
+            { key: 'ref', label: 'Réf. créancier', value: (row) => ({ text: row.ref, identifier: true }) },
+            { key: 'note', label: 'Note', value: (row) => row.note },
+          ]}
+        />
+        <Case checked={false} label="20261184 · échue le 12/11 · 1 240,00 €" identifiers={['20261184']} />
+        <Alerte tone="info" title="Facture F-2026-0712 émise" text="Avoir AV-2026-0001 émis." />
+      </>,
+    );
+    expect(clickToCallNumbers(container)).toEqual([]);
+    for (const number of ['4821097', 'FA 2026 0412', 'F-2026-0712', '2026-1184', 'AV-2026-0001'])
+      for (const code of within(container).getAllByText(number)) expect(code).toHaveAttribute('role', 'none');
+    expect(
+      within(container)
+        .getAllByText('20261184')
+        .map((code) => code.tagName),
+    ).toEqual(['CODE', 'CODE']);
+    expect(screen.getByRole('checkbox', { name: '20261184 · échue le 12/11 · 1 240,00 €' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Facture F-2026-0712 émise');
+    expect(await axeViolations(container)).toEqual([]);
   });
 
   it('keep the SIREN of the options of a choice from the extension', async () => {

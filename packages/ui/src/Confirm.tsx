@@ -10,6 +10,8 @@ import { TexteIdentifiants } from './Identifiant';
 export interface ConfirmDetail {
   k: string;
   v: string;
+  /** Numbers written in `v` whatever their shape (invoice numbers of digits alone): kept from the click-to-call extension. */
+  identifiers?: string[];
 }
 export interface ConfirmProps {
   open: boolean;
@@ -119,10 +121,10 @@ function ConfirmBody({
               </span>
               <div className={css.text}>
                 <h2 id={titleId} className={css.title}>
-                  {title}
+                  <TexteIdentifiants text={title} />
                 </h2>
                 <p id={textId} className={css.body}>
-                  {body}
+                  <TexteIdentifiants text={body} />
                 </p>
               </div>
             </div>
@@ -132,7 +134,7 @@ function ConfirmBody({
                   <div key={detail.k} className={css.detail}>
                     <dt>{detail.k}</dt>
                     <dd>
-                      <TexteIdentifiants text={detail.v} />
+                      <TexteIdentifiants text={detail.v} values={detail.identifiers} />
                     </dd>
                   </div>
                 ))}

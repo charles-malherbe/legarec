@@ -450,7 +450,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { version: 2, hidden: true },
       { version: 3, hidden: false },
     ],
-    'POST /templates/:id/import': [{ fileName: 'mise-en-demeure-v5.html', source: '<p>{{debiteur.raison_sociale}}</p>' }],
+    'POST /templates/:id/import': [{ fileName: 'mise-en-demeure-v5.hbs', source: '<p>{{debiteur.raison_sociale}}</p>' }],
     'POST /templates/:id/restore': [{}, { version: 3 }],
     'POST /templates/:id/submit': [{ acknowledged: true }],
     'POST /templates/:id/review': [{ approved: true, reason: '' }, { approved: true }, { approved: false, reason: 'Mention absente' }],
@@ -693,7 +693,7 @@ describe('ceilings', () => {
 
   it('leave to the file of a template the size announced on its screen, and stop at the megabyte that the API reads', () => {
     const accepts = (size: number) =>
-      acceptsBody('staff', 'POST', '/templates/t1/import', JSON.stringify({ fileName: 'modele.html', source: 'x'.repeat(size) }));
+      acceptsBody('staff', 'POST', '/templates/t1/import', JSON.stringify({ fileName: 'modele.hbs', source: 'x'.repeat(size) }));
     expect([accepts(TEMPLATE_MAX_BYTES), accepts(1_000_000), accepts(1_000_001)]).toEqual([true, true, false]);
   });
 });

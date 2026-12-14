@@ -27,6 +27,12 @@ import { checkFile, CONTENT_TYPES, readableText, type FileKind } from './file-ty
 
 /** Documents a search finds, at most: beyond, its words are too common to tell anything apart. */
 const MATCHED = 5_000;
+/**
+ * « Historique » of a document, at most: its last sendings and its last readings (14/12/2026: the most recent ones, where
+ * the oldest were kept before); the page shows them in pages.
+ */
+const HISTORY_SENDINGS = 100;
+const HISTORY_READINGS = 200;
 /** Cases offered to a document to file, of those its search finds. */
 const CASES_OFFERED = 8;
 /** A document posted as it is: what MySendingBox prints in one letter, far above a letter of a few pages. */
@@ -480,9 +486,10 @@ export class DocumentsService {
         filedAt: true,
         filedBy: true,
         author: { select: { firstName: true, lastName: true } },
+        // The most recent ones, when there are more (14/12/2026): the page shows them in pages, in their order.
         sendings: {
-          orderBy: { createdAt: 'asc' },
-          take: 50,
+          orderBy: { createdAt: 'desc' },
+          take: HISTORY_SENDINGS,
           select: { channel: true, status: true, failure: true, createdAt: true, sentAt: true, createdBy: true },
         },
       },
@@ -490,8 +497,8 @@ export class DocumentsService {
     if (!found) throw notFound();
     const audit = await tx.auditEntry.findMany({
       where: { entityType: 'document', entityId: id, action: { in: ['DOCUMENT_DOWNLOADED', 'SEALED_LETTER_READ', 'SENDING_PROOF_READ'] } },
-      orderBy: { occurredAt: 'asc' },
-      take: 50,
+      orderBy: { occurredAt: 'desc' },
+      take: HISTORY_READINGS,
       select: { occurredAt: true, actorLabel: true, action: true },
     });
     const ids = [found.sharedBy, found.filedBy, ...found.sendings.map((sending) => sending.createdBy)].filter((value): value is string => Boolean(value));

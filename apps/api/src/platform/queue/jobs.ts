@@ -1,5 +1,6 @@
 import { UnrecoverableError, Worker, type ConnectionOptions, type Job } from 'bullmq';
 import type { Delegation } from '@legarec/contracts';
+import { readCentsSeparator, withCentsSeparator } from '../cents';
 import type { Actor } from '../database/actor';
 import { databaseCode } from '../database/codes';
 import type { Database, Transaction } from '../database/database';
@@ -205,12 +206,16 @@ export function startWorkers(parts: {
         const id = job.id ?? '';
         let taken: Taken | null = null;
         try {
-          const planned = scheduled[queue]?.[job.name];
-          if (planned) await planned();
-          else {
-            taken = await take(parts, queue, id);
-            if (taken) await execute(taken);
-          }
+          // « Séparateur des centimes » (14/12/2026): read for each task, kept with that task only.
+          const separator = await readCentsSeparator(database, worker(queue));
+          await withCentsSeparator(separator, async () => {
+            const planned = scheduled[queue]?.[job.name];
+            if (planned) await planned();
+            else {
+              taken = await take(parts, queue, id);
+              if (taken) await execute(taken);
+            }
+          });
         } catch (error) {
           const code = codeOf(error);
           const last = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);

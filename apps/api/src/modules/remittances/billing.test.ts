@@ -1,4 +1,4 @@
-import { billingData, billingStatistics, formatCents, monthsAfter, remittanceDraft } from '@legarec/contracts';
+import { billingData, CENTS_SEPARATOR_OPTIONS, billingStatistics, formatCents, monthsAfter, remittanceDraft } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -392,6 +392,26 @@ describe('an invoice typed by hand (question 298)', () => {
     expect(await rows("SELECT action, on_behalf_of_id FROM audit_log WHERE entity_id = $1 AND action = 'INVOICE_ISSUED'", [id])).toEqual([
       { action: 'INVOICE_ISSUED', on_behalf_of_id: test.s.director },
     ]);
+  });
+
+  it('writes the unit price of a line typed by hand with the separator chosen by the firm (14/12/2026)', async () => {
+    const label = async () =>
+      (
+        await rows<{ label: string }>('SELECT label FROM app.invoice_lines($1::jsonb)', [
+          JSON.stringify([{ label: 'Frais de greffe', quantity: 2, unit_cents: 1501 }]),
+        ])
+      )[0]!.label;
+    expect(await label()).toBe('Frais de greffe (2 × 15.01 €)');
+    await rows('INSERT INTO settings (key, value, updated_by) VALUES ($1, to_jsonb($2::text), $3)', [
+      'firm.cabinet.cents',
+      CENTS_SEPARATOR_OPTIONS[1],
+      test.s.director,
+    ]);
+    try {
+      expect(await label()).toBe('Frais de greffe (2 × 15,01 €)');
+    } finally {
+      await rows("DELETE FROM settings WHERE key = 'firm.cabinet.cents'");
+    }
   });
 
   it('is issued by the Developer for the Director under the administrative delegation (questions 275 and 410), and by nobody else', async () => {

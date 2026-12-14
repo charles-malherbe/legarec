@@ -1,4 +1,5 @@
 import css from './Case.module.css';
+import { TexteIdentifiants } from './Identifiant';
 import type { LayoutProps } from './types';
 
 export interface CaseProps extends LayoutProps {
@@ -9,9 +10,11 @@ export interface CaseProps extends LayoutProps {
   hideLabel?: boolean;
   indeterminate?: boolean;
   onToggle?: (next: boolean) => void;
+  /** Numbers written in `label` whatever their shape (invoice numbers of digits alone): kept from the click-to-call extension. */
+  identifiers?: string[];
 }
 
-export function Case({ checked, label, description, disabled, hideLabel, indeterminate, onToggle, layout }: CaseProps) {
+export function Case({ checked, label, description, disabled, hideLabel, indeterminate, onToggle, identifiers, layout }: CaseProps) {
   return (
     <label className={css.root} style={layout}>
       <input
@@ -27,8 +30,14 @@ export function Case({ checked, label, description, disabled, hideLabel, indeter
       />
       {!hideLabel && (
         <span className={css.text}>
-          <span className={css.label}>{label}</span>
-          {description && <span className={css.description}>{description}</span>}
+          <span className={css.label}>
+            <TexteIdentifiants text={label} values={identifiers} />
+          </span>
+          {description && (
+            <span className={css.description}>
+              <TexteIdentifiants text={description} />
+            </span>
+          )}
         </span>
       )}
     </label>

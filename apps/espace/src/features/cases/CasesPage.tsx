@@ -344,8 +344,10 @@ export function CasesPage() {
                   <Link to={`/debiteurs/${row.id}`} className={layout.strong}>
                     {debtorName(row)}
                   </Link>
+                  {/* Three lines (14/12/2026): the name, our reference, then the SIRET (or « Particulier »). */}
+                  <span className={layout.hint}>{row.reference}</span>
                   <span className={layout.hint}>
-                    {row.reference} · <TexteIdentifiants text={row.identifier} />
+                    <TexteIdentifiants text={row.identifier} />
                   </span>
                 </span>
               ),

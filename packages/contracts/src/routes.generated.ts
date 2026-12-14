@@ -7211,6 +7211,7 @@ export interface operations {
                             /** @enum {string} */
                             channel: "LETTER" | "REGISTERED_LETTER";
                             recipient: string | null;
+                            company: string | null;
                             line: string | null;
                             postalCode: string | null;
                             city: string | null;
@@ -7234,6 +7235,7 @@ export interface operations {
                             read: number;
                             added: number;
                             matched: number;
+                            earlier: number;
                             failure: string | null;
                         } | null;
                     };

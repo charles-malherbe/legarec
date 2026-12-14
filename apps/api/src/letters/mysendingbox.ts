@@ -206,7 +206,11 @@ export interface ListedLetter {
   live: boolean;
   createdAt: Date;
   postage: 'LETTER' | 'REGISTERED_LETTER';
-  recipient: { name: string | null; line: string | null; postalCode: string | null; city: string | null };
+  /**
+   * To whom it went: the name of the address (else its company), and its company besides when MySendingBox kept both
+   * (« M. Jean Martin », « Bâtiplus SAS »): the import compares each one with the debtors (14/12/2026).
+   */
+  recipient: { name: string | null; company: string | null; line: string | null; postalCode: string | null; city: string | null };
   /** The number La Poste tracks a registered letter by. */
   trackingNumber: string | null;
   deliveredAt: Date | null;
@@ -242,6 +246,7 @@ function listedOf(value: unknown): ListedLetter | null {
     postage,
     recipient: {
       name: lineOf(to.name) ?? lineOf(to.company),
+      company: lineOf(to.name) ? lineOf(to.company) : null,
       line: lineOf(to.address_line1),
       postalCode: lineOf(to.address_postalcode, 10),
       city: lineOf(to.address_city),
@@ -419,13 +424,19 @@ export class SimulatedLetterList implements LetterList {
       fromLegarec: false,
     });
     const made: ListedLetter[] = [
-      letter('sim_import_batiplus', 25, 'REGISTERED_LETTER', { name: 'BATIPLUS SAS', line: '12 rue des Artisans', postalCode: '69007', city: 'Lyon' }, 22),
-      letter('sim_import_valmont', 39, 'LETTER', { name: 'Ets Valmont', line: '8 avenue Jean Jaurès', postalCode: '69007', city: 'Lyon' }, null),
+      letter(
+        'sim_import_batiplus',
+        25,
+        'REGISTERED_LETTER',
+        { name: 'BATIPLUS SAS', company: null, line: '12 rue des Artisans', postalCode: '69007', city: 'Lyon' },
+        22,
+      ),
+      letter('sim_import_valmont', 39, 'LETTER', { name: 'Ets Valmont', company: null, line: '8 avenue Jean Jaurès', postalCode: '69007', city: 'Lyon' }, null),
       letter(
         'sim_import_transports',
         82,
         'REGISTERED_LETTER',
-        { name: 'Société Nouvelle de Transports', line: '27 quai de la Loire', postalCode: '75019', city: 'Paris' },
+        { name: 'Société Nouvelle de Transports', company: null, line: '27 quai de la Loire', postalCode: '75019', city: 'Paris' },
         78,
       ),
     ];
