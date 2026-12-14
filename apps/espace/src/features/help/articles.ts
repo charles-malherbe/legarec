@@ -428,6 +428,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Débiteurs](/debiteurs) et cliquez sur « + Nouveau débiteur » (touche N), ou passez par « Créer › Débiteur ».',
+              'Dans la liste, chaque débiteur tient sur trois lignes : son nom, la référence du dossier (LGR-…), puis son SIRET (ou « Particulier »).',
               '1. Créancier : choisissez le créancier. Il doit avoir un mandat actif.',
               '2. Débiteur : entreprise ou particulier. Pour une entreprise, saisissez son SIRET (14 chiffres) : la recherche dans les registres pré-remplit la fiche.',
               '3. Coordonnées : téléphones, e-mails et adresses (« + Ajouter un numéro », « + Ajouter une adresse »).',
@@ -715,7 +716,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Elle réunit « Débiteurs et factures » (sous le nom de chaque entreprise, son SIRET, ou « SIRET à compléter » ; dépliez un débiteur pour voir ses factures ; sur un écran étroit, chaque débiteur et chaque facture s’affichent en fiche, sans rien de coupé), « Mandat et contact », les reversements et l’activité sur le portefeuille. « Rapport créancier » (Directeur, ou délégation administrative) télécharge en PDF son rapport du dernier mois entier, le même que son espace lui montre ; le téléchargement est noté au journal d’audit.',
+            text: 'Elle réunit « Débiteurs et factures » (sous le nom de chaque entreprise, sur deux lignes, la référence du dossier puis le SIRET, ou « SIRET à compléter » ; dépliez un débiteur pour voir ses factures ; sur un écran étroit, chaque débiteur et chaque facture s’affichent en fiche, sans rien de coupé), « Mandat et contact », les reversements et l’activité sur le portefeuille. « Rapport créancier » (Directeur, ou délégation administrative) télécharge en PDF son rapport du dernier mois entier, le même que son espace lui montre ; le téléchargement est noté au journal d’audit.',
           },
           { kind: 'p', text: 'Le Gestionnaire de créances consulte les créanciers sans pouvoir les modifier.' },
         ],
@@ -748,7 +749,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['releve-de-reversement', 'importer-des-creances', 'espace-creancier'],
-    updated: '13/12/2026',
+    updated: '14/12/2026',
   },
   {
     slug: 'releve-de-reversement',
