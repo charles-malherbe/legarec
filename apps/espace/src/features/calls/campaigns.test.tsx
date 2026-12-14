@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetCalls } from '../../mocks/routes/calls';
 import { resetCases } from '../../mocks/routes/cases';
+import { ALL_DELEGATIONS, state } from '../../mocks/state';
 import { call, mockApi, openAs, pick } from '../../testing';
 
 vi.mock('@legarec/platform', async (original) => ({ ...(await original<object>()), startCall: vi.fn(), openExternal: vi.fn() }));
@@ -74,11 +75,22 @@ describe('the campaigns of calls (question 242)', () => {
     );
   });
 
-  it('are created by whoever calls, never by the Developer, in the simulation as in the API', async () => {
+  it('are created by whoever calls, the Developer for the Director too, in the simulation as in the API', async () => {
     const body = { name: 'Essai', minDaysLate: 30, minAmount: null, creditorId: null };
     expect((await call('hb', '/calls/campaigns', body)).status).toBe(201);
-    expect((await call('dev', '/calls/campaigns')).status).toBe(200);
-    expect((await call('dev', '/calls/campaigns', { ...body, name: 'Autre essai' })).status).toBe(403);
     expect((await call('ad', '/calls/campaigns', { ...body, name: 'Essai bis' })).status).toBe(201);
+    // Under the administrative delegation (question 410): both names, his and the Director's.
+    const listed = (await (await call('dev', '/calls/campaigns')).json()) as { canManage: boolean };
+    expect(listed.canManage).toBe(true);
+    expect((await call('dev', '/calls/campaigns', { ...body, name: 'Autre essai' })).status).toBe(201);
+    const { campaigns } = (await (await call('dev', '/calls/campaigns')).json()) as { campaigns: { name: string; author: string }[] };
+    expect(campaigns.find((item) => item.name === 'Autre essai')?.author).toBe('Nora PETIT pour le compte de Marie DUBREUIL');
+    // Without it, nothing.
+    state.delegations = ALL_DELEGATIONS.filter((slot) => slot !== 'developer/administrative');
+    try {
+      expect((await call('dev', '/calls/campaigns', { ...body, name: 'Encore un essai' })).status).toBe(403);
+    } finally {
+      state.delegations = [...ALL_DELEGATIONS];
+    }
   });
 });

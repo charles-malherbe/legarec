@@ -17,7 +17,7 @@ import {
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
-import { ActsOnCases, Staff, StaffOrDelegate } from '../../platform/access/access';
+import { ActsAsManager, ActsOnCases, Staff, StaffOrDelegate } from '../../platform/access/access';
 import { dayOf } from '../../platform/format';
 import { currentActor } from '../../platform/http/context';
 import { exportFile } from '../../platform/http/csv';
@@ -227,9 +227,12 @@ export class CasesController {
     return this.sendings.remind(id, body);
   }
 
-  /** The Director and the manager in their own right (question 138): the debtor of all its cases, for all the creditors. */
+  /**
+   * The Director and the manager in their own right (question 138), and the delegated Developer for the Director (question
+   * 410): the debtor of all its cases, for all the creditors.
+   */
   @Put(':id/debtor')
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER')
+  @ActsAsManager()
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()
@@ -237,9 +240,12 @@ export class CasesController {
     return this.cases.correctDebtor(id, body);
   }
 
-  /** The SIRET, the address and the person to speak to of this case (06/12/2026): the Director and the manager, from a case they act on. */
+  /**
+   * The SIRET, the address and the person to speak to of this case (06/12/2026): the Director and the manager, and the
+   * delegated Developer for the Director (question 410), from a case they act on.
+   */
   @Put(':id/debtor-details')
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER')
+  @ActsAsManager()
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()
@@ -249,11 +255,11 @@ export class CasesController {
 
   /**
    * « Confirmer l'adresse » (lot 7, 07/12/2026): after a letter came back, the manager or the Director, on a case they act
-   * on (question 341, as « Modifier le débiteur »), says its address is right; letters may leave again. The letter shown is
-   * named: 409 once another one is to check, or none.
+   * on (question 341, as « Modifier le débiteur »), and the delegated Developer for the Director (question 410), says its
+   * address is right; letters may leave again. The letter shown is named: 409 once another one is to check, or none.
    */
   @Post(':id/address/confirm')
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER')
+  @ActsAsManager()
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()

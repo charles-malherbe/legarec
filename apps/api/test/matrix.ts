@@ -829,8 +829,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ text: 'Rappeler après le 5.' }),
     expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
   },
-  // The Director and the manager, from a case they act on (question 138): the Director holds no case of nobody. The name shown
-  // is not the one known: refused once let in.
+  // The Director and the manager, from a case they act on (question 138), and the Developer for the Director (question 410,
+  // DEVELOPER_ACTS): the Director holds no case of nobody. The name shown is not the one known: refused once let in.
   'PUT /staff/cases/:id/debtor': {
     path: async (test) => `/staff/cases/${(await newCase(test)).id}/debtor`,
     body: () => ({ kind: 'COMPANY', name: 'Nouveau nom', seen: 'Autre nom' }),
@@ -843,7 +843,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: only({ director: 403, manager: 204, managerAlone: 204, liar: 403 }),
   },
   // « Confirmer l'adresse » after a letter came back (lot 7): the manager and the Director on their cases (question 341),
-  // as « Modifier le débiteur ». The Director holds no case of nobody; the claims officers, the liar included, never.
+  // as « Modifier le débiteur », and the Developer for the Director (question 410, DEVELOPER_ACTS). The Director holds no case
+  // of nobody; the claims officers, the liar included, never.
   'POST /staff/cases/:id/address/confirm': {
     path: async (test) => {
       const { id } = await newCase(test);
@@ -1093,8 +1094,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ caseId: smsTarget }),
     expect: withCases(404, { manager: 204, managerAlone: 204 }),
   },
-  // Lifting a STOP: the manager, or the Director on a case of their own; nobody else. The number of the test has no STOP:
-  // whoever may lift it is told it changed (409).
+  // Lifting a STOP: the manager, the Director on a case of their own, the Developer for the Director (question 410,
+  // DEVELOPER_ACTS); nobody else. The number of the test has no STOP: whoever may lift it is told it changed (409).
   'POST /staff/sms/:id/stop-lift': {
     path: smsConversation('/stop-lift'),
     body: () => ({ debtorAsked: true }),
@@ -1267,9 +1268,11 @@ export const MATRIX: Record<string, MatrixEntry> = {
   // « Exporter l'agenda »: the reminders of one's own cases, read with the cases (13/12/2026). The Developer under the
   // administrative delegation is let in, and gets an empty calendar: no case is assigned to him.
   'GET /staff/reminders/calendar': { expect: withCases(200, { developer: 200 }) },
-  // The manager and the Director; the liar is let in by the guard, then shown nothing.
+  // The manager and the Director, and the Developer for the Director (question 410, DEVELOPER_ACTS); the liar is let in by the
+  // guard, then shown nothing.
   'GET /staff/sendings/uncertain': { expect: opens(200) },
-  // An e-mail taken three days ago on a case held by nobody: the manager decides; the Director acts on none but theirs.
+  // An e-mail taken three days ago on a case held by nobody: the manager decides, as the Developer for the Director
+  // (DEVELOPER_ACTS); the Director acts on none but theirs.
   'PUT /staff/sendings/:id/settlement': {
     path: async (test) => {
       const { id, creditorId } = await newCase(test);
@@ -1347,11 +1350,13 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ ids: [remindedCase] }),
     expect: withCases(404, { director: 403, manager: 200, managerAlone: 200 }),
   },
-  // Calls (lot T): the queue of whoever reads cases; the window of an incoming call for the whole team (nothing rings in
-  // simulation); a call ended and qualified on a case one acts on (here held by nobody: the managers).
+  // Calls (lot T): the queue of whoever reads cases; the window of an incoming call for whoever handles cases, the Developer
+  // for the Director too (question 410; nothing rings in simulation); a call ended and qualified on a case one acts on (here
+  // held by nobody: the managers).
   'GET /staff/calls': { expect: withCases(200) },
   'GET /staff/calls/incoming': { expect: staffOf(200) },
-  // Campaigns of calls (question 242): read by whoever calls; created and archived by the Director and the manager.
+  // Campaigns of calls (question 242): read, created and archived by whoever calls (question 427), the Developer for the
+  // Director too (question 410, DEVELOPER_ACTS).
   'GET /staff/calls/campaigns': { expect: withCases(200) },
   'POST /staff/calls/campaigns': {
     body: () => ({ name: `Campagne ${randomUUID().slice(0, 8)}`, minDaysLate: 60, minAmount: null, creditorId: null }),
@@ -1390,9 +1395,11 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: async (test) => `/staff/calls/${(await newCase(test)).id}/qualification`,
     expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }),
   },
-  // The recording of a call (question 245): the Director and the manager, on a case they read; the liar reads none.
+  // The recording of a call (question 245): the Director and the manager, on a case they read, and the Developer for the
+  // Director (question 410, DEVELOPER_ACTS); the liar reads none.
   'GET /staff/calls/recordings/:id': { path: recordedCall, expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 404 }) },
-  // The transcription of a call (question 396): the Director and the manager; none kept here.
+  // The transcription of a call (question 396): the Director and the manager, and the Developer for the Director (question
+  // 410, DEVELOPER_ACTS); none kept here.
   'GET /staff/calls/transcripts/:id': {
     path: () => `/staff/calls/transcripts/${randomUUID()}`,
     expect: only({ director: 404, manager: 404, managerAlone: 404, liar: 404 }),
@@ -1521,7 +1528,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: withCases(404, { director: 403, manager: 200, managerAlone: 200 }),
   },
   'GET /staff/documents/compose': { expect: withCases(200) },
-  // A grouped sending is the manager's; a count nobody confirmed is refused, nothing is written.
+  // A grouped sending is the manager's, and the Developer's for the Director (question 410, DEVELOPER_ACTS); a count nobody
+  // confirmed is refused, nothing is written.
   'POST /staff/documents/compose': {
     body: () => ({
       template: 'FRIENDLY',
@@ -1541,8 +1549,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: (test) => documentPath(test, '/share'),
     expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
   },
-  // « Rattacher à un dossier »: a document to file is seen by the manager and its author alone (here the manager); it joins
-  // a case held by nobody, on which the manager acts.
+  // « Rattacher à un dossier »: a document to file is seen by the manager, the Developer for the Director (question 410,
+  // DEVELOPER_ACTS) and its author alone (here the manager); it joins a case held by nobody, on which they act.
   'POST /staff/documents/:id/cases': {
     path: (test) => toFilePath(test, '/cases'),
     body: () => ({ query: 'X' }),
@@ -1853,6 +1861,8 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'DELETE /staff/reminders/:id': 204,
   'GET /staff/calls': 200,
   'GET /staff/calls/campaigns': 200,
+  'GET /staff/calls/recordings/:id': 200,
+  'GET /staff/calls/transcripts/:id': 404,
   'GET /staff/cases/:id/access-code': 200,
   'GET /staff/documents/:id/file': 500,
   'GET /staff/documents/:id/history': 200,
@@ -1865,12 +1875,15 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'GET /staff/payment-plans/simulation/:id': 200,
   'GET /staff/reminders': 200,
   'GET /staff/reminders/targets': 200,
+  'GET /staff/sendings/uncertain': 200,
   'GET /staff/sms': 200,
   'POST /staff/calls/:id/ai-decision': 404,
   'POST /staff/calls/:id/ai-summary': 409,
   'POST /staff/calls/:id/hangup': 204,
   'POST /staff/calls/:id/qualification': 204,
+  'POST /staff/calls/campaigns': 201,
   'POST /staff/cases/:id/access-code/regenerate': 204,
+  'POST /staff/cases/:id/address/confirm': 204,
   'POST /staff/cases/:id/ai-summary': 409,
   'POST /staff/cases/:id/ai-summary/report': 404,
   'POST /staff/cases/:id/coordinates': 204,
@@ -1888,10 +1901,11 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/cases/litigation': 204,
   'POST /staff/cases/reminders': 200,
   'POST /staff/cases/reminders/preview': 200,
-  'POST /staff/documents/:id/attach': 404,
-  'POST /staff/documents/:id/cases': 404,
+  'POST /staff/documents/:id/attach': 204,
+  'POST /staff/documents/:id/cases': 200,
   'POST /staff/documents/:id/send': 409,
   'POST /staff/documents/:id/share': 204,
+  'POST /staff/documents/compose': 409,
   'POST /staff/documents/compose/draft': 404,
   'POST /staff/documents/import': 200,
   'POST /staff/documents/search': 200,
@@ -1912,12 +1926,17 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/sms/:id/link': 404,
   'POST /staff/sms/:id/messages': 204,
   'POST /staff/sms/:id/read': 204,
+  'POST /staff/sms/:id/stop-lift': 409,
+  'PUT /staff/calls/campaigns/:id': 404,
   'PUT /staff/cases/:id/coordinates/:coordinateId': 204,
   'PUT /staff/cases/:id/creditor-requests/:requestId/cancel': 204,
+  'PUT /staff/cases/:id/debtor': 409,
+  'PUT /staff/cases/:id/debtor-details': 204,
   'PUT /staff/cases/:id/payments/:paymentId': 204,
   'PUT /staff/emails/:id/archive': 204,
   'PUT /staff/emails/:id/category': 204,
   'PUT /staff/litigation/:id': 204,
   'PUT /staff/reminders/:id': 204,
+  'PUT /staff/sendings/:id/settlement': 204,
 };
 for (const [route, status] of Object.entries(DEVELOPER_ACTS)) MATRIX[route] = { ...MATRIX[route]!, expect: { ...MATRIX[route]!.expect, developer: status } };

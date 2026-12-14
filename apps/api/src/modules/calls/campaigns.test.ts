@@ -32,9 +32,9 @@ beforeAll(async () => {
 afterAll(() => test.stop());
 
 describe('the campaigns of calls (question 242)', () => {
-  it('are created and archived by whoever calls (question 427), never by the Developer', async () => {
+  it('are created and archived by whoever calls (question 427), never by the Developer without the administrative delegation', async () => {
     const name = `Retards ${randomUUID().slice(0, 6)}`;
-    expect((await call('developer', 'POST', '/calls/campaigns', { name, minDaysLate: 60, minAmount: null, creditorId: null })).status).toBe(403);
+    expect((await call('developerAlone', 'POST', '/calls/campaigns', { name, minDaysLate: 60, minAmount: null, creditorId: null })).status).toBe(403);
     const byOfficer = await call('officerA', 'POST', '/calls/campaigns', { name: `${name} G`, minDaysLate: 30, minAmount: null, creditorId: null });
     expect(byOfficer.status).toBe(201);
     expect((await call('officerA', 'PUT', `/calls/campaigns/${(byOfficer.body as { id: string }).id}`, { archived: true })).status).toBe(204);
@@ -65,6 +65,48 @@ describe('the campaigns of calls (question 242)', () => {
     expect((await call('manager', 'PUT', `/calls/campaigns/${id}`, { archived: false })).status).toBe(204);
     expect((await list('officerA')).campaigns.some((item) => item.id === id)).toBe(true);
     expect((await call('developerAlone', 'GET', '/calls/campaigns')).status).toBe(403);
+  });
+
+  it('are created and archived by the Developer for the Director under the administrative delegation (question 410)', async () => {
+    const name = `Délégué ${randomUUID().slice(0, 6)}`;
+    const shown = await list('developer');
+    expect(shown.canManage).toBe(true);
+    expect(shown.creditors.length).toBeGreaterThan(1);
+    const made = await call('developer', 'POST', '/calls/campaigns', { name, minDaysLate: 30, minAmount: null, creditorId: test.s.creditorB });
+    expect(made.status).toBe(201);
+    const id = (made.body as { id: string }).id;
+    expect(await rows('SELECT created_by, on_behalf_of_id FROM call_campaigns WHERE id = $1', [id])).toEqual([
+      { created_by: test.s.developer, on_behalf_of_id: test.s.director },
+    ]);
+    // Both names, wherever it is offered.
+    for (const as of ['developer', 'officerA'])
+      expect(
+        (await list(as)).campaigns.find((item) => item.id === id),
+        as,
+      ).toMatchObject({ name, author: 'Devon TEST pour le compte de Dora TEST' });
+    expect((await call('developer', 'PUT', `/calls/campaigns/${id}`, { archived: true })).status).toBe(204);
+    expect((await list('officerA')).campaigns.some((item) => item.id === id)).toBe(false);
+    expect((await call('developer', 'PUT', `/calls/campaigns/${id}`, { archived: false })).status).toBe(204);
+    expect(await rows('SELECT action, actor_id, on_behalf_of_id FROM audit_log WHERE entity_id = $1 ORDER BY occurred_at, id', [id])).toEqual(
+      ['CALL_CAMPAIGN_ADDED', 'CALL_CAMPAIGN_ARCHIVED', 'CALL_CAMPAIGN_RESTORED'].map((action) => ({
+        action,
+        actor_id: test.s.developer,
+        on_behalf_of_id: test.s.director,
+      })),
+    );
+    // Without the delegation, the route lets nothing through; once the Director withdrew it (the session still naming it),
+    // PostgreSQL lets nothing through either.
+    expect((await call('developerAlone', 'PUT', `/calls/campaigns/${id}`, { archived: true })).status).toBe(403);
+    const [withdrawn] = await rows<{ granted_by: string }>(
+      "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND delegate_role = 'DEVELOPER' AND withdrawn_at IS NULL RETURNING granted_by",
+    );
+    try {
+      expect((await call('developer', 'POST', '/calls/campaigns', { name: `${name} 2`, minDaysLate: 30, minAmount: null, creditorId: null })).status).toBe(403);
+      expect((await call('developer', 'PUT', `/calls/campaigns/${id}`, { archived: true })).status).toBe(403);
+    } finally {
+      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'DEVELOPER', $1)", [withdrawn!.granted_by]);
+    }
+    expect(await rows('SELECT name, archived_at FROM call_campaigns WHERE created_by = $1', [test.s.developer])).toEqual([{ name, archived_at: null }]);
   });
 
   it('bring their cases into the queue after what the day asks, under the rules of the calls', async () => {

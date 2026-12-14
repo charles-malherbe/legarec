@@ -91,6 +91,15 @@ export function canActOnCase(actor: Actor, item: { officerId: string | null; off
   return canReadCase(actor, item);
 }
 
+/**
+ * What the Responsable du recouvrement does beyond the cases one acts on (« Confirmer l'adresse », « Modifier le débiteur »,
+ * « Lever le STOP », the grouped sendings, the uncertain sendings, the recordings and transcriptions of the calls): the
+ * Developer too, under the administrative delegation, for the Director (question 410, 11/12/2026), on the cases he acts on.
+ */
+export function handlesAsManager(actor: Actor): boolean {
+  return actor.role === 'COLLECTION_MANAGER' || (actor.role === 'DEVELOPER' && holdsDelegation(actor, 'ADMINISTRATIVE'));
+}
+
 export function canAccessTechnicalSettings(actor: Pick<Session, 'role'>): boolean {
   return actor.role === 'DEVELOPER' || actor.role === 'DIRECTOR';
 }

@@ -39,6 +39,16 @@ export const StaffOrOfficeDelegate = (delegations: readonly Delegation[], ...rol
  * the Director (question 410, 11/12/2026); PostgreSQL (`app.can_act_on_case`) says which.
  */
 export const ActsOnCases = () => StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER');
+/**
+ * What the Responsable du recouvrement does on the cases beyond acting on them (« Modifier le débiteur », « Confirmer
+ * l'adresse », « Envois incertains », « Écouter » and « Lire la transcription » of a call): the Director on theirs, the
+ * Responsable, and the Developer under the administrative delegation, for the Director, on the cases he reads for them
+ * (question 410, 11/12/2026); PostgreSQL says which.
+ */
+export const ActsAsManager = () => StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR', 'COLLECTION_MANAGER');
+/** The Responsable du recouvrement, or the Developer acting for the Director as them (question 410): the grouped letters, for one. */
+export const handlesAsManager = (actor: Actor) =>
+  actor.kind === 'staff' && (actor.role === 'COLLECTION_MANAGER' || (actor.role === 'DEVELOPER' && actor.actingFor === 'ADMINISTRATIVE'));
 /** Any signed-in collaborator. */
 export const AnyStaff = () => rule({ portal: 'staff' });
 /** Any signed-in collaborator, even behind the lock screen: who is there, and nothing else. */

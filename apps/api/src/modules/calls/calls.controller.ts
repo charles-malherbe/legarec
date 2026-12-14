@@ -11,7 +11,7 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import type { z } from 'zod';
-import { ActsOnCases, AnyStaff, Staff } from '../../platform/access/access';
+import { ActsAsManager, ActsOnCases } from '../../platform/access/access';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import type { StaffActor } from '../account/account.service';
@@ -22,7 +22,10 @@ const bodies = REQUEST_BODIES.staff;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
 const me = () => currentActor() as StaffActor;
 
-/** The page Appels: whoever reads cases calls on those they act on; the Developer reads none. */
+/**
+ * The page Appels: whoever reads cases calls on those they act on; the Developer under the administrative delegation, for the
+ * Director, on those he reads for them (question 410), and nobody else.
+ */
 @ApiTags('calls')
 @Controller('staff/calls')
 export class CallsController {
@@ -47,9 +50,9 @@ export class CallsController {
     return this.campaigns.list();
   }
 
-  /** A new campaign: whoever calls (question 427). */
+  /** A new campaign: whoever calls (question 427), the delegated Developer for the Director (question 410). */
   @Post('campaigns')
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ActsOnCases()
   @Commits()
   @ApiCreatedResponse({ description: 'Identifiant de la campagne.' })
   @ApiForbiddenResponse({ description: 'FORBIDDEN' })
@@ -61,7 +64,7 @@ export class CallsController {
 
   /** Archived, or taken back by the « Annuler » of its toast. */
   @Put('campaigns/:id')
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ActsOnCases()
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()
@@ -71,37 +74,43 @@ export class CallsController {
     await this.campaigns.archive(id, body.archived);
   }
 
-  /** Asked every 5 seconds by every page of the team: nothing, or the call ringing on one's extension. */
+  /**
+   * Asked every 5 seconds by every page of the team who reads cases: nothing, or the call ringing on one's extension, from a
+   * number of a case one reads; the delegated Developer for the Director (question 410).
+   */
   @Get('incoming')
-  @AnyStaff()
+  @ActsOnCases()
   @ApiOkResponse({ standardSchema: incomingCall })
   incoming() {
     return this.calls.incoming(me());
   }
 
   @Put('incoming')
-  @AnyStaff()
+  @ActsOnCases()
   @HttpCode(204)
   @ApiNoContentResponse()
   async takeIncoming(@Body({ schema: bodies['PUT /calls/incoming'] }) body: In<'PUT /calls/incoming'>) {
-    await this.calls.takeIncoming(me(), body.answered);
+    await this.calls.takeIncoming(body.answered);
   }
 
   /**
    * The recording of a call (Équipe › Appels passés, « Écouter »; question 245): `id` is the call. The Director and the
-   * manager, on a case they read; each listening goes in the audit.
+   * manager, and the delegated Developer for the Director (question 410), on a case they read; each listening goes in the audit.
    */
   @Get('recordings/:id')
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER')
+  @ActsAsManager()
   @ApiOkResponse({ description: 'L’enregistrement de l’appel (WAV), sous un nom neutre.' })
   async recording(@Param('id') id: string) {
     const sound = await this.calls.recording(id);
     return new StreamableFile(sound, { type: 'audio/wav', disposition: 'inline; filename="enregistrement.wav"', length: sound.byteLength });
   }
 
-  /** The transcription of a call (question 396): the Director and the manager, on a case they read; each reading audited. */
+  /**
+   * The transcription of a call (question 396): the Director and the manager, and the delegated Developer for the Director
+   * (question 410), on a case they read; each reading audited.
+   */
   @Get('transcripts/:id')
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER')
+  @ActsAsManager()
   @ApiOkResponse({ standardSchema: callTranscript })
   transcript(@Param('id') id: string) {
     return this.calls.transcript(id);

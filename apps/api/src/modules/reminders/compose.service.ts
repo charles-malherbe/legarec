@@ -16,7 +16,6 @@ import { Database } from '../../platform/database/database';
 import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
 import { dayOf } from '../../platform/format';
 import { Audit } from '../../platform/audit/audit';
-import { currentActor } from '../../platform/http/context';
 import { mayActOn } from '../../platform/queue/jobs';
 import { Outbox } from '../../platform/queue/outbox';
 import { Ledgers, owedOf } from '../payments/ledger';
@@ -34,12 +33,6 @@ type Written = 'FRIENDLY' | 'FIRM' | 'FORMAL_NOTICE' | 'PAYMENT_PLAN';
 type Draft = z.infer<(typeof REQUEST_BODIES)['staff']['POST /documents/compose/draft']>;
 /** Days late of the oldest invoice still due, for each choice of the screen. */
 const BATCH_AGES: Record<Query['age'], [number, number]> = { '0-30': [1, 30], '31-60': [31, 60], '60+': [61, Number.MAX_SAFE_INTEGER] };
-/** Who sends a grouped letter: the manager, as the screen offers it. */
-const BATCH_SENDERS: ReadonlySet<string> = new Set(['COLLECTION_MANAGER']);
-const staffRole = () => {
-  const actor = currentActor();
-  return actor.kind === 'staff' ? actor.role : null;
-};
 /** The filters a batch was confirmed with, as the screen sends them; null if they are not those it offers. */
 const composeFilters = (filters: Compose['filters']): Query | null => {
   const read = composeQuery.strict().safeParse(filters);
@@ -141,8 +134,18 @@ export class ComposeService {
     return {
       firm: { name: firm('name'), address: firm('address'), phone: firm('phone'), siren: firm('siren') },
       recipients,
-      batch: BATCH_SENDERS.has(staffRole() ?? '') ? await this.batch(query) : null,
+      batch: (await this.sendsBatches()) ? await this.batch(query) : null,
     };
+  }
+
+  /**
+   * Who sends a grouped letter, as the screen offers it: the manager, and the Developer acting for the Director as the manager
+   * does (question 410), while the delegation holds; on the cases each acts on.
+   */
+  private async sendsBatches(): Promise<boolean> {
+    const [row] = await this.database.tx.$queryRaw<{ sends: boolean }[]>`
+      SELECT coalesce(app.staff_role() = 'COLLECTION_MANAGER' OR app.reads_as_delegate(NULL), false) AS sends`;
+    return row?.sends === true;
   }
 
   /** What the filters of a grouped sending select now, and the creditors one may choose among. */
@@ -184,12 +187,12 @@ export class ComposeService {
   }
 
   /**
-   * A grouped sending (manager): the selection is read again, and refused if it no longer holds the number confirmed. Then
+   * A grouped sending (the manager, or the delegated Developer for the Director): the selection is read again, and refused if it no longer holds the number confirmed. Then
    * each case is judged by the rules of a single letter: what they refuse is left out with its reason, the rest is queued.
    * Neither the formal notice (a colleague decides it from the case, question 220) nor the certificate leave in a batch.
    */
   private async grouped(body: Compose, filters: Query): Promise<SendingOutcome> {
-    if (!BATCH_SENDERS.has(staffRole() ?? '')) throw forbidden();
+    if (!(await this.sendsBatches())) throw forbidden();
     if (body.template !== 'FRIENDLY' && body.template !== 'FIRM') throw conflict('NOT_AVAILABLE');
     const template = body.template;
     const all = await this.selection(filters);

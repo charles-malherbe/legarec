@@ -127,6 +127,51 @@ describe('the payments of the delegated Developer (question 410, 13/12/2026)', (
   });
 });
 
+describe('the rest of the delegated Developer, as the manager (question 410, 13/12/2026)', () => {
+  type Detail = {
+    history: { title: string; actor: string; onBehalfOf: string | null }[];
+    correctable: unknown;
+    exchanges: { id: string; recording?: boolean }[];
+  };
+  const detail = async (id: string) => (await (await call('dev', `/cases/${id}`)).json()) as Detail;
+  const details = { siret: '', address: '3 quai Perrache', postalCode: '69002', city: 'Lyon', contactName: '', contactTitle: '' };
+
+  it('opens a case without noting a consultation, and notes what he does there for the Director', async () => {
+    // He acts on the cases he reads for the Director: nothing to note, as the API (`app.note_consultation`).
+    expect((await detail('helio')).history.some((entry) => entry.title === 'Dossier consulté')).toBe(false);
+    expect((await detail('demo')).correctable).not.toBeNull();
+    expect((await detail('demo')).exchanges.find((item) => item.id === 'x2')).toMatchObject({ recording: true });
+    expect((await call('dev', '/cases/helio/notes', { text: 'Rappeler lundi.' })).status).toBe(204);
+    expect((await call('dev', '/cases/helio/debtor-details', details, 'PUT')).status).toBe(204);
+    const { history } = await detail('helio');
+    for (const title of ['Note', 'Coordonnées du débiteur modifiées'])
+      expect(
+        history.find((entry) => entry.title === title),
+        title,
+      ).toMatchObject({ actor: 'Nora Petit', onBehalfOf: 'Marie Dubreuil' });
+    // Never on a case of a Director.
+    expect((await call('dev', '/cases/lagarde/debtor-details', details, 'PUT')).status).toBe(404);
+  });
+
+  it('reads the reminders, the litigation and the uncertain sendings of the cases he handles, and settles these', async () => {
+    const agenda = (await (await call('dev', '/reminders')).json()) as { items: { canAct: boolean }[] };
+    expect(agenda.items.length).toBeGreaterThan(0);
+    expect(agenda.items.every((item) => item.canAct)).toBe(true);
+    const litigation = (await (await call('dev', '/litigation')).json()) as { cases: unknown[] };
+    expect(litigation.cases.length).toBeGreaterThan(0);
+    const uncertain = (await (await call('dev', '/sendings/uncertain')).json()) as { items: { id: string }[] };
+    expect(uncertain.items.map((item) => item.id)).toContain('u1');
+    expect((await call('dev', '/sendings/u1/settlement', { outcome: 'SENT' }, 'PUT')).status).toBe(204);
+    // Without the administrative delegation, nothing.
+    state.delegations = ALL_DELEGATIONS.filter((slot) => slot !== 'developer/administrative');
+    try {
+      for (const path of ['/reminders', '/litigation', '/sendings/uncertain']) expect((await call('dev', path)).status, path).toBe(403);
+    } finally {
+      state.delegations = [...ALL_DELEGATIONS];
+    }
+  });
+});
+
 describe('case list', () => {
   it('confirms a litigation transfer with its reason and summary', async () => {
     // Group actions are the Director's (06/12/2026), on the cases they hold.

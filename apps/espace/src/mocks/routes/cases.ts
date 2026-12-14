@@ -27,6 +27,7 @@ import {
   canActOnCase,
   canReadCase,
   claimDeadline,
+  handlesAsManager,
   contactHours,
   hasDelegation,
   importsLetters,
@@ -537,13 +538,16 @@ const AGE: Record<string, [number, number]> = { '0-30': [0, 30], '31-60': [31, 6
 /** Totals of the mockup for the whole firm; a role with a reduced scope gets its own counts. */
 const FIRM: Record<CaseFilter, number> = { all: 248, overdue: 86, reminder: 72, promise: 41, dispute: 14, settled: 35, unassigned: 1 };
 
+/** As the API (`app.on_behalf_of()`): the delegated Developer acts on a case for the Director, whose name the history keeps. */
+const forDirector = (session: Session) => (session.role === 'DEVELOPER' ? session.directorName : null);
+/** A line of the history of a case; whatever the delegated Developer does is noted for the Director (question 410). */
 const log = (
   id: string,
   session: Session,
   title: string,
   detail: string,
   tone: CaseDetail['history'][number]['tone'] = 'info',
-  onBehalfOf: string | null = null,
+  onBehalfOf: string | null = forDirector(session),
 ) => {
   const entry = (extra[id] ??= { history: [], exchanges: [] });
   entry.history.unshift({
@@ -556,9 +560,6 @@ const log = (
     tone,
   });
 };
-/** As the API (`app.on_behalf_of()`): the delegated Developer acts on a case for the Director, whose name the history keeps. */
-const forDirector = (session: Session) => (session.role === 'DEVELOPER' ? session.directorName : null);
-
 /** The status a sheet « Litige » of the page Appels took a case from, until its « Annuler » (`calls.status_before_dispute`). */
 const disputedByCall = new Map<string, Pick<Stored, 'status' | 'statusLabel' | 'group'>>();
 /**
@@ -809,6 +810,11 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
 });
 const opens = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';
 /**
+ * « Modifier le débiteur », « Confirmer l'adresse », the recordings and transcriptions of the calls: the Director and the
+ * manager, and the Developer for the Director under the administrative delegation (question 410), on a case they act on.
+ */
+const handles = (session: Session) => session.role === 'DIRECTOR' || handlesAsManager(session);
+/**
  * As `insolvencyOf` of the API: the latest notice not lifted for an open case, how many, the day the claim is declared
  * before; lifted by the manager, or by the Director on a case of their own.
  */
@@ -825,7 +831,7 @@ const insolvencyOf = (item: Stored, session: Session): CaseDetail['insolvency'] 
     canLift: opens(session) && canActOnCase(session, ownership(item)),
   };
 };
-/** As the API: the Director and the manager may correct the debtor, from a case they act on (question 138). */
+/** As the API: the Director, the manager and the delegated Developer correct the debtor from a case they act on (question 138). */
 type Details = NonNullable<CaseDetail['correctable']>['details'];
 /** « Modifier le débiteur » (06/12/2026): what the case knows of its debtor, as typed here. */
 export const changedDetails: Record<string, Details> = {};
@@ -844,7 +850,7 @@ const detailsOf = (item: Stored): Details =>
     contactTitle: 'gérant',
   };
 const correctableOf = (item: Stored, session: Session): CaseDetail['correctable'] =>
-  opens(session) && canActOnCase(session, ownership(item))
+  handles(session) && canActOnCase(session, ownership(item))
     ? {
         name: item.name,
         kind: item.identifier === 'Particulier' ? 'INDIVIDUAL' : 'COMPANY',
@@ -1028,8 +1034,9 @@ function detailOf(item: Stored, session: Session): CaseDetail {
         delivery: null,
         acknowledgmentId: null,
         verified: true,
-        // Its recording is kept: « Écouter » for the Director and the manager alone, as the API (question 385).
-        ...(session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER' ? { recording: true, transcript: true } : {}),
+        // Its recording is kept: « Écouter » for the Director, the manager and the delegated Developer, as the API (questions
+        // 385 and 410).
+        ...(handles(session) ? { recording: true, transcript: true } : {}),
       },
       {
         id: 'x3',
@@ -1206,7 +1213,7 @@ const bulk = (title: string, apply: (item: Stored, body: { officerId?: string; r
       if (managerOnly && !mayHoldCases(body.officerId ?? '')) return HttpResponse.json({ code: 'INVALID_OFFICER' }, { status: 422 });
       // Assigning is a right of the Director, whose delegate acts on their behalf.
       if (items.some((item) => !item || !(managerOnly ? canReadCase(session, ownership(item)) : canActOnCase(session, ownership(item))))) return forbidden();
-      const onBehalfOf = managerOnly && session.role !== 'DIRECTOR' ? session.directorName : null;
+      const onBehalfOf = managerOnly && session.role !== 'DIRECTOR' ? session.directorName : forDirector(session);
       for (const item of items)
         if (item) {
           apply(item, body);
@@ -1553,14 +1560,10 @@ export const caseHandlers = [
       if (!item) return notFound();
       // As the API: a case of someone else is refused, and told to exist to the team alone (question 141).
       if (!canReadCase(session, ownership(item))) return forbidden();
-      if (
-        (session.role === 'DEVELOPER' || (session.role === 'DIRECTOR' && item.officerId !== session.userId)) &&
-        !extra[item.id]?.history.some((entry) => entry.title === 'Dossier consulté')
-      ) {
-        if (session.role === 'DEVELOPER')
-          log(item.id, session, 'Dossier consulté', 'Consultation pour le compte du Directeur', 'neutral', session.directorName);
-        else log(item.id, session, 'Dossier consulté', 'Consultation par le Directeur', 'neutral');
-      }
+      // As `app.note_consultation`: a case read without acting on it, the Director's of someone else. The delegated Developer
+      // acts on the cases he reads for the Director (question 410): nothing to note.
+      if (!canActOnCase(session, ownership(item)) && !extra[item.id]?.history.some((entry) => entry.title === 'Dossier consulté'))
+        log(item.id, session, 'Dossier consulté', 'Consultation par le Directeur', 'neutral');
       noteRecentCase(session.userId, item.id);
       return HttpResponse.json(detailOf(item, session));
     }),
@@ -1568,8 +1571,8 @@ export const caseHandlers = [
   http.put(
     '/api/cases/:id/debtor',
     guarded<Info>(readsCases, async ({ params, request }, session) => {
-      // As the API: the Director and the manager alone, then the cases they read.
-      if (!opens(session)) return forbidden();
+      // As the API: the Director, the manager and the delegated Developer alone, then the cases they read.
+      if (!handles(session)) return forbidden();
       const item = find(params.id);
       if (!item || !canReadCase(session, ownership(item))) return notFound();
       if (!canActOnCase(session, ownership(item))) return forbidden();
@@ -1587,8 +1590,8 @@ export const caseHandlers = [
   http.put(
     '/api/cases/:id/debtor-details',
     guarded<Info>(readsCases, async ({ params, request }, session) => {
-      // As the API: the Director and the manager alone, from a case they act on.
-      if (!opens(session)) return forbidden();
+      // As the API: the Director, the manager and the delegated Developer alone, from a case they act on.
+      if (!handles(session)) return forbidden();
       const item = find(params.id);
       if (!item || !canReadCase(session, ownership(item))) return notFound();
       if (!canActOnCase(session, ownership(item))) return forbidden();
@@ -1618,9 +1621,10 @@ export const caseHandlers = [
   ),
   http.post(
     '/api/cases/:id/address/confirm',
-    // As the API (lot 7): the Director and the manager, from a case they act on (question 341); the letter shown, or 409.
+    // As the API (lot 7): the Director, the manager and the delegated Developer, from a case they act on (questions 341 and
+    // 410); the letter shown, or 409.
     acting(async (item, session, { request }) => {
-      if (!opens(session)) return forbidden();
+      if (!handles(session)) return forbidden();
       const parsed = addressConfirmation.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID', fields: ['sending'] }, { status: 422 });
       if (addressChecks.get(item.id)?.sending !== parsed.data.sending) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });

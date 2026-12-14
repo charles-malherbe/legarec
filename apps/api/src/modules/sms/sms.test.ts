@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
+import { databaseCode } from '../../platform/database/codes';
 import { createLogger } from '../../platform/logging/logger';
 import { Vault } from '../vault/vault';
 import { nationalOf } from './sms-api';
@@ -239,6 +240,92 @@ describe('an answer by SMS', () => {
     expect(await read()).toBe(1);
     expect(await rows('SELECT lifted_by, lifted_at FROM phone_opt_outs WHERE phone = $1', [STOPPING])).toEqual([{ lifted_by: null, lifted_at: null }]);
     expect((await list('manager')).threads.find((item) => item.id === id)).toMatchObject({ stopped: true, canLift: true });
+  });
+});
+
+describe('a STOP lifted by the Developer for the Director (question 410)', () => {
+  /** A case of `officer` whose mobile answered STOP. */
+  const stopped = async (officer: string, phone: string) => {
+    const [debtor] = await rows<{ id: string }>("INSERT INTO debtors (kind, name) VALUES ('COMPANY', 'Désinscrit SAS') RETURNING id");
+    const [made] = await rows<{ id: string }>('INSERT INTO cases (reference, creditor_id, debtor_id, officer_id) VALUES ($1, $2, $3, $4) RETURNING id', [
+      `LGR-2026-9${phone.slice(-4)}`,
+      test.s.creditorA,
+      debtor!.id,
+      officer,
+    ]);
+    await rows(
+      "INSERT INTO case_contacts (case_id, creditor_id, kind, label, value, value_normalized, status, source) VALUES ($1, $2, 'PHONE', 'Mobile', $3, $3, 'VERIFIED', 'IMPORT')",
+      [made!.id, test.s.creditorA, phone],
+    );
+    await arrive(`+33${phone.slice(1)}`, 'STOP');
+    expect(await read()).toBe(1);
+    return { caseId: made!.id, id: (await threadOf(phone))!, phone };
+  };
+  const asDeveloper = (actingFor: 'ADMINISTRATIVE' | 'TECHNICAL' | undefined, id: string) =>
+    test.pool
+      .run(
+        { kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: ['TECHNICAL', 'ADMINISTRATIVE'], ...(actingFor ? { actingFor } : {}) },
+        (tx) => tx.$queryRaw`SELECT app.lift_sms_stop(${id}::uuid) AS lifted`,
+      )
+      .catch((error: unknown) => databaseCode(error) ?? String(error));
+  const lift = (as: string, id: string) => call(as, 'POST', `/${id}/stop-lift`, { debtorAsked: true });
+
+  it('on a case of an officer and of the manager, as the manager, for the Director', async () => {
+    for (const [officer, reader, phone] of [
+      [test.s.officerA, 'officerA', '0699001111'],
+      [test.s.manager, 'manager', '0699001212'],
+    ] as const) {
+      const { caseId, id } = await stopped(officer, phone);
+      expect((await list('developer')).threads.find((item) => item.id === id)).toMatchObject({ stopped: true, canAct: true, canLift: true });
+      expect((await lift('developer', id)).status).toBe(204);
+      expect(await rows('SELECT lifted_by, lifted_at IS NOT NULL AS lifted FROM phone_opt_outs WHERE phone = $1', [phone])).toEqual([
+        { lifted_by: test.s.developer, lifted: true },
+      ]);
+      expect(await rows("SELECT actor_id, on_behalf_of_id FROM audit_log WHERE action = 'SMS_STOP_LIFTED' AND entity_id = $1", [id])).toEqual([
+        { actor_id: test.s.developer, on_behalf_of_id: test.s.director },
+      ]);
+      expect(await rows("SELECT actor_id, on_behalf_of_id FROM case_events WHERE case_id = $1 AND kind = 'SMS_STOP_LIFTED'", [caseId])).toEqual([
+        { actor_id: test.s.developer, on_behalf_of_id: test.s.director },
+      ]);
+      const { history } = (await test.call('GET', `/staff/cases/${caseId}`, { as: reader })).body as {
+        history: { title: string; actor: string; onBehalfOf: string | null }[];
+      };
+      expect(history.map((entry) => [entry.title, entry.actor, entry.onBehalfOf])).toContainEqual([
+        'STOP levé : SMS rétablis à la demande du débiteur',
+        'Devon Test',
+        'Dora Test',
+      ]);
+    }
+  });
+
+  it('never without the delegation, once it is withdrawn, on a case of a Director, nor for a number of no case', async () => {
+    const mine = await stopped(test.s.officerA, '0699001313');
+    // Without the delegation, the route lets nothing through; nor does PostgreSQL without acting for the Director.
+    expect((await lift('developerAlone', mine.id)).status).toBe(403);
+    for (const actingFor of [undefined, 'TECHNICAL'] as const) expect(await asDeveloper(actingFor, mine.id), actingFor).toBe('42501');
+    // Withdrawn by the Director, the session still naming it: refused from the start of the transaction.
+    const [withdrawn] = await rows<{ granted_by: string }>(
+      "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND delegate_role = 'DEVELOPER' AND withdrawn_at IS NULL RETURNING granted_by",
+    );
+    try {
+      expect((await lift('developer', mine.id)).status).toBe(403);
+    } finally {
+      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'DEVELOPER', $1)", [withdrawn!.granted_by]);
+    }
+    // A case of a Director: not even shown, and PostgreSQL refuses it.
+    const theirs = await stopped(test.s.director, '0699001414');
+    expect((await list('developer')).threads.some((item) => item.id === theirs.id)).toBe(false);
+    expect((await lift('developer', theirs.id)).status).toBe(404);
+    expect(await asDeveloper('ADMINISTRATIVE', theirs.id)).toBe('42501');
+    // A number of no case stays the manager's (question 410 leaves it out).
+    await arrive('+33699001515', 'STOP');
+    expect(await read()).toBe(1);
+    const lone = (await threadOf('0699001515'))!;
+    expect((await lift('developer', lone)).status).toBe(404);
+    expect(await asDeveloper('ADMINISTRATIVE', lone)).toBe('42501');
+    expect(
+      await rows('SELECT phone, lifted_at FROM phone_opt_outs WHERE phone = ANY($1::text[]) ORDER BY phone', [[mine.phone, theirs.phone, '0699001515']]),
+    ).toEqual([mine.phone, theirs.phone, '0699001515'].map((phone) => ({ phone, lifted_at: null })));
   });
 });
 

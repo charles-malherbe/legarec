@@ -28,6 +28,7 @@ import {
   agenda,
   callsData,
   incomingCall,
+  uncertainSendings,
   letterImports,
   reminderPreview,
   reminderTargets,
@@ -609,7 +610,10 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'officer', request: `POST /sms/${UNKNOWN}/read`, status: 404, answer: code('NOT_FOUND') },
   { as: 'officer', request: `POST /sms/${UNKNOWN}/messages`, body: { text: 'Merci.' }, status: 404, answer: code('NOT_FOUND') },
   { as: 'manager', request: `POST /sms/${UNKNOWN}/link`, body: { caseId: UNKNOWN }, status: 404, answer: code('NOT_FOUND') },
-  { as: 'manager', request: `POST /sms/${UNKNOWN}/stop-lift`, body: { debtorAsked: true }, status: 404, answer: code('NOT_FOUND') },
+  ...each(['manager', 'developer'], () => ({ request: `POST /sms/${UNKNOWN}/stop-lift`, body: { debtorAsked: true }, status: 404, answer: code('NOT_FOUND') })),
+  // « Envois incertains » (question 410 for the Developer): the manager, the Director and the Developer for the Director.
+  ...each(['director', 'manager', 'developer'], () => ({ request: 'GET /sendings/uncertain', status: 200, answer: uncertainSendings })),
+  { as: 'officer', request: 'GET /sendings/uncertain', status: 403, answer: code('FORBIDDEN') },
   { as: 'developer', request: `POST /secrets/${UNKNOWN}/keep`, status: 403, answer: code('FORBIDDEN') },
 
   ...each(STAFF, () => ({ request: 'GET /settings/firm', status: 200, answer: settingsHub })),
@@ -818,9 +822,12 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'manager', request: 'POST /calls/{caseOfManager}/hangup', status: 204 },
   { as: 'director', request: 'POST /calls/{caseOfManager}/hangup', status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: `POST /calls/${UNKNOWN}/hangup`, status: 404, answer: code('NOT_FOUND') },
-  // The recording of a call (question 245): the Director and the manager; none for an unknown call.
-  ...each(['director', 'manager'], () => ({ request: `GET /calls/recordings/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') })),
-  ...each(['officer', 'developer'], () => ({ request: `GET /calls/recordings/${UNKNOWN}`, status: 403, answer: code('FORBIDDEN') })),
+  // The recording and the transcription of a call (questions 245 and 396): the Director, the manager and the Developer for
+  // the Director (question 410); none for an unknown call.
+  ...each(['director', 'manager', 'developer'], () => ({ request: `GET /calls/recordings/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') })),
+  { as: 'officer', request: `GET /calls/recordings/${UNKNOWN}`, status: 403, answer: code('FORBIDDEN') },
+  ...each(['director', 'manager', 'developer'], () => ({ request: `GET /calls/transcripts/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') })),
+  { as: 'officer', request: `GET /calls/transcripts/${UNKNOWN}`, status: 403, answer: code('FORBIDDEN') },
   { as: 'nobody', request: `GET /calls/recordings/${UNKNOWN}`, status: 401, answer: code('UNAUTHORIZED') },
   {
     as: 'manager',
@@ -1058,14 +1065,35 @@ export const ACCOUNT_PARITY: Parity[] = [
     status: 404,
     answer: code('NOT_FOUND'),
   },
-  // The debtor, corrected by the Director and the manager (question 138): the name shown must be the one known.
-  ...each(['officer', 'developer'], () => ({
+  // The debtor, corrected by the Director and the manager (question 138), and the Developer for the Director (question 410):
+  // the name shown must be the one known; never on a case of a Director.
+  {
+    as: 'officer',
     request: 'PUT /cases/{caseOfManager}/debtor',
     body: { kind: 'COMPANY', name: 'Nouveau nom', seen: 'Autre nom' },
     status: 403,
     answer: code('FORBIDDEN'),
+  },
+  ...each(['manager', 'developer'], () => ({
+    request: 'PUT /cases/{caseOfManager}/debtor',
+    body: { kind: 'COMPANY', name: 'Nouveau nom', seen: 'Autre nom' },
+    ...CHANGED,
   })),
-  { as: 'manager', request: 'PUT /cases/{caseOfManager}/debtor', body: { kind: 'COMPANY', name: 'Nouveau nom', seen: 'Autre nom' }, ...CHANGED },
+  {
+    as: 'developer',
+    request: 'PUT /cases/{caseOfDirector}/debtor',
+    body: { kind: 'COMPANY', name: 'Nouveau nom', seen: 'Autre nom' },
+    status: 404,
+    answer: code('NOT_FOUND'),
+  },
+  {
+    as: 'developer',
+    request: 'PUT /cases/{caseOfDirector}/debtor-details',
+    body: { siret: '', address: '1 rue de la Paix', postalCode: '75002', city: 'Paris', contactName: '', contactTitle: '' },
+    status: 404,
+    answer: code('NOT_FOUND'),
+  },
+  { as: 'developer', request: 'POST /cases/{caseOfDirector}/address/confirm', body: { sending: UNKNOWN }, status: 404, answer: code('NOT_FOUND') },
   { as: 'manager', request: 'GET /cases/{caseOfManager}/access-code', status: 200, answer: accessCodeResponse },
   { as: 'director', request: 'GET /cases/{caseOfManager}/access-code', status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: 'GET /cases/{caseOfDirector}/access-code', status: 404, answer: code('NOT_FOUND') },

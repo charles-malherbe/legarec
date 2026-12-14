@@ -499,6 +499,50 @@ describe('Rédiger un courrier (question 210)', () => {
     expect((await batch({ expected: 2, filters: { creditor: 'nobody', age: '60+' } })).status).toBe(422);
   });
 
+  it('sends a batch for the Director by the Developer under the administrative delegation (question 410), never on a case of a Director', async () => {
+    const [creditor] = await rows<{ id: string }>(
+      "INSERT INTO creditors (name, address, postal_code, city) VALUES ($1, '3 rue du Port', '13002', 'Marseille') RETURNING id",
+      [`Délégué ${reference}`],
+    );
+    const ofOfficer = await made({ firstLetter: true, creditor: creditor!.id });
+    const ofManager = await made({ firstLetter: true, creditor: creditor!.id });
+    const ofDirector = await made({ firstLetter: true, creditor: creditor!.id });
+    await rows('UPDATE cases SET officer_id = $2 WHERE id = $1', [ofManager.id, test.s.manager]);
+    await rows('UPDATE cases SET officer_id = $2 WHERE id = $1', [ofDirector.id, test.s.director]);
+    const filters = { creditor: creditor!.id, age: '60+' };
+    const read = async (as: string) =>
+      ((await call(as, 'GET', `/documents/compose?creditor=${creditor!.id}&age=60%2B`)).body as { batch: Record<string, unknown> | null }).batch;
+    // The cases he acts on for the Director, as the manager: those of the officer and of the manager, never the Director's.
+    expect(await read('developer')).toMatchObject({ debtors: 2, withoutFirstLetter: 0 });
+    expect(await read('manager')).toMatchObject({ debtors: 2 });
+    const batch = (as: string, expected: number) => compose(as, { caseIds: null, filters, template: 'FIRM', expected });
+    expect((await batch('developer', 3)).body).toEqual({ code: 'SELECTION_CHANGED' });
+    // Without the delegation, or once the Director withdrew it (the session still naming it): refused, nothing queued.
+    expect((await call('developerAlone', 'GET', '/documents/compose')).status).toBe(403);
+    expect((await batch('developerAlone', 2)).status).toBe(403);
+    const [withdrawn] = await rows<{ granted_by: string }>(
+      "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND delegate_role = 'DEVELOPER' AND withdrawn_at IS NULL RETURNING granted_by",
+    );
+    try {
+      expect((await batch('developer', 2)).status).toBe(403);
+    } finally {
+      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'DEVELOPER', $1)", [withdrawn!.granted_by]);
+    }
+    for (const id of [ofOfficer.id, ofManager.id, ofDirector.id]) expect(await lines(id)).toEqual([]);
+    expect((await batch('developer', 2)).body).toEqual({ queued: 2, skipped: [] });
+    await worker.run();
+    for (const { id } of [ofOfficer, ofManager]) {
+      expect(await lines(id)).toMatchObject([{ channel: 'LETTER', template: 'FIRM', status: 'SENT' }]);
+      expect(await rows('SELECT created_by, on_behalf_of_id FROM sendings WHERE case_id = $1', [id])).toEqual([
+        { created_by: test.s.developer, on_behalf_of_id: test.s.director },
+      ]);
+    }
+    expect(await lines(ofDirector.id)).toEqual([]);
+    expect(await rows("SELECT params, on_behalf_of_id FROM audit_log WHERE action = 'LETTERS_GROUPED' AND actor_id = $1", [test.s.developer])).toEqual([
+      { params: { count: 2 }, on_behalf_of_id: test.s.director },
+    ]);
+  });
+
   it('writes the proposal of the plan that waits for its debtor, by the post or kept in the case', async () => {
     const found = await made();
     expect((await compose('officerA', { caseIds: [found.id], channel: 'DOWNLOAD', template: 'PAYMENT_PLAN' })).body).toEqual({ code: 'NO_PLAN_PROPOSED' });
