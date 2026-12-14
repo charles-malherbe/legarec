@@ -310,3 +310,11 @@ figcaption {
     outline-offset: 2px;
   }
 }
+
+/* A title, a panel or the content that gets the focus from the page itself (tabindex=-1, never reached by Tab), such as the
+   subject of an e-mail just opened or the title of an error page: the screen reader reads it, the eye sees no blue frame
+   around a text (14/12/2026). Never a button, a link, a field or an item of a menu: those keep their frame. */
+:root :is(h1, h2, h3, main, section, article, aside, [role='region'])[tabindex='-1']:is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
