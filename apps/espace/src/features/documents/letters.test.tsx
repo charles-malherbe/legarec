@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
-import { axeViolations } from '../../../../../packages/ui/src/testing';
+import { axeViolations, wholeText } from '../../../../../packages/ui/src/testing';
 import { resetCases } from '../../mocks/routes/cases';
 import { resetLetterImports, setLetterImportRun } from '../../mocks/routes/letterImports';
 import { call, mockApi, openAs } from '../../testing';
@@ -93,24 +93,21 @@ it('finds another case one acts on, and dissociates a letter until « Annuler »
   expect(await screen.findByRole('button', { name: /Dissocier du dossier Nordis Logistique/ })).toBeVisible();
 });
 
-it('sums up the letters of the period in key figures that filter the list, and back (13/12/2026)', async () => {
+it('sums up the letters of the period in key figures, which are not buttons; the filter « Statut » filters (14/12/2026)', async () => {
   openAs('cl', '/documents/courriers');
   const figures = within(await screen.findByRole('region', { name: 'Courriers de la période' }));
   const table = () => within(screen.getByRole('table', { name: 'Courriers envoyés' }));
-  expect(await figures.findByRole('button', { name: /^Courriers\s*2\s*90 derniers jours$/u })).toHaveAttribute('aria-pressed', 'true');
-  expect(figures.getByRole('button', { name: /^En cours d’acheminement\s*1/u })).toHaveAttribute('aria-pressed', 'false');
-  expect(figures.getByRole('button', { name: /^Distribués\s*1\s*dont 1 avec accusé de réception$/u })).toBeVisible();
-  expect(figures.getByRole('button', { name: /^À vérifier\s*0\s*non distribués, incertains ou en erreur$/u })).toBeVisible();
-  // « En cours d'acheminement »: the letter sent, without the one whose acknowledgment came back.
-  await userEvent.click(figures.getByRole('button', { name: /^En cours d’acheminement/u }));
+  expect(await figures.findByText(wholeText(/^Courriers\s*2\s*90 derniers jours$/u))).toBeVisible();
+  expect(figures.getByText(wholeText(/^En cours d’acheminement\s*1/u))).toBeVisible();
+  expect(figures.getByText(wholeText(/^Distribués\s*1\s*dont 1 avec accusé de réception$/u))).toBeVisible();
+  expect(figures.getByText(wholeText(/^À vérifier\s*0\s*non distribués, incertains ou en erreur$/u))).toBeVisible();
+  expect(figures.queryAllByRole('button')).toEqual([]);
+  // « En cours d'acheminement » from the filter: the letter sent, without the one whose acknowledgment came back.
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Statut' }), 'ON_THE_WAY');
   await waitFor(() => expect(table().queryByText('Accusé de réception reçu')).toBeNull());
   expect(table().getByText('Envoyé')).toBeVisible();
-  expect(figures.getByRole('button', { name: /^En cours d’acheminement/u })).toHaveAttribute('aria-pressed', 'true');
-  expect(screen.getByRole('combobox', { name: 'Statut' })).toHaveValue('ON_THE_WAY');
-  // The same figures whatever the filter; pressed again, back to all of them.
-  expect(figures.getByRole('button', { name: /^Courriers\s*2/u })).toHaveAttribute('aria-pressed', 'false');
-  await userEvent.click(figures.getByRole('button', { name: /^En cours d’acheminement/u }));
-  expect(await table().findByText('Accusé de réception reçu')).toBeVisible();
+  // The same figures whatever the filter.
+  expect(figures.getByText(wholeText(/^Courriers\s*2/u))).toBeVisible();
   expect(await axeViolations(document.body)).toEqual([]);
 });
 

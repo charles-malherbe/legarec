@@ -97,10 +97,9 @@ export function LettersPage() {
       setPage(1);
     };
   const rows = data?.items ?? [];
-  // The key figures: the letters found on the period, the search and the type, whatever the filter « Statut »; each
-  // leads to what it counts, and back to all of them.
+  // The key figures: the letters found on the period, the search and the type, whatever the filter « Statut ». Figures
+  // only, never buttons (14/12/2026, user's request): the filter « Statut » chooses what the list shows.
   const figure = (group: DeliveryGroup | 'all') => (data ? String(counted(data.counts, group)) : '');
-  const pick = (wanted: State) => () => reset(setState)(state === wanted ? 'all' : wanted);
   const acknowledged = data?.counts.ACKNOWLEDGED ?? 0;
   const toCheck = counted(data?.counts, 'TO_CHECK') ?? 0;
   // The whole list as the screen filters it, without any page: an Excel file, the search kept out of the address.
@@ -124,31 +123,23 @@ export function LettersPage() {
             label: 'Courriers',
             value: figure('all'),
             sub: PERIODS.find(([value]) => value === period)?.[1] ?? ' ',
-            onPress: () => reset(setState)('all'),
-            pressed: state === 'all',
           },
           {
             label: 'En cours d’acheminement',
             value: figure('ON_THE_WAY'),
             sub: 'en attente ou envoyés',
-            onPress: pick('ON_THE_WAY'),
-            pressed: state === 'ON_THE_WAY',
           },
           {
             label: 'Distribués',
             value: figure('ARRIVED'),
             tone: 'success',
             sub: acknowledged ? `dont ${acknowledged} avec accusé de réception` : 'avec ou sans accusé de réception',
-            onPress: pick('ARRIVED'),
-            pressed: state === 'ARRIVED',
           },
           {
             label: 'À vérifier',
             value: figure('TO_CHECK'),
             tone: toCheck ? 'danger' : 'default',
             sub: 'non distribués, incertains ou en erreur',
-            onPress: pick('TO_CHECK'),
-            pressed: state === 'TO_CHECK',
           },
         ]}
         actions={[
