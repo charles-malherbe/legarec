@@ -751,10 +751,10 @@ export class CallsService {
 
   /**
    * The recording of a call (Équipe › Appels passés, « Écouter »), decrypted for whoever reads its case: the Director and the
-   * manager only (the route says who). Each listening goes in the audit (decision of 25/11/2026, question 117). None, or a
-   * case one does not read: 404. Since 12/12/2026 it is read on the SFTP server of the firm, where 3CX archives it: not
-   * set, or the file no longer there, 404; the server does not answer, 409 `ARCHIVE_UNREACHABLE`. One copied before
-   * comes encrypted from the storage of the files.
+   * manager, and the delegated Developer for the Director (question 410; the route says who). Each listening goes in the
+   * audit (decision of 25/11/2026, question 117). None, or a case one does not read: 404. Since 12/12/2026 it is read on
+   * the SFTP server of the firm, where 3CX archives it: not set, or the file no longer there, 404; the server does not
+   * answer, 409 `ARCHIVE_UNREACHABLE`. One copied before comes encrypted from the storage of the files.
    */
   async recording(callId: string): Promise<Buffer> {
     if (!UUID.test(callId)) throw notFound();
@@ -780,8 +780,9 @@ export class CallsService {
   }
 
   /**
-   * The transcription of a call (question 396, answer of 11/12/2026), decrypted for the Director and the manager (the
-   * route and PostgreSQL say who) on a case they read; each reading goes in the audit. None, or out of reach: 404.
+   * The transcription of a call (question 396, answer of 11/12/2026), decrypted for the Director and the manager, and the
+   * delegated Developer for the Director (question 410; the route and PostgreSQL say who) on a case they read; each reading
+   * goes in the audit. None, or out of reach: 404.
    */
   async transcript(callId: string): Promise<{ text: string }> {
     if (!UUID.test(callId)) throw notFound();
@@ -792,11 +793,14 @@ export class CallsService {
     return { text };
   }
 
-  /** A call ringing on the extension of the caller, from a number of a case they read: the window opens on it. */
+  /**
+   * A call ringing on the extension of the caller, from a number of a case they read: the window opens on it. The delegated
+   * Developer reads only the cases he handles for the Director (question 410), never one of a Director.
+   */
   async incoming(actor: StaffActor): Promise<Incoming> {
     const { tx } = this.database;
     const me = await tx.user.findUnique({ where: { id: actor.userId }, select: { extension: true } });
-    if (!me?.extension || actor.role === 'DEVELOPER') return { call: null };
+    if (!me?.extension) return { call: null };
     const now = this.clock.now();
     const call = await tx.call.findFirst({
       where: { direction: 'INBOUND', extension: me.extension, seenAt: null, startedAt: { gte: new Date(now.getTime() - RINGING_MS) } },
@@ -823,9 +827,11 @@ export class CallsService {
     };
   }
 
-  /** The window was answered or declined: it does not open again. Answered, the call is the caller's. */
-  async takeIncoming(actor: StaffActor, answered: boolean): Promise<void> {
-    if (actor.role === 'DEVELOPER') return;
+  /**
+   * The window was answered or declined: it does not open again. Answered, the call is the caller's; the delegated Developer's
+   * is taken for the Director (question 410).
+   */
+  async takeIncoming(answered: boolean): Promise<void> {
     await this.database.tx.$queryRaw`SELECT app.take_incoming_call(${answered}) AS taken`;
   }
 }

@@ -970,6 +970,8 @@ model CallCampaign {
   createdById    String    @default(dbgenerated("app.user_id()")) @map("created_by") @db.Uuid
   createdAt      DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
   archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  /// The Director for whom the Developer created it under the administrative delegation (question 410).
+  onBehalfOfId   String?   @default(dbgenerated("app.on_behalf_of()")) @map("on_behalf_of_id") @db.Uuid
 
   @@map("call_campaigns")
 }

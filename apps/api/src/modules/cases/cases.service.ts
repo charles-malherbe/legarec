@@ -18,6 +18,7 @@ import type { addedInvoices, addressConfirmation, caseChoices, caseList, caseSea
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
+import { handlesAsManager } from '../../platform/access/access';
 import { Audit } from '../../platform/audit/audit';
 import type { Actor } from '../../platform/database/actor';
 import { Database, type Transaction } from '../../platform/database/database';
@@ -388,9 +389,10 @@ export class CasesService {
         onBehalfOf: event.onBehalfOf ? fullName(event.onBehalfOf) : null,
         tone: event.tone,
       })),
-      // From a case one acts on, not forgotten (the Director changes nothing from a case of someone else).
+      // From a case one acts on, not forgotten (the Director changes nothing from a case of someone else); the delegated
+      // Developer as the manager, for the Director (question 410).
       correctable:
-        (actor.role === 'DIRECTOR' || actor.role === 'COLLECTION_MANAGER') && row.can_act && !found.anonymizedAt && !found.debtor.anonymizedAt
+        (actor.role === 'DIRECTOR' || handlesAsManager(actor)) && row.can_act && !found.anonymizedAt && !found.debtor.anonymizedAt
           ? {
               name: found.debtor.name,
               kind: found.debtor.kind,
@@ -432,8 +434,9 @@ export class CasesService {
           verified: true,
           at: message.createdAt,
         })),
-        // « Écouter » for the Director and the manager, as Équipe › Appels passés (question 385).
-        ...(await callExchanges(tx, id, SHOWN, actor.role === 'DIRECTOR' || actor.role === 'COLLECTION_MANAGER')),
+        // « Écouter » for the Director and the manager, as Équipe › Appels passés (question 385), and the delegated Developer
+        // for the Director (question 410).
+        ...(await callExchanges(tx, id, SHOWN, actor.role === 'DIRECTOR' || handlesAsManager(actor))),
         // The e-mail reminders, with what Resend said of each (question 226).
         ...(await reminderExchanges(tx, id, SHOWN)),
         // The letters, with what MySendingBox and La Poste said of each (06/12/2026).

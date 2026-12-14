@@ -1,8 +1,8 @@
 import { formatCents, sirenGroups } from '@legarec/contracts';
 import { customTemplate, sourceOf, TEMPLATE_CATALOGUE, TEMPLATE_SAMPLES, type StoredTemplate } from '@legarec/contracts/templateCatalogue';
+import { nestedValues } from '@legarec/contracts/templateRender';
 import { AUTOMATIC_SENDER, type AutomaticMessage } from '../../emails/emails.service';
 import { allowedOutsideProduction, ProviderRefused, type ResendClient } from '../../emails/resend';
-import { letterBlocks } from '../../letters/layout';
 import { postalOf } from '../../letters/postal';
 import type { Transaction } from '../../platform/database/database';
 import { PLACEHOLDER } from '../../platform/pdf/pdf';
@@ -10,6 +10,7 @@ import { GiveUp, TryLater } from '../../platform/queue/errors';
 import type { JobDefinition, Run } from '../../platform/queue/jobs';
 import { SettingValues } from '../settings/values';
 import type { Vault } from '../vault/vault';
+import type { TemplateEngine } from './engine';
 
 /** The roles that test a template, as they import it: PostgreSQL is asked again when the task runs. */
 export const TESTERS = ['DIRECTOR', 'COLLECTION_MANAGER'];
@@ -42,12 +43,7 @@ export async function templateOfTask(tx: Transaction, payload: Record<string, un
 
 /** The values of an example of the preview (the first by default), as the template reads them (`{{debiteur.contact}}`). */
 function sampleData(index = 0): Record<string, Record<string, string>> {
-  const data: Record<string, Record<string, string>> = {};
-  for (const [code, value] of Object.entries(TEMPLATE_SAMPLES[index]?.values ?? {})) {
-    const [group, field] = code.split('.') as [string, string | undefined];
-    if (field) (data[group] ??= {})[field] = value;
-  }
-  return data;
+  return nestedValues(TEMPLATE_SAMPLES[index]?.values ?? {});
 }
 
 /**
@@ -98,15 +94,13 @@ export function exampleData(index: number, firm: (field: string) => string) {
   };
 }
 
-const oneLine = (value: string) => value.replace(/[\r\n]+/gu, ' ').trim();
-
 export interface TemplateTestParts {
   /** The rights of the worker: the key is read by them alone. */
   asWorker: Run;
   vault: Pick<Vault, 'open'>;
   resend: Pick<ResendClient, 'send'>;
-  /** The folder `templates/pdf`: the blocks of a letter (`en_tete`, `mentions_recouvrement`) an e-mail of the catalogue quotes. */
-  templates: string;
+  /** The engine of Paramètres › Modèles: the blocks of a letter (`en_tete`, `mentions_recouvrement`) an e-mail of the catalogue quotes. */
+  engine: TemplateEngine;
   production: boolean;
   /** « Production » in Paramètres techniques › E-mails (was RESEND_ENV), read again each minute: without it, a key only writes to the test addresses. */
   real: () => boolean;
@@ -123,13 +117,12 @@ export function templateTestJobs({
   asWorker,
   vault,
   resend,
-  templates,
+  engine,
   production,
   real,
   devRecipients,
   simulate,
 }: TemplateTestParts): Record<string, JobDefinition> {
-  const engine = letterBlocks(templates);
   return {
     'template-test': {
       from: ['STAFF'],
@@ -154,11 +147,14 @@ export function templateTestJobs({
         let subject: string;
         let html: string;
         try {
-          subject = oneLine(engine.compile((served.item.subject ?? served.item.name).replace(/\{([^{}\s]+)\}/gu, '{{$1}}'), { noEscape: true })(data));
-          html = engine.compile(served.source)({
-            ...data,
-            lettre: { objet: subject, mode: 'E-mail', adresse: (sample.debiteur?.adresse ?? '').split('\n') },
-          });
+          ({ subject, html } = engine.document({
+            kind: 'EMAIL',
+            source: served.source,
+            subject: served.item.subject ?? served.item.name,
+            data,
+            address: (sample.debiteur?.adresse ?? '').split('\n'),
+            reference: sample.dossier?.reference ?? '',
+          }));
         } catch {
           throw new GiveUp('UNREADABLE_MESSAGE');
         }

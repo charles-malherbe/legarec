@@ -18,6 +18,8 @@ export interface CarteProps extends LayoutProps {
   actionVariant?: 'secondary' | 'link';
   /** The action leads to a part not finished yet: « Bientôt », as `soon` of `Bouton`. */
   actionSoon?: boolean | string;
+  /** The action is under way (« Actualiser » reading again): its spinner, as `loading` of `Bouton`. */
+  actionLoading?: boolean;
   onAction?: () => void;
   padding?: 'none' | 'sm' | 'md';
   tone?: 'default' | 'subtle' | 'highlight' | 'danger';
@@ -35,6 +37,7 @@ export function Carte({
   actionHref,
   actionVariant = 'secondary',
   actionSoon,
+  actionLoading,
   onAction,
   padding = 'md',
   tone = 'default',
@@ -58,7 +61,16 @@ export function Carte({
             )}
           </div>
           {actionLabel && (
-            <Bouton label={actionLabel} variant={actionVariant} size="sm" icon={actionIcon} href={actionHref} onPress={onAction} soon={actionSoon} />
+            <Bouton
+              label={actionLabel}
+              variant={actionVariant}
+              size="sm"
+              icon={actionIcon}
+              href={actionHref}
+              onPress={onAction}
+              soon={actionSoon}
+              loading={actionLoading}
+            />
           )}
         </div>
       )}

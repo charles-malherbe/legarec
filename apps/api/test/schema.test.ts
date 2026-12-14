@@ -295,7 +295,7 @@ describe('rights of the roles inside', () => {
       'director_signatures UPDATE (withdrawn_at)',
       // Campaigns of calls (question 242): read by whoever calls, created and archived by whoever calls (policies, question 427).
       'call_campaigns INSERT (creditor_id, min_amount_cents, min_days_late, name)',
-      'call_campaigns SELECT (archived_at, created_at, created_by, creditor_id, id, min_amount_cents, min_days_late, name)',
+      'call_campaigns SELECT (archived_at, created_at, created_by, creditor_id, id, min_amount_cents, min_days_late, name, on_behalf_of_id)',
       'call_campaigns UPDATE (archived_at)',
       'creditor_bank_accounts INSERT (bic, confirmed_at, confirmed_by, confirmed_with, created_by, creditor_id, holder, iban_cipher, iban_masked, id, on_behalf_of_id)',
       'creditor_bank_accounts SELECT (bic, confirmed_at, confirmed_by, confirmed_with, created_by, creditor_id, holder, iban_masked, id, on_behalf_of_id, valid_from, valid_until)',
@@ -753,11 +753,12 @@ describe('rights of the roles inside', () => {
       'ai_suggestions UPDATE (output)',
       'ai_report_comments SELECT (asked_by, cost_micro, created_at, decided_by, decision, id, input_summary, input_tokens, model, outcome, output_tokens, prompt_version, report_id)',
       'planned_reminders SELECT (case_id, done_at, due_on, id, kind)',
-      // The caps of the calls, and the incoming calls of 3CX (app.calls_over_cap, app.record_incoming_call, app.take_incoming_call);
-      // a dispute said on the phone, taken back with its sheet (app.dispute_by_call, app.undo_call_dispute).
+      // The caps of the calls, and the incoming calls of 3CX (app.calls_over_cap, app.record_incoming_call, app.take_incoming_call,
+      // which takes the call answered by the delegated Developer for the Director, question 410); a dispute said on the phone,
+      // taken back with its sheet (app.dispute_by_call, app.undo_call_dispute).
       'calls INSERT (case_id, creditor_id, direction, extension, phone, taken_by, tcx_call_id)',
       'calls SELECT (answered_at, case_id, creditor_id, direction, extension, id, outcome, qualified_at, seen_at, started_at, status_before_dispute, taken_by, tcx_call_id)',
-      'calls UPDATE (answered_at, seen_at, status_before_dispute, taken_by)',
+      'calls UPDATE (answered_at, on_behalf_of_id, seen_at, status_before_dispute, taken_by)',
       // The keys of the recordings, for the sweep of the files without a row.
       'call_recordings SELECT (storage_key)',
       // Counted for the caps of a debtor, whatever the creditor (app.sent_contacts); who asked, to be told of a failure;
@@ -1212,6 +1213,8 @@ describe('rights on the functions', () => {
     ),
     ...['check_commercial', 'keep_commercial_issued'].map((name) => [name, []] as [string, string[]]),
     ['commercial_print', ['staff']],
+    // The version of its template a document keeps at its issuance (13/12/2026): by the triggers and the functions of the billing.
+    ...['pin_billing_template', 'pin_commercial_template', 'template_in_service', 'kept_template'].map((name) => [name, []] as [string, string[]]),
     ...['invoice_lines', 'invoice_lines_left', 'invoice_left', 'invoice_settled_on', 'check_credit_lines'].map((name) => [name, []] as [string, string[]]),
     ['planned_contacts', ['staff']],
     ['sent_contacts', ['staff']],
@@ -1396,6 +1399,7 @@ describe('rights on the functions', () => {
       'remittance_draft_lines partner_document partner_billing remittance_recipients remittance_mail remittance_clawback_list',
       'invoice_lines save_invoice_draft delete_invoice_draft issue_invoice settle_invoice',
       'check_commercial save_commercial_draft delete_billing_draft issue_commercial decide_commercial commercial_overview keep_commercial_issued commercial_print',
+      'pin_billing_template pin_commercial_template template_in_service kept_template',
       'my_display save_display',
       // Removals of 10/12/2026.
       'account_unused unused_members remove_member remove_mailbox mailbox_removed',

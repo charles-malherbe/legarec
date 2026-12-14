@@ -28,6 +28,7 @@ import { SignInHelpPage } from '../features/help/SignInHelpPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { MergeFieldsPage } from '../features/templates/MergeFieldsPage';
 import { TemplatePage } from '../features/templates/TemplatePage';
+import { TransactionalEmailPage } from '../features/templates/TransactionalEmailPage';
 import { CallsPage } from '../features/calls/CallsPage';
 import { ComposePage } from '../features/documents/ComposePage';
 import { DocumentsPage } from '../features/documents/DocumentsPage';
@@ -149,6 +150,7 @@ export function App() {
                 <Route path="contentieux" element={<LitigationPage />} />
                 <Route path="parametres" element={<SettingsPage />} />
                 <Route path="parametres/champs-de-fusion" element={<MergeFieldsPage />} />
+                <Route path="parametres/modeles/e-mails/:id" element={<TransactionalEmailPage />} />
                 <Route path="parametres/modeles/:id" element={<TemplatePage />} />
                 <Route path="parametres/techniques" element={<SettingsPage key="techniques" scope="techniques" />} />
                 <Route path="parametres/techniques/:section" element={<SettingsPage key="techniques" scope="techniques" />} />

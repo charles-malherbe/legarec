@@ -28,6 +28,7 @@ import {
   agenda,
   callsData,
   incomingCall,
+  uncertainSendings,
   letterImports,
   reminderPreview,
   reminderTargets,
@@ -69,7 +70,9 @@ import {
   statementPdfAsked,
   templatesData,
   templateDetail,
+  templateRender,
   templatePreviewAsked,
+  transactionalEmailDetail,
   transactionalEmailPreview,
   transactionalEmailsData,
   plansData,
@@ -607,7 +610,10 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'officer', request: `POST /sms/${UNKNOWN}/read`, status: 404, answer: code('NOT_FOUND') },
   { as: 'officer', request: `POST /sms/${UNKNOWN}/messages`, body: { text: 'Merci.' }, status: 404, answer: code('NOT_FOUND') },
   { as: 'manager', request: `POST /sms/${UNKNOWN}/link`, body: { caseId: UNKNOWN }, status: 404, answer: code('NOT_FOUND') },
-  { as: 'manager', request: `POST /sms/${UNKNOWN}/stop-lift`, body: { debtorAsked: true }, status: 404, answer: code('NOT_FOUND') },
+  ...each(['manager', 'developer'], () => ({ request: `POST /sms/${UNKNOWN}/stop-lift`, body: { debtorAsked: true }, status: 404, answer: code('NOT_FOUND') })),
+  // « Envois incertains » (question 410 for the Developer): the manager, the Director and the Developer for the Director.
+  ...each(['director', 'manager', 'developer'], () => ({ request: 'GET /sendings/uncertain', status: 200, answer: uncertainSendings })),
+  { as: 'officer', request: 'GET /sendings/uncertain', status: 403, answer: code('FORBIDDEN') },
   { as: 'developer', request: `POST /secrets/${UNKNOWN}/keep`, status: 403, answer: code('FORBIDDEN') },
 
   ...each(STAFF, () => ({ request: 'GET /settings/firm', status: 200, answer: settingsHub })),
@@ -816,9 +822,12 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'manager', request: 'POST /calls/{caseOfManager}/hangup', status: 204 },
   { as: 'director', request: 'POST /calls/{caseOfManager}/hangup', status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: `POST /calls/${UNKNOWN}/hangup`, status: 404, answer: code('NOT_FOUND') },
-  // The recording of a call (question 245): the Director and the manager; none for an unknown call.
-  ...each(['director', 'manager'], () => ({ request: `GET /calls/recordings/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') })),
-  ...each(['officer', 'developer'], () => ({ request: `GET /calls/recordings/${UNKNOWN}`, status: 403, answer: code('FORBIDDEN') })),
+  // The recording and the transcription of a call (questions 245 and 396): the Director, the manager and the Developer for
+  // the Director (question 410); none for an unknown call.
+  ...each(['director', 'manager', 'developer'], () => ({ request: `GET /calls/recordings/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') })),
+  { as: 'officer', request: `GET /calls/recordings/${UNKNOWN}`, status: 403, answer: code('FORBIDDEN') },
+  ...each(['director', 'manager', 'developer'], () => ({ request: `GET /calls/transcripts/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') })),
+  { as: 'officer', request: `GET /calls/transcripts/${UNKNOWN}`, status: 403, answer: code('FORBIDDEN') },
   { as: 'nobody', request: `GET /calls/recordings/${UNKNOWN}`, status: 401, answer: code('UNAUTHORIZED') },
   {
     as: 'manager',
@@ -1056,14 +1065,35 @@ export const ACCOUNT_PARITY: Parity[] = [
     status: 404,
     answer: code('NOT_FOUND'),
   },
-  // The debtor, corrected by the Director and the manager (question 138): the name shown must be the one known.
-  ...each(['officer', 'developer'], () => ({
+  // The debtor, corrected by the Director and the manager (question 138), and the Developer for the Director (question 410):
+  // the name shown must be the one known; never on a case of a Director.
+  {
+    as: 'officer',
     request: 'PUT /cases/{caseOfManager}/debtor',
     body: { kind: 'COMPANY', name: 'Nouveau nom', seen: 'Autre nom' },
     status: 403,
     answer: code('FORBIDDEN'),
+  },
+  ...each(['manager', 'developer'], () => ({
+    request: 'PUT /cases/{caseOfManager}/debtor',
+    body: { kind: 'COMPANY', name: 'Nouveau nom', seen: 'Autre nom' },
+    ...CHANGED,
   })),
-  { as: 'manager', request: 'PUT /cases/{caseOfManager}/debtor', body: { kind: 'COMPANY', name: 'Nouveau nom', seen: 'Autre nom' }, ...CHANGED },
+  {
+    as: 'developer',
+    request: 'PUT /cases/{caseOfDirector}/debtor',
+    body: { kind: 'COMPANY', name: 'Nouveau nom', seen: 'Autre nom' },
+    status: 404,
+    answer: code('NOT_FOUND'),
+  },
+  {
+    as: 'developer',
+    request: 'PUT /cases/{caseOfDirector}/debtor-details',
+    body: { siret: '', address: '1 rue de la Paix', postalCode: '75002', city: 'Paris', contactName: '', contactTitle: '' },
+    status: 404,
+    answer: code('NOT_FOUND'),
+  },
+  { as: 'developer', request: 'POST /cases/{caseOfDirector}/address/confirm', body: { sending: UNKNOWN }, status: 404, answer: code('NOT_FOUND') },
   { as: 'manager', request: 'GET /cases/{caseOfManager}/access-code', status: 200, answer: accessCodeResponse },
   { as: 'director', request: 'GET /cases/{caseOfManager}/access-code', status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: 'GET /cases/{caseOfDirector}/access-code', status: 404, answer: code('NOT_FOUND') },
@@ -1185,6 +1215,12 @@ export const ACCOUNT_PARITY: Parity[] = [
   ...each(['director', 'manager', 'officer', 'developer'], () => ({ request: 'GET /templates', status: 200, answer: templatesData })),
   ...each(['director', 'officer'], () => ({ request: 'GET /templates/amiable', status: 200, answer: templateDetail })),
   { as: 'officer', request: 'GET /templates/inconnu', status: 404, answer: code('NOT_FOUND') },
+  // The preview as it leaves, rendered with Handlebars (13/12/2026): invoices, quotes and contracts too (lot H2).
+  ...each(['director', 'officer'], () => ({ request: 'GET /templates/amiable/render?sample=gh&highlight=1', status: 200, answer: templateRender })),
+  { as: 'officer', request: 'GET /templates/sms/render', status: 200, answer: templateRender },
+  { as: 'officer', request: 'GET /templates/fac-com/render?highlight=1', status: 200, answer: templateRender },
+  { as: 'officer', request: 'GET /templates/con-convention/render', status: 200, answer: templateRender },
+  { as: 'officer', request: 'GET /templates/amiable/render?sample=inconnu', status: 422, answer: code('UNKNOWN_SAMPLE') },
   { as: 'officer', request: 'POST /templates/amiable/import', body: { source: '<p>x</p>', fileName: 'x.html' }, status: 403, answer: code('FORBIDDEN') },
   { as: 'officer', request: 'POST /templates/amiable/review', body: { approved: true }, status: 403, answer: code('FORBIDDEN') },
   { as: 'officer', request: 'POST /templates', body: { name: 'Relance après appel', kind: 'LETTER' }, status: 403, answer: code('FORBIDDEN') },
@@ -1200,6 +1236,7 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'officer', request: 'POST /templates/inconnu/preview', body: { sample: 'bp' }, status: 404, answer: code('NOT_FOUND') },
   { as: 'officer', request: 'POST /templates/sms/preview', body: { sample: 'bp' }, status: 409, answer: code('NOT_AVAILABLE') },
   { as: 'officer', request: 'POST /templates/amiable/preview', body: { sample: 'bp' }, status: 200, answer: templatePreviewAsked },
+  { as: 'officer', request: 'POST /templates/dev-amiable/preview', body: { sample: 'gh' }, status: 200, answer: templatePreviewAsked },
   { as: 'officer', request: `GET /templates/previews/${UNKNOWN}/file`, status: 404, answer: code('NOT_FOUND') },
   { as: 'director', request: 'POST /templates/inconnu/test', status: 404, answer: code('NOT_FOUND') },
   { as: 'director', request: 'POST /templates/sms/test', status: 409, answer: code('NO_MOBILE') },
@@ -1210,6 +1247,26 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'director', request: 'GET /transactional-emails/staff-message/preview', status: 200, answer: transactionalEmailPreview },
   { as: 'officer', request: 'GET /transactional-emails/reminder-1/preview', status: 404, answer: code('NOT_FOUND') },
   { as: 'officer', request: 'GET /transactional-emails/inconnu/preview', status: 404, answer: code('NOT_FOUND') },
+  // Changed by the firm since lot H3, as a template; those of security never (409).
+  ...each(['director', 'officer'], () => ({ request: 'GET /transactional-emails/case-closed', status: 200, answer: transactionalEmailDetail })),
+  { as: 'officer', request: 'GET /transactional-emails/reminder-1', status: 404, answer: code('NOT_FOUND') },
+  { as: 'officer', request: 'GET /transactional-emails/case-closed/preview?version=pending', status: 404, answer: code('NOT_FOUND') },
+  {
+    as: 'officer',
+    request: 'POST /transactional-emails/case-closed/import',
+    body: { source: '<p>x</p>', fileName: 'x.hbs' },
+    status: 403,
+    answer: code('FORBIDDEN'),
+  },
+  {
+    as: 'director',
+    request: 'POST /transactional-emails/staff-password-reset/import',
+    body: { source: '<p>x</p>', fileName: 'x.hbs' },
+    status: 409,
+    answer: code('EMAIL_LOCKED'),
+  },
+  { as: 'officer', request: 'POST /transactional-emails/case-closed/review', body: { approved: true }, status: 403, answer: code('FORBIDDEN') },
+  { as: 'director', request: 'POST /transactional-emails/case-closed/submit', body: { acknowledged: true }, status: 409, answer: code('CHANGED') },
   { as: 'nobody', request: 'GET /transactional-emails', status: 401, answer: code('UNAUTHORIZED') },
   // « Envoyer » of a document (question 210): the documents of the two test sets differ; letters.test.ts holds the rest.
   { as: 'manager', request: `POST /documents/${UNKNOWN}/send`, status: 404, answer: code('NOT_FOUND') },

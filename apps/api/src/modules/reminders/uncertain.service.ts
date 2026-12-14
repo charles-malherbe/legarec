@@ -7,7 +7,8 @@ const isLetter = (template: string): template is 'FRIENDLY' | 'FIRM' | 'FORMAL_N
 
 /**
  * E-mails and registered letters « incertains » that no answer of the provider has settled: a person decides (the Collection manager, or the Director on
- * the cases they act on). PostgreSQL asks the role, the right on the case and the 48 hours again (`app.settle_sending`).
+ * the cases they act on, or the Developer under the administrative delegation for the Director, question 410). PostgreSQL asks the role, the right on
+ * the case and the 48 hours again (`app.settle_sending`).
  */
 @Injectable()
 export class UncertainSendingsService {

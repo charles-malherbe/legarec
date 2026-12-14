@@ -2,6 +2,7 @@ import { CALL_DISPUTE_REASONS, callDisputeRequest, callsData, incomingCall } fro
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
+import { databaseCode } from '../../platform/database/codes';
 import { Database, type Transaction } from '../../platform/database/database';
 import { Audit } from '../../platform/audit/audit';
 import { Clock } from '../../platform/clock';
@@ -633,6 +634,60 @@ describe('an incoming call', () => {
       { taken_by: test.s.officerA, answered: true },
     ]);
     await rows('UPDATE users SET extension = NULL WHERE id = $1', [test.s.officerA]);
+  });
+});
+
+describe('an incoming call for the Developer under the administrative delegation (question 410)', () => {
+  /** A call from the number of `made`, ringing on the extension of the Developer. */
+  const ring = async (made: { phone: string }) => {
+    const ringing: Telephony = {
+      simulated: false,
+      drop: async () => undefined,
+      ringing: async () => [{ id: `in-${randomUUID()}`, caller: made.phone, extension: '212' }],
+      recording: async () => null,
+      recordingFile: async () => null,
+      presence: async () => [],
+    };
+    expect(await readRinging(asWorker, { vault: undefined as never, production: true, real: () => true, telephony: ringing }, createLogger('silent'))).toBe(1);
+  };
+  const shown = async (as: string) => incomingCall.parse((await call(as, 'GET', '/calls/incoming')).body).call;
+
+  it('opens on a case he reads for the Director, and is taken for them; never on a case of a Director nor without acting for them', async () => {
+    const mine = await caseOf(test.s.officerA, 'Entrant Délégué');
+    const theirs = await caseOf(test.s.director, 'Entrant Directeur');
+    await rows("UPDATE users SET extension = '212' WHERE id = $1", [test.s.developer]);
+    try {
+      // Without the delegation, the window is not his to ask.
+      expect((await call('developerAlone', 'GET', '/calls/incoming')).status).toBe(403);
+      expect((await call('developerAlone', 'PUT', '/calls/incoming', { answered: true })).status).toBe(403);
+      // A case of a Director rings on his extension: no window, and nothing taken.
+      await ring(theirs);
+      expect(await shown('developer')).toBeNull();
+      expect((await call('developer', 'PUT', '/calls/incoming', { answered: true })).status).toBe(204);
+      expect(await rows('SELECT taken_by, seen_at FROM calls WHERE case_id = $1', [theirs.id])).toEqual([{ taken_by: null, seen_at: null }]);
+      // Nor does PostgreSQL take a call for him without acting for the Director.
+      for (const actingFor of [undefined, 'TECHNICAL'] as const)
+        expect(
+          await test.pool
+            .run(
+              { kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: ['TECHNICAL', 'ADMINISTRATIVE'], ...(actingFor ? { actingFor } : {}) },
+              (tx) => tx.$queryRaw`SELECT app.take_incoming_call(true) AS taken`,
+            )
+            .catch((error: unknown) => databaseCode(error)),
+          actingFor,
+        ).toBe('42501');
+      // On a case of an officer: the window opens; answered, the call is his, taken for the Director.
+      await ring(mine);
+      expect(await shown('developer')).toMatchObject({ caseId: mine.id, company: 'Entrant Délégué', name: 'Julien Ferrand' });
+      expect((await call('developer', 'PUT', '/calls/incoming', { answered: true })).status).toBe(204);
+      expect(await shown('developer')).toBeNull();
+      expect(await rows('SELECT taken_by, on_behalf_of_id, answered_at IS NOT NULL AS answered FROM calls WHERE case_id = $1', [mine.id])).toEqual([
+        { taken_by: test.s.developer, on_behalf_of_id: test.s.director, answered: true },
+      ]);
+      expect(await rows('SELECT taken_by, seen_at FROM calls WHERE case_id = $1', [theirs.id])).toEqual([{ taken_by: null, seen_at: null }]);
+    } finally {
+      await rows('UPDATE users SET extension = NULL WHERE id = $1', [test.s.developer]);
+    }
   });
 });
 

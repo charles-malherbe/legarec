@@ -24,6 +24,8 @@ import { callJobs, readPresence, readRinging, type TelephonySetup } from './modu
 import { recordingJobs } from './modules/calls/recordings';
 import { aiSetup } from './ai/provider';
 import { documentJobs } from './modules/documents/documents.jobs';
+import { PublishedEmails } from './modules/templates/email-versions';
+import { TemplateEngine } from './modules/templates/engine';
 import { templatePreviewJobs } from './modules/templates/template-preview.jobs';
 import { billingPdfJobs } from './modules/remittances/billing-pdf.jobs';
 import { ribWriter } from './modules/debtor-access/rib';
@@ -91,7 +93,10 @@ const emailSettings = () => database.run({ kind: 'worker', job: 'email-settings'
 const templates = fileURLToPath(new URL('../templates/emails/', import.meta.url));
 const vault = new Vault(config);
 const simulated = new SimulatedTransport(logger, config.DEV_MAIL_DIR);
-const emails = new EmailsService(new EmailRenderer(templates), simulated, emailSettings);
+// The versions of the transactional e-mails the firm published (lot H3), read before each message; none, the kit.
+const publishedEmails = new PublishedEmails();
+const emailVersions = () => database.run({ kind: 'worker', job: 'email-versions' }, (tx) => publishedEmails.read(tx));
+const emails = new EmailsService(new EmailRenderer(templates), simulated, emailSettings, emailVersions);
 // Resend never redirects: a redirection would carry the key and the message elsewhere.
 // Each message names its line and where it left from: a copy of this database never takes the events of these messages.
 const resend = new ResendClient((url, init) => fetch(url, { ...init, redirect: 'error' }), undefined, environmentOf(config.STAFF_PORTAL_URL));
@@ -108,6 +113,8 @@ const storage = storageFor(config, {
 });
 const pdf = new PdfRenderer(config.CHROMIUM_PATH);
 const pdfTemplates = fileURLToPath(new URL('../templates/pdf/', import.meta.url));
+/** The templates of Paramètres › Modèles, rendered with Handlebars as the espace previews them (13/12/2026). */
+const templateEngine = new TemplateEngine(pdfTemplates);
 // MySendingBox never redirects either.
 const mysendingbox = new MySendingBoxClient((url, init) => fetch(url, { ...init, redirect: 'error' }));
 // Nor does La Poste (API Suivi v2): asked about the registered letters posted for real, with the key typed in Secrets.
@@ -138,6 +145,7 @@ const mail = {
   server: new OvhMailServer(),
   renderer: new EmailRenderer(templates),
   settings: emailSettings,
+  versions: emailVersions,
   statements: { pdf, templates: pdfTemplates },
 };
 // The SMS account of SMS Partner (07/12/2026): only in « Production » (Paramètres techniques › SMS); simulated otherwise.
@@ -179,7 +187,7 @@ const handlers: JobHandlers = {
   pdf: {
     ...receiptJobs(storage, pdf, pdfTemplates),
     ...planJobs(storage, pdf, pdfTemplates),
-    ...templatePreviewJobs(pdf, pdfTemplates, storage),
+    ...templatePreviewJobs(pdf, templateEngine, storage),
     ...billingPdfJobs(pdf, pdfTemplates),
     ...statementPdfJobs(pdf, pdfTemplates),
     ...reportPdfJobs(pdf, pdfTemplates),
@@ -270,7 +278,7 @@ const handlers: JobHandlers = {
       asWorker: (work) => database.run({ kind: 'worker', job: 'template-test' }, work),
       vault,
       resend,
-      templates: pdfTemplates,
+      engine: templateEngine,
       production: config.NODE_ENV === 'production',
       real: () => live().resend,
       devRecipients: config.DEV_RECIPIENTS ?? [],

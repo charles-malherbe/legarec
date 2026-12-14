@@ -141,7 +141,9 @@ for (const [name, screen] of Object.entries(screens)) {
           expect(await squeezedTitles(page), `${condition}: words of a title cut beside its link`).toEqual([]);
           // Enhanced contrast promises 7:1 (WCAG AAA, 1.4.6): that rule comes on top of the WCAG 2.2 AA ones, enabled in
           // the options given before the tags. `withRules` would replace the tags: AxeBuilder keeps a single `runOnly`.
+          // The frame of a template's preview runs no script: axe cannot enter it (see screens.spec.ts).
           const axe = new AxeBuilder({ page })
+            .exclude('iframe')
             .options(attributes.contrast === 'enhanced' ? { rules: { 'color-contrast-enhanced': { enabled: true } } } : {})
             .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']);
           const { violations } = await axe.analyze();

@@ -195,7 +195,15 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'La carte « État des services » de [Aide](/aide#etat-des-services) dit à tous les collaborateurs ce que l’application sait de chaque service : Application, E-mails automatiques (Resend), Messagerie (OVH), Envoi des SMS (SMS Partner), Téléphonie 3CX, Courriers et LRAR (MySendingBox), Vérification des adresses (Hunter.io), Assistant IA et Antivirus (ClamAV). Elle est relue chaque minute et à chaque retour sur la page ; « Vérifié à » donne l’heure de la dernière lecture.',
+            text: 'La carte « État des services » de [Aide](/aide#etat-des-services) dit à tous les collaborateurs ce que l’application sait de chaque service. Elle est relue chaque minute, à chaque retour sur la page et quand vous cliquez sur « Actualiser », à droite du titre (son icône tourne pendant la lecture) ; « Vérifié à », sous le titre, donne l’heure de la dernière lecture.',
+          },
+          {
+            kind: 'list',
+            items: [
+              'En tête, un résumé à lire d’un coup d’œil, avec la couleur et l’icône de l’état le plus urgent : « Tous les services sont en service », « 1 service en incident : Messagerie (OVH) » (les services en incident ou non configurés sont nommés, jusqu’à trois), « 2 services simulés »… Dessous, le nombre de services dans chaque autre état.',
+              'Puis les services par famille : Application ; Messages (E-mails automatiques (Resend), Envoi des SMS (SMS Partner), Messagerie (OVH), Téléphonie 3CX) ; Courriers (Courriers et LRAR (MySendingBox)) ; Outils (Assistant IA, Vérification des adresses (Hunter.io), Antivirus (ClamAV)). Dans chaque famille, les services en incident passent en premier, puis ceux qui ne sont pas configurés.',
+              'Chaque service a sa ligne, séparée de la suivante par un filet : son icône, son nom, son état (une pastille avec son icône et son texte) à droite du nom, ou dessous quand la place manque (colonne de la page Aide, écran étroit, texte agrandi), et, s’il n’est pas « En service », la raison en dessous.',
+            ],
           },
           {
             kind: 'table',
@@ -228,7 +236,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['recherche-et-raccourcis', 'regler-l-affichage', 'roles-et-permissions'],
-    // « État des services » (13/12/2026).
+    // « État des services » (13/12/2026), then its summary and its families (13/12/2026).
     updated: '13/12/2026',
   },
   {
@@ -517,7 +525,7 @@ export const ARTICLES: Article[] = [
               'Vue d’ensemble : synthèse, contact principal (nom et fonction s’ils sont connus, sinon « Contact principal non renseigné » ; adresse sur deux lignes, rue puis code postal et ville), mandat, scénario de relance, et les 5 dernières actions de l’historique (« Voir tout l’historique » ouvre l’onglet « Historique », page par page, 25 actions par page).',
               'Factures : les factures impayées, avec échéance, retard et montant TTC (sur un téléphone, une fiche par facture).',
               'Historique : toutes les actions, avec leur auteur. Quand le débiteur se connecte à l’espace de paiement avec son code d’accès, la ligne « Espace consulté le … » (date et heure) s’y ajoute, au plus une fois par jour ; le créancier ne la voit pas.',
-              'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, « Lire la transcription » sur un appel résumé par l’assistant IA, pour le Directeur et le Responsable du recouvrement, chaque écoute et chaque lecture au journal d’audit) et messages de l’espace débiteur, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès. « Envois automatiques » ne garde que ce qui est parti par Resend (e-mails), SMS Partner (SMS) ou MySendingBox (courriers), le nom du service sur chaque ligne ; « Preuves d’envoi » liste les fichiers qui prouvent un envoi ([Suivre un courrier](/aide/envoyer-une-relance#suivi-courrier)).',
+              'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, « Lire la transcription » sur un appel résumé par l’assistant IA, pour le Directeur, le Responsable du recouvrement et le Développeur avec la délégation administrative (pour le compte du Directeur, jamais sur le dossier d’un Directeur), chaque écoute et chaque lecture au journal d’audit) et messages de l’espace débiteur, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès. « Envois automatiques » ne garde que ce qui est parti par Resend (e-mails), SMS Partner (SMS) ou MySendingBox (courriers), le nom du service sur chaque ligne ; « Preuves d’envoi » liste les fichiers qui prouvent un envoi ([Suivre un courrier](/aide/envoyer-une-relance#suivi-courrier)).',
               'Documents : les courriers, pièces et quittances du dossier, par catégorie. Un clic sur un document l’ouvre sous la liste : aperçu, statut, « Télécharger », « Partager au créancier », « Envoyer » et « Historique », comme dans [Documents](/documents) ; « Retour à la liste » le referme.',
               'Déposer des fichiers dans un dossier : au-dessus des documents d’un dossier ouvert sur lequel vous agissez, glissez des PDF ou des images dans « Déposez des fichiers dans ce dossier » (10 Mo au plus par fichier, plusieurs à la fois), ou utilisez « Choisir des fichiers », puis « Déposer ». La confirmation récapitule le dossier, chaque fichier et sa taille. Chaque fichier affiche ensuite son état : « Envoi en cours… », « Déposé », ou « Refusé » avec la raison ; la liste se met à jour. Un fichier déposé va dans ce dossier seulement, même s’il cite la facture d’un autre dossier : dans « Factures du créancier » s’il cite une seule facture du dossier (le débiteur la télécharge alors dans son espace, une fois le fichier analysé par l’antivirus), sinon dans « Justificatifs et preuves ». Le Directeur, en lecture seule sur le dossier d’un autre collaborateur, ne voit pas cette zone, et un dossier réglé ou irrécouvrable n’en a pas.',
             ],
@@ -528,7 +536,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les boutons d’action : « Proposer un échéancier », « Enregistrer un paiement », « Envoyer une relance », « Envoyer un lien de paiement » et « Appeler ». La section ouverte est dans l’adresse (?onglet=factures, par exemple) : un lien copié rouvre la même section. « Modifier le débiteur » (Responsable du recouvrement et Directeur, sur un dossier où ils agissent) corrige le nom et le type, pour tous les dossiers du débiteur, ainsi que le SIRET, l’adresse et l’interlocuteur de ce dossier, après confirmation ; la modification est notée dans l’historique et au journal d’audit. Une entreprise est identifiée par son SIRET : sans SIRET connu, la fiche affiche « SIRET à compléter ».',
+            text: 'Les boutons d’action : « Proposer un échéancier », « Enregistrer un paiement », « Envoyer une relance », « Envoyer un lien de paiement » et « Appeler ». La section ouverte est dans l’adresse (?onglet=factures, par exemple) : un lien copié rouvre la même section. « Modifier le débiteur » (Responsable du recouvrement, Directeur et Développeur avec la délégation administrative pour le compte du Directeur, sur un dossier où ils agissent) corrige le nom et le type, pour tous les dossiers du débiteur, ainsi que le SIRET, l’adresse et l’interlocuteur de ce dossier, après confirmation ; la modification est notée dans l’historique et au journal d’audit. Une entreprise est identifiée par son SIRET : sans SIRET connu, la fiche affiche « SIRET à compléter ».',
           },
           {
             kind: 'p',
@@ -1023,7 +1031,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Dans l’onglet « Échanges » de la fiche, chaque relance par e-mail porte son état : « En attente » (pas encore partie), « Envoyé » (acceptée par Resend), « Distribué », « Non distribué » (adresse rejetée, rejet temporaire, adresse écartée par Resend ou échec chez Resend, avec la date), « Signalé comme indésirable », « Incertain » (sans réponse de Resend, à trancher dans l’encart « Envois incertains » de [Relances](/relances)) ou « Erreur » (non envoyée). Une relance notée non envoyée parce que Resend avait signalé un échec, et dont Resend prouve ensuite le départ, repasse « Envoyé » à la date de cette preuve, avec « Relance partie malgré un échec signalé » dans l’historique ; personne n’est prévenu une seconde fois, et le même niveau ne repart pas. Le filtre « Preuves d’envoi » les regroupe. Ni l’ouverture de l’e-mail ni les clics sur ses liens ne sont suivis : dans Paramètres techniques › E-mails, « Suivi des ouvertures » et « Suivi des clics » sont coupés et verrouillés (recommandation de la CNIL du 12/03/2026 sur les pixels de suivi).',
+            text: 'Dans l’onglet « Échanges » de la fiche, chaque relance par e-mail porte son état : « En attente » (pas encore partie), « Envoyé » (acceptée par Resend), « Distribué », « Non distribué » (adresse rejetée, rejet temporaire, adresse écartée par Resend ou échec chez Resend, avec la date), « Signalé comme indésirable », « Incertain » (sans réponse de Resend, à trancher dans l’encart « Envois incertains » de [Relances](/relances), par le Responsable du recouvrement, le Directeur sur ses dossiers ou le Développeur avec la délégation administrative, pour le compte du Directeur) ou « Erreur » (non envoyée). Une relance notée non envoyée parce que Resend avait signalé un échec, et dont Resend prouve ensuite le départ, repasse « Envoyé » à la date de cette preuve, avec « Relance partie malgré un échec signalé » dans l’historique ; personne n’est prévenu une seconde fois, et le même niveau ne repart pas. Le filtre « Preuves d’envoi » les regroupe. Ni l’ouverture de l’e-mail ni les clics sur ses liens ne sont suivis : dans Paramètres techniques › E-mails, « Suivi des ouvertures » et « Suivi des clics » sont coupés et verrouillés (recommandation de la CNIL du 12/03/2026 sur les pixels de suivi).',
           },
           {
             kind: 'p',
@@ -1065,7 +1073,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
-            text: 'Une fois l’adresse vérifiée, « Confirmer l’adresse » (le Responsable du recouvrement, ou le Directeur sur ses dossiers ; pas le gestionnaire) laisse repartir les courriers et note « Adresse confirmée » dans l’historique. Corriger l’adresse avec « Modifier le débiteur » lève aussi le blocage. Une lettre recommandée revenue après un avis de passage n’a pas été retirée : son adresse est bonne, rien n’est bloqué. Le créancier n’est pas prévenu.',
+            text: 'Une fois l’adresse vérifiée, « Confirmer l’adresse » (le Responsable du recouvrement, le Directeur sur ses dossiers, ou le Développeur avec la délégation administrative, pour le compte du Directeur sur les dossiers qu’il traite comme le Responsable ; pas le gestionnaire) laisse repartir les courriers et note « Adresse confirmée » dans l’historique. Corriger l’adresse avec « Modifier le débiteur » lève aussi le blocage. Une lettre recommandée revenue après un avis de passage n’a pas été retirée : son adresse est bonne, rien n’est bloqué. Le créancier n’est pas prévenu.',
           },
         ],
       },
@@ -1077,7 +1085,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Rédiger un courrier](/documents/rediger) (menu Documents, ou « Créer › Courrier »).',
-              'Choisissez le modèle et le mode d’envoi : un débiteur, ou envoi groupé (filtré par créancier et ancienneté).',
+              'Choisissez le modèle et le mode d’envoi : un débiteur, ou envoi groupé (filtré par créancier et ancienneté ; le Responsable du recouvrement, ou le Développeur avec la délégation administrative, pour le compte du Directeur, jamais sur les dossiers d’un Directeur).',
               'Le document se remplit avec les données du dossier ; « Surligner les champs remplis automatiquement » aide à relire.',
               'Options selon le modèle : moyens de paiement, indemnité forfaitaire de 40 € par facture (professionnels seulement), délai de paiement accordé.',
               '« Générer le PDF » pour télécharger sans envoyer, ou « Générer et envoyer » (lettre recommandée comprise). « Enregistrer le brouillon » garde votre travail.',
@@ -1355,7 +1363,7 @@ export const ARTICLES: Article[] = [
     category: 'billing',
     title: 'Créer une facture, un devis, un contrat ou un avoir',
     summary: 'Les documents du cabinet envers ses créanciers et prospects, créés à partir de modèles.',
-    audience: 'Directeur, Responsable par délégation administrative',
+    audience: 'Directeur, Responsable et Développeur par délégation administrative',
     role: 'Directeur',
     screens: [{ label: 'Facturation', href: '/facturation' }],
     sections: [
@@ -1438,6 +1446,10 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
+            text: 'Le Développeur titulaire de la délégation administrative émet factures, avoirs, devis et contrats comme le Directeur : chacun prend le numéro suivant de sa série, et le document comme le journal d’audit gardent son nom et celui du Directeur pour le compte de qui il agit.',
+          },
+          {
+            kind: 'p',
             text: 'Une facture émise ne se modifie pas : « Avoir » crée un avoir qui l’annule, et la facture passe « Annulée par avoir ». Depuis [Reversements](/facturation/reversements), « Préparer l’avoir » ouvre l’avoir sur la facture de commission d’un reversement, motif prérempli. « Dupliquer » repart d’un document existant ; « PDF » le télécharge, avec le cabinet et le client tels qu’ils étaient à son émission (une ancienne facture de commission, ou une facture validée quand une valeur du cabinet était entre crochets, imprime ceux du jour). Le créancier retrouve ses factures et avoirs en PDF dans son espace, rubrique Reversements.',
           },
           {
@@ -1448,7 +1460,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['valider-les-reversements'],
-    updated: '11/12/2026',
+    updated: '13/12/2026',
   },
   {
     slug: 'valider-les-reversements',
@@ -1535,7 +1547,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Ouvrez [Appels](/appels), ou « Démarrer ma session d’appels » depuis le tableau de bord ou l’agenda.',
               'Le débiteur suivant de la file s’affiche avec son historique et un script. « Appeler maintenant », ou « Passer ce débiteur ».',
-              'La file réunit les appels manqués de la semaine, les appels prévus dans l’agenda jusqu’à aujourd’hui, les promesses non tenues (badge « Promesse non tenue », priorité haute) et les dossiers déjà appelés aujourd’hui : c’est la campagne « Appels du jour », écrite sous le titre de la page. « Changer de campagne » permet de choisir une campagne d’appels : ses dossiers s’ajoutent après les appels du jour, avec le badge « Campagne » et leur retard (« Campagne « Retards 60 j + » · 97 jours de retard »), 100 au plus, du plus grand retard au plus petit. Une campagne réunit les dossiers ouverts dont la plus ancienne facture impayée a au moins le retard choisi, pour le montant dû minimal et le créancier choisis s’il y en a, dès que le premier courrier est parti, hors litige, contentieux, échéancier en cours et promesse de paiement à venir. Le Directeur, le Responsable du recouvrement et les gestionnaires créent une campagne (« Nouvelle campagne » : nom, retard minimal en jours, montant dû minimal, créancier) et l’archivent (« Annuler » dans le message la rétablit) ; chacun choisit la sienne parmi les campagnes proposées. La campagne choisie reste dans l’adresse de la page ; une campagne archivée ramène aux appels du jour. Un débiteur qui a atteint son plafond d’appels de la semaine n’y figure plus, sauf pour rappeler un appel manqué ou s’il a déjà été appelé aujourd’hui. Un débiteur qui fait l’objet d’une procédure collective publiée au BODACC n’est pas proposé, ni pour un appel prévu, ni pour rappeler un appel manqué, ni pour une promesse non tenue, tant que la suspension n’est pas levée sur son dossier.',
+              'La file réunit les appels manqués de la semaine, les appels prévus dans l’agenda jusqu’à aujourd’hui, les promesses non tenues (badge « Promesse non tenue », priorité haute) et les dossiers déjà appelés aujourd’hui : c’est la campagne « Appels du jour », écrite sous le titre de la page. « Changer de campagne » permet de choisir une campagne d’appels : ses dossiers s’ajoutent après les appels du jour, avec le badge « Campagne » et leur retard (« Campagne « Retards 60 j + » · 97 jours de retard »), 100 au plus, du plus grand retard au plus petit. Une campagne réunit les dossiers ouverts dont la plus ancienne facture impayée a au moins le retard choisi, pour le montant dû minimal et le créancier choisis s’il y en a, dès que le premier courrier est parti, hors litige, contentieux, échéancier en cours et promesse de paiement à venir. Le Directeur, le Responsable du recouvrement, les gestionnaires et le Développeur avec la délégation administrative, pour le compte du Directeur, créent une campagne (« Nouvelle campagne » : nom, retard minimal en jours, montant dû minimal, créancier) et l’archivent (« Annuler » dans le message la rétablit) ; chacun choisit la sienne parmi les campagnes proposées. La campagne choisie reste dans l’adresse de la page ; une campagne archivée ramène aux appels du jour. Un débiteur qui a atteint son plafond d’appels de la semaine n’y figure plus, sauf pour rappeler un appel manqué ou s’il a déjà été appelé aujourd’hui. Un débiteur qui fait l’objet d’une procédure collective publiée au BODACC n’est pas proposé, ni pour un appel prévu, ni pour rappeler un appel manqué, ni pour une promesse non tenue, tant que la suspension n’est pas levée sur son dossier.',
               'Pendant l’appel : couper le micro, « Transférer » vers un poste 3CX, clavier, raccrocher. La liste du transfert donne l’état de chaque collègue dans 3CX, relu toutes les 15 secondes : « Disponible », « En pause », « En appel » ou « Absent » (« Absent » : le collègue a choisi dans 3CX un statut d’absence du bureau ou « Ne pas déranger » ; « En pause » : tout autre statut que « Disponible »). Un collègue en appel ou absent est grisé (« Indisponible dans 3CX »). « Statut inconnu » : 3CX ne donne pas son état (téléphone non connecté, ou 3CX injoignable depuis plus d’une minute) ; le transfert reste possible.',
               'Après l’appel, choisissez le résultat (touches 1 à 8) et enregistrez (Ctrl Entrée). Le résultat et son code de qualification restent dans Legarec (appel, historique et échanges du dossier) : le code n’est pas transmis à 3CX. « Envoyer un récapitulatif de l’échange par e-mail » (pour une promesse : « Envoyer l’e-mail de confirmation de promesse avec le lien de l’espace débiteur ») est décochée par défaut ; cochée, l’e-mail part de votre boîte e-mail, à l’adresse e-mail valide du dossier, après la confirmation de la fiche, et « Récapitulatif d’appel envoyé » s’ajoute à l’historique. Elle est grisée quand personne n’a répondu, sans adresse e-mail utilisable, ou quand le litige suspend les envois ; le premier courrier, les plages horaires et le plafond de contact s’appliquent comme pour le lien de paiement. Les notes de la fiche ne sont jamais reprises.',
               'Résultat « Litige » : le motif se choisit dans la liste ; avec « Suspendre les relances automatiques le temps de l’analyse » cochée, le dossier passe en litige (relances, rappels d’échéance et liens de paiement suspendus) et son historique note le motif, sauf s’il est déjà en litige ou au contentieux ; décochée, seul l’appel est noté.',
@@ -1544,7 +1556,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Si « Transcription et résumé des appels » est activé dans [Paramètres › Assistant IA](/parametres/ia) et que l’enregistrement a été annoncé, l’appel peut être transcrit une fois terminé, jamais pendant, et seulement à votre demande : après « Raccrocher » (l’annonce cochée, ou confirmée après l’appel par « L’annonce a été faite »), « Résumer » demande sa transcription et son résumé à l’assistant ; rien n’est demandé au raccrochage. L’enregistrement est alors lu chez 3CX et le panneau affiche « Transcription et résumé de l’appel en préparation… ». Quelques secondes plus tard, le résultat proposé, ce que l’appel relève, un résumé et quelques phrases de l’appel (« Vous » pour vous, « Interlocuteur » pour le débiteur) s’affichent dans « Assistant IA · résumé de l’appel ». « Appliquer à la fiche » reprend le résultat, le montant, la date, les factures et le résumé, à vérifier avant d’enregistrer ; « Ignorer » laisse la fiche telle quelle ; une proposition ni appliquée ni ignorée est notée « ignorée » à l’enregistrement de la fiche. Si le résumé n’a pas pu être préparé (enregistrement introuvable, appel trop long, budget du mois atteint…), le panneau le dit : qualifiez l’appel vous-même. La transcription d’un appel résumé est gardée 6 mois, chiffrée, comme l’enregistrement, puis effacée (tout de suite si le dossier est effacé) ; les phrases citées sont effacées du journal de l’IA au bout de 6 mois. Quand la fiche est enregistrée avec l’annonce cochée, l’enregistrement de l’appel est copié de 3CX dans le bucket des enregistrements, chiffré, gardé 6 mois puis effacé ; le Directeur et le Responsable l’écoutent depuis [Rapports › Équipe](/rapports?onglet=equipe), « Appels passés », ou depuis l’onglet « Échanges » de la fiche du dossier. Sans annonce, il n’est jamais copié ; tant que le bucket des enregistrements n’est pas réglé dans Paramètres techniques, aucun enregistrement n’est copié : il reste chez 3CX quelques jours.',
+            text: 'Si « Transcription et résumé des appels » est activé dans [Paramètres › Assistant IA](/parametres/ia) et que l’enregistrement a été annoncé, l’appel peut être transcrit une fois terminé, jamais pendant, et seulement à votre demande : après « Raccrocher » (l’annonce cochée, ou confirmée après l’appel par « L’annonce a été faite »), « Résumer » demande sa transcription et son résumé à l’assistant ; rien n’est demandé au raccrochage. L’enregistrement est alors lu chez 3CX et le panneau affiche « Transcription et résumé de l’appel en préparation… ». Quelques secondes plus tard, le résultat proposé, ce que l’appel relève, un résumé et quelques phrases de l’appel (« Vous » pour vous, « Interlocuteur » pour le débiteur) s’affichent dans « Assistant IA · résumé de l’appel ». « Appliquer à la fiche » reprend le résultat, le montant, la date, les factures et le résumé, à vérifier avant d’enregistrer ; « Ignorer » laisse la fiche telle quelle ; une proposition ni appliquée ni ignorée est notée « ignorée » à l’enregistrement de la fiche. Si le résumé n’a pas pu être préparé (enregistrement introuvable, appel trop long, budget du mois atteint…), le panneau le dit : qualifiez l’appel vous-même. La transcription d’un appel résumé est gardée 6 mois, chiffrée, comme l’enregistrement, puis effacée (tout de suite si le dossier est effacé) ; les phrases citées sont effacées du journal de l’IA au bout de 6 mois. Quand la fiche est enregistrée avec l’annonce cochée, l’enregistrement de l’appel est copié de 3CX dans le bucket des enregistrements, chiffré, gardé 6 mois puis effacé ; le Directeur et le Responsable l’écoutent depuis [Rapports › Équipe](/rapports?onglet=equipe), « Appels passés », ou depuis l’onglet « Échanges » de la fiche du dossier, comme le Développeur avec la délégation administrative depuis la fiche des dossiers qu’il traite. Sans annonce, il n’est jamais copié ; tant que le bucket des enregistrements n’est pas réglé dans Paramètres techniques, aucun enregistrement n’est copié : il reste chez 3CX quelques jours.',
           },
           {
             kind: 'p',
@@ -1552,7 +1564,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Quand un débiteur appelle votre poste 3CX depuis un numéro connu, la fenêtre « Appel entrant » s’ouvre en 5 secondes au plus, sur la page de l’espace où vous êtes : son nom, son dossier et le dernier échange. « Décrocher » (D) ouvre sa fiche ; « Refuser » (X) ferme la fenêtre, qui ne revient pas pour cet appel. Elle ne s’ouvre que pour un dossier que vous pouvez lire, et seulement quand la page est affichée à l’écran.',
+            text: 'Quand un débiteur appelle votre poste 3CX depuis un numéro connu, la fenêtre « Appel entrant » s’ouvre en 5 secondes au plus, sur la page de l’espace où vous êtes : son nom, son dossier et le dernier échange. « Décrocher » (D) ouvre sa fiche ; « Refuser » (X) ferme la fenêtre, qui ne revient pas pour cet appel. Elle ne s’ouvre que pour un dossier que vous pouvez lire, et seulement quand la page est affichée à l’écran ; pour le Développeur, seulement avec la délégation administrative, jamais pour le dossier d’un Directeur, et l’appel décroché est noté pour le compte du Directeur.',
           },
           { kind: 'note', text: SOON },
         ],
@@ -1763,7 +1775,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'S’il demande à recevoir de nouveau des SMS, ouvrez sa conversation et cliquez sur « Lever le STOP ».',
+              'S’il demande à recevoir de nouveau des SMS, ouvrez sa conversation et cliquez sur « Lever le STOP » (le Responsable du recouvrement, le Directeur sur ses dossiers, ou le Développeur avec la délégation administrative, pour le compte du Directeur sur les dossiers qu’il traite ; un numéro sans dossier reste au Responsable).',
               'Cochez « Le débiteur a demandé à recevoir de nouveau des SMS » (obligatoire) et confirmez.',
               'Les SMS peuvent de nouveau partir vers ce numéro. Un nouveau STOP les arrête aussitôt. SMS Partner garde aussi sa propre liste STOP : si l’envoi reste refusé, le numéro est à retirer de cette liste dans l’espace SMS Partner.',
             ],
@@ -1776,7 +1788,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['repondre-aux-e-mails', 'parametrer-un-scenario', 'assistant-ia'],
-    updated: '10/12/2026',
+    updated: '13/12/2026',
   },
   // Contentieux
   {
@@ -1884,7 +1896,7 @@ export const ARTICLES: Article[] = [
               'Le détail dit aussi quand le document a été ajouté, le résultat de l’antivirus et avec qui il est partagé (créancier, débiteur). Il ne propose que ce qui est possible : « Partager au créancier » et « Envoyer » demandent un document analysé, rattaché à un dossier sur lequel vous agissez et sans code d’accès du débiteur (« Envoyer » : un PDF) ; sinon une phrase dit pourquoi. Sur le dossier d’un autre, le Directeur lit en « Lecture seule ». « Agrandir l’aperçu » le montre sur toute la largeur de la page, « Réduire l’aperçu » le remet à sa place.',
               'Directeur : un courrier de relance parti avec le code d’accès du débiteur garde son original, chiffré. « Original avec code », dans le détail du document, le télécharge après une confirmation ; chaque consultation est inscrite au journal d’audit et dans l’historique du document. La copie classée au dossier n’a jamais le code.',
               '« Importer des fichiers » : déposez vos fichiers. Un fichier qui porte le numéro d’une facture de vos dossiers ouverts va au dossier, en catégorie Facture ; s’il ne nomme qu’une seule facture, le débiteur la télécharge dans son espace (« Factures concernées »), une fois analysé et jamais s’il porte le code d’accès. Un fichier non rattaché reste « À classer » jusqu’à ce que vous le rattachiez à un dossier. Pour ranger un fichier dans un dossier précis, déposez-le dans l’onglet « Documents » de ce dossier ([La fiche d’un dossier](/aide/statuts-dossier#fiche)).',
-              '« Rattacher à un dossier », dans le détail d’un fichier à classer : cherchez le dossier par débiteur, SIRET, référence ou n° de facture, parmi les dossiers ouverts sur lesquels vous agissez, puis « Rattacher » et confirmez. Le document rejoint le dossier ; l’historique du dossier (« Document rattaché au dossier »), celui du document (« Rattaché au dossier ») et le journal d’audit le notent. Un fichier à classer n’est vu que par qui l’a importé et par le Responsable du recouvrement ; un fichier bloqué par l’antivirus ne se rattache pas.',
+              '« Rattacher à un dossier », dans le détail d’un fichier à classer : cherchez le dossier par débiteur, SIRET, référence ou n° de facture, parmi les dossiers ouverts sur lesquels vous agissez, puis « Rattacher » et confirmez. Le document rejoint le dossier ; l’historique du dossier (« Document rattaché au dossier »), celui du document (« Rattaché au dossier ») et le journal d’audit le notent. Un fichier à classer n’est vu que par qui l’a importé, par le Responsable du recouvrement et par le Développeur avec la délégation administrative, pour le compte du Directeur (qui le rattache aux dossiers qu’il traite, jamais à celui d’un Directeur) ; un fichier bloqué par l’antivirus ne se rattache pas.',
               '« + Nouveau courrier » ouvre [Rédiger un courrier](/documents/rediger).',
             ],
           },
@@ -1937,7 +1949,7 @@ export const ARTICLES: Article[] = [
     category: 'documents',
     title: 'Modifier un modèle de document',
     summary:
-      'Courriers, e-mails, SMS, factures et contrats : afficher, modifier, faire valider ou masquer ; supprimer un modèle ajouté par le cabinet. Les e-mails transactionnels se consultent en lecture seule.',
+      'Courriers, e-mails, SMS, factures et contrats : afficher, modifier, faire valider ou masquer ; supprimer un modèle ajouté par le cabinet. Les e-mails transactionnels se modifient de la même façon, sauf ceux de sécurité.',
     audience: 'Tous pour afficher ; Directeur et Responsable pour importer ; Directeur (ou délégation administrative) pour valider, masquer et supprimer',
     screens: [
       { label: 'Modèles de documents', href: '/parametres/modeles' },
@@ -1993,13 +2005,25 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: 'Les modèles de courriers, d’e-mails et de SMS sont lus par Handlebars, de l’aperçu à l’envoi : l’aperçu de la page du modèle est rendu par le serveur, tel qu’il partirait, avec la mise en page du courrier, le dossier d’exemple choisi et les valeurs du cabinet. Une condition ({{#if}}…{{else}}…{{/if}}, {{#unless}}) ou une liste ({{#each}}) s’y lit donc comme à l’envoi ; les exemples sont dans [Champs de fusion](/parametres/champs-de-fusion), carte « Conditions et listes ». Si une valeur du cabinet est encore entre crochets, l’aperçu le signale : rien ne partirait avec elle.',
+          },
+          {
+            kind: 'p',
             text: 'Un modèle de courrier ne porte que son texte et ses blocs : la page, le logo du kit média et la signature « Service recouvrement » sont ajoutés par l’application. Le bloc d’en-tête écrit le cabinet, le créancier, les références du dossier, le destinataire, le lieu, la date et l’objet ; le bloc des mentions écrit le détail de la créance, le paiement par virement ou par chèque (avec le QR code de virement dans un courrier) et le rappel légal. Dans un e-mail, ces blocs restent sans logo, sans signature et sans QR code. L’aperçu d’un modèle n’a pas de QR code non plus : ses montants sont des exemples.',
+          },
+          {
+            kind: 'p',
+            text: 'Les factures, avoirs, devis et contrats sont imprimés depuis les modèles de l’onglet « Facturation », eux aussi lus par Handlebars : « Facture de commission mensuelle » pour les reversements, « Refacturation de frais de procédure » et « Facture forfaitaire » pour les factures saisies à la main, « Devis recouvrement amiable » pour tous les devis, « Convention de recouvrement amiable » pour tous les contrats ; un avoir s’imprime avec le modèle de la facture qu’il corrige. Le fichier porte l’objet, le détail, les totaux, les articles d’un contrat et les cadres de signature ; deux blocs restent fixes et sont exigés à l’import : {{> en_tete}} (logo, numéro et dates, émetteur et client) et, pour une facture ou un devis, {{> mentions_facture}} (règlement : échéance, escompte, pénalités de retard et indemnité forfaitaire de 40 € entre professionnels seulement ; motif d’un avoir ; conditions d’un devis). Les lignes se répètent avec {{#each lignes}}…{{/each}} : {{designation}}, {{detail}}, {{montant_ht}}, {{tva}} et {{montant_ttc}} ne s’écrivent qu’entre ces deux marques, et un champ du recouvrement est refusé dans ces modèles. L’aperçu montre le document tel qu’il s’imprime, avec le dossier d’exemple choisi.',
+          },
+          {
+            kind: 'p',
+            text: 'Un document émis garde la version du modèle en service le jour de son émission : une nouvelle version publiée ne change pas une facture, un avoir, un devis ou un contrat déjà émis, dont le PDF retéléchargé reste identique. Les documents émis avant le 14/12/2026 gardent la mise en page de Legarec.',
           },
         ],
       },
       {
         id: 'e-mails-transactionnels',
-        title: 'Voir les e-mails transactionnels',
+        title: 'Voir et modifier les e-mails transactionnels',
         blocks: [
           {
             kind: 'p',
@@ -2010,16 +2034,29 @@ export const ARTICLES: Article[] = [
             items: [
               'Ils partent de « Legarec <ne-pas-repondre@mail.legarec.fr> » et n’acceptent pas de réponse. Le message d’un collaborateur part de sa propre boîte, et les réponses lui reviennent.',
               '« Aperçu » montre l’e-mail tel qu’il part, avec un dossier, des personnes et des montants fictifs et les valeurs de Paramètres › Cabinet, jamais les données d’un vrai dossier. Une valeur du cabinet encore entre crochets y reste entre crochets.',
-              'En lecture seule : leurs textes sont ceux du kit d’e-mails validé, qui ne se modifie pas dans l’application.',
+              'Chaque e-mail se modifie comme un courrier, sauf les e-mails de sécurité (mot de passe, invitations, vérification d’adresse, double authentification, nouvel appareil, code de signature), marqués « Sécurité : texte du kit » : ils gardent le texte du kit d’e-mails validé.',
               '« Pas encore envoyé » marque un e-mail du kit que Legarec n’envoie pas encore.',
               'Les relances par e-mail (niveaux 1 à 3) sont dans l’onglet « Recouvrement » (« Relance e-mail niveau 1 », « 2 » et « 3 ») : ce sont les seuls e-mails automatiques qui acceptent une réponse, reçue dans recouvrement@legarec.fr.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: '« Modifier » (« Ouvrir » pour qui ne fait que lire) ouvre la page de l’e-mail, par exemple [Dossier soldé](/parametres/modeles/e-mails/case-closed). Le Directeur et le Responsable y importent une version ; le Directeur, ou le titulaire de la délégation administrative, la valide.',
+          },
+          {
+            kind: 'list',
+            items: [
+              '« Télécharger le modèle » donne le fichier .hbs de la version en service : sa première ligne porte l’objet, {{!-- Objet : … --}}, sur une seule ligne ; le texte suit, entre {{#> layout}} et {{/layout}}, dans {{#*inline "content"}}.',
+              'Les champs s’écrivent en anglais, comme dans le kit : {{case.reference}}, {{creditor.name}}, et les valeurs du cabinet {{config.firm_name}}. La page liste ceux de l’e-mail ; un autre est refusé à l’import. Le code d’accès n’est jamais permis.',
+              'Déposez le fichier modifié dans « Fichier du modèle » : l’application le contrôle (champs, gabarit commun, aucun script ni ressource extérieure, objet sur une ligne) et montre son aperçu à côté, avec « Comparer à la version en service ». Puis « Soumettre pour validation ».',
+              'Après la validation, la nouvelle version part dans chaque e-mail de ce type. L’historique garde les versions ; « Revenir au modèle du kit » remet le texte du kit dans une nouvelle version, à soumettre comme les autres. Les fichiers du kit ne sont jamais modifiés.',
             ],
           },
         ],
       },
     ],
     related: ['envoyer-une-relance', 'roles-et-permissions'],
-    updated: '13/12/2026',
+    updated: '14/12/2026',
   },
   // Rapports
   {
@@ -2151,7 +2188,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Dans « Appels passés », et dans l’onglet « Échanges » de la fiche d’un dossier, « Écouter » lit l’enregistrement d’un appel dont l’enregistrement a été annoncé au débiteur, sur le serveur SFTP où 3CX l’archive, installé sur le serveur de Legarec (Legarec n’en garde aucune copie) ; « Pause » l’arrête. L’écoute est réservée au Directeur et au Responsable du recouvrement, et chaque écoute est notée au journal d’audit. Legarec le propose à l’écoute 6 mois ; le serveur SFTP l’efface lui-même au bout de 6 mois ; « Non enregistré (refus ou messagerie) » signale un appel sans enregistrement, « Enregistrement indisponible. » un enregistrement qui ne peut pas être lu. « Lire la transcription » ouvre, dans une fenêtre, la transcription d’un appel résumé par l’assistant IA, gardée 6 mois elle aussi ; même réservation, chaque lecture au journal d’audit.',
+            text: 'Dans « Appels passés », et dans l’onglet « Échanges » de la fiche d’un dossier, « Écouter » lit l’enregistrement d’un appel dont l’enregistrement a été annoncé au débiteur, sur le serveur SFTP où 3CX l’archive, installé sur le serveur de Legarec (Legarec n’en garde aucune copie) ; « Pause » l’arrête. L’écoute est réservée au Directeur, au Responsable du recouvrement et au Développeur avec la délégation administrative (pour le compte du Directeur, sur les dossiers qu’il traite), et chaque écoute est notée au journal d’audit. Legarec le propose à l’écoute 6 mois ; le serveur SFTP l’efface lui-même au bout de 6 mois ; « Non enregistré (refus ou messagerie) » signale un appel sans enregistrement, « Enregistrement indisponible. » un enregistrement qui ne peut pas être lu. « Lire la transcription » ouvre, dans une fenêtre, la transcription d’un appel résumé par l’assistant IA, gardée 6 mois elle aussi ; même réservation, chaque lecture au journal d’audit.',
           },
         ],
       },
@@ -2395,7 +2432,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Technique (Développeur) : paramètres techniques, intégrations, boîtes OVH, support des comptes.',
-              'Administrative (Développeur) : comme celle du Responsable, comptes de l’équipe, paramètres du cabinet (hors identité et coordonnées bancaires), validation des modèles, taux d’intérêt, créanciers (sans leurs comptes bancaires), facturation et reversements, registre des données personnelles, attribution des dossiers ; dossiers sans gestionnaire, des gestionnaires et du Responsable, lus et traités comme le Responsable (relances, notes, appels, messages, échéanciers, paiements), chaque action inscrite pour le compte du Directeur. Jamais les dossiers d’un Directeur, ni l’effacement des données d’un débiteur.',
+              'Administrative (Développeur) : comme celle du Responsable, comptes de l’équipe, paramètres du cabinet (hors identité et coordonnées bancaires), validation des modèles, taux d’intérêt, créanciers (sans leurs comptes bancaires), facturation et reversements, registre des données personnelles, attribution des dossiers ; dossiers sans gestionnaire, des gestionnaires et du Responsable, lus et traités comme le Responsable (relances, courriers groupés, envois incertains, notes, correction du débiteur et confirmation d’adresse, appels, campagnes, écoute et transcriptions, messages, levée du STOP, documents à classer, échéanciers, paiements), chaque action inscrite pour le compte du Directeur. Jamais les dossiers d’un Directeur, ni l’effacement des données d’un débiteur, ni la levée d’une suspension pour procédure collective, ni la validation d’un échéancier au-delà de la durée maximale, ni la dérogation aux plafonds de contacts.',
               'Administrative (Responsable du recouvrement) : la même, comptes de l’équipe, paramètres du cabinet (hors identité et coordonnées bancaires), validation des modèles, taux d’intérêt, facturation et reversements, registre des données personnelles, attribution des dossiers ; en plus, les comptes bancaires des créanciers et le rapport mensuel au créancier.',
             ],
           },

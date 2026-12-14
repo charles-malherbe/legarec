@@ -28,6 +28,8 @@ import { accessCodeJobs } from '../src/modules/debtor-access/access-codes.jobs';
 import { documentJobs } from '../src/modules/documents/documents.jobs';
 import { planJobs } from '../src/modules/payments/plans.jobs';
 import { receiptJobs } from '../src/modules/payments/receipts.jobs';
+import { PublishedEmails } from '../src/modules/templates/email-versions';
+import { PDF_TEMPLATES_DIR, TemplateEngine } from '../src/modules/templates/engine';
 import { templatePreviewJobs } from '../src/modules/templates/template-preview.jobs';
 import { billingPdfJobs } from '../src/modules/remittances/billing-pdf.jobs';
 import { remittanceMailJobs } from '../src/modules/remittances/remittance-mail.jobs';
@@ -141,6 +143,8 @@ export function startMailWorker(
   const planMails: { message: AutomaticMessage; attachments: readonly Attachment[] }[] = [];
   /** The pages of the letters, before they became PDF. */
   const letterPages: string[] = [];
+  /** The pages of the invoices, credit notes, quotes and contracts, before they became PDF. */
+  const billingPages: string[] = [];
   const mysendingbox = new MySendingBoxClient(letters ?? (() => Promise.reject(new Error('a test never reaches a provider'))));
   const vault = new Vault(test.config);
   const laposte = new LaPosteClient(postal ?? (() => Promise.reject(new Error('a test never reaches a provider'))));
@@ -159,10 +163,14 @@ export function startMailWorker(
   };
   const pdf = new PdfRenderer();
   const settings = () => database.run({ kind: 'worker', job: 'email-settings' }, async (tx) => emailConfigOf(await SettingValues.read(tx), test.config));
+  // The versions of the transactional e-mails the firm published (lot H3), as the worker reads them before each message.
+  const published = new PublishedEmails();
+  const versions = () => database.run({ kind: 'worker', job: 'email-versions' }, (tx) => published.read(tx));
   const emails = new EmailsService(
     new EmailRenderer(TEMPLATES_DIR),
     { send: () => Promise.reject(new Error('every e-mail is composed, then sent')) },
     settings,
+    versions,
   );
   /** Each message of the accounts, with the template and the data it was written from. */
   const written = new WeakMap<AutomaticMessage, Pick<Mail, 'name' | 'data'>>();
@@ -209,6 +217,7 @@ export function startMailWorker(
       server: mailServer,
       renderer: new EmailRenderer(TEMPLATES_DIR),
       settings,
+      versions,
       statements: { pdf, templates: fileURLToPath(new URL('../templates/pdf/', import.meta.url)) },
     }),
     email: {
@@ -237,7 +246,7 @@ export function startMailWorker(
         asWorker: (work) => database.run({ kind: 'worker', job: 'template-test' }, work),
         vault,
         resend,
-        templates: fileURLToPath(new URL('../templates/pdf/', import.meta.url)),
+        engine: new TemplateEngine(PDF_TEMPLATES_DIR),
         production,
         real: () => real,
         devRecipients: DEV_RECIPIENTS,
@@ -373,8 +382,8 @@ export function startMailWorker(
     pdf: {
       ...receiptJobs(storageFor(test.config), pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...planJobs(storageFor(test.config), pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
-      ...templatePreviewJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url)), storageFor(test.config)),
-      ...billingPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
+      ...templatePreviewJobs(pdf, new TemplateEngine(PDF_TEMPLATES_DIR), storageFor(test.config)),
+      ...billingPdfJobs({ render: (html) => (billingPages.push(html), pdf.render(html)) }, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...statementPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...reportPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
     },
@@ -398,6 +407,7 @@ export function startMailWorker(
     scheduledReports,
     planMails,
     letterPages,
+    billingPages,
     /** What the simulated OVH has of the mailboxes. */
     mailboxes,
     /** What left by SMTP and arrives by IMAP. */

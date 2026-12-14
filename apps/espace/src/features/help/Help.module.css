@@ -316,11 +316,3 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-/* « État des services »: why a service is not simply in service, on a line of its own under its name and its state. */
-.services > div > .reason {
-  flex-basis: 100%;
-  text-align: left;
-  font-size: var(--fs-xs);
-  font-weight: 400;
-  color: var(--text-3);
-}

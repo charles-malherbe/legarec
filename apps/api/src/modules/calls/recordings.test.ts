@@ -9,6 +9,7 @@ import { purge } from '../../platform/queue/maintenance';
 import { ArchiveError, Recordings, type Archive } from '../../platform/storage/recordings';
 import { storageFor } from '../../platform/storage/storage';
 import { Vault } from '../vault/vault';
+import { transcriptBinding } from '../../ai/call.jobs';
 import { recordingBinding } from './recordings';
 import { silentWav, TelephonyError, type RecordingQuery, type Telephony } from './telephony';
 
@@ -270,6 +271,66 @@ describe('the recording of a call', () => {
     const answer = await call('manager', 'GET', `/cases/${silent}`);
     const items = (answer.body as { exchanges: { id: string; recording?: boolean }[] }).exchanges;
     expect(items.find((item) => item.id === unrecorded)).toMatchObject({ recording: false });
+  });
+
+  it('is listened to, and its transcription read, by the Developer for the Director under the administrative delegation (question 410)', async () => {
+    const vault = new Vault(test.config);
+    /** A recorded call, its transcription kept as the worker keeps it, on a case of `officer`. */
+    const transcribed = async (officer: string) => {
+      const made = await recordedCall();
+      const id = randomUUID();
+      await rows('INSERT INTO call_transcripts (id, call_id, case_id, creditor_id, text_cipher) VALUES ($1, $2, $3, $4, $5)', [
+        id,
+        made.callId,
+        made.caseId,
+        creditorId,
+        vault.sealFor(transcriptBinding(id), 'Vous : Bonjour.'),
+      ]);
+      await rows('UPDATE cases SET officer_id = $2 WHERE id = $1', [made.caseId, officer]);
+      return made;
+    };
+    const asDeveloper = (actingFor: 'ADMINISTRATIVE' | 'TECHNICAL' | undefined, callId: string) =>
+      test.pool.run(
+        { kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: ['TECHNICAL', 'ADMINISTRATIVE'], ...(actingFor ? { actingFor } : {}) },
+        (tx) => tx.$queryRaw<{ id: string }[]>`SELECT id FROM app.call_transcript(${callId}::uuid)`,
+      );
+    const heard = (callId: string) =>
+      rows(
+        "SELECT action, actor_id, on_behalf_of_id FROM audit_log WHERE entity_id = $1 AND action IN ('CALL_RECORDING_PLAYED', 'CALL_TRANSCRIPT_READ') ORDER BY occurred_at, id",
+        [callId],
+      );
+    for (const officer of [test.s.officerA, test.s.manager]) {
+      const { caseId, callId } = await transcribed(officer);
+      const sound = await call('developer', 'GET', `/calls/recordings/${callId}`);
+      expect(sound.status).toBe(200);
+      expect(sound.headers.get('content-type')).toBe('audio/wav');
+      expect((await call('developer', 'GET', `/calls/transcripts/${callId}`)).body).toEqual({ text: 'Vous : Bonjour.' });
+      // Offered on the case, as to the manager.
+      const shown = ((await call('developer', 'GET', `/cases/${caseId}`)).body as { exchanges: { id: string; recording?: boolean; transcript?: boolean }[] })
+        .exchanges;
+      expect(shown.find((item) => item.id === callId)).toMatchObject({ recording: true, transcript: true });
+      expect(await heard(callId)).toEqual(
+        ['CALL_RECORDING_PLAYED', 'CALL_TRANSCRIPT_READ'].map((action) => ({ action, actor_id: test.s.developer, on_behalf_of_id: test.s.director })),
+      );
+    }
+    const { callId } = await transcribed(test.s.officerA);
+    // Without the delegation, the route lets nothing through; PostgreSQL hands the transcription only to him acting for the Director.
+    for (const path of ['recordings', 'transcripts']) expect((await call('developerAlone', 'GET', `/calls/${path}/${callId}`)).status, path).toBe(403);
+    for (const actingFor of [undefined, 'TECHNICAL'] as const) expect(await asDeveloper(actingFor, callId), actingFor).toEqual([]);
+    // Withdrawn by the Director: nothing heard nor read, though the session still names it.
+    const [withdrawn] = await rows<{ granted_by: string }>(
+      "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND delegate_role = 'DEVELOPER' AND withdrawn_at IS NULL RETURNING granted_by",
+    );
+    try {
+      for (const path of ['recordings', 'transcripts']) expect((await call('developer', 'GET', `/calls/${path}/${callId}`)).status, path).toBe(403);
+    } finally {
+      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'DEVELOPER', $1)", [withdrawn!.granted_by]);
+    }
+    // A case of a Director: not even found, by the API nor by PostgreSQL.
+    const theirs = await transcribed(test.s.director);
+    for (const path of ['recordings', 'transcripts']) expect((await call('developer', 'GET', `/calls/${path}/${theirs.callId}`)).status, path).toBe(404);
+    expect(await asDeveloper('ADMINISTRATIVE', theirs.callId)).toEqual([]);
+    expect([...(await heard(callId)), ...(await heard(theirs.callId))]).toEqual([]);
   });
 
   it('goes with the purge of the night after 6 months: its row only, nothing erased on the server of the firm', async () => {

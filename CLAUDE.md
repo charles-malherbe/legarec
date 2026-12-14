@@ -14,7 +14,7 @@ Cabinet de recouvrement amiable (Paris, 01 87 88 02 98). Ce dépôt transforme u
 2. `maquette/HANDOFF.md` : règles métier, parcours, textes.
 3. `maquette/captures/` : référence visuelle (PNG à 1440, 1024 et 390 px). `maquette/*.dc.html` : structure, états et données de chaque écran.
 4. `docs/` : stack, architecture, domaines et services, lecture de la maquette, assistant IA. À lire avant de toucher à la partie concernée.
-5. `kits/` : modèles d'e-mails (`emails-handlebars`, à ne pas modifier ; `emails-ajout-staff-message`) et Caddyfile de référence.
+5. `kits/` : modèles d'e-mails (`emails-handlebars`, fichiers jamais réécrits ; `emails-ajout-staff-message`) et Caddyfile de référence. Depuis le 14/12/2026, le cabinet peut publier sa version d'un e-mail transactionnel dans Paramètres › Modèles (les e-mails de sécurité restent ceux du kit) : les fichiers du kit restent la version 1 et la version de secours.
 
 En cas de doute : regarder `QUESTIONS.md`. Si la réponse n'y est pas, **ajouter la question** avec une option par défaut, ne pas inventer.
 

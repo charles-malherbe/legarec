@@ -59,27 +59,47 @@ export const MERGE_FIELDS = [
     scope: 'Recouvrement',
   },
   { code: 'document.numero', label: 'Numéro de facture, devis ou contrat', example: 'FA-2026-0118', group: 'Facturation du cabinet', scope: 'Facturation' },
-  { code: 'document.date', label: 'Date d’émission', example: '23 novembre 2026', group: 'Facturation du cabinet', scope: 'Facturation' },
-  { code: 'document.echeance', label: 'Date d’échéance', example: '23 décembre 2026', group: 'Facturation du cabinet', scope: 'Facturation' },
-  { code: 'document.periode', label: 'Période facturée', example: 'octobre 2026', group: 'Facturation du cabinet', scope: 'Facturation' },
-  { code: 'document.lignes', label: 'Lignes du document (boucle)', example: '2 lignes', group: 'Facturation du cabinet', scope: 'Facturation' },
+  { code: 'document.date', label: 'Date d’émission', example: '23/11/2026', group: 'Facturation du cabinet', scope: 'Facturation' },
   {
-    code: 'ligne.designation',
+    code: 'document.echeance',
+    label: 'Date d’échéance (facture) ou fin de validité (devis)',
+    example: '23/12/2026',
+    group: 'Facturation du cabinet',
+    scope: 'Facturation',
+  },
+  { code: 'document.periode', label: 'Période facturée', example: 'jusqu’au 31/10/2026', group: 'Facturation du cabinet', scope: 'Facturation' },
+  { code: 'document.objet', label: 'Objet du devis ou du contrat', example: 'Recouvrement amiable', group: 'Facturation du cabinet', scope: 'Facturation' },
+  {
+    code: 'document.facture_corrigee',
+    label: 'Facture corrigée (avoir seulement)',
+    example: 'FA-2026-0112 du 15/11/2026',
+    group: 'Facturation du cabinet',
+    scope: 'Facturation',
+  },
+  // A list (13/12/2026): its fields are read between {{#each lignes}} and {{/each}}, and nowhere else (`templateCheck.ts`).
+  { code: 'lignes', label: 'Lignes du document (boucle {{#each lignes}})', example: '2 lignes', group: 'Facturation du cabinet', scope: 'Facturation' },
+  {
+    code: 'designation',
     label: 'Dans la boucle : désignation',
     example: 'Commission de recouvrement',
     group: 'Facturation du cabinet',
     scope: 'Facturation',
+    list: 'lignes',
   },
   {
-    code: 'ligne.detail',
-    label: 'Dans la boucle : précision',
+    code: 'detail',
+    label: 'Dans la boucle : précision (vide si la ligne n’en a pas)',
     example: 'Sommes recouvrées : 45 200.00 €',
     group: 'Facturation du cabinet',
     scope: 'Facturation',
+    list: 'lignes',
   },
-  { code: 'ligne.montant_ht', label: 'Dans la boucle : montant HT', example: '5 424.00 €', group: 'Facturation du cabinet', scope: 'Facturation' },
+  { code: 'montant_ht', label: 'Dans la boucle : montant HT', example: '5 424.00 €', group: 'Facturation du cabinet', scope: 'Facturation', list: 'lignes' },
+  { code: 'tva', label: 'Dans la boucle : montant de TVA', example: '1 084.80 €', group: 'Facturation du cabinet', scope: 'Facturation', list: 'lignes' },
+  { code: 'montant_ttc', label: 'Dans la boucle : montant TTC', example: '6 508.80 €', group: 'Facturation du cabinet', scope: 'Facturation', list: 'lignes' },
   { code: 'document.total_ht', label: 'Total HT', example: '5 447.40 €', group: 'Facturation du cabinet', scope: 'Facturation' },
-  { code: 'document.tva', label: 'Montant de TVA (20 %)', example: '1 089.48 €', group: 'Facturation du cabinet', scope: 'Facturation' },
+  { code: 'document.taux_tva', label: 'Taux de TVA', example: '20 %', group: 'Facturation du cabinet', scope: 'Facturation' },
+  { code: 'document.tva', label: 'Montant de TVA', example: '1 089.48 €', group: 'Facturation du cabinet', scope: 'Facturation' },
   { code: 'document.total_ttc', label: 'Total TTC', example: '6 536.88 €', group: 'Facturation du cabinet', scope: 'Facturation' },
   { code: 'client.nom', label: 'Client (créancier facturé)', example: 'Matériaux Delta', group: 'Facturation du cabinet', scope: 'Facturation' },
   {
@@ -93,6 +113,18 @@ export const MERGE_FIELDS = [
   { code: 'client.tva', label: 'N° de TVA intracommunautaire du client', example: 'FR52 401 228 975', group: 'Facturation du cabinet', scope: 'Facturation' },
   { code: 'client.contact', label: 'Contact chez le client', example: 'Mme Sophie Delattre', group: 'Facturation du cabinet', scope: 'Facturation' },
   { code: 'commission.taux', label: 'Taux de commission', example: '12 %', group: 'Facturation du cabinet', scope: 'Facturation' },
+  // The terms of a contract, as typed when it is issued (labels of the form « Contrat » of Facturation).
+  { code: 'contrat.frais_ouverture', label: 'Frais d’ouverture par dossier', example: '15 € HT', group: 'Facturation du cabinet', scope: 'Facturation' },
+  {
+    code: 'contrat.echeancier',
+    label: 'Échéancier sans accord du créancier',
+    example: 'jusqu’à 6 mois',
+    group: 'Facturation du cabinet',
+    scope: 'Facturation',
+  },
+  { code: 'contrat.date_effet', label: 'Date d’effet', example: '01/01/2027', group: 'Facturation du cabinet', scope: 'Facturation' },
+  { code: 'contrat.duree', label: 'Durée', example: '12 mois, reconductible', group: 'Facturation du cabinet', scope: 'Facturation' },
+  { code: 'contrat.preavis', label: 'Préavis de résiliation', example: '3 mois', group: 'Facturation du cabinet', scope: 'Facturation' },
   { code: 'cabinet.nom', label: 'Raison sociale', example: 'Legarec', group: 'Cabinet Legarec', scope: 'Tous' },
   { code: 'cabinet.adresse', label: 'Adresse', example: '[adresse du cabinet], Paris', group: 'Cabinet Legarec', scope: 'Tous' },
   { code: 'cabinet.telephone', label: 'Téléphone', example: '01 87 88 02 98', group: 'Cabinet Legarec', scope: 'Tous' },
@@ -100,7 +132,12 @@ export const MERGE_FIELDS = [
   { code: 'cabinet.siren', label: 'SIREN', example: '[SIREN]', group: 'Cabinet Legarec', scope: 'Tous' },
   { code: 'cabinet.tva', label: 'N° de TVA intracommunautaire', example: '[n° TVA]', group: 'Cabinet Legarec', scope: 'Tous' },
 ] as const;
-export const MERGE_FIELD_CODES: readonly string[] = MERGE_FIELDS.map((item) => item.code);
+/** The fields written anywhere in a template: those of a list are read in its loop alone. */
+export const MERGE_FIELD_CODES: readonly string[] = MERGE_FIELDS.flatMap((item) => ('list' in item ? [] : [item.code]));
+/** The lists a template walks through with `{{#each}}`, and the fields of each of their items. */
+export const LIST_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  lignes: MERGE_FIELDS.flatMap((item) => ('list' in item && item.list === 'lignes' ? [item.code] : [])),
+};
 
 export const MANDATORY_BLOCKS = [
   {
@@ -113,13 +150,14 @@ export const MANDATORY_BLOCKS = [
     code: 'mentions_facture',
     usedIn: 'Factures et devis',
     content:
-      'Numéro, SIREN et TVA, échéance, absence d’escompte, pénalités de retard, indemnité forfaitaire de 40 € (art. L. 441-9 et L. 441-10 du Code de commerce).',
+      'Règlement d’une facture : échéance, absence d’escompte, pénalités de retard, indemnité forfaitaire de 40 € entre professionnels seulement (art. L. 441-9 et L. 441-10 du Code de commerce) ; motif et suite d’un avoir ; conditions d’un devis. Numéro, SIREN et TVA sont dans l’en-tête, l’identité du cabinet en pied de page.',
   },
   { code: 'mention_sms', usedIn: 'SMS', content: 'Mention « STOP : répondez STOP ». Compte dans la longueur du SMS.' },
   {
     code: 'en_tete',
-    usedIn: 'Courriers, factures, contrats',
+    usedIn: 'Courriers, factures, devis, contrats',
     // Laid out as the cabinet's models of documents (06/12/2026): the logo of the kit is set by the page of the PDF.
-    content: 'En-tête Legarec : cabinet, créancier, références du dossier, destinataire, lieu, date et objet ; le logo du kit média s’ajoute en tête du PDF.',
+    content:
+      'En-tête Legarec. Courrier : cabinet, créancier, références du dossier, destinataire, lieu, date et objet ; le logo du kit média s’ajoute en tête du PDF. Facture, devis, contrat : logo, numéro et dates, émetteur et client.',
   },
 ] as const;

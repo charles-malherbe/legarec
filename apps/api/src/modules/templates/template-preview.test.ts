@@ -71,7 +71,8 @@ describe('« Télécharger l’aperçu (PDF) » of a template', () => {
       address: '12 rue de la Paix, 75002 Paris',
     };
     for (const field of missing) await setFirm(field.id, samples[field.id] ?? 'Valeur du cabinet');
-    for (const template of ['amiable', 'relance-email-1']) {
+    // An invoice and a contract too (13/12/2026): the example printed as an issued document.
+    for (const template of ['amiable', 'relance-email-1', 'fac-com', 'con-convention']) {
       const id = await asked('manager', template);
       await worker.run();
       const answer = await file('manager', id);

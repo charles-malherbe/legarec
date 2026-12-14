@@ -4,6 +4,28 @@ import { useState } from 'react';
 import layout from '@legarec/ui/layout.module.css';
 import { matches } from '../../shared/listState';
 
+/**
+ * What Handlebars reads besides the fields (13/12/2026): the conditions and lists `checkTemplate` accepts, nothing else (no
+ * helper with parameters: the values arrive formatted).
+ */
+const LOGIC = [
+  {
+    code: '{{#if debiteur.siret}}…{{else}}…{{/if}}',
+    usage: 'Écrit le premier texte si le champ a une valeur, sinon le second (« {{else}} » est facultatif).',
+    example: '{{#if debiteur.siret}}SIRET {{debiteur.siret}}{{else}}Particulier{{/if}}',
+  },
+  {
+    code: '{{#unless paiement.lien}}…{{/unless}}',
+    usage: 'Écrit le texte seulement si le champ est vide.',
+    example: '{{#unless paiement.lien}}Réglez par chèque ou par virement.{{/unless}}',
+  },
+  {
+    code: '{{#each creance.factures}}…{{/each}}',
+    usage: 'Répète le texte pour chaque élément d’une liste ; dedans, les champs de l’élément.',
+    example: '{{#each creance.factures}}Facture {{facture.numero}} du {{facture.date}} : {{facture.montant}}{{/each}}',
+  },
+] as const;
+
 export function MergeFieldsPage() {
   const [query, setQuery] = useState('');
   const rows = MERGE_FIELDS.filter((item) => matches(query, item.code, item.label, item.group));
@@ -34,6 +56,24 @@ export function MergeFieldsPage() {
           />
         </Carte>
       ))}
+      <Carte
+        title="Conditions et listes"
+        description="Les modèles sont lus par Handlebars, de l’aperçu à l’envoi. En plus des champs, ces trois formes sont acceptées ; toute autre est refusée à l’import."
+        padding="none"
+      >
+        <Tableau
+          caption="Conditions et listes"
+          hideCaption
+          bordered={false}
+          rows={[...LOGIC]}
+          rowId={(row) => row.code}
+          columns={[
+            { key: 'code', label: 'Forme', render: (row) => <code>{row.code}</code> },
+            { key: 'usage', label: 'Effet', render: (row) => row.usage },
+            { key: 'example', label: 'Exemple', render: (row) => <code>{row.example}</code> },
+          ]}
+        />
+      </Carte>
       <Carte title="Blocs imposés" padding="none">
         <Tableau
           caption="Blocs imposés"

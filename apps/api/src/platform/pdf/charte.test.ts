@@ -7,7 +7,7 @@ import { charteAssets } from './charte';
 
 const templates = fileURLToPath(new URL('../../../templates/pdf/', import.meta.url));
 /** Every template of a PDF, with the blocks and the partial of the charte, without their comments (`{{!-- … --}}`). */
-const sources = ['', 'letter', 'charte'].flatMap((folder) =>
+const sources = ['', 'letter', 'billing', 'charte'].flatMap((folder) =>
   readdirSync(join(templates, folder))
     .filter((file) => file.endsWith('.hbs'))
     .map((file) => ({ file: join(folder, file), text: readFileSync(join(templates, folder, file), 'utf8').replace(/\{\{!--[\s\S]*?--\}\}/gu, '') })),
@@ -46,24 +46,16 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
   });
 
   it('is the head of every page of a PDF, which carries the logo of the kit', () => {
-    expect(PAGES).toEqual([
-      'billing.hbs',
-      'case-statement.hbs',
-      'commercial.hbs',
-      'letter.hbs',
-      'payment-plan.hbs',
-      'plan-signed.hbs',
-      'receipt.hbs',
-      'report.hbs',
-      'rib.hbs',
-      'statement.hbs',
-    ]);
+    expect(PAGES).toEqual(['case-statement.hbs', 'letter.hbs', 'payment-plan.hbs', 'plan-signed.hbs', 'receipt.hbs', 'report.hbs', 'rib.hbs', 'statement.hbs']);
     for (const file of PAGES) {
       const text = readFileSync(join(templates, file), 'utf8');
       expect(text, file).toContain('{{> charte}}');
       expect(text, file).toMatch(/<img class="logo[^"]*" src="\{\{\{brand\.logo\}\}\}"/u);
       expect(text, file).not.toMatch(/font-family:\s*(?:Arial|'Lora')/u);
     }
+    // An invoice, a quote or a contract (13/12/2026): its page holds the charte, its fixed header the logo of the kit.
+    expect(readFileSync(join(templates, 'billing', 'page.hbs'), 'utf8')).toContain('{{> charte}}');
+    expect(readFileSync(join(templates, 'billing', 'en_tete.hbs'), 'utf8')).toMatch(/<img class="logo" src="\{\{\{brand\.logo\}\}\}"/u);
   });
 
   it('keeps the blocks a letter shares with the e-mails free of the logo, the fonts and the styles', () => {

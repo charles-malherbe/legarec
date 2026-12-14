@@ -1,5 +1,6 @@
 import { COMMERCIAL_SUBJECTS, formatCents, formatSiren } from '@legarec/contracts';
 import type { Transaction } from '../../platform/database/database';
+import { vatRate, type PinnedTemplate } from './billing-fields';
 
 /** What `app.commercial_print` reads of an issued quote or contract (question 300): amounts in cents, days as `2026-12-05`. */
 export interface CommercialPrint {
@@ -30,7 +31,9 @@ export interface CommercialPrint {
   decision: 'ACCEPTED' | 'REFUSED' | 'SIGNED' | null;
   decidedOn: string | null;
   creditorId: string | null;
-  lines: { label: string; net: number; vat: number; gross: number }[];
+  lines: { label: string; detail?: string; net: number; vat: number; gross: number }[];
+  /** The version of its template kept at its issuance (13/12/2026); null: the catalogue's. */
+  template: PinnedTemplate | null;
 }
 
 /** An issued quote or contract, for whoever reads the billing; null for anything else (an invoice, a credit note, nothing). */
@@ -46,15 +49,15 @@ const day = (value: string) => value.slice(0, 10).split('-').reverse().join('/')
 const money = (cents: number) => formatCents(cents, { decimals: 'always' });
 
 /**
- * The data of the template `commercial.hbs`: the firm and the client as they were at the issuance, the form and the RCS
- * of the firm as they are (`current`). No electronic signature (question 299): the client dates and signs the paper.
+ * What a quote or a contract prints, before `billingFields` names it as the templates do: the firm and the client as they
+ * were at the issuance, the form and the RCS of the firm as they are (`current`). No electronic signature (question 299):
+ * the client dates and signs the paper.
  */
 export function commercialView(print: CommercialPrint, current: Record<string, string>) {
   const quote = print.kind === 'QUOTE';
   const firm = { ...current, ...print.snapshot.firm };
   const client = print.snapshot.client;
   const term = (id: string) => print.terms.find((item) => item.id === id)?.value ?? '';
-  const subject = COMMERCIAL_SUBJECTS[print.templateId] ?? '';
   const identity = `${firm.name}, ${current.legalForm}. ${firm.rcs}`;
   const notes: string[] = [];
   if (print.decision === 'ACCEPTED' && print.decidedOn) notes.push(`Devis accepté le ${day(print.decidedOn)}.`);
@@ -76,28 +79,22 @@ export function commercialView(print: CommercialPrint, current: Record<string, s
       vatNumber: client.vatNumber ?? '',
       signer: client.signer ?? '',
     },
-    subject: quote ? subject : `${subject} entre ${firm.name} et ${client.legalName || client.name}`,
-    lines: print.lines.map((line) => ({ label: line.label, net: money(line.net), vat: money(line.vat), gross: money(line.gross) })),
-    totals: quote ? { net: money(print.net ?? 0), vat: money(print.vat ?? 0), gross: money(print.gross ?? 0) } : null,
-    // The articles of the preview of Facturation, with the terms as typed.
-    articles: quote
-      ? []
-      : [
-          ['Objet', 'Le créancier confie au cabinet le recouvrement amiable de ses factures impayées, transmises par import ou depuis son espace en ligne.'],
-          ['Rémunération', `Commission de ${term('rate')} sur les sommes effectivement encaissées, et frais d’ouverture de ${term('fee')} par dossier.`],
-          ['Reversements', 'Les sommes encaissées sont reversées chaque mois, déduction faite de la commission, avec un relevé détaillé.'],
-          ['Échéanciers', `Le cabinet peut accorder un échéancier ${term('plan')} ; au-delà, l’accord écrit du créancier est requis.`],
-          ['Durée', `À compter du ${term('start')}, pour ${term('term')}, résiliable avec un préavis de ${term('notice')}.`],
-          [
-            'Données personnelles',
-            'Le cabinet traite les données des dossiers en sous-traitant du créancier (article 28 du RGPD), et en responsable du traitement pour sa comptabilité, sa sécurité, son personnel et sa téléphonie.',
-          ],
-        ].map(([title, text]) => ({ title, text })),
+    // What it is about, by its template: « Recouvrement amiable », « Convention de recouvrement amiable ».
+    topic: COMMERCIAL_SUBJECTS[print.templateId] ?? '',
+    lines: print.lines.map((line) => ({ label: line.label, detail: line.detail ?? '', net: money(line.net), vat: money(line.vat), gross: money(line.gross) })),
+    totals: quote
+      ? { net: money(print.net ?? 0), vat: money(print.vat ?? 0), vatRate: vatRate(print.net ?? 0, print.vat ?? 0), gross: money(print.gross ?? 0) }
+      : null,
+    // The terms of a contract as typed: rate, fee, plan, start, term and notice.
+    terms: Object.fromEntries(['rate', 'fee', 'plan', 'start', 'term', 'notice'].map((id) => [id, term(id)])) as Record<
+      'rate' | 'fee' | 'plan' | 'start' | 'term' | 'notice',
+      string
+    >,
     notes,
-    // The conditions of the quote or the contract, then the identity of the firm.
-    terms: quote
+    // The conditions of a quote; a contract has its own in its template.
+    conditions: quote
       ? `Devis valable 30 jours, jusqu’au ${print.validUntil ? day(print.validUntil) : ''}. Bon pour accord : retour du devis daté et signé. Les frais de procédure réels sont refacturés sur justificatif.`
-      : 'Le cabinet agit au nom et pour le compte du créancier, dans le respect des articles R124-1 et suivants du Code des procédures civiles d’exécution. Les fonds encaissés sont reversés sur un compte dédié.',
+      : '',
     identity,
   };
 }

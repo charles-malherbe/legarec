@@ -927,7 +927,12 @@ describe('templates', () => {
     );
     const submit = await screen.findByRole('button', { name: 'Soumettre pour validation' });
     expect(submit).toBeDisabled();
-    expect(screen.getByTitle('Aperçu du fichier importé')).toHaveAttribute('sandbox', '');
+    // Rendered by the API with Handlebars (13/12/2026), in a frame without any right.
+    const frame = await screen.findByTitle('Aperçu du fichier importé');
+    expect(frame).toHaveAttribute('sandbox', '');
+    expect(frame.getAttribute('srcdoc')).toContain('Sommation');
+    // Each field filled in, its code in the title of its mark alone.
+    expect(frame.getAttribute('srcdoc')?.replace(/title="[^"]*"/gu, '')).not.toContain('{{');
     await userEvent.click(screen.getByRole('checkbox', { name: /J’ai vérifié ces alertes/ }));
     await userEvent.click(submit);
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Soumettre' }));
@@ -945,7 +950,8 @@ describe('templates', () => {
     await userEvent.type(screen.getByRole('textbox', { name: /Nom du modèle/ }), 'Relance après appel');
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter le modèle' }));
     expect(await screen.findByRole('heading', { name: 'Relance après appel', level: 1 })).toBeVisible();
-    expect(screen.getByText(/\[TEXTE DU MODÈLE À IMPORTER\]/)).toBeVisible();
+    expect((await screen.findByTitle('Aperçu du modèle')).getAttribute('srcdoc')).toContain('[TEXTE DU MODÈLE À IMPORTER]');
+    expect(screen.getByText(/Des valeurs sont encore entre crochets/u)).toBeVisible();
     openAs('cl', '/parametres/modeles');
     expect(await screen.findByRole('link', { name: 'Modifier : Relance après appel' })).toBeVisible();
     // The firm's own alone are removed: one of the catalogue keeps « Masquer », and the API refuses to remove it.

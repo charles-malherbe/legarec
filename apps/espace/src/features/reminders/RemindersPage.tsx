@@ -1,4 +1,13 @@
-import { agenda as agendaSchema, caseChoices, companyName, REMINDER_LABELS, reminderType, type Reminder, type ReminderType } from '@legarec/contracts';
+import {
+  agenda as agendaSchema,
+  caseChoices,
+  companyName,
+  handlesAsManager,
+  REMINDER_LABELS,
+  reminderType,
+  type Reminder,
+  type ReminderType,
+} from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, PageHeader, Toolbar, useConfirm, useToast, type Tone } from '@legarec/ui';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/react/daygrid';
@@ -257,7 +266,8 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
           );
         })}
       </div>
-      {(user.role === 'COLLECTION_MANAGER' || user.role === 'DIRECTOR') && <UncertainSendings />}
+      {/* The manager and the Director, and the Developer for the Director under the administrative delegation (question 410). */}
+      {(user.role === 'DIRECTOR' || handlesAsManager(user)) && <UncertainSendings />}
       {limits.length > 0 && (
         <Alerte
           tone="warning"

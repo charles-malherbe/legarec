@@ -3,6 +3,8 @@ import {
   callQualification,
   callsQuery,
   DAY_CALLS,
+  fullName,
+  handlesAsManager,
   newCallCampaign,
   personName,
   RECAP_OUTCOMES,
@@ -13,7 +15,7 @@ import {
   type Session,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
-import { done, forbidden, guarded, notFound, readsCases, unauthorized } from '../http';
+import { done, forbidden, guarded, notFound, readsCases } from '../http';
 import { currentSession } from '../state';
 import {
   askByCall,
@@ -77,8 +79,8 @@ const CREDITORS = [
   { id: 'mt', name: 'Médiatel' },
   { id: 'tl', name: 'TransAlp Leasing' },
 ];
-// Question 427: whoever calls creates and archives the campaigns.
-const steersCampaigns = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER' || session.role === 'CLAIMS_OFFICER';
+// Question 427: whoever calls creates and archives the campaigns; the Developer too, for the Director (question 410).
+const steersCampaigns = (session: Session) => session.role === 'DIRECTOR' || session.role === 'CLAIMS_OFFICER' || handlesAsManager(session);
 export const resetCalls = () => {
   targets = demoTargets();
   campaigns = seedCampaigns();
@@ -184,7 +186,11 @@ export const callHandlers = [
         minAmount,
         creditorId,
         creditor: creditor?.name ?? null,
-        author: personName(session.firstName, session.lastName),
+        // As the API: the delegated Developer creates it for the Director, whose name it keeps too.
+        author:
+          session.role === 'DEVELOPER'
+            ? `${personName(session.firstName, session.lastName)} pour le compte de ${fullName(session.directorName)}`
+            : personName(session.firstName, session.lastName),
         created: today,
         archived: false,
       });
@@ -204,32 +210,32 @@ export const callHandlers = [
       return done();
     }),
   ),
+  // The window of an incoming call: whoever handles cases, the Developer for the Director too (question 410), as the API.
   http.get(
     '/api/calls/incoming',
-    guarded(
-      () => true,
-      (_info, session) =>
-        HttpResponse.json({
-          call:
-            callState.incoming && readsCases(session)
-              ? {
-                  caseId: 'demo',
-                  name: 'Julien Ferrand',
-                  company: 'Bâtiplus SAS',
-                  phone: '04 72 18 45 90',
-                  reference: 'LGR-2026-00142',
-                  creditor: 'Matériaux Delta',
-                  last: 'Dernier échange : demande d’échéancier par e-mail ce matin, 10:24',
-                }
-              : null,
-        }),
+    guarded(readsCases, () =>
+      HttpResponse.json({
+        call: callState.incoming
+          ? {
+              caseId: 'demo',
+              name: 'Julien Ferrand',
+              company: 'Bâtiplus SAS',
+              phone: '04 72 18 45 90',
+              reference: 'LGR-2026-00142',
+              creditor: 'Matériaux Delta',
+              last: 'Dernier échange : demande d’échéancier par e-mail ce matin, 10:24',
+            }
+          : null,
+      }),
     ),
   ),
-  http.put('/api/calls/incoming', () => {
-    if (!currentSession()) return unauthorized();
-    callState.incoming = false;
-    return done();
-  }),
+  http.put(
+    '/api/calls/incoming',
+    guarded(readsCases, () => {
+      callState.incoming = false;
+      return done();
+    }),
+  ),
   http.post(
     '/api/calls/:id/hangup',
     onTarget(() => done()),

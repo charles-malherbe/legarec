@@ -8,8 +8,6 @@ import { conflict, forbidden, invalid, notFound } from '../../platform/errors/ap
 import { dayOf } from '../../platform/format';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
-/** Those who create and archive the campaigns, as PostgreSQL knows them (policies of `call_campaigns`). */
-const CALLERS: readonly string[] = ['DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER'];
 /** A campaign brings this many cases at most into the queue, the latest first. */
 export const CAMPAIGN_SHOWN = 100;
 const frenchDay = (date: Date) => {
@@ -42,7 +40,7 @@ export class CallCampaigns {
     const { tx } = this.database;
     const canManage = await this.calls();
     const rows = await tx.callCampaign.findMany({ where: { archivedAt: null }, orderBy: [{ name: 'asc' }, { id: 'asc' }], take: 200 });
-    const ids = [...new Set(rows.flatMap((row) => [row.creditorId, row.createdById]).filter((id): id is string => id !== null))];
+    const ids = [...new Set(rows.flatMap((row) => [row.creditorId, row.createdById, row.onBehalfOfId]).filter((id): id is string => id !== null))];
     const [creditors, authors] = await Promise.all([
       tx.creditor.findMany({
         where: canManage ? {} : { id: { in: ids } },
@@ -54,6 +52,12 @@ export class CallCampaigns {
     ]);
     const creditorName = new Map(creditors.map((row) => [row.id, row.name]));
     const authorName = new Map(authors.map((row) => [row.id, personName(row.firstName, row.lastName)]));
+    // The delegated Developer created it for the Director (question 410): both names, as the history of a case says them.
+    const authorOf = (row: (typeof rows)[number]) => {
+      const author = authorName.get(row.createdById) ?? '—';
+      const director = row.onBehalfOfId ? authorName.get(row.onBehalfOfId) : undefined;
+      return director ? `${author} pour le compte de ${director}` : author;
+    };
     return {
       canManage,
       campaigns: rows.map((row): CallCampaign => ({
@@ -63,14 +67,17 @@ export class CallCampaigns {
         minAmount: row.minAmountCents === null ? null : Number(row.minAmountCents),
         creditorId: row.creditorId,
         creditor: row.creditorId ? (creditorName.get(row.creditorId) ?? null) : null,
-        author: authorName.get(row.createdById) ?? '—',
+        author: authorOf(row),
         created: frenchDay(row.createdAt),
       })),
       creditors: canManage ? creditors : [],
     };
   }
 
-  /** A new campaign, by any collaborator who calls (question 427); two campaigns offered never share a name. */
+  /**
+   * A new campaign, by any collaborator who calls (question 427), the delegated Developer for the Director (question 410); two
+   * campaigns offered never share a name.
+   */
   async add(body: z.infer<typeof newCallCampaign>): Promise<{ id: string }> {
     const { tx } = this.database;
     if (!(await this.calls())) throw forbidden();
@@ -151,8 +158,13 @@ export class CallCampaigns {
     if (taken) throw conflict('NAME_TAKEN');
   }
 
+  /**
+   * Creates and archives the campaigns, as PostgreSQL knows them (policies of `call_campaigns`): whoever calls, and the
+   * Developer acting for the Director with the administrative delegation (question 410).
+   */
   private async calls(): Promise<boolean> {
-    const [row] = await this.database.tx.$queryRaw<{ role: string | null }[]>`SELECT app.staff_role()::text AS role`;
-    return CALLERS.includes(row?.role ?? '');
+    const [row] = await this.database.tx.$queryRaw<{ calls: boolean }[]>`
+      SELECT coalesce(app.staff_role() IN ('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER') OR app.reads_as_delegate(NULL), false) AS calls`;
+    return row?.calls === true;
   }
 }

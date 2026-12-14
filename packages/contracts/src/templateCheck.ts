@@ -1,6 +1,6 @@
 import Handlebars from 'handlebars';
 import type { z } from 'zod';
-import { MANDATORY_BLOCKS, MERGE_FIELD_CODES } from './mergeFields';
+import { LIST_FIELDS, MANDATORY_BLOCKS, MERGE_FIELD_CODES, MERGE_FIELDS } from './mergeFields';
 import { measureSms } from './sms';
 import type { templateKind, TemplateCheck } from './templates';
 
@@ -13,6 +13,13 @@ const BAILIFF_TERMS =
 const BLOCK_HELPERS = new Set(['if', 'unless', 'each']);
 const FIRST_LETTER = ['dossier.premier_courrier_reference', 'dossier.premier_courrier_date'];
 const ACCESS_CODE = 'debiteur.code_acces';
+/** Where each field has a value: one of the recovery is empty in an invoice, a quote or a contract. */
+const SCOPE_OF = new Map<string, string>(MERGE_FIELDS.map((item) => [item.code, item.scope]));
+/** The fields of an item of a list, written in its loop alone (`{{#each lignes}}{{designation}}{{/each}}`). */
+const ITEM_FIELDS = new Set(Object.values(LIST_FIELDS).flat());
+/** The blocks each family of templates holds: another one would not render (a letter has no `mentions_facture`). */
+const BLOCKS_OF = { SMS: ['mention_sms'], COLLECTION: ['en_tete', 'mentions_recouvrement'], BILLING: ['en_tete', 'mentions_facture'] } as const;
+const asCode = (codes: readonly string[]) => codes.map((code) => `{{${code}}}`).join(', ');
 const TAGS = new Set(
   'html head body title style meta p br hr div span b strong i em u small sub sup h1 h2 h3 h4 ul ol li table thead tbody tfoot tr th td caption colgroup col img a blockquote section header footer main article'.split(
     ' ',
@@ -45,7 +52,8 @@ const closest = (code: string) =>
 
 /** Marks a block boundary, a comment or a partial in the scanned text. */
 const BLOCK = '\uE001';
-const MARKERS = /[\uE000\uE001]/u;
+// And the markers of a preview (`templateRender.ts`): a file never carries them.
+const MARKERS = /[\uE000\uE001\uE010-\uE012]/u;
 const PROPERTIES = new Set(
   'margin margin-top margin-right margin-bottom margin-left padding padding-top padding-right padding-bottom padding-left border border-top border-right border-bottom border-left border-width border-style border-color border-radius border-collapse border-spacing width min-width max-width height min-height line-height font-family font-size font-weight font-style color background-color text-align text-decoration text-transform letter-spacing vertical-align white-space list-style list-style-type table-layout word-break overflow-wrap display page-break-before page-break-after page-break-inside break-before break-after break-inside size'.split(
     ' ',
@@ -73,7 +81,7 @@ function unreadable(color: string | undefined, background: string | undefined): 
   return (Math.max(front, back) + 0.05) / (Math.min(front, back) + 0.05) < 3;
 }
 /** Allowed properties and plain values only: no function, no escape, no negative nor tiny size. */
-function forbiddenDeclarations(css: string): string | null {
+function forbiddenDeclarations(css: string, email = false): string | null {
   if (!/^[\w\s.,%#"':;-]*$/u.test(css)) return css.trim().slice(0, 40) || 'style';
   const found: Record<string, string> = {};
   for (const declaration of css
@@ -85,6 +93,8 @@ function forbiddenDeclarations(css: string): string | null {
     if (!PROPERTIES.has(property)) return declaration.slice(0, 40);
     if (/(?:^|[\s,])-[\d.]/u.test(value)) return declaration;
     if (property === 'display' && !SHOWN.has(value.toLowerCase())) return declaration;
+    // An e-mail of the kit sizes its spacers to nothing and spaces its badges widely: neither runs nor fetches anything.
+    if (email) continue;
     if (property === 'font-size' && !(/^(?:[6-9]|[1-7]\d)(?:\.\d+)?(?:px|pt)$/u.test(value) || /^(?:0\.[6-9]\d*|[1-4](?:\.\d+)?)(?:em|rem)$/u.test(value)))
       return declaration;
     if (property === 'line-height' && !/^(?:normal|0\.[89]\d*|[1-3](?:\.\d+)?|(?:[89]|[1-9]\d)px)$/u.test(value)) return declaration;
@@ -96,27 +106,27 @@ function forbiddenDeclarations(css: string): string | null {
     if (property === 'letter-spacing' && !/^(?:normal|[0-4](?:\.\d+)?px|0(?:\.\d+)?em)$/u.test(value)) return declaration;
     if (property === 'color' || property === 'background-color') found[property] = value;
   }
-  return (found.color || found['background-color']) && unreadable(found.color, found['background-color'])
+  return !email && (found.color || found['background-color']) && unreadable(found.color, found['background-color'])
     ? `couleur illisible (${found.color ?? found['background-color']})`
     : null;
 }
-function forbiddenSheet(css: string): string | null {
+function forbiddenSheet(css: string, email = false): string | null {
   let rest = css;
   while (rest.trim()) {
     const rule = /^\s*(@page\s*|[a-z][\w\s.#,>-]*|[.#][\w\s.#,>-]*)\{([^{}]*)\}/iu.exec(rest);
     if (!rule) return rest.trim().slice(0, 40);
-    const problem = forbiddenDeclarations(rule[2]!);
+    const problem = forbiddenDeclarations(rule[2]!, email);
     if (problem) return problem;
     rest = rest.slice(rule[0].length);
   }
   return null;
 }
 
-function checkAttribute(tag: string, name: string, value: string): string | null {
+function checkAttribute(tag: string, name: string, value: string, email = false): string | null {
   if (!ATTRIBUTES.has(name)) return `attribut ${name}`;
   if (value.includes('&') || MARKERS.test(value)) return `valeur de ${name}`;
-  if (name === 'style') return forbiddenDeclarations(value);
-  if (name === 'bgcolor') return unreadable(undefined, value) ? `bgcolor ${value}` : null;
+  if (name === 'style') return forbiddenDeclarations(value, email);
+  if (name === 'bgcolor') return !email && unreadable(undefined, value) ? `bgcolor ${value}` : null;
   if (name === 'width' || name === 'height') return /^[1-9]\d{0,3}%?$/u.test(value) ? null : `${name} ${value}`;
   if (name === 'src') return tag === 'img' && /^(?:https:\/\/media\.legarec\.fr\/[\w./-]+|cid:[\w.@-]+)$/u.test(value) ? null : `src ${value}`;
   if (name === 'href')
@@ -131,9 +141,11 @@ const RAW = new Set(['style', 'title', 'colgroup']);
 
 /**
  * Returns the first construct outside the grammar, with its position.
- * A tag holds no marker, so it is whole in every branch: what is scanned is what is rendered.
+ * A tag holds no marker, so it is whole in every branch: what is scanned is what is rendered. `email`: neither the
+ * sizes nor the colours of a letter (read against white), as an e-mail of the kit puts the background of a button on its cell
+ * and its colour on the link inside, and sizes its spacers to nothing.
  */
-function scanHtml(html: string): { index: number; found: string } | null {
+export function scanHtml(html: string, email = false): { index: number; found: string } | null {
   // Once: read again at each tag, it made a large file slow to check.
   const lower = html.toLowerCase();
   let index = 0;
@@ -158,7 +170,7 @@ function scanHtml(html: string): { index: number; found: string } | null {
     const seen = new Set<string>();
     for (const attribute of tag[2]!.matchAll(/([a-z][a-z-]*)(?:="([^"]*)")?/giu)) {
       const key = attribute[1]!.toLowerCase();
-      const problem = seen.has(key) ? `attribut ${key} répété` : checkAttribute(name, key, attribute[2] ?? '');
+      const problem = seen.has(key) ? `attribut ${key} répété` : checkAttribute(name, key, attribute[2] ?? '', email);
       if (problem) return { index: open, found: problem };
       seen.add(key);
     }
@@ -172,7 +184,7 @@ function scanHtml(html: string): { index: number; found: string } | null {
           : MARKERS.test(content)
             ? `champ ou bloc dans <${name}>`
             : name === 'style'
-              ? forbiddenSheet(content)
+              ? forbiddenSheet(content, email)
               : name === 'title' && content.includes('<')
                 ? '<title>'
                 : null;
@@ -213,9 +225,24 @@ export function checkTemplate(
     fail('Syntaxe des champs incorrecte', error instanceof Error ? (error.message.split('\n')[0] ?? '') : '');
     return result(fields);
   }
-  const knownField = (expression: hbs.AST.Expression, line: number, shown: string): string | null => {
+  /**
+   * A field the template may read where it is: in a loop over a list (`list`), the fields of its items alone; elsewhere, the
+   * fields of the catalogue, and in an invoice, a quote or a contract none of the recovery (they would print empty).
+   */
+  const knownField = (expression: hbs.AST.Expression, line: number, shown: string, list: string | null): string | null => {
     const path = expression as hbs.AST.PathExpression;
-    if (path.type !== 'PathExpression' || path.data || path.depth !== 0 || !MERGE_FIELD_CODES.includes(path.original)) {
+    const plain = path.type === 'PathExpression' && !path.data && path.depth === 0;
+    if (plain && list && (LIST_FIELDS[list] ?? []).includes(path.original)) return path.original;
+    if (plain && list && MERGE_FIELD_CODES.includes(path.original)) {
+      fail(`Champ hors de la liste, ligne ${line}`, `Entre {{#each ${list}}} et {{/each}}, seuls ${asCode(LIST_FIELDS[list] ?? [])} sont permis`);
+      return null;
+    }
+    if (plain && !list && ITEM_FIELDS.has(path.original)) {
+      const owner = Object.keys(LIST_FIELDS).find((key) => LIST_FIELDS[key]!.includes(path.original)) ?? '';
+      fail(`Champ de liste hors de sa boucle, ligne ${line}`, `{{${path.original}}} s’écrit entre {{#each ${owner}}} et {{/each}}`);
+      return null;
+    }
+    if (!plain || !MERGE_FIELD_CODES.includes(path.original)) {
       const code = path.type === 'PathExpression' ? path.original : shown;
       const guess = closest(code);
       fail(`Champ inconnu, ligne ${line}`, `{{${code}}}${guess ? ` : vouliez-vous dire {{${guess}}} ?` : ''}`);
@@ -225,6 +252,10 @@ export function checkTemplate(
       fail(`Code d’accès interdit, ligne ${line}`, 'Le code d’accès n’est pas autorisé dans un modèle importé de ce type');
       return null;
     }
+    if (template.category === 'BILLING' && SCOPE_OF.get(path.original) === 'Recouvrement') {
+      fail(`Champ du recouvrement, ligne ${line}`, `{{${path.original}}} n’a pas de valeur dans une facture, un devis ou un contrat`);
+      return null;
+    }
     return path.original;
   };
   const lines = source.split('\n');
@@ -232,7 +263,8 @@ export function checkTemplate(
   const afterField = (node: Node) => lines[node.loc.end.line - 1]?.[node.loc.end.column];
   const simple = (node: { params: unknown[]; hash?: hbs.AST.Hash }) => node.params.length === 0 && !node.hash?.pairs.length;
   let html = '';
-  const walk = (body: Node[], root: boolean) => {
+  const family = sms ? 'SMS' : template.category;
+  const walk = (body: Node[], root: boolean, list: string | null) => {
     for (const node of body) {
       const line = node.loc.start.line;
       switch (node.type) {
@@ -252,8 +284,10 @@ export function checkTemplate(
             break;
           }
           if (!simple(mustache)) fail(`Champ inconnu, ligne ${line}`, 'Un champ ne prend aucun paramètre');
-          const code = knownField(mustache.path as hbs.AST.Expression, line, 'expression');
-          if (code) {
+          const code = knownField(mustache.path as hbs.AST.Expression, line, 'expression', list);
+          // A list is walked through, never written as a value.
+          if (code && code in LIST_FIELDS) fail(`Liste écrite comme un champ, ligne ${line}`, `{{${code}}} se lit avec {{#each ${code}}}…{{/each}}`);
+          else if (code) {
             fields.add(code);
             if (root) always.add(code);
             // The only field allowed inside a tag: the link to the debtors' portal.
@@ -266,6 +300,7 @@ export function checkTemplate(
           const partial = node as hbs.AST.PartialStatement;
           const name = partial.name.type === 'PathExpression' ? (partial.name as hbs.AST.PathExpression).original : '';
           if (!MANDATORY_BLOCKS.some((item) => item.code === name) || !simple(partial)) fail(`Bloc inconnu, ligne ${line}`, `{{> ${name || '?'}}}`);
+          else if (!(BLOCKS_OF[family] as readonly string[]).includes(name)) fail(`Bloc non prévu pour ce modèle, ligne ${line}`, `{{> ${name}}}`);
           else if (root) blocks.add(name);
           html += BLOCK;
           break;
@@ -277,11 +312,12 @@ export function checkTemplate(
             fail(`Bloc inconnu, ligne ${line}`, `{{#${helper || '?'}}}`);
             break;
           }
-          knownField(block.params[0]!, line, 'expression');
+          const over = knownField(block.params[0]!, line, 'expression', list);
           html += BLOCK;
-          walk(block.program.body, false);
+          // In a loop over a list, the fields of its items; its {{else}} (an empty list) reads those around it.
+          walk(block.program.body, false, helper === 'each' && over && over in LIST_FIELDS ? over : list);
           html += BLOCK;
-          if (block.inverse) walk(block.inverse.body, false);
+          if (block.inverse) walk(block.inverse.body, false, list);
           html += BLOCK;
           break;
         }
@@ -290,12 +326,15 @@ export function checkTemplate(
       }
     }
   };
-  walk(program.body, true);
-  if (errors.every((item) => !/^(Champ|Bloc|Code)/u.test(item.label)))
+  walk(program.body, true, null);
+  if (errors.every((item) => !/^(Champ|Bloc|Code|Liste)/u.test(item.label)))
     pass(`${fields.size} champ${fields.size > 1 ? 's' : ''} de fusion reconnu${fields.size > 1 ? 's' : ''}`);
 
-  if (blocks.has(template.block)) pass('Bloc imposé présent', `{{> ${template.block}}}`);
-  else fail('Bloc imposé absent', `{{> ${template.block}}} doit figurer dans le fichier, hors de toute condition`);
+  // An invoice, a quote or a contract has its header too (logo, issuer, client): both blocks are fixed (13/12/2026).
+  for (const required of new Set([...(template.category === 'BILLING' ? ['en_tete'] : []), template.block])) {
+    if (blocks.has(required)) pass('Bloc imposé présent', `{{> ${required}}}`);
+    else fail('Bloc imposé absent', `{{> ${required}}} doit figurer dans le fichier, hors de toute condition`);
+  }
 
   const problem = sms ? (/<[a-z!/]/iu.test(html) ? { index: html.search(/<[a-z!/]/iu), found: 'balise HTML' } : null) : scanHtml(html);
   if (problem) fail(`Script, formulaire ou ressource externe, ligne ${lineOf(html, problem.index)}`, `Élément non autorisé : ${problem.found}`);

@@ -1,4 +1,13 @@
-import { AUTOMATIC_SENDER, fullName, L111_8, templateDetail, templatePreviewAsked, templatesData, type TemplateDetail } from '@legarec/contracts';
+import {
+  AUTOMATIC_SENDER,
+  fullName,
+  measureSms,
+  templateDetail,
+  templatePreviewAsked,
+  templateRender,
+  templatesData,
+  type TemplateDetail,
+} from '@legarec/contracts';
 import { download as downloadFile, saveFile } from '@legarec/platform';
 import {
   Alerte,
@@ -35,30 +44,27 @@ const TEST_REFUSALS: Partial<Record<string, string>> = {
   TOO_MANY: 'Trop de tests envoyés en une heure : réessayez plus tard.',
 };
 
-/** The preview loads nothing from outside, whatever the file contains. */
-const PREVIEW_POLICY = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">`;
+/** The preview loads nothing from outside, whatever the file contains: the logo and the fonts of a letter are inside its page. */
+const PREVIEW_POLICY = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:">`;
+/**
+ * The page rendered by the API, as the frame shows it: its policy first, then the marks of « Repérer les champs » in the
+ * colours of the theme (the frame reads none of the espace's styles).
+ */
+const framed = (html: string) => {
+  const root = getComputedStyle(document.documentElement);
+  const token = (name: string) => root.getPropertyValue(name).trim();
+  const marks = `<style>mark.champ{background:${token('--bleu-pale')};color:inherit;border-bottom:1px solid ${token('--bleu-200')};border-radius:${token('--r-xs')}}</style>`;
+  const head = `${PREVIEW_POLICY}${marks}`;
+  // After the doctype, never before it: the page keeps its standards mode.
+  if (/<head[^>]*>/iu.test(html)) return html.replace(/<head[^>]*>/iu, (tag) => `${tag}${head}`);
+  if (/<html[^>]*>/iu.test(html)) return html.replace(/<html[^>]*>/iu, (tag) => `${tag}<head>${head}</head>`);
+  return `${head}${html}`;
+};
 const STATUS = {
   PUBLISHED: (version: number) => ({ label: `Version ${version} publiée`, tone: 'success' as const }),
   IMPORTED: (version: number) => ({ label: `Version ${version + 1} importée, à soumettre`, tone: 'warning' as const }),
   RESTORED: () => ({ label: 'Ancienne version restaurée, à soumettre', tone: 'warning' as const }),
   WAITING: () => ({ label: 'En attente de validation', tone: 'info' as const }),
-};
-const LEGAL = {
-  collection: [
-    'Legarec, cabinet de recouvrement amiable, Paris · SIREN [SIREN] · agissant pour le compte de {creancier.nom}, {creancier.adresse}.',
-    'Somme réclamée : principal {creance.principal}, intérêts {creance.interets}, indemnités forfaitaires {creance.indemnites} (art. L. 441-10 du Code de commerce). Fondement : factures {creance.factures} restées impayées.',
-    `Article L111-8 du Code des procédures civiles d’exécution : ${L111_8}`,
-  ],
-  billing: [
-    'Paiement à 30 jours à réception. Escompte pour paiement anticipé : néant. Catégorie de l’opération : prestation de services.',
-    'En cas de retard : pénalités au taux de [TAUX DES PÉNALITÉS] et indemnité forfaitaire de 40 € pour frais de recouvrement (art. L. 441-10 du Code de commerce).',
-    'Legarec · SIREN [SIREN] · TVA intracommunautaire [N° TVA] · [CAPITAL ET RCS]',
-  ],
-  contract: [
-    'Legarec · SIREN [SIREN] · [CAPITAL ET RCS] · représentée par la direction',
-    'Données personnelles : Legarec agit en sous-traitant de {client.nom} pour les données des dossiers (art. 28 du RGPD), et en responsable du traitement pour sa comptabilité, sa sécurité, son personnel et sa téléphonie.',
-  ],
-  sms: ['STOP : répondez STOP'],
 };
 const MANDATORY = {
   collection: [
@@ -88,6 +94,8 @@ const MANDATORY = {
 };
 const family = (item: TemplateDetail) =>
   item.kind === 'SMS' ? 'sms' : item.kind === 'CONTRACT' ? 'contract' : item.category === 'COLLECTION' ? 'collection' : ('billing' as const);
+/** The blocks a file must hold: an invoice or a quote its header and its mentions, a contract its header (13/12/2026). */
+const blocksOf = (item: TemplateDetail) => (item.category === 'BILLING' ? [...new Set(['en_tete', item.block])] : [item.block]);
 
 export function TemplatePage() {
   const { id = '' } = useParams();
@@ -125,7 +133,10 @@ function Template({ item }: { item: TemplateDetail }) {
   const kind = family(item);
   const path = `/templates/${item.id}`;
   const extension = item.kind === 'SMS' ? 'txt' : 'html';
-  const used = [...new Set([...`${item.subject ?? ''} ${item.body}`.matchAll(/\{([^{}\s]+)\}/g)].map((match) => match[1] ?? ''))];
+  // The fields of the file in service, those of its lines included, and of its subject.
+  const used = [...new Set([...`${item.subject ?? ''} ${item.source}`.matchAll(/\{\{\s*([\w.]+)\s*\}\}/gu)].map((match) => match[1] ?? ''))].filter(
+    (code) => code !== 'else',
+  );
   const warnings = item.pending?.checks.filter((check) => check.level === 'WARNING') ?? [];
   const errors = item.pending?.checks.filter((check) => check.level === 'ERROR') ?? [];
   const status = STATUS[item.status](item.version);
@@ -379,7 +390,11 @@ function Template({ item }: { item: TemplateDetail }) {
           </Carte>
           <Carte
             title="Mentions imposées"
-            description={`${kind === 'sms' ? 'Ajoutées à chaque SMS ; elles comptent dans la longueur du message.' : kind === 'collection' ? 'Ajoutées automatiquement en bas de chaque courrier envoyé pour le compte d’un créancier. Modifiables uniquement par le Directeur.' : 'Ajoutées automatiquement à chaque facture et devis. Modifiables uniquement par le Directeur.'} Bloc à placer dans le fichier : {{> ${item.block}}}`}
+            description={`${kind === 'sms' ? 'Ajoutées à chaque SMS ; elles comptent dans la longueur du message.' : kind === 'collection' ? 'Ajoutées automatiquement en bas de chaque courrier envoyé pour le compte d’un créancier. Modifiables uniquement par le Directeur.' : 'Ajoutées automatiquement à chaque facture et devis. Modifiables uniquement par le Directeur.'} ${blocksOf(item).length > 1 ? 'Blocs à placer dans le fichier' : 'Bloc à placer dans le fichier'} : ${blocksOf(
+              item,
+            )
+              .map((code) => `{{> ${code}}}`)
+              .join(' et ')}`}
             footer="Textes validés par le cabinet."
           >
             <ul className={layout.body}>
@@ -437,12 +452,13 @@ function Template({ item }: { item: TemplateDetail }) {
             </span>
           </div>
           <div className={css.paper}>
-            {item.pending?.accepted ? (
-              // Sandboxed without any permission: no script, form or navigation from an imported file.
-              <iframe title="Aperçu du fichier importé" sandbox="" className={css.frame} srcDoc={`${PREVIEW_POLICY}${item.pending.previewHtml}`} />
-            ) : (
-              <Preview item={item} values={values} highlight={highlight} kind={kind} />
-            )}
+            <Apercu
+              item={item}
+              version={item.pending?.accepted ? 'pending' : 'current'}
+              sampleId={sample?.id ?? ''}
+              highlight={highlight}
+              title={item.pending?.accepted ? 'Aperçu du fichier importé' : 'Aperçu du modèle'}
+            />
           </div>
           <div className={layout.inline}>
             {item.pending?.accepted && (
@@ -456,7 +472,13 @@ function Template({ item }: { item: TemplateDetail }) {
                     title: `${item.name}, version ${item.version} en service`,
                     content: (
                       <div className={css.paper}>
-                        <Preview item={item} values={values} highlight={highlight} kind={kind} />
+                        <Apercu
+                          item={item}
+                          version="current"
+                          sampleId={sample?.id ?? ''}
+                          highlight={highlight}
+                          title={`${item.name}, version ${item.version} en service`}
+                        />
                       </div>
                     ),
                   })
@@ -478,134 +500,89 @@ function Template({ item }: { item: TemplateDetail }) {
 export function TemplateReadOnly({ item }: { item: TemplateDetail }) {
   return (
     <div className={css.paper}>
-      <Preview item={item} values={item.samples[0]?.values ?? {}} highlight={false} kind={family(item)} />
+      <Apercu item={item} version="current" sampleId={item.samples[0]?.id ?? ''} highlight={false} title={`Aperçu de « ${item.name} »`} />
     </div>
   );
 }
 
-function Preview({ item, values, highlight, kind }: { item: TemplateDetail; values: Record<string, string>; highlight: boolean; kind: keyof typeof LEGAL }) {
-  const fill = (text: string) =>
-    text.split(/(\{[^{}\s]+\})/).map((part, index) => {
-      const code = /^\{([^{}\s]+)\}$/.exec(part)?.[1];
-      if (!code) return part;
-      return (
-        <span key={index} className={highlight ? css.field : undefined} title={part}>
-          {values[code] ?? part}
-        </span>
-      );
-    });
-  const paragraphs = item.body.split(/\n\s*\n/).map((text, index) => <p key={index}>{fill(text)}</p>);
-  const legal = (
-    <div className={css.legal}>
-      <span>Mentions obligatoires, ajoutées automatiquement</span>
-      {LEGAL[kind].map((text) => (
-        <span key={text}>{fill(text)}</span>
-      ))}
-    </div>
-  );
-  if (item.kind === 'SMS')
-    return (
-      <article aria-label="Aperçu du SMS" className={css.sms}>
-        {paragraphs}
-        <span>{LEGAL.sms[0]}</span>
-      </article>
+/**
+ * The preview of a template as it leaves (13/12/2026): rendered by the API with Handlebars, the version asked filled with the
+ * example chosen. A letter, an e-mail, an invoice, a quote or a contract in a frame without any right (no script, form or
+ * navigation, nothing loaded from outside); a text message as its words, each value with its field.
+ */
+function Apercu({
+  item,
+  version,
+  sampleId,
+  highlight,
+  title,
+}: {
+  item: TemplateDetail;
+  version: 'current' | 'pending' | number;
+  sampleId: string;
+  highlight: boolean;
+  title: string;
+}) {
+  const query = new URLSearchParams({ version: String(version), sample: sampleId, highlight: highlight ? '1' : '0' });
+  const { data, error, refetch } = useApi(templateRender, `/templates/${encodeURIComponent(item.id)}/render?${query}`);
+  if (!data)
+    return error instanceof ApiError && error.status === 422 ? (
+      <Alerte
+        tone="danger"
+        title="Aperçu impossible"
+        text="Ce modèle ne se remplit pas avec le dossier d’exemple : un champ lui manque, ou le texte dépasse la longueur permise."
+      />
+    ) : (
+      <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
     );
-  if (item.kind === 'EMAIL')
-    return (
-      <article aria-label="Aperçu de l’e-mail" className={css.doc}>
-        <div className={layout.text}>
-          <span>
-            <b>De :</b> {AUTOMATIC_SENDER}
-          </span>
-          <span>
-            <b>À :</b> {fill('{debiteur.contact}, {debiteur.raison_sociale}')}
-          </span>
-          <span>
-            <b>Objet :</b> {fill(item.subject ?? '')}
-          </span>
-        </div>
-        {paragraphs}
-        {legal}
-      </article>
-    );
-  const billing = item.kind === 'INVOICE';
+  const sample = item.samples.find((entry) => entry.id === sampleId) ?? item.samples[0];
+  const text = data.segments.map((segment) => segment.text).join('');
+  const measured = measureSms(text);
   return (
-    <article aria-label="Aperçu du document" className={css.doc}>
-      <div className={css.row}>
-        <div className={layout.text}>
-          <b className={css.brand}>Legarec</b>
-          <span>Cabinet de recouvrement amiable</span>
-          <span>{billing ? 'Paris · SIREN [SIREN] · TVA [N° TVA]' : 'Paris · 01 87 88 02 98'}</span>
-          {!billing && <span>administratif@legarec.fr</span>}
-        </div>
-        {item.registered && <span className={css.registered}>Lettre recommandée avec AR</span>}
-        {billing && (
-          <div className={layout.text}>
-            <b>{item.quote ? 'Devis' : 'Facture'}</b>
-            <span>
-              {item.quote ? 'DE-2026-0043' : values['document.numero']} · {values['date.jour']}
-            </span>
-          </div>
-        )}
-      </div>
-      <div className={css.address}>
-        {fill(
-          item.category === 'COLLECTION'
-            ? '{debiteur.raison_sociale}\n{debiteur.contact}\n{debiteur.adresse}'
-            : '{client.nom}\n{client.contact}\n{client.adresse}',
-        )}
-      </div>
-      {!billing && <span className={css.right}>Paris, le {values['date.jour']}</span>}
-      {item.subject && (
-        <p>
-          <b>{billing ? '' : 'Objet : '}</b>
-          {fill(item.subject)}
-        </p>
+    <div className={layout.stack}>
+      {data.incomplete && (
+        <Alerte
+          tone="warning"
+          compact
+          text="Des valeurs sont encore entre crochets : rien ne partirait avec elles. Complétez celles du cabinet dans Paramètres › Cabinet."
+        />
       )}
-      {billing && (
+      {item.kind === 'SMS' ? (
         <>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Désignation</th>
-                <th scope="col">Montant HT</th>
-              </tr>
-            </thead>
-            <tbody>
-              {item.lines.map((line) => (
-                <tr key={line.label}>
-                  <td>
-                    <span className={layout.text}>
-                      <span>{line.label}</span>
-                      <small>{line.detail}</small>
-                    </span>
-                  </td>
-                  <td>{fill(line.amount)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {item.totals.map((value, index) => (
-            <div key={index} className={css.row}>
-              <span>{['Total HT', 'TVA 20 %', 'Total TTC'][index]}</span>
-              <b>{value}</b>
+          <article aria-label="Aperçu du SMS" className={css.sms}>
+            {data.segments.map((segment, index) =>
+              segment.field ? (
+                <span key={index} className={highlight ? css.field : undefined} title={`{{${segment.field}}}`}>
+                  {segment.text}
+                </span>
+              ) : (
+                <span key={index}>{segment.text}</span>
+              ),
+            )}
+          </article>
+          <span className={layout.hint}>
+            {measured.length.toLocaleString('fr-FR')} caractères · {measured.segments} SMS
+          </span>
+        </>
+      ) : (
+        <>
+          {item.kind === 'EMAIL' && (
+            <div className={layout.text}>
+              <span>
+                <b>De :</b> {AUTOMATIC_SENDER}
+              </span>
+              <span>
+                <b>À :</b> {[sample?.values['debiteur.contact'], sample?.values['debiteur.raison_sociale']].filter(Boolean).join(', ')}
+              </span>
+              <span>
+                <b>Objet :</b> {data.subject}
+              </span>
             </div>
-          ))}
+          )}
+          {/* Sandboxed without any permission: no script, form or navigation from an imported file. */}
+          <iframe title={title} sandbox="" className={css.frame} srcDoc={framed(data.html)} />
         </>
       )}
-      {paragraphs}
-      {!billing && (
-        <p>
-          {fill(
-            item.kind === 'CONTRACT'
-              ? 'Fait à Paris, le {date.jour}, en deux exemplaires.'
-              : item.category === 'COLLECTION'
-                ? '{dossier.gestionnaire}\nGestionnaire de votre dossier · 01 87 88 02 98'
-                : 'Le service administratif de Legarec',
-          )}
-        </p>
-      )}
-      {legal}
-    </article>
+    </div>
   );
 }
