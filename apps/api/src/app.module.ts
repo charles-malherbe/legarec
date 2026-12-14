@@ -2,6 +2,7 @@ import { Module, StandardSchemaValidationPipe, type DynamicModule, type OnApplic
 import { Inject } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE, DiscoveryModule, ModuleRef } from '@nestjs/core';
 import { EmailRenderer, TEMPLATES_DIR } from './emails/renderer';
+import { PDF_TEMPLATES_DIR, TemplateEngine } from './modules/templates/engine';
 import { HealthController } from './health/health.controller';
 import { controllers, providers } from './modules';
 import { SessionResolver } from './modules/auth/sessions';
@@ -41,6 +42,8 @@ export interface AppParts {
    * tests. Read for « E-mails transactionnels » of Paramètres › Modèles, which the API renders, never sends.
    */
   emailTemplates?: string;
+  /** The folder `templates/pdf`, beside `dist/` once built (`main.ts`): the preview of Paramètres › Modèles (13/12/2026). */
+  pdfTemplates?: string;
 }
 
 @Module({})
@@ -86,6 +89,7 @@ export class AppModule implements OnApplicationBootstrap, OnApplicationShutdown 
               inject: [CONFIG, Storage],
             },
         { provide: EmailRenderer, useValue: new EmailRenderer(parts.emailTemplates ?? TEMPLATES_DIR) },
+        { provide: TemplateEngine, useValue: new TemplateEngine(parts.pdfTemplates ?? PDF_TEMPLATES_DIR) },
         RateLimits,
         HookAlerts,
         Maintenance,

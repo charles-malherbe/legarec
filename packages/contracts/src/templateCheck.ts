@@ -45,7 +45,8 @@ const closest = (code: string) =>
 
 /** Marks a block boundary, a comment or a partial in the scanned text. */
 const BLOCK = '\uE001';
-const MARKERS = /[\uE000\uE001]/u;
+// And the markers of a preview (`templateRender.ts`): a file never carries them.
+const MARKERS = /[\uE000\uE001\uE010-\uE012]/u;
 const PROPERTIES = new Set(
   'margin margin-top margin-right margin-bottom margin-left padding padding-top padding-right padding-bottom padding-left border border-top border-right border-bottom border-left border-width border-style border-color border-radius border-collapse border-spacing width min-width max-width height min-height line-height font-family font-size font-weight font-style color background-color text-align text-decoration text-transform letter-spacing vertical-align white-space list-style list-style-type table-layout word-break overflow-wrap display page-break-before page-break-after page-break-inside break-before break-after break-inside size'.split(
     ' ',

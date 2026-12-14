@@ -11,5 +11,5 @@ it('asks for a signature online for the proposal of a plan only', () => {
   for (const entry of TEMPLATE_CATALOGUE.filter((item) => item !== proposal))
     expect(`${entry.usedBy} ${entry.subject ?? ''} ${entry.body}`, entry.id).not.toMatch(/signature électronique|signer électroniquement|signez/iu);
   expect(`${proposal?.subject ?? ''} ${proposal?.body ?? ''}`).not.toMatch(/signature électronique|signer électroniquement/iu);
-  expect(proposal?.body).toMatch(/signez-le en ligne sur \{paiement\.lien\}/u);
+  expect(proposal?.body).toMatch(/signez-le en ligne sur \{\{paiement\.lien\}\}/u);
 });

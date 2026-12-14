@@ -1,35 +1,22 @@
 import { formatCents, PLACEHOLDER } from '@legarec/contracts';
 import { sourceOf, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
+import { nestedValues } from '@legarec/contracts/templateRender';
 import type { Transaction } from '../../platform/database/database';
 import { owedOf, type Ledgers } from '../payments/ledger';
-import { STOP_NOTICE } from '../sms/sms.controller';
+import { renderSmsText } from '../templates/engine';
 
 /** The template of Paramètres › Modèles a reminder by SMS leaves with: « Relance SMS J+21 ». */
 export const SMS_REMINDER_TEMPLATE = 'sms';
-/** What SMS Partner carries at most: ten messages of the GSM alphabet, as `app.queue_case_sms` takes them. */
-const SMS_MAX = 1600;
 const money = (cents: number) => formatCents(cents, { decimals: 'always' });
 const short = (date: Date) => `${date.toISOString().slice(8, 10)}/${date.toISOString().slice(5, 7)}/${date.toISOString().slice(0, 4)}`;
 const portalLabel = (url: string) => url.replace(/^https?:\/\//u, '').replace(/\/$/u, '');
 
 /**
- * The text of a template of SMS for these values: comments out, the mention « STOP : répondez STOP » in place of its block,
- * each field replaced. A field the case does not give (the access code above all, never in an SMS) leaves it unfinished:
- * null, and nothing leaves. Spaces as one, as a text message reads.
+ * The text of a template of SMS for these values, as `renderSmsText` gives it (Handlebars since 13/12/2026, so that a
+ * condition reads the same in the preview and in what leaves): null when a field is missing, or the text empty or too long.
  */
 export function renderSms(source: string, values: Readonly<Record<string, string>>): string | null {
-  let unknown = false;
-  const text = source
-    .replace(/\{\{!--[\s\S]*?--\}\}|\{\{![\s\S]*?\}\}/gu, '')
-    .replace(/\{\{>\s*mention_sms\s*\}\}/gu, STOP_NOTICE)
-    .replace(/\{\{\{?\s*([a-z_]+\.[a-z_]+)\s*\}?\}\}/gu, (_all, field: string) => {
-      const value = values[field];
-      if (value === undefined) unknown = true;
-      return value ?? '';
-    })
-    .replace(/\s+/gu, ' ')
-    .trim();
-  return unknown || text.includes('{{') || text.length === 0 || text.length > SMS_MAX ? null : text;
+  return renderSmsText(source, nestedValues(values));
 }
 
 /**

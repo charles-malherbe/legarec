@@ -1,11 +1,11 @@
-import { MANDATORY_BLOCKS, MERGE_FIELDS } from './mergeFields';
+import { MERGE_FIELDS } from './mergeFields';
 import type { TemplateDetail } from './templates';
 
 /**
  * The templates of the firm, with the texts validated in the mock-up: the first version of each, which the API serves until
  * a new one is published. `version`, `date`, `author` and `uses` are those of the demonstration, shown by the simulations only.
  */
-const FIRST = 'Ce courrier fait suite à notre premier courrier {dossier.premier_courrier_reference} du {dossier.premier_courrier_date}.';
+const FIRST = 'Ce courrier fait suite à notre premier courrier {{dossier.premier_courrier_reference}} du {{dossier.premier_courrier_date}}.';
 export type StoredTemplate = Omit<
   TemplateDetail,
   | 'canImport'
@@ -73,7 +73,7 @@ export const customTemplate = ({ code, name, kind, date: created }: { code: stri
     'Legarec',
     0,
     'Modèle ajouté par le cabinet',
-    kind === 'SMS' ? null : `${name} – dossier {dossier.reference}`,
+    kind === 'SMS' ? null : `${name} – dossier {{dossier.reference}}`,
     kind === 'SMS' ? STARTER : `Madame, Monsieur,\n\n${STARTER}`,
   );
 export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
@@ -87,8 +87,8 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Camille Laurent',
     214,
     'Scénario standard, étape J+15',
-    'Facture(s) impayée(s) – dossier {dossier.reference}',
-    'Madame, Monsieur,\n\nSauf erreur de notre part, les factures {creance.factures} émises par {creancier.nom} restent impayées à ce jour, pour un montant de {creance.principal}.\n\nNous vous remercions de bien vouloir régler cette somme avant le {date.limite}, par virement ou par chèque. Les modalités sont indiquées sur {paiement.lien}.\n\nSi votre règlement est déjà parti, merci de ne pas tenir compte de ce courrier. En cas de difficulté, contactez-nous : nous chercherons ensemble une solution.',
+    'Facture(s) impayée(s) – dossier {{dossier.reference}}',
+    'Madame, Monsieur,\n\nSauf erreur de notre part, les factures {{creance.factures}} émises par {{creancier.nom}} restent impayées à ce jour, pour un montant de {{creance.principal}}.\n\nNous vous remercions de bien vouloir régler cette somme avant le {{date.limite}}, par virement ou par chèque. Les modalités sont indiquées sur {{paiement.lien}}.\n\nSi votre règlement est déjà parti, merci de ne pas tenir compte de ce courrier. En cas de difficulté, contactez-nous : nous chercherons ensemble une solution.',
   ),
   t(
     'ferme',
@@ -100,8 +100,8 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Camille Laurent',
     128,
     'Scénario standard, étape J+30',
-    'Deuxième relance – dossier {dossier.reference}',
-    `Madame, Monsieur,\n\n${FIRST}\n\nMalgré celui-ci, les factures {creance.factures} restent impayées. La somme due s’élève désormais à {creance.total}, indemnités forfaitaires comprises.\n\nNous vous demandons de régler cette somme avant le {date.limite}. Moyens de paiement : {paiement.lien}.\n\nSans règlement ni prise de contact de votre part, {creancier.nom} pourra engager une procédure judiciaire.`,
+    'Deuxième relance – dossier {{dossier.reference}}',
+    `Madame, Monsieur,\n\n${FIRST}\n\nMalgré celui-ci, les factures {{creance.factures}} restent impayées. La somme due s’élève désormais à {{creance.total}}, indemnités forfaitaires comprises.\n\nNous vous demandons de régler cette somme avant le {{date.limite}}. Moyens de paiement : {{paiement.lien}}.\n\nSans règlement ni prise de contact de votre part, {{creancier.nom}} pourra engager une procédure judiciaire.`,
     { isReminder: true },
   ),
   t(
@@ -114,8 +114,8 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Camille Laurent',
     21,
     'Scénario standard, étape J+60, après accord du créancier',
-    'Mise en demeure de payer – dossier {dossier.reference}',
-    `Madame, Monsieur,\n\n${FIRST}\n\nMalgré nos relances, les factures {creance.factures} émises par {creancier.nom} demeurent impayées.\n\nPar la présente, nous vous mettons en demeure de régler la somme de {creance.total} au plus tard le {date.limite}, soit :\n– principal : {creance.principal}\n– intérêts de retard : {creance.interets}\n– indemnités forfaitaires : {creance.indemnites}\n\nVous pouvez payer par virement ou par chèque. Les modalités sont indiquées sur {paiement.lien}.\n\nÀ défaut de règlement à cette date, {creancier.nom} pourra saisir la juridiction compétente.`,
+    'Mise en demeure de payer – dossier {{dossier.reference}}',
+    `Madame, Monsieur,\n\n${FIRST}\n\nMalgré nos relances, les factures {{creance.factures}} émises par {{creancier.nom}} demeurent impayées.\n\nPar la présente, nous vous mettons en demeure de régler la somme de {{creance.total}} au plus tard le {{date.limite}}, soit :\n– principal : {{creance.principal}}\n– intérêts de retard : {{creance.interets}}\n– indemnités forfaitaires : {{creance.indemnites}}\n\nVous pouvez payer par virement ou par chèque. Les modalités sont indiquées sur {{paiement.lien}}.\n\nÀ défaut de règlement à cette date, {{creancier.nom}} pourra saisir la juridiction compétente.`,
     { registered: true, isReminder: true },
   ),
   t(
@@ -128,8 +128,8 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Thomas Giraud',
     37,
     'Rédiger un courrier, échéanciers',
-    'Proposition d’échéancier – dossier {dossier.reference}',
-    'Madame, Monsieur,\n\nComme convenu, {creancier.nom} accepte que la somme de {creance.total} soit réglée en {echeancier.mensualites} mensualités de {echeancier.montant}.\n\nPour valider cet échéancier, signez-le en ligne sur {paiement.lien} avant le {date.limite}. Les versements, par virement ou par chèque, commenceront le mois suivant.\n\nUn retard de paiement rendrait l’échéancier caduc et la totalité de la somme immédiatement exigible.',
+    'Proposition d’échéancier – dossier {{dossier.reference}}',
+    'Madame, Monsieur,\n\nComme convenu, {{creancier.nom}} accepte que la somme de {{creance.total}} soit réglée en {{echeancier.mensualites}} mensualités de {{echeancier.montant}}.\n\nPour valider cet échéancier, signez-le en ligne sur {{paiement.lien}} avant le {{date.limite}}. Les versements, par virement ou par chèque, commenceront le mois suivant.\n\nUn retard de paiement rendrait l’échéancier caduc et la totalité de la somme immédiatement exigible.',
   ),
   t(
     'attestation',
@@ -141,8 +141,8 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Camille Laurent',
     19,
     'Clôture d’un dossier réglé',
-    'Attestation de solde – dossier {dossier.reference}',
-    'Madame, Monsieur,\n\nNous attestons que {debiteur.raison_sociale} a réglé l’intégralité des sommes dues à {creancier.nom} au titre des factures {creance.factures}.\n\nLe dossier {dossier.reference} est clos. Aucune autre somme ne vous sera réclamée à ce titre.',
+    'Attestation de solde – dossier {{dossier.reference}}',
+    'Madame, Monsieur,\n\nNous attestons que {{debiteur.raison_sociale}} a réglé l’intégralité des sommes dues à {{creancier.nom}} au titre des factures {{creance.factures}}.\n\nLe dossier {{dossier.reference}} est clos. Aucune autre somme ne vous sera réclamée à ce titre.',
   ),
   t(
     'rappel',
@@ -154,8 +154,8 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Thomas Giraud',
     402,
     'Scénario préventif, J−3',
-    'Rappel : facture {creance.factures} à régler le {date.limite}',
-    'Bonjour {debiteur.contact},\n\nPour rappel, le règlement de {creance.principal} à {creancier.nom} est attendu le {date.limite}.\n\nLes moyens de paiement sont indiqués ici : {paiement.lien}\n\nSi c’est déjà fait, merci et bonne journée.\nL’équipe Legarec',
+    'Rappel : facture {{creance.factures}} à régler le {{date.limite}}',
+    'Bonjour {{debiteur.contact}},\n\nPour rappel, le règlement de {{creance.principal}} à {{creancier.nom}} est attendu le {{date.limite}}.\n\nLes moyens de paiement sont indiqués ici : {{paiement.lien}}\n\nSi c’est déjà fait, merci et bonne journée.\nL’équipe Legarec',
   ),
   t(
     'relance-email-1',
@@ -167,8 +167,8 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Legarec',
     0,
     'Relances par e-mail, niveau 1 (relance amiable)',
-    'Relance : facture(s) {creance.factures} impayée(s)',
-    'Madame, Monsieur,\n\nNous intervenons en qualité de mandataire de la société {creancier.nom}.\n\nSauf erreur ou omission de notre part, {debiteur.raison_sociale} reste redevable de la somme de {creance.total}, au titre des factures {creance.factures}.\n\nÀ régler avant le {date.limite}. Les pénalités de retard et les intérêts légaux continuent de courir jusqu’au paiement complet. Une indemnité forfaitaire de 40 € pour frais de recouvrement est due par facture (article L441-10 du Code de commerce). À défaut de règlement ou de contact dans ce délai, nous serons contraints de poursuivre le recouvrement de cette créance, y compris par voie judiciaire.\n\nRèglement par virement ou par chèque : {paiement.lien}.\n\nEn cas de difficulté, contactez-nous afin de convenir d’un échéancier.\n\nVous avez déjà réglé ? Répondez simplement à ce message en joignant votre justificatif : nous clôturerons le dossier.\n\nVeuillez agréer, Madame, Monsieur, l’expression de nos salutations distinguées.',
+    'Relance : facture(s) {{creance.factures}} impayée(s)',
+    'Madame, Monsieur,\n\nNous intervenons en qualité de mandataire de la société {{creancier.nom}}.\n\nSauf erreur ou omission de notre part, {{debiteur.raison_sociale}} reste redevable de la somme de {{creance.total}}, au titre des factures {{creance.factures}}.\n\nÀ régler avant le {{date.limite}}. Les pénalités de retard et les intérêts légaux continuent de courir jusqu’au paiement complet. Une indemnité forfaitaire de 40 € pour frais de recouvrement est due par facture (article L441-10 du Code de commerce). À défaut de règlement ou de contact dans ce délai, nous serons contraints de poursuivre le recouvrement de cette créance, y compris par voie judiciaire.\n\nRèglement par virement ou par chèque : {{paiement.lien}}.\n\nEn cas de difficulté, contactez-nous afin de convenir d’un échéancier.\n\nVous avez déjà réglé ? Répondez simplement à ce message en joignant votre justificatif : nous clôturerons le dossier.\n\nVeuillez agréer, Madame, Monsieur, l’expression de nos salutations distinguées.',
   ),
   t(
     'relance-email-2',
@@ -180,8 +180,8 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Legarec',
     0,
     'Relances par e-mail, niveau 2 (relance ferme)',
-    'Important : facture(s) {creance.factures} toujours impayée(s)',
-    'Madame, Monsieur,\n\nNous intervenons en qualité de mandataire de la société {creancier.nom}.\n\nNotre première relance est restée sans réponse. {debiteur.raison_sociale} reste redevable de la somme de {creance.total}, au titre des factures {creance.factures}. Le retard de paiement est constitué et le dossier est en voie de transmission à notre service contentieux.\n\nDernier délai amiable : règlement avant le {date.limite}. À défaut de règlement ou d’accord écrit sur un échéancier dans ce délai, votre dossier sera transmis à notre service contentieux pour le dépôt d’une requête en injonction de payer devant la juridiction compétente. Les frais de procédure pourront alors être mis à votre charge, en plus des pénalités de retard et des intérêts légaux qui continuent de courir. Régler maintenant est le seul moyen d’éviter ces frais et d’arrêter le cours des intérêts.\n\nRèglement par virement ou par chèque : {paiement.lien}.\n\nUn échéancier reste possible si vous nous contactez avant l’expiration du délai. Passé ce délai, cette possibilité ne sera plus offerte.\n\nVous avez déjà réglé ? Répondez simplement à ce message en joignant votre justificatif : nous clôturerons le dossier.\n\nVeuillez agréer, Madame, Monsieur, l’expression de nos salutations distinguées.',
+    'Important : facture(s) {{creance.factures}} toujours impayée(s)',
+    'Madame, Monsieur,\n\nNous intervenons en qualité de mandataire de la société {{creancier.nom}}.\n\nNotre première relance est restée sans réponse. {{debiteur.raison_sociale}} reste redevable de la somme de {{creance.total}}, au titre des factures {{creance.factures}}. Le retard de paiement est constitué et le dossier est en voie de transmission à notre service contentieux.\n\nDernier délai amiable : règlement avant le {{date.limite}}. À défaut de règlement ou d’accord écrit sur un échéancier dans ce délai, votre dossier sera transmis à notre service contentieux pour le dépôt d’une requête en injonction de payer devant la juridiction compétente. Les frais de procédure pourront alors être mis à votre charge, en plus des pénalités de retard et des intérêts légaux qui continuent de courir. Régler maintenant est le seul moyen d’éviter ces frais et d’arrêter le cours des intérêts.\n\nRèglement par virement ou par chèque : {{paiement.lien}}.\n\nUn échéancier reste possible si vous nous contactez avant l’expiration du délai. Passé ce délai, cette possibilité ne sera plus offerte.\n\nVous avez déjà réglé ? Répondez simplement à ce message en joignant votre justificatif : nous clôturerons le dossier.\n\nVeuillez agréer, Madame, Monsieur, l’expression de nos salutations distinguées.',
   ),
   t(
     'relance-email-3',
@@ -193,8 +193,8 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Legarec',
     0,
     'Relances par e-mail, niveau 3 (dernier avis avant procédure)',
-    'DERNIER AVIS avant procédure : facture(s) {creance.factures}',
-    'Madame, Monsieur,\n\nNous intervenons en qualité de mandataire de la société {creancier.nom}.\n\nMalgré nos précédentes relances, restées sans effet, {debiteur.raison_sociale} reste redevable de la somme de {creance.total}, au titre des factures {creance.factures}. Cette créance est certaine, liquide et exigible. Le présent message constitue notre dernier avis avant l’engagement d’une procédure judiciaire.\n\nDélai impératif : règlement avant le {date.limite}. Passé ce délai, sans règlement ni prise de contact de votre part, nous déposerons sans autre avis une requête en injonction de payer devant la juridiction compétente. Une fois l’ordonnance rendue exécutoire, son exécution forcée sera confiée à un commissaire de justice : saisie sur vos comptes bancaires ou saisie de vos biens, les frais d’exécution étant à la charge du débiteur. Les pénalités de retard et les intérêts légaux continuent de courir jusqu’au paiement complet. Aucun nouveau délai ne sera accordé.\n\nRèglement par virement ou par chèque : {paiement.lien}.\n\nSi un règlement partiel immédiat accompagné d’une proposition d’échéancier nous parvient dans le délai, nous suspendrons la procédure. Contactez-nous sans attendre.\n\nVous avez déjà réglé ? Répondez simplement à ce message en joignant votre justificatif : nous clôturerons le dossier.\n\nVeuillez agréer, Madame, Monsieur, l’expression de nos salutations distinguées.',
+    'DERNIER AVIS avant procédure : facture(s) {{creance.factures}}',
+    'Madame, Monsieur,\n\nNous intervenons en qualité de mandataire de la société {{creancier.nom}}.\n\nMalgré nos précédentes relances, restées sans effet, {{debiteur.raison_sociale}} reste redevable de la somme de {{creance.total}}, au titre des factures {{creance.factures}}. Cette créance est certaine, liquide et exigible. Le présent message constitue notre dernier avis avant l’engagement d’une procédure judiciaire.\n\nDélai impératif : règlement avant le {{date.limite}}. Passé ce délai, sans règlement ni prise de contact de votre part, nous déposerons sans autre avis une requête en injonction de payer devant la juridiction compétente. Une fois l’ordonnance rendue exécutoire, son exécution forcée sera confiée à un commissaire de justice : saisie sur vos comptes bancaires ou saisie de vos biens, les frais d’exécution étant à la charge du débiteur. Les pénalités de retard et les intérêts légaux continuent de courir jusqu’au paiement complet. Aucun nouveau délai ne sera accordé.\n\nRèglement par virement ou par chèque : {{paiement.lien}}.\n\nSi un règlement partiel immédiat accompagné d’une proposition d’échéancier nous parvient dans le délai, nous suspendrons la procédure. Contactez-nous sans attendre.\n\nVous avez déjà réglé ? Répondez simplement à ce message en joignant votre justificatif : nous clôturerons le dossier.\n\nVeuillez agréer, Madame, Monsieur, l’expression de nos salutations distinguées.',
   ),
   t(
     'sms',
@@ -207,7 +207,7 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     1196,
     'Scénario standard, étape J+21',
     null,
-    'Legarec pour {creancier.nom} : {creance.principal} dus (dossier {dossier.reference}), courrier {dossier.premier_courrier_reference} du {dossier.premier_courrier_date}. Infos : {paiement.lien} ou 01 87 88 02 98.',
+    'Legarec pour {{creancier.nom}} : {{creance.principal}} dus (dossier {{dossier.reference}}), courrier {{dossier.premier_courrier_reference}} du {{dossier.premier_courrier_date}}. Infos : {{paiement.lien}} ou 01 87 88 02 98.',
     { isReminder: true },
   ),
   t(
@@ -220,8 +220,8 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Marie Dubreuil',
     5,
     'Facturation, émission mensuelle',
-    'Commission de recouvrement – {document.periode}',
-    'Commission calculée au taux de {commission.taux} sur les sommes recouvrées en {document.periode}, déduite du reversement du mois.\n\nÀ régler avant le {document.echeance}. Pour toute question : administratif@legarec.fr.',
+    'Commission de recouvrement – {{document.periode}}',
+    'Commission calculée au taux de {{commission.taux}} sur les sommes recouvrées en {{document.periode}}, déduite du reversement du mois.\n\nÀ régler avant le {{document.echeance}}. Pour toute question : administratif@legarec.fr.',
     {
       lines: [
         line('Commission de recouvrement', 'Sommes recouvrées : 45 200.00 €', '5 424.00 €'),
@@ -240,8 +240,8 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Marie Dubreuil',
     2,
     'Facturation, frais avancés',
-    'Frais de procédure avancés – dossier {dossier.reference}',
-    'Frais avancés par Legarec pour le compte de {client.nom} dans le dossier {dossier.reference}, sur justificatifs joints.\n\nÀ régler avant le {document.echeance}.',
+    'Frais de procédure avancés – dossier {{dossier.reference}}',
+    'Frais avancés par Legarec pour le compte de {{client.nom}} dans le dossier {{dossier.reference}}, sur justificatifs joints.\n\nÀ régler avant le {{document.echeance}}.',
     {
       lines: [
         line('Signification par commissaire de justice', 'Acte du 02/11/2026', '86.40 €'),
@@ -260,8 +260,8 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Marie Dubreuil',
     1,
     'Facturation, prestations ponctuelles',
-    'Prestation forfaitaire – {document.periode}',
-    'Prestation réalisée pour {client.nom} selon le devis accepté.\n\nÀ régler avant le {document.echeance}.',
+    'Prestation forfaitaire – {{document.periode}}',
+    'Prestation réalisée pour {{client.nom}} selon le devis accepté.\n\nÀ régler avant le {{document.echeance}}.',
     { lines: [line('Mise en place du portefeuille', 'Import et contrôle de 248 créances', '1 200.00 €')], totals: ['1 200.00 €', '240.00 €', '1 440.00 €'] },
   ),
   t(
@@ -274,11 +274,11 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Marie Dubreuil',
     3,
     'Facturation, prospects',
-    'Proposition de recouvrement amiable pour {client.nom}',
-    'Bonjour {client.contact},\n\nVoici notre proposition pour le recouvrement amiable de vos créances : aucune avance de frais, commission de {commission.taux} sur les seules sommes recouvrées.\n\nDevis valable 30 jours.',
+    'Proposition de recouvrement amiable pour {{client.nom}}',
+    'Bonjour {{client.contact}},\n\nVoici notre proposition pour le recouvrement amiable de vos créances : aucune avance de frais, commission de {{commission.taux}} sur les seules sommes recouvrées.\n\nDevis valable 30 jours.',
     {
       quote: true,
-      lines: [line('Commission sur sommes recouvrées', 'Taux appliqué sur encaissement', '{commission.taux}'), line('Frais de dossier', 'Offerts', '0.00 €')],
+      lines: [line('Commission sur sommes recouvrées', 'Taux appliqué sur encaissement', '{{commission.taux}}'), line('Frais de dossier', 'Offerts', '0.00 €')],
       totals: ['0.00 €', '0.00 €', '0.00 €'],
     },
   ),
@@ -292,8 +292,8 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Marie Dubreuil',
     1,
     'Facturation, contrats (signés sur papier)',
-    'Convention de recouvrement amiable entre Legarec et {client.nom}',
-    'Article 1 – Objet\n{client.nom} confie à Legarec le recouvrement amiable de ses créances commerciales impayées.\n\nArticle 2 – Rémunération\nLegarec perçoit une commission de {commission.taux} des sommes effectivement recouvrées, déduite des reversements.\n\nArticle 3 – Reversements\nLes sommes encaissées sont reversées chaque mois, accompagnées d’un relevé détaillé.',
+    'Convention de recouvrement amiable entre Legarec et {{client.nom}}',
+    'Article 1 – Objet\n{{client.nom}} confie à Legarec le recouvrement amiable de ses créances commerciales impayées.\n\nArticle 2 – Rémunération\nLegarec perçoit une commission de {{commission.taux}} des sommes effectivement recouvrées, déduite des reversements.\n\nArticle 3 – Reversements\nLes sommes encaissées sont reversées chaque mois, accompagnées d’un relevé détaillé.',
   ),
 ];
 const example = Object.fromEntries(MERGE_FIELDS.map((item) => [item.code, item.example as string]));
@@ -348,18 +348,11 @@ export const blockOf = (item: StoredTemplate) =>
  */
 export const previewable = (item: StoredTemplate) => item.kind !== 'SMS' && ['en_tete', 'mentions_recouvrement'].includes(blockOf(item));
 export const sourceOf = (item: StoredTemplate) => {
-  const body = item.body.replace(/\{([^{}\s]+)\}/g, '{{$1}}');
-  if (item.kind === 'SMS') return `${body} {{> mention_sms}}\n`;
-  const paragraphs = body.split(/\n\s*\n/).map((text) => `  <p>${escape(text).replace(/\n/g, '<br>')}</p>`);
+  // The catalogue is written in Handlebars (13/12/2026): the file downloaded, the text and what leaves are the same.
+  if (item.kind === 'SMS') return `${item.body} {{> mention_sms}}\n`;
+  const paragraphs = item.body.split(/\n\s*\n/).map((text) => `  <p>${escape(text).replace(/\n/g, '<br>')}</p>`);
   return `<!doctype html>\n<html lang="fr">\n<body>\n  {{> en_tete}}\n${paragraphs.join('\n')}\n  {{> ${blockOf(item)}}}\n</body>\n</html>\n`;
 };
-/** Preview of a source: blocks and fields replaced by examples. */
-export const renderPreview = (source: string) =>
-  source
-    // Comments show nothing.
-    .replace(/\{\{!--[\s\S]*?--\}\}|\{\{![\s\S]*?\}\}/gu, '')
-    .replace(/\{\{>\s*([\w]+)\s*\}\}/g, (_all, code: string) => `<p>[${escape(MANDATORY_BLOCKS.find((item) => item.code === code)?.content ?? code)}]</p>`)
-    .replace(/\{\{[^}#/]*?([\w]+\.[\w]+)\s*\}\}/g, (_all, code: string) => escape(example[code] ?? ''));
 export const slug = (name: string) =>
   name
     .toLowerCase()

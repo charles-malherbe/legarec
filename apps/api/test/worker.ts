@@ -28,6 +28,7 @@ import { accessCodeJobs } from '../src/modules/debtor-access/access-codes.jobs';
 import { documentJobs } from '../src/modules/documents/documents.jobs';
 import { planJobs } from '../src/modules/payments/plans.jobs';
 import { receiptJobs } from '../src/modules/payments/receipts.jobs';
+import { PDF_TEMPLATES_DIR, TemplateEngine } from '../src/modules/templates/engine';
 import { templatePreviewJobs } from '../src/modules/templates/template-preview.jobs';
 import { billingPdfJobs } from '../src/modules/remittances/billing-pdf.jobs';
 import { remittanceMailJobs } from '../src/modules/remittances/remittance-mail.jobs';
@@ -237,7 +238,7 @@ export function startMailWorker(
         asWorker: (work) => database.run({ kind: 'worker', job: 'template-test' }, work),
         vault,
         resend,
-        templates: fileURLToPath(new URL('../templates/pdf/', import.meta.url)),
+        engine: new TemplateEngine(PDF_TEMPLATES_DIR),
         production,
         real: () => real,
         devRecipients: DEV_RECIPIENTS,
@@ -373,7 +374,7 @@ export function startMailWorker(
     pdf: {
       ...receiptJobs(storageFor(test.config), pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...planJobs(storageFor(test.config), pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
-      ...templatePreviewJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url)), storageFor(test.config)),
+      ...templatePreviewJobs(pdf, new TemplateEngine(PDF_TEMPLATES_DIR), storageFor(test.config)),
       ...billingPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...statementPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...reportPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),

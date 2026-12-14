@@ -1,5 +1,5 @@
-import { REQUEST_BODIES, templateCreated, templateDetail, templatePreviewAsked, templatesData } from '@legarec/contracts';
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, StreamableFile } from '@nestjs/common';
+import { REQUEST_BODIES, templateCreated, templateDetail, templatePreviewAsked, templateRender, templateRenderQuery, templatesData } from '@legarec/contracts';
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Query, StreamableFile } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
 import { AnyStaff, Staff, StaffOrOfficeDelegate } from '../../platform/access/access';
@@ -42,6 +42,17 @@ export class TemplatesController {
   async previewFile(@Param('id') id: string) {
     const bytes = await this.templates.previewFile(id);
     return new StreamableFile(bytes, { type: 'application/pdf', disposition: 'attachment; filename="apercu.pdf"', length: bytes.byteLength });
+  }
+
+  /**
+   * The preview of a template as it leaves (13/12/2026): rendered here with Handlebars, with an example of the preview, for the
+   * frame without any right of the espace. Read by whoever reads the template.
+   */
+  @Get(':id/render')
+  @AnyStaff()
+  @ApiOkResponse({ standardSchema: templateRender })
+  render(@Param('id') id: string, @Query({ schema: templateRenderQuery }) query: z.infer<typeof templateRenderQuery>) {
+    return this.templates.render(id, query);
   }
 
   @Get(':id')

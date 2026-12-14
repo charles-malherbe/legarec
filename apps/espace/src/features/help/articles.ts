@@ -1993,6 +1993,10 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: 'Les modèles de courriers, d’e-mails et de SMS sont lus par Handlebars, de l’aperçu à l’envoi : l’aperçu de la page du modèle est rendu par le serveur, tel qu’il partirait, avec la mise en page du courrier, le dossier d’exemple choisi et les valeurs du cabinet. Une condition ({{#if}}…{{else}}…{{/if}}, {{#unless}}) ou une liste ({{#each}}) s’y lit donc comme à l’envoi ; les exemples sont dans [Champs de fusion](/parametres/champs-de-fusion), carte « Conditions et listes ». Si une valeur du cabinet est encore entre crochets, l’aperçu le signale : rien ne partirait avec elle.',
+          },
+          {
+            kind: 'p',
             text: 'Un modèle de courrier ne porte que son texte et ses blocs : la page, le logo du kit média et la signature « Service recouvrement » sont ajoutés par l’application. Le bloc d’en-tête écrit le cabinet, le créancier, les références du dossier, le destinataire, le lieu, la date et l’objet ; le bloc des mentions écrit le détail de la créance, le paiement par virement ou par chèque (avec le QR code de virement dans un courrier) et le rappel légal. Dans un e-mail, ces blocs restent sans logo, sans signature et sans QR code. L’aperçu d’un modèle n’a pas de QR code non plus : ses montants sont des exemples.',
           },
         ],
@@ -2019,7 +2023,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'roles-et-permissions'],
-    updated: '13/12/2026',
+    updated: '14/12/2026',
   },
   // Rapports
   {

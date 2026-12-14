@@ -24,6 +24,7 @@ import { callJobs, readPresence, readRinging, type TelephonySetup } from './modu
 import { recordingJobs } from './modules/calls/recordings';
 import { aiSetup } from './ai/provider';
 import { documentJobs } from './modules/documents/documents.jobs';
+import { TemplateEngine } from './modules/templates/engine';
 import { templatePreviewJobs } from './modules/templates/template-preview.jobs';
 import { billingPdfJobs } from './modules/remittances/billing-pdf.jobs';
 import { ribWriter } from './modules/debtor-access/rib';
@@ -108,6 +109,8 @@ const storage = storageFor(config, {
 });
 const pdf = new PdfRenderer(config.CHROMIUM_PATH);
 const pdfTemplates = fileURLToPath(new URL('../templates/pdf/', import.meta.url));
+/** The templates of Paramètres › Modèles, rendered with Handlebars as the espace previews them (13/12/2026). */
+const templateEngine = new TemplateEngine(pdfTemplates);
 // MySendingBox never redirects either.
 const mysendingbox = new MySendingBoxClient((url, init) => fetch(url, { ...init, redirect: 'error' }));
 // Nor does La Poste (API Suivi v2): asked about the registered letters posted for real, with the key typed in Secrets.
@@ -179,7 +182,7 @@ const handlers: JobHandlers = {
   pdf: {
     ...receiptJobs(storage, pdf, pdfTemplates),
     ...planJobs(storage, pdf, pdfTemplates),
-    ...templatePreviewJobs(pdf, pdfTemplates, storage),
+    ...templatePreviewJobs(pdf, templateEngine, storage),
     ...billingPdfJobs(pdf, pdfTemplates),
     ...statementPdfJobs(pdf, pdfTemplates),
     ...reportPdfJobs(pdf, pdfTemplates),
@@ -270,7 +273,7 @@ const handlers: JobHandlers = {
       asWorker: (work) => database.run({ kind: 'worker', job: 'template-test' }, work),
       vault,
       resend,
-      templates: pdfTemplates,
+      engine: templateEngine,
       production: config.NODE_ENV === 'production',
       real: () => live().resend,
       devRecipients: config.DEV_RECIPIENTS ?? [],

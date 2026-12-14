@@ -1,4 +1,4 @@
-import { templateCreated, templateDetail, templatesData } from '@legarec/contracts';
+import { templateCreated, templateDetail, templateRender, templatesData } from '@legarec/contracts';
 import { sourceOf, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import { checkTemplate } from '@legarec/contracts/templateCheck';
 import { randomUUID } from 'node:crypto';
@@ -10,6 +10,11 @@ const rows = async <T extends object = Record<string, unknown>>(sql: string, val
 const call = (as: string, method: string, path: string, body?: unknown) =>
   test.call(method, `/staff/templates${path}`, { as, body, headers: method === 'GET' ? {} : { 'idempotency-key': randomUUID() } });
 const detail = async (as: string, id: string) => templateDetail.parse((await call(as, 'GET', `/${id}`)).body);
+/** The preview the espace shows (13/12/2026): rendered by the API with Handlebars. */
+const render = async (as: string, id: string, query = '') => {
+  const answer = await call(as, 'GET', `/${id}/render${query}`);
+  return { status: answer.status, body: answer.status === 200 ? templateRender.parse(answer.body) : null };
+};
 /** The source of the catalogue, its first words changed: what the checks accept. */
 const SOURCE = () =>
   sourceOf(TEMPLATE_CATALOGUE.find((item) => item.id === 'demeure')!).replace('Madame, Monsieur,', 'Madame, Monsieur, nous revenons vers vous.');
@@ -39,7 +44,11 @@ describe('templates', () => {
     expect((await call('manager', 'POST', '/demeure/import', { source: SOURCE(), fileName: 'demeure.html' })).status).toBe(204);
     const imported = await detail('manager', 'demeure');
     expect(imported).toMatchObject({ status: 'IMPORTED', pending: { fileName: 'demeure.html', accepted: true } });
-    expect(imported.pending?.previewHtml).not.toContain('{{');
+    // The file waiting is previewed as it would leave, by whoever reads the template.
+    const waiting = await render('officerA', 'demeure', '?version=pending');
+    expect(waiting.body?.html).toContain('nous revenons vers vous');
+    expect(waiting.body?.html).not.toContain('{{');
+    expect((await render('officerA', 'demeure')).body?.html).not.toContain('nous revenons vers vous');
     // Not before it is submitted, and not by the manager without the delegation.
     expect((await call('director', 'POST', '/demeure/review', { approved: true })).status).toBe(409);
     expect((await call('manager', 'POST', '/demeure/submit', { acknowledged: true })).status).toBe(204);
@@ -64,7 +73,9 @@ describe('templates', () => {
 
   it('a file refused by the checks is never submitted; « Annuler », then « Annuler » again', async () => {
     expect((await call('director', 'POST', '/ferme/import', { source: '<p><script>alert(1)</script></p>', fileName: 'ferme.html' })).status).toBe(204);
-    expect((await detail('director', 'ferme')).pending).toMatchObject({ accepted: false, previewHtml: '' });
+    expect((await detail('director', 'ferme')).pending).toMatchObject({ accepted: false });
+    // A file refused is never rendered.
+    expect((await render('director', 'ferme', '?version=pending')).status).toBe(404);
     expect((await call('director', 'POST', '/ferme/submit', { acknowledged: true })).status).toBe(409);
     expect((await call('director', 'DELETE', '/ferme/import')).status).toBe(204);
     expect((await detail('director', 'ferme')).status).toBe('PUBLISHED');
@@ -77,7 +88,7 @@ describe('templates', () => {
     const hidden = SOURCE().replace('</body>', '{{!-- <script>alert(1)</script><meta http-equiv="refresh" content="0"> --}}\n</body>');
     expect((await call('director', 'POST', '/attestation/import', { source: hidden, fileName: 'a.html' })).status).toBe(204);
     const seen = await detail('director', 'attestation');
-    expect(seen.pending).toMatchObject({ accepted: false, previewHtml: '' });
+    expect(seen.pending).toMatchObject({ accepted: false });
     expect(seen.pending?.checks.some((check) => check.label.startsWith('Commentaire refusé'))).toBe(true);
     const many = SOURCE().replace('</body>', `${Array.from({ length: 300 }, (_, index) => `{{inconnu.champ${index}}}`).join(' ')}\n</body>`);
     expect((await call('director', 'POST', '/attestation/import', { source: many, fileName: 'b.html' })).status).toBe(204);
@@ -95,7 +106,7 @@ describe('templates', () => {
       expect(list.items.find((item) => item.id === id)).toMatchObject({ name: `Relance e-mail niveau ${level}`, channel: 'E-mail', custom: false });
       const shown = await detail('officerA', id);
       expect(shown).toMatchObject({ kind: 'EMAIL', status: 'PUBLISHED', block: 'mentions_recouvrement' });
-      expect(shown.body).toContain('Nous intervenons en qualité de mandataire de la société {creancier.nom}.');
+      expect(shown.body).toContain('Nous intervenons en qualité de mandataire de la société {{creancier.nom}}.');
       expect(checkTemplate({ ...TEMPLATE_CATALOGUE.find((item) => item.id === id)!, block: shown.block }, shown.source).accepted).toBe(true);
     }
   });
@@ -188,5 +199,65 @@ describe('templates', () => {
     ]);
     // PostgreSQL holds the list too, whoever writes.
     await expect(rows("INSERT INTO hidden_templates (code, hidden_by) VALUES ('inconnu', $1)", [test.s.manager])).rejects.toThrow(/check/u);
+  });
+
+  describe('preview rendered with Handlebars (13/12/2026)', () => {
+    it('renders a letter in the page of its PDF, with the example asked, as it would leave', async () => {
+      const letter = await render('officerA', 'amiable');
+      expect(letter.status).toBe(200);
+      expect(letter.body?.html).toMatch(/^<!doctype html>/iu);
+      expect(letter.body?.html).toContain('Bâtiplus SAS');
+      expect(letter.body?.html).not.toContain('{{');
+      expect(letter.body?.subject).not.toContain('{{');
+      expect(letter.body?.segments).toEqual([]);
+      const other = await render('officerA', 'amiable', '?sample=gh');
+      expect(other.body?.html).toContain('Groupe Hélio');
+      expect(other.body?.html).not.toContain('Bâtiplus SAS');
+    });
+
+    it('marks each value filled in with its field, never inside a tag', async () => {
+      const marked = await render('officerA', 'amiable', '?highlight=1');
+      expect(marked.body?.html).toContain('<mark class="champ" title="{{debiteur.raison_sociale}}">Bâtiplus SAS</mark>');
+      expect(marked.body?.html).not.toMatch(/[-]/u);
+      // A tag keeps its attributes whole: no mark between its brackets.
+      expect(marked.body?.html).not.toMatch(/<[^>]*<mark/u);
+      expect((await render('officerA', 'amiable')).body?.html).not.toContain('<mark');
+    });
+
+    it('renders an e-mail as it is sent, and a text message in segments, each value with its field', async () => {
+      const email = await render('officerA', 'relance-email-1');
+      expect(email.status).toBe(200);
+      expect(email.body?.subject.length).toBeGreaterThan(0);
+      expect(email.body?.subject).not.toContain('{{');
+      expect(email.body?.html).toContain('Bâtiplus SAS');
+      const sms = await render('officerA', 'sms', '?highlight=1');
+      expect(sms.status).toBe(200);
+      expect(sms.body?.html).toBe('');
+      expect(sms.body?.segments.map((segment) => segment.text).join('')).toContain('STOP : répondez STOP');
+      expect(sms.body?.segments).toContainEqual({ text: 'Matériaux Delta', field: 'creancier.nom' });
+    });
+
+    it('reads conditions and loops of an imported file, as Handlebars does when it leaves', async () => {
+      const source = sourceOf(TEMPLATE_CATALOGUE.find((item) => item.id === 'rappel')!).replace(
+        '</body>',
+        '  <p>{{#if debiteur.siret}}SIRET {{debiteur.siret}}{{else}}Sans SIRET{{/if}} · {{#each creance.factures}}[{{facture.numero}}]{{/each}}</p>\n</body>',
+      );
+      expect(checkTemplate({ ...TEMPLATE_CATALOGUE.find((item) => item.id === 'rappel')!, block: 'mentions_recouvrement' }, source).accepted).toBe(true);
+      expect((await call('director', 'POST', '/rappel/import', { source, fileName: 'rappel.html' })).status).toBe(204);
+      const waiting = await render('officerA', 'rappel', '?version=pending');
+      expect(waiting.body?.html).toContain('SIRET 512 384 920 00027');
+      expect(waiting.body?.html).not.toContain('Sans SIRET');
+      expect(waiting.body?.html).toContain('[F-2026-0712][F-2026-0745][F-2026-0790]');
+      expect(waiting.body?.html).not.toContain('{{');
+      expect((await call('director', 'DELETE', '/rappel/import')).status).toBe(204);
+    });
+
+    it('refuses what it cannot preview: an invoice for now, an unknown example, version or template', async () => {
+      expect((await call('officerA', 'GET', '/fac-com/render')).status).toBe(409);
+      expect((await call('officerA', 'GET', '/amiable/render?sample=inconnu')).status).toBe(422);
+      expect((await call('officerA', 'GET', '/amiable/render?version=99')).status).toBe(404);
+      expect((await call('officerA', 'GET', '/amiable/render?version=pending')).status).toBe(404);
+      expect((await call('officerA', 'GET', '/inconnu/render')).status).toBe(404);
+    });
   });
 });

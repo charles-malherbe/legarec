@@ -1589,6 +1589,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: only({ director: 204, manager: 204, developer: 204, liar: 403 }),
   },
   'GET /staff/templates/:id': { path: () => '/staff/templates/amiable', expect: staffOf(200) },
+  'GET /staff/templates/:id/render': { path: () => '/staff/templates/amiable/render?sample=gh&highlight=1', expect: staffOf(200) },
   'POST /staff/templates': {
     body: () => ({ name: `Relance ajoutée ${++named}`, kind: 'LETTER' }),
     expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 403 }),
