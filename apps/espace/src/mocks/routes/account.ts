@@ -62,11 +62,14 @@ const enabled = (session: Session, method: 'TOTP' | 'WEBAUTHN') => {
 };
 export const BACKUP_CODES = ['4821-7730', '1093-5562', '7740-2218', '3365-9014', '6628-1047', '9950-3381', '2074-8816', '5517-4493'];
 
-/** « État des services » as the simulations say it: Hunter.io still « Simulée », as delivered. */
+/**
+ * « État des services » as the simulations say it: Hunter.io still « Simulée », as delivered, and a mailbox no longer read,
+ * so that the demo shows an incident first (13/12/2026).
+ */
 const SERVICES_STATUS: ServicesStatus['services'] = [
   { id: 'APP', state: 'OPERATIONAL', reason: null },
   { id: 'EMAILS', state: 'OPERATIONAL', reason: null },
-  { id: 'MAILBOXES', state: 'OPERATIONAL', reason: null },
+  { id: 'MAILBOXES', state: 'INCIDENT', reason: 'MAILBOX_NOT_READ' },
   { id: 'SMS', state: 'OPERATIONAL', reason: null },
   { id: 'TELEPHONY', state: 'OPERATIONAL', reason: null },
   { id: 'LETTERS', state: 'OPERATIONAL', reason: null },

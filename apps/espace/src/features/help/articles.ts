@@ -195,7 +195,15 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'La carte « État des services » de [Aide](/aide#etat-des-services) dit à tous les collaborateurs ce que l’application sait de chaque service : Application, E-mails automatiques (Resend), Messagerie (OVH), Envoi des SMS (SMS Partner), Téléphonie 3CX, Courriers et LRAR (MySendingBox), Vérification des adresses (Hunter.io), Assistant IA et Antivirus (ClamAV). Elle est relue chaque minute et à chaque retour sur la page ; « Vérifié à » donne l’heure de la dernière lecture.',
+            text: 'La carte « État des services » de [Aide](/aide#etat-des-services) dit à tous les collaborateurs ce que l’application sait de chaque service. Elle est relue chaque minute, à chaque retour sur la page et quand vous cliquez sur « Actualiser », à droite du titre (son icône tourne pendant la lecture) ; « Vérifié à », sous le titre, donne l’heure de la dernière lecture.',
+          },
+          {
+            kind: 'list',
+            items: [
+              'En tête, un résumé à lire d’un coup d’œil, avec la couleur et l’icône de l’état le plus urgent : « Tous les services sont en service », « 1 service en incident : Messagerie (OVH) » (les services en incident ou non configurés sont nommés, jusqu’à trois), « 2 services simulés »… Dessous, le nombre de services dans chaque autre état.',
+              'Puis les services par famille : Application ; Messages (E-mails automatiques (Resend), Envoi des SMS (SMS Partner), Messagerie (OVH), Téléphonie 3CX) ; Courriers (Courriers et LRAR (MySendingBox)) ; Outils (Assistant IA, Vérification des adresses (Hunter.io), Antivirus (ClamAV)). Dans chaque famille, les services en incident passent en premier, puis ceux qui ne sont pas configurés.',
+              'Chaque service a sa ligne, séparée de la suivante par un filet : son icône, son nom, son état (une pastille avec son icône et son texte) à droite du nom, ou dessous quand la place manque (colonne de la page Aide, écran étroit, texte agrandi), et, s’il n’est pas « En service », la raison en dessous.',
+            ],
           },
           {
             kind: 'table',
@@ -228,7 +236,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['recherche-et-raccourcis', 'regler-l-affichage', 'roles-et-permissions'],
-    // « État des services » (13/12/2026).
+    // « État des services » (13/12/2026), then its summary and its families (13/12/2026).
     updated: '13/12/2026',
   },
   {
