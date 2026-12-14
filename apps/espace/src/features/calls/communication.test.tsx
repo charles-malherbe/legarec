@@ -383,6 +383,47 @@ describe('e-mails', () => {
     await screen.findByText('4 e-mails');
     expect(await axeViolations(container)).toEqual([]);
   });
+  it('opens on the tab and the folder named in the address (14/12/2026)', async () => {
+    openAs('cl', '/e-mails?onglet=espace-debiteur');
+    expect(await screen.findByRole('tab', { name: /Espace débiteur/ })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByText(/^1 message( ·|$)/)).toBeVisible();
+  });
+  it('opens on the archived messages with ?boite=archives (14/12/2026)', async () => {
+    openAs('cl', '/e-mails?boite=archives');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Archivés' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Archivés' })).toHaveAttribute('aria-current', 'true');
+  });
+  it('says when the filters, not the folder, leave the list empty, and clears them (14/12/2026)', async () => {
+    openAs('cl', '/e-mails');
+    await screen.findByRole('list', { name: 'Messages' });
+    await userEvent.click(screen.getByRole('tab', { name: /Espace débiteur/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Rebond' }));
+    expect(await screen.findByText('Aucun e-mail avec ces filtres')).toBeVisible();
+    expect(screen.queryByText('Boîte vide')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Effacer les filtres' }));
+    expect(await screen.findByRole('list', { name: 'Messages' })).toBeVisible();
+    expect(screen.getByRole('tab', { name: /^Tous/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: 'Rebond' })).toHaveAttribute('aria-pressed', 'false');
+  });
+  it('moves between the messages with the arrows, opens one, and comes back to it from the pane (14/12/2026)', async () => {
+    const { container } = openAs('cl', '/e-mails');
+    const rows = within(await screen.findByRole('list', { name: 'Messages' })).getAllByRole('button');
+    rows[0]!.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(rows[1]).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    expect(rows.at(-1)).toHaveFocus();
+    await userEvent.keyboard('{Home}{ArrowUp}');
+    expect(rows[0]).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Contestation facture F-2026-0874' })).toBeVisible();
+    expect(rows[1]).toHaveAttribute('aria-current', 'true');
+    // Below 1280 px, the pane replaces the list until « Retour à la liste », which brings the focus back to the message.
+    expect(container.querySelector('[data-reading]')).not.toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Retour à la liste' }));
+    expect(container.querySelector('[data-reading]')).toBeNull();
+    await waitFor(() => expect(rows[1]).toHaveFocus());
+  });
   it('scopes messages and answers by role', async () => {
     const { threads } = (await (await call('hb', '/emails')).json()) as { threads: { id: string }[] };
     expect(threads.map((item) => item.id)).toEqual(['m2', 'm4']);

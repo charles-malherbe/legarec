@@ -6,7 +6,8 @@
   border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
-  overflow: hidden;
+  /* Clipped to its corners without becoming a box that scrolls: the list can stay in view (sticky) beside a long message. */
+  overflow: clip;
 }
 .grid[data-wide] {
   grid-template-columns: 200px minmax(0, 1fr);
@@ -20,8 +21,14 @@
   border-radius: 0;
   box-shadow: none;
 }
+/* Beside the folders, whose own line runs down the whole card. */
+.grid > :nth-child(2) {
+  border-left: 0;
+}
 .folders {
   padding: var(--sp-3);
+  /* Down the whole card, even beside a list that stops with its rows. */
+  border-right: 1px solid var(--border);
   background: var(--surface-2);
   display: flex;
   flex-direction: column;
@@ -33,7 +40,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-2);
-  min-height: 40px;
+  min-height: var(--control-md);
   padding: 0 var(--sp-3);
   border: 0;
   border-radius: var(--r-sm);
@@ -72,7 +79,7 @@
 }
 .label {
   justify-content: flex-start;
-  min-height: 32px;
+  min-height: var(--sp-8);
   font-size: var(--fs-sm);
   font-weight: 400;
 }
@@ -81,8 +88,8 @@
   color: var(--marine-text);
 }
 .dot {
-  width: 8px;
-  height: 8px;
+  width: var(--sp-2);
+  height: var(--sp-2);
   flex-shrink: 0;
   border-radius: var(--r-full);
 }
@@ -115,6 +122,12 @@
   color: var(--marine-text);
   letter-spacing: normal;
 }
+/* Beside a long message and its answer, the list stays in view while the page scrolls (14/12/2026). */
+.listPane {
+  align-self: start;
+  position: sticky;
+  top: 0;
+}
 .messages {
   list-style: none;
   margin: 0;
@@ -122,8 +135,8 @@
 }
 /* Before an unread message, as the mock-up: the accent, never the only sign (the name is bold, « non lu » is read). */
 .unreadDot {
-  width: 8px;
-  height: 8px;
+  width: var(--sp-2);
+  height: var(--sp-2);
   margin-top: var(--sp-1h);
   flex-shrink: 0;
   border-radius: var(--r-full);
@@ -198,9 +211,35 @@ ul.rows > li {
 .blankReader {
   min-height: 100%;
 }
+.readerPane {
+  scroll-margin-top: var(--sp-4);
+}
+/* « Retour à la liste » (one column only), the actions on the message, then « Appeler l'expéditeur » at the end. */
 .readerBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
   padding: var(--sp-3) var(--sp-5);
   border-bottom: 1px solid var(--border);
+}
+.readerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.readerActions:empty {
+  display: none;
+}
+.readerBar > :last-child {
+  margin-left: auto;
+}
+.back {
+  display: none;
+}
+/* The subject takes the focus where the pane replaces the list: no ring for a focus the reader did not move himself. */
+.subject:focus:not(:focus-visible) {
+  outline: none;
 }
 .readerBody {
   padding: var(--sp-5);
@@ -363,9 +402,30 @@ ul.rows > li {
   .blankReader {
     display: none;
   }
+  /* One column (14/12/2026): the list, or the message opened in its place, never one under the other. */
+  .grid[data-reading] > .folders,
+  .grid[data-reading] > .listPane,
+  .grid:not([data-reading]) > .readerPane {
+    display: none;
+  }
+  .grid[data-reading] > .readerPane {
+    border-top: 0;
+  }
+  .back {
+    display: flex;
+    flex-basis: 100%;
+  }
+  /* The page scrolls, not a box inside it. */
+  .listPane {
+    position: static;
+  }
+  .listPane .messages {
+    max-height: none;
+  }
   /* One row that scrolls inside the card (13/12/2026): neither folders over two lines nor labels cut in the middle. A
      shade marks an edge that still hides folders or labels, none an edge reached: the covers move with the row. */
   .folders {
+    border-right: 0;
     flex-direction: row;
     align-items: center;
     overflow-x: auto;
@@ -395,6 +455,10 @@ ul.rows > li {
 @media (max-width: 767px) {
   .readerBar {
     padding: var(--sp-3) var(--sp-4);
+  }
+  /* Under the other actions, at the start of its line rather than alone on the right. */
+  .readerBar > :last-child {
+    margin-left: 0;
   }
   .readerBody {
     padding: var(--sp-4);
