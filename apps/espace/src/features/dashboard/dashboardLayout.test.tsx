@@ -1,0 +1,27 @@
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { mockApi, openAs } from '../../testing';
+
+mockApi();
+
+/** True when `first` comes before `second` in the page. */
+const before = (first: Element, second: Element) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+describe('the bands of the dashboard (14/12/2026)', () => {
+  it('shows what to do today first, then the period and its figures, then the charts and the lists', async () => {
+    openAs('cl', '/');
+    const priorities = await screen.findByRole('region', { name: 'Priorités du jour' });
+    const live = screen.getByRole('region', { name: 'En direct' });
+    const period = screen.getByRole('toolbar', { name: 'Période' });
+    const figures = screen.getByRole('region', { name: 'Indicateurs clés' });
+    const months = screen.getByRole('region', { name: 'Montants recouvrés' });
+    const balance = screen.getByRole('region', { name: 'Balance âgée' });
+    const creditors = screen.getByRole('region', { name: 'Encours par créancier' });
+    const debtors = screen.getByRole('region', { name: 'Principaux débiteurs' });
+    const team = screen.getByRole('region', { name: "Équipe aujourd'hui" });
+    const order = [screen.getByRole('heading', { level: 1 }), priorities, live, period, figures, months, balance, creditors, debtors, team];
+    order.slice(1).forEach((element, index) => expect(before(order[index]!, element)).toBe(true));
+    // The four figures and their labels are kept.
+    for (const label of ['Encours total', 'Échu à plus de 30 jours', 'Recouvré', 'Factures recouvrées']) expect(figures).toHaveTextContent(label);
+  });
+});

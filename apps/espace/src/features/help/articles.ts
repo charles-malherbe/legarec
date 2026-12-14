@@ -2114,6 +2114,10 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: 'La page se lit de haut en bas, dans l’ordre de la journée. D’abord ce qui est à faire aujourd’hui : l’alerte des créances déposées à valider (Directeur et Responsable), « Priorités du jour » et, à côté, « En direct ». Puis la période (« Cette semaine », « Ce mois », l’année en cours), le créancier choisi et les quatre chiffres clés : « Encours total », « Échu à plus de 30 jours », « Recouvré » (sur la période choisie) et « Factures recouvrées ». Enfin les graphiques, « Montants recouvrés » et « Balance âgée », et les listes : « Encours par créancier », « Principaux débiteurs » et « Équipe aujourd’hui » (pas pour un Gestionnaire). Sur un écran large, les cartes d’une même rangée ont la même hauteur ; sur un écran étroit ou avec un texte agrandi, elles passent l’une sous l’autre, et « Encours par créancier » donne une fiche par créancier.',
+          },
+          {
+            kind: 'p',
             text: 'Le choix d’un créancier dans le menu de gauche restreint le tableau de bord à ce créancier. Les objectifs facultatifs de [Paramètres › Règles et validations](/parametres/regles) ajoutent un ratio ; vides, aucun ratio n’est affiché.',
           },
           {

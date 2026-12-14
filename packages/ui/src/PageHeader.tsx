@@ -38,13 +38,24 @@ export function PageHeader({ title, description, stats = [], actions = [], statu
           ))}
         </div>
       </header>
-      {stats.length > 0 && (
-        <section aria-label={statsLabel} className={css.stats}>
-          {stats.map((stat) => (
-            <Indicateur key={stat.label} {...stat} variant="cell" loading={loading} />
-          ))}
-        </section>
-      )}
+      {stats.length > 0 && <ChiffresCles label={statsLabel} stats={stats} loading={loading} />}
     </div>
+  );
+}
+
+export interface ChiffresClesProps {
+  label: string;
+  stats: Omit<IndicateurProps, 'variant'>[];
+  loading?: boolean;
+}
+
+/** The row of key figures of a page header, drawn on its own where a page places it lower (the dashboard, 14/12/2026). */
+export function ChiffresCles({ label, stats, loading }: ChiffresClesProps) {
+  return (
+    <section aria-label={label} className={css.stats}>
+      {stats.map((stat) => (
+        <Indicateur key={stat.label} {...stat} variant="cell" loading={loading} />
+      ))}
+    </section>
   );
 }
