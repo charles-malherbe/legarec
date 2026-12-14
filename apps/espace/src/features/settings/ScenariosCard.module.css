@@ -168,19 +168,100 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
+  gap: 0;
   margin: 0;
   padding: 0;
 }
+/* A step: its number and what it reads as, its fields, its removal. A line per step, the words of the columns on the first
+   one only; a block per step on a narrow screen. */
 .row {
   display: grid;
-  grid-template-columns: 6rem 9rem minmax(0, 1fr) auto auto;
+  grid-template-columns: 8rem minmax(0, 1fr) auto;
+  grid-template-areas: 'head fields remove';
+  align-items: end;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--surface-3);
+}
+.rowHead {
+  grid-area: head;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--sp-1h);
+}
+.remove {
+  grid-area: remove;
+  padding-bottom: var(--sp-1);
+}
+.rowTitle {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+.rowRead {
+  min-width: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.rowFields {
+  grid-area: fields;
+  display: grid;
+  grid-template-columns: 7rem 10rem minmax(0, 1fr) auto;
   align-items: end;
   gap: var(--sp-2) var(--sp-3);
 }
-.row > :nth-child(4),
-.row > :nth-child(5) {
-  margin-bottom: var(--sp-2);
+.row:not(:first-child) .caption {
+  display: none;
+}
+.friseLine {
+  padding: 0 var(--sp-5) var(--sp-2);
+}
+.caption {
+  display: block;
+  margin-bottom: var(--sp-1);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--text-2);
+}
+.toggle {
+  display: flex;
+  flex-direction: column;
+}
+/* As high as the fields beside it: the switch sits on their middle line. */
+.toggleBox {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-md);
+}
+/* A row of chips: the day and the channel of each step. */
+.frise {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1h);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-full);
+  font-size: var(--fs-xs);
+  color: var(--marine-text);
+  background: var(--bleu-pale);
+}
+.chipDay {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+.chip[data-off] {
+  color: var(--text-3);
+  background: var(--surface-3);
+}
+.chipOff {
+  font-style: italic;
 }
 .actions {
   display: flex;
@@ -191,12 +272,31 @@
   .fields {
     grid-template-columns: minmax(0, 1fr);
   }
-  .row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    padding-bottom: var(--sp-3);
-    border-bottom: 1px solid var(--surface-3);
+  .rows {
+    gap: var(--sp-3);
   }
-  .row > :nth-child(3) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'head remove' 'fields fields';
+    align-items: center;
+    padding: var(--sp-2) var(--sp-3) var(--sp-3);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+  }
+  .rowHead {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0 var(--sp-2);
+    padding-bottom: 0;
+  }
+  .row:not(:first-child) .caption {
+    display: block;
+  }
+  .rowFields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .wide {
     grid-column: 1 / -1;
   }
 }
