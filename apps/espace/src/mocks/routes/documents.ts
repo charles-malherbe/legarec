@@ -4,6 +4,7 @@ import {
   documentImportQuery,
   documentSearchQuery,
   FILE_MAX_BYTES,
+  handlesAsManager,
   LETTER_TEMPLATES,
   linkBody,
   needsFirstLetter,
@@ -342,7 +343,8 @@ const onDocument = guarded<Info>(readsCases, ({ params }, session) => {
 
 /**
  * A document to file that this person may file, as the API: the documents to file of the demonstration are seen by the
- * manager and the Director (the API shows them to the manager and to their sender); a filed or blocked one has changed.
+ * manager, the Developer for the Director and the Director (the API shows them to the manager, to the Developer under the
+ * administrative delegation for the Director, question 410, and to their sender); a filed or blocked one has changed.
  */
 const toFile = (id: unknown, session: Session): DocumentItem | Response => {
   const item = ITEMS.find((entry) => entry.id === id);
@@ -616,7 +618,8 @@ export const documentHandlers = [
       return HttpResponse.json({
         firm: { name: 'LEGAREC', address: '[ADRESSE DU CABINET]', phone: '01 87 88 02 98', siren: '[SIREN]' },
         recipients: RECIPIENTS.filter((item) => allowed.includes(item.caseId)).map((item) => ({ ...item, register: registerOfCase(item.caseId) })),
-        batch: session.role === 'COLLECTION_MANAGER' ? { creditors: BATCH_CREDITORS, ...batchOf(params.get('creditor') ?? '', params.get('age') ?? '') } : null,
+        // A grouped sending: the manager's, and the Developer's for the Director (question 410), as the API.
+        batch: handlesAsManager(session) ? { creditors: BATCH_CREDITORS, ...batchOf(params.get('creditor') ?? '', params.get('age') ?? '') } : null,
       });
     }),
   ),
@@ -636,7 +639,7 @@ export const documentHandlers = [
       // Every case of these lists still has a balance.
       if (template === 'CLEARANCE') return HttpResponse.json({ code: 'NOT_SETTLED' }, { status: 422 });
       if (!caseIds) {
-        if (session.role !== 'COLLECTION_MANAGER') return forbidden();
+        if (!handlesAsManager(session)) return forbidden();
         const batch = batchOf(filters?.creditor ?? '', filters?.age ?? '');
         // As the API: whoever has no first letter is left out of what waits for it (question 83).
         const waits = needsFirstLetter(template as LetterTemplate, (channel ?? 'DOWNLOAD') as ComposeChannel);

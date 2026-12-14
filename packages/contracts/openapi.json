@@ -5019,6 +5019,9 @@
           "roles": [
             "DIRECTOR",
             "COLLECTION_MANAGER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       }
@@ -5040,6 +5043,9 @@
           "roles": [
             "DIRECTOR",
             "COLLECTION_MANAGER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       }
@@ -18156,6 +18162,9 @@
           "roles": [
             "DIRECTOR",
             "COLLECTION_MANAGER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       }
@@ -18177,6 +18186,9 @@
           "roles": [
             "DIRECTOR",
             "COLLECTION_MANAGER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       }
@@ -18198,6 +18210,9 @@
           "roles": [
             "DIRECTOR",
             "COLLECTION_MANAGER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       }
@@ -19020,6 +19035,9 @@
             "DIRECTOR",
             "COLLECTION_MANAGER",
             "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       }
@@ -19048,6 +19066,9 @@
             "DIRECTOR",
             "COLLECTION_MANAGER",
             "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       }
@@ -19115,7 +19136,15 @@
           "calls"
         ],
         "x-access": {
-          "portal": "staff"
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
         }
       },
       "put": {
@@ -19130,7 +19159,15 @@
           "calls"
         ],
         "x-access": {
-          "portal": "staff"
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
         }
       }
     },
@@ -19151,6 +19188,9 @@
           "roles": [
             "DIRECTOR",
             "COLLECTION_MANAGER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       }
@@ -19188,6 +19228,9 @@
           "roles": [
             "DIRECTOR",
             "COLLECTION_MANAGER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       }

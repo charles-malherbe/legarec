@@ -1,4 +1,4 @@
-import { companyName, formatCents, measureSms, PLACEHOLDER, smsData, type SmsThread } from '@legarec/contracts';
+import { companyName, formatCents, handlesAsManager, measureSms, PLACEHOLDER, smsData, type SmsThread } from '@legarec/contracts';
 import {
   Alerte,
   Avatar,
@@ -189,10 +189,10 @@ export function SmsPage() {
             : code === 'AI_REFUSED'
               ? 'Aucun autre brouillon n’est proposé pour ce SMS.'
               : code === 'STOPPED'
-              ? 'Ce numéro a répondu STOP : aucun brouillon n’est proposé.'
-              : error instanceof ApiError && error.status === 429
-                ? 'Trop de demandes en une heure : réessayez plus tard.'
-                : 'La demande n’a pas abouti. Réessayez dans un instant.',
+                ? 'Ce numéro a répondu STOP : aucun brouillon n’est proposé.'
+                : error instanceof ApiError && error.status === 429
+                  ? 'Trop de demandes en une heure : réessayez plus tard.'
+                  : 'La demande n’a pas abouti. Réessayez dans un instant.',
       });
     }
   };
@@ -230,7 +230,8 @@ export function SmsPage() {
         }
         actions={[
           { label: 'Modèles de SMS', href: '/parametres/modeles/sms' },
-          ...(user.role === 'COLLECTION_MANAGER' ? [{ label: 'Envoi groupé', href: '/documents/rediger', soon: soonAt('/documents/rediger') }] : []),
+          // A grouped sending: the manager's, and the Developer's for the Director (question 410).
+          ...(handlesAsManager(user) ? [{ label: 'Envoi groupé', href: '/documents/rediger', soon: soonAt('/documents/rediger') }] : []),
           ...(canWrite ? [{ label: '+ Nouveau SMS', primary: true, kbd: 'N', onPress: startNew }] : []),
         ]}
       />
@@ -391,7 +392,13 @@ export function SmsPage() {
                           variant="secondary"
                           size="sm"
                           icon="sparkle"
-                          label={awaiting === current.id && current.ai.draftable ? 'Brouillon IA en préparation…' : current.ai.draftable ? 'Brouillon IA' : 'Brouillon IA indisponible'}
+                          label={
+                            awaiting === current.id && current.ai.draftable
+                              ? 'Brouillon IA en préparation…'
+                              : current.ai.draftable
+                                ? 'Brouillon IA'
+                                : 'Brouillon IA indisponible'
+                          }
                           disabled={awaiting === current.id || !current.ai.draftable}
                           onPress={() => void askDraft(current)}
                         />

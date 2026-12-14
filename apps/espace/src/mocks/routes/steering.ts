@@ -4,6 +4,7 @@ import {
   staffRole,
   canAccessBilling,
   administersOffice,
+  handlesAsManager,
   hasDelegation,
   ROLE_LABELS,
   type Agent,
@@ -441,6 +442,8 @@ export const administers = (session: Session) => session.role === 'DIRECTOR' || 
 export const administersTeam = (session: Session) => administersOffice(session);
 const supports = (session: Session) => session.role === 'DEVELOPER';
 const steers = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';
+/** The recordings and transcriptions of the calls: the Director, the manager and the Developer for the Director (question 410). */
+const listens = (session: Session) => session.role === 'DIRECTOR' || handlesAsManager(session);
 
 const doc = (
   number: string,
@@ -1158,10 +1161,11 @@ export const steeringHandlers = [
     '/api/team',
     guarded<Info>(steers, ({ request }) => HttpResponse.json(teamOf(new URL(request.url).searchParams.get('period') ?? 'day'))),
   ),
-  // « Écouter » (question 245): the recording of a call of the list, a second of silence here; each listening audited.
+  // « Écouter » (question 245): the recording of a call of the list, a second of silence here; each listening audited. The
+  // Developer for the Director listens as the manager (question 410).
   http.get(
     '/api/calls/recordings/:id',
-    guarded<Info>(steers, ({ params }, session) => {
+    guarded<Info>(listens, ({ params }, session) => {
       // The calls of Appels passés, and the call of the demo case whose recording is kept (question 385).
       if (params.id !== 'x2' && !CALLS.some((item) => item.id === params.id && item.recording === 'AVAILABLE')) return notFound();
       audit(session, 'Enregistrement d’un appel écouté');
@@ -1171,7 +1175,7 @@ export const steeringHandlers = [
   // « Lire la transcription » (question 396): the call of the demo case whose transcription is kept; each reading audited.
   http.get(
     '/api/calls/transcripts/:id',
-    guarded<Info>(steers, ({ params }, session) => {
+    guarded<Info>(listens, ({ params }, session) => {
       if (params.id !== 'x2') return notFound();
       audit(session, 'Transcription d’un appel lue');
       return HttpResponse.json({

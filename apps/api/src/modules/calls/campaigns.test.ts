@@ -80,7 +80,10 @@ describe('the campaigns of calls (question 242)', () => {
     ]);
     // Both names, wherever it is offered.
     for (const as of ['developer', 'officerA'])
-      expect((await list(as)).campaigns.find((item) => item.id === id), as).toMatchObject({ name, author: 'Devon TEST pour le compte de Dora TEST' });
+      expect(
+        (await list(as)).campaigns.find((item) => item.id === id),
+        as,
+      ).toMatchObject({ name, author: 'Devon TEST pour le compte de Dora TEST' });
     expect((await call('developer', 'PUT', `/calls/campaigns/${id}`, { archived: true })).status).toBe(204);
     expect((await list('officerA')).campaigns.some((item) => item.id === id)).toBe(false);
     expect((await call('developer', 'PUT', `/calls/campaigns/${id}`, { archived: false })).status).toBe(204);

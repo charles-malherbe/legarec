@@ -536,8 +536,8 @@ export function Shell() {
           {canOpen(pathname, user) || pathname.startsWith('/parametres/techniques') ? <Outlet /> : <AccessDenied />}
         </main>
       </div>
-      {/* Without the calls, no page asks for an incoming call. */}
-      {ready('calls') && <IncomingCall />}
+      {/* Without the calls, no page asks for an incoming call; nor does whoever handles no case (the API refuses them). */}
+      {ready('calls') && canOpen('/appels', user) && <IncomingCall />}
       {idle.warning && <SessionExpiry secondsLeft={idle.secondsLeft} onStay={idle.stay} onLogout={() => void logout()} locks={user.unlockCode === true} />}
     </div>
   );

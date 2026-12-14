@@ -1,5 +1,6 @@
 import {
   canAccessBilling,
+  handlesAsManager,
   outgoingMessage,
   recipientSearch,
   ROLE_LABELS,
@@ -404,6 +405,11 @@ const seedSms = (): SmsThread[] => [
 ];
 let mails = seedMails();
 let sms = seedSms();
+/**
+ * « Lever le STOP », as the API: the manager, the Director on a case of their own, and the Developer for the Director on a
+ * case he acts on (question 410); a number of no case stays the manager's (whoever acts on its thread).
+ */
+const liftsStop = (session: Session) => session.role === 'DIRECTOR' || handlesAsManager(session);
 /** A reason to go beyond the cap of contacts is for the manager or the Director (question 214); the API counts the cap. */
 const mayGiveCapReason = (session: Session, reason: string | undefined) => reason === undefined || ['COLLECTION_MANAGER', 'DIRECTOR'].includes(session.role);
 /**
@@ -744,7 +750,7 @@ export const messageHandlers = [
           // As the API: a draft may be asked only by whoever acts on the case, never for a number that answered STOP.
           const ai =
             item.ai && (item.ai.draft !== null || (canAct && !item.stopped)) ? { ...item.ai, draftable: item.ai.draftable && canAct && !item.stopped } : null;
-          return { ...item, canAct, ai, canLift: item.stopped && canAct && (session.role === 'COLLECTION_MANAGER' || session.role === 'DIRECTOR') };
+          return { ...item, canAct, ai, canLift: item.stopped && canAct && liftsStop(session) };
         }),
         total: session.role === 'CLAIMS_OFFICER' ? visible.length : 64,
         portalLink: 'paiement.legarec.fr',
@@ -788,7 +794,7 @@ export const messageHandlers = [
   http.post(
     '/api/sms/:id/stop-lift',
     onSms((item, _info, session) => {
-      if (session.role !== 'COLLECTION_MANAGER' && session.role !== 'DIRECTOR') return forbidden();
+      if (!liftsStop(session)) return forbidden();
       if (!item.stopped) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
       Object.assign(item, { stopped: false, next: item.linked ? 'Selon le scénario' : '—' });
       return done();

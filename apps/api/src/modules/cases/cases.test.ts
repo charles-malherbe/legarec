@@ -1218,7 +1218,10 @@ describe('the debtor corrected by the Developer for the Director (question 410)'
   /** The Developer straight in the database: acting for the Director, with a delegation, or not. */
   const asDeveloper = <T>(actingFor: 'ADMINISTRATIVE' | 'TECHNICAL' | undefined, work: (tx: Transaction) => Promise<T>) =>
     test.pool
-      .run({ kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: ['TECHNICAL', 'ADMINISTRATIVE'], ...(actingFor ? { actingFor } : {}) }, work)
+      .run(
+        { kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: ['TECHNICAL', 'ADMINISTRATIVE'], ...(actingFor ? { actingFor } : {}) },
+        work,
+      )
       .catch((error: unknown) => databaseCode(error) ?? String(error));
   const siretOf = (number: string) => Array.from({ length: 100 }, (_, n) => `${number}${String(n).padStart(5, '0')}`).find((value) => isValidSiret(value))!;
   const details = (siret: string, city = 'Lyon') => ({ siret, address: '3 quai Perrache', postalCode: '69002', city, contactName: '', contactTitle: '' });
@@ -1242,16 +1245,19 @@ describe('the debtor corrected by the Developer for the Director (question 410)'
       [test.s.officerA, 'officerA'],
       [test.s.manager, 'manager'],
     ] as const) {
-      const name = `Charpentes Morin ${reader}`;
+      const name = reader === 'officerA' ? 'Charpentes Morin' : 'Charpentes Roux';
       const made = await held(officer, name);
       expect((await detail('developer', made.id)).correctable).toMatchObject({ name, kind: 'COMPANY', hasSiren: true });
       expect(await tries('developer', made, name)).toEqual([204, 204, 204]);
-      expect(await rows('SELECT d.name, c.debtor_city, c.address_check_since FROM cases c JOIN debtors d ON d.id = c.debtor_id WHERE c.id = $1', [made.id])).toEqual([
-        { name: `${name} SAS`, debtor_city: 'Paris', address_check_since: null },
-      ]);
+      expect(
+        await rows('SELECT d.name, c.debtor_city, c.address_check_since FROM cases c JOIN debtors d ON d.id = c.debtor_id WHERE c.id = $1', [made.id]),
+      ).toEqual([{ name: `${name} SAS`, debtor_city: 'Paris', address_check_since: null }]);
       const done = ['DEBTOR_CORRECTED', 'ADDRESS_CONFIRMED', 'DEBTOR_DETAILS_CHANGED'];
       expect(
-        await rows('SELECT kind, actor_id, on_behalf_of_id FROM case_events WHERE case_id = $1 AND kind = ANY($2::text[]) ORDER BY occurred_at, id', [made.id, done]),
+        await rows('SELECT kind, actor_id, on_behalf_of_id FROM case_events WHERE case_id = $1 AND kind = ANY($2::text[]) ORDER BY occurred_at, id', [
+          made.id,
+          done,
+        ]),
       ).toEqual(done.map((kind) => ({ kind, actor_id: test.s.developer, on_behalf_of_id: test.s.director })));
       const [{ debtor_id: debtorId }] = (await rows<{ debtor_id: string }>('SELECT debtor_id FROM cases WHERE id = $1', [made.id])) as [{ debtor_id: string }];
       expect(
@@ -1259,9 +1265,7 @@ describe('the debtor corrected by the Developer for the Director (question 410)'
           [made.id, debtorId],
           test.s.developer,
         ]),
-      ).toEqual(
-        ['DEBTOR_CORRECTED', 'DEBTOR_ADDRESS_CONFIRMED', 'DEBTOR_DETAILS_CHANGED'].map((action) => ({ action, on_behalf_of_id: test.s.director })),
-      );
+      ).toEqual(['DEBTOR_CORRECTED', 'DEBTOR_ADDRESS_CONFIRMED', 'DEBTOR_DETAILS_CHANGED'].map((action) => ({ action, on_behalf_of_id: test.s.director })));
       // The history of the case shows both names.
       expect((await detail(reader, made.id)).history.map((entry) => [entry.title, entry.actor, entry.onBehalfOf])).toEqual(
         expect.arrayContaining([
@@ -1289,10 +1293,9 @@ describe('the debtor corrected by the Developer for the Director (question 410)'
         await asDeveloper(actingFor, (tx) => tx.$queryRaw`SELECT app.change_debtor_details(${made.id}::uuid, NULL, 'X', '75002', 'Paris', NULL, NULL)`),
         actingFor,
       ).toBe('42501');
-      expect(
-        await asDeveloper(actingFor, (tx) => tx.$queryRaw`SELECT app.confirm_debtor_address(${made.id}::uuid, ${made.returned}::uuid)`),
-        actingFor,
-      ).toBe('42501');
+      expect(await asDeveloper(actingFor, (tx) => tx.$queryRaw`SELECT app.confirm_debtor_address(${made.id}::uuid, ${made.returned}::uuid)`), actingFor).toBe(
+        '42501',
+      );
     }
     // Withdrawn by the Director, the session still naming it: refused from the start of the transaction.
     const [withdrawn] = await rows<{ granted_by: string }>(
@@ -1308,21 +1311,30 @@ describe('the debtor corrected by the Developer for the Director (question 410)'
     expect(await tries('developer', theirs, 'Charpentes Lagarde')).toEqual([404, 404, 404]);
     expect(
       await asDeveloper('ADMINISTRATIVE', async (tx) => [
-        ...(await tx.$queryRaw<{ done: string | null }[]>`SELECT app.correct_debtor(${theirs.id}::uuid, 'COMPANY'::debtor_kind, 'X', 'Charpentes Lagarde') AS done`),
-        ...(await tx.$queryRaw<{ done: string | null }[]>`SELECT app.change_debtor_details(${theirs.id}::uuid, NULL, 'X', '75002', 'Paris', NULL, NULL) AS done`),
+        ...(await tx.$queryRaw<
+          { done: string | null }[]
+        >`SELECT app.correct_debtor(${theirs.id}::uuid, 'COMPANY'::debtor_kind, 'X', 'Charpentes Lagarde') AS done`),
+        ...(await tx.$queryRaw<
+          { done: string | null }[]
+        >`SELECT app.change_debtor_details(${theirs.id}::uuid, NULL, 'X', '75002', 'Paris', NULL, NULL) AS done`),
         ...(await tx.$queryRaw<{ done: string | null }[]>`SELECT app.confirm_debtor_address(${theirs.id}::uuid, ${theirs.returned}::uuid) AS done`),
       ]),
     ).toEqual([{ done: null }, { done: null }, { done: null }]);
     // Nothing changed on either.
     expect(
-      await rows('SELECT d.name, c.debtor_city, c.address_check_since IS NOT NULL AS to_check FROM cases c JOIN debtors d ON d.id = c.debtor_id WHERE c.id = ANY($1::uuid[]) ORDER BY d.name', [
-        [made.id, theirs.id],
-      ]),
+      await rows(
+        'SELECT d.name, c.debtor_city, c.address_check_since IS NOT NULL AS to_check FROM cases c JOIN debtors d ON d.id = c.debtor_id WHERE c.id = ANY($1::uuid[]) ORDER BY d.name',
+        [[made.id, theirs.id]],
+      ),
     ).toEqual([
       { name: 'Charpentes Lagarde', debtor_city: 'Voiron', to_check: true },
       { name: 'Charpentes Vidal', debtor_city: 'Voiron', to_check: true },
     ]);
-    expect(await rows("SELECT 1 FROM case_events WHERE case_id = ANY($1::uuid[]) AND kind IN ('DEBTOR_CORRECTED', 'DEBTOR_DETAILS_CHANGED', 'ADDRESS_CONFIRMED')", [[made.id, theirs.id]])).toEqual([]);
+    expect(
+      await rows("SELECT 1 FROM case_events WHERE case_id = ANY($1::uuid[]) AND kind IN ('DEBTOR_CORRECTED', 'DEBTOR_DETAILS_CHANGED', 'ADDRESS_CONFIRMED')", [
+        [made.id, theirs.id],
+      ]),
+    ).toEqual([]);
   });
 });
 

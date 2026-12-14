@@ -487,12 +487,17 @@ describe('an uncertain sending decided by a person', () => {
       (actingFor?: 'ADMINISTRATIVE' | 'TECHNICAL') =>
       <T>(work: (tx: Transaction) => Promise<T>) =>
         test.pool
-          .run({ kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: ['TECHNICAL', 'ADMINISTRATIVE'], ...(actingFor ? { actingFor } : {}) }, work)
+          .run(
+            { kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: ['TECHNICAL', 'ADMINISTRATIVE'], ...(actingFor ? { actingFor } : {}) },
+            work,
+          )
           .catch((error: unknown) => databaseCode(error) ?? String(error));
     const history = async (as: string, caseId: string) =>
-      ((await call(as, 'GET', `/cases/${caseId}`)).body as { history: { title: string; actor: string; onBehalfOf: string | null }[] }).history.map(
-        (entry) => [entry.title, entry.actor, entry.onBehalfOf],
-      );
+      ((await call(as, 'GET', `/cases/${caseId}`)).body as { history: { title: string; actor: string; onBehalfOf: string | null }[] }).history.map((entry) => [
+        entry.title,
+        entry.actor,
+        entry.onBehalfOf,
+      ]);
     for (const [officer, reader] of [
       [test.s.officerA, 'officerA'],
       [test.s.manager, 'manager'],

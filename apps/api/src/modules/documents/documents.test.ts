@@ -591,7 +591,10 @@ describe('« Documents à classer » for the Developer acting for the Director (
   /** The Developer straight in the database: acting for the Director, with a delegation, or not. */
   const asDeveloper = <T>(actingFor: 'ADMINISTRATIVE' | 'TECHNICAL' | undefined, work: (tx: Transaction) => Promise<T>) =>
     test.pool
-      .run({ kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: ['TECHNICAL', 'ADMINISTRATIVE'], ...(actingFor ? { actingFor } : {}) }, work)
+      .run(
+        { kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: ['TECHNICAL', 'ADMINISTRATIVE'], ...(actingFor ? { actingFor } : {}) },
+        work,
+      )
       .catch((error: unknown) => databaseCode(error) ?? String(error));
   const both = (id: string) => ({ actor_id: test.s.developer, on_behalf_of_id: test.s.director, id });
 
@@ -603,9 +606,9 @@ describe('« Documents à classer » for the Developer acting for the Director (
     const mine = await imported('developer', PDF());
     expect(mine.status).toBe('TO_FILE');
     expect(await rows('SELECT author_id, case_id FROM documents WHERE id = $1', [mine.id])).toEqual([{ author_id: test.s.developer, case_id: null }]);
-    expect(await rows("SELECT actor_id, on_behalf_of_id, entity_id AS id FROM audit_log WHERE action = 'DOCUMENT_TO_FILE' AND entity_id = $1", [mine.id])).toEqual([
-      both(mine.id),
-    ]);
+    expect(
+      await rows("SELECT actor_id, on_behalf_of_id, entity_id AS id FROM audit_log WHERE action = 'DOCUMENT_TO_FILE' AND entity_id = $1", [mine.id]),
+    ).toEqual([both(mine.id)]);
     // That of an officer, as the manager sees it; the open cases he acts on are offered, never one of a Director.
     const theirs = await imported('officerA', PDF());
     expect((await list('developer')).items.map((item) => item.id)).toEqual(expect.arrayContaining([mine.id, theirs.id]));

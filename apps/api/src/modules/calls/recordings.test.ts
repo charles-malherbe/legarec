@@ -295,9 +295,10 @@ describe('the recording of a call', () => {
         (tx) => tx.$queryRaw<{ id: string }[]>`SELECT id FROM app.call_transcript(${callId}::uuid)`,
       );
     const heard = (callId: string) =>
-      rows("SELECT action, actor_id, on_behalf_of_id FROM audit_log WHERE entity_id = $1 AND action IN ('CALL_RECORDING_PLAYED', 'CALL_TRANSCRIPT_READ') ORDER BY occurred_at, id", [
-        callId,
-      ]);
+      rows(
+        "SELECT action, actor_id, on_behalf_of_id FROM audit_log WHERE entity_id = $1 AND action IN ('CALL_RECORDING_PLAYED', 'CALL_TRANSCRIPT_READ') ORDER BY occurred_at, id",
+        [callId],
+      );
     for (const officer of [test.s.officerA, test.s.manager]) {
       const { caseId, callId } = await transcribed(officer);
       const sound = await call('developer', 'GET', `/calls/recordings/${callId}`);
@@ -305,7 +306,8 @@ describe('the recording of a call', () => {
       expect(sound.headers.get('content-type')).toBe('audio/wav');
       expect((await call('developer', 'GET', `/calls/transcripts/${callId}`)).body).toEqual({ text: 'Vous : Bonjour.' });
       // Offered on the case, as to the manager.
-      const shown = ((await call('developer', 'GET', `/cases/${caseId}`)).body as { exchanges: { id: string; recording?: boolean; transcript?: boolean }[] }).exchanges;
+      const shown = ((await call('developer', 'GET', `/cases/${caseId}`)).body as { exchanges: { id: string; recording?: boolean; transcript?: boolean }[] })
+        .exchanges;
       expect(shown.find((item) => item.id === callId)).toMatchObject({ recording: true, transcript: true });
       expect(await heard(callId)).toEqual(
         ['CALL_RECORDING_PLAYED', 'CALL_TRANSCRIPT_READ'].map((action) => ({ action, actor_id: test.s.developer, on_behalf_of_id: test.s.director })),

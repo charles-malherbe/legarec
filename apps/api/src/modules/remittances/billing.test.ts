@@ -657,9 +657,7 @@ describe('quotes and contracts, the answer noted by hand (question 299)', () => 
     const made = await call('developer', 'POST', '/billing', contract(creditor));
     expect(made, JSON.stringify(made.body)).toMatchObject({ status: 200, body: { number: numbers.CONTRACT } });
     const ids = [quoted, made].map((answer) => (answer.body as { id: string }).id);
-    expect(
-      await rows('SELECT kind, created_by, on_behalf_of_id FROM commercial_documents WHERE id = ANY($1::uuid[]) ORDER BY kind DESC', [ids]),
-    ).toEqual([
+    expect(await rows('SELECT kind, created_by, on_behalf_of_id FROM commercial_documents WHERE id = ANY($1::uuid[]) ORDER BY kind DESC', [ids])).toEqual([
       { kind: 'QUOTE', created_by: test.s.developer, on_behalf_of_id: test.s.director },
       { kind: 'CONTRACT', created_by: test.s.developer, on_behalf_of_id: test.s.director },
     ]);

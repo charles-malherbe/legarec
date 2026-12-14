@@ -2,8 +2,9 @@
 -- handles the cases he reads for the Director as the Responsable du recouvrement does. 20261213230000_developer_money opened
 -- him the payments and the plans; these functions and policies still refused him by his role, whatever his delegation:
 --   - app.settle_sending: « Envois incertains » of Relances (PUT /staff/sendings/:id/settlement);
---   - app.correct_debtor, app.change_debtor_details, app.confirm_debtor_address: « Modifier le débiteur » and « Confirmer
---     l'adresse » of a case (PUT /staff/cases/:id/debtor, PUT /staff/cases/:id/debtor-details, POST /staff/cases/:id/address/confirm);
+--   - app.correct_debtor (and the policy definer_correct of debtors), app.change_debtor_details, app.confirm_debtor_address:
+--     « Modifier le débiteur » and « Confirmer l'adresse » of a case (PUT /staff/cases/:id/debtor,
+--     PUT /staff/cases/:id/debtor-details, POST /staff/cases/:id/address/confirm);
 --   - the policies of call_campaigns: the campaigns of calls, read, created and archived from the page Appels;
 --   - app.call_transcript: « Lire la transcription » of a call (GET /staff/calls/transcripts/:id);
 --   - app.take_incoming_call: the window of an incoming call;
@@ -18,8 +19,10 @@
 -- the Developer as the one who acted and the Director in on_behalf_of_id (app.on_behalf_of()); so do an incoming call he answers
 -- and a campaign he creates, below.
 
--- A campaign of calls says for whom it was created, as the other rows the delegated Developer writes.
-ALTER TABLE call_campaigns ADD COLUMN on_behalf_of_id uuid DEFAULT app.on_behalf_of() REFERENCES users (id);
+-- A campaign of calls says for whom it was created, as the other rows the delegated Developer writes. The campaigns made
+-- before name nobody; the default, set apart, is read by whoever creates one, never by this migration.
+ALTER TABLE call_campaigns ADD COLUMN on_behalf_of_id uuid REFERENCES users (id);
+ALTER TABLE call_campaigns ALTER COLUMN on_behalf_of_id SET DEFAULT app.on_behalf_of();
 GRANT SELECT (on_behalf_of_id) ON call_campaigns TO legarec_staff;
 -- As every collaborator who calls (question 427), and the Developer for the Director.
 ALTER POLICY staff_read ON call_campaigns
@@ -37,6 +40,12 @@ ALTER POLICY staff_to_file ON documents
   USING (case_id IS NULL AND ((SELECT app.staff_role()) = 'COLLECTION_MANAGER' OR (SELECT app.reads_as_delegate(NULL)) OR author_id = (SELECT app.user_id())));
 ALTER POLICY staff_upload_unfiled ON documents
   WITH CHECK (case_id IS NULL AND ((SELECT app.staff_role()) IN ('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER') OR (SELECT app.reads_as_delegate(NULL))));
+
+-- « Modifier le débiteur » (policy of 20261127020000_lot_l_answers): the name of a debtor is written by app.correct_debtor for
+-- the Developer acting for the Director too, from a case he acts on.
+ALTER POLICY definer_correct ON debtors
+  USING (((SELECT app.staff_role()) IN ('DIRECTOR', 'COLLECTION_MANAGER') OR (SELECT app.reads_as_delegate(NULL))) AND anonymized_at IS NULL
+    AND EXISTS (SELECT 1 FROM cases c WHERE c.debtor_id = debtors.id AND c.anonymized_at IS NULL AND app.can_act_on_case(c.officer_id)));
 
 -- The incoming call the Developer answers is taken for the Director.
 GRANT UPDATE (on_behalf_of_id) ON calls TO legarec_definer;
