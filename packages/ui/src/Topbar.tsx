@@ -343,8 +343,8 @@ export function Topbar(props: TopbarProps) {
             </button>
             {panel === 'account' && (
               <section ref={accountPanel} aria-label="Compte" className={css.panel} data-width="account" onKeyDown={moveInAccount}>
-                {/* The identity leads to the profile, where the name is changed (05/12/2026). */}
-                <Link to={props.accountLinks[0]?.href ?? '/compte'} className={css.identity} data-link onClick={close}>
+                {/* « Voir mon profil », a button at the top right of the identity (14/12/2026): the profile, where the name is changed. */}
+                <div className={css.identity}>
                   <span aria-hidden className={css.initials} data-size="lg" data-presence={AVATAR_PRESENCE[presence.value]} data-initials={initials} />
                   <span className={css.grow}>
                     <span className={css.strong}>{fullName(account.name)}</span>
@@ -352,9 +352,9 @@ export function Topbar(props: TopbarProps) {
                       {emailText(account.email)}
                     </span>
                     <Badge label={account.roleLabel} tone="marine" layout={{ alignSelf: 'flex-start', marginTop: 'var(--sp-1h)' }} />
-                    <span className={css.identityAction}>Voir mon profil</span>
                   </span>
-                </Link>
+                  <Bouton variant="secondary" size="sm" label="Voir mon profil" href={props.accountLinks[0]?.href ?? '/compte'} onPress={close} />
+                </div>
                 {/* The status of 3CX is that of a telephone extension: without one, it says nothing. */}
                 {account.extension && (
                   <div role="radiogroup" aria-label="Statut téléphonique" className={css.section}>
@@ -381,15 +381,18 @@ export function Topbar(props: TopbarProps) {
                     ))}
                   </div>
                 )}
-                <nav aria-label="Mon compte" className={css.section}>
-                  {props.accountLinks.map((link) => (
-                    <Link key={link.label} to={link.href} className={css.entry} onClick={close}>
-                      <Icone icon={link.icon} size={16} color="var(--text-3)" />
-                      <span className={css.grow}>{link.label}</span>
-                      {link.hint && <span className={css.hint}>{link.hint}</span>}
-                    </Link>
-                  ))}
-                </nav>
+                {/* The first link is « Voir mon profil » above: not twice. */}
+                {props.accountLinks.length > 1 && (
+                  <nav aria-label="Mon compte" className={css.section}>
+                    {props.accountLinks.slice(1).map((link) => (
+                      <Link key={link.label} to={link.href} className={css.entry} onClick={close}>
+                        <Icone icon={link.icon} size={16} color="var(--text-3)" />
+                        <span className={css.grow}>{link.label}</span>
+                        {link.hint && <span className={css.hint}>{link.hint}</span>}
+                      </Link>
+                    ))}
+                  </nav>
+                )}
                 <div className={css.section}>
                   <span className={css.panelTitle}>Affichage</span>
                   <div role="radiogroup" aria-label="Thème" className={css.themes}>
