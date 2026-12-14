@@ -20,13 +20,13 @@ it('validates a plan: it is proposed to the debtor, who accepts it in their spac
   expect(document.body.textContent).not.toMatch(SIGNED_ONLINE);
 });
 
-it('shows a contract signed on paper, in two copies', async () => {
+it('shows a contract signed on paper, by both parties', async () => {
   openAs('cl', '/parametres/modeles/con-convention');
   await screen.findByRole('heading', { name: 'Convention de recouvrement amiable', level: 1 });
-  // The day is a merge field, drawn apart: the paragraph is read whole.
-  const closing = await screen.findByText(
-    (_, element) => element?.tagName === 'P' && /^Fait à Paris, le .+, en deux exemplaires\.$/u.test(element.textContent ?? ''),
-  );
-  expect(closing).toBeVisible();
+  // The preview is the contract as it prints (13/12/2026): a box « Date et signature » for the firm and for the creditor.
+  const frame = await screen.findByTitle('Aperçu du modèle');
+  const printed = (frame.getAttribute('srcdoc') ?? '').replace(/<[^>]*>/gu, ' ').replace(/\s+/gu, ' ');
+  expect(printed).toMatch(/Pour .+ Date et signature Pour le créancier .*Date et signature/u);
+  expect(printed).not.toMatch(SIGNED_ONLINE);
   expect(document.body.textContent).not.toMatch(SIGNED_ONLINE);
 });
