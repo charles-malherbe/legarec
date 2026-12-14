@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { axeViolations, figureText } from '../../../../../packages/ui/src/testing';
+import { axeViolations, figureText, wholeText } from '../../../../../packages/ui/src/testing';
 import { resetSettings, setFirmText } from '../../mocks/routes/settings';
 import { resetSteering } from '../../mocks/routes/steering';
 import { call, mockApi, openAs } from '../../testing';
@@ -385,7 +385,7 @@ describe('billing', () => {
     const dialog = await inDialog();
     expect(dialog.getByText(/avoir/)).toBeVisible();
     await userEvent.click(dialog.getByRole('button', { name: 'Émettre la facture' }));
-    expect(await screen.findByText('Facture FA-2026-0118 émise.')).toBeVisible();
+    expect(await screen.findByText(wholeText('Facture FA-2026-0118 émise.'))).toBeVisible();
   });
   it('shows no banner to the Director and refuses the others', async () => {
     openAs('ad', '/facturation');

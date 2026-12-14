@@ -167,7 +167,9 @@ export function ChampChoix(props: ChampChoixProps) {
                   aria-selected={option.value === value}
                   className={champ.option}
                 >
-                  <span>{option.label}</span>
+                  <span>
+                    <TexteIdentifiants text={option.label} />
+                  </span>
                   {option.hint && (
                     <span className={champ.optionHint}>
                       <TexteIdentifiants text={option.hint} />

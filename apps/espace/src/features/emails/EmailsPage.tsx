@@ -743,7 +743,9 @@ function Reader({
           <span className={css.attachment}>
             <Icone icon="file" />
             <span className={layout.hidden}>Pièce jointe : </span>
-            <span className={css.attachmentName}>{mail.attachment}</span>
+            <span className={css.attachmentName}>
+              <TexteIdentifiants text={mail.attachment} />
+            </span>
           </span>
         )}
         {mail.ai?.summary && (

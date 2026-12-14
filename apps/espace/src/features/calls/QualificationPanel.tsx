@@ -17,7 +17,7 @@ import {
   type CallTarget,
   type CallDisputeReason,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Case, Champ, SuggestionIA, useConfirm } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Case, Champ, Identifiant, SuggestionIA, useConfirm } from '@legarec/ui';
 import { useImperativeHandle, useState, type Dispatch, type Ref } from 'react';
 import { ApiError } from '../../app/api';
 import { useCallsChange } from './callsDemo';
@@ -417,7 +417,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
             <div className={layout.chips}>
               {first && (
                 <button type="button" className={layout.chip} onClick={() => setPromise(typedAmount(first.amount))}>
-                  Facture {first.number} · {formatCents(first.amount)}
+                  Facture <Identifiant value={first.number} /> · {formatCents(first.amount)}
                 </button>
               )}
               <button type="button" className={layout.chip} onClick={() => setPromise(typedAmount(Math.round(target.amount / 2)))}>
@@ -444,6 +444,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
                   key={invoice.number}
                   checked={invoices.includes(invoice.number)}
                   label={`${invoice.number} · échue le ${formatDate(invoice.due).slice(0, 5)} · ${formatCents(invoice.amount)}`}
+                  identifiers={[invoice.number]}
                   onToggle={(on) => setInvoices(on ? [...invoices, invoice.number] : invoices.filter((item) => item !== invoice.number))}
                 />
               ))}

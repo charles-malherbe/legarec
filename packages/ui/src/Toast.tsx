@@ -2,6 +2,7 @@ import { createNotificationsStore, hideNotification, Notifications, showNotifica
 import '@mantine/notifications/styles.layer.css';
 import { createContext, use, useCallback, useId, useRef, useState, type ReactNode } from 'react';
 import { Icone } from './Icone';
+import { TexteIdentifiants } from './Identifiant';
 import css from './Toast.module.css';
 
 type ToastTone = 'success' | 'danger' | 'info';
@@ -23,7 +24,9 @@ export function Toast({ open, message, tone = 'success', actionLabel, onAction, 
         <span className={css.icon}>
           <Icone icon={ICON[tone]} size={18} />
         </span>
-        <span className={css.message}>{message}</span>
+        <span className={css.message}>
+          <TexteIdentifiants text={message} />
+        </span>
         {actionLabel && (
           <button type="button" className={css.action} onClick={onAction}>
             {actionLabel}

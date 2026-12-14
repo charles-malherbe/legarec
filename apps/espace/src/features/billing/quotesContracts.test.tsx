@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { resetSettings, setFirmText } from '../../mocks/routes/settings';
 import { resetSteering } from '../../mocks/routes/steering';
 import { call, mockApi, openAs } from '../../testing';
+import { wholeText } from '../../../../../packages/ui/src/testing';
 
 mockApi();
 beforeEach(() => {
@@ -36,11 +37,11 @@ describe('quotes and contracts, the answer noted by hand (question 299)', () => 
     expect(await screen.findByDisplayValue('Fromageries Vidal')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Émettre le devis' }));
     const dialog = await inDialog();
-    expect(dialog.getByText('Émettre le devis DE-2026-0043 pour Fromageries Vidal ?')).toBeVisible();
+    expect(dialog.getByText(wholeText('Émettre le devis DE-2026-0043 pour Fromageries Vidal ?'))).toBeVisible();
     expect(dialog.getByText('Valable jusqu’au')).toBeVisible();
     expect(dialog.queryByText(/signature électronique/u)).toBeNull();
     await userEvent.click(dialog.getByRole('button', { name: 'Émettre le devis' }));
-    expect(await screen.findByText('Devis DE-2026-0043 émis.')).toBeVisible();
+    expect(await screen.findByText(wholeText('Devis DE-2026-0043 émis.'))).toBeVisible();
 
     const row = await within(await list()).findByRole('row', { name: /DE-2026-0043/u });
     expect(row).toHaveTextContent('Prospect · SIREN 512 384 920');
@@ -49,9 +50,9 @@ describe('quotes and contracts, the answer noted by hand (question 299)', () => 
     await userEvent.click(within(row).getByRole('button', { name: 'Marquer accepté DE-2026-0043' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Marquer accepté' }));
     const accept = await inDialog();
-    expect(accept.getByText('Marquer accepté le devis DE-2026-0043 ?')).toBeVisible();
+    expect(accept.getByText(wholeText('Marquer accepté le devis DE-2026-0043 ?'))).toBeVisible();
     await userEvent.click(accept.getByRole('button', { name: 'Marquer accepté' }));
-    expect(await screen.findByText('Devis DE-2026-0043 marqué accepté.')).toBeVisible();
+    expect(await screen.findByText(wholeText('Devis DE-2026-0043 marqué accepté.'))).toBeVisible();
     const accepted = await within(await list()).findByRole('row', { name: /DE-2026-0043/u });
     expect(await within(accepted).findByText('Accepté')).toBeVisible();
     expect(within(accepted).queryByRole('button', { name: /^Marquer/u })).toBeNull();
@@ -63,10 +64,10 @@ describe('quotes and contracts, the answer noted by hand (question 299)', () => 
     expect(screen.getAllByText('Date et signature')).toHaveLength(2);
     await userEvent.click(screen.getByRole('button', { name: 'Émettre le contrat' }));
     const dialog = await inDialog();
-    expect(dialog.getByText('Émettre le contrat CT-2026-0010 ?')).toBeVisible();
+    expect(dialog.getByText(wholeText('Émettre le contrat CT-2026-0010 ?'))).toBeVisible();
     expect(dialog.getByText(/Marquer signé/u)).toBeVisible();
     await userEvent.click(dialog.getByRole('button', { name: 'Émettre le contrat' }));
-    expect(await screen.findByText('Contrat CT-2026-0010 émis.')).toBeVisible();
+    expect(await screen.findByText(wholeText('Contrat CT-2026-0010 émis.'))).toBeVisible();
 
     await userEvent.click(screen.getByRole('tab', { name: /^Contrats/u }));
     const row = await within(await list()).findByRole('row', { name: /CT-2026-0010/u });
@@ -75,7 +76,7 @@ describe('quotes and contracts, the answer noted by hand (question 299)', () => 
     await userEvent.click(within(row).getByRole('button', { name: 'Marquer signé CT-2026-0010' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Marquer signé' }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Marquer signé' }));
-    expect(await screen.findByText('Contrat CT-2026-0010 marqué signé.')).toBeVisible();
+    expect(await screen.findByText(wholeText('Contrat CT-2026-0010 marqué signé.'))).toBeVisible();
     expect(await within(await within(await list()).findByRole('row', { name: /CT-2026-0010/u })).findByText('Signé')).toBeVisible();
     expect((await call('hb', '/billing/CT-2026-0010/decision', { decision: 'SIGNED', decidedOn: '2026-12-01' })).status).toBe(403);
   });

@@ -1,5 +1,5 @@
 import { companyName, formatCents, formatDate, fullName } from '@legarec/contracts';
-import { Badge, Bouton, Chiffre, LienTelephone, Progression } from '@legarec/ui';
+import { Badge, Bouton, Chiffre, Identifiant, LienTelephone, Progression } from '@legarec/ui';
 import css from '../app/Debtor.module.css';
 import { useDebtor } from '../app/data';
 import { useDownload } from '../app/download';
@@ -164,7 +164,7 @@ export function HomePage() {
             {item.invoices.map((invoice) => (
               <li key={invoice.id}>
                 <span className={css.text}>
-                  {invoice.number}
+                  <Identifiant value={invoice.number} />
                   <small>
                     Échue le {formatDate(invoice.dueOn)} · {formatCents(invoice.amount)}
                   </small>

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { setupServer } from 'msw/node';
 import { MemoryRouter } from 'react-router';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
-import { axeViolations, figureText, linkedIdentifiers, wholeText } from '../../../packages/ui/src/testing';
+import { axeViolations, clickToCallNumbers, figureText, linkedIdentifiers, wholeText } from '../../../packages/ui/src/testing';
 import { App } from './app/App';
 import { handlers, resetPortal, setPartner } from './mocks/handlers';
 
@@ -83,7 +83,7 @@ it('lists its invoices and credit notes, each in PDF under its number alone', as
   try {
     openAs('cb', '/reversements');
     const section = within(await screen.findByRole('region', { name: 'Factures et avoirs' }));
-    expect(await section.findByText('Avoir sur FA-2026-0097')).toBeVisible();
+    expect(await section.findByText(wholeText('Avoir sur FA-2026-0097'))).toBeVisible();
     await userEvent.click(section.getByRole('button', { name: 'PDF : avoir AV-2026-0003' }));
     await userEvent.click(section.getByRole('button', { name: 'PDF : facture FA-2026-0118' }));
     await waitFor(() => expect(saved).toEqual(['avoir-AV-2026-0003.pdf', 'facture-FA-2026-0118.pdf']));
@@ -254,6 +254,18 @@ it('keeps the SIREN of the creditor from the click-to-call extension of the firm
   expect(await screen.findByText(wholeText('SIREN 401 228 975'))).toBeVisible();
   expect(linkedIdentifiers(document.body)).toEqual([]);
   expect(document.querySelector('a[href^="tel:"]')).not.toBeNull();
+});
+it('keeps the numbers of its invoices and credit notes from the click-to-call extension, read as they are written (14/12/2026)', async () => {
+  openAs('cb', '/reversements');
+  const section = within(await screen.findByRole('region', { name: 'Factures et avoirs' }));
+  for (const number of ['AV-2026-0003', 'FA-2026-0118', 'FA-2026-0097'])
+    for (const code of await section.findAllByText(number)) {
+      expect(code.tagName).toBe('CODE');
+      expect(code).toHaveAttribute('role', 'none');
+    }
+  // Read as it is written, as one text.
+  expect(section.getByText(wholeText('Avoir sur FA-2026-0097'))).toBeVisible();
+  expect(clickToCallNumbers(section.getByRole('table'))).toEqual([]);
 });
 it('says the current year and the rate of its own mandate', async () => {
   openAs('cb', '/reversements');

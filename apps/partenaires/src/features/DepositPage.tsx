@@ -55,7 +55,11 @@ function OneClaim() {
       body: 'Votre créance est transmise au cabinet, qui ouvre le dossier après vérification. Les relances démarrent ensuite selon les conditions de votre convention. Vous suivez l’avancement dans cet espace.',
       details: [
         { k: 'Débiteur', v: parsed.data.debtor },
-        { k: parsed.data.invoices.length > 1 ? 'Factures' : 'Facture', v: parsed.data.invoices.map((item) => item.number).join(', ') },
+        {
+          k: parsed.data.invoices.length > 1 ? 'Factures' : 'Facture',
+          v: parsed.data.invoices.map((item) => item.number).join(', '),
+          identifiers: parsed.data.invoices.map((item) => item.number),
+        },
         { k: 'Montant TTC', v: formatCents(total, { decimals: 'always' }) },
         { k: 'Pièces jointes', v: String(files.length) },
       ],

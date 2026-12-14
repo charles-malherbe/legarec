@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { expect, it } from 'vitest';
 import { mockApi, openAs } from '../../testing';
+import { wholeText } from '../../../../../packages/ui/src/testing';
 
 const server = mockApi();
 const form = async () => within((await screen.findByRole('heading', { name: 'Contacter le support' })).closest('#contact') as HTMLElement);
@@ -20,7 +21,7 @@ it('sends a question to the support after a summary, then empties the form', asy
   expect(dialog.getByText('Où se règle le délai des relances ?')).toBeVisible();
   expect(dialog.getByText('cl@legarec.fr')).toBeVisible();
   await userEvent.click(dialog.getByRole('button', { name: 'Envoyer la demande' }));
-  expect(await card.findByText('Demande n° 2026-1184 envoyée. Vous recevrez la réponse par e-mail.')).toBeVisible();
+  expect(await card.findByText(wholeText('Demande n° 2026-1184 envoyée. Vous recevrez la réponse par e-mail.'))).toBeVisible();
   expect(card.getByLabelText(/^Message/)).toHaveValue('');
 });
 
