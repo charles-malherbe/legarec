@@ -65,11 +65,11 @@ const AMOUNTS = [
 const short = (cents: number) =>
   Math.abs(cents) >= 1_000_000 ? `${Math.round(cents / 100_000).toLocaleString('fr-FR')}\u00a0k€` : formatCents(cents, { decimals: 'never' });
 
-/** The two sections of « Rapports » (13/12/2026: the page « Équipe » merged into it), in `?onglet=`. */
+/** The two sections of « Statistiques » (13/12/2026: the page « Équipe » merged into it; renamed 14/12/2026), in `?onglet=`. */
 const SECTION_SLUGS = { recovery: 'recouvrement', team: 'equipe' } as const;
 const SECTIONS = [
   ['recovery', 'Recouvrement'],
-  ['team', 'Équipe'],
+  ['team', 'Performance'],
 ] as const;
 
 /**
@@ -86,7 +86,7 @@ export function ReportsPage() {
   const sections = team ? (
     <Onglets
       variant="underline"
-      label="Sections des rapports"
+      label="Sections des statistiques"
       items={SECTIONS.map(([id, label]) => ({ label, selected: id === section, pick: () => setSection(id) }))}
     />
   ) : undefined;
@@ -121,7 +121,7 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
   return (
     <>
       <PageHeader
-        title="Rapports"
+        title="Statistiques"
         loading={isPending}
         description={current ? `${current.text} · ${portfolio}` : ' '}
         statsLabel="Indicateurs de la période"
