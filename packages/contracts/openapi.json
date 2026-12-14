@@ -5084,6 +5084,10 @@
                             "nullable": true,
                             "type": "string"
                           },
+                          "company": {
+                            "nullable": true,
+                            "type": "string"
+                          },
                           "line": {
                             "nullable": true,
                             "type": "string"
@@ -5141,6 +5145,7 @@
                           "date",
                           "channel",
                           "recipient",
+                          "company",
                           "line",
                           "postalCode",
                           "city",
@@ -5196,6 +5201,11 @@
                           "minimum": 0,
                           "maximum": 9007199254740991
                         },
+                        "earlier": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
                         "failure": {
                           "nullable": true,
                           "type": "string",
@@ -5210,6 +5220,7 @@
                         "read",
                         "added",
                         "matched",
+                        "earlier",
                         "failure"
                       ],
                       "additionalProperties": false

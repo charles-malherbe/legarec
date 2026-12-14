@@ -8,6 +8,7 @@ import { useRecording } from '../calls/useRecording';
 import { saveProof } from '../documents/documentFiles';
 import { soonAt } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
+import { TexteSuivi } from '../../shared/TexteSuivi';
 import { CHANNEL, DELIVERY, THREAD_PAGES } from './exchangeBadges';
 import { SendingProofs } from './SendingProofs';
 
@@ -87,7 +88,9 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
             <Badge label={CHANNEL[item.channel].label} tone={CHANNEL[item.channel].tone} />
             <span className={`${layout.text} ${layout.grow}`}>
               <strong className={layout.strong}>{item.title}</strong>
-              <span className={layout.muted}>{item.text}</span>
+              <span className={layout.muted}>
+                <TexteSuivi text={item.text} />
+              </span>
               {item.author && <span className={layout.hint}>{item.channel.endsWith('_IN') ? `De ${item.author}` : `Par ${item.author}`}</span>}
               <span className={layout.inline}>
                 {item.provider && <Badge label={PROVIDER_LABELS[item.provider]} tone="neutral" variant="outline" />}

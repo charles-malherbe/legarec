@@ -29,6 +29,7 @@ const MADE_UP: Omit<Stored, 'id' | 'status' | 'caseId'>[] = [
     date: '18/11/2026',
     channel: 'REGISTERED_LETTER',
     recipient: 'BATIPLUS SAS',
+    company: null,
     line: '12 rue des Artisans',
     postalCode: '69007',
     city: 'Lyon',
@@ -42,6 +43,7 @@ const MADE_UP: Omit<Stored, 'id' | 'status' | 'caseId'>[] = [
     date: '04/11/2026',
     channel: 'LETTER',
     recipient: 'Ets Valmont',
+    company: null,
     line: '8 avenue Jean Jaurès',
     postalCode: '69007',
     city: 'Lyon',
@@ -55,6 +57,7 @@ const MADE_UP: Omit<Stored, 'id' | 'status' | 'caseId'>[] = [
     date: '22/09/2026',
     channel: 'REGISTERED_LETTER',
     recipient: 'Société Nouvelle de Transports',
+    company: null,
     line: '27 quai de la Loire',
     postalCode: '75019',
     city: 'Paris',
@@ -84,8 +87,8 @@ const now = () => {
   return `${formatDate(todayInParis())} à ${time}`;
 };
 
-/** As `app.plain_name`, after the civility: the name without accents, legal form, punctuation nor spaces. */
-const plainName = (name: string) =>
+/** The name without accents nor civility, `.` dropped and `&` read « et », its legal forms left out (`extra`: « Ets » too). */
+const bareName = (name: string, extra: boolean) =>
   name
     .toLowerCase()
     .normalize('NFD')
@@ -93,7 +96,27 @@ const plainName = (name: string) =>
     .replace(/^\s*(monsieur|madame|mademoiselle|mme|mlle|mr|m)\.?\s+/u, '')
     .replaceAll('.', '')
     .replaceAll('&', ' et ')
-    .replace(/\b(sasu?|sarl|eurl|sa|snc|scs|sca|sci|scop|selarl|selas|ei|eirl|gie|ste|societe)\b/gu, '')
+    .replace(
+      extra
+        ? /\b(sasu?|sarl|eurl|sa|snc|scs|sca|sci|scop|selarl|selas|ei|eirl|gie|ste|societe|ets|etablissements?)\b/gu
+        : /\b(sasu?|sarl|eurl|sa|snc|scs|sca|sci|scop|selarl|selas|ei|eirl|gie|ste|societe)\b/gu,
+      ' ',
+    );
+/** As `app.plain_name`, after the civility: the name without accents, legal form, punctuation nor spaces. */
+const plainName = (name: string) => bareName(name, false).replace(/[^a-z0-9]/gu, '');
+/** As `app.name_words` (14/12/2026): its words sorted, « Ets » left out too: « DURAND Paul » is « Paul Durand ». */
+const nameWords = (name: string) =>
+  bareName(name, true)
+    .split(/[^a-z0-9]+/u)
+    .filter(Boolean)
+    .sort()
+    .join('');
+/** As `app.street_key`: « 12, rue des Artisans » is « 12 RUE DES ARTISANS ». */
+const streetKey = (street: string | null) =>
+  (street ?? '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
     .replace(/[^a-z0-9]/gu, '');
 /** As `similarity()` of pg_trgm: the share of the groups of three letters both names have. */
 const trigrams = (text: string) => {
@@ -105,14 +128,26 @@ const similarity = (a: string, b: string) => {
   const shared = [...left].filter((gram) => right.has(gram)).length;
   return shared / (left.size + right.size - shared || 1);
 };
+/** The closer of the name and the company of the address. */
+const closeness = (debtor: string, letter: Stored) => Math.max(similarity(debtor, letter.recipient ?? ''), similarity(debtor, letter.company ?? ''));
 const spaceless = (code: string | null) => (code ?? '').replace(/\s/gu, '');
 
-/** As `app.match_letter_import(id, NULL)`: one case only that the author acts on, of the same name and postal code. */
+/**
+ * As `app.match_letter_import(id, NULL)`: one case only of the same postal code whose debtor has the name or the company of
+ * the address (as `app.plain_name`, or word by word in any order), or one alone of them at the same street (14/12/2026); on
+ * a case the author acts on.
+ */
 const automatic = (session: Session, letter: Stored) => {
-  if (!letter.recipient || !letter.postalCode) return;
-  const wanted = plainName(letter.recipient);
-  const found = casesForLetters(session).filter((item) => plainName(item.debtor) === wanted && spaceless(item.postalCode) === spaceless(letter.postalCode));
-  if (found.length === 1 && found[0]!.canAct) match(session, letter, found[0]!.id, true);
+  const names = [letter.recipient, letter.company].filter((name): name is string => !!name);
+  if (!names.length || !letter.postalCode) return;
+  const plain = names.map(plainName);
+  const words = names.map(nameWords);
+  const found = casesForLetters(session).filter(
+    (item) => spaceless(item.postalCode) === spaceless(letter.postalCode) && (plain.includes(plainName(item.debtor)) || words.includes(nameWords(item.debtor))),
+  );
+  const street = found.filter((item) => streetKey(item.address) !== '' && streetKey(item.address) === streetKey(letter.line));
+  const chosen = found.length === 1 ? found[0] : street.length === 1 ? street[0] : undefined;
+  if (chosen?.canAct) match(session, letter, chosen.id, true);
 };
 const match = (session: Session, letter: Stored, caseId: string, by: boolean) => {
   letter.status = 'MATCHED';
@@ -131,7 +166,7 @@ const itemOf = (session: Session, letter: Stored): LetterImportItem => {
     suggestions: letter.postalCode
       ? casesForLetters(session)
           .filter((one) => one.canAct && spaceless(one.postalCode) === spaceless(letter.postalCode))
-          .sort((a, b) => similarity(b.debtor, letter.recipient ?? '') - similarity(a.debtor, letter.recipient ?? ''))
+          .sort((a, b) => closeness(b.debtor, letter) - closeness(a.debtor, letter))
           .slice(0, LETTER_IMPORT_SUGGESTIONS)
           .map(({ id, reference, debtor, creditor }) => ({ id, reference, debtor, creditor }))
       : [],
@@ -153,7 +188,12 @@ export const letterImportHandlers = [
       const parsed = letterImportAsk.safeParse(await request.json().catch(() => null));
       if (!parsed.success || parsed.data.since < LETTER_IMPORT_FIRST_DAY || parsed.data.since > todayInParis())
         return HttpResponse.json({ code: 'INVALID', fields: ['since'] }, { status: 422 });
-      const counts = { read: 0, added: 0, matched: 0 };
+      const counts = { read: 0, added: 0, matched: 0, earlier: 0 };
+      // Those waiting from an earlier import are tried again (14/12/2026).
+      for (const letter of imports.filter((known) => known.status === 'PENDING')) {
+        automatic(session, letter);
+        if (letter.status === 'MATCHED') counts.earlier += 1;
+      }
       for (const letter of MADE_UP) {
         if (letter.sent < parsed.data.since) continue;
         counts.read += 1;

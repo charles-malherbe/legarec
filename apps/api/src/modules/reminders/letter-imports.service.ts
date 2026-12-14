@@ -34,6 +34,7 @@ interface Row {
   sent_at: Date;
   postage: 'LETTER' | 'REGISTERED_LETTER';
   recipient_name: string | null;
+  recipient_company: string | null;
   recipient_line: string | null;
   recipient_postal_code: string | null;
   recipient_city: string | null;
@@ -82,7 +83,17 @@ export class LetterImportsService {
   private async lastRun(): Promise<LetterImportRun | null> {
     const last = await this.database.tx.letterImportRun.findFirst({
       orderBy: [{ askedAt: 'desc' }, { id: 'desc' }],
-      select: { since: true, status: true, failure: true, readCount: true, addedCount: true, matchedCount: true, askedAt: true, finishedAt: true },
+      select: {
+        since: true,
+        status: true,
+        failure: true,
+        readCount: true,
+        addedCount: true,
+        matchedCount: true,
+        earlierCount: true,
+        askedAt: true,
+        finishedAt: true,
+      },
     });
     if (!last) return null;
     const going = last.status === 'ASKED' || last.status === 'RUNNING';
@@ -96,6 +107,7 @@ export class LetterImportsService {
       read: last.readCount,
       added: last.addedCount,
       matched: last.matchedCount,
+      earlier: last.earlierCount,
       failure: last.failure,
     };
   }
@@ -107,7 +119,8 @@ export class LetterImportsService {
   async list(): Promise<LetterImports> {
     const { tx } = this.database;
     const rows = await tx.$queryRaw<(Row & { total: bigint })[]>`
-      SELECT id, sent_at, postage::text AS postage, recipient_name, recipient_line, recipient_postal_code, recipient_city, tracking_number,
+      SELECT id, sent_at, postage::text AS postage, recipient_name, recipient_company, recipient_line, recipient_postal_code, recipient_city,
+        tracking_number,
         delivered_at, simulated, count(*) OVER () AS total
       FROM letter_imports WHERE status = 'PENDING'
       ORDER BY sent_at DESC, id LIMIT ${LETTER_IMPORTS_SHOWN}`;
@@ -121,7 +134,8 @@ export class LetterImportsService {
           FROM cases c JOIN debtors d ON d.id = c.debtor_id JOIN creditors k ON k.id = c.creditor_id
           WHERE c.anonymized_at IS NULL AND replace(c.debtor_postal_code, ' ', '') = replace(i.recipient_postal_code, ' ', '')
             AND app.can_act_on_case(c.officer_id)
-          ORDER BY similarity(lower(unaccent(coalesce(c.deposited_name, d.name))), lower(unaccent(coalesce(i.recipient_name, '')))) DESC,
+          ORDER BY greatest(similarity(lower(unaccent(coalesce(c.deposited_name, d.name))), lower(unaccent(coalesce(i.recipient_name, '')))),
+              similarity(lower(unaccent(coalesce(c.deposited_name, d.name))), lower(unaccent(coalesce(i.recipient_company, ''))))) DESC,
             c.opened_on DESC, c.id
           LIMIT ${LETTER_IMPORT_SUGGESTIONS}
         ) s
@@ -136,6 +150,7 @@ export class LetterImportsService {
         date: dayText(row.sent_at),
         channel: row.postage,
         recipient: row.recipient_name,
+        company: row.recipient_company,
         line: row.recipient_line,
         postalCode: row.recipient_postal_code,
         city: row.recipient_city,

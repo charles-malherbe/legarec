@@ -25,6 +25,8 @@ export interface LetterImportParts {
 
 /** Pages one import reads at most: 50 000 letters. */
 const MAX_PAGES = 500;
+/** Letters still waiting from an earlier import, tried again in one transaction. */
+const RETRIED = 100;
 /** Where an import stands, written in the name of who asked for it: forward only, an import ended stays as it ended. */
 type Follow = { status: 'RUNNING' } | { status: 'DONE' } | { status: 'FAILED'; failure: string };
 const DAY = /^\d{4}-\d{2}-\d{2}$/u;
@@ -51,7 +53,9 @@ const codeOf = (error: unknown) =>
  * at a time, in the name of who asked. Live letters on paper only, never one that Legarec sent (it names its line), nor
  * one already known: an import run again adds nothing twice. Each letter read is kept as waiting for a person, then
  * matched by the import itself when one case only, among those its author acts on, has the same name and the same postal
- * code (question 452, `app.match_letter_import`). In production, the account itself with the `live_` key, whatever the
+ * code (question 452, `app.match_letter_import`; its company too, words in any order, the street to tell two cases apart:
+ * 14/12/2026). The letters still waiting from an earlier import are tried again at its end: their case may have come
+ * since. In production, the account itself with the `live_` key, whatever the
  * mode of the letters; elsewhere, letters made up. Where it stands is written on its row of `letter_import_runs` (counts
  * and the code of a failure), shown on Suivi des courriers. Counts only in the journal.
  */
@@ -64,7 +68,7 @@ export function letterImportJobs(parts: LetterImportParts): Record<string, JobDe
         const { since, run } = payload;
         // Asked before 14/12/2026, an import has no row to follow.
         const tracked = typeof run === 'string' ? run : null;
-        const counts = { read: 0, added: 0, matched: 0 };
+        const counts = { read: 0, added: 0, matched: 0, earlier: 0 };
         const follow = async (state: Follow) => {
           if (!tracked) return;
           const ended = state.status !== 'RUNNING';
@@ -72,7 +76,7 @@ export function letterImportJobs(parts: LetterImportParts): Record<string, JobDe
             (tx) => tx.$executeRaw`
               UPDATE letter_import_runs SET status = ${state.status}::letter_import_run_status,
                 failure = ${state.status === 'FAILED' ? state.failure : null}, read_count = ${counts.read}, added_count = ${counts.added},
-                matched_count = ${counts.matched}, finished_at = CASE WHEN ${ended} THEN now() END
+                matched_count = ${counts.matched}, earlier_count = ${counts.earlier}, finished_at = CASE WHEN ${ended} THEN now() END
               WHERE id = ${tracked}::uuid AND status IN ('ASKED', 'RUNNING')`,
           );
         };
@@ -87,6 +91,8 @@ export function letterImportJobs(parts: LetterImportParts): Record<string, JobDe
           const from = startOfDay(since);
           let offset = 0;
           let previous: string | null = null;
+          // Those this import added: tried once already.
+          const tried = new Set<string>();
           for (let page = 0; page < MAX_PAGES; page += 1) {
             let read: LetterPage;
             try {
@@ -117,14 +123,15 @@ export function letterImportJobs(parts: LetterImportParts): Record<string, JobDe
               const counted = await asAuthor(async (tx) => {
                 const done = { added: 0, matched: 0 };
                 for (const letter of fresh) {
-                  const { name, line, postalCode, city } = letter.recipient;
+                  const { name, company, line, postalCode, city } = letter.recipient;
                   const [row] = await tx.$queryRaw<{ id: string }[]>`
-                    INSERT INTO letter_imports (provider_ref, sent_at, postage, tracking_number, delivered_at, recipient_name, recipient_line,
-                      recipient_postal_code, recipient_city, simulated)
+                    INSERT INTO letter_imports (provider_ref, sent_at, postage, tracking_number, delivered_at, recipient_name, recipient_company,
+                      recipient_line, recipient_postal_code, recipient_city, simulated)
                     VALUES (${letter.ref}, ${letter.createdAt}, ${letter.postage}::sending_channel, ${letter.trackingNumber}, ${letter.deliveredAt},
-                      ${name}, ${line}, ${postalCode}, ${city}, ${!real})
+                      ${name}, ${company}, ${line}, ${postalCode}, ${city}, ${!real})
                     ON CONFLICT (provider_ref) DO NOTHING RETURNING id`;
                   if (!row) continue;
+                  tried.add(row.id);
                   done.added += 1;
                   const [found] = await tx.$queryRaw<{ matched: string | null }[]>`SELECT app.match_letter_import(${row.id}::uuid, NULL) AS matched`;
                   if (found?.matched) done.matched += 1;
@@ -138,9 +145,31 @@ export function letterImportJobs(parts: LetterImportParts): Record<string, JobDe
             await follow({ status: 'RUNNING' });
             if (page === MAX_PAGES - 1) parts.logger.warn({ kind: 'letter-import', count: MAX_PAGES }, 'letter import stopped at its last page');
           }
+          // The letters still waiting from an earlier import, a few at a time: their case may have come since, or the
+          // rule found more (14/12/2026). Ignored ones stay so: a person chose.
+          let after = '00000000-0000-0000-0000-000000000000';
+          for (;;) {
+            const waiting = await asAuthor(
+              (tx) => tx.$queryRaw<{ id: string }[]>`
+                SELECT id FROM letter_imports WHERE status = 'PENDING' AND id > ${after}::uuid ORDER BY id LIMIT ${RETRIED}`,
+            );
+            if (!waiting.length) break;
+            after = waiting.at(-1)!.id;
+            const earlier = waiting.filter((row) => !tried.has(row.id)).map((row) => row.id);
+            if (earlier.length)
+              counts.earlier += await asAuthor(async (tx) => {
+                let matched = 0;
+                for (const id of earlier) {
+                  const [found] = await tx.$queryRaw<{ matched: string | null }[]>`SELECT app.match_letter_import(${id}::uuid, NULL) AS matched`;
+                  if (found?.matched) matched += 1;
+                }
+                return matched;
+              });
+          }
           await follow({ status: 'DONE' });
           parts.logger.info({ kind: 'letter-import', count: counts.added }, 'letters imported');
           parts.logger.info({ kind: 'letter-import', count: counts.matched }, 'imported letters matched');
+          parts.logger.info({ kind: 'letter-import', count: counts.earlier }, 'waiting letters matched');
         } catch (error) {
           // Said on the page, then left to the outbox as before: the code alone, never what MySendingBox answered.
           await follow({ status: 'FAILED', failure: error instanceof GiveUp ? error.code : 'UNEXPECTED' }).catch(() => undefined);

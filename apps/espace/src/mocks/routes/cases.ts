@@ -486,6 +486,7 @@ export const casesForLetters = (session: Session) =>
     debtor: item.name,
     creditor: item.creditor,
     postalCode: detailsOf(item).postalCode,
+    address: detailsOf(item).address,
     canAct: canActOnCase(session, ownership(item)),
   }));
 /** The imported letter is dissociated by who imports the letters, from a case they act on (13/12/2026): the others see the line only. */
