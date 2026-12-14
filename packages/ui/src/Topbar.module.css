@@ -165,19 +165,6 @@
   background: var(--bleu-pale);
   color: var(--marine-text);
 }
-/* « Mode malvoyant » written beside the eye where the bar has room (13/12/2026): found without knowing the icon. */
-.lowVision {
-  width: auto;
-  min-width: 40px;
-  padding: 0 var(--sp-2);
-  gap: var(--sp-1h);
-  font: inherit;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-}
-.lowVisionText {
-  white-space: nowrap;
-}
 .unread {
   box-sizing: border-box;
   position: absolute;
@@ -585,20 +572,8 @@
   .createText,
   .divider,
   .searchKbd,
-  .searchText,
-  .lowVisionText {
+  .searchText {
     display: none;
-  }
-  .lowVision {
-    width: 40px;
-    padding: 0;
-  }
-  :global(:root[data-icon-labels='true']) .lowVision {
-    width: auto;
-    padding: 0 var(--sp-2);
-  }
-  :global(:root[data-icon-labels='true']) .lowVisionText {
-    display: inline;
   }
   .searchBox {
     flex: none;
@@ -637,13 +612,6 @@
   .divider,
   .help,
   .createText {
-    display: none;
-  }
-  :global(:root[data-icon-labels='true']) .lowVision {
-    width: 40px;
-    padding: 0;
-  }
-  :global(:root[data-icon-labels='true']) .lowVisionText {
     display: none;
   }
   /* No breadcrumb here: the search shows its text again. */
