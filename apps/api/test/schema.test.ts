@@ -767,7 +767,7 @@ describe('rights of the roles inside', () => {
       'sendings UPDATE (failure, sent_at, status)',
       // A letter sent through MySendingBox outside the application, matched with a case (app.match_letter_import, 13/12/2026).
       'sendings INSERT (case_id, channel, confirmed_at, created_at, creditor_id, delivered_at, provider_ref, sent_at, simulated, status, template, tracking_number)',
-      'letter_imports SELECT (case_id, delivered_at, id, postage, provider_ref, recipient_company, recipient_line, recipient_name, recipient_postal_code, sending_id, sent_at, simulated, status, tracking_number)',
+      'letter_imports SELECT (case_id, delivered_at, id, postage, provider_ref, recipient_city, recipient_company, recipient_line, recipient_name, recipient_postal_code, sending_id, sent_at, simulated, status, tracking_number)',
       'letter_imports UPDATE (automatic, case_id, creditor_id, matched_at, matched_by, sending_id, status)',
       'service_accounts INSERT (created_by, id, name, scopes, token_hash)',
       'service_accounts SELECT (id, last_used_at, name, revoked_at, scopes, token_hash)',

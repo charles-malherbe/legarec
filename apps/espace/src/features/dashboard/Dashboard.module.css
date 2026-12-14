@@ -1,18 +1,38 @@
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-6);
-  align-items: stretch;
-}
-.row[data-top] {
-  align-items: flex-start;
-}
-.column {
-  flex: 1 1 340px;
-  min-width: 0;
+/* Three bands, in the order of the day (14/12/2026): what to do today, the figures of the period, then the charts and
+   the lists. The board is the container: its columns follow its own width, in rem, so a larger text gets fewer. */
+.board {
+  container: board / inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--sp-6);
+  min-width: 0;
+}
+.today,
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-6);
+  align-items: stretch;
+}
+.figures {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+/* Side by side once each card keeps its lines whole: two thirds for the priorities, halves for the charts and lists. */
+@container board (min-width: 56rem) {
+  .today {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+@container board (min-width: 48rem) {
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* The officer has no team card: the debtors take the whole width. */
+  .pair > :only-child {
+    grid-column: 1 / -1;
+  }
 }
 .card {
   box-sizing: border-box;
@@ -25,21 +45,18 @@
   flex-direction: column;
   overflow: hidden;
 }
-.card[data-grow='2'] {
-  flex: 2 1 520px;
+.body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--sp-4) var(--sp-5) var(--sp-5);
 }
-.card[data-grow='1'] {
-  flex: 1 1 320px;
-}
-.card[data-grow='1.4'] {
-  flex: 1.4 1 480px;
-}
-.card[data-grow='3'] {
-  flex: 999 1 640px;
-}
-.card[data-padded] {
-  padding: var(--sp-5);
-  gap: var(--sp-4);
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0h);
+  min-width: 0;
 }
 .card h2 {
   margin: 0;
@@ -175,22 +192,6 @@
   font-size: var(--fs-sm);
   font-weight: 500;
 }
-.chartHead {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--sp-2);
-}
-.chartHead > div:first-child,
-.card[data-padded] > div:first-child {
-  display: flex;
-  gap: var(--sp-0h);
-}
-.chartHead > div:first-child,
-.card[data-padded] > div:first-child:not(.chartHead) {
-  flex-direction: column;
-}
 .target {
   font-size: var(--fs-sm);
   font-weight: 600;
@@ -238,9 +239,6 @@
     padding: var(--sp-3) var(--sp-4);
   }
 }
-.card[data-grow='1b'] {
-  flex: 1 1 360px;
-}
 .amount {
   font-size: var(--fs-base);
 }
@@ -272,8 +270,4 @@
 .symbol[data-tone='marine'] {
   background: var(--bleu-200);
   color: var(--marine-text);
-}
-.column .list {
-  display: flex;
-  flex-direction: column;
 }

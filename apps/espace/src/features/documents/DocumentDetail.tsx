@@ -244,13 +244,15 @@ function refusalOf(error: unknown): string | null {
 }
 
 /**
- * « Historique » of a document: what the role may read of its life, shown under the actions when asked for; in pages once
- * longer than the first page size (request of the user, 14/12/2026: « historique sur plusieurs pages si trop long »).
+ * « Historique » of a document: what the role may read of its life, shown under the actions when asked for; in pages of
+ * 10 events once longer (requests of the user, 14/12/2026: « historique sur plusieurs pages si trop long », then « Quand
+ * historique fichier de la page /documents trop long sur plusieurs page »: 25 lines made the panel too long).
  */
+const HISTORY_SIZES = [10, 25, 50] as const;
 function HistoryButton({ id }: { id: string }) {
   const [open, setOpen] = useState(false);
   const { data, error, refetch } = useApi(documentHistory, `/documents/${id}/history`);
-  const pages = usePages(data?.items ?? [], 'événements', 'Pagination de l’historique du document');
+  const pages = usePages(data?.items ?? [], 'événements', 'Pagination de l’historique du document', '', HISTORY_SIZES);
   const list = `historique-${id}`;
   return (
     <>
