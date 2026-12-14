@@ -444,7 +444,9 @@ function Form({
               <dd>{money(gross)}</dd>
             </div>
             <div>
-              <dt>Reste facturé sur {invoice.number}</dt>
+              <dt>
+                Reste facturé sur <Identifiant value={invoice.number} />
+              </dt>
               <dd>{money(invoice.left - gross)}</dd>
             </div>
           </dl>
@@ -511,7 +513,7 @@ function Form({
               </span>
             </div>
             <strong>
-              Objet : Avoir {scope === 'TOTAL' || gross === invoice.left ? 'total' : 'partiel'} sur la facture {invoice.number} du{' '}
+              Objet : Avoir {scope === 'TOTAL' || gross === invoice.left ? 'total' : 'partiel'} sur la facture <Identifiant value={invoice.number} /> du{' '}
               {formatDate(invoice.issuedOn)}
             </strong>
             <table className={css.table}>
@@ -553,8 +555,8 @@ function Form({
             {reason.trim() && <p className={css.paragraph}>Motif : {reason.trim()}</p>}
             <p className={css.paragraph}>{sentence}</p>
             <p className={css.legal}>
-              Cet avoir corrige la facture {invoice.number} du {formatDate(invoice.issuedOn)} ; la TVA correspondante vient en diminution de la TVA déductible
-              du client. Catégorie de l’opération : prestation de services. {data.firm.rcs}
+              Cet avoir corrige la facture <Identifiant value={invoice.number} /> du {formatDate(invoice.issuedOn)} ; la TVA correspondante vient en diminution
+              de la TVA déductible du client. Catégorie de l’opération : prestation de services. {data.firm.rcs}
             </p>
           </article>
         </div>
@@ -638,7 +640,11 @@ export function CreditNotesList({
         rowId={(row) => row.id}
         state={state}
         columns={[
-          { key: 'number', label: 'Numéro', value: (row) => ({ text: row.kind === 'draft' ? 'Brouillon' : row.item.number, strong: true }) },
+          {
+            key: 'number',
+            label: 'Numéro',
+            value: (row) => (row.kind === 'draft' ? { text: 'Brouillon', strong: true } : { text: row.item.number, strong: true, identifier: true }),
+          },
           {
             key: 'client',
             label: 'Client',
@@ -652,8 +658,12 @@ export function CreditNotesList({
             label: 'Facture corrigée',
             value: (row) =>
               row.kind === 'draft'
-                ? row.draft.invoice
-                : { text: row.item.invoice, sub: `statut : ${row.item.invoiceStatus === 'CANCELLED' ? 'Annulée par avoir' : 'Avoir partiel'}` },
+                ? { text: row.draft.invoice, identifier: true }
+                : {
+                    text: row.item.invoice,
+                    identifier: true,
+                    sub: `statut : ${row.item.invoiceStatus === 'CANCELLED' ? 'Annulée par avoir' : 'Avoir partiel'}`,
+                  },
           },
           {
             key: 'date',

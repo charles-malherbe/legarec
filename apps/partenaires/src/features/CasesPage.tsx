@@ -12,7 +12,7 @@ import {
   type PortalStatus,
 } from '@legarec/contracts';
 import { saveFile } from '@legarec/platform';
-import { Alerte, Badge, Bouton, EtatListe, Tableau, usePages, type Tone } from '@legarec/ui';
+import { Alerte, Badge, Bouton, EtatListe, Identifiant, Tableau, usePages, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import css from '../app/Portal.module.css';
@@ -136,7 +136,9 @@ export function CasesPage() {
                       render: (row) => (
                         <button type="button" className={css.pick} aria-pressed={row.id === current.id} onClick={() => setSelected(row.id)}>
                           {row.debtor}
-                          <small>Réf. client {row.externalReference}</small>
+                          <small>
+                            Réf. client <Identifiant value={row.externalReference} />
+                          </small>
                         </button>
                       ),
                     },

@@ -9,7 +9,7 @@ import { addressChecks, changedDetails, emailVerdicts, resetCases } from '../../
 import { creditorFacts } from '../../mocks/routes/creditorFacts';
 import { resetSettings } from '../../mocks/routes/settings';
 import { ALL_DELEGATIONS, state } from '../../mocks/state';
-import { linkedIdentifiers } from '../../../../../packages/ui/src/testing';
+import { clickToCallNumbers, linkedIdentifiers } from '../../../../../packages/ui/src/testing';
 import { call, openAs, mockApi } from '../../testing';
 
 const server = mockApi();
@@ -1186,5 +1186,21 @@ describe('the card « Scénario de relance » (13/12/2026)', () => {
     server.use(http.get('/api/cases/demo', () => HttpResponse.json({ ...detail, scenario: [] }), { once: true }));
     openAs('cl', '/debiteurs/demo');
     expect(await (await card()).findByText('Aucune étape de relance pour ce dossier.')).toBeVisible();
+  });
+});
+
+describe('the numbers of invoices (14/12/2026)', () => {
+  it('keeps them from the click-to-call extension of the firm, digits alone included, read as they are written', async () => {
+    const detail = (await (await call('cl', '/cases/demo')).json()) as { invoices: { number: string }[] };
+    const invoices = detail.invoices.map((invoice, index) => (index === 1 ? { ...invoice, number: '20261184' } : invoice));
+    server.use(http.get('/api/cases/demo', () => HttpResponse.json({ ...detail, invoices }), { once: true }));
+    openAs('cl', '/debiteurs/demo');
+    const element = await screen.findByRole('table', { name: 'Factures impayées' });
+    for (const number of ['F-2026-0712', '20261184', 'F-2026-0790']) {
+      const code = await within(element).findByText(number);
+      expect(code.tagName).toBe('CODE');
+      expect(code).toHaveAttribute('role', 'none');
+    }
+    expect(clickToCallNumbers(element)).toEqual([]);
   });
 });

@@ -117,7 +117,7 @@ function columns(
           },
         ]
       : [
-          { key: 'invoice', label: 'Facture', value: (row: RemittanceRow) => ({ text: row.invoice ?? '—', mono: true }) },
+          { key: 'invoice', label: 'Facture', value: (row: RemittanceRow) => ({ text: row.invoice ?? '—', mono: true, identifier: !!row.invoice }) },
           { key: 'reason', label: 'Motif', value: (row: RemittanceRow) => row.reason ?? '' },
           ...(statement
             ? [

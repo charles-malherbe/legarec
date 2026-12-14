@@ -67,6 +67,7 @@ export function DepositsTab({
     {
       k: 'Factures',
       v: `${row.invoices.map((line) => `${line.number} (${formatCents(line.amount)}, échue le ${formatDate(line.dueOn)})`).join(', ')} · ${formatCents(row.total)}`,
+      identifiers: row.invoices.map((line) => line.number),
     },
     { k: 'Pièces', v: row.files ? plural(row.files, 'pièce') : 'Aucune' },
   ];

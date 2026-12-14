@@ -6,6 +6,7 @@ import { resetCreditNotes } from '../../mocks/routes/creditNotes';
 import { resetSettings, setFirmText } from '../../mocks/routes/settings';
 import { resetSteering } from '../../mocks/routes/steering';
 import { call, mockApi, openAs } from '../../testing';
+import { wholeText } from '../../../../../packages/ui/src/testing';
 
 const server = mockApi();
 beforeEach(() => {
@@ -46,16 +47,16 @@ describe('credit notes', () => {
     await userEvent.type(screen.getByLabelText(/5\. Motif/u), 'Chèque revenu impayé après reversement (dossier LGR-2026-00188).');
     expect(screen.getByRole('radio', { name: /Prochain reversement/u })).toBeChecked();
     const preview = within(screen.getByRole('article', { name: 'Aperçu de l’avoir' }));
-    expect(preview.getByText(/Avoir partiel sur la facture FA-2026-0116 du 02\/11\/2026/u)).toBeVisible();
+    expect(preview.getByText(wholeText(/Avoir partiel sur la facture FA-2026-0116 du 02\/11\/2026/u))).toBeVisible();
     expect(preview.getByText('Montant ajouté au reversement du 15/12/2026.')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Émettre l’avoir' }));
     const dialog = await inDialog();
-    expect(dialog.getByText('Émettre l’avoir sur FA-2026-0116 ?')).toBeVisible();
-    expect(dialog.getByText('AV-2026-0002 (numéro provisoire)')).toBeVisible();
+    expect(dialog.getByText(wholeText('Émettre l’avoir sur FA-2026-0116 ?'))).toBeVisible();
+    expect(dialog.getByText(wholeText('AV-2026-0002 (numéro provisoire)'))).toBeVisible();
     expect(dialog.getByText('Marie DUBREUIL, Directeur')).toBeVisible();
     expect(dialog.getByText(/^250\.56.€$/u)).toBeVisible();
     await userEvent.click(dialog.getByRole('button', { name: 'Émettre l’avoir' }));
-    expect(await screen.findByText('Avoir AV-2026-0002 émis.')).toBeVisible();
+    expect(await screen.findByText(wholeText('Avoir AV-2026-0002 émis.'))).toBeVisible();
     // The list « Avoirs » opens on it; the invoice itself is unchanged, its status derived.
     const row = await screen.findByRole('row', { name: /AV-2026-0002/u });
     expect(within(row).getByText('Au prochain reversement')).toBeVisible();
@@ -79,7 +80,7 @@ describe('credit notes', () => {
     const dialog = await inDialog();
     expect(dialog.queryByText('Pour le compte de')).toBeNull();
     await userEvent.click(dialog.getByRole('button', { name: 'Émettre l’avoir' }));
-    expect(await screen.findByText('Avoir AV-2026-0002 émis.')).toBeVisible();
+    expect(await screen.findByText(wholeText('Avoir AV-2026-0002 émis.'))).toBeVisible();
     expect(within(await screen.findByRole('row', { name: /AV-2026-0002/u })).getByText('Déduit de la facture')).toBeVisible();
     await userEvent.click(screen.getByRole('tab', { name: /Factures/u }));
     const invoice = await screen.findByRole('row', { name: /FA-2026-0114/u });

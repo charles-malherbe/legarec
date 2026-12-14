@@ -235,7 +235,9 @@ export function Champ(props: ChampProps) {
               <Combobox.Options aria-label={props.suggestions.label}>
                 {proposals.map((item) => (
                   <Combobox.Option key={item.value} value={item.value} className={css.option}>
-                    <span>{item.label}</span>
+                    <span>
+                      <TexteIdentifiants text={item.label} />
+                    </span>
                     {item.hint && (
                       <span className={css.optionHint}>
                         {' '}

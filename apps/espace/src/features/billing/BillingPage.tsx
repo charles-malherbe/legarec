@@ -406,7 +406,7 @@ export function BillingPage() {
             rowId={(row) => row.id}
             state={state}
             columns={[
-              { key: 'number', label: 'Numéro', value: (row) => ({ text: row.number, strong: true }) },
+              { key: 'number', label: 'Numéro', value: (row) => ({ text: row.number, strong: true, identifier: !row.draft }) },
               { key: 'client', label: 'Client', value: (row) => ({ text: companyName(row.client), sub: row.idLine }) },
               { key: 'subject', label: 'Objet', value: (row) => row.subject },
               { key: 'date', label: 'Date', sortValue: (row) => row.date, value: (row) => formatDate(row.date) },
@@ -908,7 +908,11 @@ function DocumentCreator({
               </span>
               <span className={`${layout.text} ${css.right}`}>
                 <strong className={css.kind}>{definition.label}</strong>
-                {number && <span>{number} (provisoire)</span>}
+                {number && (
+                  <span>
+                    <Identifiant value={number} /> (provisoire)
+                  </span>
+                )}
                 <span>Paris, le {formatLongDate(new Date())}</span>
               </span>
             </header>

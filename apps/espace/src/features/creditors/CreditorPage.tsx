@@ -297,8 +297,8 @@ export function CreditorPage() {
                                 rows={debtor.invoices}
                                 rowId={(row) => row.number}
                                 columns={[
-                                  { key: 'number', label: 'N° facture', value: (row) => ({ text: row.number, strong: true }) },
-                                  { key: 'ref', label: 'Réf. créancier', value: (row) => row.externalRef },
+                                  { key: 'number', label: 'N° facture', value: (row) => ({ text: row.number, strong: true, identifier: true }) },
+                                  { key: 'ref', label: 'Réf. créancier', value: (row) => ({ text: row.externalRef, identifier: true }) },
                                   { key: 'due', label: 'Échéance', value: (row) => formatDate(row.due) },
                                   { key: 'total', label: 'Montant TTC', align: 'right', value: (row) => formatCents(row.total, { decimals: 'never' }) },
                                   {

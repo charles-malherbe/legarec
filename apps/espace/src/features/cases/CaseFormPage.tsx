@@ -18,7 +18,21 @@ import {
   siretText,
   type NewCase,
 } from '@legarec/contracts';
-import { Alerte, Bouton, Carte, Case, Champ, ChampChoix, ChampAdresse, EtatListe, FicheSirene, PageHeader, useConfirm, useToast } from '@legarec/ui';
+import {
+  Alerte,
+  Bouton,
+  Carte,
+  Case,
+  Champ,
+  ChampChoix,
+  ChampAdresse,
+  EtatListe,
+  FicheSirene,
+  Identifiant,
+  PageHeader,
+  useConfirm,
+  useToast,
+} from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
@@ -184,7 +198,11 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
       body: 'Les factures s’ajoutent au dossier ouvert. Aucun message ne part.',
       details: [
         { k: 'Dossier', v: `${open.reference} · ${debtorName(open.name)}` },
-        { k: 'Factures', v: parsed.data.invoices.map((invoice) => invoice.number || 'n° généré').join(', ') },
+        {
+          k: 'Factures',
+          v: parsed.data.invoices.map((invoice) => invoice.number || 'n° généré').join(', '),
+          identifiers: parsed.data.invoices.map((invoice) => invoice.number),
+        },
         { k: 'Principal ajouté', v: formatCents(principal, { decimals: 'always' }) },
         { k: 'Indemnités ajoutées', v: formatCents(indemnity, { decimals: 'always' }) },
       ],
@@ -535,11 +553,12 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
             );
           })}
           {early.map((invoice, index) => (
-            <Alerte
-              key={index}
-              tone="info"
-              text={`${invoice.number || 'Une facture'} est due le ${formatDate(invoice.dueOn)} : acceptée et signalée, sans intérêts ni indemnité avant cette date.`}
-            />
+            <Alerte key={index} tone="info">
+              <span>
+                {invoice.number ? <Identifiant value={invoice.number} /> : 'Une facture'} est due le {formatDate(invoice.dueOn)} : acceptée et signalée, sans
+                intérêts ni indemnité avant cette date.
+              </span>
+            </Alerte>
           ))}
           <div>
             <Bouton

@@ -71,7 +71,7 @@ describe('a case', () => {
     await invoice();
     await press('+ Ajouter une facture');
     await invoice(', facture 2', 'F-901', '100', '2099-01-01');
-    expect(screen.getByText(/F-901 est due le/)).toBeVisible();
+    expect(screen.getByText(wholeText(/F-901 est due le/))).toBeVisible();
     expect(screen.getByText('Indemnités (1 × 40 €)')).toBeVisible();
     await pick(await screen.findByLabelText(/^Gestionnaire/), 'Hugo');
     await press('Ouvrir le dossier');

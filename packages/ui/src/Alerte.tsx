@@ -34,7 +34,11 @@ export function Alerte({ tone = 'warning', title, text, actionLabel, actionHref,
         <Icone icon={icon ?? ICON[tone]} size={18} />
       </span>
       <div className={css.body}>
-        {title && <strong className={css.title}>{title}</strong>}
+        {title && (
+          <strong className={css.title}>
+            <TexteIdentifiants text={title} />
+          </strong>
+        )}
         {text && (
           <span>
             <TexteIdentifiants text={text} />
