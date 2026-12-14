@@ -26,6 +26,7 @@ import { requireProof } from '../../platform/access/proof';
 import { auditSentence, type AuditAction } from '../../platform/audit/actions';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { Audit } from '../../platform/audit/audit';
+import { FirmCents } from '../../platform/cents';
 import type { Actor } from '../../platform/database/actor';
 import { Database } from '../../platform/database/database';
 import { conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
@@ -66,6 +67,7 @@ export class SettingsController {
     @Inject(Vault) private readonly vault: Vault,
     @Inject(Audit) private readonly audit: Audit,
     @Inject(CONFIG) private readonly config: Config,
+    @Inject(FirmCents) private readonly cents: FirmCents,
   ) {}
 
   @Get(':scope')
@@ -186,6 +188,8 @@ export class SettingsController {
     if (maintenance) await this.audit.log({ action: maintenance.next === true ? 'MAINTENANCE_STARTED' : 'MAINTENANCE_ENDED' });
     const others = changes.length - identity.length - (mode ? 1 : 0) - services.length - (maintenance ? 1 : 0);
     if (others) await this.audit.log({ action: 'SETTING_CHANGED', params: { count: others } });
+    // « Séparateur des centimes » (14/12/2026): the screens learn the new choice with the next answer, not 5 seconds later.
+    if (scope === 'firm' && id === 'cabinet' && changes.some(({ field }) => field === 'cents')) this.cents.forget();
   }
 
   private changes(item: SettingDefinition, sent: Record<string, Value>): { field: string; next: Value; former: Value }[] {

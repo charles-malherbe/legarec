@@ -396,7 +396,7 @@ export const ARTICLES: Article[] = [
               'Un téléphone de France s’écrit « 01 87 88 02 98 », un numéro étranger avec son indicatif (« +32 2 123 45 67 ») ; un clic l’appelle par votre poste.',
               'Une adresse e-mail s’affiche en minuscules ; un clic ouvre votre messagerie.',
               'SIREN « 512 384 920 », SIRET « 512 384 920 00027 », IBAN par groupes de quatre, BIC en capitales sans espace.',
-              'Un montant s’écrit avec une espace fine entre les milliers et un point avant les centimes : « 13 547.25 € », ou « 48 200 € » quand il est rond. Les pourcentages et les taux gardent la virgule (« 10,15 % »). Dans un champ, tapez le montant avec le point ou la virgule : « 1250.50 » et « 1 250,50 » sont lus pareil.',
+              'Un montant s’écrit avec une espace fine entre les milliers et, par défaut, un point avant les centimes : « 13 547.25 € », ou « 48 200 € » quand il est rond. Le cabinet peut choisir la virgule (« 13 547,25 € ») dans [Paramètres › Cabinet](/parametres/cabinet), « Séparateur des centimes » : le choix vaut pour tous, dans les trois espaces, les PDF, les e-mails, les SMS et les courriers. Les pourcentages et les taux gardent la virgule (« 10,15 % »). Dans un champ, tapez le montant avec le point ou la virgule : « 1250.50 » et « 1 250,50 » sont lus pareil.',
               'Dans les listes (débiteurs, plans de paiement, contentieux, appels, fiche d’un créancier, tableau de bord, rapports), les montants sont arrondis à l’euro, sans centimes ; le montant exact se lit dans la fiche du dossier. Facturation, avoirs et reversements gardent leurs centimes.',
             ],
           },
@@ -405,7 +405,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'espace-debiteur'],
-    updated: '13/12/2026',
+    updated: '14/12/2026',
   },
   // Dossiers
   {
@@ -2573,7 +2573,7 @@ export const ARTICLES: Article[] = [
             kind: 'table',
             head: ['Section', 'Contenu'],
             rows: [
-              ['Cabinet', 'Identité, identifiants et compte dédié, mentions légales, obligations de l’activité, courriers MySendingBox'],
+              ['Cabinet', 'Identité, identifiants et compte dédié, mentions légales, obligations de l’activité, courriers MySendingBox, écriture des montants'],
               ['Comptes utilisateurs', 'Équipe, accès des créanciers, invitations'],
               ['Rôles et permissions', 'Qui peut faire quoi'],
               ['Kit média', 'Logos, icône adaptative des portails, couleurs à télécharger ou à partager'],
@@ -2604,6 +2604,10 @@ export const ARTICLES: Article[] = [
             text: 'Cabinet › Courriers MySendingBox : « Mode des courriers » vaut « Test » au départ, et aucun courrier réel ne part. Le Directeur seul peut choisir « Production », après confirmation ; le changement est noté dans le journal d’audit. Une lettre ou une LRAR n’est réellement postée et facturée que si le serveur est aussi en production : sinon, elle passe par le compte test. Repasser en « Test » arrête aussitôt les envois réels.',
           },
           {
+            kind: 'p',
+            text: 'Cabinet › Écriture des montants : « Séparateur des centimes » choisit ce qui sépare les euros des centimes, « Point (13 547.25 €) » au départ, ou « Virgule (13 547,25 €) ». Le choix vaut pour tout le cabinet : les écrans des trois espaces (collaborateurs, créanciers, débiteurs), les PDF (courriers, factures, avoirs, devis, contrats, relevés, rapports, échéanciers, quittances), les e-mails, les SMS et les textes proposés par l’IA. Les pourcentages, les taux et les autres nombres gardent la virgule ; les exports Excel et CSV ne changent pas ; les documents déjà émis gardent leur écriture. Le Directeur le modifie, ou le Responsable et le Développeur par délégation administrative ; le changement est noté dans le journal d’audit et s’applique aux pages ouvertes ensuite.',
+          },
+          {
             kind: 'note',
             text: 'Les valeurs entre crochets, comme [SIREN] ou [IBAN DU COMPTE DÉDIÉ], restent à saisir par le Directeur, après confirmation. Elles ne sont jamais inventées. Une fois le nom du cabinet, le titulaire, l’IBAN et le BIC saisis, le RIB en PDF de l’espace de paiement est prêt dans les dix minutes ; il est refait après chaque changement de l’une de ces valeurs. Le titulaire, l’IBAN et le BIC servent aussi au QR code de virement des courriers et de l’espace de paiement, absent tant que l’un d’eux reste entre crochets.',
           },
@@ -2626,7 +2630,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-techniques', 'assistant-ia', 'parametrer-un-scenario'],
-    updated: '13/12/2026',
+    updated: '14/12/2026',
   },
   {
     slug: 'parametres-techniques',

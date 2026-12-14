@@ -62,7 +62,24 @@ function setClosed(value: boolean): void {
 }
 const isMaintenance = (status: number, body: unknown) => status === 503 && (body as { code?: unknown } | undefined)?.code === 'MAINTENANCE';
 
+/**
+ * « Séparateur des centimes » of the firm (14/12/2026), sent by the API with each answer of a route. Each portal hands it
+ * to `setCentsSeparator` once, at its start: every amount written afterwards by `formatCents` on the page follows it.
+ * Without it (the simulations), nothing is told and the point of the decision of 13/12/2026 stays.
+ */
+type CentsSeparator = 'point' | 'comma';
+const separatorListeners = new Set<(separator: CentsSeparator) => void>();
+export function onCentsSeparator(listener: (separator: CentsSeparator) => void): () => void {
+  separatorListeners.add(listener);
+  return () => void separatorListeners.delete(listener);
+}
+function noteCentsSeparator(response: Response): void {
+  const sent = response.headers.get('x-cents-separator');
+  if (sent === 'point' || sent === 'comma') for (const tell of separatorListeners) tell(sent);
+}
+
 async function read<T extends z.ZodType>(schema: T, response: Response, path: string): Promise<z.infer<T>> {
+  noteCentsSeparator(response);
   const body: unknown = response.status === 204 ? undefined : await response.json().catch(() => undefined);
   const maintenance = isMaintenance(response.status, body);
   if (maintenance) {

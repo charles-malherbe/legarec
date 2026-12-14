@@ -1,5 +1,6 @@
 import {
   billingData,
+  centsMark,
   type BillingPeriod,
   billingPeriodDays,
   billingStatistics,
@@ -7,6 +8,7 @@ import {
   billingTotals,
   companyName,
   formatCents,
+  withCentsMark,
   formatDate,
   formatLongDate,
   fullName,
@@ -126,8 +128,14 @@ const ANSWERS: Record<Answer, { label: string; day: string; status: string }> = 
 };
 /** « brouillon de facture », « de devis », « de contrat ». */
 const draftOf = (type: BillingType) => `de ${TYPES[type].label.toLowerCase()}`;
-/** Typed amount, as the field shows it: « 1 200.50 » (decimal point, 13/12/2026). */
+/** Typed amount, as the field shows it: « 1 200.50 », or « 1 200,50 » under the comma of the firm (14/12/2026). */
 const typedAmount = (cents: number) => formatCents(cents, { decimals: 'always' }).replace(/\s?€$/u, '');
+/**
+ * The lines of a template, written as the firm writes its amounts (« Séparateur des centimes », 14/12/2026): the unit
+ * price prefilled (« 4974.40 » or « 4974,40 ») and the amounts quoted in a label; the quantities are left as they are.
+ */
+const firmLines = (lines: BillingLine[]): BillingLine[] =>
+  lines.map((line) => ({ ...line, label: withCentsMark(line.label), unitPrice: line.unitPrice.replace(/[.,](?=\d{1,2}$)/u, centsMark()) }));
 
 type Copy = { client: string; subject: string; amount: number | null };
 type Seed = {
@@ -615,8 +623,8 @@ function DocumentCreator({
       ? resume.lines.map((line) => ({ label: line.label, quantity: String(line.quantity).replace('.', ','), unitPrice: typedAmount(line.unitPrice) }))
       : // The list only holds the total with VAT: the copy starts from the amount before VAT.
         copy?.amount
-        ? [{ label: copy.subject, quantity: '1', unitPrice: (Math.round(copy.amount / 1.2) / 100).toFixed(2) }]
-        : template.lines,
+        ? [{ label: copy.subject, quantity: '1', unitPrice: (Math.round(copy.amount / 1.2) / 100).toFixed(2).replace('.', centsMark()) }]
+        : firmLines(template.lines),
   );
   const [draftId, setDraftId] = useState<string | null>(resume?.id ?? null);
   // The commission invoice is the remittance's (R1): shown as a model, never issued from here.
@@ -732,7 +740,7 @@ function DocumentCreator({
                     checked={item.id === template.id}
                     onChange={() => {
                       setTemplateId(item.id);
-                      setLines(item.lines);
+                      setLines(firmLines(item.lines));
                     }}
                   />
                   <strong>{item.label}</strong>

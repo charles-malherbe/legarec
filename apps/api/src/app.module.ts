@@ -9,6 +9,7 @@ import { SessionResolver } from './modules/auth/sessions';
 import { ACTOR_RESOLVER, type ActorResolver } from './platform/access/access';
 import { AccessGuard } from './platform/access/access.guard';
 import { Maintenance } from './platform/access/maintenance';
+import { FirmCents } from './platform/cents';
 import { checkRoutes, routesOf } from './platform/access/routes';
 import { Audit } from './platform/audit/audit';
 import { CONFIG, type Config } from './platform/config/config';
@@ -93,6 +94,7 @@ export class AppModule implements OnApplicationBootstrap, OnApplicationShutdown 
         RateLimits,
         HookAlerts,
         Maintenance,
+        FirmCents,
         ...providers,
         { provide: APP_FILTER, useClass: ApiErrorFilter },
         { provide: APP_GUARD, useClass: AccessGuard },

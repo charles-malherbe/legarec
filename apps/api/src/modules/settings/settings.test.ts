@@ -1,4 +1,4 @@
-import { FIRM_IDENTITY_FIELDS, firmGroups, SERVICE_SETTINGS, settingsHub, settingsSection, technicalGroups } from '@legarec/contracts';
+import { CENTS_SEPARATOR_OPTIONS, FIRM_IDENTITY_FIELDS, firmGroups, SERVICE_SETTINGS, settingsHub, settingsSection, technicalGroups } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -70,6 +70,21 @@ describe('settings', () => {
     expect((await put('manager', 'firm/regles', { r3: false })).status).toBe(204);
     expect(await field('officerA', 'firm/regles', 'r3')).toMatchObject({ checked: false });
     expect(settingsHub.parse((await get('director', 'firm')).body).canEdit).toBe(true);
+  });
+
+  it('choose the separator of the cents (14/12/2026): the point by default, the comma for the Director or the administrative delegation', async () => {
+    const separator = async (as: string) => (await get(as, 'firm/cabinet')).headers.get('x-cents-separator');
+    expect(await field('officerA', 'firm/cabinet', 'cents')).toMatchObject({ kind: 'select', value: CENTS_SEPARATOR_OPTIONS[0], locked: false });
+    expect(await separator('officerA')).toBe('point');
+    expect((await put('officerA', 'firm/cabinet', { cents: CENTS_SEPARATOR_OPTIONS[1] })).status).toBe(403);
+    expect((await put('manager', 'firm/cabinet', { cents: 'Virgule' })).status).toBe(422);
+    expect((await put('manager', 'firm/cabinet', { cents: CENTS_SEPARATOR_OPTIONS[1] })).status).toBe(204);
+    expect(await separator('officerA')).toBe('comma');
+    expect(await rows("SELECT action, params FROM audit_log WHERE action = 'SETTING_CHANGED' ORDER BY occurred_at DESC LIMIT 1")).toEqual([
+      { action: 'SETTING_CHANGED', params: { count: 1 } },
+    ]);
+    expect((await put('director', 'firm/cabinet', { cents: CENTS_SEPARATOR_OPTIONS[0] })).status).toBe(204);
+    expect(await separator('officerA')).toBe('point');
   });
 
   it('come back to the catalogue when their value left the list', async () => {

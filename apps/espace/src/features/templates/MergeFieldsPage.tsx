@@ -1,4 +1,4 @@
-import { MANDATORY_BLOCKS, MERGE_FIELDS } from '@legarec/contracts';
+import { MANDATORY_BLOCKS, MERGE_FIELDS, withCentsMark } from '@legarec/contracts';
 import { Carte, EtatListe, PageHeader, Tableau, Toolbar } from '@legarec/ui';
 import { useState } from 'react';
 import layout from '@legarec/ui/layout.module.css';
@@ -50,7 +50,8 @@ export function MergeFieldsPage() {
             columns={[
               { key: 'code', label: 'Champ', render: (row) => <code>{`{{${row.code}}}`}</code> },
               { key: 'label', label: 'Description', render: (row) => row.label },
-              { key: 'example', label: 'Exemple', render: (row) => row.example },
+              // An amount of the example as the firm writes it (« Séparateur des centimes », 14/12/2026).
+              { key: 'example', label: 'Exemple', render: (row) => withCentsMark(row.example) },
               { key: 'scope', label: 'Utilisable dans', render: (row) => row.scope },
             ]}
           />

@@ -1,3 +1,4 @@
+import { withCentsMark } from '@legarec/contracts';
 import { CALL_SUMMARY_SYSTEM } from './prompts/call-summary';
 import { EMAIL_DRAFT_SYSTEM } from './prompts/email-draft';
 import { SMS_DRAFT_SYSTEM } from './prompts/sms-draft';
@@ -152,7 +153,8 @@ const simulatedAnswer = (request: CompletionRequest) => {
   if (request.system.includes('<rapport>')) return JSON.stringify({ paragraphs: [`Commentaire ${SIMULATED}`] });
   if (request.system === EMAIL_TRIAGE_SYSTEM) return JSON.stringify({ category: 'OTHER', summary: `Tri ${SIMULATED}`, facts: [], actions: [] });
   if (request.system === EMAIL_DRAFT_SYSTEM) return JSON.stringify({ text: `Bonjour,\n\nBrouillon ${SIMULATED}` });
-  if (request.system === SMS_DRAFT_SYSTEM) return JSON.stringify({ text: 'Bonjour, merci pour votre message. Brouillon SMS simulé : aucun fournisseur d\'IA appelé.' });
+  if (request.system === SMS_DRAFT_SYSTEM)
+    return JSON.stringify({ text: "Bonjour, merci pour votre message. Brouillon SMS simulé : aucun fournisseur d'IA appelé." });
   if (request.system === CALL_SUMMARY_SYSTEM)
     return JSON.stringify({
       summary: `Résumé ${SIMULATED}`,
@@ -176,6 +178,20 @@ const simulatedSummary = () =>
       v: 'Synthèse simulée en développement : aucun fournisseur d’IA n’est appelé.',
     })),
   });
+
+/**
+ * The amounts of a proposal written as the firm writes them (« Séparateur des centimes », 14/12/2026): the instructions ask
+ * for the point, the comma of the firm is put back before anyone reads the text.
+ */
+function firmAmounts(provider: AiProvider): AiProvider {
+  return {
+    complete: async (request, key) => {
+      const done = await provider.complete(request, key);
+      return { ...done, text: withCentsMark(done.text) };
+    },
+    ...(provider.transcribe ? { transcribe: (request: TranscriptionRequest, key: string) => provider.transcribe!(request, key) } : {}),
+  };
+}
 
 export interface AiSetup {
   provider: AiProvider;
@@ -222,7 +238,7 @@ export function aiSetup(config: AiConfig, simulated?: SimulatedProvider): AiSetu
   if (!provider) return null;
   const { AI_TRANSCRIPTION_MODEL, AI_PRICE_TRANSCRIPTION } = config;
   return {
-    provider,
+    provider: firmAmounts(provider),
     advanced: IA_MODELE_AVANCE,
     fast: IA_MODELE_RAPIDE,
     price: { input: AI_PRICE_INPUT, output: AI_PRICE_OUTPUT },

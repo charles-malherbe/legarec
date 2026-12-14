@@ -1,4 +1,4 @@
-import { notificationItem, searchHit, shellData } from '@legarec/contracts';
+import { CENTS_SEPARATOR_OPTIONS, notificationItem, searchHit, shellData } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -64,6 +64,29 @@ describe('the search', () => {
     expect(invoice).toMatchObject({ title: 'ZQ_7', href: `/debiteurs/${mine}?onglet=factures` });
     expect(invoice!.sub).toMatch(/^Ébénisterie 100 % chêne · Électricité Zéphyr · 1\s200\.50\s€$/u);
     expect((await search('officerA', 'ref-zq_7')).map((hit) => hit.kind)).toContain('INVOICE');
+  });
+
+  it('writes the amounts with the separator chosen by the firm (14/12/2026), and tells it to the screen', async () => {
+    const answer = await call('officerA', 'POST', '/search', { query: 'zq_7' });
+    expect(answer.headers.get('x-cents-separator')).toBe('point');
+    await rows('INSERT INTO settings (key, value, updated_by) VALUES ($1, to_jsonb($2::text), $3)', [
+      'firm.cabinet.cents',
+      CENTS_SEPARATOR_OPTIONS[1],
+      test.s.director,
+    ]);
+    try {
+      const comma = await call('officerA', 'POST', '/search', { query: 'zq_7' });
+      expect(comma.headers.get('x-cents-separator')).toBe('comma');
+      const [invoice] = z
+        .array(searchHit)
+        .parse(comma.body)
+        .filter((hit) => hit.kind === 'INVOICE');
+      expect(invoice!.sub).toMatch(/· 1\s200,50\s€$/u);
+    } finally {
+      await rows("DELETE FROM settings WHERE key = 'firm.cabinet.cents'");
+    }
+    const [back] = (await search('officerA', 'zq_7')).filter((hit) => hit.kind === 'INVOICE');
+    expect(back!.sub).toMatch(/· 1\s200\.50\s€$/u);
   });
 
   it('finds a number with or without spaces', async () => {

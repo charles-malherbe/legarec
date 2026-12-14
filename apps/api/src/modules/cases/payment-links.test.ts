@@ -1,4 +1,4 @@
-import { publicHolidays } from '@legarec/contracts';
+import { CENTS_SEPARATOR_OPTIONS, publicHolidays } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -221,6 +221,24 @@ describe('the recap of a call by e-mail (07/12/2026)', () => {
     expect(await rows("SELECT title, detail FROM case_events WHERE case_id = $1 AND kind = 'CALL_RECAP_SENT'", [mine.id])).toEqual([
       { title: 'Récapitulatif d’appel envoyé', detail: 'E-mail' },
     ]);
+  });
+
+  it('writes the amount with the comma when the firm chose it (14/12/2026), in the worker as in the request', async () => {
+    await rows('INSERT INTO settings (key, value, updated_by) VALUES ($1, to_jsonb($2::text), $3)', [
+      'firm.cabinet.cents',
+      CENTS_SEPARATOR_OPTIONS[1],
+      test.s.director,
+    ]);
+    try {
+      const mine = await caseOf();
+      const answer = await qualify(mine.id, sheetOf(mine.email));
+      expect(answer.status).toBe(204);
+      expect(answer.headers.get('x-cents-separator')).toBe('comma');
+      await worker.run();
+      expect(worker.mailServer.sent.at(-1)!.mail.html).toMatch(/vous vous êtes engagé à régler 1\s250,50\s€ le 31\/12\/2026, par chèque/u);
+    } finally {
+      await rows("DELETE FROM settings WHERE key = 'firm.cabinet.cents'");
+    }
   });
 
   it('is refused with its reason, and the whole sheet with it: address, first letter, dispute, hours', async () => {
