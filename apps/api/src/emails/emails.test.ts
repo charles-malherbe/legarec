@@ -34,9 +34,9 @@ for (const sample of Object.values(SAMPLES)) {
 const config = emailConfig.parse({
   firm_name: 'LEGAREC',
   firm_tagline: 'Cabinet de recouvrement',
-  logo_url: 'https://media.legarec.fr/e-mails/v1/legarec-logo-en-tete.png',
+  logo_url: 'https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete.png',
   logo_width: 260,
-  logo_dark_url: 'https://media.legarec.fr/e-mails/v1/legarec-logo-en-tete-negatif.png',
+  logo_dark_url: 'https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete-negatif.png',
   firm_siren: '[SIREN]',
   phone: '01 87 88 02 98',
   phone_href: '+33187880298',
@@ -316,7 +316,7 @@ it('reads the configuration from the settings of the firm, what it has not typed
     firm_siren: '[À COMPLÉTER]',
     plan_approval_threshold: '6 mois',
     portal_label: 'paiement.legarec.fr',
-    logo_url: 'https://media.legarec.fr/e-mails/v1/legarec-logo-en-tete.png',
+    logo_url: 'https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete.png',
   });
   expect(() => emailConfigOf(values({ ...known, 'cabinet.phone': 'bientôt' }), portals)).toThrow();
 });

@@ -72,6 +72,8 @@ ok redirections
 
 # Public files: the copy kept in the image of Caddy, the only one since 11/12/2026 (DECISIONS.md)
 expect 200 https://media.legarec.fr/e-mails/v1/legarec-logo-en-tete.png
+expect 200 https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete.png
+expect 200 https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete-negatif.png
 expect 200 https://media.legarec.fr/marque/legarec-kit-media.zip
 headers="$(get --head https://media.legarec.fr/e-mails/v1/legarec-logo-en-tete-negatif.png | tr -d '\r')"
 for header in 'content-type: image/png' 'cache-control: public, max-age=31536000, immutable' "content-security-policy: default-src 'none'" 'strict-transport-security: ' 'x-content-type-options: nosniff'; do

@@ -9,7 +9,7 @@
 | `paiement.legarec.fr` | Espace débiteur : d'abord échanges avec les collaborateurs (messages, pièces), puis solde, échéancier, RIB et consignes pour les chèques ; liens des courriers et SMS |
 | `api.legarec.fr` | API back-end (NestJS), seule porte d'accès aux données |
 | `mail.legarec.fr` | Envoi des e-mails automatiques (Resend) ; pas de réception |
-| `media.legarec.fr` | Fichiers publics (copie de `infra/media` servie par Caddy ; plus de bucket depuis le 11/12/2026) : `e-mails/v1/`, `marque/`, `documents-publics/` |
+| `media.legarec.fr` | Fichiers publics (copie de `infra/media` servie par Caddy ; plus de bucket depuis le 11/12/2026) : `e-mails/v1/` et `e-mails/v2/` (logo d’en-tête des e-mails depuis le 14/12/2026), `marque/`, `documents-publics/` |
 | `n8n.legarec.fr` | Automatisations (accès restreint) |
 
 ## Proxy inverse (Caddy)

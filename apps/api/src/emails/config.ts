@@ -17,9 +17,10 @@ export function emailConfigOf(values: SettingValues, { DEBTOR_PORTAL_URL }: Pick
   return emailConfig.parse({
     firm_name: firm('name'),
     firm_tagline: 'Cabinet de recouvrement amiable',
-    logo_url: `${MEDIA}/e-mails/v1/legarec-logo-en-tete.png`,
+    // v2 (14/12/2026): the logo of the new type the user gave; v1 stays served for the e-mails already sent.
+    logo_url: `${MEDIA}/e-mails/v2/legarec-logo-en-tete.png`,
     logo_width: 260,
-    logo_dark_url: `${MEDIA}/e-mails/v1/legarec-logo-en-tete-negatif.png`,
+    logo_dark_url: `${MEDIA}/e-mails/v2/legarec-logo-en-tete-negatif.png`,
     firm_siren: firm('siren'),
     phone: phone.national,
     phone_href: phone.international,
