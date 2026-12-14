@@ -38,9 +38,9 @@ describe('the report of a creditor, from its page', () => {
   });
 });
 
-it('names each company of the portfolio by its SIRET, never by our reference (06/12/2026)', async () => {
+it('names each company of the portfolio on three lines: name, our reference, then its SIRET (14/12/2026)', async () => {
   openAs('ad', '/creanciers/md');
   expect(await screen.findByText(wholeText('SIRET 512 334 871 00088'))).toBeVisible();
   expect(linkedIdentifiers(document.body)).toEqual([]);
-  expect(screen.queryByText('LGR-2026-00142')).toBeNull();
+  expect(screen.getByText('LGR-2026-00142')).toBeVisible();
 });

@@ -269,7 +269,9 @@ export function CreditorPage() {
                               <Link to={`/debiteurs/${debtor.id}`} className={layout.strong}>
                                 {companyName(debtor.name)}
                               </Link>
-                              {/* The SIRET rather than our reference (06/12/2026): what the creditor knows the company by. */}
+                              {/* Three lines (14/12/2026): the name, our reference, then the SIRET, what the creditor knows the
+                                  company by (06/12/2026). */}
+                              <span className={layout.hint}>{debtor.reference}</span>
                               {debtor.identifier && (
                                 <span className={layout.hint}>
                                   <TexteIdentifiants text={debtor.identifier} />
