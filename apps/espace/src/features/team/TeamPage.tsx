@@ -131,7 +131,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
   return (
     <>
       <PageHeader
-        title={sections ? 'Rapports' : 'Équipe'}
+        title={sections ? 'Statistiques' : 'Équipe'}
         loading={isPending}
         description="Activité des gestionnaires et appels passés · réservé aux responsables et à la direction"
         status={data && telephony ? { label: `${online} gestionnaires en ligne sur ${agents.length}`, tone: 'success' } : undefined}

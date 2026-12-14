@@ -63,7 +63,7 @@ const SHEETS: Record<ExportList, string> = {
   debiteurs: 'Débiteurs',
   echanges: 'Échanges',
   courriers: 'Suivi des courriers',
-  rapports: 'Rapports',
+  rapports: 'Statistiques',
   equipe: 'Équipe',
   'journal-ia': 'Journal de l’IA',
 };
