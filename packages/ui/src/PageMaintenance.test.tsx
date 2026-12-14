@@ -1,9 +1,10 @@
 import '@testing-library/jest-dom/vitest';
 import { MantineProvider } from '@mantine/core';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
 import { PageMaintenance } from './PageMaintenance';
+import { axeViolations } from './testing';
 
 afterEach(() => vi.useRealTimers());
 
@@ -29,10 +30,36 @@ it('counts down to « Retour prévu », then asks once whether the service is ba
   expect(screen.getByRole('status')).toHaveTextContent('Le retour prévu aujourd’hui vers 14 h 30 prend un peu plus de temps.');
 });
 
+it('says the return first, then the time left second by second, days included (14/12/2026)', () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+  vi.setSystemTime(new Date('2026-12-14T16:00:00Z'));
+  show('2026-12-16T08:30:00.000Z');
+  const countdown = screen.getByText('Retour prévu le 16/12/2026 vers 09 h 30').closest('div')!;
+  // The sentence comes before the figures, which a screen reader does not read every second.
+  expect(countdown.textContent).toMatch(/^Retour prévu le 16\/12\/2026 vers 09 h 30Temps restant/u);
+  const left = within(countdown).getByText('Temps restant').parentElement!;
+  expect(left).toHaveAttribute('aria-hidden', 'true');
+  expect(left.querySelector('ul')).toHaveTextContent('01jour16heures30minutes00seconde');
+  act(() => void vi.advanceTimersByTime(1000));
+  expect(left.querySelector('ul')).toHaveTextContent('01jour16heures29minutes59secondes');
+});
+
 it('keeps the firm reachable, without a countdown when no return is said', () => {
   show(null);
   expect(screen.queryByText(/Retour prévu/u)).toBeNull();
   expect(screen.getByRole('link', { name: /Appeler le 01 87 88 02 98/u })).toHaveAttribute('href', 'tel:+33187880298');
   expect(screen.getByRole('link', { name: /Écrire au support/u })).toHaveAttribute('href', 'mailto:support@legarec.fr?subject=Legarec%20en%20maintenance');
   expect(screen.getByRole('button', { name: /Réessayer/u })).toBeVisible();
+});
+
+it('takes the focus on its title, offers « Mode malvoyant » and the dark mode, and passes axe (14/12/2026)', async () => {
+  show('2026-12-13T13:30:00.000Z');
+  expect(screen.getByRole('heading', { level: 1, name: 'Legarec est en maintenance' })).toHaveFocus();
+  expect(document.title).toBe('Legarec est en maintenance · Legarec');
+  const display = within(screen.getByRole('banner')).getByRole('group', { name: 'Affichage' });
+  expect(within(display).getByRole('button', { name: 'Mode malvoyant' })).toBeVisible();
+  expect(within(display).getByRole('button', { name: 'Mode sombre' })).toBeVisible();
+  // Nothing can be opened while it lasts: the brand leads nowhere.
+  expect(within(screen.getByRole('banner')).queryByRole('link')).toBeNull();
+  expect(await axeViolations(document.body)).toEqual([]);
 });

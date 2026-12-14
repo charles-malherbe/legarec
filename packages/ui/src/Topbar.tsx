@@ -2,7 +2,7 @@ import { emailText, fullName } from '@legarec/contracts';
 import { FocusTrap, Portal } from '@mantine/core';
 import { createSpotlight } from '@mantine/spotlight';
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import type { Affichage } from './affichage';
 import { Avatar, type AvatarProps } from './Avatar';
 import { Badge } from './Badge';
@@ -81,6 +81,14 @@ export function Topbar(props: TopbarProps) {
   const goAt = useRef(0);
   const { account, presence, display, notifications, search } = props;
   const unread = notifications.items.filter((item) => item.unread).length;
+  // « Rechercher un dossier » of the page « Page introuvable » (14/12/2026): the search opens on arrival, once.
+  const location = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!(location.state as { search?: unknown } | null)?.search) return;
+    openPalette();
+    void navigate(`${location.pathname}${location.search}${location.hash}`, { replace: true, state: null });
+  }, [location, navigate, openPalette]);
   const toggle = (next: Panel) => () => setPanel(panel === next ? null : next);
   const close = () => setPanel(null);
   const initials = account.name

@@ -1,10 +1,9 @@
 import { maintenanceEndsAt, onMaintenance, toTelHref, underMaintenance } from '@legarec/platform';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Bouton } from './Bouton';
-import page from './PageConnexion.module.css';
-import css from './PageLegale.module.css';
+import { Icone } from './Icone';
+import { EcranDeMarque } from './PageErreur';
 import own from './PageMaintenance.module.css';
-import { PiedDePage } from './PiedDePage';
 
 const PHONE = '01 87 88 02 98';
 const SUPPORT = 'support@legarec.fr';
@@ -22,6 +21,10 @@ function left(end: number, now: number) {
   };
 }
 
+/**
+ * « Retour prévu », said first and in full (14/12/2026), then the time left counted down beside it. The figures are
+ * hidden from screen readers, which would read them every second: the sentence says it all.
+ */
 function CompteARebours({ endsAt, onRetry }: { endsAt: string; onRetry: () => void }) {
   const end = Date.parse(endsAt);
   const [now, setNow] = useState(() => Date.now());
@@ -39,8 +42,9 @@ function CompteARebours({ endsAt, onRetry }: { endsAt: string; onRetry: () => vo
   if (over)
     return (
       <div className={own.countdown}>
-        <p className={own.label} role="status">
-          Le retour prévu {when} prend un peu plus de temps. Merci de votre patience.
+        <p className={own.when} role="status">
+          <Icone icon="clock" size={20} />
+          <span>Le retour prévu {when} prend un peu plus de temps. Merci de votre patience.</span>
         </p>
       </div>
     );
@@ -53,52 +57,55 @@ function CompteARebours({ endsAt, onRetry }: { endsAt: string; onRetry: () => vo
   ] as const;
   return (
     <div className={own.countdown}>
-      <p className={own.label}>Retour prévu {when}</p>
-      {/* Read once, not every second: the figures are hidden from screen readers, the sentence above says it all. */}
-      <ul className={own.units} aria-hidden="true">
-        {units.map(([value, name]) => (
-          <li key={name} className={own.unit}>
-            <span className={own.value}>{String(value).padStart(2, '0')}</span>
-            <span className={own.name}>{name}</span>
-          </li>
-        ))}
-      </ul>
+      <p className={own.when}>
+        <Icone icon="clock" size={20} />
+        <span>Retour prévu {when}</span>
+      </p>
+      <div aria-hidden="true" className={own.left}>
+        <span className={own.leftLabel}>Temps restant</span>
+        <ul className={own.units}>
+          {units.map(([value, name]) => (
+            <li key={name} className={own.unit}>
+              <span className={own.value}>{String(value).padStart(2, '0')}</span>
+              <span className={own.name}>{name}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
 
 /**
- * Mode maintenance (12/12/2026): what the three portals show while the API answers only the Directors and the Developers.
- * With « Retour prévu », a countdown (13/12/2026); « Réessayer » loads the page again, nothing typed was lost since
- * nothing could be sent; the firm stays reachable by phone and e-mail.
+ * Mode maintenance (12/12/2026): what the three portals show while the API answers only the Directors and the Developers,
+ * in the frame of the error pages (14/12/2026). With « Retour prévu », a countdown (13/12/2026); « Réessayer » loads the
+ * page again, nothing typed was lost since nothing could be sent; the firm stays reachable by phone and e-mail.
  */
 export function PageMaintenance({ onRetry, endsAt = null }: { onRetry: () => void; endsAt?: string | null }) {
   return (
-    <div data-brand className={css.root}>
-      <main className={css.main}>
-        <div className={page.step}>
-          <div className={page.heading}>
-            <h1>Legarec est en maintenance</h1>
-            <p>Nous améliorons le service. Vos dossiers et vos paiements sont en sécurité, et rien de ce que vous avez saisi n’est perdu.</p>
+    <EcranDeMarque
+      icon="tool"
+      tone="warning"
+      title="Legarec est en maintenance"
+      text="Nous améliorons le service. Vos dossiers et vos paiements sont en sécurité, et rien de ce que vous avez saisi n’est perdu."
+      actions={<Bouton size="lg" icon="refresh" label="Réessayer" onPress={onRetry} />}
+      contact={
+        <>
+          <p>Une question urgente ? Le cabinet reste joignable.</p>
+          <div className={own.reach}>
+            <Bouton variant="secondary" icon="phone" label={`Appeler le ${PHONE}`} href={toTelHref(PHONE)} />
+            <Bouton
+              variant="secondary"
+              icon="mail"
+              label="Écrire au support"
+              href={`mailto:${SUPPORT}?subject=${encodeURIComponent('Legarec en maintenance')}`}
+            />
           </div>
-          {endsAt && <CompteARebours endsAt={endsAt} onRetry={onRetry} />}
-          <Bouton icon="refresh" label="Réessayer" onPress={onRetry} layout={{ alignSelf: 'flex-start' }} />
-          <div className={css.contact}>
-            <p className={own.label}>Une question urgente ? Le cabinet reste joignable.</p>
-            <div className={own.actions}>
-              <Bouton variant="secondary" icon="phone" label={`Appeler le ${PHONE}`} href={toTelHref(PHONE)} />
-              <Bouton
-                variant="secondary"
-                icon="mail"
-                label="Écrire au support"
-                href={`mailto:${SUPPORT}?subject=${encodeURIComponent('Legarec en maintenance')}`}
-              />
-            </div>
-          </div>
-        </div>
-      </main>
-      <PiedDePage />
-    </div>
+        </>
+      }
+    >
+      {endsAt && <CompteARebours endsAt={endsAt} onRetry={onRetry} />}
+    </EcranDeMarque>
   );
 }
 

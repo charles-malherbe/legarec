@@ -229,7 +229,48 @@ export const ARTICLES: Article[] = [
               'Rien n’est demandé aux prestataires pour remplir la carte : elle repose sur ce que l’application et ses tâches de fond ont déjà enregistré. Une tâche en attente depuis plus de 5 minutes signale ainsi un arrêt des envois.',
               'Pour le Directeur et le Développeur, le nom d’un service mène à sa section de Paramètres techniques ([Les Paramètres techniques](/aide/parametres-techniques)).',
               'Si l’état ne peut pas être lu, la carte affiche « État indisponible » et « Réessayer », jamais un état inventé.',
-              'Sur la page « Un incident technique est en cours », le bouton « État des services » mène à cette carte.',
+              'Sur la page « Un incident technique est en cours », le lien « État des services » mène à cette carte.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'pages-d-erreur',
+        title: 'Pages d’erreur et de maintenance',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Quand une page ne peut pas s’afficher, Legarec le dit en clair, avec un titre, une courte explication et de quoi repartir. La page indique aussi qui contacter : le support (support@legarec.fr) pour les collaborateurs, le cabinet (01 87 88 02 98) pour les créanciers et les débiteurs.',
+          },
+          {
+            kind: 'table',
+            head: ['Page', 'Quand, et pour repartir'],
+            rows: [
+              [
+                '« Page introuvable » (Erreur 404)',
+                'Lien ancien, adresse mal recopiée, dossier archivé. « Retour au tableau de bord », « Rechercher un dossier » (ouvre la recherche), « Centre d’aide ».',
+              ],
+              [
+                '« Accès réservé » (Erreur 403)',
+                'Page réservée à d’autres rôles ; le menu reste affiché. « Retour au tableau de bord », « Voir mes droits », « Rôles et permissions ».',
+              ],
+              [
+                '« Un incident technique est en cours » (Erreur 500)',
+                'Un écran n’a pas pu s’afficher ; ce qui était enregistré est conservé. « Réessayer », « Recharger la page », « Retour au tableau de bord », « État des services ».',
+              ],
+              ['« Le service ne répond pas »', 'La session n’a pas pu être vérifiée ; la page revient d’elle-même dès que le service répond. « Réessayer ».'],
+              [
+                '« Legarec est en maintenance »',
+                'Mode maintenance activé dans Paramètres techniques. « Réessayer », « Appeler le 01 87 88 02 98 », « Écrire au support ».',
+              ],
+            ],
+          },
+          {
+            kind: 'list',
+            items: [
+              'Quand l’API a donné un numéro à la demande qui a échoué, il s’affiche sous « Référence à communiquer au support » : le citer dans le message permet de retrouver l’incident. Sans numéro, rien n’est affiché ; aucune référence n’est inventée.',
+              'Aucune page d’erreur n’affiche le détail technique de l’erreur ni une donnée d’un dossier.',
+              'Les boutons « Mode malvoyant » et « Mode sombre » restent en haut de ces pages. Pour les créanciers et les débiteurs, voir [Guide de l’espace créancier](/aide/espace-creancier) et [Questions fréquentes des débiteurs](/aide/espace-debiteur).',
             ],
           },
         ],
@@ -2731,7 +2772,7 @@ export const ARTICLES: Article[] = [
               ['Sécurité', 'Mots de passe, double authentification, blocage, déconnexion automatique, journal d’audit'],
               [
                 'Maintenance',
-                '« Mode maintenance » : activé, seuls les Directeurs et les Développeurs gardent l’accès ; les autres collaborateurs, les créanciers et les débiteurs voient « Legarec est en maintenance », avec « Réessayer », « Appeler le 01 87 88 02 98 » et « Écrire au support ». « Retour prévu » (par exemple 13/12/2026 14:30, heure de Paris) y ajoute un compte à rebours ; à l’heure dite, la page vérifie seule si le service est revenu, puis dit « … prend un peu plus de temps ». Vide : pas de compte à rebours. Les envois programmés continuent. Activation confirmée, avec preuve d’identité ; chaque changement est noté au journal d’audit',
+                '« Mode maintenance » : activé, seuls les Directeurs et les Développeurs gardent l’accès ; les autres collaborateurs, les créanciers et les débiteurs voient « Legarec est en maintenance », avec « Réessayer », « Appeler le 01 87 88 02 98 » et « Écrire au support ». « Retour prévu » (par exemple 13/12/2026 14:30, heure de Paris) y ajoute la phrase « Retour prévu aujourd’hui vers 14 h 30 » (ou « le 16/12/2026 vers 09 h 30 ») et, dessous, le « Temps restant » en jours, heures, minutes et secondes ; à l’heure dite, la page vérifie seule si le service est revenu, puis dit « Le retour prévu … prend un peu plus de temps ». Vide : pas de compte à rebours. Les envois programmés continuent. Activation confirmée, avec preuve d’identité ; chaque changement est noté au journal d’audit',
               ],
               [
                 'Secrets et clés',
@@ -2791,7 +2832,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'roles-et-permissions'],
-    updated: '13/12/2026',
+    updated: '14/12/2026',
   },
   {
     slug: 'assistant-ia',
@@ -2920,6 +2961,21 @@ export const ARTICLES: Article[] = [
           },
         ],
       },
+      {
+        id: 'pages-d-erreur',
+        title: 'Page introuvable, service indisponible',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              '« Page introuvable » (Erreur 404) : lien ancien ou adresse mal recopiée. « Retour au tableau de bord » (« Se connecter » sans connexion) et « Écrire au cabinet » (recouvrement@legarec.fr), avec le 01 87 88 02 98.',
+              '« Un incident technique est en cours » (Erreur 500) : une page n’a pas pu s’afficher ; les dossiers ne sont pas touchés. « Réessayer » ou « Recharger la page ».',
+              '« Le service ne répond pas » : la session n’a pas pu être vérifiée ; la page revient d’elle-même dès que le service répond, ou avec « Réessayer ».',
+              'Quand une référence s’affiche (« Référence à communiquer au cabinet »), le créancier la donne au collaborateur qui l’aide : elle permet de retrouver l’incident.',
+            ],
+          },
+        ],
+      },
     ],
     related: ['valider-un-depot', 'releve-de-reversement', 'espace-debiteur'],
     updated: '14/12/2026',
@@ -2974,9 +3030,25 @@ export const ARTICLES: Article[] = [
           },
         ],
       },
+      {
+        id: 'pages-d-erreur',
+        title: 'Si une page ne s’affiche pas',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              '« Page introuvable » : l’adresse ne mène à aucune page. Sans être connecté, « Accéder à mon dossier » ramène à la page d’accès et « Écrire au cabinet » ouvre l’accès limité ; connecté, « Retour à mon espace » et « Écrire au cabinet » (Messages). Le lien reçu par courrier, e-mail ou SMS ouvre toujours la page d’accès.',
+              '« Un problème est survenu » : une page n’a pas pu s’afficher ; le dossier n’est pas touché. « Réessayer » ou « Recharger la page ».',
+              '« Le service ne répond pas » : l’espace ne peut pas s’ouvrir pour le moment ; la page revient d’elle-même, ou avec « Réessayer ».',
+              '« Legarec est en maintenance » : l’espace revient à l’heure indiquée sous « Retour prévu » ; le cabinet reste joignable au 01 87 88 02 98.',
+              'Chaque page rappelle le 01 87 88 02 98. Quand le débiteur appelle avec une « Référence à donner si vous nous appelez », la transmettre au support (support@legarec.fr).',
+            ],
+          },
+        ],
+      },
     ],
     related: ['proposer-un-echeancier', 'enregistrer-un-paiement', 'espace-creancier'],
-    updated: '12/12/2026',
+    updated: '14/12/2026',
   },
 ];
 

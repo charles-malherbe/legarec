@@ -1,0 +1,160 @@
+/* Error pages and maintenance page of the three portals (14/12/2026): one frame, one card, the colours of the theme. */
+.root {
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-2);
+  color: var(--text);
+}
+.top {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.topInner {
+  box-sizing: border-box;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--sp-3) var(--sp-6);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3) var(--sp-4);
+}
+.brand {
+  display: flex;
+  min-width: 0;
+  border-radius: var(--r-sm);
+  text-decoration: none;
+}
+.main {
+  box-sizing: border-box;
+  flex: 1 0 auto;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-10) var(--sp-4);
+}
+.card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 600px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-4);
+  padding: var(--sp-8);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+/* Inside the shell of the espace, under its bar. */
+.card[data-embedded] {
+  margin: var(--sp-6) auto;
+}
+.icon {
+  width: var(--sp-12);
+  height: var(--sp-12);
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bleu-pale);
+  color: var(--marine-text);
+}
+.icon[data-tone='warning'] {
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+}
+.icon[data-tone='danger'] {
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+.icon[data-tone='neutral'] {
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+.kicker {
+  margin: 0;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-3);
+}
+.card .title {
+  margin: 0;
+  font-size: var(--fs-3xl);
+  line-height: 1.2;
+}
+/* Gold for a rule only, never for a text (media kit). */
+.rule {
+  width: 44px;
+  height: 4px;
+  border-radius: var(--r-full);
+  background: var(--or);
+}
+.text {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: 1.6;
+  color: var(--text-2);
+}
+.actions {
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-5);
+}
+.contact {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-base);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.contact p {
+  margin: 0;
+}
+.reference {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+.reference code {
+  font-family: var(--font-mono);
+  color: var(--text-2);
+}
+/* Phone: the card starts under the bar, its buttons one under the other, as wide as the card. */
+@media (max-width: 639px) {
+  .topInner {
+    padding: var(--sp-3) var(--sp-4);
+  }
+  .main {
+    align-items: flex-start;
+    padding: var(--sp-5) var(--sp-3) var(--sp-8);
+  }
+  .card {
+    gap: var(--sp-3h);
+    padding: var(--sp-6) var(--sp-5);
+  }
+  .card .title {
+    font-size: var(--fs-2xl);
+  }
+  .actions {
+    flex-direction: column;
+  }
+}
