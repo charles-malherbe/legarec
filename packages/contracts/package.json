@@ -9,7 +9,8 @@
     "./templateCheck": "./src/templateCheck.ts",
     "./templateCatalogue": "./src/templateCatalogue.ts",
     "./templateRender": "./src/templateRender.ts",
-    "./emailTemplateCheck": "./src/emailTemplateCheck.ts"
+    "./emailTemplateCheck": "./src/emailTemplateCheck.ts",
+    "./textTemplate": "./src/textTemplate.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

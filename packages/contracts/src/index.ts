@@ -46,3 +46,4 @@ export * from './exports';
 export * from './xlsx';
 export * from './people';
 export * from './transferQr';
+export * from './textTemplate';
