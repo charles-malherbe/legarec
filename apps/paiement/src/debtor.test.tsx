@@ -33,13 +33,13 @@ const open = (path = '/', debtor: string | null = null) => {
 const call = (path: string, body?: unknown) =>
   fetch(`/api/debtor${path}`, { method: body === undefined ? 'GET' : 'POST', body: body === undefined ? undefined : JSON.stringify(body) });
 const inDialog = async () => within(await screen.findByRole('alertdialog'));
-/** What a run of boxes holds, read box by box. */
+/** What a run of boxes holds, read box by box: those of `ChampCases` (« SIREN, chiffre 1 sur 9 ») or of `ChampCode` (« Lettre 1 sur 4 »). */
+const boxesOf = (label: string) => within(screen.getByRole('group', { name: label })).getAllByRole('textbox');
 const boxes = (label: string) =>
-  screen
-    .getAllByLabelText(new RegExp(`^${label}, (chiffre|lettre) \\d+ sur \\d+$`, 'u'))
+  boxesOf(label)
     .map((box) => (box as HTMLInputElement).value)
     .join('');
-const first = (label: string) => screen.findByLabelText(new RegExp(`^${label}, (chiffre|lettre) 1 sur \\d+$`, 'u'));
+const first = async (label: string) => within(await screen.findByRole('group', { name: label })).getAllByRole('textbox')[0]!;
 const access = (value: string, code: string, kind = 'SIREN') => call('/access', { identifier: { kind, value }, code, remember: false });
 
 it('opens the file with a SIREN and a lowercase code, never in the URL', async () => {
@@ -83,7 +83,7 @@ it('takes only digits in the SIREN boxes and only letters in the code boxes', as
   await userEvent.type(await first('Code d’accès'), '1k2x?pm');
   expect(boxes('Code d’accès')).toBe('KXPM');
   expect(screen.getAllByLabelText(/^SIREN, chiffre \d sur 9$/u)).toHaveLength(9);
-  expect(screen.getAllByLabelText(/^Code d’accès, lettre \d sur 4$/u)).toHaveLength(4);
+  expect(within(screen.getByRole('group', { name: 'Code d’accès' })).getAllByRole('textbox', { name: /^Lettre \d sur 4$/u })).toHaveLength(4);
 });
 it('opens the file of an individual: one box per character, « LGR- » and « - » filled in advance', async () => {
   open();
@@ -262,6 +262,24 @@ it('sends a guided request as a structured message', async () => {
   expect(await screen.findByText(/en attente de validation/)).toBeVisible();
   await waitFor(async () => expect(await (await call('/cases/c1/messages')).text()).toContain('Demande d’échéancier'));
 });
+it('asks to be called back at a number of France, and reports a payment typed in French (17/12/2026)', async () => {
+  open('/espace/demandes', 'durand');
+  await userEvent.click(await screen.findByRole('tab', { name: 'Signaler un paiement' }));
+  const amount = screen.getByRole('textbox', { name: 'Montant (€)' });
+  await userEvent.type(amount, '1250,5');
+  expect(amount).toHaveValue('1\u202f250.5');
+  await userEvent.click(screen.getByRole('tab', { name: 'Être rappelé' }));
+  // The contract takes a number of France: France alone is offered.
+  expect(screen.getByRole('button', { name: 'France' })).toBeVisible();
+  const phone = screen.getByRole('textbox', { name: 'Votre numéro' });
+  await userEvent.type(phone, '0612345678');
+  expect(phone).toHaveValue('+33 6 12 34 56 78');
+  await userEvent.click(screen.getByRole('button', { name: 'Demander à être rappelé' }));
+  const dialog = await inDialog();
+  expect(dialog.getByText('06 12 34 56 78')).toBeVisible();
+  await userEvent.click(dialog.getByRole('button', { name: 'Envoyer ma demande' }));
+  await waitFor(async () => expect(await (await call('/cases/c1/messages')).text()).toContain('Demande de rappel'));
+});
 it('switches between the files of a debtor and shows the plan', async () => {
   open('/espace/echeancier', 'durand');
   expect(await screen.findByText('Aucun échéancier')).toBeVisible();
@@ -282,15 +300,17 @@ it('signs the proposed plan with a one-time code, its name and a confirmation, a
   expect(screen.getByText('Saisissez le nom et le prénom du signataire.')).toBeVisible();
   expect(screen.getByText('Saisissez les 6 chiffres du code reçu.')).toBeVisible();
   await userEvent.type(screen.getByRole('textbox', { name: /Nom et prénom du signataire/ }), 'Paul Meunier');
-  await userEvent.type(screen.getByRole('textbox', { name: /Code reçu/ }), '654321');
+  await userEvent.click(await first('Code reçu'));
+  await userEvent.keyboard('654321');
   await userEvent.click(screen.getByRole('button', { name: 'Signer l’échéancier' }));
   let dialog = await inDialog();
   await userEvent.click(dialog.getByRole('checkbox', { name: /J’ai lu l’échéancier/ }));
   await userEvent.click(dialog.getByRole('button', { name: 'Signer l’échéancier' }));
   expect(await screen.findByText('Code incorrect. Il vous reste 4 essais.')).toBeVisible();
-  const field = screen.getByRole('textbox', { name: /Code reçu/ });
-  await userEvent.clear(field);
-  await userEvent.type(field, '123456');
+  // A paste replaces the six boxes.
+  await userEvent.click(await first('Code reçu'));
+  await userEvent.paste('123 456');
+  expect(boxes('Code reçu')).toBe('123456');
   await userEvent.click(screen.getByRole('button', { name: 'Signer l’échéancier' }));
   dialog = await inDialog();
   expect(dialog.getByText('LGR-2026-00220')).toBeVisible();

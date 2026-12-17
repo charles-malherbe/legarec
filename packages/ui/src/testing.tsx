@@ -1,7 +1,8 @@
 import '@testing-library/jest-dom/vitest';
 import { cssVariablesResolver, espaceTheme } from '@legarec/tokens';
 import { MantineProvider } from '@mantine/core';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router';
@@ -86,3 +87,15 @@ export function clickToCallNumbers(node: Element): string[] {
 
 /** The SIREN, SIRET and VAT numbers (three groups of three digits) the click-to-call extension would link in `node`. */
 export const linkedIdentifiers = (node: Element) => clickToCallNumbers(node).filter((number) => /\d{3} \d{3} \d{3}/u.test(number));
+
+/**
+ * Types a code into the boxes of a `ChampCode` (« Code à 6 chiffres… »), found by its label or given: a paste from the first
+ * box, which replaces what was there and completes the code at once.
+ */
+export async function enterCode(field: string | RegExp | HTMLElement, code: string) {
+  const group = field instanceof HTMLElement ? field : await screen.findByRole('group', { name: field });
+  const first = group.querySelector('input');
+  if (!first) throw new Error('No box in this code field.');
+  await userEvent.click(first);
+  await userEvent.paste(code);
+}

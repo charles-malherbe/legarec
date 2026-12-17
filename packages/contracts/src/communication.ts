@@ -1,4 +1,4 @@
-import { parsePhoneNumberFromString } from 'libphonenumber-js/min';
+import { getCountries, parsePhoneNumberFromString } from 'libphonenumber-js/min';
 import { z } from 'zod';
 import { callOutcome, type CallOutcome } from './calls';
 import { atMost, EMAIL_MAX, ID_MAX } from './limits';
@@ -205,6 +205,8 @@ export const formatPhone = (value: string) => {
  * A number checked against the numbering plan of its country (libphonenumber-js, offline: nothing is sent anywhere),
  * written as {@link formatPhone} does, with its country code (« FR », « IE »…); null when no plan knows it.
  */
+/** The ISO codes (« fr », « be »…) of the countries whose numbering plan is known: those a phone field offers. */
+export const phoneCountries = (): string[] => getCountries().map((country) => country.toLowerCase());
 /** « +33612345678 »: a valid number as stored, or null (11/12/2026). */
 export function phoneE164(value: string): string | null {
   const number = parsePhoneNumberFromString(value.replace(/\(0\)/u, ''), 'FR');

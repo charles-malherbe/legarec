@@ -1,6 +1,6 @@
 import { formatDate, interestRates, todayInParis } from '@legarec/contracts';
 import { ApiError, ecbRateOn } from '@legarec/platform';
-import { Bouton, Carte, Champ, EtatListe, Tableau, useConfirm, useToast } from '@legarec/ui';
+import { Bouton, Carte, Champ, ChampNombre, EtatListe, Tableau, useConfirm, useToast } from '@legarec/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApi, useChange } from '../../app/data';
@@ -108,8 +108,8 @@ export function InterestRatesCard() {
         toast({
           message: 'Taux supprimé.',
           undo: () =>
-            void change('/interest-rates', { method: 'PUT', body: { kind: row.kind, validFrom: row.validFrom, rateBp: row.rateBp, expected: null } }).catch(() =>
-              toast({ message: 'L’annulation n’a pas abouti.', tone: 'danger' }),
+            void change('/interest-rates', { method: 'PUT', body: { kind: row.kind, validFrom: row.validFrom, rateBp: row.rateBp, expected: null } }).catch(
+              () => toast({ message: 'L’annulation n’a pas abouti.', tone: 'danger' }),
             ),
         });
       },
@@ -147,7 +147,14 @@ export function InterestRatesCard() {
                           return (
                             <span className={css.actions}>
                               <Bouton variant="secondary" size="sm" label="Modifier" ariaLabel={`Modifier : ${name}`} onPress={() => edit(row)} />
-                              <Bouton variant="danger-outline" size="sm" icon="trash" label="Supprimer" ariaLabel={`Supprimer : ${name}`} onPress={() => remove(row)} />
+                              <Bouton
+                                variant="danger-outline"
+                                size="sm"
+                                icon="trash"
+                                label="Supprimer"
+                                ariaLabel={`Supprimer : ${name}`}
+                                onPress={() => remove(row)}
+                              />
                             </span>
                           );
                         },
@@ -167,7 +174,18 @@ export function InterestRatesCard() {
                 options={semesterChoices.map((value) => ({ value, label: semesterLabel(value) }))}
                 onChange={setSemester}
               />
-              <Champ label="Valeur" value={rate} suffix="%" inputMode="decimal" placeholder="2,15" error={problem} onChange={setRate} />
+              <ChampNombre
+                label="Valeur"
+                value={rate}
+                suffix="%"
+                allowDecimal
+                decimalScale={2}
+                min={0}
+                max={99.99}
+                placeholder="2,15"
+                error={problem}
+                onChange={setRate}
+              />
               <Bouton label="Enregistrer le taux" onPress={save} />
             </div>
           )}

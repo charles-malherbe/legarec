@@ -442,11 +442,20 @@ export const ARTICLES: Article[] = [
             ],
           },
           { kind: 'p', text: 'Seul l’affichage change : ce qui a été saisi est conservé tel quel.' },
+          {
+            kind: 'list',
+            items: [
+              'Champ de téléphone : le pays se choisit à gauche du numéro, la France d’abord ; la liste se cherche en français (« Belgique », « Irlande ») ou par indicatif. Tapez le numéro comme vous le dites, « 06 12 34 56 78 » : il s’affiche avec son indicatif, « +33 6 12 34 56 78 », et il est enregistré comme le cabinet l’écrit, « 06 12 34 56 78 ». Taper « + » puis l’indicatif change aussi de pays. Là où seul un numéro de France est accepté (coordonnées d’un débiteur, interlocuteur d’un créancier, téléphone du service), la liste ne propose que la France.',
+              'Champ de montant, de taux ou de nombre : les milliers se séparent pendant la frappe (« 1 250.50 »), le point ou la virgule sont acceptés pour les décimales, et les flèches haut et bas du clavier ajoutent ou retirent une unité. Rien de ce que vous tapez n’est corrigé en silence : un montant hors limites est signalé sous le champ.',
+              'SIREN, SIRET, IBAN et code postal se tapent dans leur format : les espaces s’ajoutent seules (« 512 384 920 00027 », « FR76 3000 6000 0112 3456 7890 189 »), seuls les chiffres (et les lettres de l’IBAN) sont acceptés, et un numéro collé, avec ou sans espaces, remplit le champ.',
+              'Code reçu ou affiché (double authentification, code de verrouillage, code de signature, code d’accès du débiteur) : une case par chiffre, ou par lettre ; chaque caractère passe à la case suivante, Retour arrière revient en arrière, les flèches gauche et droite passent d’une case à l’autre, et un code collé (« 123 456 ») remplit toutes les cases.',
+            ],
+          },
         ],
       },
     ],
     related: ['decouvrir-legarec', 'espace-debiteur'],
-    updated: '14/12/2026',
+    updated: '17/12/2026',
   },
   // Dossiers
   {
@@ -2295,7 +2304,7 @@ export const ARTICLES: Article[] = [
               'Ouvrez [Mon compte › Sécurité et connexion](/compte?onglet=securite) : votre nom, dans le menu de votre compte en haut à droite, puis l’onglet « Sécurité et connexion ».',
               'Dans « Double authentification », cliquez sur « Utiliser une application ».',
               'Scannez le code QR avec votre application d’authentification, ou saisissez la clé affichée.',
-              'Entrez le code à 6 chiffres et cliquez sur « Activer ».',
+              'Entrez le code à 6 chiffres dans les 6 cases de « Code à 6 chiffres » (un code collé les remplit toutes) et cliquez sur « Activer ».',
               'Conservez les codes de secours affichés, puis « J’ai conservé mes codes ». Ils vous permettent de vous connecter si vous perdez votre téléphone.',
             ],
           },
@@ -2339,7 +2348,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Ouvrez [Mon compte › Sécurité et connexion](/compte?onglet=securite).',
               'Dans « Code de verrouillage », cliquez sur « Choisir un code » (ou « Changer le code »). Votre identité vous est demandée si votre dernière confirmation date de plus de 10 minutes.',
-              'Tapez 4 chiffres deux fois, puis « Enregistrer le code ». 0000, 1234 et les chiffres identiques ou qui se suivent sont refusés.',
+              'Tapez 4 chiffres dans les 4 cases de « Code à 4 chiffres », puis dans celles de « Confirmer le code » (les chiffres s’affichent masqués), et « Enregistrer le code ». 0000, 1234 et les chiffres identiques ou qui se suivent sont refusés.',
             ],
           },
           {
@@ -2357,7 +2366,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['mon-compte', 'roles-et-permissions'],
-    updated: '14/12/2026',
+    updated: '17/12/2026',
   },
   {
     slug: 'mon-compte',

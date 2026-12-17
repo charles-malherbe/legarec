@@ -1,6 +1,6 @@
 import { formatCents, importDone, importReport, newClaim, parseCents, uploadedFile, type ImportReport } from '@legarec/contracts';
 import { saveFile, upload } from '@legarec/platform';
-import { Alerte, Badge, Bouton, Champ, DepotFichiers, Onglets, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Champ, ChampNombre, ChampTelephone, DepotFichiers, Onglets, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import css from '../app/Portal.module.css';
 import { useChange } from '../app/data';
@@ -91,9 +91,9 @@ function OneClaim() {
       <fieldset className={css.form}>
         <legend>Débiteur</legend>
         {field('debtor', 'Nom ou raison sociale', { placeholder: 'Ex. : Menuiserie Arnal', required: true })}
-        {field('siret', 'SIRET du débiteur (si professionnel)', { placeholder: '14 chiffres, ex. 512 334 871 00088', inputMode: 'numeric' })}
+        {field('siret', 'SIRET du débiteur (si professionnel)', { placeholder: '14 chiffres, ex. 512 334 871 00088', mask: 'siret' })}
         {field('email', 'E-mail', { type: 'email' })}
-        {field('phone', 'Téléphone', { type: 'tel' })}
+        <ChampTelephone label="Téléphone" value={form.phone} error={errors.phone} onChange={set('phone')} />
         {field('address', 'Adresse', { required: true })}
       </fieldset>
       {invoices.map((invoice, index) => {
@@ -116,7 +116,18 @@ function OneClaim() {
             {cell('number', 'N° de facture')}
             {cell('issuedOn', "Date d'émission", { type: 'date' })}
             {cell('dueOn', 'Échéance', { type: 'date' })}
-            {cell('amount', 'Montant TTC (€)', { inputMode: 'decimal' })}
+            <ChampNombre
+              label={index === 0 ? 'Montant TTC (€)' : `Montant TTC (€), facture ${index + 1}`}
+              kind="amount"
+              min={0}
+              required
+              value={invoice.amount}
+              error={errors[`invoices.${index}.amount`]}
+              onChange={(value) => {
+                setDone(false);
+                setInvoices((current) => current.map((item, position) => (position === index ? { ...item, amount: value } : item)));
+              }}
+            />
             {index > 0 && (
               <Bouton
                 variant="ghost"

@@ -1,6 +1,5 @@
 import { loginError, loginRequest, loginResponse, setupDone, totpSetup, webauthnOptions, type LoginResponse } from '@legarec/contracts';
 import { api, ApiError, openExternal } from '@legarec/platform';
-import { PinInput } from '@mantine/core';
 import { useForm, schemaResolver } from '@mantine/form';
 import { useContext, useState } from 'react';
 import { Link } from 'react-router';
@@ -8,6 +7,7 @@ import { Alerte } from './Alerte';
 import { Bouton } from './Bouton';
 import { Case } from './Case';
 import { Champ } from './Champ';
+import { ChampCode } from './ChampCode';
 import { CodesSecours, SaisieApplication } from './DoubleAuthentification';
 import { Icone } from './Icone';
 import { PageConnexion, PORTAILS, PortailContext } from './PageConnexion';
@@ -157,19 +157,7 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
             <p>Saisissez le code à 6 chiffres affiché dans votre application d&apos;authentification.</p>
             <p>Obligatoire pour le rôle Développeur, recommandée pour les autres.</p>
           </div>
-          <PinInput
-            key={tries}
-            unstyled
-            length={6}
-            type="number"
-            oneTimeCode
-            autoFocus
-            aria-label="Code de vérification"
-            classNames={{ root: css.pin, input: css.pinInput }}
-            disabled={busy}
-            onComplete={(code) => void verify(code)}
-            getInputProps={(index) => ({ 'aria-label': `Chiffre ${index + 1} du code` })}
-          />
+          <CodeVerification key={tries} disabled={busy} onComplete={(code) => void verify(code)} />
           {codeError && <Alerte tone="danger" text={codeError} />}
           {methods.includes('WEBAUTHN') && (
             <Bouton variant="secondary" size="lg" icon="key" label="Utiliser une clé de sécurité" disabled={busy} onPress={() => void signInWithKey()} />
@@ -261,5 +249,13 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
         </div>
       </form>
     </PageConnexion>
+  );
+}
+
+/** Six boxes, sent as soon as the sixth digit is typed; emptied after a wrong code (`key`). */
+function CodeVerification({ disabled, onComplete }: { disabled: boolean; onComplete: (code: string) => void }) {
+  const [code, setCode] = useState('');
+  return (
+    <ChampCode label="Code de vérification" length={6} oneTimeCode autoFocus disabled={disabled} value={code} onChange={setCode} onComplete={onComplete} />
   );
 }

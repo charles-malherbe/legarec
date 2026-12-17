@@ -1,5 +1,5 @@
 import { AI_JOURNAL_PAGE, aiBudgetMicro, aiJournal, canAccessTechnicalSettings, formatEuros, type SettingsSection } from '@legarec/contracts';
-import { Bouton, Carte, Champ, Progression, Reglage } from '@legarec/ui';
+import { Bouton, Carte, ChampNombre, Progression, Reglage } from '@legarec/ui';
 import { useApi } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import css from './Settings.module.css';
@@ -72,17 +72,18 @@ export function AiBudgetCard({ block, valueOf, problems, disabled, onChange }: A
         const cap = use && budget ? ` sur ${budgetEuros(budget)} (${use.shown} %)` : '';
         return (
           <Reglage key={field.id} first={index === 0} kind="custom" label={field.label} description={field.description} error={problems[field.id]} wide>
-            <Champ
+            <ChampNombre
               label={field.label}
               hideLabel
-              inputMode="decimal"
-              maxLength={9}
+              kind="amount"
+              min={0}
+              max={99999.99}
               suffix="€ par mois"
               placeholder="40"
               value={bare(current)}
               error={problems[field.id]}
               disabled={disabled}
-              onChange={(next) => onChange(field.id, next.replace(/[^\d,.]/gu, ''))}
+              onChange={(next) => onChange(field.id, next)}
               onBlur={() => aiBudgetMicro(current) !== null && onChange(field.id, `${bare(current)} €`)}
             />
             {spent !== undefined && (

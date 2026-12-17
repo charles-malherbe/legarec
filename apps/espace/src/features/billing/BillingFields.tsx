@@ -1,5 +1,5 @@
 import { centsMark } from '@legarec/contracts';
-import { Case, Champ } from '@legarec/ui';
+import { Case, Champ, ChampNombre } from '@legarec/ui';
 import css from './Billing.module.css';
 
 /**
@@ -28,10 +28,12 @@ export function ContractTermField({ id, label, value, onChange }: { id: string; 
   switch (id) {
     case 'rate':
       return (
-        <Champ
+        <ChampNombre
           label={label}
-          inputMode="decimal"
-          maxLength={5}
+          allowDecimal
+          decimalScale={2}
+          min={0}
+          max={100}
           suffix="% HT"
           value={numberIn(value, ',')}
           onChange={(typed) => onChange(`${decimal(typed, ',')} % HT`)}
@@ -39,10 +41,11 @@ export function ContractTermField({ id, label, value, onChange }: { id: string; 
       );
     case 'fee':
       return (
-        <Champ
+        <ChampNombre
           label={label}
-          inputMode="decimal"
-          maxLength={8}
+          kind="amount"
+          min={0}
+          max={99999.99}
           suffix="€ HT"
           value={numberIn(value, centsMark())}
           onChange={(typed) => onChange(`${decimal(typed, centsMark())} € HT`)}

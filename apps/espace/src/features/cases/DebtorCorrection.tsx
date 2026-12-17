@@ -102,9 +102,9 @@ export function DebtorCorrection({ data, onClose }: { data: CaseDetail; onClose:
             options={kinds.map((option) => ({ value: option, label: DEBTOR_KIND_LABELS[option] }))}
             onChange={(value) => setKind(value as Kind)}
           />
-          {!individual && <Champ label="SIRET" required inputMode="numeric" value={details.siret} error={errors.siret} onChange={set('siret')} />}
+          {!individual && <Champ label="SIRET" required mask="siret" value={details.siret} error={errors.siret} onChange={set('siret')} />}
           <Champ label="Adresse" required value={details.address} error={errors.address} onChange={set('address')} />
-          <Champ label="Code postal" required inputMode="numeric" value={details.postalCode} error={errors.postalCode} onChange={set('postalCode')} />
+          <Champ label="Code postal" required mask="postalCode" value={details.postalCode} error={errors.postalCode} onChange={set('postalCode')} />
           <Champ label="Ville" required value={details.city} error={errors.city} onChange={set('city')} />
           <Champ label="Interlocuteur" value={details.contactName} error={errors.contactName} onChange={set('contactName')} />
           <Champ label="Fonction" value={details.contactTitle} error={errors.contactTitle} onChange={set('contactTitle')} />

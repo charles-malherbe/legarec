@@ -1,4 +1,5 @@
-import { Combobox, Input, NativeSelect, Textarea, TextInput, useCombobox } from '@mantine/core';
+import { Combobox, Input, MaskInput, NativeSelect, Textarea, TextInput, useCombobox } from '@mantine/core';
+import { formatMask } from '@mantine/hooks';
 import { DateInput } from '@mantine/dates';
 import { formatPhone } from '@legarec/contracts';
 import { holidaysOf } from '@legarec/platform';
@@ -17,6 +18,24 @@ export interface Suggestion {
   value: string;
   label: string;
   hint?: string;
+}
+/**
+ * The formats an identifier is typed in (MaskInput of Mantine): the groups are written while typing, a paste with or without
+ * its spaces fills the field, and what `onChange` gives is the text shown, spaces included, as a person would have typed it.
+ */
+export type MasqueChamp = 'siret' | 'siren' | 'iban' | 'postalCode';
+const MASKS: Record<MasqueChamp, { mask: string; upper?: boolean }> = {
+  siret: { mask: '999 999 999 99999' },
+  siren: { mask: '999 999 999' },
+  // Groups of four; 15 characters at least (Norway), 34 at most; a French IBAN has 27.
+  iban: { mask: 'aa99 **** **** ***?* **** **** **** **** **', upper: true },
+  postalCode: { mask: '99999' },
+};
+const upper = (char: string) => char.toUpperCase();
+/** « 51238492000027 » or « 512 384 920 00027 » → « 512 384 920 00027 »: a value written in the groups of its format. */
+export function masked(value: string, mask: MasqueChamp): string {
+  const { mask: pattern, upper: capitals } = MASKS[mask];
+  return formatMask(value, { mask: pattern, slotChar: null, transform: capitals ? upper : undefined });
 }
 export interface ChampProps extends LayoutProps {
   label: string;
@@ -46,6 +65,8 @@ export interface ChampProps extends LayoutProps {
   autoFocus?: boolean;
   /** Says « Majuscules activées » while Caps Lock is on; by default for a password, even while it is shown. */
   capsLockWarning?: boolean;
+  /** An identifier typed in its groups: SIRET, SIREN, IBAN, postal code. */
+  mask?: MasqueChamp;
   /** Proposals while typing (an address of the Base Adresse Nationale…); typing anything else stays possible. */
   suggestions?: { items: Suggestion[]; label: string; onPick: (value: string) => void };
   onChange?: (value: string) => void;
@@ -87,6 +108,10 @@ export function Champ(props: ChampProps) {
   const { label, type = 'text', value, help, error, prefix, suffix, size = 'md' } = props;
   const [capsLock, setCapsLock] = useState(false);
   const holidays = useHolidays();
+  // MaskInput writes the field itself: a value changed from outside (a form emptied) draws the field again.
+  const shownMasked = props.mask ? masked(value, props.mask) : '';
+  const [maskDrawn, setMaskDrawn] = useState({ value: shownMasked, version: 0 });
+  if (props.mask && maskDrawn.value !== shownMasked) setMaskDrawn({ value: shownMasked, version: maskDrawn.version + 1 });
   const combobox = useCombobox({ onDropdownClose: () => combobox.resetSelectedOption() });
   const proposals = props.suggestions?.items ?? [];
   const watchCaps = props.capsLockWarning ?? type === 'password';
@@ -195,6 +220,27 @@ export function Champ(props: ChampProps) {
             }}
             classNames={{ input: css.input, wrapper: css.wrapper, root: css.wrapper, day: css.day }}
             {...{ 'data-invalid': error ? true : undefined, 'aria-describedby': describedBy, 'data-size': size, 'data-readonly': props.readOnly || undefined }}
+          />
+        ) : props.mask ? (
+          <MaskInput
+            key={maskDrawn.version}
+            {...shared}
+            value={shownMasked}
+            onChange={undefined}
+            mask={MASKS[props.mask].mask}
+            slotChar={null}
+            showMaskOnFocus={false}
+            transform={MASKS[props.mask].upper ? upper : undefined}
+            onChangeRaw={(_raw, shown) => {
+              setMaskDrawn((drawn) => ({ ...drawn, value: masked(shown, props.mask!) }));
+              props.onChange?.(shown);
+            }}
+            type="text"
+            placeholder={props.placeholder}
+            readOnly={props.readOnly}
+            autoComplete={props.autocomplete ?? 'off'}
+            inputMode={props.mask === 'iban' ? 'text' : 'numeric'}
+            spellCheck={false}
           />
         ) : props.suggestions ? (
           <Combobox

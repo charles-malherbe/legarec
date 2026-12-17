@@ -74,7 +74,7 @@ describe('credit notes', () => {
     expect(screen.getByText('Déduit de la facture')).toBeVisible();
     expect(screen.queryByRole('radio', { name: /Virement/u })).toBeNull();
     await userEvent.click(screen.getByRole('radio', { name: /Avoir total/u }));
-    expect(screen.getByLabelText('À créditer, Refacturation de frais de procédure')).toHaveValue('1070.00');
+    expect(screen.getByLabelText('À créditer, Refacturation de frais de procédure')).toHaveValue('1\u202f070.00');
     await userEvent.type(screen.getByLabelText(/5\. Motif/u), 'Frais facturés deux fois');
     await userEvent.click(screen.getByRole('button', { name: 'Émettre l’avoir' }));
     const dialog = await inDialog();

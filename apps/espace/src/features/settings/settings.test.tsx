@@ -4,7 +4,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { axeViolations, figureText } from '../../../../../packages/ui/src/testing';
+import { axeViolations, figureText, enterCode } from '../../../../../packages/ui/src/testing';
 import { resetAccounts } from '../../mocks/routes/account';
 import { resetCollection } from '../../mocks/routes/collection';
 import { resetSettings } from '../../mocks/routes/settings';
@@ -385,21 +385,22 @@ describe('firm identity', () => {
     await userEvent.click(await screen.findByRole('option', { name: /OVH/ }));
     expect(screen.getByLabelText('Hébergeur')).toHaveValue('OVH');
     expect(screen.getAllByLabelText('Numéro et voie').map((input) => (input as HTMLInputElement).value)).toContain('2 Rue Kellermann');
-    const phone = screen.getByLabelText('Téléphone de l’hébergeur');
+    // A phone field with its country (17/12/2026): France first, the number written with its indicative.
+    const phone = screen.getByRole('textbox', { name: 'Téléphone de l’hébergeur' });
+    expect(phone).toHaveAccessibleDescription('Pour un numéro à l’étranger, choisissez d’abord son pays.');
     await userEvent.type(phone, '1007');
-    expect(phone).toHaveValue('1007');
     // Checked against the numbering plan of its country, in the browser (05/12/2026): refused at saving.
     await userEvent.click(screen.getAllByRole('button', { name: 'Enregistrer' })[0]!);
     expect(await screen.findByText(/Numéro inconnu du plan de numérotation/)).toBeVisible();
     await userEvent.clear(phone);
-    await userEvent.type(phone, '+33972101007');
-    await userEvent.tab();
-    expect(phone).toHaveValue('09 72 10 10 07');
+    await userEvent.type(phone, '0972101007');
+    expect(phone).toHaveValue('+33 9 72 10 10 07');
     expect(screen.getByText('Numéro vérifié · France')).toBeVisible();
     await userEvent.clear(phone);
     await userEvent.type(phone, '+35312345678');
-    await userEvent.tab();
-    expect(phone).toHaveValue('+353 1 234 5678');
+    // Shown in the groups of Mantine for the country; kept as the firm writes it, « +353 1 234 5678 ».
+    expect(phone).toHaveValue('+353 12 345678');
+    expect(screen.getByRole('button', { name: 'Irlande' })).toBeVisible();
     expect(screen.getByText('Numéro vérifié · Irlande')).toBeVisible();
   });
   it('is typed with fields of its own: register, address, IBAN as a RIB, hours (03/12/2026)', async () => {
@@ -1050,7 +1051,7 @@ describe('account and help', () => {
     openAs('hb', '/compte');
     await userEvent.click(await screen.findByRole('tab', { name: 'Sécurité et connexion' }));
     await userEvent.click(screen.getByRole('button', { name: 'Utiliser une application' }));
-    await userEvent.type(await screen.findByLabelText('Code à 6 chiffres'), '123456');
+    await enterCode('Code à 6 chiffres', '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Activer' }));
     expect(await screen.findByText('Codes de secours')).toBeVisible();
     expect(screen.getAllByText(/^\d{4}-\d{4}$/)).toHaveLength(8);
@@ -1058,7 +1059,7 @@ describe('account and help', () => {
     expect(screen.queryByText('Codes de secours')).toBeNull();
     // A second one brings no new code.
     await userEvent.click(screen.getByRole('button', { name: 'Changer d’application' }));
-    await userEvent.type(await screen.findByLabelText('Code à 6 chiffres'), '123456');
+    await enterCode('Code à 6 chiffres', '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Activer' }));
     await waitFor(() => expect(screen.queryByLabelText('Code à 6 chiffres')).toBeNull());
     expect(screen.queryByText('Codes de secours')).toBeNull();
@@ -1115,6 +1116,21 @@ describe('account and help', () => {
     const row = (await screen.findByText('cl@legarec.fr')).closest('tr')!;
     expect(within(row).getByRole('link', { name: '06 12 34 56 78' })).toBeVisible();
   });
+  it('chooses a lock code in four masked boxes, typed twice (12/12/2026)', async () => {
+    openAs('cl', '/compte');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Sécurité et connexion' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Choisir un code' }));
+    const code = screen.getByRole('group', { name: 'Code à 4 chiffres' });
+    expect(code.querySelectorAll('input[type="password"]')).toHaveLength(4);
+    expect(code.querySelector('input')).toHaveAccessibleName('Chiffre 1 sur 4');
+    await enterCode(code, '2580');
+    await enterCode('Confirmer le code', '2581');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le code' }));
+    expect(await screen.findByText('Les deux codes ne sont pas identiques.')).toBeVisible();
+    await enterCode('Confirmer le code', '2580');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le code' }));
+    expect(await screen.findByText('Code de verrouillage enregistré.')).toBeVisible();
+  });
   it('says that the network is cut, rather than that the password is wrong', async () => {
     server.use(http.put('/api/account/password', () => HttpResponse.error()));
     openAs('cl', '/compte');
@@ -1130,7 +1146,7 @@ describe('account and help', () => {
     openAs('hb', '/compte');
     await userEvent.click(await screen.findByRole('tab', { name: 'Sécurité et connexion' }));
     await userEvent.click(screen.getByRole('button', { name: 'Utiliser une application' }));
-    await userEvent.type(await screen.findByLabelText('Code à 6 chiffres'), '000000');
+    await enterCode('Code à 6 chiffres', '000000');
     await userEvent.click(screen.getByRole('button', { name: 'Activer' }));
     expect(await screen.findByText(/Code incorrect/)).toBeVisible();
     expect(screen.queryByText('Codes de secours')).toBeNull();
@@ -1144,7 +1160,7 @@ describe('account and help', () => {
     const main = screen.getByRole('main');
     expect(await axeViolations(main)).toEqual([]);
     await userEvent.click(screen.getByRole('button', { name: 'Utiliser une application' }));
-    await userEvent.type(await screen.findByLabelText('Code à 6 chiffres'), '123456');
+    await enterCode('Code à 6 chiffres', '123456');
     expect(await axeViolations(main)).toEqual([]);
     await userEvent.click(screen.getByRole('button', { name: 'Activer' }));
     expect(await screen.findByText('Codes de secours')).toBeVisible();
@@ -1158,7 +1174,7 @@ describe('account and help', () => {
     await userEvent.click(start);
     expect(await screen.findByText(/Le service ne répond pas/)).toBeVisible();
     await userEvent.click(start);
-    await userEvent.type(await screen.findByLabelText('Code à 6 chiffres'), '123456');
+    await enterCode('Code à 6 chiffres', '123456');
     server.use(http.post('/api/account/two-factor/totp/verify', () => HttpResponse.json({ code: 'LOCKED' }, { status: 423 })));
     await userEvent.click(screen.getByRole('button', { name: 'Activer' }));
     expect(await screen.findByText(/Compte bloqué pendant 15 minutes/)).toBeVisible();

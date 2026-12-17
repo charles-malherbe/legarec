@@ -22,8 +22,10 @@ import {
   Carte,
   Case,
   Champ,
+  ChampCode,
   ChampMotDePasse,
   ChampChoix,
+  ChampTelephone,
   CodesSecours,
   EtatListe,
   Icone,
@@ -161,13 +163,11 @@ function Profile({ data }: { data: AccountData }) {
                 readOnly
                 help="Modifiable par le Développeur. Le renvoi vers le mobile se règle dans 3CX."
               />
-              <Champ
+              <ChampTelephone
                 label="Mobile personnel"
-                type="tel"
                 optional
                 value={mobile}
                 error={errors.personalMobile}
-                autocomplete="tel"
                 help="Vu par vous, les Directeurs et le Responsable du recouvrement ; jamais par un créancier ni un débiteur. Aucun SMS n’y part. Effacé quand le compte est désactivé."
                 onChange={setMobile}
               />
@@ -478,7 +478,7 @@ function TwoFactor({ data }: { data: AccountData }) {
             <p className={layout.body}>Scannez ce code avec votre application d’authentification, ou saisissez la clé, puis entrez le code affiché.</p>
             <img src={setup.image} width={180} height={180} alt="Code QR à scanner avec l’application d’authentification" />
             <span className={layout.strong}>{setup.key}</span>
-            <Champ label="Code à 6 chiffres" value={code} inputMode="numeric" autocomplete="one-time-code" maxLength={7} onChange={setCode} />
+            <ChampCode label="Code à 6 chiffres" length={6} oneTimeCode value={code} onChange={setCode} />
             <div className={layout.inline}>
               <Bouton type="submit" size="sm" label="Activer" />
               <Bouton variant="secondary" size="sm" label="Annuler" onPress={() => setSetup(null)} />
@@ -564,22 +564,11 @@ function UnlockCode({ data }: { data: AccountData }) {
           }}
         >
           <div className={css.password}>
-            <Champ
-              label="Code à 4 chiffres"
-              type="password"
-              inputMode="numeric"
-              autocomplete="off"
-              maxLength={4}
-              value={form.code}
-              error={errors.code}
-              onChange={(code) => setForm({ ...form, code })}
-            />
-            <Champ
+            <ChampCode label="Code à 4 chiffres" length={4} mask value={form.code} error={errors.code} onChange={(code) => setForm({ ...form, code })} />
+            <ChampCode
               label="Confirmer le code"
-              type="password"
-              inputMode="numeric"
-              autocomplete="off"
-              maxLength={4}
+              length={4}
+              mask
               value={form.confirmation}
               error={errors.confirmation}
               onChange={(confirmation) => setForm({ ...form, confirmation })}
