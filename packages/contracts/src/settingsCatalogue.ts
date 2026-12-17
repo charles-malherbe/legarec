@@ -305,6 +305,13 @@ export const firmGroups = (): SettingGroup[] => [
                 'Synthèse, actions menées, points d’attention et recommandations du mois proposés dans Rapports à partir des chiffres et des actions du mois, sans nom ni référence, relus par le Directeur avant l’envoi',
                 false,
               ),
+              // 17/12/2026: off until the firm chooses it; only the sentence typed and the catalogue of the blocks leave.
+              sw(
+                'ia10',
+                'Modèles de rapport',
+                'Modèle du PDF et de l’export Excel proposé dans Rapports à partir d’une phrase, avec les seules parties que les rapports calculent ; aucun chiffre ni nom n’est envoyé, le modèle est relu avant d’être enregistré',
+                false,
+              ),
             ],
           ),
           block('guards', 'Garde-fous', 'Règles fixes, non désactivables. Textes et périmètre à valider avec votre juriste et votre DPO.', [

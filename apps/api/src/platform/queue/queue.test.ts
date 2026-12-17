@@ -722,6 +722,7 @@ describe('purge', () => {
       'call-transcripts': 0,
       'ai-import-columns': 0,
       'ai-report-comments': 0,
+      'report-template-asks': 0,
       'gdpr-requests': 0,
       cases: 0,
       'insolvency-notices': 0,

@@ -1,4 +1,4 @@
-import { exportFileName, reportsCsv, type REPORT_FREQUENCY_LABELS } from '@legarec/contracts';
+import { exportFileName, reportsCsv, templateSheets, toCsv, type REPORT_FREQUENCY_LABELS } from '@legarec/contracts';
 import { renderPage, Report } from '@legarec/documents';
 import { createElement } from 'react';
 import type { AutomaticMessage, EmailsService } from '../../emails/emails.service';
@@ -11,6 +11,8 @@ import { GiveUp, TryLater } from '../../platform/queue/errors';
 import type { JobDefinition, Run } from '../../platform/queue/jobs';
 import type { Vault } from '../vault/vault';
 import { reportView } from './report-pdf';
+import { extrasOf, readReportExtras } from './report-extras';
+import { readTemplate } from './report-templates';
 import { readReports, REPORT_RECIPIENT_ROLES } from './reports.service';
 
 export interface ScheduledReportParts {
@@ -79,12 +81,16 @@ export function scheduledReportJobs({
           return found.length === 1;
         });
         const read = await asAuthor(async (tx) => {
-          const [settings] = await tx.$queryRaw<{ title: string; frequency: keyof typeof REPORT_FREQUENCY_LABELS }[]>`
-            SELECT r.title, r.frequency::text AS frequency FROM scheduled_reports r WHERE r.id = ${report}::uuid`;
+          const [settings] = await tx.$queryRaw<{ title: string; frequency: keyof typeof REPORT_FREQUENCY_LABELS; template_id: string | null }[]>`
+            SELECT r.title, r.frequency::text AS frequency, r.template_id::text AS template_id FROM scheduled_reports r WHERE r.id = ${report}::uuid`;
           const [me] = await tx.$queryRaw<{ email: string; first_name: string }[]>`SELECT u.email, u.first_name FROM users u WHERE u.id = app.user_id()`;
           if (!settings || !me) return null;
           try {
-            return { settings, me, data: await readReports(tx, 'all', until) };
+            // Its template (17/12/2026), read with the rights of the recipient; the standard report without one.
+            const template = settings.template_id ? await readTemplate(tx, settings.template_id) : null;
+            const data = await readReports(tx, 'all', until);
+            const period = settings.frequency === 'QUARTERLY' ? 'quarter' : 'month';
+            return { settings, me, template, data, extras: await readReportExtras(tx, 'all', period, until, data, extrasOf(template)) };
           } catch (error) {
             // Refused by PostgreSQL: this person reads no figure any more.
             if (error instanceof ApiError) return null;
@@ -96,14 +102,20 @@ export function scheduledReportJobs({
         const current = read.data.periods[period];
         const attachment: Attachment = {
           filename: exportFileName('rapports', until),
-          content: new TextEncoder().encode(reportsCsv(read.data, period)),
+          content: new TextEncoder().encode(
+            read.template
+              ? toCsv(templateSheets(read.data, period, read.template, read.extras).flatMap((sheet) => sheet.blocks))
+              : reportsCsv(read.data, period),
+          ),
         };
         // The same figures, as the charte writes them: all the creditors the recipient reads, up to the day before.
         let document: Attachment;
         try {
           document = {
             filename: `rapport-${until}.pdf`,
-            content: await pdf.render(renderPage(createElement(Report, { data: reportView(read.data, period, null, until, null, dayOf(new Date())), assets }))),
+            content: await pdf.render(
+              renderPage(createElement(Report, { data: reportView(read.data, period, null, until, null, dayOf(new Date()), read.template, read.extras), assets })),
+            ),
           };
         } catch {
           throw new GiveUp('PDF_FAILED');

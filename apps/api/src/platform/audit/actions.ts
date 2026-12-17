@@ -242,6 +242,10 @@ export const AUDIT_ACTIONS = {
   SCHEDULED_REPORT_ADDED: 'Rapport programmé créé : {count} destinataires',
   SCHEDULED_REPORT_CHANGED: 'Rapport programmé modifié : {count} destinataires',
   SCHEDULED_REPORT_SWITCHED: 'Rapport programmé activé ou suspendu',
+  // Templates of the reports (17/12/2026): never their name
+  REPORT_TEMPLATE_ADDED: 'Modèle de rapport créé',
+  REPORT_TEMPLATE_CHANGED: 'Modèle de rapport modifié',
+  REPORT_TEMPLATE_REMOVED: 'Modèle de rapport supprimé',
   // Campaigns of calls (question 242)
   CALL_CAMPAIGN_ADDED: 'Campagne d’appels créée',
   CALL_CAMPAIGN_ARCHIVED: 'Campagne d’appels archivée',

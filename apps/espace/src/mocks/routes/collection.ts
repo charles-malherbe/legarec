@@ -26,6 +26,7 @@ import { audit } from '../audit';
 import { done, forbidden, guarded, notFound, readsCases } from '../http';
 import { actsOn, OFFICERS, readable, readPlansWith, remindInstallment } from './cases';
 import { contactCap, relancesText } from './settings';
+import { reportPlansWith } from './steering';
 
 type Info = { request: Request; params: Record<string, unknown> };
 /**
@@ -431,6 +432,28 @@ const seedUncertain = () => [
 let uncertain = seedUncertain();
 /** As the API: the Collection manager, the Director on their cases, the Developer for the Director (question 410). */
 const decides = (session: Session) => session.role === 'DIRECTOR' || handlesAsManager(session);
+/**
+ * « Dossiers en échéancier » of a template of the reports (question 471): the plans that run, read as the cases themselves
+ * are (a creditor filter never shows another's), as the API.
+ */
+reportPlansWith((session, creditor) =>
+  plans
+    .filter((plan) => (plan.state === 'ON_TRACK' || plan.state === 'DEFAULT') && reads(session, plan.officerId))
+    .filter((plan) => creditor === 'all' || plan.creditorId === creditor)
+    .map((plan) => {
+      const paid = plan.installments.filter((row) => row.state === 'PAID').length;
+      return {
+        debtor: plan.debtor,
+        reference: readable(session).find((item) => item.id === plan.caseId)?.reference ?? plan.caseId,
+        total: plan.total,
+        paid,
+        remaining: plan.installments.length - paid,
+        nextDue: plan.installments.find((row) => row.state !== 'PAID')?.date ?? null,
+        late: plan.state === 'DEFAULT' || plan.installments.some((row) => row.state === 'MISSED'),
+      };
+    }),
+);
+
 export const resetCollection = () => {
   uncertain = seedUncertain();
   planned.clear();

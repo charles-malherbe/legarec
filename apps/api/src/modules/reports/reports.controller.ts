@@ -7,6 +7,7 @@ import {
   reportsQuery,
   REQUEST_BODIES,
   statementPdfAsked,
+  templateExportOf,
 } from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query, StreamableFile } from '@nestjs/common';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiTags, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
@@ -28,6 +29,8 @@ import { REPORT_COMMENT_FEATURE } from '../../ai/report-comment.jobs';
 import { SettingValues } from '../settings/values';
 import { Outbox } from '../../platform/queue/outbox';
 import { askReportPdf, REPORT_PDFS, takeReportPdf } from './report-pdf';
+import { extrasOf, readReportExtras } from './report-extras';
+import { readTemplate } from './report-templates';
 import { ReportsService } from './reports.service';
 
 const bodies = REQUEST_BODIES.staff;
@@ -59,10 +62,16 @@ export class ReportsController {
   @Get('export')
   @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
   @ApiOkResponse({ description: 'Fichier Excel (ou CSV avec format=csv), sous un nom neutre.' })
-  async export(@Query({ schema: reportsExportQuery }) { creditor, period, format }: z.infer<typeof reportsExportQuery>) {
+  async export(@Query({ schema: reportsExportQuery }) { creditor, period, format, template }: z.infer<typeof reportsExportQuery>) {
+    // A template of the firm (17/12/2026): its sheets and columns, from the same figures; unknown or removed: nothing.
+    const chosen = template ? await readTemplate(this.database.tx, template) : null;
+    if (template && !chosen) throw notFound();
     const data = await this.reports.read(creditor);
     await this.audit.log({ action: 'REPORTS_EXPORTED', ...(creditor === 'all' ? {} : { entity: { type: 'creditor', id: creditor } }) });
-    return exportFile(reportsBlocks(data, period), 'rapports', dayOf(new Date()), format);
+    if (!chosen) return exportFile(reportsBlocks(data, period), 'rapports', dayOf(new Date()), format);
+    const extras = await readReportExtras(this.database.tx, creditor, period, dayOf(new Date()), data, extrasOf(chosen));
+    const { bytes, type, name } = templateExportOf(data, period, chosen, dayOf(new Date()), format, extras);
+    return new StreamableFile(Buffer.from(bytes), { type, disposition: `attachment; filename="${name}"`, length: bytes.byteLength });
   }
 
   /** « Générer le PDF » (question 272): the figures of the screen for one period, written by the worker for whoever asked. */
@@ -70,10 +79,12 @@ export class ReportsController {
   @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
   @HttpCode(200)
   @ApiOkResponse({ standardSchema: statementPdfAsked })
-  async askPdf(@Body({ schema: bodies['POST /reports/pdf'] }) { creditor, period }: In<'POST /reports/pdf'>) {
+  async askPdf(@Body({ schema: bodies['POST /reports/pdf'] }) { creditor, period, template }: In<'POST /reports/pdf'>) {
     await this.limits.take(REPORT_PDFS, (currentActor() as { userId: string }).userId);
     if (creditor !== 'all' && !UUID.test(creditor)) throw notFound();
-    return askReportPdf(this.database.tx, this.outbox, creditor, period);
+    // A template of the firm, or the standard report; one the caller cannot read is nothing.
+    if (template !== undefined && !(await readTemplate(this.database.tx, template))) throw notFound();
+    return askReportPdf(this.database.tx, this.outbox, creditor, period, template ?? null);
   }
 
   /** The PDF once written, read once under a neutral name; 409 while the worker writes it. Each download audited. */
@@ -102,7 +113,8 @@ export class ReportsController {
   async comment(@Query({ schema: reportCommentQuery }) { creditor, period }: z.infer<typeof reportCommentQuery>): Promise<z.infer<typeof reportComment>> {
     const available = await this.commentOn();
     // Never a proposal for a written report to a creditor (question 313): those have their own card.
-    const where = { creditorId: creditor === 'all' ? null : creditor, period, reportId: null, createdAt: { gte: startOfDay(dayOf(new Date())) } };
+    // Nor a proposal of a template (17/12/2026).
+    const where = { creditorId: creditor === 'all' ? null : creditor, period, reportId: null, askId: null, createdAt: { gte: startOfDay(dayOf(new Date())) } };
     const { tx } = this.database;
     // Own rows only: PostgreSQL shows nobody the comments of anyone else.
     const [attempts, last] = await Promise.all([
@@ -153,7 +165,10 @@ export class ReportsController {
   @ApiNotFoundResponse({ description: 'NOT_FOUND' })
   async decideComment(@Param('id') id: string, @Body({ schema: bodies['PUT /reports/ai-comment/:id'] }) { decision }: In<'PUT /reports/ai-comment/:id'>) {
     if (!UUID.test(id)) throw notFound();
-    const { count } = await this.database.tx.aiReportComment.updateMany({ where: { id, outcome: 'SUGGESTED', reportId: null }, data: { decision } });
+    const { count } = await this.database.tx.aiReportComment.updateMany({
+      where: { id, outcome: 'SUGGESTED', reportId: null, askId: null },
+      data: { decision },
+    });
     if (count !== 1) throw notFound();
   }
 
@@ -165,8 +180,9 @@ export class ReportsController {
   @ApiUnprocessableEntityResponse({ description: 'INVALID : destinataire qui ne peut pas recevoir de rapport.' })
   async add(@Body({ schema: bodies['POST /reports/scheduled'] }) body: In<'POST /reports/scheduled'>): Promise<{ id: string }> {
     await this.allowed(body.recipients);
+    const template = await this.templateOf(body.template);
     const made = await this.database.tx.scheduledReport.create({
-      data: { title: body.title, frequency: body.frequency, recipients: body.recipients },
+      data: { title: body.title, frequency: body.frequency, recipients: body.recipients, templateId: template },
       select: { id: true },
     });
     await this.audit.log({ action: 'SCHEDULED_REPORT_ADDED', entity: { type: 'scheduled_report', id: made.id }, params: { count: body.recipients.length } });
@@ -183,7 +199,8 @@ export class ReportsController {
   @ApiUnprocessableEntityResponse({ description: 'INVALID : destinataire qui ne peut pas recevoir de rapport.' })
   async change(@Param('id') id: string, @Body({ schema: bodies['PUT /reports/scheduled/:id/settings'] }) body: In<'PUT /reports/scheduled/:id/settings'>) {
     await this.allowed(body.recipients);
-    await this.update(id, { title: body.title, frequency: body.frequency, recipients: body.recipients });
+    const template = await this.templateOf(body.template);
+    await this.update(id, { title: body.title, frequency: body.frequency, recipients: body.recipients, templateId: template });
     await this.audit.log({ action: 'SCHEDULED_REPORT_CHANGED', entity: { type: 'scheduled_report', id }, params: { count: body.recipients.length } });
   }
 
@@ -205,8 +222,18 @@ export class ReportsController {
     if (recipients.some((id) => !known.has(id))) throw invalid({ field: 'recipients' });
   }
 
+  /** A template of the firm the caller reads (17/12/2026), or the standard report; an unknown one is refused. */
+  private async templateOf(template: string | null | undefined): Promise<string | null> {
+    if (template === null || template === undefined) return null;
+    if (!(await readTemplate(this.database.tx, template))) throw invalid({ field: 'template' });
+    return template;
+  }
+
   /** PostgreSQL lets the Director and the manager alone change one; anyone else finds none. */
-  private async update(id: string, data: { title?: string; frequency?: In<'POST /reports/scheduled'>['frequency']; recipients?: string[]; active?: boolean }) {
+  private async update(
+    id: string,
+    data: { title?: string; frequency?: In<'POST /reports/scheduled'>['frequency']; recipients?: string[]; active?: boolean; templateId?: string | null },
+  ) {
     if (!(await this.reports.steers())) throw forbidden();
     if (!UUID.test(id)) throw notFound();
     const { count } = await this.database.tx.scheduledReport.updateMany({ where: { id }, data: { ...data, updatedAt: new Date() } });

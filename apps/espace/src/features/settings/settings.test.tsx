@@ -611,7 +611,7 @@ describe('Paramètres › Assistant IA', () => {
     expect(box.getByText('Aucune donnée n’est envoyée')).toBeVisible();
     expect(await box.findByText('À régler')).toBeVisible();
     expect(box.getByText('Adresse, modèles et prix à compléter')).toBeVisible();
-    expect(box.getByText('5 sur 10')).toBeVisible();
+    expect(box.getByText('5 sur 11')).toBeVisible();
     expect(await box.findByText(figureText('16 %'))).toBeVisible();
     // A key figure, without its cents (05/12/2026); the card of the budget keeps them.
     expect(box.getByText('6 € consommés sur 40 €')).toBeVisible();
@@ -642,12 +642,12 @@ describe('Paramètres › Assistant IA', () => {
     ).toEqual(labelsOf('features'));
     const files = within(regions[1]!);
     expect(files.getByText('1 activée sur 2')).toBeVisible();
-    expect(screen.getByText('5 activées sur 10')).toBeVisible();
+    expect(screen.getByText('5 activées sur 11')).toBeVisible();
     // What is shown follows the form, saved or not.
     await userEvent.click(files.getByRole('switch', { name: 'Synthèse refaite automatiquement' }));
     expect(files.getByText('2 activées sur 2')).toBeVisible();
-    expect(screen.getByText('6 activées sur 10')).toBeVisible();
-    expect(within(await state()).getByText('6 sur 10')).toBeVisible();
+    expect(screen.getByText('6 activées sur 11')).toBeVisible();
+    expect(within(await state()).getByText('6 sur 11')).toBeVisible();
     expect(screen.getByText(/Modifications non enregistrées dans/)).toBeVisible();
   });
   it('lists the guards as rules that always apply, never as switches', async () => {
@@ -661,7 +661,7 @@ describe('Paramètres › Assistant IA', () => {
   it('shows the features and the budget to an officer, without what only the Director and the Developer read', async () => {
     openAs('hb', '/parametres/ia');
     const box = within(await state());
-    expect(box.getByText('5 sur 10')).toBeVisible();
+    expect(box.getByText('5 sur 11')).toBeVisible();
     expect(box.getByText(figureText('40 €'))).toBeVisible();
     expect(box.queryByText('Service')).toBeNull();
     expect(box.queryByRole('link')).toBeNull();

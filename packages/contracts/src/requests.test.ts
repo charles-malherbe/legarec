@@ -70,6 +70,15 @@ const MANDATE = {
   reportingDay: 5,
   scenario: 'BUSINESS',
 };
+const TEMPLATE = {
+  name: 'Rapport mensuel par créancier',
+  period: 'month',
+  sections: ['KEY_FIGURES', 'AMOUNTS', 'OUTCOMES'],
+  sheets: [
+    { sheet: 'KEY_FIGURES', columns: ['LABEL', 'VALUE'] },
+    { sheet: 'AMOUNTS', columns: ['PERIOD', 'ENTRUSTED', 'RECOVERED', 'RATE'] },
+  ],
+};
 const passkey = {
   id: 'cle',
   rawId: 'cle',
@@ -384,6 +393,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /reports/pdf': [
       { creditor: 'all', period: 'year' },
       { creditor: 'md', period: 'month' },
+      { creditor: 'all', period: 'quarter', template: '0193b6a0-0000-7000-8000-000000000001' },
     ],
     'POST /reports/ai-comment': [{ creditor: 'all', period: 'month' }],
     'PUT /reports/ai-comment/:id': [{ decision: 'ACCEPTED' }, { decision: 'IGNORED' }, { decision: 'PENDING' }],
@@ -391,7 +401,15 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /creditor-reports/ai': [{ creditor: 'md', month: '2026-11' }],
     'PUT /creditor-reports/ai/:id': [{ decision: 'ACCEPTED' }, { decision: 'IGNORED' }, { decision: 'PENDING' }],
     'POST /creditor-reports/send': [{ creditor: 'md', month: '2026-11', version: 2 }],
-    'PUT /reports/scheduled/:id/settings': [{ title: 'Rapport mensuel', frequency: 'MONTHLY', recipients: ['cl'] }],
+    'PUT /reports/scheduled/:id/settings': [
+      { title: 'Rapport mensuel', frequency: 'MONTHLY', recipients: ['cl'] },
+      { title: 'Rapport mensuel', frequency: 'MONTHLY', recipients: ['cl'], template: 't1' },
+      { title: 'Rapport mensuel', frequency: 'MONTHLY', recipients: ['cl'], template: null },
+    ],
+    'POST /report-templates': [TEMPLATE],
+    'PUT /report-templates/:id': [{ ...TEMPLATE, sections: ['TEAM'], sheets: [{ sheet: 'TEAM', columns: ['RATE', 'NAME'] }] }],
+    'POST /report-templates/ai': [{ request: 'Rapport mensuel par créancier avec le taux de recouvrement' }],
+    'PUT /report-templates/ai/:id': [{ decision: 'ACCEPTED' }, { decision: 'IGNORED' }, { decision: 'PENDING' }],
     'POST /members': [
       { firstName: 'Ana', lastName: 'Costa', role: 'CLAIMS_OFFICER', email: 'ac@legarec.fr' },
       { firstName: 'Ana', lastName: 'Costa', role: 'CREDITOR', email: 'a@exemple.fr', creditorId: 'md' },

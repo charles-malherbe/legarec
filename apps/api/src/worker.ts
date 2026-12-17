@@ -19,6 +19,7 @@ import { smsAiJobs } from './ai/sms.jobs';
 import { emailAiJobs, sweepIncomingEmails } from './ai/email.jobs';
 import { importColumnsJobs } from './ai/import-columns.jobs';
 import { reportCommentJobs } from './ai/report-comment.jobs';
+import { reportTemplateJobs } from './ai/report-template.jobs';
 import { creditorReportJobs } from './ai/creditor-report.jobs';
 import { callJobs, readPresence, readRinging, type TelephonySetup } from './modules/calls/calls.jobs';
 import { recordingJobs } from './modules/calls/recordings';
@@ -344,6 +345,7 @@ const handlers: JobHandlers = {
     ...callAiJobs(ai, vault, telephony),
     ...importColumnsJobs(ai, vault),
     ...reportCommentJobs(ai, vault),
+    ...reportTemplateJobs(ai, vault),
     ...creditorReportJobs(ai, vault),
   },
 };

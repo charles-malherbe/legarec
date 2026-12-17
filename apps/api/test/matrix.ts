@@ -1226,6 +1226,26 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ decision: 'ACCEPTED' }),
     expect: withCases(404),
   },
+  // Templates of the reports (17/12/2026): the firm's, read and added by whoever reads the reports; an unknown one is
+  // nothing; the assistant is off here (409 AI_OFF) and a proposal of someone else is nothing.
+  'GET /staff/report-templates': { expect: withCases(200) },
+  'POST /staff/report-templates': {
+    body: () => ({ name: 'Rapport mensuel', period: 'month', sections: ['KEY_FIGURES'], sheets: [{ sheet: 'KEY_FIGURES', columns: ['LABEL', 'VALUE'] }] }),
+    expect: withCases(201),
+  },
+  'PUT /staff/report-templates/:id': {
+    path: () => `/staff/report-templates/${randomUUID()}`,
+    body: () => ({ name: 'Rapport mensuel', period: 'month', sections: ['KEY_FIGURES'], sheets: [{ sheet: 'KEY_FIGURES', columns: ['LABEL'] }] }),
+    expect: withCases(404),
+  },
+  'DELETE /staff/report-templates/:id': { path: () => `/staff/report-templates/${randomUUID()}`, expect: withCases(404) },
+  'POST /staff/report-templates/ai': { body: () => ({ request: 'Un rapport mensuel avec le taux de recouvrement' }), expect: withCases(409) },
+  'GET /staff/report-templates/ai/:id': { path: () => `/staff/report-templates/ai/${randomUUID()}`, expect: withCases(404) },
+  'PUT /staff/report-templates/ai/:id': {
+    path: () => `/staff/report-templates/ai/${randomUUID()}`,
+    body: () => ({ decision: 'ACCEPTED' }),
+    expect: withCases(404),
+  },
   // The written report to a creditor (question 313): the Director's and the manager's under the administrative delegation (question 431), never the Developer's (PostgreSQL refuses the liar a draft); an unknown creditor is nothing.
   'GET /staff/creditor-reports': {
     path: () => `/staff/creditor-reports?creditor=${randomUUID()}&month=${endedMonth()}`,
