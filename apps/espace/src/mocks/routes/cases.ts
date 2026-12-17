@@ -32,6 +32,7 @@ import {
   hasDelegation,
   importsLetters,
   insolvencyLiftBody,
+  insolvencyRestoreBody,
   newPayment,
   paymentLinkBody,
   REMINDER_GAP_DAYS,
@@ -62,6 +63,7 @@ import { documentCountOf } from './documents';
 import { addGdprRequest, contactCap, editsTechnical, emailChecksMonthly, relancesText, serviceReady } from './settings';
 import { mayHoldCases } from './steering';
 import { noteRecentCase } from '../state';
+import { bodaccDemo } from '../bodaccDemo';
 
 export const OFFICERS: Record<string, { name: string; role: Role }> = {
   cl: { name: 'Camille Laurent', role: 'COLLECTION_MANAGER' },
@@ -69,7 +71,7 @@ export const OFFICERS: Record<string, { name: string; role: Role }> = {
   sm: { name: 'Sarah Morel', role: 'CLAIMS_OFFICER' },
   ad: { name: 'Marie Dubreuil', role: 'DIRECTOR' },
 };
-type Stored = Omit<CaseListItem, 'canAct' | 'officer'> & { group: CaseFilter };
+type Stored = Omit<CaseListItem, 'canAct' | 'officer' | 'bodaccScore' | 'bodaccLevel'> & { group: CaseFilter };
 const row = (
   id: string,
   reference: string,
@@ -300,6 +302,7 @@ export const resetCases = () => {
   firstLetters.clear();
   formalNotices.clear();
   insolvencies = INSOLVENCIES();
+  lifted.clear();
   creditorRequests.clear();
   for (const key of Object.keys(changedDetails)) delete changedDetails[key];
   addressChecks.clear();
@@ -347,12 +350,15 @@ const INSOLVENCIES = (): Map<string, Notice[]> =>
           judgedOn: '2026-11-17',
           publishedOn: '2026-11-20',
           court: 'Tribunal de commerce de Grenoble',
+          administrator: 'SELARL Exemple Mandataires, Maître Claire Exemple',
           url: 'https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:A202600000001',
         },
       ],
     ],
   ]);
 let insolvencies = INSOLVENCIES();
+/** The notices lifted last on each case, and by whom: « Annuler » puts them back (17/12/2026). */
+const lifted = new Map<string, { by: string; notices: Notice[] }>();
 /**
  * Whether a case has a running plan, as the simulated plans say (Échéanciers): set by the plans themselves, which read the
  * cases (no import the other way).
@@ -529,9 +535,24 @@ export const importedLetterUnmatched = (caseId: string, session: Session, letter
 export const contactsOf = (caseId: string) => (caseId === 'demo' ? ['compta@batiplus.example', 'j.ferrand@batiplus.example'] : [`contact@${caseId}.example`]);
 /** Case behind a debtor's address, as the API would find it. */
 export const caseOfEmail = (email: string) => cases.find((item) => contactsOf(item.id).includes(email.trim().toLowerCase()))?.id ?? null;
+/** As `bodaccOf` of the API (17/12/2026): the BODACC of the debtor of a case, on the simulated day. */
+const bodaccOfItem = (item: Stored, session: Session) =>
+  bodaccDemo(item.id, {
+    individual: item.identifier === 'Particulier',
+    open: !closed(item),
+    canAct: canActOnCase(session, ownership(item)),
+    today: TODAY,
+  });
 const toItem = (item: Stored, session: Session): CaseListItem => {
   const { group: _group, ...rest } = item;
-  return { ...rest, officer: item.officerId ? (OFFICERS[item.officerId]?.name ?? null) : null, canAct: canActOnCase(session, ownership(item)) };
+  const bodacc = bodaccOfItem(item, session);
+  return {
+    ...rest,
+    officer: item.officerId ? (OFFICERS[item.officerId]?.name ?? null) : null,
+    canAct: canActOnCase(session, ownership(item)),
+    bodaccScore: bodacc.score,
+    bodaccLevel: bodacc.level,
+  };
 };
 const find = (id: unknown) => cases.find((item) => item.id === id);
 const normalize = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
@@ -770,6 +791,7 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   remindersSent: 0,
   remindersTotal: 0,
   risk: null,
+  bodacc: bodaccOfItem(item, session),
   contacts: [
     ...body.contacts.flatMap((contact, index) =>
       contact.kind === 'PHONE' ? [{ id: `n${index}`, kind: contact.kind, value: contact.value, verified: false, check: null }] : [],
@@ -1182,6 +1204,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
     firstLetter: FIRST_LETTER,
     contactLimit: null,
     insolvency: insolvencyOf(item, session),
+    bodacc: bodaccOfItem(item, session),
     creditorAccounts: creditorFacts.accountsOf(item.creditorId),
     creditorContact: creditorFacts.contactOf(item.creditorId),
     creditorRequests: requestsOf(item.id),
@@ -1235,6 +1258,9 @@ const found = (session: Session, params: URLSearchParams, query: string) => {
       (status === 'all' || (status === 'unassigned' ? item.officerId === null : item.group === status)) &&
       (params.get('officer') === 'all' || item.officerId === params.get('officer')) &&
       (!age || (item.daysLate !== null && item.daysLate >= age[0] && item.daysLate <= age[1])) &&
+      // « Score BODACC » (17/12/2026), as the API: a level, or the debtors without a score.
+      (!params.get('score') ||
+        (params.get('score') === 'NONE' ? bodaccOfItem(item, session).level === null : bodaccOfItem(item, session).level === params.get('score'))) &&
       (!q ||
         normalize(`${item.name} ${item.reference} ${item.identifier} ${item.creditor}`).includes(q) ||
         (q.replace(/\s/g, '').length >= 3 && normalize(item.identifier).replace(/\s/g, '').includes(q.replace(/\s/g, '')))),
@@ -1818,8 +1844,42 @@ export const caseHandlers = [
       if (closed(item) || pending[0]?.id !== parsed.data.notice || pending.length !== parsed.data.count)
         return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
       insolvencies.delete(item.id);
+      lifted.set(item.id, { by: session.userId, notices: pending });
       audit(session, `Suspension pour procédure collective levée : ${pending.length} avis du BODACC`);
       log(item.id, session, 'Suspension levée malgré la procédure collective', parsed.data.reason, 'warning');
+      return done();
+    }),
+  ),
+  http.post(
+    '/api/cases/:id/insolvency-restore',
+    // As `app.restore_insolvency` (17/12/2026): « Annuler » by whoever lifted, as many notices as the toast says.
+    guarded<Info>(readsCases, async ({ request, params }, session) => {
+      if (!opens(session)) return forbidden();
+      const parsed = insolvencyRestoreBody.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const item = find(String(params.id));
+      if (!item || !canReadCase(session, ownership(item))) return notFound();
+      if (!canActOnCase(session, ownership(item))) return forbidden();
+      const last = lifted.get(item.id);
+      if (closed(item) || !last || last.by !== session.userId || last.notices.length !== parsed.data.count)
+        return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      insolvencies.set(item.id, last.notices);
+      lifted.delete(item.id);
+      audit(session, `Suspension pour procédure collective rétablie : ${last.notices.length} avis du BODACC`);
+      log(item.id, session, 'Suspension rétablie (procédure collective)', '', 'danger');
+      return done();
+    }),
+  ),
+  http.post(
+    '/api/cases/:id/bodacc-refresh',
+    // As the API (17/12/2026): whoever acts on the open case of a company; the simulated BODACC answers the same.
+    guarded<Info>(readsCases, ({ params }, session) => {
+      const item = find(String(params.id));
+      if (!item || !canReadCase(session, ownership(item))) return notFound();
+      if (!canActOnCase(session, ownership(item))) return forbidden();
+      if (item.identifier === 'Particulier') return HttpResponse.json({ code: 'BODACC_NOT_APPLICABLE' }, { status: 409 });
+      if (closed(item)) return HttpResponse.json({ code: 'CASE_CLOSED' }, { status: 409 });
+      audit(session, 'Lecture du BODACC demandée pour le débiteur d’un dossier');
       return done();
     }),
   ),

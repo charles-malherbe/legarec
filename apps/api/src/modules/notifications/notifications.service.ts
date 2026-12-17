@@ -120,7 +120,7 @@ export class NotificationsService {
           case 'DEBTOR_INSOLVENT':
             return about
               ? {
-                  text: `${about.debtor.name} fait l’objet d’une procédure collective publiée au BODACC : les envois du dossier sont suspendus`,
+                  text: `${about.debtor.name} fait l’objet d’une procédure collective publiée au BODACC : les envois du dossier sont suspendus. Déclarer la créance au mandataire judiciaire dans les 2 mois de la publication au BODACC`,
                   meta: `Dossier ${about.reference}`,
                   href: `/debiteurs/${about.id}`,
                   cta: 'Ouvrir le dossier',

@@ -34,6 +34,7 @@ import { counted, isBigGroup, namesOf } from '../../shared/groupAction';
 import { listState } from '../../shared/listState';
 import { officerOptions } from '../../shared/officers';
 import { STATUS_TONE } from '../dashboard/DashboardPage';
+import { BodaccScore } from './BodaccCard';
 import { DepositsTab } from './DepositsTab';
 
 const TABS: [CaseFilter, string][] = [
@@ -62,6 +63,15 @@ const AGES = [
   ['31-60', '31 – 60 j'],
   ['61-90', '61 – 90 j'],
   ['90+', '+ 90 j'],
+].map(([value, label]) => ({ value: value ?? '', label: label ?? '' }));
+/** « Score BODACC » (17/12/2026): a level of the debtors' score, or those without one. */
+const SCORES = [
+  ['', 'Tout score BODACC'],
+  ['LOW', 'Faible'],
+  ['MEDIUM', 'Moyen'],
+  ['HIGH', 'Élevé'],
+  ['CRITICAL', 'Critique'],
+  ['NONE', 'Non applicable ou non lu'],
 ].map(([value, label]) => ({ value: value ?? '', label: label ?? '' }));
 /** A person « Marie DUBREUIL », a company never all in capitals. */
 const debtorName = (row: Pick<CaseListItem, 'name' | 'identifier'>) => (row.identifier === 'Particulier' ? fullName(row.name) : companyName(row.name));
@@ -92,6 +102,7 @@ export function CasesPage() {
   const colleagues = (choices.data?.officers ?? []).map((person) => ({ value: person.id, label: fullName(person.name) }));
   const colleaguesOptions = officerOptions(user, choices.data?.officers ?? []);
   const [age, setAge] = useState('all');
+  const [score, setScore] = useState('');
   // The colleague is in the address (`?gestionnaire=`, an identifier), so that « Performance des gestionnaires » of Rapports
   // opens their cases. While the colleagues load, or for an account closed since, the filter
   // has no such option: one is added, rather than a filter unseen.
@@ -123,11 +134,11 @@ export function CasesPage() {
   }
   // The search may hold a name or a SIRET: it is sent in the body, never in the URL.
   const status = tab === 'deposits' ? 'all' : tab;
-  const params = new URLSearchParams({ creditor: scope.id, status, age, officer, page: String(page), size: String(size) });
+  const params = new URLSearchParams({ creditor: scope.id, status, age, officer, score, page: String(page), size: String(size) });
   const { data, isPending, error, refetch } = useApiSearch(`/cases/search?${params}`, search);
   const { exporting, exportFile } = useExport();
   // The whole list as filtered, beyond the page shown.
-  const exportParams = new URLSearchParams({ creditor: scope.id, status, age, officer });
+  const exportParams = new URLSearchParams({ creditor: scope.id, status, age, officer, score });
   const rows = data?.items ?? [];
   const chosen = rows.filter((row) => selected.includes(row.id));
   const total = chosen.reduce((sum, row) => sum + row.amount, 0);
@@ -313,6 +324,7 @@ export function CasesPage() {
         }}
         filters={[
           { label: 'Ancienneté', value: age, options: AGES, onChange: narrow(setAge) },
+          { label: 'Score BODACC', value: score, options: SCORES, onChange: narrow(setScore) },
           ...(validates ? [{ label: 'Gestionnaire', value: officer, options: officers, onChange: narrow(setOfficer) }] : []),
         ]}
       />
@@ -373,6 +385,19 @@ export function CasesPage() {
               ),
             },
             { key: 'status', label: 'Statut', render: (row) => <Badge label={row.statusLabel} tone={STATUS_TONE[row.status]} /> },
+            {
+              // The score of the debtor drawn from the BODACC (17/12/2026): companies only.
+              key: 'bodacc',
+              label: 'Score BODACC',
+              align: 'right',
+              sortValue: (row) => row.bodaccScore ?? -1,
+              render: (row) =>
+                row.bodaccScore !== null && row.bodaccLevel ? (
+                  <BodaccScore bodacc={{ status: 'SCORED', score: row.bodaccScore, level: row.bodaccLevel }} />
+                ) : (
+                  <span className={layout.muted}>{row.identifier === 'Particulier' ? 'Non applicable' : '—'}</span>
+                ),
+            },
             { key: 'next', label: 'Prochaine action', value: (row) => ({ text: row.nextAction, sub: row.nextDate }) },
             {
               key: 'officer',

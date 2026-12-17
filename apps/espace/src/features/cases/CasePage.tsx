@@ -27,6 +27,7 @@ import { useCurrentUser } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
 import { AccessDenied } from '../error/ErrorPage';
 import { AccessCodeCard } from './AccessCodeCard';
+import { BodaccCard, BodaccScore } from './BodaccCard';
 import { CaseDocumentsTab } from './CaseDocumentsTab';
 import { CaseMessage } from './CaseMessage';
 import { CaseNote } from './CaseNote';
@@ -298,6 +299,13 @@ function CaseView({ data }: { data: CaseDetail }) {
               </dd>
             </div>
           )}
+          {/* The score of the debtor drawn from the BODACC (17/12/2026), or why there is none. */}
+          <div>
+            <dt>Score BODACC</dt>
+            <dd>
+              <BodaccScore bodacc={data.bodacc} />
+            </dd>
+          </div>
           <div>
             <dt>Prochaine action</dt>
             <dd>
@@ -456,6 +464,7 @@ function CaseView({ data }: { data: CaseDetail }) {
           <CreditorRequests data={data} />
           <AddressCheck data={data} />
           <RegisterCard data={data} onCorrect={data.correctable ? () => setPanel('debtor') : undefined} />
+          {data.bodacc.status !== 'INDIVIDUAL' && <BodaccCard data={data} />}
           {data.otherClaims.map((claim) => (
             <section key={claim.creditor} className={layout.notice}>
               <h2>Ce débiteur doit aussi à un autre créancier</h2>

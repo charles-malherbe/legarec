@@ -60,7 +60,9 @@ import { SimulatedSmsApi } from '../src/modules/sms/sms-api';
 import { smsJobs } from '../src/modules/sms/sms.jobs';
 import { Database, type Transaction } from '../src/platform/database/database';
 import { createLogger } from '../src/platform/logging/logger';
-import { BodaccClient, type BodaccFetch } from '../src/insolvency/bodacc';
+import { BodaccClient, BodaccRecords, SimulatedBodacc, type BodaccFetch } from '../src/insolvency/bodacc';
+import { SIMULATED_DEBTORS } from '../src/insolvency/bodacc.debtors.sample';
+import { bodaccDebtorJobs } from '../src/modules/insolvency/bodacc-debtors.jobs';
 import { HunterClient, SimulatedVerifier, type HunterFetch } from '../src/emails/hunter';
 import { emailCheckJobs } from '../src/modules/email-checks/email-checks.jobs';
 import type { EmailChecksSetup } from '../src/modules/settings/services';
@@ -121,7 +123,12 @@ export function startMailWorker(
     /** Stands for the register of companies (question 112): without it, no letter carries the access code. */
     companies?: CompanyRegister;
     /** Stands for the BODACC (watch of the collective procedures), and the day it is in Paris: without it, it cannot be reached. */
-    bodacc?: { http: BodaccFetch; today?: () => string };
+    bodacc?: {
+      http: BodaccFetch;
+      today?: () => string;
+      /** The readings of each debtor (17/12/2026) ask `http` too, as in production; otherwise they are made up. */
+      records?: boolean;
+    };
     /** Stands for 3CX: without it, the simulated telephony answers, with a short silence for every recording. */
     telephony?: Telephony;
     /** Stands for Hunter.io, the verification « Production »: without it, the answer is drawn from the address itself. */
@@ -371,14 +378,25 @@ export function startMailWorker(
       }),
     },
     documents: documentJobs(storageFor(test.config), new SimulatedScanner()),
-    checks: emailCheckJobs({
-      vault,
-      setup: () => checks.setup,
-      // No wait between two calls: the tests ask a few at a time.
-      hunter: new HunterClient(hunter ?? (() => Promise.reject(new Error('a test never reaches a provider'))), 1_000, 0),
-      simulated: checks.simulated,
-      logger,
-    }),
+    checks: {
+      ...emailCheckJobs({
+        vault,
+        setup: () => checks.setup,
+        // No wait between two calls: the tests ask a few at a time.
+        hunter: new HunterClient(hunter ?? (() => Promise.reject(new Error('a test never reaches a provider'))), 1_000, 0),
+        simulated: checks.simulated,
+        logger,
+      }),
+      // The BODACC of each company debtor (17/12/2026): made up, unless a test stands for the DILA.
+      ...bodaccDebtorJobs({
+        setup: () => ({ active: true, real: Boolean(bodacc?.records) }),
+        // No wait between two calls: the tests ask a few at a time.
+        real: new BodaccRecords(bodacc?.http ?? (() => Promise.reject(new Error('a test never reaches a provider'))), 1_000, 0),
+        simulated: new SimulatedBodacc(SIMULATED_DEBTORS),
+        logger,
+        ...(bodacc?.today ? { today: bodacc.today } : {}),
+      }),
+    },
     pdf: {
       ...receiptJobs(storageFor(test.config), pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...planJobs(storageFor(test.config), pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),

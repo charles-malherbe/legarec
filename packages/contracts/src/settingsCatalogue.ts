@@ -535,6 +535,22 @@ export const technicalGroups = (): SettingGroup[] => [
           ],
         ),
       ]),
+      // The BODACC asked for each company debtor, by its SIREN alone (request of the user, 17/12/2026): on by default, since
+      // it holds the reminders of a debtor in collective procedure; the daily watch of the procedures runs whatever it says.
+      section('bodacc', 'BODACC', 'Annonces légales des entreprises débitrices et score', 'search', '', 'neutral', [
+        block(
+          'bodacc',
+          'BODACC · annonces des débiteurs',
+          'L’API ouverte du BODACC (DILA) reçoit le SIREN seul, jamais le nom du débiteur ni sa dette. Les particuliers et les entrepreneurs individuels ne sont jamais interrogés.',
+          [
+            sw(
+              'enabled',
+              'BODACC',
+              'Activé : les annonces de chaque entreprise débitrice sont lues à l’ouverture de son dossier, puis chaque semaine tant qu’un dossier est en cours, et sur « Actualiser » ; le score BODACC en est tiré. Hors production, les annonces sont simulées. Coupé : rien n’est lu ni calculé pour les débiteurs ; la veille quotidienne des procédures collectives continue.',
+            ),
+          ],
+        ),
+      ]),
       section('boites', 'Boîtes e-mail', 'Boîtes OVH MX Plan : création, mots de passe, redirections, départs', 'send', '', 'neutral'),
     ],
   },
