@@ -655,7 +655,7 @@ export const ARTICLES: Article[] = [
               'Dissolution publiée : 40.',
               'Vente ou cession du fonds par le débiteur depuis moins de deux ans : 25.',
               'Comptes non déposés : 15 quand une société tenue de publier ses comptes (SNC, SARL, SA, SAS), immatriculée depuis plus de deux ans ou d’âge inconnu, n’a publié aucun dépôt des comptes d’un exercice clos depuis moins de deux ans.',
-              'Changements récents : 5 par changement de dirigeant, de siège ou de capital publié depuis un an, 15 au plus.',
+              'Changements récents : 5 par changement de direction, de siège ou de capital publié depuis un an, 15 au plus.',
               'Ancienneté de l’entreprise : 10 si elle est immatriculée depuis moins de deux ans, 5 depuis moins de cinq ans, 0 au-delà ou si aucune immatriculation n’est publiée.',
             ],
           },

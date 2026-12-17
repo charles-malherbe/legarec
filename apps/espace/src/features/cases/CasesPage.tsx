@@ -134,11 +134,13 @@ export function CasesPage() {
   }
   // The search may hold a name or a SIRET: it is sent in the body, never in the URL.
   const status = tab === 'deposits' ? 'all' : tab;
-  const params = new URLSearchParams({ creditor: scope.id, status, age, officer, score, page: String(page), size: String(size) });
+  // The BODACC score filter is sent only once chosen.
+  const filters = { creditor: scope.id, status, age, officer, ...(score ? { score } : {}) };
+  const params = new URLSearchParams({ ...filters, page: String(page), size: String(size) });
   const { data, isPending, error, refetch } = useApiSearch(`/cases/search?${params}`, search);
   const { exporting, exportFile } = useExport();
   // The whole list as filtered, beyond the page shown.
-  const exportParams = new URLSearchParams({ creditor: scope.id, status, age, officer, score });
+  const exportParams = new URLSearchParams(filters);
   const rows = data?.items ?? [];
   const chosen = rows.filter((row) => selected.includes(row.id));
   const total = chosen.reduce((sum, row) => sum + row.amount, 0);

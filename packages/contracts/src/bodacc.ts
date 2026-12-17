@@ -217,13 +217,13 @@ export function bodaccScore(announcements: readonly ScoredAnnouncement[], { toda
 
   const recent = new Set(all.filter((one) => one.family === 'CHANGE' && within(one.publishedOn, 12)).flatMap((one) => one.changes));
   const changed = (['MANAGEMENT', 'SEAT', 'CAPITAL'] as const).filter((change) => recent.has(change));
-  const CHANGE_WORDS: Record<(typeof changed)[number], string> = { MANAGEMENT: 'dirigeant', SEAT: 'siège', CAPITAL: 'capital' };
+  const CHANGE_WORDS: Record<(typeof changed)[number], string> = { MANAGEMENT: 'direction', SEAT: 'siège', CAPITAL: 'capital' };
   factors.push({
     factor: 'CHANGES',
     points: changed.length * 5,
     finding: changed.length
       ? `Depuis un an : ${changed.map((change) => CHANGE_WORDS[change]).join(', ')}`
-      : 'Aucun changement de dirigeant, de siège ni de capital depuis un an',
+      : 'Aucun changement de direction, de siège ni de capital depuis un an',
   });
 
   factors.push({
