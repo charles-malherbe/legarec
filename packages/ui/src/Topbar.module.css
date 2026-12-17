@@ -630,3 +630,8 @@
   min-width: 40px;
   padding: 0 var(--sp-2);
 }
+
+/* « Notifications » first in the text of the bell button, drawn after the bell (17/12/2026, WCAG 2.5.3). */
+.bellLabel {
+  order: 1;
+}

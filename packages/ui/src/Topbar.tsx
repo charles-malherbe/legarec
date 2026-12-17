@@ -249,6 +249,12 @@ export function Topbar(props: TopbarProps) {
               aria-label={`Notifications, ${unread} non lues`}
               onClick={toggle('notif')}
             >
+              {/* Two words in the text of the button, in this order: « Notifications 4 », found as such at the start of its
+                  name (WCAG 2.5.3; axe glues « Notifications4 », and read « 4Notifications » with the count first). The word
+                  comes first in the text, and is drawn after the bell by `order`. */}
+              <span data-icon-label className={css.bellLabel}>
+                Notifications
+              </span>{' '}
               {/* The count of the unread on the bell: the Indicator of Mantine (17/12/2026), hidden at 0, « 99+ » beyond. */}
               <Indicator
                 inline
@@ -263,9 +269,6 @@ export function Topbar(props: TopbarProps) {
               >
                 <Icone icon="bell" size={18} />
               </Indicator>
-              {/* Two words on the screen, two words in the text of the button: « Notifications 4 », found as such at the
-                  start of its name (WCAG 2.5.3; axe read « Notifications4 »). The flex box draws no space. */}
-              <span data-icon-label>Notifications</span>{' '}
             </button>
             {panel === 'notif' && (
               <section aria-label="Notifications" className={css.panel} data-width="notif">
