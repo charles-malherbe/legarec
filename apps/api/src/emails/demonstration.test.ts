@@ -83,7 +83,6 @@ describe('« E-mails transactionnels » of Paramètres › Modèles (13/12/2026)
       'debtor-request-received',
       'email-verification',
       'import-report',
-      'installment-missed',
       'notifications-digest',
       'payment-plan-approval-request',
       'payment-plan-decision',
