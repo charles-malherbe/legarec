@@ -1223,7 +1223,12 @@ export const ARTICLES: Article[] = [
                 'Gestionnaire de créances, Responsable du recouvrement, Directeur sur ses dossiers, Développeur avec la délégation administrative (pour le compte du Directeur)',
               ],
               ['Valider un échéancier au-delà de la durée maximale', 'Responsable du recouvrement (le Directeur sur ses dossiers), puis le créancier'],
+              [
+                'Modifier ou annuler un échéancier',
+                'Celui qui agit sur le dossier : Gestionnaire sur les siens, Responsable, Directeur sur ses dossiers (lecture seule sur les autres), Développeur avec la délégation administrative',
+              ],
               ['Demander un échéancier', 'Le débiteur, depuis son espace de paiement'],
+              ['Suivre l’échéancier', 'Le créancier, en lecture seule, dans le détail du dossier de son espace'],
             ],
           },
           {
@@ -1242,7 +1247,7 @@ export const ARTICLES: Article[] = [
               'Ouvrez la fiche du débiteur depuis [Débiteurs](/debiteurs) ou la recherche, puis cliquez sur « Proposer un échéancier ».',
               'La page [Échéanciers](/echeanciers) s’ouvre sur « Simuler un échéancier ». Choisissez le nombre de mensualités (de 2 à 24) : la mensualité et la date de la dernière échéance se calculent.',
               'Choisissez le mode de paiement : virement ou chèque.',
-              'Envoyez. Dans la durée maximale (6 mois par défaut), le plan part directement au débiteur. Au-delà, il part en validation chez le Responsable du recouvrement (sauf sur un dossier du Directeur), puis chez le créancier, puis chez le débiteur.',
+              'Envoyez. Dans la durée maximale, le plan part directement au débiteur. Au-delà, il part en validation chez le Responsable du recouvrement (sauf sur un dossier du Directeur), puis chez le créancier, puis chez le débiteur. La durée maximale est celle de « Échéancier sans accord » du mandat du créancier ; sans mandat en vigueur, celle de Paramètres (6 mois par défaut). Le simulateur l’indique.',
               'Le débiteur reçoit le plan par e-mail avec un lien vers son espace, où il le signe (« Signer l’échéancier ») avec un code à usage unique reçu par SMS ou par e-mail. Les relances automatiques sont suspendues tant qu’il est respecté.',
             ],
           },
@@ -1252,7 +1257,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
-            text: 'La durée maximale sans validation se règle dans [Paramètres › Règles et validations](/parametres/regles) : 3, 6 ou 12 mois.',
+            text: 'La durée maximale sans validation se règle dans le mandat de chaque créancier (« Échéancier sans accord ») ; pour un créancier sans mandat en vigueur, dans [Paramètres › Règles et validations](/parametres/regles) : 3, 6 ou 12 mois. La même page règle, bloc « Échéanciers », la tolérance avant défaut (8 jours par défaut), l’expiration d’un échéancier non signé (15 jours par défaut) et le rappel avant échéance (3 jours par défaut).',
           },
         ],
       },
@@ -1262,11 +1267,11 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Depuis son espace de paiement, le débiteur peut demander un paiement en 2, 3 ou 6 mois. Sa demande apparaît dans [Échéanciers](/echeanciers), carte « Demandes à valider », et les relances sont suspendues jusqu’à la décision.',
+            text: 'Depuis son espace de paiement, le débiteur peut demander un paiement en 2, 3 ou 6 mois. Sa demande apparaît dans [Échéanciers](/echeanciers), carte « Demandes à valider », marquée « Demande du débiteur » ; son message reste dans E-mails. « Proposer un échéancier » ouvre le simulateur sur son dossier : la demande quitte la carte dès qu’un échéancier y est proposé.',
           },
           {
             kind: 'p',
-            text: '« Valider » propose le plan au débiteur, qui le signe dans son espace de paiement (« Signer l’échéancier »). « Refuser » demande un motif : le gestionnaire est prévenu et les relances reprennent selon le scénario du créancier.',
+            text: 'Pour un plan au-delà de la durée maximale, « Valider » le propose au débiteur, qui le signe dans son espace de paiement (« Signer l’échéancier »). « Refuser » demande un motif : le gestionnaire est prévenu et les relances reprennent selon le scénario du créancier.',
           },
         ],
       },
@@ -1278,11 +1283,27 @@ export const ARTICLES: Article[] = [
             kind: 'table',
             head: ['État', 'Signification'],
             rows: [
-              ['À jour', 'Les échéances sont payées à leur date'],
-              ['En défaut', 'Dès une échéance impayée'],
+              ['À jour', 'Les échéances sont payées, ou une échéance impayée est encore dans la tolérance'],
+              ['En défaut', 'Une échéance reste impayée au-delà de la tolérance (8 jours par défaut) : les relances reprennent'],
+              ['Validation Responsable', 'Le plan dépasse la durée maximale et attend la validation du Responsable'],
               ['Accord créancier', 'Le plan attend l’accord du créancier'],
               ['Accord débiteur', 'Le plan est proposé, pas encore signé par le débiteur'],
+              ['Terminé', 'Toutes les échéances sont payées'],
+              ['Annulé', 'Annulé avec un motif, ou remplacé par une nouvelle version'],
+              ['Expiré', 'Proposé et pas signé dans le délai (15 jours par défaut)'],
             ],
+          },
+          {
+            kind: 'p',
+            text: 'Les onglets : « Tous », « À jour », « En défaut », « À valider » (validation du Responsable ou accord du créancier), « Signature attendue » (proposés, pas encore signés) et « Clos » (terminés, annulés ou expirés depuis un an). Les filtres « Mode de paiement », « Gestionnaire » (sauf pour un gestionnaire) et « Échéance » (« Échéance impayée », « Dans les 7 jours », « Ce mois-ci », « Le mois prochain ») s’ajoutent à la recherche ; « Exporter » télécharge la liste affichée en fichier Excel.',
+          },
+          {
+            kind: 'p',
+            text: 'Chaque heure, l’application suit les plans : un plan avec une échéance impayée au-delà de la tolérance passe « En défaut » (historique « Échéancier en défaut ») et les relances reprennent ; rattrapé, il redevient « À jour » (« Échéancier de nouveau à jour ») ; payé en entier, il passe « Terminé » (« Échéancier terminé ») ; proposé et pas signé dans le délai, il passe « Expiré » (« Échéancier expiré ») : le gestionnaire du dossier (à défaut, le Responsable) est prévenu et les relances reprennent. Le créancier voit ces lignes dans son espace.',
+          },
+          {
+            kind: 'p',
+            text: 'Rappels automatiques : pour un plan « À jour », un e-mail rappelle chaque échéance quelques jours avant sa date (3 jours par défaut), puis, si elle n’est pas payée, un e-mail « échéance impayée » part le lendemain de sa date avec la fin de la tolérance. Une seule fois par échéance, à l’adresse principale du dossier, aux heures d’envoi, jamais pendant une maintenance, sur un dossier en litige ou au contentieux, ni avant le premier courrier postal, et dans le plafond de contacts du débiteur.',
           },
           {
             kind: 'p',
@@ -1290,7 +1311,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Chaque échéance apparaît dans l’[agenda des relances](/relances). « Envoyer un rappel » envoie un e-mail à l’adresse principale du dossier avec le lien de l’espace débiteur. « Modifier le plan » permet de le reprendre.',
+            text: 'Chaque échéance apparaît dans l’[agenda des relances](/relances). « Envoyer un rappel » envoie un e-mail à l’adresse principale du dossier avec le lien de l’espace débiteur. « Modifier le plan » ouvre « Modifier l’échéancier » : « Remplacer le plan » annule le plan en cours et le remplace par la nouvelle version, à valider et à signer de nouveau (« Remplace l’échéancier du … »). « Annuler le plan » demande un motif et une confirmation : le plan passe « Annulé », l’historique note « Échéancier annulé » et les relances reprennent. Le Directeur voit les plans des dossiers qui ne lui sont pas attribués sans ces boutons.',
           },
           {
             kind: 'p',
@@ -1334,7 +1355,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['enregistrer-un-paiement', 'espace-debiteur', 'roles-et-permissions'],
-    updated: '14/12/2026',
+    updated: '17/12/2026',
   },
   {
     slug: 'enregistrer-un-paiement',
@@ -2874,14 +2895,15 @@ export const ARTICLES: Article[] = [
               'Indemnité forfaitaire de 40 € par facture : uniquement sur les créances entre professionnels (entrepreneur individuel compris), jamais pour un particulier.',
               'Intérêts de retard : entre professionnels, au taux du contrat du créancier, sinon au taux choisi ici, dès le lendemain de l’échéance ; pour un particulier, au taux légal et seulement à partir de sa mise en demeure.',
               'Validations : échéancier au-delà de la durée maximale, remise ou abandon de créance (toujours), passage en contentieux.',
-              'Durée maximale sans validation (3, 6 ou 12 mois) et délai minimum avant mise en demeure.',
+              'Durée maximale sans validation (3, 6 ou 12 mois), pour un créancier sans mandat en vigueur (sinon « Échéancier sans accord » de son mandat), et délai minimum avant mise en demeure.',
+              'Échéanciers : « Tolérance avant défaut » (8 jours par défaut), « Expiration d’un échéancier non signé » (15 jours) et « Rappel avant échéance » (3 jours), suivis chaque heure.',
             ],
           },
         ],
       },
     ],
     related: ['parametres-techniques', 'assistant-ia', 'parametrer-un-scenario'],
-    updated: '14/12/2026',
+    updated: '17/12/2026',
   },
   {
     slug: 'parametres-techniques',
