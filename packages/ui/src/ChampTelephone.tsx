@@ -2,6 +2,7 @@ import { PhoneInput, type PhoneInputCountryData } from '@mantine/core';
 import { formatPhone, phoneCountries, phoneE164 } from '@legarec/contracts';
 import { useId, useMemo } from 'react';
 import { CadreChamp, describedByOf } from './CadreChamp';
+import { Champ } from './Champ';
 import css from './Champ.module.css';
 import phone from './ChampTelephone.module.css';
 import type { LayoutProps } from './types';
@@ -75,6 +76,31 @@ export function ChampTelephone(props: ChampTelephoneProps) {
     if (order) return order.split(' ');
     return phoneCountries().sort((first, second) => collator.compare(countryName({ iso2: first, name: first }), countryName({ iso2: second, name: second })));
   }, [order]);
+  // France alone: no country to pick, a plain phone field, written as the firm writes it (« 06 12 34 56 78 »).
+  if (props.countries?.length === 1 && props.countries[0] === 'fr')
+    return (
+      <Champ
+        label={label}
+        type="tel"
+        value={props.value}
+        onChange={props.onChange}
+        onBlur={() => {
+          props.onChange(formatPhone(props.value) ?? props.value);
+          props.onBlur?.();
+        }}
+        help={help}
+        error={error}
+        required={props.required}
+        optional={props.optional}
+        disabled={props.disabled}
+        readOnly={props.readOnly}
+        hideLabel={props.hideLabel}
+        autoFocus={props.autoFocus}
+        autocomplete="tel"
+        fieldId={id}
+        layout={props.layout}
+      />
+    );
   return (
     <CadreChamp
       id={id}
@@ -98,7 +124,8 @@ export function ChampTelephone(props: ChampTelephoneProps) {
           defaultCountry="fr"
           onlyCountries={sorted}
           preferredCountries={props.countries ? undefined : PREFERRED}
-          getCountryLabel={countryName}
+          // The name of the country button holds what it shows, its code, outside parentheses (axe drops them; WCAG 2.5.3): « France, FR, +33 ».
+          getCountryLabel={(country) => `${countryName(country)}, ${country.iso2.toUpperCase()}, +${country.dialCode}`}
           renderCountryOption={(country) => (
             <span className={phone.option}>
               <span>{countryName(country)}</span>

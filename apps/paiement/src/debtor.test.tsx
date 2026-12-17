@@ -269,11 +269,12 @@ it('asks to be called back at a number of France, and reports a payment typed in
   await userEvent.type(amount, '1250,5');
   expect(amount).toHaveValue('1\u202f250.5');
   await userEvent.click(screen.getByRole('tab', { name: 'Être rappelé' }));
-  // The contract takes a number of France: France alone is offered.
-  expect(screen.getByRole('button', { name: 'France' })).toBeVisible();
+  // The contract takes a number of France: a plain phone field, no country to pick, written as the firm writes it.
+  expect(screen.queryByRole('button', { name: /^France/ })).toBeNull();
   const phone = screen.getByRole('textbox', { name: 'Votre numéro' });
   await userEvent.type(phone, '0612345678');
-  expect(phone).toHaveValue('+33 6 12 34 56 78');
+  await userEvent.tab();
+  expect(phone).toHaveValue('06 12 34 56 78');
   await userEvent.click(screen.getByRole('button', { name: 'Demander à être rappelé' }));
   const dialog = await inDialog();
   expect(dialog.getByText('06 12 34 56 78')).toBeVisible();

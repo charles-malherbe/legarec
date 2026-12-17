@@ -401,7 +401,7 @@ describe('firm identity', () => {
     await userEvent.type(phone, '+35312345678');
     // Shown in the groups of Mantine for the country; kept as the firm writes it, « +353 1 234 5678 ».
     expect(phone).toHaveValue('+353 12 345678');
-    expect(screen.getByRole('button', { name: 'Irlande' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Irlande, IE, +353' })).toBeVisible();
     expect(screen.getByText('Numéro vérifié · Irlande')).toBeVisible();
   });
   it('is typed with fields of its own: register, address, IBAN as a RIB, hours (03/12/2026)', async () => {

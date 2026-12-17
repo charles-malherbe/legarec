@@ -69,9 +69,10 @@ describe('a case', () => {
     // Typed in their formats (17/12/2026): the SIRET in its groups, a number of France, an amount with its thousands.
     expect(screen.getByLabelText(/^SIRET/)).toHaveValue('732 829 007 00002');
     await press('+ Ajouter un numéro');
-    expect(screen.getByRole('button', { name: 'France' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^France/ })).toBeNull();
     await type('Téléphone 1', '0612345678');
-    expect(screen.getByRole('textbox', { name: /^Téléphone 1/ })).toHaveValue('+33 6 12 34 56 78');
+    await userEvent.tab();
+    expect(screen.getByRole('textbox', { name: /^Téléphone 1/ })).toHaveValue('06 12 34 56 78');
     await press('Retirer : téléphone 1');
     await press('+ Ajouter une adresse');
     await type('E-mail 1', 'compta@rivaud.example');
