@@ -4,7 +4,7 @@ import { markedValues, marksToHtml } from '@legarec/contracts/templateRender';
 import { renderPage } from './page';
 import { BillingPage, type BillingBlocks, type BillingFamily, type BillingLine } from './pdf/BillingPage';
 import type { CharteAssets } from './pdf/Charte';
-import { Letter, RecoveryEmail, type ClaimInvoice } from './pdf/Letter';
+import { addressFits, Letter, RecoveryEmail, type ClaimInvoice } from './pdf/Letter';
 
 /**
  * The templates of Paramètres › Modèles as they leave (15/12/2026, end of Handlebars): their zones filled by `fill`, then
@@ -48,10 +48,20 @@ export interface RecoveryFacts {
   qr?: string;
   access?: { siren: string; code: string } | null;
   signature?: string;
+  /** A letter: its kind in the top right corner (« Mise en demeure »), the name of its template. */
+  title?: string;
 }
 
-/** A letter in the page of its PDF, an e-mail as it is sent: its subject, its page, and the fields without a value. */
-export function renderRecovery(facts: RecoveryFacts, assets: CharteAssets, highlight = false): { subject: string; html: string; missing: string[] } {
+/**
+ * A letter in the page of its PDF, an e-mail as it is sent: its subject, its page, and the fields without a value; for a
+ * letter, `fits` says whether its mode of sending and its address hold in the window of the envelope (17/12/2026): one that
+ * does not never leaves.
+ */
+export function renderRecovery(
+  facts: RecoveryFacts,
+  assets: CharteAssets,
+  highlight = false,
+): { subject: string; html: string; missing: string[]; fits: boolean } {
   const values = highlight ? markedValues(facts.values) : facts.values;
   const subject = fill(facts.zones.objet ?? '', facts.values);
   const body = filledZones({ corps: facts.zones.corps ?? '' }, values);
@@ -74,6 +84,7 @@ export function renderRecovery(facts: RecoveryFacts, assets: CharteAssets, highl
           ...(facts.qr ? { qr: facts.qr } : {}),
           ...(facts.access ? { access: facts.access } : {}),
           ...(facts.signature ? { signature: facts.signature } : {}),
+          ...(facts.title ? { kind: facts.title } : {}),
         }}
         assets={assets}
       />
@@ -83,6 +94,7 @@ export function renderRecovery(facts: RecoveryFacts, assets: CharteAssets, highl
     subject: oneLine(subject.text),
     html: highlight ? marksToHtml(html) : html,
     missing: [...new Set([...subject.missing, ...body.missing])],
+    fits: facts.kind === 'EMAIL' || addressFits({ ...data, values: facts.values }),
   };
 }
 

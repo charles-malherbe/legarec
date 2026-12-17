@@ -404,11 +404,14 @@ export function letterPreparer({
         ...(qr ? { qr } : {}),
         ...(signature ? { signature } : {}),
         access: code,
+        title: LETTERS[template].title,
       });
     const copy = letter(null);
     // A field without a value (the access code where none may be given): what would leave would be unfinished; only a code stays.
     const original = access ? letter(access) : null;
     if ((original ?? copy).missing.length > 0) return { refusal: 'UNREADABLE_MESSAGE' };
+    // The mode of sending and the address hold in the window of the envelope at 7.5 pt at least, or nothing leaves (17/12/2026).
+    if (!copy.fits) return { refusal: 'NO_ADDRESS' };
     const html = copy.html;
     try {
       const { title, category } = LETTERS[template];

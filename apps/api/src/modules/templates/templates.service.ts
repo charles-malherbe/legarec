@@ -296,6 +296,7 @@ export class TemplatesService {
         address: (values['debiteur.adresse'] ?? '').split('\n'),
         invoices,
         reference: values['dossier.reference'] ?? '',
+        title: item.name,
       },
       highlight,
     );
