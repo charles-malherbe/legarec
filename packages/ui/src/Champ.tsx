@@ -208,6 +208,9 @@ export function Champ(props: ChampProps) {
             popoverProps={{
               onOpen: () => holidays.ask(value || undefined),
               withinPortal: false,
+              // Fixed, and kept on the screen (17/12/2026): a card or a window that hides what overflows no longer cuts it.
+              floatingStrategy: 'fixed',
+              middlewares: { flip: true, shift: true },
               transitionProps: { duration: 0 },
               classNames: { dropdown: css.calendar },
             }}
