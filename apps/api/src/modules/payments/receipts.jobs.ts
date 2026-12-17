@@ -1,6 +1,8 @@
 import { formatCents } from '@legarec/contracts';
+import { Receipt, renderPage } from '@legarec/documents';
+import { createElement } from 'react';
 import type { Transaction } from '../../platform/database/database';
-import { charteTemplate } from '../../platform/pdf/charte';
+import { charteAssets } from '../../platform/pdf/charte';
 import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
 import { GiveUp, TryLater } from '../../platform/queue/errors';
 import type { JobDefinition } from '../../platform/queue/jobs';
@@ -16,7 +18,7 @@ const LABELS = { INTEREST: 'Intérêts de retard', PRINCIPAL: 'Principal', FEES:
  */
 /** `templates`: the folder `templates/pdf`, next to the sources as to the built programs. */
 export const receiptJobs = (storage: Storage, pdf: PdfRenderer, templates: string): Record<string, JobDefinition> => {
-  const template = charteTemplate(templates, 'receipt.hbs');
+  const assets = charteAssets(templates);
   return {
     'receipt-pdf': {
       from: ['STAFF'],
@@ -54,7 +56,7 @@ export const receiptJobs = (storage: Storage, pdf: PdfRenderer, templates: strin
         const sums = new Map<string, number>();
         for (const entry of receipt.payment.allocations.filter((item) => item.reversesId === null))
           sums.set(entry.component, (sums.get(entry.component) ?? 0) + entry.amountCents);
-        const html = template({
+        const data = {
           firm: { name: firm('name'), address: firm('address'), phone: firm('phone'), siren: firm('siren') },
           receipt: { number: receipt.number, date: day(receipt.issuedAt) },
           creditor: { name: receipt.case.creditor.name },
@@ -68,7 +70,8 @@ export const receiptJobs = (storage: Storage, pdf: PdfRenderer, templates: strin
           lines: (Object.keys(LABELS) as (keyof typeof LABELS)[])
             .filter((component) => sums.get(component))
             .map((component) => ({ label: LABELS[component], amount: formatCents(sums.get(component)!, { decimals: 'always' }) })),
-        });
+        };
+        const html = renderPage(createElement(Receipt, { data, assets }));
         let bytes: Buffer;
         try {
           bytes = await pdf.render(html);
