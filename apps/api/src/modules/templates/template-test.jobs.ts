@@ -1,6 +1,7 @@
 import { formatCents, parseCents, sirenGroups, withCentsMark } from '@legarec/contracts';
 import { customTemplate, sourceOf, TEMPLATE_CATALOGUE, TEMPLATE_SAMPLES, type StoredTemplate } from '@legarec/contracts/templateCatalogue';
 import { nestedValues } from '@legarec/contracts/templateRender';
+import { plainTextOf } from '@legarec/documents';
 import { AUTOMATIC_SENDER, type AutomaticMessage } from '../../emails/emails.service';
 import { allowedOutsideProduction, ProviderRefused, type ResendClient } from '../../emails/resend';
 import { postalOf } from '../../letters/postal';
@@ -169,7 +170,7 @@ export function templateTestJobs({
         const key = stored?.id && stored.value_cipher ? vault.open(stored.id, stored.value_cipher) : null;
         if (!key && production) throw new TryLater('NO_KEY');
         if (key && !real() && !allowedOutsideProduction(me.email, devRecipients)) throw new GiveUp('DEV_RECIPIENT');
-        const message: AutomaticMessage = { from: AUTOMATIC_SENDER, to: me.email, subject: `Test – ${subject}`, html };
+        const message: AutomaticMessage = { from: AUTOMATIC_SENDER, to: me.email, subject: `Test – ${subject}`, html, text: plainTextOf(html) };
         if (!key) return simulate(message);
         try {
           await resend.send(key, message, `template-test/${taskId}`);

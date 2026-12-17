@@ -9,7 +9,13 @@ import { SimulatedTransport } from './transport';
 
 const lines: string[] = [];
 const logger = createLogger('debug', new Writable({ write: (chunk: Buffer, _encoding, done) => (lines.push(chunk.toString()), done()) }));
-const message = { from: AUTOMATIC_SENDER, to: 'alba@exemple.test', subject: 'Votre lien', html: '<p>https://espace.legarec.fr/reinitialisation/jeton</p>' };
+const message = {
+  from: AUTOMATIC_SENDER,
+  to: 'alba@exemple.test',
+  subject: 'Votre lien',
+  html: '<p>https://espace.legarec.fr/reinitialisation/jeton</p>',
+  text: 'https://espace.legarec.fr/reinitialisation/jeton',
+};
 const base = mkdtempSync(join(tmpdir(), 'legarec-mails-'));
 const folder = join(base, 'mails');
 afterEach(() => {

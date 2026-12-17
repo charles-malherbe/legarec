@@ -104,7 +104,7 @@ export function staffEmailJobs(parts: EmailParts): Record<string, JobDefinition>
         const { exchange, box, author, password } = found;
         const renderer = parts.versions ? parts.renderer.using(await parts.versions()) : parts.renderer;
         const service = new StaffMessagesService(renderer, await parts.settings(), NOWHERE);
-        const built = service.build(
+        const built = await service.build(
           {
             firstName: author.firstName,
             lastName: author.lastName,

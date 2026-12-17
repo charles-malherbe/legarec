@@ -54,19 +54,21 @@ export class TransactionalEmailsService {
       select: { templateCode: true, state: true, number: true, source: true },
     });
     return {
-      items: TRANSACTIONAL_EMAILS.map((item) => {
-        const mine = rows.filter((row) => row.templateCode === emailTemplateCode(item.id));
-        const current = mine.find((row) => row.state === 'PUBLISHED');
-        const pending = mine.find((row) => row.state !== 'PUBLISHED');
-        const shown = current ? this.renderer.using({ [item.id]: { number: current.number, source: current.source } }) : this.renderer;
-        return {
-          ...item,
-          subject: renderDemonstration(shown, item.id, firm, this.config).subject,
-          editable: isEditableEmail(item.id),
-          version: current?.number ?? 1,
-          status: (pending?.state ?? 'PUBLISHED') as TransactionalEmail['status'],
-        };
-      }),
+      items: await Promise.all(
+        TRANSACTIONAL_EMAILS.map(async (item) => {
+          const mine = rows.filter((row) => row.templateCode === emailTemplateCode(item.id));
+          const current = mine.find((row) => row.state === 'PUBLISHED');
+          const pending = mine.find((row) => row.state !== 'PUBLISHED');
+          const shown = current ? this.renderer.using({ [item.id]: { number: current.number, source: current.source } }) : this.renderer;
+          return {
+            ...item,
+            subject: (await renderDemonstration(shown, item.id, firm, this.config)).subject,
+            editable: isEditableEmail(item.id),
+            version: current?.number ?? 1,
+            status: (pending?.state ?? 'PUBLISHED') as TransactionalEmail['status'],
+          };
+        }),
+      ),
     };
   }
 
@@ -95,7 +97,7 @@ export class TransactionalEmailsService {
     const shown = current ? this.renderer.using({ [id]: { number: current.number, source: current.source } }) : this.renderer;
     return {
       ...item,
-      subject: renderDemonstration(shown, item.id, firm, this.config).subject,
+      subject: (await renderDemonstration(shown, item.id, firm, this.config)).subject,
       editable,
       version,
       status: (pending?.state ?? 'PUBLISHED') as TransactionalEmailDetail['status'],
@@ -129,12 +131,13 @@ export class TransactionalEmailsService {
    * and accepted by the checks, or an earlier one. A reminder (`reminder-1` to `reminder-3`) is a template of « Recouvrement »:
    * unknown here, as any other name. A file the demonstration cannot fill: 422.
    */
-  async preview(id: string, { version }: z.infer<typeof transactionalEmailPreviewQuery> = { version: 'current' }): Promise<RenderedEmail> {
+  async preview(id: string, { version }: z.infer<typeof transactionalEmailPreviewQuery> = { version: 'current' }): Promise<{ subject: string; html: string }> {
     const item = this.item(id);
     const chosen = await this.version(id, version);
     const firm = await this.firm();
     try {
-      return renderDemonstration(chosen ? this.renderer.using({ [id]: chosen }) : this.renderer, item.id, firm, this.config);
+      const { subject, html } = await renderDemonstration(chosen ? this.renderer.using({ [id]: chosen }) : this.renderer, item.id, firm, this.config);
+      return { subject, html };
     } catch {
       throw new ApiError(422, 'TEMPLATE_UNREADABLE');
     }
@@ -153,7 +156,7 @@ export class TransactionalEmailsService {
     if (report.accepted) {
       const firm = await this.firm();
       try {
-        preview = renderDemonstration(this.renderer.using({ [id]: { number: null, source } }), item.id, firm, this.config);
+        preview = await renderDemonstration(this.renderer.using({ [id]: { number: null, source } }), item.id, firm, this.config);
       } catch {
         preview = null;
       }

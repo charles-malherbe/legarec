@@ -1,7 +1,8 @@
 // @vitest-environment node
-import { AUTOMATIC_EMAILS, emailConfig, emailSchemas, REPLY_ACCEPTED, type AutomaticEmail } from '@legarec/contracts';
+import { AUTOMATIC_EMAILS, emailConfig, emailSchemas, REPLY_ACCEPTED, type AutomaticEmail, type EmailConfig } from '@legarec/contracts';
+import Handlebars from 'handlebars';
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { emailConfigOf } from './config';
 import { EmailsService, AUTOMATIC_SENDER, type AutomaticMessage } from './emails.service';
@@ -58,6 +59,38 @@ const kit = new EmailRenderer(TEMPLATES_DIR);
 const renderer = { renderAutomatic: (name: AutomaticEmail, data: unknown) => kit.renderAutomatic(name, data, config) };
 const count = (html: string, part: string) => html.split(part).length - 1;
 
+/**
+ * The kit as Legarec sent it before lot 2 (15/12/2026): its files rendered by Handlebars, exactly as its README describes,
+ * with the additions copied beside it. It stays the reference the React templates are checked against.
+ */
+const reference = (() => {
+  const engine = Handlebars.create();
+  const read = (...path: string[]) => readFileSync(join(TEMPLATES_DIR, ...path), 'utf8');
+  engine.registerPartial('layout', read('layout.hbs'));
+  for (const file of readdirSync(join(TEMPLATES_DIR, 'partials'))) engine.registerPartial(basename(file, '.hbs'), read('partials', file));
+  return (name: string, data: object) => {
+    const context = { ...(name in emailSchemas ? emailSchemas[name as AutomaticEmail].parse(data) : data), config };
+    const subject = engine
+      .compile(kit.kitSubject(name), { noEscape: true })(context)
+      .replace(/[\r\n]+/gu, ' ')
+      .trim();
+    return { subject, html: engine.compile(kit.kitBody(name))({ ...context, subject }) };
+  };
+})();
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', zwnj: '\u200c' };
+/** What a reader sees of an e-mail: its body without its markup, a space for each block, the spaces collapsed. */
+const visibleText = (html: string) =>
+  html
+    .replace(/<head[\s\S]*?<\/head>/u, '')
+    .replace(/<!--[\s\S]*?-->/gu, '')
+    .replace(/<\/?(?:html|body|table|tbody|tr|td|div|p|h1|h2|ul|ol|li|br)\b[^>]*>/giu, ' ')
+    .replace(/<[^>]*>/gu, '')
+    .replace(/&#x([0-9a-f]+);/giu, (_all, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)))
+    .replace(/&#(\d+);/gu, (_all, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/&([a-z]+);/giu, (all, name: string) => ENTITIES[name] ?? all)
+    .replace(/\s+/gu, ' ')
+    .trim();
+
 describe('kit', () => {
   it('copies every file of the kits without rewriting it', () => {
     for (const [kit, folders] of [
@@ -74,55 +107,142 @@ describe('kit', () => {
     expect(Object.keys(subjects).sort()).toEqual([...AUTOMATIC_EMAILS].sort());
     expect(Object.keys(SAMPLES).sort()).toEqual([...AUTOMATIC_EMAILS].sort());
   });
-  it.each(AUTOMATIC_EMAILS)('renders %s like its reference', async (name) => {
-    const { subject, html } = renderer.renderAutomatic(name, SAMPLES[name]);
+  it.each(AUTOMATIC_EMAILS)('renders %s with React Email, saying what the kit says', async (name) => {
+    const { subject, html, text } = await renderer.renderAutomatic(name, SAMPLES[name]);
+    const kitted = reference(name, SAMPLES[name]);
+    expect(subject).toBe(kitted.subject);
+    expect(visibleText(html)).toBe(visibleText(kitted.html));
+    // The text part says it too, without the hidden preheader.
+    expect(text).toContain(`${config.firm_name} | SIREN`);
+    expect(text).not.toMatch(/<|\{\{|undefined/u);
     expect(subject).not.toMatch(/\{\{|undefined/u);
     expect(html).not.toMatch(/\{\{|undefined|\[object/u);
     await expect(`${subject}\n\n${html}`).toMatchFileSnapshot(`__snapshots__/${name}.html`);
   });
-  it.each(AUTOMATIC_EMAILS.filter((name) => !REPLY_ACCEPTED.includes(name)))('never passes the access code to %s', (name) => {
+  it.each(AUTOMATIC_EMAILS.filter((name) => !REPLY_ACCEPTED.includes(name)))('never passes the access code to %s', async (name) => {
     const sample = { ...SAMPLES[name], case: { ...(SAMPLES[name].case as object), access_code: 'KXPM' } };
     expect(JSON.stringify(emailSchemas[name].parse(sample))).not.toContain('access_code');
-    expect(renderer.renderAutomatic(name, sample).html).not.toMatch(/KXPM|EXEMPLE/u);
+    expect((await renderer.renderAutomatic(name, sample)).html).not.toMatch(/KXPM|EXEMPLE/u);
   });
-  it.each(REPLY_ACCEPTED)('carries the access code in %s, in the body only', (name) => {
-    const { subject, html } = renderer.renderAutomatic(name, { ...SAMPLES[name], case: { ...(SAMPLES[name].case as object), access_code: 'KXPM' } });
+  it.each(REPLY_ACCEPTED)('carries the access code in %s, in the body only', async (name) => {
+    const { subject, html, text } = await renderer.renderAutomatic(name, {
+      ...SAMPLES[name],
+      case: { ...(SAMPLES[name].case as object), access_code: 'KXPM' },
+    });
     expect(html).toContain('KXPM');
     expect(subject).not.toContain('KXPM');
     expect(html).not.toMatch(/href="[^"]*KXPM/u);
+    expect(text).toContain('KXPM');
   });
-  it.each(REPLY_ACCEPTED)('refuses %s for an individual, who has no SIREN', (name) => {
+  it.each(REPLY_ACCEPTED)('refuses %s for an individual, who has no SIREN', async (name) => {
     const sample = SAMPLES[name] as { debtor: object };
-    for (const siren of ['', 'LGR-2026-00181']) expect(() => renderer.renderAutomatic(name, { ...sample, debtor: { ...sample.debtor, siren } })).toThrow();
+    for (const siren of ['', 'LGR-2026-00181'])
+      await expect(renderer.renderAutomatic(name, { ...sample, debtor: { ...sample.debtor, siren } })).rejects.toThrow();
   });
-  it('refuses incomplete data and links that are not https', () => {
-    expect(() => renderer.renderAutomatic('receipt', {})).toThrow();
-    expect(() => renderer.renderAutomatic('staff-password-reset', { ...SAMPLES['staff-password-reset'], reset_url: 'javascript:alert(1)' })).toThrow();
+  it('refuses incomplete data and links that are not https', async () => {
+    await expect(renderer.renderAutomatic('receipt', {})).rejects.toThrow();
+    await expect(renderer.renderAutomatic('staff-password-reset', { ...SAMPLES['staff-password-reset'], reset_url: 'javascript:alert(1)' })).rejects.toThrow();
   });
-  it('escapes the body and keeps the subject as one line of plain text', () => {
+  it('escapes the body and keeps the subject as one line of plain text', async () => {
     const data = structuredClone(SAMPLES['creditor-new-activity']) as { case: { reference: string }; activity: { author: string } };
     data.activity.author = '<img src=x onerror=alert(1)>';
     data.case.reference = 'A & B\r\nBcc: x@y.fr';
-    const { subject, html } = renderer.renderAutomatic('creditor-new-activity', data);
+    const { subject, html } = await renderer.renderAutomatic('creditor-new-activity', data);
     expect(html).not.toContain('<img src=x');
     expect(subject).toContain('A & B Bcc');
     expect(subject).not.toMatch(/[\r\n]/u);
   });
 });
 
+describe('the additions to the kit and the messages of colleagues, rendered with React Email', () => {
+  const blocks = toBlocks(
+    'Bonjour,\n\nLe solde est de **4 320,00 €**, *à régler* avant le 05/12.\n\n- F-2026-0712\n- **F-2026-0713**\n\n1. Virement\n2. Chèque',
+  );
+  const message = (debtor: boolean) => ({
+    message: { subject: 'Votre dossier', preview: 'Bonjour,', blocks },
+    case: { reference: 'LGR-2026-04812' },
+    creditor: { name: 'Matériaux Delta' },
+    debtor_recipient: debtor,
+    sender: { full_name: 'Camille LAURENT', job_title: 'Responsable du recouvrement', email: 'cl@legarec.fr', extension: '101' },
+  });
+  const ADDITIONS = [
+    ['creditor-request', { action_url: 'https://partenaires.legarec.fr/demandes', recipient: { first_name: 'Claire' } }, kit.renderCreditorRequest],
+    ['creditor-request', { action_url: 'https://partenaires.legarec.fr/demandes' }, kit.renderCreditorRequest],
+    [
+      'creditor-request-contact',
+      { recipient: { name: 'Bruno' }, request: { topic: 'Pièce', text: 'Le bon\nsigné', reference: 'LGR-2026-00142', client_reference: 'CLI-1' } },
+      kit.renderCreditorRequestContact,
+    ],
+    ['creditor-request-contact', { request: { topic: 'Pièce', text: 'Le bon', reference: 'LGR-2026-00142' } }, kit.renderCreditorRequestContact],
+    ['plan-signature-code', { code: '042917', minutes: 10, case: { reference: 'LGR-2026-00142' } }, kit.renderPlanSignatureCode],
+    [
+      'plan-signed',
+      {
+        action_url: 'https://paiement.legarec.fr',
+        case: { reference: 'LGR-2026-00142' },
+        creditor: { name: 'Transports Bernard' },
+        plan: { total: '1 200.00 €', count: 3, first_due: '05/01/2027' },
+        signature: { signer: 'Marc Lefèvre', signed_at: '12/12/2026 à 10:42:17', channel_label: 'par SMS' },
+        attachment_name: 'echeancier-signe.pdf',
+      },
+      kit.renderPlanSigned,
+    ],
+    [
+      'scheduled-report',
+      {
+        action_url: 'https://espace.legarec.fr/rapports',
+        recipient: { first_name: 'Camille' },
+        report: {
+          title: 'Encaissements',
+          period_label: 'novembre 2026',
+          attachment_name: 'rapport.csv',
+          pdf_name: 'rapport.pdf',
+          items: [
+            { label: 'Encaissé', value: '12 000.00 €', sub: '+4 %' },
+            { label: 'Dossiers', value: '12' },
+          ],
+        },
+      },
+      kit.renderScheduledReport,
+    ],
+    [
+      'creditor-report-available',
+      { action_url: 'https://partenaires.legarec.fr/rapports', report: { month_label: 'novembre 2026', period_label: 'du 01/11 au 30/11' } },
+      kit.renderReportNotice,
+    ],
+    ['staff-message', message(true), kit.renderStaffMessage],
+    ['staff-message', message(false), kit.renderStaffMessage],
+    [
+      'staff-message',
+      { ...message(false), case: undefined, creditor: undefined, message: { ...message(false).message, closing: 'À bientôt,' } },
+      kit.renderStaffMessage,
+    ],
+  ] as const;
+  it.each(ADDITIONS.map((entry, index) => [entry[0], index] as const))('renders %s (%i) as its Handlebars file said', async (name, index) => {
+    const [, data, render] = ADDITIONS[index]!;
+    const { subject, html } = await (render as (data: object, config: EmailConfig) => Promise<{ subject: string; html: string }>).call(kit, data, config);
+    const kitted = reference(name, data);
+    expect(subject).toBe(kitted.subject);
+    expect(visibleText(html)).toBe(visibleText(kitted.html));
+  });
+});
+
 describe('notice of a request to the creditor', () => {
   it('says that a request waits in the space, and nothing of the case', async () => {
-    const { subject, html } = kit.renderCreditorRequest({ action_url: 'https://partenaires.legarec.fr/demandes', recipient: { first_name: 'Claire' } }, config);
+    const { subject, html } = await kit.renderCreditorRequest(
+      { action_url: 'https://partenaires.legarec.fr/demandes', recipient: { first_name: 'Claire' } },
+      config,
+    );
     expect(subject).toBe('Une demande du cabinet vous attend dans votre espace');
     expect(html).toContain('Bonjour Claire,');
     expect(html).toContain('href="https://partenaires.legarec.fr/demandes"');
     expect(html).toContain('onglet « Demandes »');
     expect(html).not.toMatch(/\{\{|undefined|\[object/u);
     await expect(`${subject}\n\n${html}`).toMatchFileSnapshot('__snapshots__/creditor-request.html');
-    expect(kit.renderCreditorRequest({ action_url: 'https://partenaires.legarec.fr/demandes' }, config).html).toContain('Bonjour,');
+    expect((await kit.renderCreditorRequest({ action_url: 'https://partenaires.legarec.fr/demandes' }, config)).html).toContain('Bonjour,');
   });
-  it('refuses a link that is not https', () => {
-    expect(() => kit.renderCreditorRequest({ action_url: 'javascript:alert(1)' }, config)).toThrow();
+  it('refuses a link that is not https', async () => {
+    await expect(kit.renderCreditorRequest({ action_url: 'javascript:alert(1)' }, config)).rejects.toThrow();
   });
 });
 
@@ -132,14 +252,14 @@ describe('a request to the main contact of a creditor without any account (quest
       recipient: { name: 'Bruno Contact' },
       request: { topic: 'Pièce manquante', text: 'Le bon de livraison <b>signé</b>,\nsvp.', reference: 'LGR-2026-00142', client_reference: 'CLI-08812' },
     };
-    const { subject, html } = kit.renderCreditorRequestContact(data, config);
+    const { subject, html } = await kit.renderCreditorRequestContact(data, config);
     expect(subject).toBe('Une demande du cabinet sur votre dossier LGR-2026-00142');
     for (const said of ['Bonjour Bruno Contact,', 'Pièce manquante', 'LGR-2026-00142', 'votre référence : CLI-08812', `mailto:${config.collection_email}`])
       expect(html).toContain(said);
     expect(html).toContain('&lt;b&gt;signé&lt;/b&gt;');
     expect(html).not.toMatch(/\{\{|undefined|\[object/u);
     await expect(`${subject}\n\n${html}`).toMatchFileSnapshot('__snapshots__/creditor-request-contact.html');
-    const bare = kit.renderCreditorRequestContact({ request: { ...data.request, client_reference: undefined } }, config).html;
+    const bare = (await kit.renderCreditorRequestContact({ request: { ...data.request, client_reference: undefined } }, config)).html;
     expect(bare).toContain('Bonjour,');
     expect(bare).not.toContain('votre référence');
   });
@@ -147,7 +267,7 @@ describe('a request to the main contact of a creditor without any account (quest
 
 describe('the signature of a payment plan (question 449)', () => {
   it('sends the code in the body only, never in the subject, and no link', async () => {
-    const { subject, html } = kit.renderPlanSignatureCode({ code: '042917', minutes: 10, case: { reference: 'LGR-2026-00142' } }, config);
+    const { subject, html } = await kit.renderPlanSignatureCode({ code: '042917', minutes: 10, case: { reference: 'LGR-2026-00142' } }, config);
     expect(subject).toBe('Votre code de signature : dossier LGR-2026-00142');
     expect(subject).not.toContain('042917');
     expect(html).toContain('042917');
@@ -155,11 +275,11 @@ describe('the signature of a payment plan (question 449)', () => {
     expect(html).not.toMatch(/\{\{|undefined|\[object/u);
     await expect(`${subject}\n\n${html}`).toMatchFileSnapshot('__snapshots__/plan-signature-code.html');
   });
-  it('refuses a code that is not six digits', () => {
-    expect(() => kit.renderPlanSignatureCode({ code: '12a', minutes: 10, case: { reference: 'LGR-2026-00142' } }, config)).toThrow();
+  it('refuses a code that is not six digits', async () => {
+    await expect(kit.renderPlanSignatureCode({ code: '12a', minutes: 10, case: { reference: 'LGR-2026-00142' } }, config)).rejects.toThrow();
   });
   it('confirms the signature, with the plan, the signer, the time and the name of the file joined', async () => {
-    const { subject, html } = kit.renderPlanSigned(
+    const { subject, html } = await kit.renderPlanSigned(
       {
         action_url: 'https://paiement.legarec.fr',
         case: { reference: 'LGR-2026-00142' },
@@ -226,31 +346,31 @@ describe('staff message', () => {
     ['debtor', true],
     ['creditor', false],
   ] as const)('renders a message to a %s like its reference', async (name, recipientIsDebtor) => {
-    const { html } = make().service.build(sender, { ...input, recipientIsDebtor });
+    const { html } = await make().service.build(sender, { ...input, recipientIsDebtor });
     await expect(html).toMatchFileSnapshot(`__snapshots__/staff-message-${name}.html`);
   });
-  it('reminds the legal text to debtors only, and shows each item once', () => {
+  it('reminds the legal text to debtors only, and shows each item once', async () => {
     const { service } = make();
     for (const recipientIsDebtor of [true, false]) {
-      const { html } = service.build(sender, { ...input, recipientIsDebtor });
+      const { html } = await service.build(sender, { ...input, recipientIsDebtor });
       expect(html.includes('L111-8')).toBe(recipientIsDebtor);
       expect(html).toContain('Vous pouvez répondre directement');
       expect(count(html, 'LGR-2026-04812')).toBe(1);
       expect(count(html, '[SIREN]')).toBe(1);
     }
   });
-  it('escapes the typed text', () => {
-    const { html } = make().service.build(sender, { ...input, text: '<script>alert(1)</script>' });
+  it('escapes the typed text', async () => {
+    const { html } = await make().service.build(sender, { ...input, text: '<script>alert(1)</script>' });
     expect(html).toContain('&lt;script&gt;');
     expect(html).not.toContain('<script');
   });
-  it('shows the role and the extension only when they are known', () => {
+  it('shows the role and the extension only when they are known', async () => {
     const { service } = make();
-    const full = service.build(sender, input).html;
+    const full = (await service.build(sender, input)).html;
     expect(full).toContain('Responsable du recouvrement');
     expect(full).toContain('poste 101');
     expect(full).toContain('tel:+33187880298,101');
-    const bare = service.build({ ...sender, role: null, extension: null, phone: null }, input).html;
+    const bare = (await service.build({ ...sender, role: null, extension: null, phone: null }, input)).html;
     expect(bare).not.toContain('Responsable du recouvrement');
     expect(bare).not.toContain('poste');
     expect(bare).toContain('tel:+33187880298');
@@ -292,9 +412,9 @@ describe('staff message', () => {
       { paragraph: [{ text: 'B' }] },
     ]);
   });
-  it('renders bold, italic and lists from the marks of the text, every word escaped', () => {
+  it('renders bold, italic and lists from the marks of the text, every word escaped', async () => {
     const text = 'Le solde est de **4 320,00 €**, *à régler* avant le 05/12.\n\n- F-2026-0712\n- **<b>F-2026-0713</b>**\n\n1. Virement\n2. Chèque';
-    const { html } = make().service.build(sender, { ...input, text });
+    const { html } = await make().service.build(sender, { ...input, text });
     expect(html).toContain('<strong>4 320,00 €</strong>');
     expect(html).toContain('<em>à régler</em>');
     expect(count(html, '<li ')).toBe(4);

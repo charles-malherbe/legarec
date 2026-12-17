@@ -45,7 +45,7 @@ const NO_MAILBOX = {
   appendToSent: () => Promise.reject(new Error('A demonstration never leaves')),
 };
 
-type Render = (renderer: EmailRenderer, config: EmailConfig, portals: DemonstrationPortals) => RenderedEmail;
+type Render = (renderer: EmailRenderer, config: EmailConfig, portals: DemonstrationPortals) => Promise<RenderedEmail>;
 const automatic =
   (name: Parameters<EmailRenderer['renderAutomatic']>[0], data: (portals: DemonstrationPortals) => unknown): Render =>
   (renderer, config, portals) =>
@@ -296,7 +296,12 @@ const DEMONSTRATIONS: Record<TransactionalEmailId, Render> = {
 };
 
 /** An e-mail of « E-mails transactionnels », as it leaves with the demonstration and the values of the firm. */
-export function renderDemonstration(renderer: EmailRenderer, id: TransactionalEmailId, config: EmailConfig, portals: DemonstrationPortals): RenderedEmail {
-  const { subject, html } = DEMONSTRATIONS[id](renderer, config, portals);
-  return { subject, html };
+export async function renderDemonstration(
+  renderer: EmailRenderer,
+  id: TransactionalEmailId,
+  config: EmailConfig,
+  portals: DemonstrationPortals,
+): Promise<RenderedEmail> {
+  const { subject, html, text } = await DEMONSTRATIONS[id](renderer, config, portals);
+  return { subject, html, text };
 }

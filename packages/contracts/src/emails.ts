@@ -220,6 +220,8 @@ export const emailSchemas = {
 
 export type AutomaticEmail = keyof typeof emailSchemas;
 export const AUTOMATIC_EMAILS = Object.keys(emailSchemas) as AutomaticEmail[];
+/** The data of an automatic e-mail once read by its schema: what its template receives. */
+export type AutomaticEmailData<Name extends AutomaticEmail> = z.infer<(typeof emailSchemas)[Name]>;
 /** Only these e-mails accept replies, sent to the shared mailbox. */
 export const REPLY_ACCEPTED: readonly AutomaticEmail[] = ['reminder-1', 'reminder-2', 'reminder-3'];
 
