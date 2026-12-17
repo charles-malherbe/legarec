@@ -1,7 +1,6 @@
 import {
   allocatePayment,
   companyName,
-  formatCents,
   formatDate,
   fullName,
   newPayment,
@@ -10,6 +9,7 @@ import {
   type CaseDetail,
   type Payment,
 } from '@legarec/contracts';
+import { euros } from './amounts';
 import { Badge, Bouton, Carte, Case, Champ, ChampNombre, Onglets, Tableau, useConfirm, usePages, useToast, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -66,8 +66,8 @@ export function PaymentForm({ data, onClose }: { data: CaseDetail; onClose: () =
       details: [
         { k: 'Dossier', v: `${data.isIndividual ? fullName(data.name) : companyName(data.name)} · ${data.reference}` },
         { k: 'Moyen', v: method === 'CHEQUE' ? `Chèque ${chequeNumber} · ${bank}` : `Virement · ${label}` },
-        { k: 'Montant', v: formatCents(value) },
-        { k: 'Imputation prévue', v: `Intérêts ${formatCents(split.interest)} · principal ${formatCents(split.principal)}` },
+        { k: 'Montant', v: euros(value) },
+        { k: 'Imputation prévue', v: `Intérêts ${euros(split.interest)} · principal ${euros(split.principal)}` },
       ],
       onConfirm: async () => {
         await change(`/cases/${data.id}/payments`, { body });
@@ -108,8 +108,8 @@ export function PaymentForm({ data, onClose }: { data: CaseDetail; onClose: () =
         )}
         {value > 0 && (
           <p className={layout.muted}>
-            Imputation : intérêts {formatCents(split.interest)}, principal {formatCents(split.principal)}, frais {formatCents(split.fees)}
-            {split.remainder > 0 && `, trop-perçu ${formatCents(split.remainder)}`}. Le calcul définitif est fait par l’API.
+            Imputation : intérêts {euros(split.interest)}, principal {euros(split.principal)}, frais {euros(split.fees)}
+            {split.remainder > 0 && `, trop-perçu ${euros(split.remainder)}`}. Le calcul définitif est fait par l’API.
           </p>
         )}
         <div className={layout.end}>
@@ -140,7 +140,7 @@ export function PaymentsCard({ data }: { data: CaseDetail }) {
       reasonLabel: bounced ? 'Motif du rejet' : undefined,
       details: [
         { k: 'Dossier', v: data.isIndividual ? fullName(data.name) : companyName(data.name) },
-        { k: 'Montant', v: formatCents(payment.amount) },
+        { k: 'Montant', v: euros(payment.amount) },
         ...(payment.chequeNumber ? [{ k: 'Chèque', v: payment.chequeNumber }] : []),
       ],
       onConfirm: async (reason) => {
@@ -174,7 +174,7 @@ export function PaymentsCard({ data }: { data: CaseDetail }) {
             key: 'amount',
             label: 'Montant',
             align: 'right',
-            value: (row) => ({ text: formatCents(row.amount), strong: true, sub: `dont intérêts ${formatCents(row.allocation.interest)}` }),
+            value: (row) => ({ text: euros(row.amount), strong: true, sub: `dont intérêts ${euros(row.allocation.interest)}` }),
           },
           { key: 'status', label: 'Statut', render: (row) => <Badge label={PAYMENT_STATUS_LABELS[row.status]} tone={TONE[row.status]} /> },
           {

@@ -362,6 +362,14 @@ describe('an import of claims', () => {
       { number: 'A-1', claimed_cents: 15000 },
       { number: 'A-2', claimed_cents: 5000 },
     ]);
+    // Imported or deposited, each invoice has its Legarec reference and is to process (17/12/2026).
+    expect(await rows('SELECT state, reference ~ $2 AS referenced FROM case_invoices WHERE case_id = $1', [opened[0]!.id, '^LGR-[A-HJKMNP-Z2-9]{8}$'])).toEqual(
+      [
+        { state: 'TO_PROCESS', referenced: true },
+        { state: 'TO_PROCESS', referenced: true },
+      ],
+    );
+    expect(await rows("SELECT count(*)::int AS n FROM case_invoices WHERE reference !~ '^LGR-[A-HJKMNP-Z2-9]{8}$'")).toEqual([{ n: 0 }]);
     expect(await rows('SELECT kind, value, is_primary FROM case_contacts WHERE case_id = $1 ORDER BY kind, is_primary DESC', [opened[0]!.id])).toEqual([
       { kind: 'PHONE', value: '04 11 22 33 44', is_primary: true },
       { kind: 'EMAIL', value: 'contact@aubry.example', is_primary: true },

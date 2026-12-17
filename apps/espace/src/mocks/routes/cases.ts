@@ -1,5 +1,8 @@
 import {
   CREDITOR_REQUEST_TOPICS,
+  INVOICE_STATE_LABELS,
+  invoiceStateChange,
+  type InvoiceState,
   SCENARIO_LABELS,
   callDisputeRequest,
   type CallDisputeReason,
@@ -289,6 +292,7 @@ const codes = new Map<string, string>();
 const codeVersions = new Map<string, number>();
 export const resetCases = () => {
   codes.clear();
+  invoiceStates.clear();
   codeVersions.clear();
   disputedByCall.clear();
   promisedByCall.clear();
@@ -686,6 +690,46 @@ const numbered = (reference: string, creditorId: string, invoices: CaseInvoice[]
   });
 };
 const labelOf = (count: number) => `${count} facture${count > 1 ? 's' : ''}`;
+
+/** The status of each invoice changed from the case page (17/12/2026), by its id. */
+const invoiceStates = new Map<string, InvoiceState>();
+/** As the database: « LGR- » and eight characters without 0, O, 1, I nor L, the same for an invoice each time. */
+const REFERENCE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const invoiceReference = (seed: string) => {
+  let hash = 2166136261;
+  let drawn = 'LGR-';
+  for (let index = 0; index < 8; index += 1) {
+    for (const char of `${seed}:${index}`) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+    drawn += REFERENCE_ALPHABET[hash % REFERENCE_ALPHABET.length];
+  }
+  return drawn;
+};
+type MockInvoice = { number: string; issued: string; due: string; principal: number; interest: number; fees: number; paid: number; state: InvoiceState };
+/** The invoices of the detail, as the API writes them: principal + interest + fees = total, total − paid = left. */
+const invoicesOf = (caseId: string, rows: MockInvoice[]): Pick<CaseDetail, 'invoices' | 'totals'> => {
+  const invoices = rows.map((row, index) => {
+    const id = `${caseId}-f${index + 1}`;
+    const total = row.principal + row.interest + row.fees;
+    // What is paid goes first to the interest, then to the principal.
+    const principalLeft = row.principal - Math.max(0, row.paid - row.interest);
+    return {
+      id,
+      number: row.number,
+      reference: invoiceReference(id),
+      issued: row.issued,
+      due: row.due,
+      amount: principalLeft,
+      daysLate: lateDays(row.due),
+      state: invoiceStates.get(id) ?? row.state,
+      figures: { principal: row.principal, interest: row.interest, fees: row.fees, total, paid: row.paid, left: total - row.paid },
+    };
+  });
+  const sum = (key: keyof CaseDetail['totals']) => invoices.reduce((total, invoice) => total + invoice.figures[key], 0);
+  return {
+    invoices,
+    totals: { principal: sum('principal'), interest: sum('interest'), fees: sum('fees'), total: sum('total'), paid: sum('paid'), left: sum('left') },
+  };
+};
 /** What Hunter.io said of each address, by case (`case/contact`), as the worker of the API writes it (13/12/2026). */
 export const emailVerdicts = new Map<string, { verdict: EmailCheckVerdict; on: string; restored: boolean }>();
 /** The verifications of the month, as `email_check_months` counts them; « quota » in an address finds the credits spent. */
@@ -810,13 +854,19 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
     address: `${body.address}, ${body.postalCode} ${body.city}`,
   },
   aiSummary: null,
-  invoices: invoices.map((invoice) => ({
-    number: invoice.number,
-    issued: invoice.issuedOn,
-    due: invoice.dueOn,
-    amount: invoice.left,
-    daysLate: lateDays(invoice.dueOn),
-  })),
+  ...invoicesOf(
+    item.id,
+    invoices.map((invoice) => ({
+      number: invoice.number,
+      issued: invoice.issuedOn,
+      due: invoice.dueOn,
+      principal: invoice.left,
+      interest: 0,
+      fees: body.kind === 'INDIVIDUAL' || lateDays(invoice.dueOn) === 0 ? 0 : 4000,
+      paid: 0,
+      state: 'TO_PROCESS' as const,
+    })),
+  ),
   history: extra[item.id]?.history ?? [],
   exchanges: [],
   payments: payments[item.id] ?? [],
@@ -946,13 +996,46 @@ function detailOf(item: Stored, session: Session): CaseDetail {
         { k: 'Suggestion', v: 'Vérifier le virement le 29/11, puis soumettre l’échéancier 4 × 7 400 € à Matériaux Delta.' },
       ],
     },
-    invoices: isDemo
-      ? [
-          { number: 'F-2026-0712', issued: '2026-08-15', due: '2026-09-14', amount: 1860000, daysLate: 68 },
-          { number: 'F-2026-0745', issued: '2026-08-28', due: '2026-09-27', amount: 1640000, daysLate: 55 },
-          { number: 'F-2026-0790', issued: '2026-09-10', due: '2026-10-10', amount: 1320000, daysLate: 42 },
-        ]
-      : [{ number: `F-${item.reference.slice(4)}`, issued: '2026-08-15', due: '2026-09-14', amount: item.amount, daysLate: item.daysLate ?? 0 }],
+    // The demo: a payment of 2 500 € went to the interest (1 366 €), then to the oldest invoice (1 134 €).
+    ...invoicesOf(
+      item.id,
+      isDemo
+        ? [
+            {
+              number: 'F-2026-0712',
+              issued: '2026-08-15',
+              due: '2026-09-14',
+              principal: 1973400,
+              interest: 190000,
+              fees: 4000,
+              paid: 250000,
+              state: 'PROMISE',
+            },
+            { number: 'F-2026-0745', issued: '2026-08-28', due: '2026-09-27', principal: 1640000, interest: 52000, fees: 4000, paid: 0, state: 'IN_PROGRESS' },
+            {
+              number: 'F-2026-0790',
+              issued: '2026-09-10',
+              due: '2026-10-10',
+              principal: 1320000,
+              interest: 31200,
+              fees: 4000,
+              paid: 0,
+              state: 'DUPLICATE_REQUEST',
+            },
+          ]
+        : [
+            {
+              number: `F-${item.reference.slice(4)}`,
+              issued: '2026-08-15',
+              due: '2026-09-14',
+              principal: item.amount,
+              interest,
+              fees,
+              paid: 0,
+              state: item.status === 'SETTLED' ? 'SETTLED' : item.status === 'PLAN' ? 'PLAN' : item.status === 'PROMISE' ? 'PROMISE' : 'TO_PROCESS',
+            },
+          ],
+    ),
     history: [
       ...changes.history,
       // The debtor signed in to the payment space (question 349): once a day at most, for the team only.
@@ -1682,6 +1765,25 @@ export const caseHandlers = [
       const { text } = (await request.json()) as { text: string };
       if (!text.trim()) return HttpResponse.json({ code: 'INVALID', fields: ['text'] }, { status: 422 });
       log(item.id, session, 'Note', text.trim());
+      return done();
+    }),
+  ),
+  http.put(
+    '/api/cases/:id/invoices/:invoiceId/state',
+    // As the API: whoever acts on the case; an invoice of this case only; one of the six statuses.
+    acting(async (item, session, { request, params }) => {
+      const parsed = invoiceStateChange.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID', fields: parsed.error.issues.map((issue) => String(issue.path[0])) }, { status: 422 });
+      const invoice = detailOf(item, session).invoices.find((entry) => entry.id === params.invoiceId);
+      if (!invoice) return notFound();
+      if (invoice.state === parsed.data.state) return done();
+      invoiceStates.set(invoice.id, parsed.data.state);
+      log(
+        item.id,
+        session,
+        'Statut de facture modifié',
+        `${invoice.number} (${invoice.reference}) : ${INVOICE_STATE_LABELS[invoice.state]} → ${INVOICE_STATE_LABELS[parsed.data.state]}`,
+      );
       return done();
     }),
   ),

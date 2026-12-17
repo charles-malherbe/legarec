@@ -166,7 +166,7 @@ export function HomePage() {
                 <span className={css.text}>
                   <Identifiant value={invoice.number} />
                   <small>
-                    Échue le {formatDate(invoice.dueOn)} · {formatCents(invoice.amount)}
+                    Réf. facture <Identifiant value={invoice.reference} /> · Échue le {formatDate(invoice.dueOn)} · {formatCents(invoice.amount)}
                   </small>
                 </span>
                 <Bouton

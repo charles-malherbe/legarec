@@ -465,11 +465,12 @@ export class CreditorsService {
           statusLabel: STATUS_LABELS[status],
           invoices: unpaid.map((invoice) => ({
             number: invoice.number,
+            reference: invoice.reference,
             externalRef: invoice.externalRef ?? '',
             due: dayText(invoice.dueOn),
             total: invoice.claimedCents,
             left: invoice.principalCents - invoice.principalPaidCents,
-            state: invoice.state === 'PAID' ? ('PARTIAL' as const) : invoice.state,
+            state: invoice.state,
           })),
         };
       })

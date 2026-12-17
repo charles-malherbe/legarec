@@ -24,7 +24,7 @@ export interface Ledger {
   creditorId: string;
   status: string;
   terms: Terms;
-  invoices: (InvoiceDue & { principalLeft: number; feesDue: number; feesPaid: number })[];
+  invoices: (InvoiceDue & { reference: string; principalLeft: number; interestDue: number; feesDue: number; feesPaid: number })[];
   interestAccrued: number;
   interestPaid: number;
   /** Semesters during which interest ran without any rate typed. */
@@ -38,6 +38,36 @@ export const owedOf = (ledger: Ledger) => ({
   interest: Math.max(ledger.interestAccrued - ledger.interestPaid, 0),
   fees: ledger.invoices.reduce((sum, invoice) => sum + Math.max(invoice.feesDue - invoice.feesPaid, 0), 0),
 });
+/** What one invoice amounts to, in cents: principal + interest + fees = total; total − paid = left. */
+export interface InvoiceFigures {
+  principal: number;
+  interest: number;
+  fees: number;
+  total: number;
+  paid: number;
+  left: number;
+}
+/**
+ * The figures of each invoice and of the case (17/12/2026), from the ledger alone: the principal as the case was opened,
+ * the interest accrued on it and the fees due (rules of `money.ts`), and what the payments that count paid of each. The
+ * interest paid is kept for the case, not for an invoice: it is told to the invoices oldest first, up to the interest of
+ * each, as a payment is allocated. The case is the sum of its invoices; its « left » is what `balanceOf` says.
+ */
+export function figuresOf(ledger: Ledger): { invoices: Map<string, InvoiceFigures>; total: InvoiceFigures } {
+  let interestPaid = Math.min(ledger.interestPaid, ledger.interestAccrued);
+  const invoices = new Map<string, InvoiceFigures>();
+  const total: InvoiceFigures = { principal: 0, interest: 0, fees: 0, total: 0, paid: 0, left: 0 };
+  for (const invoice of [...ledger.invoices].sort(byAge)) {
+    const interestOf = Math.min(Math.max(interestPaid, 0), invoice.interestDue);
+    interestPaid -= interestOf;
+    const paid = invoice.principal - invoice.principalLeft + interestOf + Math.min(Math.max(invoice.feesPaid, 0), invoice.feesDue);
+    const sum = invoice.principal + invoice.interestDue + invoice.feesDue;
+    const figures = { principal: invoice.principal, interest: invoice.interestDue, fees: invoice.feesDue, total: sum, paid, left: sum - paid };
+    invoices.set(invoice.id, figures);
+    for (const key of Object.keys(total) as (keyof InvoiceFigures)[]) total[key] += figures[key];
+  }
+  return { invoices, total };
+}
 export const balanceOf = (ledger: Ledger) => {
   const owed = owedOf(ledger);
   return owed.principal + owed.interest + owed.fees;
@@ -64,7 +94,7 @@ const ledgerSelect = (debtor: boolean) =>
     formalNoticeOn: true,
     debtor: { select: { kind: true } },
     mandate: { select: { interestMode: true, contractRateBp: true, fixedIndemnity: true } },
-    invoices: { select: { id: true, number: true, dueOn: true, principalCents: true, principalPaidCents: true } },
+    invoices: { select: { id: true, number: true, reference: true, dueOn: true, principalCents: true, principalPaidCents: true } },
     payments: {
       // Identifiers in the order of their creation (UUID v7): what a debtor may read.
       orderBy: [{ receivedOn: 'asc' }, { id: 'asc' }],
@@ -103,6 +133,7 @@ function ledgerOf(found: Found, rates: Rate[], today: Day, director: boolean): L
     .map((invoice) => ({
       id: invoice.id,
       number: invoice.number,
+      reference: invoice.reference,
       dueOn: dayText(invoice.dueOn),
       principal: invoice.principalCents,
       paid: invoice.principalPaidCents,
@@ -130,9 +161,11 @@ function ledgerOf(found: Found, rates: Rate[], today: Day, director: boolean): L
     invoices: invoices.map((invoice) => ({
       id: invoice.id,
       number: invoice.number,
+      reference: invoice.reference,
       dueOn: invoice.dueOn,
       principal: invoice.principal,
       principalLeft: invoice.principal - invoice.paid,
+      interestDue: accrued.byInvoice.get(invoice.id) ?? 0,
       feesDue: fees.get(invoice.id) ?? 0,
       feesPaid: net('FEES', invoice.id),
     })),

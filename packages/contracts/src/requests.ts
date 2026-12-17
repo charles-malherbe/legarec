@@ -8,6 +8,7 @@ import {
   addressConfirmation,
   caseCheck,
   caseNote,
+  invoiceStateChange,
   disputeLiftBody,
   debtorCorrection,
   debtorDetails,
@@ -409,6 +410,8 @@ export const REQUEST_BODIES = {
     'POST /cases/:id/comments': caseCommentBody,
     'PUT /cases/:id/comments/:commentId': caseCommentChange,
     'PUT /cases/:id/comments/:commentId/deleted': caseCommentDeletion,
+    // The status of an invoice (17/12/2026), from a case one acts on.
+    'PUT /cases/:id/invoices/:invoiceId/state': invoiceStateChange,
     'POST /deposits/:id/accept': depositAcceptance,
     'POST /deposits/:id/refuse': depositRefusal,
     'POST /imports/creditors/:id': fileBody,

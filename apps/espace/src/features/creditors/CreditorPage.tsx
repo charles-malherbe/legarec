@@ -34,19 +34,15 @@ import { useApi } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
 import { useStatementPdf } from '../billing/billingPdf';
+import { invoiceStateOf } from '../cases/invoiceStates';
 import { AgreementCard } from './AgreementCard';
 import { MandateCard } from './MandateTerms';
 import layout from '@legarec/ui/layout.module.css';
 import { STATUS_TONE } from '../dashboard/DashboardPage';
 import css from './Creditors.module.css';
 
-const INVOICE: Record<InvoiceState, { label: string; tone: Tone }> = {
-  UNPAID: { label: 'Impayée', tone: 'danger' },
-  PARTIAL: { label: 'Partiel', tone: 'warning' },
-  DISPUTED: { label: 'Contestée', tone: 'violet' },
-  REMINDED: { label: 'En relance', tone: 'info' },
-  PLAN: { label: 'Échéancier', tone: 'warning' },
-};
+/** The status of each invoice (17/12/2026), in the words and colours of the case page. */
+const INVOICE = (state: InvoiceState): { label: string; tone: Tone } => invoiceStateOf(state);
 const TABS = [
   ['portfolio', 'Portefeuille'],
   ['payouts', 'Reversements'],
@@ -313,7 +309,7 @@ export function CreditorPage() {
                                     key: 'state',
                                     label: 'État',
                                     type: 'badge',
-                                    value: (row) => ({ text: INVOICE[row.state].label, tone: INVOICE[row.state].tone }),
+                                    value: (row) => ({ text: INVOICE(row.state).label, tone: INVOICE(row.state).tone }),
                                   },
                                 ]}
                               />

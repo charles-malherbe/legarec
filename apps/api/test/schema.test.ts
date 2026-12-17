@@ -195,7 +195,7 @@ describe('rights of the roles that face the outside', () => {
       'insolvency_notices SELECT (id, judged_on, kind, nature, published_on)',
       ...IDEMPOTENCY,
       'users SELECT (creditor_id, email, first_name, id, last_name, role, status)',
-      'case_invoices SELECT (case_id, claimed_cents, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, state)',
+      'case_invoices SELECT (case_id, claimed_cents, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, reference, state)',
       // The creditor step of a plan, and the payments of its cases: date, amount, means.
       ...MONEY_OUTSIDE.filter((entry) => !entry.startsWith('payment_plans')),
       // When a plan was asked, and beyond which length it needs the creditor.
@@ -224,7 +224,7 @@ describe('rights of the roles that face the outside', () => {
       'payment_plans SELECT (accepted_at, case_id, created_at, creditor_id, document_id, document_sha256, first_due_on, id, method, months, status, total_cents)',
       'debtors SELECT (id, kind, name, siren)',
       ...IDEMPOTENCY,
-      'case_invoices SELECT (case_id, claimed_cents, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, state)',
+      'case_invoices SELECT (case_id, claimed_cents, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, reference, state)',
       ...MONEY_OUTSIDE.filter((entry) => !entry.startsWith('payment_plans') && !entry.startsWith('documents')),
       'documents SELECT (case_id, category, created_at, creditor_id, id, kind, original_name, scan_status, size_bytes, source, title)',
       'portal_message_attachments SELECT (case_id, creditor_id, document_id, id, message_id)',
@@ -332,7 +332,8 @@ describe('rights of the roles inside', () => {
       'email_check_months SELECT (exhausted_at, month, used)',
       'case_contacts UPDATE (invalidated_at, is_primary, replaced_by_id, status)',
       'case_invoices INSERT (case_id, claimed_cents, created_at, created_by, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, state)',
-      'case_invoices SELECT (case_id, claimed_cents, created_at, created_by, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, state)',
+      'case_invoices SELECT (case_id, claimed_cents, created_at, created_by, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, reference, state)',
+      'case_invoices UPDATE (state)',
       'cases INSERT (contact_name, contact_title, created_at, created_by, creditor_id, debtor_address, debtor_city, debtor_id, debtor_postal_code, debtor_siret, external_reference, id, mandate_id, officer_id, opened_on, reference, scenario, scenario_id, status, version)',
       'cases SELECT (address_check_sending, address_check_since, anonymized_at, closed_on, contact_name, contact_title, created_at, created_by, creditor_id, debtor_address, debtor_city, debtor_id, debtor_postal_code, debtor_siret, deposited_name, external_reference, first_letter_on, first_letter_reference, formal_notice_on, id, mandate_id, officer_id, opened_on, purge_after, reference, scenario, scenario_id, status, version)',
       'notifications SELECT (action, actor_id, case_count, case_id, created_at, creditor_id, id, kind, plan_decision, plan_id, read_at, sending_id, target_id, ticket_id, user_id)',
@@ -479,7 +480,7 @@ describe('rights of the roles inside', () => {
       'creditor_contacts SELECT (creditor_id, email, id, is_main, name, phone, title)',
       'creditors SELECT (address, city, created_at, id, legal_name, name, portal_enabled, postal_code, siren, status)',
       'mandates SELECT (amends_id, amicable_rate_bp, contract_rate_bp, created_at, created_by, creditor_id, defer_small_remittances, discount_max_bp, ends_on, fixed_indemnity, id, interest_mode, litigation_needs_consent, litigation_rate_bp, opening_fee_cents, plan_months_without_consent, reporting_day, scenario, scenario_id, starts_on)',
-      'case_invoices SELECT (case_id, claimed_cents, created_at, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, state)',
+      'case_invoices SELECT (case_id, claimed_cents, created_at, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, reference, state)',
       'cases SELECT (address_check_sending, address_check_since, address_checked_at, anonymized_at, closed_on, contact_name, contact_title, created_at, created_by, creditor_id, debtor_address, debtor_city, debtor_id, debtor_postal_code, debtor_siret, deposited_name, external_reference, first_letter_on, first_letter_reference, formal_notice_on, id, mandate_id, officer_id, opened_on, purge_after, reference, scenario, scenario_id, status, version)',
       'debtor_access_codes SELECT (code_cipher, debtor_id)',
       'debtor_access_codes UPDATE (code_cipher)',
@@ -890,7 +891,7 @@ describe('rights of the roles inside', () => {
       'portal_messages SELECT (*)',
       'portal_messages UPDATE (read_by_debtor_at, read_by_staff_at)',
       // Money: written by its functions, which check again who acts and what it adds up to.
-      'case_invoices SELECT (case_id, creditor_id, due_on, id, issued_on, number, principal_cents, principal_paid_cents, state)',
+      'case_invoices SELECT (case_id, creditor_id, due_on, id, issued_on, number, principal_cents, principal_paid_cents, reference, state)',
       'case_invoices UPDATE (principal_paid_cents, state)',
       'installments INSERT (amount_cents, case_id, creditor_id, due_on, number, plan_id)',
       'interest_rates DELETE (*)',
@@ -1432,6 +1433,9 @@ describe('rights on the functions', () => {
       (name) => [name, []] as [string, string[]],
     ),
     ['queue_plan_pdf', []],
+    // The reference of an invoice is drawn by whoever writes one (17/12/2026); the statuses follow plans and promises.
+    ['new_invoice_reference', ['staff', 'worker']],
+    ...['follow_plan', 'follow_promise', 'keep_invoice_reference'].map((name) => [name, []] as [string, string[]]),
     ...['money_case', 'issue_receipt', 'follow_allocation', 'check_allocations', 'keep_receipt', 'keep_sending', 'check_cap_override'].map(
       (name) => [name, []] as [string, string[]],
     ),
@@ -1533,6 +1537,8 @@ describe('rights on the functions', () => {
       'bank_overview bank_candidates bank_match bank_unmatch bank_set_scope bank_pending bank_applied bank_not_applied bank_auto_match bank_apply_auto bank_insert bank_import bank_connect bank_disconnect bank_connections_to_follow bank_connection_update tell_bank_consent dedicated_iban gocardless_keys purge_accounting_lines',
       // « Commentaires » of a case (17/12/2026).
       'forget_case_comments',
+      // Statuses and references of the invoices (17/12/2026).
+      'new_invoice_reference follow_plan follow_promise keep_invoice_reference',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
       "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' ORDER BY 1",

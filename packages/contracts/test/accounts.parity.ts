@@ -741,6 +741,11 @@ export const ACCOUNT_PARITY: Parity[] = [
   // A case of someone else is refused, an unknown one not found (question 141).
   { as: 'manager', request: 'GET /cases/{caseOfDirector}', status: 403, answer: code('FORBIDDEN') },
   { as: 'director', request: 'GET /cases/{caseOfDirector}', status: 200, answer: caseDetail },
+  // The status of an invoice (17/12/2026): an invoice of the case only, one of the six statuses; the Director reads the
+  // case of the manager without changing it.
+  { as: 'manager', request: `PUT /cases/{caseOfManager}/invoices/${UNKNOWN}/state`, body: { state: 'PLAN' }, status: 404, answer: code('NOT_FOUND') },
+  { as: 'director', request: `PUT /cases/{caseOfManager}/invoices/${UNKNOWN}/state`, body: { state: 'PLAN' }, status: 403, answer: code('FORBIDDEN') },
+  { as: 'manager', request: `PUT /cases/{caseOfManager}/invoices/${UNKNOWN}/state`, body: { state: 'PAID' }, status: 422, answer: refused('INVALID') },
   { as: 'manager', request: 'POST /cases/check', body: { creditorId: '{creditorId}', number: '' }, status: 200, answer: caseCheckResult },
   { as: 'manager', request: 'POST /cases/check', body: { creditorId: UNKNOWN, number: '' }, status: 404, answer: code('NOT_FOUND') },
   { as: 'officer', request: 'POST /cases/check', body: { creditorId: '{creditorId}', number: '' }, status: 403, answer: code('FORBIDDEN') },

@@ -1,5 +1,6 @@
 import type { CaseDetail, LetterTemplate, ReminderChannel } from '@legarec/contracts';
-import { companyName, emailText, formatCents, formatDate, fullName, phoneText, reminderAmount, SENDING_REFUSALS, sendingRefusal } from '@legarec/contracts';
+import { euros } from './amounts';
+import { companyName, emailText, formatDate, fullName, phoneText, reminderAmount, SENDING_REFUSALS, sendingRefusal } from '@legarec/contracts';
 import { Alerte, Bouton, Carte, Champ, useConfirm, useToast, type ConfirmDetail } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -104,7 +105,7 @@ export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () 
     // What the e-mail or the letter of this level announces (question 213); an SMS says the principal still due.
     ...(bySms
       ? [{ k: 'Texte', v: 'Modèle « Relance SMS J+21 » en service, avec « STOP : répondez STOP »' }]
-      : [{ k: 'Montant', v: formatCents(reminderAmount(LEVELS[template], data)) }]),
+      : [{ k: 'Montant', v: euros(reminderAmount(LEVELS[template], data)) }]),
     { k: 'Premier courrier', v: data.firstLetter ? `${data.firstLetter.reference} du ${formatDate(data.firstLetter.date)}` : 'Cette relance' },
   ];
   /** Sends; a refusal of a rule of the firm is said in the form, and nothing has left. */

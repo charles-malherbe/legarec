@@ -125,7 +125,18 @@ const inv = (
   total: number,
   left: number,
   state: CreditorDetail['portfolio'][number]['invoices'][number]['state'],
-) => ({ number, externalRef, due, total: total * 100, left: left * 100, state });
+) => ({ number, reference: invoiceReference(number), externalRef, due, total: total * 100, left: left * 100, state });
+/** As the database: « LGR- » and eight characters without 0, O, 1, I nor L (17/12/2026), the same for a number each time. */
+const invoiceReference = (seed: string) => {
+  const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let hash = 2166136261;
+  let drawn = 'LGR-';
+  for (let index = 0; index < 8; index += 1) {
+    for (const char of `${seed}:${index}`) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+    drawn += alphabet[hash % alphabet.length];
+  }
+  return drawn;
+};
 
 const detail = (item: CreditorListItem): CreditorDetail => ({
   ...item,
@@ -146,9 +157,9 @@ const detail = (item: CreditorListItem): CreditorDetail => ({
             status: 'OVERDUE',
             statusLabel: 'En retard',
             invoices: [
-              inv('F-2026-0712', 'MD-71204', '2026-09-14', 18600, 18600, 'UNPAID'),
-              inv('F-2026-0745', 'MD-71388', '2026-09-27', 16400, 16400, 'UNPAID'),
-              inv('F-2026-0790', 'MD-71502', '2026-10-10', 13200, 13200, 'REMINDED'),
+              inv('F-2026-0712', 'MD-71204', '2026-09-14', 18600, 18600, 'TO_PROCESS'),
+              inv('F-2026-0745', 'MD-71388', '2026-09-27', 16400, 16400, 'TO_PROCESS'),
+              inv('F-2026-0790', 'MD-71502', '2026-10-10', 13200, 13200, 'IN_PROGRESS'),
             ],
           },
           {
@@ -161,10 +172,10 @@ const detail = (item: CreditorListItem): CreditorDetail => ({
             status: 'FORMAL_NOTICE',
             statusLabel: 'Mise en demeure',
             invoices: [
-              inv('F-2026-0601', 'MD-70114', '2026-08-31', 9800, 9800, 'UNPAID'),
-              inv('F-2026-0633', 'MD-70290', '2026-09-07', 7400, 7400, 'UNPAID'),
-              inv('F-2026-0688', 'MD-70842', '2026-09-21', 6900, 6900, 'UNPAID'),
-              inv('F-2026-0721', 'MD-71240', '2026-10-05', 5200, 3200, 'PARTIAL'),
+              inv('F-2026-0601', 'MD-70114', '2026-08-31', 9800, 9800, 'TO_PROCESS'),
+              inv('F-2026-0633', 'MD-70290', '2026-09-07', 7400, 7400, 'TO_PROCESS'),
+              inv('F-2026-0688', 'MD-70842', '2026-09-21', 6900, 6900, 'TO_PROCESS'),
+              inv('F-2026-0721', 'MD-71240', '2026-10-05', 5200, 3200, 'IN_PROGRESS'),
             ],
           },
           {
@@ -176,7 +187,7 @@ const detail = (item: CreditorListItem): CreditorDetail => ({
             daysLate: 52,
             status: 'DISPUTE',
             statusLabel: 'Litige',
-            invoices: [inv('F-2026-0874', 'MD-72011', '2026-09-30', 18320, 18320, 'DISPUTED')],
+            invoices: [inv('F-2026-0874', 'MD-72011', '2026-09-30', 18320, 18320, 'DUPLICATE_REQUEST')],
           },
           {
             id: 'rivoire',
@@ -188,11 +199,11 @@ const detail = (item: CreditorListItem): CreditorDetail => ({
             status: 'REMINDER',
             statusLabel: 'Relance 1',
             invoices: [
-              inv('F-2026-0902', 'MD-72230', '2026-10-18', 4120, 4120, 'REMINDED'),
-              inv('F-2026-0915', 'MD-72301', '2026-10-22', 3860, 3860, 'REMINDED'),
-              inv('F-2026-0931', 'MD-72377', '2026-10-29', 2940, 2940, 'REMINDED'),
-              inv('F-2026-0948', 'MD-72455', '2026-11-05', 2610, 2610, 'REMINDED'),
-              inv('F-2026-0960', 'MD-72519', '2026-11-12', 2110, 2110, 'REMINDED'),
+              inv('F-2026-0902', 'MD-72230', '2026-10-18', 4120, 4120, 'IN_PROGRESS'),
+              inv('F-2026-0915', 'MD-72301', '2026-10-22', 3860, 3860, 'IN_PROGRESS'),
+              inv('F-2026-0931', 'MD-72377', '2026-10-29', 2940, 2940, 'IN_PROGRESS'),
+              inv('F-2026-0948', 'MD-72455', '2026-11-05', 2610, 2610, 'IN_PROGRESS'),
+              inv('F-2026-0960', 'MD-72519', '2026-11-12', 2110, 2110, 'IN_PROGRESS'),
             ],
           },
           {

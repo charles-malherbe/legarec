@@ -1,41 +1,28 @@
-import { addressParts, caseDetail, companyName, emailText, formatCents, formatDate, fullName, softCapitals, type CaseDetail } from '@legarec/contracts';
+import { addressParts, caseDetail, companyName, formatDate, fullName, softCapitals, type CaseDetail } from '@legarec/contracts';
 import { startCall } from '@legarec/platform';
-import {
-  Alerte,
-  Badge,
-  Bouton,
-  Carte,
-  Chiffre,
-  EtatListe,
-  LienTelephone,
-  Onglets,
-  Pagination,
-  Statut,
-  SuggestionIA,
-  Tableau,
-  TexteIdentifiants,
-  useToast,
-} from '@legarec/ui';
+import { Alerte, Bouton, Carte, EtatListe, LienTelephone, Onglets, Pagination, SuggestionIA, TexteIdentifiants, useToast } from '@legarec/ui';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { useApi, useChange } from '../../app/data';
-import { ready, soon } from '../../app/features';
+import { soon } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
-import { STATUS_TONE } from '../dashboard/DashboardPage';
 import { ApiError } from '../../app/api';
 import { useCurrentUser } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
 import { AccessDenied } from '../error/ErrorPage';
 import { AccessCodeCard } from './AccessCodeCard';
-import { BodaccCard, BodaccScore } from './BodaccCard';
+import { BodaccCard } from './BodaccCard';
 import { ALL_COMMENTS, CaseComments, commentCount, commentsByInvoice, useCaseComments } from './CaseComments';
+import { euros } from './amounts';
 import { CaseDocumentsTab } from './CaseDocumentsTab';
+import { CaseHeader, initialsOf } from './CaseHeader';
+import { CaseInvoices } from './CaseInvoices';
 import { CaseMessage } from './CaseMessage';
 import { CaseNote } from './CaseNote';
 import { CreditorRequest, CreditorRequests } from './CreditorRequest';
 import { DebtorCorrection } from './DebtorCorrection';
 import { DisputeLift } from './DisputeLift';
-import { addressStates, Checking, EmailCheckButton, mayCheck, UseAnyway, useEmailCheck } from './EmailCheck';
+import { useEmailCheck } from './EmailCheck';
 import { ExchangesCard } from './ExchangesCard';
 import { GdprCard } from './GdprCard';
 import { InsolvencyAlert } from './InsolvencyAlert';
@@ -59,17 +46,7 @@ const SLUGS: Record<Tab, string> = {
   documents: 'documents',
   comments: 'commentaires',
 };
-/** The colour of the score of risk: « Élevé » as the mockup shows it, « Moyen » in that of a warning, « Faible » plain. */
-const RISK_TONE: Record<NonNullable<CaseDetail['risk']>['level'], string | undefined> = { HIGH: layout.danger, MEDIUM: layout.warning, LOW: undefined };
 
-/** « Bâtiplus SAS » → « BS ». */
-const initialsOf = (name: string) =>
-  name
-    .split(' ')
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
 /** A label of the history: a person's name (« Camille Laurent » → « Camille LAURENT »), else as written (« automatique »). */
 const actorText = (label: string) => (/^\p{Lu}\S*(?: \p{Lu}\S*)+$/u.test(label.trim()) ? fullName(label) : label);
 
@@ -116,13 +93,11 @@ function CaseView({ data }: { data: CaseDetail }) {
   const comments = useCaseComments(data.id);
   const [commentFilter, setCommentFilter] = useState(ALL_COMMENTS);
   const perInvoice = commentsByInvoice(comments.data);
-  const debtorName = data.isIndividual ? fullName(data.name) : companyName(data.name);
   const creditorName = companyName(data.creditor);
   const officerName = data.officer && fullName(data.officer);
   // No contact person known: the card says nothing rather than « Aucun INTERLOCUTEUR » (11/12/2026).
   const contactName = data.mainContact.name === NO_CONTACT ? '' : fullName(data.mainContact.name);
   const address = addressParts(data.mainContact.address);
-  const initials = initialsOf(data.name);
   const tabs: [Tab, string, number?][] = [
     ['overview', 'Vue d’ensemble'],
     ['invoices', 'Factures', data.invoices.length],
@@ -167,166 +142,7 @@ function CaseView({ data }: { data: CaseDetail }) {
         />
       )}
       {panel === 'dispute' && data.canAct && data.status === 'DISPUTE' && <DisputeLift data={data} onClose={() => setPanel(null)} />}
-      <section aria-label="Débiteur" className={layout.card}>
-        <div className={layout.fiche}>
-          {/* As in the mockup: the initials stay beside the name, the actions go under them when they lack room. */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-4)', minWidth: 0 }}>
-            <span aria-hidden className={layout.initials} data-size="lg">
-              {initials}
-            </span>
-            <div className={layout.text}>
-              <span className={layout.inline}>
-                <h1 className={layout.ficheTitle}>{debtorName}</h1>
-                <Badge label={data.daysLate === null ? data.statusLabel : `${data.statusLabel} · ${data.daysLate} j`} tone={STATUS_TONE[data.status]} />
-                {data.correctable && (
-                  <Bouton
-                    variant="secondary"
-                    size="xs"
-                    icon="edit"
-                    label="Modifier le débiteur"
-                    onPress={() => setPanel('debtor')}
-                    expanded={panel === 'debtor'}
-                  />
-                )}
-              </span>
-              {/* Each fact stays whole on its line (13/12/2026): a SIRET or a name is never cut in two when the line breaks. */}
-              <p className={layout.body}>
-                <span className={layout.piece}>
-                  Créancier :{' '}
-                  <Link to={`/creanciers/${data.creditorId}`} className={layout.strong}>
-                    {creditorName}
-                  </Link>{' '}
-                  ·
-                </span>{' '}
-                <span className={layout.piece}>
-                  <TexteIdentifiants text={data.identifier} /> ·
-                </span>{' '}
-                <span className={layout.piece}>{data.reference} ·</span>{' '}
-                {data.creditorRef && (
-                  <>
-                    <span className={layout.piece}>Réf. créancier {data.creditorRef} ·</span>{' '}
-                  </>
-                )}
-                <span className={layout.piece}>Gestionnaire : {officerName ?? 'à attribuer'}</span>
-              </p>
-            </div>
-          </div>
-          {data.canAct && (
-            <div className={layout.inline}>
-              <Bouton variant="secondary" label="Proposer un échéancier" href={`/echeanciers?dossier=${data.id}`} />
-              <Bouton variant="secondary" label="Enregistrer un paiement" onPress={() => setPanel('payment')} expanded={panel === 'payment'} />
-              <Bouton variant="secondary" label="Envoyer une relance" onPress={() => setPanel('reminder')} expanded={panel === 'reminder'} />
-              <Bouton variant="secondary" label="Envoyer un lien de paiement" onPress={() => setPanel('link')} expanded={panel === 'link'} />
-              <Bouton label="Appeler" icon="phone" title="Appeler le contact principal via 3CX" onPress={() => startCall(data.mainContact.phone)} />
-            </div>
-          )}
-        </div>
-        <div
-          aria-label="Contacts du débiteur"
-          role="group"
-          className={layout.fiche}
-          data-contacts
-          style={{ paddingBlock: 'var(--sp-3)', borderTop: '1px solid var(--surface-3)', background: 'var(--surface-2)' }}
-        >
-          <span>
-            {contactName && <strong>{contactName}</strong>}{' '}
-            <span className={layout.muted}>
-              {contactName ? '· ' : ''}
-              {[data.mainContact.title, contactName ? 'contact principal' : 'Contact principal non renseigné'].filter(Boolean).join(', ')}
-            </span>
-          </span>
-          {data.contacts.map((contact) => (
-            <span key={contact.id} className={layout.inline}>
-              {contact.kind === 'PHONE' ? (
-                <LienTelephone number={contact.value} className={layout.link} />
-              ) : data.canAct && ready('emails') ? (
-                <Bouton
-                  variant="link"
-                  size="sm"
-                  label={emailText(contact.value)}
-                  ariaLabel={`Écrire à ${emailText(contact.value)}`}
-                  onPress={() => writeEmail(contact.value)}
-                />
-              ) : (
-                <EmailLink address={contact.value} className={layout.link} />
-              )}
-              {/* What Hunter.io said of an address (13/12/2026), said aloud when it arrives. */}
-              <span role={contact.kind === 'EMAIL' ? 'status' : undefined} className={layout.inline}>
-                {checks.waiting(contact) ? (
-                  <Checking />
-                ) : (
-                  addressStates(contact).map((state) => <Statut key={state.label} label={state.label} tone={state.tone} />)
-                )}
-              </span>
-              {contact.kind === 'EMAIL' && contact.check?.verdict === 'INVALID' && !contact.verified && (
-                <span className={layout.muted}>· utilisée quand même</span>
-              )}
-              {data.canCheckEmails && mayCheck(contact) && !checks.waiting(contact) && (
-                <EmailCheckButton caseId={data.id} contact={contact} onAsked={() => checks.asked(contact)} />
-              )}
-            </span>
-          ))}
-          {/* Marked as wrong by the application after Resend (question 224) or Hunter.io (13/12/2026): no reminder leaves for it any more. */}
-          {data.invalidEmails.map((contact) => (
-            <span key={contact.id} className={layout.inline}>
-              <span className={layout.muted}>{emailText(contact.value)}</span>
-              <Statut label="Adresse invalide" tone="danger" />
-              <span className={layout.muted}>· {contact.note}</span>
-              {contact.cause === 'CHECK' && data.canAct && <UseAnyway caseId={data.id} address={contact} />}
-            </span>
-          ))}
-          <span role="status" className={layout.hidden}>
-            {checks.setAside(data)}
-          </span>
-          <span className={layout.muted}>Coordonnées synchronisées avec 3CX</span>
-        </div>
-        <dl className={layout.figures}>
-          <div>
-            <dt>Montant dû</dt>
-            <dd>
-              <Chiffre value={formatCents(data.amount)} />
-            </dd>
-          </div>
-          <div>
-            <dt>Principal · intérêts · frais</dt>
-            {/* The principal in large, the interest and the fees under it (13/12/2026): three amounts no longer wrap. */}
-            <dd>
-              <Chiffre value={formatCents(data.principal)} />
-              <span className={layout.hint}>
-                intérêts {formatCents(data.interest)} · frais {formatCents(data.fees)}
-              </span>
-            </dd>
-          </div>
-          <div>
-            <dt>Relances envoyées</dt>
-            <dd>
-              {data.remindersSent} sur {data.remindersTotal}
-            </dd>
-          </div>
-          {data.risk && (
-            <div>
-              <dt>Score de risque</dt>
-              <dd>
-                <span className={RISK_TONE[data.risk.level]}>{data.risk.label}</span>
-                <span className={layout.hint}>{data.risk.reason}. Indicatif, aucune décision automatique</span>
-              </dd>
-            </div>
-          )}
-          {/* The score of the debtor drawn from the BODACC (17/12/2026), or why there is none. */}
-          <div>
-            <dt>Score BODACC</dt>
-            <dd>
-              <BodaccScore bodacc={data.bodacc} />
-            </dd>
-          </div>
-          <div>
-            <dt>Prochaine action</dt>
-            <dd>
-              {data.nextAction}
-              {data.nextDate !== '—' && <span className={layout.hint}>{data.nextDate}</span>}
-            </dd>
-          </div>
-        </dl>
+      <CaseHeader data={data} panel={panel} open={setPanel} writeEmail={writeEmail} checks={checks}>
         <div className={layout.tabs}>
           <Onglets
             variant="underline"
@@ -334,7 +150,7 @@ function CaseView({ data }: { data: CaseDetail }) {
             items={tabs.map(([key, label, count]) => ({ label, count, selected: key === tab, pick: () => setTab(key) }))}
           />
         </div>
-      </section>
+      </CaseHeader>
       {data.contactLimit && data.canAct && <Alerte tone="warning" text={data.contactLimit} />}
       {panel === 'reminder' && <ReminderForm data={data} onClose={() => setPanel(null)} />}
       {panel === 'payment' && <PaymentForm data={data} onClose={() => setPanel(null)} />}
@@ -366,47 +182,29 @@ function CaseView({ data }: { data: CaseDetail }) {
             </SuggestionIA>
           )}
           {(tab === 'overview' || tab === 'invoices') && (
-            <Carte title="Factures impayées" padding="none">
-              <Tableau
-                caption="Factures impayées"
-                hideCaption
-                bordered={false}
-                narrowCards
-                rows={data.invoices}
-                rowId={(row) => row.number}
-                columns={[
-                  { key: 'number', label: 'N° facture', value: (row) => ({ text: row.number, strong: true, identifier: true }) },
-                  { key: 'issued', label: 'Émise le', value: (row) => formatDate(row.issued) },
-                  { key: 'due', label: 'Échéance', value: (row) => formatDate(row.due) },
-                  { key: 'amount', label: 'Montant TTC', align: 'right', value: (row) => ({ text: formatCents(row.amount), strong: true }) },
-                  { key: 'late', label: 'Retard', align: 'right', render: (row) => <span className={layout.danger}>{row.daysLate} j</span> },
-                  ...(perInvoice.size > 0
-                    ? [
-                        {
-                          key: 'comments',
-                          label: 'Commentaires',
-                          render: (row: CaseDetail['invoices'][number]) => {
-                            const count = perInvoice.get(row.number) ?? 0;
-                            const invoice = comments.data?.invoices.find((item) => item.number === row.number);
-                            return count > 0 && invoice ? (
-                              <Bouton
-                                variant="link"
-                                size="sm"
-                                label={commentCount(count)}
-                                ariaLabel={`${commentCount(count)} sur la facture ${row.number}`}
-                                onPress={() => {
-                                  setCommentFilter(invoice.id);
-                                  setTab('comments');
-                                }}
-                              />
-                            ) : null;
-                          },
-                        },
-                      ]
-                    : []),
-                ]}
-              />
-            </Carte>
+            <CaseInvoices
+              data={data}
+              comments={
+                perInvoice.size > 0
+                  ? (row) => {
+                      const count = perInvoice.get(row.number) ?? 0;
+                      const invoice = comments.data?.invoices.find((item) => item.number === row.number);
+                      return count > 0 && invoice ? (
+                        <Bouton
+                          variant="link"
+                          size="sm"
+                          label={commentCount(count)}
+                          ariaLabel={`${commentCount(count)} sur la facture ${row.number}`}
+                          onPress={() => {
+                            setCommentFilter(invoice.id);
+                            setTab('comments');
+                          }}
+                        />
+                      ) : null;
+                    }
+                  : undefined
+              }
+            />
           )}
           {tab === 'invoices' && <PaymentsCard data={data} />}
           {(tab === 'overview' || tab === 'history') && (
@@ -510,7 +308,7 @@ function CaseView({ data }: { data: CaseDetail }) {
                 <span>
                   {companyName(claim.creditor)} · {claim.invoices} facture{claim.invoices > 1 ? 's' : ''}
                 </span>
-                <strong className={layout.num}>{formatCents(claim.amount)}</strong>
+                <strong className={layout.num}>{euros(claim.amount)}</strong>
               </span>
               <span className={layout.hint}>Les relances et les paiements restent séparés pour chaque créancier.</span>
             </section>
