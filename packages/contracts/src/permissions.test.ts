@@ -110,6 +110,7 @@ describe('Rôles et permissions (13/12/2026)', () => {
       ['Inviter, désactiver ou changer le rôle d’un compte', administersOffice],
       ['Affecter les dossiers aux gestionnaires', administersOffice],
       ['Facturation et reversements', canAccessBilling],
+      ['Comptabilité : commission mensuelle et banque', canAccessBilling],
       ['Registre des données personnelles (RGPD)', administersOffice],
       ['Rédiger et envoyer le rapport mensuel au créancier', writesCreditorReports],
     ];

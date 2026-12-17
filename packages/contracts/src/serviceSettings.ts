@@ -16,6 +16,8 @@ export const SERVICE_SETTINGS = {
   HUNTER_ENV: 'technical.verification.mode',
   EMAIL_CHECKS_MONTHLY: 'technical.verification.monthly',
   EMAIL_CHECKS_NEW: 'technical.verification.new',
+  // The dedicated account read through GoCardless Bank Account Data (17/12/2026): « Simulé » until it is changed.
+  BANK_ENV: 'technical.banque.mode',
   API_PUBLIC_URL: 'technical.secrets.url',
   AI_ENABLED: 'technical.assistant.enabled',
   AI_PROVIDER: 'technical.assistant.provider',
@@ -80,6 +82,12 @@ export const SERVICE_MODES: Record<string, { label: string; on: string; off: str
     on: 'Passer la vérification des e-mails en production ?',
     off: 'Repasser la vérification des e-mails en simulée ?',
     body: 'Les adresses e-mail des débiteurs partiront chez Hunter.io pour être vérifiées, l’adresse seule, dans la limite des vérifications du mois ; chaque vérification consomme des crédits du compte Hunter.io du cabinet.',
+  },
+  'banque.mode': {
+    label: 'Lecture de la banque (GoCardless)',
+    on: 'Passer la lecture de la banque en production ?',
+    off: 'Repasser la lecture de la banque en simulée ?',
+    body: 'Le compte dédié sera lu par GoCardless Bank Account Data, avec l’accord donné à la banque par le Directeur dans Comptabilité › Banque : date, montant, nom de l’émetteur et libellé de chaque opération. Aucun paiement ne peut être lancé.',
   },
   'assistant.enabled': {
     label: 'Assistant IA',

@@ -91,6 +91,8 @@ const STEPS: readonly [kind: string, remove: (tx: Transaction) => Promise<number
   ['invoices', async (tx) => counted(await tx.$queryRaw`SELECT app.purge_invoices() AS removed`)],
   ['payments', async (tx) => counted(await tx.$queryRaw`SELECT app.purge_payments() AS removed`)],
   ['accounting-documents', async (tx) => counted(await tx.$queryRaw`SELECT app.purge_accounting_documents() AS removed`)],
+  // The lines of the dedicated account and of the commissions (17/12/2026), ten years after their day, as the payments.
+  ['accounting-lines', async (tx) => counted(await tx.$queryRaw`SELECT app.purge_accounting_lines() AS removed`)],
 ];
 
 const FILES_AT_ONCE = 1000;

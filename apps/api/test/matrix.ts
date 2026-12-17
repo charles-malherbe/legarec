@@ -1186,6 +1186,59 @@ export const MATRIX: Record<string, MatrixEntry> = {
   // The Facturation screen: as the credit notes. An invoice typed by hand for an unknown creditor is nothing (question 298).
   'GET /staff/billing': { expect: only({ director: 200, manager: 200, developer: 200 }) },
   'GET /staff/billing/statistics': { expect: only({ director: 200, manager: 200, developer: 200 }) },
+  // Comptabilité (17/12/2026): the rights of Facturation, the Director or the administrative delegation.
+  'GET /staff/accounting/commissions': { expect: only({ director: 200, manager: 200, developer: 200 }) },
+  'POST /staff/accounting/commissions/:id/issue': {
+    path: () => `/staff/accounting/commissions/${randomUUID()}/issue`,
+    body: () => ({ expectedGross: 1200, expectedLines: 1 }),
+    // The identity of the firm is still between brackets: nothing is numbered, whatever the draft.
+    expect: only({ director: 409, manager: 409, developer: 409 }),
+  },
+  'GET /staff/accounting/switch': { expect: only({ director: 200, manager: 200, developer: 200 }) },
+  // The switch-over: the Director alone, in their own name.
+  'PUT /staff/accounting/switch': {
+    body: () => ({ switchOn: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10), expected: null }),
+    expect: only({ director: 204, manager: 403, developer: 403 }),
+  },
+  'GET /staff/accounting/bank': { expect: only({ director: 200, manager: 200, developer: 200 }) },
+  // One connection at a time: the one of the caller before is ended first.
+  'POST /staff/accounting/bank/connection': {
+    path: async (test) => {
+      await test.database.admin.query("UPDATE bank_connections SET status = 'REVOKED', ended_at = now() WHERE status IN ('PENDING', 'ACTIVE')");
+      return '/staff/accounting/bank/connection';
+    },
+    body: () => ({ institution: 'BNP_PARIBAS_BNPAFRPP' }),
+    expect: only({ director: 204, manager: 204, developer: 204 }),
+  },
+  'POST /staff/accounting/bank/disconnection': {
+    body: () => ({ connectionId: randomUUID() }),
+    expect: only({ director: 409, manager: 409, developer: 409 }),
+  },
+  'POST /staff/accounting/bank/imports': {
+    file: () => new TextEncoder().encode('<OFX><BANKTRANLIST></BANKTRANLIST></OFX>'),
+    fileType: 'application/octet-stream',
+    expect: only({ director: 200, manager: 200, developer: 200 }),
+  },
+  'POST /staff/accounting/bank/transactions/:id/match': {
+    path: () => `/staff/accounting/bank/transactions/${randomUUID()}/match`,
+    body: () => ({ caseId: randomUUID(), mode: 'RECORD', expectedAmount: 100, version: 1 }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
+  },
+  'POST /staff/accounting/bank/transactions/:id/undo': {
+    path: () => `/staff/accounting/bank/transactions/${randomUUID()}/undo`,
+    body: () => ({ version: 1 }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
+  },
+  'POST /staff/accounting/bank/transactions/:id/out-of-scope': {
+    path: () => `/staff/accounting/bank/transactions/${randomUUID()}/out-of-scope`,
+    body: () => ({ version: 1 }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
+  },
+  'POST /staff/accounting/bank/transactions/:id/restore': {
+    path: () => `/staff/accounting/bank/transactions/${randomUUID()}/restore`,
+    body: () => ({ version: 1 }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
+  },
   'POST /staff/billing': {
     body: () => ({ type: 'INVOICE', templateId: 'forfait', clientId: randomUUID(), lines: [], terms: [], draft: true }),
     expect: only({ director: 404, manager: 404, developer: 404 }),

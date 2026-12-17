@@ -97,6 +97,9 @@ export const SENSITIVE_ACTIONS = {
   'POST /service-accounts': 'Créer un compte de service',
   'POST /service-accounts/:id/renew': 'Renouveler le jeton d’un compte de service',
   'POST /service-accounts/:id/revoke': 'Révoquer un compte de service',
+  // Comptabilité (17/12/2026): what changes where the money of the commission comes from, and who reads the account.
+  'PUT /accounting/switch': 'Changer la date de bascule de la commission',
+  'POST /accounting/bank/connection': 'Connecter le compte dédié',
 } as const;
 export type SensitiveAction = keyof typeof SENSITIVE_ACTIONS;
 /** Model of a real path; null when it is not one of them. */

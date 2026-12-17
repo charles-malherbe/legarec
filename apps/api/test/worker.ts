@@ -63,6 +63,10 @@ import { createLogger } from '../src/platform/logging/logger';
 import { BodaccClient, type BodaccFetch } from '../src/insolvency/bodacc';
 import { HunterClient, SimulatedVerifier, type HunterFetch } from '../src/emails/hunter';
 import { emailCheckJobs } from '../src/modules/email-checks/email-checks.jobs';
+import { accountingJobs, ibanDigester, type AccountingParts } from '../src/modules/accounting/accounting.jobs';
+import { SimulatedBankFeed, type BankFeed } from '../src/modules/accounting/bank-feed';
+import { Ledgers } from '../src/modules/payments/ledger';
+import { Audit } from '../src/platform/audit/audit';
 import type { EmailChecksSetup } from '../src/modules/settings/services';
 import { bodaccJobs } from '../src/modules/insolvency/bodacc.jobs';
 import { startWorkers } from '../src/platform/queue/jobs';
@@ -104,6 +108,7 @@ export function startMailWorker(
     bodacc,
     telephony,
     hunter,
+    bank,
   }: {
     ai?: AiSetup;
     http?: HttpClient;
@@ -126,6 +131,8 @@ export function startMailWorker(
     telephony?: Telephony;
     /** Stands for Hunter.io, the verification « Production »: without it, the answer is drawn from the address itself. */
     hunter?: HunterFetch;
+    /** Stands for GoCardless, the reading of the bank « Production »: without it, the simulated provider answers. */
+    bank?: BankFeed;
   } = {},
 ) {
   const prefix = `test-${randomBytes(5).toString('hex')}`;
@@ -197,6 +204,18 @@ export function startMailWorker(
    * production, the answer drawn from the address itself; Hunter.io when the test stands for it.
    */
   const checks = { setup: { real: Boolean(hunter), active: true, monthly: 100, automatic: true } as EmailChecksSetup, simulated: new SimulatedVerifier() };
+  const bankFeed = new SimulatedBankFeed();
+  const accounting: AccountingParts = {
+    vault,
+    real: () => Boolean(bank),
+    gocardless: bank ?? bankFeed,
+    simulated: bankFeed,
+    ledgers: new Ledgers(database, new Audit(database)),
+    ibanDigest: ibanDigester(test.config),
+    redirect: `${test.config.STAFF_PORTAL_URL}/comptabilite?onglet=banque`,
+    asWorker: (work) => database.run({ kind: 'worker', job: 'accounting' }, work),
+    logger,
+  };
   const handlers = {
     // « Importer depuis MySendingBox »: `letters` stands for MySendingBox in production (`production`, or the letters in
     // « Production », `realLetters`), whatever the mode of the letters (13/12/2026).
@@ -352,6 +371,7 @@ export function startMailWorker(
     },
     // With what Resend says of the reminders afterwards: nothing leaves from there, and it may wait behind the purge.
     maintenance: {
+      ...accountingJobs(accounting),
       ...accessCodeJobs(vault),
       ...resendEventJobs({ logger }),
       ...letterEventJobs(letterTracking),
@@ -415,6 +435,9 @@ export function startMailWorker(
     smsApi,
     /** The verification of the e-mails (Hunter.io): its settings, changed by a test, and the simulated answers. */
     checks,
+    /** Comptabilité: the bank read (`syncBank`), the simulated provider whose lines a test writes. */
+    accounting,
+    bankFeed,
     /** For what the clock runs on the letters (`sweepLetters`). */
     letterTracking,
     /** With the rights of the worker, for what the clock runs (`sweepSendings`) and what a test asks as the worker. */

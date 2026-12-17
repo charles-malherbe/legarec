@@ -551,6 +551,13 @@ describe('rights of the roles inside', () => {
       'insolvency_reads UPDATE (matched, notices, read_at)',
     ],
     legarec_retention: [
+      // Comptabilité (17/12/2026): the lines of the account and of the commissions, ten years after their day.
+      'bank_transactions DELETE (*)',
+      'bank_transactions SELECT (booked_on, id)',
+      'commission_drafts DELETE (*)',
+      'commission_drafts SELECT (covers_until, id)',
+      'commission_lines DELETE (*)',
+      'commission_lines SELECT (draft_id, id, paid_on)',
       // The journal of the assistant, after a year.
       'ai_import_columns DELETE (*)',
       'ai_import_columns SELECT (created_at, id)',
@@ -614,6 +621,27 @@ describe('rights of the roles inside', () => {
       'insolvency_reads SELECT (day, read_at)',
     ],
     legarec_definer: [
+      // Comptabilité (17/12/2026): the switch-over, the commissions and the bank, written by their functions alone.
+      'bank_connections INSERT (*)',
+      'bank_connections SELECT (*)',
+      'bank_connections UPDATE (account_ref, consent_until, ended_at, ended_by, failure, last_synced_at, link, renewal_told_at, requisition_ref, status)',
+      'bank_imports INSERT (*)',
+      'bank_imports SELECT (*)',
+      'bank_imports UPDATE (duplicates, transactions)',
+      'bank_transactions INSERT (*)',
+      'bank_transactions SELECT (*)',
+      'bank_transactions UPDATE (apply_after, auto_tried_at, case_id, creditor_id, decided_at, decided_by, failure, match_kind, match_mode, on_behalf_of_id, payment_id, status, version)',
+      'commission_drafts DELETE (*)',
+      'commission_drafts INSERT (*)',
+      'commission_drafts SELECT (*)',
+      'commission_drafts UPDATE (covers_until, invoice_id, issued_at, issued_by, on_behalf_of_id)',
+      'commission_lines DELETE (*)',
+      'commission_lines INSERT (*)',
+      'commission_lines SELECT (*)',
+      'commission_lines UPDATE (billing_line_id)',
+      'commission_switches INSERT (*)',
+      'commission_switches SELECT (*)',
+      'installments SELECT (amount_cents, case_id, due_on, id, plan_id)',
       // The presence of the colleagues read at 3CX (question 243), replaced at each reading.
       'extension_presence DELETE (*)',
       'extension_presence INSERT (extension, state)',
@@ -1052,9 +1080,15 @@ describe('rights on the functions', () => {
     ['purge_sign_ins', ['retention']],
     ['anonymize_accounts', ['retention']],
     ['anonymize_case', ['retention']],
-    ...['purge_remittances', 'purge_invoices', 'purge_payments', 'purge_accounting_documents', 'purge_waiting_files', 'purge_old_history'].map(
-      (name) => [name, ['retention']] as [string, string[]],
-    ),
+    ...[
+      'purge_remittances',
+      'purge_invoices',
+      'purge_payments',
+      'purge_accounting_documents',
+      'purge_accounting_lines',
+      'purge_waiting_files',
+      'purge_old_history',
+    ].map((name) => [name, ['retention']] as [string, string[]]),
     // Owned by the forgetter, called by the functions of the definer only, or by its own.
     ...[
       'forget_case',
@@ -1420,6 +1454,9 @@ describe('rights on the functions', () => {
       'hunter_key hunter_ready unchecked_emails invalidate_checked_contact tell_email_check',
       // « État des services » of the help page (13/12/2026).
       'services_status',
+      // Comptabilité (17/12/2026): the commission invoiced apart from the switch-over, and the bank read.
+      'settled_day commission_switch one_commission_regime commission_switch_state set_commission_switch prepare_commissions cents_text commission_label commission_draft_lines commission_overview issue_commission reconcile_transfer',
+      'bank_overview bank_candidates bank_match bank_unmatch bank_set_scope bank_pending bank_applied bank_not_applied bank_auto_match bank_apply_auto bank_insert bank_import bank_connect bank_disconnect bank_connections_to_follow bank_connection_update tell_bank_consent dedicated_iban gocardless_keys purge_accounting_lines',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
       "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' ORDER BY 1",

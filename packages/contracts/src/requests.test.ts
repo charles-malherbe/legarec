@@ -287,6 +287,17 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { until: '2026-11-14', expected: [], retained: [{ creditorId: 'delta', reason: 'Litige sur le mandat' }] },
     ],
     'POST /remittances/:id/paid': [{ paidOn: '2026-11-16', expectedTotal: 2_290_000 }],
+    'POST /accounting/commissions/:id/issue': [{ expectedGross: 240_000, expectedLines: 12 }],
+    'PUT /accounting/switch': [
+      { switchOn: '2027-01-01', expected: null },
+      { switchOn: null, expected: '2027-01-01' },
+    ],
+    'POST /accounting/bank/connection': [{ institution: 'BNP_PARIBAS_BNPAFRPP' }],
+    'POST /accounting/bank/disconnection': [{ connectionId: 'c1' }],
+    'POST /accounting/bank/transactions/:id/match': [{ caseId: 'k1', mode: 'RECONCILE', expectedAmount: 120_000, version: 1 }],
+    'POST /accounting/bank/transactions/:id/undo': [{ version: 2 }],
+    'POST /accounting/bank/transactions/:id/out-of-scope': [{ version: 1 }],
+    'POST /accounting/bank/transactions/:id/restore': [{ version: 2 }],
     'POST /credit-notes': [
       {
         invoiceId: 'fa-0116',
@@ -325,6 +336,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /documents/import': [new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])],
     'POST /creditors/:id/agreement': [new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])],
     'POST /firm-signature/image': [new Uint8Array([0x89, 0x50, 0x4e, 0x47])],
+    'POST /accounting/bank/imports': [new TextEncoder().encode('<OFX></OFX>')],
     'PUT /firm-signature/signer': [{ directorId: '0193a7f2-6c1e-7b3d-9f40-2b8e5d1c7a90', current: null }],
     'POST /documents/compose': [
       { ...letter, template: 'FORMAL_NOTICE', caseIds: ['demo'], filters: null, expected: 1 },
@@ -554,6 +566,7 @@ const FILES = [
   'POST /imports/creditors/:id',
   'POST /creditors/:id/agreement',
   'POST /firm-signature/image',
+  'POST /accounting/bank/imports',
 ];
 const ROUTES = (Object.keys(BODIES) as Portal[]).flatMap((portal) =>
   Object.entries(BODIES[portal] as Record<string, readonly unknown[]>)

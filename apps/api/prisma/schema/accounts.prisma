@@ -110,6 +110,7 @@ enum NotificationKind {
   PLAN_SIGNED
   EMAIL_CHECK_INVALID
   EMAIL_CHECKS_EXHAUSTED
+  BANK_CONSENT_ENDING
 
   @@map("notification_kind")
 }

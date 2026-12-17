@@ -30,6 +30,8 @@ export interface ServiceSetup {
   telephony: boolean;
   /** The e-mail addresses of the debtors checked (Paramètres techniques › Vérification des e-mails, 13/12/2026). */
   emailChecks: EmailChecksSetup;
+  /** The dedicated account read by GoCardless Bank Account Data (Paramètres techniques › Banque, 17/12/2026): simulated otherwise. */
+  bank: boolean;
   /** Where SMS Partner posts the answers (was API_PUBLIC_URL). */
   api: string;
   /** What `aiSetup` reads: off unless everything is there. */
@@ -89,6 +91,7 @@ export function serviceSetup(stored: (key: string) => Value | undefined, nodeEnv
       monthly: raw('EMAIL_CHECKS_MONTHLY') === undefined ? EMAIL_CHECKS_MONTHLY_DEFAULT : Number(text('EMAIL_CHECKS_MONTHLY') ?? 0),
       automatic: raw('EMAIL_CHECKS_NEW') !== false,
     },
+    bank: on('BANK_ENV'),
     api: (text('API_PUBLIC_URL') ?? API_DEFAULT).replace(/\/$/u, ''),
     ai: {
       NODE_ENV: nodeEnv,

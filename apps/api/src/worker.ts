@@ -58,6 +58,10 @@ import { remittanceMailJobs } from './modules/remittances/remittance-mail.jobs';
 import { queueReportNotices, reportNoticeJobs } from './modules/partners/report-notices.jobs';
 import { creditorRequestJobs } from './modules/cases/creditor-requests.jobs';
 import { emailCheckJobs, sweepNewEmails, type EmailCheckParts } from './modules/email-checks/email-checks.jobs';
+import { accountingJobs, ibanDigester, prepareCommissions, syncBank, type AccountingParts } from './modules/accounting/accounting.jobs';
+import { GoCardlessFeed, SimulatedBankFeed } from './modules/accounting/bank-feed';
+import { Ledgers } from './modules/payments/ledger';
+import { Audit } from './platform/audit/audit';
 import { planMailJobs } from './modules/payments/plan-signatures.jobs';
 import { ClamavScanner, SimulatedScanner } from './platform/scanner/scanner';
 import { fileLeft, fileNotCopied, storageFor } from './platform/storage/storage';
@@ -172,6 +176,20 @@ const emailChecks: EmailCheckParts = {
   setup: () => live().emailChecks,
   hunter: new HunterClient((url, init) => fetch(url, { ...init, redirect: 'error' })),
   simulated: new SimulatedVerifier(),
+  logger,
+};
+// Comptabilité (17/12/2026): the dedicated account read by GoCardless Bank Account Data in « Production » of Paramètres
+// techniques › Banque, read-only and never redirected; simulated otherwise. The associations of a colleague are applied
+// through the same code as the page of the case.
+const accounting: AccountingParts = {
+  vault,
+  real: () => live().bank,
+  gocardless: new GoCardlessFeed((url, init) => fetch(url, { ...init, redirect: 'error' })),
+  simulated: new SimulatedBankFeed(),
+  ledgers: new Ledgers(database, new Audit(database)),
+  ibanDigest: ibanDigester(config),
+  redirect: `${config.STAFF_PORTAL_URL}/comptabilite?onglet=banque`,
+  asWorker: (work) => database.run({ kind: 'worker', job: 'accounting' }, work),
   logger,
 };
 const handlers: JobHandlers = {
@@ -332,6 +350,8 @@ const handlers: JobHandlers = {
     ...recordingJobs(telephony),
     // The watch of the BODACC (07/12/2026): the reading queued by the clock, tried again an hour later if it fails.
     ...bodaccJobs({ bodacc, logger }),
+    // Comptabilité › Banque: the consent asked of the bank, the associations of a colleague applied.
+    ...accountingJobs(accounting),
   },
   // The verifications of the addresses, one after the other: a slow answer of Hunter.io holds back nothing else.
   checks: emailCheckJobs(emailChecks),
@@ -411,6 +431,16 @@ async function main() {
         if (queued) logger.info({ count: queued }, 'director alerts queued');
       },
       // The monthly reports of the creditors whose reporting day has come, from 8:00: one notice per active account, once.
+      // Comptabilité › Commission: the drafts of the month before, one by creditor, each morning (a day missed is caught up).
+      'commission-drafts': async () => {
+        const added = await prepareCommissions(accounting.asWorker);
+        if (added) logger.info({ count: added }, 'commission lines prepared');
+      },
+      // Comptabilité › Banque: the account read, the sure credits associated, those whose ten minutes are over applied.
+      'bank-sync': async () => {
+        const done = await syncBank(accounting);
+        if (done.added || done.matched || done.applied) logger.info(done, 'bank synchronised');
+      },
       'report-notices': async () => {
         const queued = await queueReportNotices((work) => database.run({ kind: 'worker', job: 'report-notices' }, work));
         if (queued) logger.info({ count: queued }, 'report notices queued');
@@ -483,6 +513,12 @@ async function main() {
       ),
       scheduleRepeated(connection, { queue: 'maintenance', name: 'scheduled-reports', pattern: '*/15 * * * *', attempts: 1 }).catch(() =>
         logger.warn('scheduled reports not scheduled'),
+      ),
+      scheduleRepeated(connection, { queue: 'maintenance', name: 'commission-drafts', pattern: '30 6 * * *', attempts: 1 }).catch(() =>
+        logger.warn('commission drafts not scheduled'),
+      ),
+      scheduleRepeated(connection, { queue: 'maintenance', name: 'bank-sync', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
+        logger.warn('reading of the bank not scheduled'),
       ),
       scheduleRepeated(connection, { queue: 'maintenance', name: 'report-notices', pattern: '*/15 * * * *', attempts: 1 }).catch(() =>
         logger.warn('report notices not scheduled'),
