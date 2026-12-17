@@ -152,7 +152,7 @@ export function LettersPage() {
           ...(imports
             ? [
                 {
-                  label: 'Importer depuis MySendingBox',
+                  label: 'Importer',
                   icon: 'download' as const,
                   expanded: asking,
                   controls: ASK_PANEL,
