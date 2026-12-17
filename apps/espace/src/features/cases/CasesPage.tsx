@@ -18,6 +18,7 @@ import {
   type CaseListItem,
   type ReminderPreview,
 } from '@legarec/contracts';
+import { euros } from './amounts';
 import { Avatar, Badge, Bouton, Champ, PageHeader, Pagination, Tableau, TexteIdentifiants, Toolbar, useConfirm, useToast } from '@legarec/ui';
 import { useDebouncedValue } from '@mantine/hooks';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -202,7 +203,7 @@ export function CasesPage() {
       body: 'Les relances amiables s’arrêtent. Quand le mandat du créancier exige son accord écrit, aucune étape qui engage des frais n’est possible avant que cet accord soit noté.',
       details: [
         { k: 'Débiteurs', v: names },
-        { k: 'Montant total', v: formatCents(total) },
+        { k: 'Montant total', v: euros(total) },
       ],
       reasonLabel: 'Motif du passage en contentieux',
       confirmLabel: 'Passer en contentieux',
@@ -359,7 +360,7 @@ export function CasesPage() {
               label: 'Montant dû',
               align: 'right',
               sortValue: (row) => row.amount,
-              value: (row) => ({ text: formatCents(row.amount, { decimals: 'never' }), strong: true }),
+              value: (row) => ({ text: euros(row.amount), strong: true }),
             },
             {
               key: 'late',
@@ -399,7 +400,7 @@ export function CasesPage() {
       {chosen.length > 0 && (
         <div role="region" aria-label="Actions groupées" data-dark className={layout.bulk}>
           <span>
-            {chosen.length} sélectionné{plural} · {formatCents(total)}
+            {chosen.length} sélectionné{plural} · {euros(total)}
           </span>
           {groups && <Bouton variant="dark" size="sm" label="Envoyer une relance" onPress={() => void sendReminders()} />}
           {mayAssign && (

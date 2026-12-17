@@ -630,7 +630,7 @@ describe('PostgreSQL itself', () => {
         database.run(
           manager,
           (tx) => tx.$executeRaw`INSERT INTO case_invoices (case_id, creditor_id, number, issued_on, due_on, claimed_cents, principal_cents, state, created_by)
-            VALUES (${id}::uuid, ${creditor.id}::uuid, 'SQL-state', '2026-08-01', '2026-09-01', 100, 100, ${'PAID'}::invoice_state, ${test.s.manager}::uuid)`,
+            VALUES (${id}::uuid, ${creditor.id}::uuid, 'SQL-state', '2026-08-01', '2026-09-01', 100, 100, ${'SETTLED'}::invoice_state, ${test.s.manager}::uuid)`,
         ),
       ).rejects.toThrow(/42501|policy/u);
       expect(await bill(0, test.s.manager)).toBe(1);
@@ -742,7 +742,7 @@ describe('what is left out', () => {
         invoice({ number: 'TODAY', issuedOn: day(90), dueOn: day(0) }),
       ],
     });
-    await rows("UPDATE case_invoices SET principal_paid_cents = principal_cents, state = 'PAID' WHERE case_id = $1 AND number = 'PAID'", [id]);
+    await rows("UPDATE case_invoices SET principal_paid_cents = principal_cents, state = 'SETTLED' WHERE case_id = $1 AND number = 'PAID'", [id]);
     // The 40 € of an invoice paid late stay owed once its principal is paid (L441-10): they come last in the allocation.
     expect(await detail('manager', id)).toMatchObject({ fees: 8000, daysLate: 20, invoicesLabel: '2 factures', principal: 972_000 });
   });

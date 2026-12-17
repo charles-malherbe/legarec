@@ -15,7 +15,16 @@ import {
   type CaseListItem,
   type NewCase,
 } from '@legarec/contracts';
-import type { addedInvoices, addressConfirmation, InvoiceState, caseChoices, caseList, caseSearchQuery, debtorCorrection, debtorDetails } from '@legarec/contracts';
+import type {
+  addedInvoices,
+  addressConfirmation,
+  InvoiceState,
+  caseChoices,
+  caseList,
+  caseSearchQuery,
+  debtorCorrection,
+  debtorDetails,
+} from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';

@@ -144,9 +144,9 @@ describe('a payment', () => {
     const entries = await rows<{ amount_cents: number }>('SELECT amount_cents FROM payment_allocations WHERE case_id = $1', [id]);
     expect(entries.reduce((sum, entry) => sum + entry.amount_cents, 0)).toBe(0);
     expect(entries.filter((entry) => entry.amount_cents < 0)).toHaveLength(entries.length / 2);
-    expect(await rows('SELECT count(*)::int AS n FROM case_invoices WHERE case_id = $1 AND principal_paid_cents = 0 AND state <> $2', [id, 'SETTLED'])).toEqual([
-      { n: 2 },
-    ]);
+    expect(await rows('SELECT count(*)::int AS n FROM case_invoices WHERE case_id = $1 AND principal_paid_cents = 0 AND state <> $2', [id, 'SETTLED'])).toEqual(
+      [{ n: 2 }],
+    );
     // Once only.
     expect(await set('officerA', id, payment!.id, 'BOUNCED')).toBe(409);
     await expect(rows('UPDATE payment_allocations SET amount_cents = 1 WHERE case_id = $1', [id])).rejects.toThrow(/append-only/u);

@@ -39,7 +39,7 @@ describe('the reference of an invoice (17/12/2026)', () => {
     expect(invoice.state).toBe('TO_PROCESS');
     await expect(rows("UPDATE case_invoices SET reference = 'LGR-AAAAAAAA' WHERE id = $1", [invoice.id])).rejects.toThrow(/never changes/u);
     // Neither a case reference, nor letters that may be mistaken (0, O, 1, I, L).
-    const [{ id: other }] = await rows<{ id: string }>('SELECT case_id AS id FROM case_invoices WHERE id = $1', [invoice.id]) as [{ id: string }];
+    const [{ id: other }] = (await rows<{ id: string }>('SELECT case_id AS id FROM case_invoices WHERE id = $1', [invoice.id])) as [{ id: string }];
     for (const wrong of ['LGR-2026-00001', 'LGR-ABCDEF0O', 'LGR-ABCDEFIL'])
       await expect(
         rows(
@@ -82,8 +82,13 @@ describe('the reference of an invoice (17/12/2026)', () => {
       INVOICE_REFERENCE,
     );
     await expect(
-      test.pool.run(officer, (tx) => tx.$executeRaw`INSERT INTO case_invoices (case_id, creditor_id, number, issued_on, due_on, claimed_cents, principal_cents, created_by, reference)
-        VALUES (${id}::uuid, ${test.s.creditorA}::uuid, 'F-10', '2026-01-01', '2026-02-01', 1, 1, ${test.s.officerA}::uuid, 'LGR-ABCDEFGH')`),
+      test.pool.run(
+        officer,
+        (
+          tx,
+        ) => tx.$executeRaw`INSERT INTO case_invoices (case_id, creditor_id, number, issued_on, due_on, claimed_cents, principal_cents, created_by, reference)
+        VALUES (${id}::uuid, ${test.s.creditorA}::uuid, 'F-10', '2026-01-01', '2026-02-01', 1, 1, ${test.s.officerA}::uuid, 'LGR-ABCDEFGH')`,
+      ),
     ).rejects.toThrow(/permission denied/u);
     // Shown on the case page and to the debtor, beside the number of the creditor.
     const detail = caseDetail.parse((await test.call('GET', `/staff/cases/${id}`, { as: 'officerA' })).body);
@@ -109,7 +114,9 @@ describe('the status of an invoice (17/12/2026)', () => {
     expect(await rows("SELECT title, detail, visible_to_creditor FROM case_events WHERE case_id = $1 AND kind = 'INVOICE_STATE_CHANGED'", [id])).toEqual([
       { title: 'Statut de facture modifié', detail: `F-1 (${invoice.reference}) : À traiter → Demande de duplicata`, visible_to_creditor: false },
     ]);
-    expect(await rows("SELECT params FROM audit_log WHERE action = 'INVOICE_STATE_CHANGED' AND entity_id = $1", [id])).toEqual([{ params: { invoiceId: invoice.id } }]);
+    expect(await rows("SELECT params FROM audit_log WHERE action = 'INVOICE_STATE_CHANGED' AND entity_id = $1", [id])).toEqual([
+      { params: { invoiceId: invoice.id } },
+    ]);
     expect((await change('officerA', id, invoice.id, 'TO_PROCESS')).status).toBe(204);
     expect(await stateOf(invoice.id)).toBe('TO_PROCESS');
     const detail = caseDetail.parse((await test.call('GET', `/staff/cases/${id}`, { as: 'officerA' })).body);
@@ -141,22 +148,32 @@ describe('the status of an invoice (17/12/2026)', () => {
 
   it('is checked again by PostgreSQL: the policies of the case, and the creditor reads their own invoices only', async () => {
     const { id, invoice } = await withInvoice(test.s.officerA);
-    const changed = await test.pool.run(staff(test.s.officerB, 'CLAIMS_OFFICER'), (tx) =>
-      tx.$executeRaw`UPDATE case_invoices SET state = 'SETTLED' WHERE id = ${invoice.id}::uuid`,
+    const changed = await test.pool.run(
+      staff(test.s.officerB, 'CLAIMS_OFFICER'),
+      (tx) => tx.$executeRaw`UPDATE case_invoices SET state = 'SETTLED' WHERE id = ${invoice.id}::uuid`,
     );
     expect(changed).toBe(0);
-    const director = await test.pool.run(staff(test.s.director, 'DIRECTOR'), (tx) =>
-      tx.$executeRaw`UPDATE case_invoices SET state = 'SETTLED' WHERE id = ${invoice.id}::uuid`,
+    const director = await test.pool.run(
+      staff(test.s.director, 'DIRECTOR'),
+      (tx) => tx.$executeRaw`UPDATE case_invoices SET state = 'SETTLED' WHERE id = ${invoice.id}::uuid`,
     );
     expect(director).toBe(0);
     // The team writes the status, never what is paid.
     await expect(
-      test.pool.run(staff(test.s.officerA, 'CLAIMS_OFFICER'), (tx) => tx.$executeRaw`UPDATE case_invoices SET principal_paid_cents = 1 WHERE id = ${invoice.id}::uuid`),
+      test.pool.run(
+        staff(test.s.officerA, 'CLAIMS_OFFICER'),
+        (tx) => tx.$executeRaw`UPDATE case_invoices SET principal_paid_cents = 1 WHERE id = ${invoice.id}::uuid`,
+      ),
     ).rejects.toThrow(/permission denied/u);
     const read = (actor: Actor) =>
-      test.pool.run(actor, (tx) => tx.$queryRaw<{ state: string; reference: string }[]>`SELECT state, reference FROM case_invoices WHERE case_id = ${id}::uuid`);
+      test.pool.run(
+        actor,
+        (tx) => tx.$queryRaw<{ state: string; reference: string }[]>`SELECT state, reference FROM case_invoices WHERE case_id = ${id}::uuid`,
+      );
     expect(await read({ kind: 'partner', userId: test.s.partnerB, creditorId: test.s.creditorB })).toEqual([]);
-    expect(await read({ kind: 'partner', userId: test.s.partnerA, creditorId: test.s.creditorA })).toEqual([{ state: 'TO_PROCESS', reference: invoice.reference }]);
+    expect(await read({ kind: 'partner', userId: test.s.partnerA, creditorId: test.s.creditorA })).toEqual([
+      { state: 'TO_PROCESS', reference: invoice.reference },
+    ]);
     expect(await stateOf(invoice.id)).toBe('TO_PROCESS');
   });
 
@@ -170,19 +187,21 @@ describe('the status of an invoice (17/12/2026)', () => {
     )[0]!.id;
     await rows("UPDATE case_invoices SET state = 'DUPLICATE_REQUEST' WHERE id = $1", [second]);
     // A call qualified « Promesse de paiement »: the invoices to process; a request of a copy waits for its copy.
-    const [made] = await rows<{ id: string }>(
-      "INSERT INTO calls (case_id, creditor_id, direction, taken_by) VALUES ($1, $2, 'OUTBOUND', $3) RETURNING id",
-      [id, test.s.creditorA, test.s.officerA],
-    );
+    const [made] = await rows<{ id: string }>("INSERT INTO calls (case_id, creditor_id, direction, taken_by) VALUES ($1, $2, 'OUTBOUND', $3) RETURNING id", [
+      id,
+      test.s.creditorA,
+      test.s.officerA,
+    ]);
     await rows(
       "UPDATE calls SET outcome = 'PROMISE_TO_PAY', tcx_code = 'PROMESSE', qualified_at = now(), promise_cents = 1000, promise_on = current_date + 5, promise_method = 'TRANSFER' WHERE id = $1",
       [made!.id],
     );
     expect([await stateOf(invoice.id), await stateOf(second)]).toEqual(['PROMISE', 'DUPLICATE_REQUEST']);
     // Taken back: in processing.
-    await rows('UPDATE calls SET outcome = NULL, tcx_code = NULL, qualified_at = NULL, promise_cents = NULL, promise_on = NULL, promise_method = NULL WHERE id = $1', [
-      made!.id,
-    ]);
+    await rows(
+      'UPDATE calls SET outcome = NULL, tcx_code = NULL, qualified_at = NULL, promise_cents = NULL, promise_on = NULL, promise_method = NULL WHERE id = $1',
+      [made!.id],
+    );
     expect(await stateOf(invoice.id)).toBe('IN_PROGRESS');
     // An active plan covers it; once in default, back in processing.
     const [plan] = await rows<{ id: string }>(

@@ -1,14 +1,5 @@
-import {
-  companyName,
-  depositAccepted,
-  depositRefusal,
-  emailText,
-  formatCents,
-  formatDate,
-  phoneText,
-  type DepositItem,
-  type depositsData,
-} from '@legarec/contracts';
+import { companyName, depositAccepted, depositRefusal, emailText, formatDate, phoneText, type DepositItem, type depositsData } from '@legarec/contracts';
+import { euros } from './amounts';
 import { Bouton, Tableau, TexteIdentifiants, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useNavigate } from 'react-router';
@@ -66,7 +57,7 @@ export function DepositsTab({
     },
     {
       k: 'Factures',
-      v: `${row.invoices.map((line) => `${line.number} (${formatCents(line.amount)}, échue le ${formatDate(line.dueOn)})`).join(', ')} · ${formatCents(row.total)}`,
+      v: `${row.invoices.map((line) => `${line.number} (${euros(line.amount)}, échue le ${formatDate(line.dueOn)})`).join(', ')} · ${euros(row.total)}`,
       identifiers: row.invoices.map((line) => line.number),
     },
     { k: 'Pièces', v: row.files ? plural(row.files, 'pièce') : 'Aucune' },
@@ -149,7 +140,7 @@ export function DepositsTab({
             align: 'right',
             render: (row) => (
               <span className={layout.text}>
-                <strong className={layout.num}>{formatCents(row.total)}</strong>
+                <strong className={layout.num}>{euros(row.total)}</strong>
                 <span className={layout.hint}>
                   {plural(row.invoices.length, 'facture')}
                   {row.files ? ` · ${plural(row.files, 'pièce')}` : ''}
