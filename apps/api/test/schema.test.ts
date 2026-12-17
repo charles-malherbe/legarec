@@ -399,7 +399,7 @@ describe('rights of the roles inside', () => {
       // Templates: every version read, and those added by the firm; written by their functions.
       'custom_templates SELECT (code, created_at, created_by, id, kind, name, on_behalf_of_id, removed_at, removed_by)',
       'hidden_templates SELECT (code, hidden_at, hidden_by, on_behalf_of_id)',
-      'template_versions SELECT (accepted, checks, created_at, file_name, has_warnings, id, imported_by, number, on_behalf_of_id, published_at, review_reason, reviewed_by, source, state, submitted_by, template_code, updated_at)',
+      'template_versions SELECT (accepted, checks, conversion, created_at, file_name, format, has_warnings, id, imported_by, legacy_source, number, on_behalf_of_id, published_at, review_reason, reviewed_by, source, state, submitted_by, template_code, updated_at)',
       // Money: read only; written by the functions of the money.
       'installments SELECT (amount_cents, case_id, creditor_id, due_on, id, number, plan_id)',
       'interest_rates SELECT (entered_by, id, kind, on_behalf_of_id, rate_bp, updated_at, valid_from)',
@@ -490,11 +490,12 @@ describe('rights of the roles inside', () => {
       'firm_ribs DELETE (*)',
       'firm_ribs INSERT (pdf, values_sha256)',
       'firm_ribs SELECT (values_sha256)',
+      'frozen_billing_pdfs SELECT (billing_document_id, commercial_document_id, id, sha256, size, storage_key)',
       'report_pdfs SELECT (creditor_id, id, period, requested_by, status)',
       'report_pdfs UPDATE (failure, pdf, status)',
       'template_previews SELECT (id, requested_by, sample, status, template_code)',
       'template_previews UPDATE (failure, pdf, status)',
-      'template_versions SELECT (id, number, source, state, template_code)',
+      'template_versions SELECT (conversion, format, id, legacy_source, number, source, state, template_code)',
       // The suggestions of the assistant it writes, and what the month has cost.
       'ai_import_columns INSERT (asked_by, cost_micro, decision, import_id, input_summary, input_tokens, model, outcome, output, output_tokens, prompt_version)',
       'ai_import_columns SELECT (created_at, decision, id, import_id, outcome)',
@@ -739,9 +740,9 @@ describe('rights of the roles inside', () => {
       'hidden_templates DELETE (*)',
       'hidden_templates INSERT (code, hidden_by, on_behalf_of_id)',
       'hidden_templates SELECT (*)',
-      'template_versions INSERT (accepted, checks, file_name, has_warnings, id, imported_by, on_behalf_of_id, source, state, template_code)',
+      'template_versions INSERT (accepted, checks, file_name, format, has_warnings, id, imported_by, on_behalf_of_id, source, state, template_code)',
       'template_versions SELECT (*)',
-      'template_versions UPDATE (number, on_behalf_of_id, published_at, review_reason, reviewed_by, state, submitted_by, updated_at)',
+      'template_versions UPDATE (conversion, format, legacy_source, number, on_behalf_of_id, published_at, review_reason, reviewed_by, source, state, submitted_by, updated_at)',
       // Documents: shared by its function.
       'documents INSERT (category, id, kind, original_name, sha256, size_bytes, source, storage_key, title, uploaded_by_creditor, uploaded_by_debtor)',
       'documents SELECT (author_id, case_id, category, contains_access_code, created_at, creditor_id, id, invoice_id, kind, original_name, purged_at, scan_status, shared_with_creditor_at, source, storage_key, uploaded_by_creditor, uploaded_by_debtor, visible_to_debtor)',
@@ -778,6 +779,9 @@ describe('rights of the roles inside', () => {
       'billing_lines INSERT (*)',
       // The RIB of the payment space, served by `app.firm_rib` (question 273).
       'firm_ribs SELECT (pdf, values_sha256)',
+      'frozen_billing_pdfs INSERT (billing_document_id, commercial_document_id)',
+      'frozen_billing_pdfs SELECT (*)',
+      'frozen_billing_pdfs UPDATE (frozen_at, sha256, size, storage_key)',
       'billing_lines SELECT (*)',
       'remittance_batches INSERT (*)',
       'remittance_batches SELECT (*)',
@@ -973,6 +977,8 @@ describe('rights of the roles inside', () => {
       'email_drafts SELECT (case_id)',
       'exchanges DELETE (*)',
       'exchanges SELECT (case_id)',
+      'frozen_billing_pdfs DELETE (*)',
+      'frozen_billing_pdfs SELECT (billing_document_id)',
       'case_insolvencies DELETE (*)',
       'case_insolvencies SELECT (case_id)',
     ],
@@ -1207,7 +1213,8 @@ describe('rights on the functions', () => {
     ['remittance_clawback_list', ['staff']],
     ['partner_document', ['partner']],
     ['partner_billing', ['partner']],
-    ['billing_print', ['partner', 'staff']],
+    // Read also by the worker freezing the PDF of a document issued before the end of Handlebars (15/12/2026).
+    ['billing_print', ['partner', 'staff', 'worker']],
     ['report_fees', ['staff']],
     ...['billing_overview', 'billing_statistics', 'credit_notes', 'save_credit_note_draft', 'delete_credit_note_draft', 'issue_credit_note'].map(
       (name) => [name, ['staff']] as [string, string[]],
@@ -1217,7 +1224,14 @@ describe('rights on the functions', () => {
       (name) => [name, ['staff']] as [string, string[]],
     ),
     ...['check_commercial', 'keep_commercial_issued'].map((name) => [name, []] as [string, string[]]),
-    ['commercial_print', ['staff']],
+    ['commercial_print', ['staff', 'worker']],
+    // The end of Handlebars (15/12/2026): the versions of before converted or archived, the PDFs of before frozen, by the worker.
+    ...['legacy_template_versions', 'convert_template_version', 'archive_template_version', 'tell_templates_archived'].map(
+      (name) => [name, ['worker']] as [string, string[]],
+    ),
+    ...['billing_to_freeze', 'frozen_billing_pdf', 'freeze_billing_pdf'].map((name) => [name, ['worker']] as [string, string[]]),
+    ['archived_template_codes', ['staff']],
+    ...['template_converter', 'text_template_source'].map((name) => [name, []] as [string, string[]]),
     // The version of its template a document keeps at its issuance (13/12/2026): by the triggers and the functions of the billing.
     ...['pin_billing_template', 'pin_commercial_template', 'template_in_service', 'kept_template'].map((name) => [name, []] as [string, string[]]),
     ...['invoice_lines', 'invoice_lines_left', 'invoice_left', 'invoice_settled_on', 'check_credit_lines'].map((name) => [name, []] as [string, string[]]),
@@ -1405,6 +1419,9 @@ describe('rights on the functions', () => {
       'invoice_lines save_invoice_draft delete_invoice_draft issue_invoice settle_invoice',
       'check_commercial save_commercial_draft delete_billing_draft issue_commercial decide_commercial commercial_overview keep_commercial_issued commercial_print',
       'pin_billing_template pin_commercial_template template_in_service kept_template',
+      // The end of Handlebars (15/12/2026).
+      'text_template_source template_converter legacy_template_versions convert_template_version archive_template_version tell_templates_archived archived_template_codes',
+      'billing_to_freeze frozen_billing_pdf freeze_billing_pdf',
       'my_display save_display',
       // Removals of 10/12/2026.
       'account_unused unused_members remove_member remove_mailbox mailbox_removed',
@@ -1458,7 +1475,13 @@ describe('database', () => {
 describe('files of the storage', () => {
   // A column that holds a key of the storage: its files are erased by the sweep (src/platform/storage/sweep.ts) unless
   // `app.referenced_files` reads it. A new one is added to this list AND to the function, in a new migration.
-  const HOLDING = ['call_recordings.storage_key', 'creditor_agreements.storage_key', 'director_signatures.storage_key', 'documents.storage_key'];
+  const HOLDING = [
+    'call_recordings.storage_key',
+    'creditor_agreements.storage_key',
+    'director_signatures.storage_key',
+    'documents.storage_key',
+    'frozen_billing_pdfs.storage_key',
+  ];
   // Columns named like a key that are something else. A new column whose name ends in `key` is put in one list or the other.
   const OTHER_KEYS = ['idempotency_keys.key', 'second_factors.public_key', 'setting_versions.key', 'settings.key', 'task_keys.key', 'task_marks.key'];
   // The whole value, and nothing around it.
@@ -1538,6 +1561,8 @@ describe('files of the storage', () => {
       'modules/reminders/letters.jobs.ts',
       // documents.storage_key, the letter joined to an e-mail (Rédiger un courrier)
       'modules/reminders/sendings.jobs.ts',
+      // frozen_billing_pdfs.storage_key, the PDF of a document of Facturation issued before 15/12/2026 (question 458)
+      'modules/remittances/billing-freeze.ts',
       // director_signatures.storage_key, the image of the signature of a Director (question 308)
       'modules/settings/signature.ts',
     ]);
@@ -1553,6 +1578,7 @@ describe('files of the storage', () => {
       'modules/reminders/letter-imports.jobs.ts',
       'modules/reminders/letters.jobs.ts',
       'modules/reminders/sendings.jobs.ts',
+      'modules/remittances/billing-freeze.ts',
       'modules/settings/signature.ts',
       'platform/storage/storage.ts',
     ]);

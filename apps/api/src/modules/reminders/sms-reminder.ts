@@ -1,9 +1,9 @@
-import { formatCents, PLACEHOLDER } from '@legarec/contracts';
-import { sourceOf, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
-import { nestedValues } from '@legarec/contracts/templateRender';
+import { formatCents, PLACEHOLDER, type Zones } from '@legarec/contracts';
+import { TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import type { Transaction } from '../../platform/database/database';
 import { owedOf, type Ledgers } from '../payments/ledger';
 import { renderSmsText } from '../templates/engine';
+import { servedZones } from '../templates/zones';
 
 /** The template of Paramètres › Modèles a reminder by SMS leaves with: « Relance SMS J+21 ». */
 export const SMS_REMINDER_TEMPLATE = 'sms';
@@ -12,11 +12,11 @@ const short = (date: Date) => `${date.toISOString().slice(8, 10)}/${date.toISOSt
 const portalLabel = (url: string) => url.replace(/^https?:\/\//u, '').replace(/\/$/u, '');
 
 /**
- * The text of a template of SMS for these values, as `renderSmsText` gives it (Handlebars since 13/12/2026, so that a
- * condition reads the same in the preview and in what leaves): null when a field is missing, or the text empty or too long.
+ * The text of a template of SMS for these values, as `renderSmsText` gives it (its zone `texte` filled, then the mention
+ * « STOP », 15/12/2026): null when a field is missing, or the text empty or too long.
  */
-export function renderSms(source: string, values: Readonly<Record<string, string>>): string | null {
-  return renderSmsText(source, nestedValues(values));
+export function renderSms(zones: Zones, values: Readonly<Record<string, string>>): string | null {
+  return renderSmsText(zones, values);
 }
 
 /**
@@ -46,10 +46,10 @@ export async function smsReminderText(
   if (!ledger || !owed || owed.principal + owed.interest + owed.fees <= 0) return { refusal: 'NOTHING_DUE' };
   const published = await tx.templateVersion.findFirst({
     where: { templateCode: SMS_REMINDER_TEMPLATE, state: 'PUBLISHED' },
-    select: { source: true },
+    select: { source: true, format: true },
   });
   const item = TEMPLATE_CATALOGUE.find((entry) => entry.id === SMS_REMINDER_TEMPLATE)!;
-  const text = renderSms(published?.source ?? sourceOf(item), {
+  const text = renderSms(servedZones(item, published), {
     'dossier.reference': found.reference,
     'dossier.gestionnaire': found.officer ? `${found.officer.firstName} ${found.officer.lastName}` : '',
     'dossier.premier_courrier_reference': found.firstLetterReference ?? '',

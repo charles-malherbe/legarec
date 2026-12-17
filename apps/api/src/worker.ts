@@ -26,7 +26,9 @@ import { aiSetup } from './ai/provider';
 import { documentJobs } from './modules/documents/documents.jobs';
 import { PublishedEmails } from './modules/templates/email-versions';
 import { TemplateEngine } from './modules/templates/engine';
+import { convertLegacyTemplates, TEMPLATE_CONVERSION_JOB } from './modules/templates/template-conversion';
 import { templatePreviewJobs } from './modules/templates/template-preview.jobs';
+import { BILLING_FREEZE_JOB, freezeLegacyBilling } from './modules/remittances/billing-freeze';
 import { billingPdfJobs } from './modules/remittances/billing-pdf.jobs';
 import { ribWriter } from './modules/debtor-access/rib';
 import { reportPdfJobs } from './modules/reports/report-pdf';
@@ -146,7 +148,7 @@ const mail = {
   renderer: new EmailRenderer(templates),
   settings: emailSettings,
   versions: emailVersions,
-  statements: { pdf, templates: pdfTemplates },
+  statements: { pdf, templates: pdfTemplates, storage },
 };
 // The SMS account of SMS Partner (07/12/2026): only in « Production » (Paramètres techniques › SMS); simulated otherwise.
 const sms: SmsParts = {
@@ -188,7 +190,7 @@ const handlers: JobHandlers = {
     ...receiptJobs(storage, pdf, pdfTemplates),
     ...planJobs(storage, pdf, pdfTemplates),
     ...templatePreviewJobs(pdf, templateEngine, storage),
-    ...billingPdfJobs(pdf, pdfTemplates),
+    ...billingPdfJobs(pdf, pdfTemplates, storage),
     ...statementPdfJobs(pdf, pdfTemplates),
     ...reportPdfJobs(pdf, pdfTemplates),
   },
@@ -441,6 +443,16 @@ async function main() {
       'rib-pdf': async () => {
         if (await writeRib((work) => database.run({ kind: 'worker', job: 'rib-pdf' }, work))) logger.info('rib written');
       },
+      // The PDFs of the documents of Facturation issued before 15/12/2026, frozen once (question 458); nothing once all are.
+      [BILLING_FREEZE_JOB]: async () => {
+        const frozen = await freezeLegacyBilling({ pdf, templates: pdfTemplates, storage }, (work) => database.run({ kind: 'worker', job: BILLING_FREEZE_JOB }, work));
+        if (frozen) logger.info({ count: frozen }, 'billing pdfs frozen');
+      },
+      // The versions of Paramètres › Modèles written in Handlebars, converted into text or archived once (15/12/2026).
+      [TEMPLATE_CONVERSION_JOB]: async () => {
+        const done = await convertLegacyTemplates((work) => database.run({ kind: 'worker', job: TEMPLATE_CONVERSION_JOB }, work));
+        if (done.converted + done.archived > 0) logger.info({ count: done.converted + done.archived }, 'template versions converted');
+      },
     },
     // The e-mail addresses added to a case in the last day, checked once (« Vérifier les adresses nouvelles »).
     checks: {
@@ -488,6 +500,12 @@ async function main() {
         logger.warn('report notices not scheduled'),
       ),
       scheduleRepeated(connection, { queue: 'pdf', name: 'rib-pdf', pattern: '*/10 * * * *', attempts: 1 }).catch(() => logger.warn('rib not scheduled')),
+      scheduleRepeated(connection, { queue: 'pdf', name: BILLING_FREEZE_JOB, pattern: '*/10 * * * *', attempts: 1 }).catch(() =>
+        logger.warn('freezing of the billing pdfs not scheduled'),
+      ),
+      scheduleRepeated(connection, { queue: 'pdf', name: TEMPLATE_CONVERSION_JOB, pattern: '*/10 * * * *', attempts: 1 }).catch(() =>
+        logger.warn('conversion of the templates not scheduled'),
+      ),
       scheduleRepeated(connection, { queue: 'reminders', name: 'sendings-sweep', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
         logger.warn('sweep of the sendings not scheduled'),
       ),

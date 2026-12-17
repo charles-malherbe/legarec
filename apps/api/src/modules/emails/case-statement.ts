@@ -3,6 +3,7 @@ import { CaseStatement, renderPage, type CaseStatementData } from '@legarec/docu
 import { createElement } from 'react';
 import type { Transaction } from '../../platform/database/database';
 import { dayOf } from '../../platform/format';
+import type { Storage } from '../../platform/storage/storage';
 import { charteAssets } from '../../platform/pdf/charte';
 import type { PdfRenderer } from '../../platform/pdf/pdf';
 import type { Run } from '../../platform/queue/jobs';
@@ -13,6 +14,8 @@ import { SettingValues } from '../settings/values';
 export interface StatementParts {
   pdf: Pick<PdfRenderer, 'render'>;
   templates: string;
+  /** Where the PDF of a document of Facturation issued before 15/12/2026 is frozen (`billing-freeze.ts`). */
+  storage?: Pick<Storage, 'put' | 'read'>;
 }
 /** The name of the attachment: nothing of a person, as every file name (rules of `CLAUDE.md`). */
 export const STATEMENT_FILE = 'releve-de-compte.pdf';

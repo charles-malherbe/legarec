@@ -1,9 +1,10 @@
-import { contactHours, formatCents, reminderAmount, sirenGroups } from '@legarec/contracts';
-import { sourceOf, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
+import { contactHours, formatCents, reminderAmount, sirenGroups, type Zones } from '@legarec/contracts';
+import { ACCESS_CODE_FIELD, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
+import type { ClaimInvoice } from '@legarec/documents';
 import { randomUUID } from 'node:crypto';
 import { ProviderRefused } from '../../emails/resend';
 import { sameEstablishment, type CompanyRegister } from '../../letters/companies';
-import { letterLayout, signatureImage } from '../../letters/layout';
+import { signatureImage } from '../../letters/layout';
 import type { MySendingBoxClient, PostalAddress } from '../../letters/mysendingbox';
 import { postalOf, streetLinesOf } from '../../letters/postal';
 import { transferQrSvg } from '../../letters/transferQr';
@@ -25,6 +26,8 @@ import { keysIn } from '../vault/internal-keys';
 import type { Vault } from '../vault/vault';
 import { isInsolvent } from '../insolvency/insolvency';
 import { LAST_PROMISE, promisedUntil, sendingDeadline, suspensionOf } from './contact-rules';
+import { TemplateEngine } from '../templates/engine';
+import { servedZones } from '../templates/zones';
 import { markFailed, sentNote } from './sendings.jobs';
 
 interface Parts {
@@ -82,11 +85,6 @@ const DEADLINE_DAYS = 8;
 export const LETTER_DELAYS: readonly number[] = [8, 15, 30];
 export const delayOf = (value: unknown) => (typeof value === 'number' && LETTER_DELAYS.includes(value) ? value : DEADLINE_DAYS);
 const portalLabel = (url: string) => url.replace(/^https?:\/\//u, '').replace(/\/$/u, '');
-/** A list that reads as its numbers in a sentence (`{{creance.factures}}`) and as its invoices in a loop. */
-const listOf = <T extends { facture: { numero: string } }>(items: T[]) =>
-  Object.defineProperty(items, 'toString', { value: () => items.map((item) => item.facture.numero).join(', '), enumerable: false });
-/** The body of a full page: the source of a template is one, checked when it was imported (no script, nothing from elsewhere). */
-const bodyOf = (html: string) => /<body[^>]*>([\s\S]*)<\/body>/iu.exec(html)?.[1] ?? html;
 
 export type Prepared =
   | { refusal: string }
@@ -114,9 +112,12 @@ type Facts =
        * of the plan it proposes (question 345).
        */
       amountCents: number;
-      data: Record<string, unknown>;
-      source: string;
-      subject: string;
+      /** The merge fields as written (`creance.total`), the case as it stands. */
+      values: Record<string, string>;
+      /** The invoices of the claim, printed in « Détail de la créance ». */
+      invoices: ClaimInvoice[];
+      /** The zones of the version in service of Paramètres › Modèles, or of the catalogue (15/12/2026). */
+      zones: Zones;
     };
 /** What a letter tells the debtor to open their space with: their SIREN and the access code. */
 export type Access = { siren: string; code: string };
@@ -197,7 +198,7 @@ async function factsOf(
   const issued = new Map(found.invoices.map((invoice) => [invoice.id, invoice.issuedOn]));
   const item = TEMPLATE_CATALOGUE.find((entry) => entry.id === code)!;
   // The version in service of Paramètres › Modèles, or the validated one of the catalogue.
-  const published = await tx.templateVersion.findFirst({ where: { templateCode: code, state: 'PUBLISHED' }, select: { source: true } });
+  const published = await tx.templateVersion.findFirst({ where: { templateCode: code, state: 'PUBLISHED' }, select: { source: true, format: true } });
   const creditorAddress = [found.creditor.address, [found.creditor.postalCode, found.creditor.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
   const email = found.contacts.find((contact) => contact.kind === 'EMAIL')?.value ?? '';
   const phone = found.contacts.find((contact) => contact.kind === 'PHONE')?.value ?? '';
@@ -208,54 +209,43 @@ async function factsOf(
     reference: found.reference,
     // The proposal of a plan announces its installments: its QR code asks the first one, never the whole plan (question 345).
     amountCents: plan ? plan.installments[0]!.amountCents : total,
-    source: published?.source ?? sourceOf(item),
-    // In Handlebars, as the catalogue writes it (13/12/2026).
-    subject: item.subject ?? item.name,
-    data: {
-      dossier: {
-        reference: found.reference,
-        gestionnaire: found.officer ? `${found.officer.firstName} ${found.officer.lastName}` : '',
-        premier_courrier_reference: found.firstLetterReference ?? '',
-        premier_courrier_date: found.firstLetterOn ? long(found.firstLetterOn.toISOString().slice(0, 10)) : '',
-      },
-      debiteur: {
-        raison_sociale: found.debtor.name,
-        adresse: [...street, `${found.debtorPostalCode} ${found.debtorCity.trim()}`].join(', '),
-        siret: found.debtorSiret ?? '',
-        contact: found.contactName ?? '',
-        email,
-        telephone: phone,
-      },
-      creance: {
-        principal: money(owed.principal),
-        interets: money(owed.interest),
-        indemnites: money(owed.fees),
-        frais: money(0),
-        // The plan proposes its own total: what its installments add up to.
-        total: money(plan ? plan.totalCents : total),
-        deja_paye: money(paid),
-        anciennete: `${Math.max(0, Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${oldest}T12:00:00Z`)) / 86_400_000))} jours`,
-        factures: listOf(
-          named.map((invoice) => ({
-            facture: {
-              numero: invoice.number,
-              date: short(issued.get(invoice.id) ?? invoice.dueOn),
-              echeance: short(invoice.dueOn),
-              montant: money(invoice.principalLeft),
-            },
-          })),
-        ),
-      },
-      creancier: { nom: found.creditor.legalName ?? found.creditor.name, adresse: creditorAddress, siren: sirenGroups(found.creditor.siren ?? '') },
-      date: { jour: long(today), limite: long(plusDays(today, delay)) },
-      echeancier: plan
-        ? {
-            mensualites: String(plan.installments.length),
-            montant: money(plan.installments[0]!.amountCents),
-            premiere_date: long(plan.installments[0]!.dueOn.toISOString().slice(0, 10)),
-          }
-        : { mensualites: '', montant: '', premiere_date: '' },
-      paiement: { lien: portalLabel(portal) },
+    zones: servedZones(item, published),
+    invoices: named.map((invoice) => ({
+      numero: invoice.number,
+      date: short(issued.get(invoice.id) ?? invoice.dueOn),
+      echeance: short(invoice.dueOn),
+      montant: money(invoice.principalLeft),
+    })),
+    values: {
+      'dossier.reference': found.reference,
+      'dossier.gestionnaire': found.officer ? `${found.officer.firstName} ${found.officer.lastName}` : '',
+      'dossier.premier_courrier_reference': found.firstLetterReference ?? '',
+      'dossier.premier_courrier_date': found.firstLetterOn ? long(found.firstLetterOn.toISOString().slice(0, 10)) : '',
+      'debiteur.raison_sociale': found.debtor.name,
+      'debiteur.adresse': [...street, `${found.debtorPostalCode} ${found.debtorCity.trim()}`].join(', '),
+      'debiteur.siret': found.debtorSiret ?? '',
+      'debiteur.contact': found.contactName ?? '',
+      'debiteur.email': email,
+      'debiteur.telephone': phone,
+      'creance.principal': money(owed.principal),
+      'creance.interets': money(owed.interest),
+      'creance.indemnites': money(owed.fees),
+      'creance.frais': money(0),
+      // The plan proposes its own total: what its installments add up to.
+      'creance.total': money(plan ? plan.totalCents : total),
+      'creance.deja_paye': money(paid),
+      'creance.anciennete': `${Math.max(0, Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${oldest}T12:00:00Z`)) / 86_400_000))} jours`,
+      // Their numbers in a sentence; the invoices themselves are printed by the letter.
+      'creance.factures': named.map((invoice) => invoice.number).join(', '),
+      'creancier.nom': found.creditor.legalName ?? found.creditor.name,
+      'creancier.adresse': creditorAddress,
+      'creancier.siren': sirenGroups(found.creditor.siren ?? ''),
+      'date.jour': long(today),
+      'date.limite': long(plusDays(today, delay)),
+      'echeancier.mensualites': plan ? String(plan.installments.length) : '',
+      'echeancier.montant': plan ? money(plan.installments[0]!.amountCents) : '',
+      'echeancier.premiere_date': plan ? long(plan.installments[0]!.dueOn.toISOString().slice(0, 10)) : '',
+      'paiement.lien': portalLabel(portal),
     },
   };
 }
@@ -349,7 +339,7 @@ export function letterPreparer({
   portal,
   storage,
 }: Pick<Parts, 'database' | 'pdf' | 'templates' | 'portal' | 'storage'>): LetterPreparer {
-  const { engine, page } = letterLayout(templates);
+  const engine = new TemplateEngine(templates);
   /**
    * The PDF of a letter, from the published template of Paramètres › Modèles, as the case stands: read with the rights of
    * the colleague who asked. A value of the firm still between brackets makes it wait; what the template refuses is a code.
@@ -371,61 +361,61 @@ export function letterPreparer({
     const firmPostal = postalOf(firmText('address'));
     // A value of the firm still between brackets, or an address the post cannot read: it waits for the Director.
     if (!firmPostal || FIRM_FIELDS.some((field) => PLACEHOLDER.test(firmText(field)))) throw new TryLater('FIRM_INCOMPLETE');
-    const data = {
-      ...facts.data,
-      // The image of the signature of the Directeur signataire (questions 308 and 378), or none.
-      signature: { image: await signatureImage(asApplication, storage) },
-      cabinet: {
-        nom: firmText('name'),
-        adresse: firmText('address'),
-        telephone: firmText('phone'),
-        email: firmText('email'),
-        siren: sirenGroups(firmText('siren')),
-        tva: firmText('vat'),
-        titulaire: firmText('holder'),
-        ordre_cheques: firmText('chequePayee'),
-        adresse_cheques: firmText('chequeAddress'),
-        // « Paris, le … », and the bank of the dedicated account once the Director has typed it: never a value between brackets.
-        ville: firmPostal.city,
-        banque: typed(firmText('bankName')),
-        bic: typed(firmText('bic')),
-      },
-      paiement: {
-        ...(facts.data.paiement as object),
-        iban: firmText('iban'),
-        // The transfer QR code (07/12/2026): the dedicated account, what the letter asks, and the reference of the case as
-        // the label, never the access code; none while the BIC is between brackets.
-        qr: await transferQrSvg({
-          holder: firmText('holder'),
-          iban: firmText('iban'),
-          bic: firmText('bic'),
-          cents: facts.amountCents,
-          reference: facts.reference,
-        }),
-      },
+    const values: Record<string, string> = {
+      ...facts.values,
+      'cabinet.nom': firmText('name'),
+      'cabinet.adresse': firmText('address'),
+      'cabinet.telephone': firmText('phone'),
+      'cabinet.email': firmText('email'),
+      'cabinet.siren': sirenGroups(firmText('siren')),
+      'cabinet.tva': firmText('vat'),
+      'cabinet.titulaire': firmText('holder'),
+      'cabinet.ordre_cheques': firmText('chequePayee'),
+      'cabinet.adresse_cheques': firmText('chequeAddress'),
+      // « Paris, le … », and the bank of the dedicated account once the Director has typed it: never a value between brackets.
+      'cabinet.ville': firmPostal.city,
+      'cabinet.banque': typed(firmText('bankName')),
+      'cabinet.bic': typed(firmText('bic')),
+      'paiement.iban': firmText('iban'),
     };
+    // The transfer QR code (07/12/2026): the dedicated account, what the letter asks, and the reference of the case as the
+    // label, never the access code; none while the BIC is between brackets.
+    const qr = await transferQrSvg({
+      holder: firmText('holder'),
+      iban: firmText('iban'),
+      bic: firmText('bic'),
+      cents: facts.amountCents,
+      reference: facts.reference,
+    });
+    // The image of the signature of the Directeur signataire (questions 308 and 378), or none.
+    const signature = await signatureImage(asApplication, storage);
     // Asked after the case was read, outside its transaction: the register is a service of the State.
     const access = accessFor && LETTERS[template].level > 0 ? await accessFor(facts.to, facts.siret) : null;
-    let html: string;
-    let original: string | undefined;
-    try {
-      const subject = engine.compile(facts.subject, { strict: true, noEscape: true })(data);
-      const body = engine.compile(facts.source, { strict: true });
-      const lettre = { objet: subject, mode, adresse: [...facts.to.lines, `${facts.to.postalCode} ${facts.to.city}`] };
-      // The copy never carries the code; the original, when it may, the same letter with it.
-      const dossier = { reference: facts.reference };
-      html = page({ content: bodyOf(body({ ...data, lettre })), lettre: { objet: subject }, dossier });
-      if (access) original = page({ content: bodyOf(body({ ...data, lettre, acces: access })), lettre: { objet: subject }, dossier });
-    } catch {
-      // What the template refuses may quote the debtor: only a code stays.
-      return { refusal: 'UNREADABLE_MESSAGE' };
-    }
+    const letter = (code: Access | null) =>
+      engine.document({
+        kind: 'LETTER',
+        zones: facts.zones,
+        // The copy never carries the code (question 118); without the register, nor does the letter.
+        values: { ...values, ...(code ? { [ACCESS_CODE_FIELD]: code.code } : {}) },
+        mode,
+        address: [...facts.to.lines, `${facts.to.postalCode} ${facts.to.city}`],
+        invoices: facts.invoices,
+        reference: facts.reference,
+        ...(qr ? { qr } : {}),
+        ...(signature ? { signature } : {}),
+        access: code,
+      });
+    const copy = letter(null);
+    // A field without a value (the access code where none may be given): what would leave would be unfinished; only a code stays.
+    const original = access ? letter(access) : null;
+    if ((original ?? copy).missing.length > 0) return { refusal: 'UNREADABLE_MESSAGE' };
+    const html = copy.html;
     try {
       const { title, category } = LETTERS[template];
       return {
         refusal: undefined,
         bytes: await pdf.render(html),
-        ...(original ? { original: await pdf.render(original) } : {}),
+        ...(original ? { original: await pdf.render(original.html) } : {}),
         to: facts.to,
         from: { name: firmText('name'), ...firmPostal },
         firm: firmText,

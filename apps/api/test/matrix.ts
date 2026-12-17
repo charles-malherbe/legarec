@@ -278,7 +278,7 @@ const templateIn = (code: string, state: 'CANCELLED' | 'IMPORTED' | 'WAITING', t
     [code],
   );
   await test.database.admin.query(
-    `INSERT INTO template_versions (template_code, source, file_name, accepted, checks, has_warnings, state, imported_by) VALUES ($1, '<p>x</p>', 'x.html', true, '[]', false, $2, $3)`,
+    `INSERT INTO template_versions (template_code, source, file_name, accepted, checks, has_warnings, state, imported_by, format) VALUES ($1, '{"zones":{"corps":"x"}}', 'x.txt', true, '[]', false, $2, $3, 'text')`,
     [code, state, test.s.manager],
   );
   return `/staff/templates/${code}${then}`;
@@ -315,8 +315,8 @@ const freshScenario = (then: string) => async (test: TestApp) => {
   );
   return `/staff/reminder-scenarios/${rows[0]!.id}${then}`;
 };
-const TEMPLATE_SOURCE =
-  '<!doctype html>\n<html lang="fr">\n<body>\n  {{> en_tete}}\n  <p>Bonjour {{debiteur.raison_sociale}}</p>\n  {{> mentions_recouvrement}}\n</body>\n</html>\n';
+/** The zones of a letter (15/12/2026): text only, its fields between braces. */
+const TEMPLATE_ZONES = { objet: 'Relance', corps: 'Bonjour {{debiteur.raison_sociale}}' };
 let sirens = 900_000_000;
 /** A valid SIREN (Luhn) that names nobody, another one each time. */
 const unknownSiren = (): string => {
@@ -1621,7 +1621,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   },
   'POST /staff/templates/:id/import': {
     path: () => '/staff/templates/amiable/import',
-    body: () => ({ source: TEMPLATE_SOURCE, fileName: 'amiable.html' }),
+    body: () => ({ zones: TEMPLATE_ZONES, fileName: 'amiable.txt' }),
     expect: only({ director: 204, manager: 204, managerAlone: 204, liar: 403 }),
   },
   'DELETE /staff/templates/:id/import': {
@@ -1648,7 +1648,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   // The editor of the espace (14/12/2026): by whoever imports templates, asked of PostgreSQL too; nothing kept.
   'POST /staff/templates/:id/draft': {
     path: () => '/staff/templates/amiable/draft',
-    body: () => ({ source: TEMPLATE_SOURCE, sample: 'bp', highlight: false }),
+    body: () => ({ zones: TEMPLATE_ZONES, sample: 'bp', highlight: false }),
     expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 403 }),
   },
   'GET /staff/templates/previews/:id/file': { path: () => `/staff/templates/previews/${randomUUID()}/file`, expect: staffOf(404) },

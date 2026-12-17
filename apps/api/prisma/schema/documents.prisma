@@ -126,6 +126,12 @@ model TemplateVersion {
   publishedAt   DateTime?     @map("published_at") @db.Timestamptz(3)
   updatedAt     DateTime      @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz(3)
   createdAt     DateTime      @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+  /// `text`: zones of plain text, `{"zones":{…}}` (15/12/2026); `hbs`: Handlebars, the transactional e-mails and the versions of before.
+  format        String        @default(dbgenerated("'hbs'::text"))
+  /// The Handlebars of a version converted into text, kept as it was (migration 20261217100000_text_templates).
+  legacySource  String?       @map("legacy_source")
+  /// What the conversion of 15/12/2026 did: CONVERTED, ARCHIVED (in service or waiting, archived), LEFT (archived already).
+  conversion    String?
 
   importer User @relation("templateImporter", fields: [importedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
