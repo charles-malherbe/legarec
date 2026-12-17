@@ -123,6 +123,7 @@ export const callHandlers = [
           return {
             ...item,
             creditorAccounts: creditorFacts.accountsOf(item.creditorId),
+            planMonths: 6,
             aiPending: asked && callState.summary === 'pending',
             // « Résumer » was pressed (question 362): without a proposal, the panel says it could not be prepared.
             aiAsked: asked,

@@ -18,7 +18,7 @@ import {
   paymentStatus,
   renewedCode,
 } from './cases';
-import { litigationOutcome, litigationStage, newReminder } from './collection';
+import { litigationOutcome, litigationStage, newReminder, planCancellationBody, planRevisionBody } from './collection';
 import { creditNoteDraftBody, creditNoteIssue } from './creditNotes';
 import { bankConnectBody, bankDisconnectBody, bankFileBody, bankMatchBody, bankVersionBody, commissionIssue, commissionSwitchBody } from './accounting';
 import { caseCommentBody, caseCommentChange, caseCommentDeletion } from './caseComments';
@@ -457,6 +457,10 @@ export const REQUEST_BODIES = {
     'POST /payment-plans': paymentPlanBody,
     'PUT /payment-plans/requests/:id': planDecisionBody,
     'POST /payment-plans/:id/reminder': installmentReminderBody,
+    // « Annuler le plan » and « Modifier le plan » of a plan still open (17/12/2026).
+    'POST /payment-plans/export': searchBody,
+    'POST /payment-plans/:id/cancellation': planCancellationBody,
+    'POST /payment-plans/:id/revision': planRevisionBody,
     'PUT /sendings/:id/settlement': sendingSettlementBody,
     // « Importer depuis MySendingBox » of Suivi des courriers (13/12/2026): from which day; then each letter matched or ignored.
     'POST /letters/imports': letterImportAsk,

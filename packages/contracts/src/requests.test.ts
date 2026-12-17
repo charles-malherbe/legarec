@@ -262,6 +262,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /documents/:id/cases': [{ query: '' }, { query: 'batiplus' }],
     'POST /documents/:id/attach': [{ caseId: 'demo' }],
     'POST /cases/export': [{ query: '' }, { query: 'batiplus' }],
+    'POST /payment-plans/export': [{ query: '' }, { query: 'batiplus' }],
     'POST /cases/exchanges': [{ query: '' }, { query: '1A01234567890' }],
     'POST /cases/exchanges/export': [{ query: '' }, { query: 'batiplus' }],
     'POST /cases/reminders': [
@@ -349,6 +350,8 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'PUT /letters/imports/:id': [{ caseId: '0193b7a0-58d2-7c4e-9a51-3f2c8e1d4b6a' }, { ignored: true }, { ignored: false }],
     'POST /payment-plans': [{ caseId: 'demo', months: 4, method: 'TRANSFER', expected: 2_960_000 }],
     'POST /payment-plans/:id/reminder': [{ number: 2, amount: 31_333 }],
+    'POST /payment-plans/:id/cancellation': [{ reason: 'Le débiteur a soldé par un autre moyen', version: 3 }],
+    'POST /payment-plans/:id/revision': [{ months: 6, method: 'CHEQUE', expected: 1_200_000, version: 2 }],
     'PUT /payment-plans/requests/:id': [
       { decision: 'REFUSED', reason: 'Accord refusé', version: 1 },
       { decision: 'APPROVED', version: 2 },

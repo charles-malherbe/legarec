@@ -51,7 +51,7 @@ export class RemindersService {
         select: { id: true, kind: true, dueOn: true, dueTime: true, case: caseOf },
       }),
       tx.installment.findMany({
-        where: { dueOn: range, plan: { status: 'ACTIVE' }, case: mine },
+        where: { dueOn: range, plan: { status: { in: ['ACTIVE', 'DEFAULT'] } }, case: mine },
         orderBy: { dueOn: 'asc' },
         take: 1000,
         select: { id: true, dueOn: true, case: caseOf },
@@ -93,7 +93,7 @@ export class RemindersService {
       }),
       // The installments of the plans in force: shown, never planned nor removed here.
       tx.installment.findMany({
-        where: { dueOn: range, plan: { status: 'ACTIVE' } },
+        where: { dueOn: range, plan: { status: { in: ['ACTIVE', 'DEFAULT'] } } },
         orderBy: { dueOn: 'asc' },
         take: 1000,
         select: { id: true, number: true, dueOn: true, amountCents: true, case: caseOf },

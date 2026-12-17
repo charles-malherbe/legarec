@@ -88,8 +88,28 @@ export const portalCase = z.object({
       document: z.string().nullable(),
     })
     .nullable(),
+  /**
+   * The payment plan of the case as the creditor follows it (17/12/2026): its state and its installments, paid, to come or
+   * unpaid, read only. Null without a plan the creditor is shown (in agreement, proposed, running, in default or paid).
+   */
+  plan: z
+    .object({
+      state: z.enum(['WAITING_CREDITOR', 'WAITING_DEBTOR', 'ON_TRACK', 'DEFAULT', 'DONE']),
+      total: cents,
+      method: z.enum(['CHEQUE', 'TRANSFER']),
+      installments: z.array(z.object({ number: z.number().int(), date: z.iso.date(), amount: cents, state: z.enum(['PAID', 'MISSED', 'UPCOMING']) })),
+    })
+    .nullable(),
 });
 export type PortalCase = z.infer<typeof portalCase>;
+/** The words of the creditor's space for the state of a plan (17/12/2026). */
+export const PORTAL_PLAN_STATE_LABELS: Record<NonNullable<PortalCase['plan']>['state'], string> = {
+  WAITING_CREDITOR: 'En attente de votre accord',
+  WAITING_DEBTOR: 'En attente de signature du débiteur',
+  ON_TRACK: 'À jour',
+  DEFAULT: 'En défaut',
+  DONE: 'Terminé',
+};
 export const portalCases = z.object({ items: z.array(portalCase), counts: z.record(z.string(), z.number().int()) });
 
 /** A case keeps 20 contacts at most: the first address or number, and 19 others of each kind. */

@@ -1,4 +1,5 @@
-import { caseDetail, interestRates, plansData, planSimulation } from '@legarec/contracts';
+import { caseDetail, csvDay, firmGroups, interestRates, plansData, planSimulation } from '@legarec/contracts';
+import { PLACEHOLDER } from '../../platform/pdf/pdf';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -7,6 +8,8 @@ import { Database, type Transaction } from '../../platform/database/database';
 import { dayOf } from '../../platform/format';
 import { addDays } from './money';
 import { installmentStates } from './plans';
+import { followPlans } from './plans.jobs';
+import { startMailWorker, type MailWorker } from '../../../test/worker';
 
 let test: TestApp;
 let creditor: string;
@@ -36,6 +39,13 @@ const makeCase = async (officer: string | null, amounts: number[], kind: 'COMPAN
   }
   return made!.id;
 };
+/** A value of Paramètres, as the Director saved it. */
+const setting = (key: string, value: string) =>
+  rows('INSERT INTO settings (key, value, updated_by) VALUES ($1, to_jsonb($2::text), $3) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [
+    key,
+    value,
+    test.s.director,
+  ]);
 const detail = async (as: string, id: string) => caseDetail.parse((await call(as, 'GET', `/cases/${id}`)).body);
 let chequeNumber = 2_000_000;
 const cheque = (amount: number, receivedOn = today) => ({
@@ -350,17 +360,32 @@ describe('payment plans', () => {
     expect((await plans('officerB')).plans.some((item) => item.caseId === id)).toBe(false);
   });
 
-  it('is in default from the first installment missed, never « late » (question 145)', async () => {
+  it('is in default once an installment stays unpaid beyond the tolerance of 8 days, never « late » (17/12/2026)', async () => {
     const id = await makeCase(test.s.officerA, [90_000], 'INDIVIDUAL');
     expect((await call('officerA', 'POST', '/payment-plans', { caseId: id, months: 3, method: 'TRANSFER', expected: 90_000 })).status).toBe(204);
     await rows("UPDATE payment_plans SET status = 'ACTIVE' WHERE case_id = $1", [id]);
     expect((await plans('officerA')).plans.find((item) => item.caseId === id)?.state).toBe('ON_TRACK');
     const before = (await plans('officerA')).stats.defaults;
-    await rows('UPDATE installments i SET due_on = current_date - 1 FROM payment_plans p WHERE p.id = i.plan_id AND p.case_id = $1 AND i.number = 1', [id]);
-    const plan = (await plans('officerA')).plans.find((item) => item.caseId === id)!;
+    // Eight days after its date, it is still within the tolerance.
+    await rows(
+      "UPDATE installments i SET due_on = (now() AT TIME ZONE 'Europe/Paris')::date - 8 FROM payment_plans p WHERE p.id = i.plan_id AND p.case_id = $1 AND i.number = 1",
+      [id],
+    );
+    let plan = (await plans('officerA')).plans.find((item) => item.caseId === id)!;
     expect(plan.installments.map((row) => row.state)).toEqual(['MISSED', 'UPCOMING', 'UPCOMING']);
+    expect(plan.state).toBe('ON_TRACK');
+    await rows(
+      "UPDATE installments i SET due_on = (now() AT TIME ZONE 'Europe/Paris')::date - 9 FROM payment_plans p WHERE p.id = i.plan_id AND p.case_id = $1 AND i.number = 1",
+      [id],
+    );
+    plan = (await plans('officerA')).plans.find((item) => item.caseId === id)!;
     expect(plan.state).toBe('DEFAULT');
     expect((await plans('officerA')).stats.defaults).toBe(before + 1);
+    // The tolerance is a setting of the firm.
+    await setting('firm.regles.plan-tolerance', '15 jours');
+    expect((await plans('officerA')).plans.find((item) => item.caseId === id)?.state).toBe('ON_TRACK');
+    expect((await plans('officerA')).days.tolerance).toBe(15);
+    await rows("DELETE FROM settings WHERE key = 'firm.regles.plan-tolerance'");
   });
 
   it('a long plan waits for the manager, who is the only one to decide, then for the creditor', async () => {
@@ -556,5 +581,226 @@ describe('installments', () => {
       left: 2500,
     });
     expect(installmentStates(rowsOf(2), 0, '2026-01-15').installments.map((row) => row.state)).toEqual(['UPCOMING', 'UPCOMING']);
+  });
+});
+
+describe('follow-up of the plans (17/12/2026)', () => {
+  const plans = async (as: string) => plansData.parse((await call(as, 'GET', '/payment-plans')).body);
+  /** A Wednesday at 10:30 in Paris: within the hours of the firm, whatever day the tests run. */
+  const inHours = () => new Date('2026-12-16T09:30:00Z');
+  let worker: MailWorker;
+  beforeAll(async () => {
+    worker = startMailWorker(test, { now: inHours });
+    // Everything of the firm that is still between brackets: no e-mail would leave.
+    const fields = firmGroups()
+      .flatMap((group) => group.items)
+      .find((item) => item.id === 'cabinet')!
+      .blocks.flatMap((block) => block.fields);
+    const samples: Record<string, string> = { siren: '732829007', iban: 'FR7630001007941234567890185', bic: 'BDFEFRPP' };
+    for (const field of fields.filter((item) => PLACEHOLDER.test(item.value ?? '')))
+      await setting(`firm.cabinet.${field.id}`, samples[field.id] ?? 'Valeur du cabinet');
+  });
+  afterAll(() => worker.stop());
+  const follow = (maintenance = false) => followPlans(worker.asWorker, async () => maintenance, inHours);
+  /** A running plan of `count` installments of 300 €, the first due `first` days from today, on a case reachable by e-mail. */
+  const running = async (first: number, count = 3, officer: string | null = test.s.officerA) => {
+    const id = await makeCase(officer, [count * 30_000], 'INDIVIDUAL');
+    expect(
+      (await call(officer ? 'officerA' : 'manager', 'POST', '/payment-plans', { caseId: id, months: count, method: 'TRANSFER', expected: count * 30_000 }))
+        .status,
+    ).toBe(204);
+    await rows("UPDATE payment_plans SET status = 'ACTIVE' WHERE case_id = $1", [id]);
+    await rows("UPDATE installments SET due_on = (now() AT TIME ZONE 'Europe/Paris')::date + $2::int + (number - 1) * 30 WHERE case_id = $1", [id, first]);
+    await rows("UPDATE cases SET first_letter_reference = $2, first_letter_on = (now() AT TIME ZONE 'Europe/Paris')::date - 60 WHERE id = $1", [
+      id,
+      `LR-2026-${String(reference).slice(-4)}`,
+    ]);
+    await rows(
+      "INSERT INTO case_contacts (case_id, creditor_id, kind, label, value, value_normalized, source, is_primary) VALUES ($1, $2, 'EMAIL', 'Comptabilité', $3, $3, 'CREDITOR', true)",
+      [id, creditor, `compta-${id.slice(-6)}@exemple.fr`],
+    );
+    return id;
+  };
+  const statusOf = async (id: string) =>
+    (await rows<{ status: string }>('SELECT status FROM payment_plans WHERE case_id = $1 ORDER BY created_at DESC LIMIT 1', [id]))[0]?.status;
+  const sendingsOf = async (id: string) =>
+    rows<{ template: string; created_by: string | null }>('SELECT template, created_by FROM sendings WHERE case_id = $1 ORDER BY created_at', [id]);
+
+  it('applies the months of the mandate of the creditor, not those of Paramètres alone', async () => {
+    const [other] = await rows<{ id: string }>("INSERT INTO creditors (name) VALUES ('Médiatel') RETURNING id");
+    await rows(
+      `INSERT INTO mandates (creditor_id, starts_on, amicable_rate_bp, litigation_rate_bp, plan_months_without_consent, discount_max_bp, litigation_needs_consent,
+         interest_mode, contract_rate_bp, fixed_indemnity, reporting_day, scenario)
+       VALUES ($1, '2026-01-01', 800, 1200, 3, 500, true, 'CONTRACT', 1000, true, 5, 'BUSINESS')`,
+      [other!.id],
+    );
+    const [debtor] = await rows<{ id: string }>("INSERT INTO debtors (kind, name) VALUES ('INDIVIDUAL', 'Débiteur Médiatel') RETURNING id");
+    const [made] = await rows<{ id: string }>(
+      "INSERT INTO cases (reference, creditor_id, debtor_id, officer_id, status) VALUES ('LGR-2026-79001', $1, $2, $3, 'OVERDUE') RETURNING id",
+      [other!.id, debtor!.id, test.s.officerA],
+    );
+    await rows(
+      "INSERT INTO case_invoices (case_id, creditor_id, number, issued_on, due_on, claimed_cents, principal_cents) VALUES ($1, $2, 'F-1', (now() AT TIME ZONE 'Europe/Paris')::date - 90, (now() AT TIME ZONE 'Europe/Paris')::date - 60, 40000, 40000)",
+      [made!.id, other!.id],
+    );
+    const shown = planSimulation.parse((await call('officerA', 'GET', `/payment-plans/simulation/${made!.id}`)).body);
+    expect(shown.thresholdMonths).toBe(3);
+    expect((await call('officerA', 'POST', '/payment-plans', { caseId: made!.id, months: 4, method: 'TRANSFER', expected: shown.balance })).status).toBe(204);
+    expect(await rows('SELECT status, threshold_months FROM payment_plans WHERE case_id = $1', [made!.id])).toEqual([
+      { status: 'PENDING_MANAGER', threshold_months: 3 },
+    ]);
+    // Shown in the list, where it belongs, and to the manager in « Demandes à valider ».
+    expect((await plans('officerA')).plans.find((item) => item.caseId === made!.id)?.state).toBe('PENDING_MANAGER');
+    expect((await plans('manager')).requests.find((item) => item.caseId === made!.id)).toMatchObject({ kind: 'MANAGER', flag: 'Au-delà de 3 mois' });
+  });
+
+  it('« Annuler le plan »: whoever acts on the case, with a reason, at the version shown; the Director reads only', async () => {
+    const id = await running(10);
+    const plan = (await plans('officerA')).plans.find((item) => item.caseId === id)!;
+    const path = `/payment-plans/${plan.id}/cancellation`;
+    expect((await call('officerB', 'POST', path, { reason: 'Erreur', version: plan.version })).status).toBe(404);
+    expect((await call('director', 'POST', path, { reason: 'Erreur', version: plan.version })).status).toBe(403);
+    expect((await call('officerA', 'POST', path, { reason: '', version: plan.version })).status).toBe(422);
+    expect((await call('officerA', 'POST', path, { reason: 'Erreur', version: plan.version + 1 })).status).toBe(409);
+    expect((await call('officerA', 'POST', path, { reason: 'Accord trouvé autrement', version: plan.version })).status).toBe(204);
+    expect(await rows('SELECT status, cancel_reason, cancelled_by FROM payment_plans WHERE id = $1', [plan.id])).toEqual([
+      { status: 'CANCELLED', cancel_reason: 'Accord trouvé autrement', cancelled_by: test.s.officerA },
+    ]);
+    expect(await rows("SELECT visible_to_creditor FROM case_events WHERE case_id = $1 AND kind = 'PLAN_CANCELLED'", [id])).toEqual([
+      { visible_to_creditor: true },
+    ]);
+    expect(await rows("SELECT params FROM audit_log WHERE action = 'PLAN_CANCELLED' AND entity_id = $1", [id])).toEqual([{ params: { months: 3 } }]);
+    const shown = (await plans('officerA')).plans.find((item) => item.id === plan.id)!;
+    expect(shown).toMatchObject({ state: 'CANCELLED', cancelReason: 'Accord trouvé autrement' });
+    expect((await call('officerA', 'POST', path, { reason: 'Encore', version: shown.version })).status).toBe(409);
+  });
+
+  it('« Modifier le plan » of a running plan: a new version replaces it at once, never a 409, and its approvals are redone', async () => {
+    const id = await running(10);
+    const plan = (await plans('officerA')).plans.find((item) => item.caseId === id)!;
+    const balance = planSimulation.parse((await call('officerA', 'GET', `/payment-plans/simulation/${id}`)).body).balance;
+    const path = `/payment-plans/${plan.id}/revision`;
+    expect((await call('director', 'POST', path, { months: 4, method: 'CHEQUE', expected: balance, version: plan.version })).status).toBe(403);
+    expect((await call('officerA', 'POST', path, { months: 4, method: 'CHEQUE', expected: balance + 1, version: plan.version })).status).toBe(409);
+    expect((await call('officerA', 'POST', path, { months: 4, method: 'CHEQUE', expected: balance, version: plan.version })).status).toBe(204);
+    const after = await rows<{ id: string; status: string; replaces_id: string | null; months: number }>(
+      'SELECT id, status, replaces_id, months FROM payment_plans WHERE case_id = $1 ORDER BY created_at',
+      [id],
+    );
+    expect(after.map(({ status, replaces_id, months }) => ({ status, replaces_id, months }))).toEqual([
+      { status: 'CANCELLED', replaces_id: null, months: 3 },
+      { status: 'WAITING_DEBTOR', replaces_id: plan.id, months: 4 },
+    ]);
+    const listed = (await plans('officerA')).plans.filter((item) => item.caseId === id);
+    expect(listed).toHaveLength(1);
+    expect(listed[0]).toMatchObject({ state: 'WAITING_DEBTOR', replacesOn: today, expiresOn: addDays(today, 15) });
+    // Beyond the months of the mandate, the new version waits for the manager, as any plan.
+    const again = listed[0]!;
+    expect(
+      (await call('officerA', 'POST', `/payment-plans/${again.id}/revision`, { months: 8, method: 'CHEQUE', expected: balance, version: again.version }))
+        .status,
+    ).toBe(204);
+    expect(await statusOf(id)).toBe('PENDING_MANAGER');
+  });
+
+  it('the worker writes the default past the tolerance, the plan on track again once caught up, then done once paid', async () => {
+    const id = await running(-9, 2);
+    await follow();
+    expect(await statusOf(id)).toBe('DEFAULT');
+    expect(await rows("SELECT title, visible_to_creditor FROM case_events WHERE case_id = $1 AND kind = 'PLAN_DEFAULT'", [id])).toEqual([
+      { title: 'Échéancier en défaut', visible_to_creditor: true },
+    ]);
+    // In default, the plan suspends no reminder: as in default it is shown.
+    expect((await plans('officerA')).plans.find((item) => item.caseId === id)?.state).toBe('DEFAULT');
+    await pay('officerA', id, cheque(30_000));
+    await follow();
+    expect(await statusOf(id)).toBe('ACTIVE');
+    await pay('officerA', id, cheque(30_000));
+    await follow();
+    expect(await statusOf(id)).toBe('DONE');
+    expect(await rows("SELECT title FROM case_events WHERE case_id = $1 AND kind IN ('PLAN_RESUMED', 'PLAN_DONE') ORDER BY occurred_at", [id])).toEqual([
+      { title: 'Échéancier de nouveau à jour' },
+      { title: 'Échéancier terminé' },
+    ]);
+    expect((await plans('officerA')).plans.find((item) => item.caseId === id)?.state).toBe('DONE');
+  });
+
+  it('a plan proposed and not signed within 15 days expires, the officer is told, and another plan may be asked', async () => {
+    const id = await makeCase(test.s.officerA, [60_000], 'INDIVIDUAL');
+    expect((await call('officerA', 'POST', '/payment-plans', { caseId: id, months: 2, method: 'TRANSFER', expected: 60_000 })).status).toBe(204);
+    await rows("UPDATE payment_plans SET proposed_at = now() - interval '15 days' WHERE case_id = $1", [id]);
+    await follow();
+    expect(await statusOf(id)).toBe('WAITING_DEBTOR');
+    await rows("UPDATE payment_plans SET proposed_at = now() - interval '16 days' WHERE case_id = $1", [id]);
+    await follow();
+    expect(await statusOf(id)).toBe('EXPIRED');
+    expect(await rows("SELECT user_id FROM notifications WHERE case_id = $1 AND kind = 'PLAN_EXPIRED'", [id])).toEqual([{ user_id: test.s.officerA }]);
+    expect(JSON.stringify((await call('officerA', 'GET', '/notifications')).body)).toContain('a expiré sans signature');
+    expect((await call('officerA', 'POST', '/payment-plans', { caseId: id, months: 2, method: 'TRANSFER', expected: 60_000 })).status).toBe(204);
+  });
+
+  it('reminds each installment once, before its date, then tells it unpaid the day after; never twice, never during a maintenance', async () => {
+    const soon = await running(2);
+    const missed = await running(-1);
+    expect((await follow(true)).queued).toBe(0);
+    expect(await sendingsOf(soon)).toEqual([]);
+    const first = await follow();
+    expect(first.queued).toBeGreaterThanOrEqual(2);
+    expect(await sendingsOf(soon)).toEqual([{ template: 'INSTALLMENT', created_by: null }]);
+    expect(await sendingsOf(missed)).toEqual([{ template: 'INSTALLMENT_MISSED', created_by: null }]);
+    expect(await rows("SELECT name, actor_kind::text FROM outbox WHERE payload->>'case' = $1", [soon])).toEqual([
+      { name: 'case-reminder', actor_kind: 'SYSTEM' },
+    ]);
+    await follow();
+    expect(await sendingsOf(soon)).toHaveLength(1);
+    expect(await sendingsOf(missed)).toHaveLength(1);
+    expect(await rows('SELECT kind FROM installment_notices WHERE case_id = $1', [missed])).toEqual([{ kind: 'MISSED' }]);
+    // Then the worker sends them, without an author, as any reminder: the unpaid one with the last day of the tolerance.
+    await worker.run();
+    const sent = worker.simulated.splice(0);
+    const told = sent.find((mail) => mail.to.startsWith(`compta-${missed.slice(-6)}`));
+    // The unpaid one names the last day of the tolerance: eight days after its date.
+    expect(told?.html).toContain(csvDay(addDays(today, 7)));
+    expect(sent.some((mail) => mail.to.startsWith(`compta-${soon.slice(-6)}`))).toBe(true);
+    expect(await rows('SELECT status FROM sendings WHERE case_id = $1', [missed])).toEqual([{ status: 'SENT' }]);
+    expect(await rows("SELECT title, detail FROM case_events WHERE case_id = $1 AND kind = 'REMINDER_SENT'", [missed])).toEqual([
+      { title: 'Relance envoyée', detail: 'E-mail · échéance impayée' },
+    ]);
+  });
+
+  it('sends nothing on a suspended case, nor on a plan that is not running on track', async () => {
+    const disputed = await running(2);
+    await rows("UPDATE cases SET status = 'DISPUTE' WHERE id = $1", [disputed]);
+    const waiting = await makeCase(test.s.officerA, [60_000], 'INDIVIDUAL');
+    expect((await call('officerA', 'POST', '/payment-plans', { caseId: waiting, months: 2, method: 'TRANSFER', expected: 60_000 })).status).toBe(204);
+    await rows("UPDATE installments SET due_on = (now() AT TIME ZONE 'Europe/Paris')::date + 2 + (number - 1) * 30 WHERE case_id = $1", [waiting]);
+    await follow();
+    expect(await sendingsOf(disputed)).toEqual([]);
+    expect(await sendingsOf(waiting)).toEqual([]);
+  });
+
+  it('« Exporter »: the plans of the list with its filters, the search in the body, written in the audit log', async () => {
+    const id = await running(10);
+    const shown = (await plans('officerA')).plans.find((item) => item.caseId === id)!;
+    const exported = await test.call('POST', '/staff/payment-plans/export?format=csv&tab=ok&officer=' + test.s.officerA, {
+      as: 'officerA',
+      body: { query: shown.debtor },
+    });
+    expect(exported.status).toBe(200);
+    const text = new TextDecoder().decode(exported.body as Uint8Array);
+    expect(text).toContain('Prochaine échéance');
+    expect(text).toContain(shown.debtor);
+    // Another officer exports nothing of it.
+    const other = await test.call('POST', '/staff/payment-plans/export?format=csv', { as: 'officerB', body: { query: shown.debtor } });
+    expect(new TextDecoder().decode(other.body as Uint8Array)).not.toContain(shown.debtor);
+    expect(await rows("SELECT params FROM audit_log WHERE action = 'PLANS_EXPORTED' ORDER BY occurred_at")).toEqual([
+      { params: { count: 1 } },
+      { params: { count: 0 } },
+    ]);
+  });
+
+  it('nobody but the worker follows the plans', async () => {
+    await expect(asOfficer((tx) => tx.$queryRaw`SELECT * FROM app.follow_plans()`)).rejects.toThrow();
+    await expect(asOfficer((tx) => tx.$queryRaw`SELECT * FROM app.installment_notices_due()`)).rejects.toThrow();
   });
 });

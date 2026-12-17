@@ -41,6 +41,7 @@ enum PlanStatus {
   DEFAULT
   REFUSED
   CANCELLED
+  EXPIRED
 
   @@map("plan_status")
 }
@@ -161,6 +162,14 @@ model PaymentPlan {
   documentSha256  String?       @map("document_sha256")
   version         Int           @default(1)
   createdAt       DateTime      @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+  /// « Modifier le plan » (17/12/2026): the plan this one replaces, of the same case.
+  replacesId      String?       @map("replaces_id") @db.Uuid
+  /// Proposed to its debtor; in default lately; ended (paid, cancelled, expired); « Annuler le plan ».
+  proposedAt      DateTime?     @map("proposed_at") @db.Timestamptz(3)
+  defaultedAt     DateTime?     @map("defaulted_at") @db.Timestamptz(3)
+  endedAt         DateTime?     @map("ended_at") @db.Timestamptz(3)
+  cancelledBy     String?       @map("cancelled_by") @db.Uuid
+  cancelReason    String?       @map("cancel_reason")
 
   case         Case           @relation(fields: [caseId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
   requester    User           @relation("planRequester", fields: [requestedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -259,4 +268,19 @@ model Installment {
   @@unique([planId, number])
   @@index([dueOn], map: "installments_due")
   @@map("installments")
+}
+
+/// The automatic e-mails of an installment (17/12/2026): the reminder before its date, the notice once unpaid; once each.
+model InstallmentNotice {
+  id            String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  caseId        String   @map("case_id") @db.Uuid
+  creditorId    String   @map("creditor_id") @db.Uuid
+  planId        String   @map("plan_id") @db.Uuid
+  installmentId String   @map("installment_id") @db.Uuid
+  kind          String
+  sendingId     String?  @map("sending_id") @db.Uuid
+  createdAt     DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([installmentId, kind])
+  @@map("installment_notices")
 }

@@ -76,7 +76,7 @@ const CASE = {
     select: { id: true, valueNormalized: true },
     orderBy: [{ isPrimary: 'desc' as const }, { createdAt: 'asc' as const }],
   },
-  _count: { select: { plans: { where: { status: 'ACTIVE' as const } } } },
+  _count: { select: { plans: { where: { status: { in: ['ACTIVE' as const, 'DEFAULT' as const] } } } } },
   calls: LAST_PROMISE,
 };
 interface Found {

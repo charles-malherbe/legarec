@@ -80,7 +80,7 @@ export class TeamController {
         -- unknown while it waits for its agreements.
         SELECT pp.requested_by, (pp.created_at AT TIME ZONE 'Europe/Paris')::date, pp.total_cents, pp.first_due_on,
           CASE WHEN pp.status IN ('ACTIVE', 'DONE') THEN true WHEN pp.status = 'DEFAULT' THEN false END
-        FROM payment_plans pp WHERE pp.status NOT IN ('REFUSED', 'CANCELLED')
+        FROM payment_plans pp WHERE pp.status NOT IN ('REFUSED', 'CANCELLED', 'EXPIRED')
       )
       SELECT jsonb_build_object(
         'role', app.staff_role(),

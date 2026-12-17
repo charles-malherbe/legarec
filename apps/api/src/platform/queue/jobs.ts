@@ -25,6 +25,8 @@ export interface JobContext {
    * asked when nobody had signed in (a provider, the application itself, the sign-in page).
    */
   authorize(check: Check): Promise<Run>;
+  /** Queued by somebody signed in; false for what the application queued itself (the worker, a provider). */
+  authored?: boolean;
 }
 export interface JobDefinition {
   /** Who may start it: a task from anyone else is refused. */
@@ -106,6 +108,7 @@ function contextOf(database: Database, task: Stored, author: Actor | null): JobC
       if (author && (await database.run(author, check)) !== true) throw new GiveUp('NOT_ALLOWED');
       return (work) => database.run(worker(task.name), work);
     },
+    authored: author !== null,
   };
 }
 

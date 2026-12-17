@@ -263,6 +263,16 @@ export class NotificationsService {
               href: '/echeanciers',
               cta: 'Voir les échéanciers',
             };
+          // Proposed and not signed within the days of Paramètres › Règles et validations (17/12/2026).
+          case 'PLAN_EXPIRED':
+            return {
+              text: about
+                ? `L’échéancier proposé à ${about.debtor.name} a expiré sans signature ; les relances reprennent`
+                : 'Un échéancier proposé a expiré sans signature',
+              meta: about ? `Dossier ${about.reference}` : 'Échéanciers',
+              href: '/echeanciers?onglet=clos',
+              cta: 'Voir les échéanciers',
+            };
           // The answer of a creditor to a request of the firm (« Demandes », 07/12/2026); what it says is read on the case.
           case 'CREDITOR_ANSWERED':
             return about

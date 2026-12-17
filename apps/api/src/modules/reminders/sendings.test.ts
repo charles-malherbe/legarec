@@ -1168,17 +1168,18 @@ describe('the state of the case (question 218)', () => {
           items: { reason: string | null }[];
         }
       ).items[0]?.reason;
-    // Three installments, the first one due two days before the day of the clock of these tests (`WORKING`, which may be
-    // days before what PostgreSQL dates today), nothing paid: « En défaut », nothing suspended.
+    // Three installments, the first one due nine days before the day of the clock of these tests (`WORKING`, which may be
+    // days before what PostgreSQL dates today), nothing paid: beyond the 8 days of tolerance (17/12/2026), « En défaut »,
+    // nothing suspended.
     const [{ id: plan, creditor_id: creditor }] = (await rows<{ id: string; creditor_id: string }>(
       `INSERT INTO payment_plans (case_id, creditor_id, total_cents, months, method, first_due_on, status, threshold_months, owned_by_director, requested_by)
-       SELECT id, creditor_id, 1860000, 3, 'TRANSFER', $3::date - 2, 'ACTIVE', 6, false, $2 FROM cases WHERE id = $1
+       SELECT id, creditor_id, 1860000, 3, 'TRANSFER', $3::date - 9, 'ACTIVE', 6, false, $2 FROM cases WHERE id = $1
        RETURNING id, creditor_id`,
       [made.id, test.s.officerA, WORKING],
     )) as [{ id: string; creditor_id: string }];
     await rows(
       `INSERT INTO installments (case_id, creditor_id, plan_id, number, due_on, amount_cents)
-       SELECT $1, $2, $3, n, $4::date - 2 + (n - 1) * 30, 620000 FROM generate_series(1, 3) n`,
+       SELECT $1, $2, $3, n, $4::date - 9 + (n - 1) * 30, 620000 FROM generate_series(1, 3) n`,
       [made.id, creditor, plan, WORKING],
     );
     expect(await said()).toBeNull();
@@ -1220,7 +1221,12 @@ describe('the state of the case (question 218)', () => {
       [plan.id, creditor, test.s.officerA],
     )) as [{ id: string }];
     expect((await remind('officerA', plan)).body).toEqual({ code: 'PLAN_RESPECTED' });
-    // A plan that is no longer respected suspends nothing.
+    // A plan that is no longer respected suspends nothing: an installment unpaid beyond the tolerance (17/12/2026).
+    await rows('INSERT INTO installments (case_id, creditor_id, plan_id, number, due_on, amount_cents) VALUES ($1, $2, $3, 1, current_date - 30, 310000)', [
+      plan.id,
+      creditor,
+      planId,
+    ]);
     await rows("UPDATE payment_plans SET status = 'DEFAULT' WHERE id = $1", [planId]);
     expect((await remind('officerA', plan)).status).toBe(204);
     // The status says no day: only a promise noted on the sheet of a call holds the reminders, until its day.

@@ -92,7 +92,7 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
       -- A payment plan asked for, unless refused or cancelled; unknown while it waits for its agreements.
       SELECT pp.requested_by, (pp.created_at AT TIME ZONE 'Europe/Paris')::date, pp.total_cents, pp.first_due_on,
         CASE WHEN pp.status IN ('ACTIVE', 'DONE') THEN true WHEN pp.status = 'DEFAULT' THEN false END
-      FROM payment_plans pp WHERE pp.status NOT IN ('REFUSED', 'CANCELLED') AND pp.case_id IN (SELECT s.id FROM seen s)
+      FROM payment_plans pp WHERE pp.status NOT IN ('REFUSED', 'CANCELLED', 'EXPIRED') AND pp.case_id IN (SELECT s.id FROM seen s)
     ), facts AS (
       -- What each one did, a line each: calls and promises to whoever obtained them, reminders and payments to whoever
       -- holds the case today (as « Équipe »).

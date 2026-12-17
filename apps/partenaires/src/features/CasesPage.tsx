@@ -4,6 +4,7 @@ import {
   formatDate,
   formatTime,
   insolvencyHeadline,
+  PORTAL_PLAN_STATE_LABELS,
   PORTAL_STATUS_LABELS,
   portalCases,
   portalStatus,
@@ -27,6 +28,42 @@ const toCsv = (items: PortalCase[]) =>
   ]
     .map((row) => row.map(cell).join(';'))
     .join('\r\n');
+
+const PLAN_TONES: Record<NonNullable<PortalCase['plan']>['state'], Tone> = {
+  WAITING_CREDITOR: 'warning',
+  WAITING_DEBTOR: 'info',
+  ON_TRACK: 'success',
+  DEFAULT: 'danger',
+  DONE: 'neutral',
+};
+const INSTALLMENT_STATES = { PAID: 'Payée', MISSED: 'Impayée', UPCOMING: 'À venir' } as const;
+
+/** The payment plan of the case (17/12/2026): its state and each installment, read only; the firm acts on it. */
+export function CasePlan({ plan }: { plan: NonNullable<PortalCase['plan']> }) {
+  const paid = plan.installments.filter((item) => item.state === 'PAID').length;
+  return (
+    <section aria-labelledby="echeancier-titre">
+      <h2 id="echeancier-titre">Échéancier</h2>
+      <p className={css.hint}>
+        <Badge label={PORTAL_PLAN_STATE_LABELS[plan.state]} tone={PLAN_TONES[plan.state]} /> {formatCents(plan.total)} en {plan.installments.length} mensualités
+        · {plan.method === 'CHEQUE' ? 'chèque' : 'virement'} · {paid} payée{paid > 1 ? 's' : ''}
+      </p>
+      <Tableau
+        caption="Échéances du plan"
+        hideCaption
+        tight
+        rows={plan.installments}
+        rowId={(row) => String(row.number)}
+        columns={[
+          { key: 'number', label: 'N°', value: (row) => ({ text: `${row.number}/${plan.installments.length}` }) },
+          { key: 'date', label: 'Échéance', value: (row) => ({ text: formatDate(row.date) }) },
+          { key: 'amount', label: 'Montant', align: 'right', value: (row) => ({ text: formatCents(row.amount) }) },
+          { key: 'state', label: 'État', value: (row) => ({ text: INSTALLMENT_STATES[row.state] }) },
+        ]}
+      />
+    </section>
+  );
+}
 
 /**
  * The payment plan its debtor signed online (question 450): when, to the minute in Paris, and by whom, with the signed PDF
@@ -168,6 +205,7 @@ export function CasesPage() {
                     <dd>{formatCents(current.recovered)}</dd>
                   </div>
                 </dl>
+                {current.plan && <CasePlan plan={current.plan} />}
                 {current.signedPlan && <SignedPlan signedPlan={current.signedPlan} />}
                 <h2>Actions menées</h2>
                 <ol className={css.steps}>

@@ -1,4 +1,4 @@
-import { contactHours, formatCents, reminderAmount, sirenGroups, UNCERTAIN_SETTLE_DAYS, type AutomaticEmail } from '@legarec/contracts';
+import { contactHours, dayPlus, formatCents, reminderAmount, sirenGroups, UNCERTAIN_SETTLE_DAYS, type AutomaticEmail } from '@legarec/contracts';
 import type { AutomaticMessage, EmailsService } from '../../emails/emails.service';
 import { allowedOutsideProduction, ProviderRefused, type Attachment, type ResendClient } from '../../emails/resend';
 import { Audit } from '../../platform/audit/audit';
@@ -10,7 +10,7 @@ import { GiveUp, TryLater } from '../../platform/queue/errors';
 import { mayActOn, type JobDefinition, type Run } from '../../platform/queue/jobs';
 import { bindingOf } from '../debtor-access/access-codes';
 import { Ledgers, owedOf } from '../payments/ledger';
-import { nextInstallment, PLAN_INSTALLMENTS, respectedOf } from '../payments/plans';
+import { installmentStates, nextInstallment, PLAN_INSTALLMENTS, planDaysFrom, respectedOf } from '../payments/plans';
 import { SettingValues } from '../settings/values';
 import { isInsolvent } from '../insolvency/insolvency';
 import { LAST_PROMISE, promisedUntil, sendingDeadline, suspensionOf } from './contact-rules';
@@ -75,7 +75,7 @@ async function factsOf(database: Database, vault: Vault, tx: Transaction, caseId
     select: {
       reference: true,
       status: true,
-      _count: { select: { plans: { where: { status: 'ACTIVE' } } } },
+      _count: { select: { plans: { where: { status: { in: ['ACTIVE', 'DEFAULT'] } } } } },
       calls: LAST_PROMISE,
       contactName: true,
       creditor: { select: { name: true } },
@@ -184,7 +184,7 @@ async function proposalFactsOf(tx: Transaction, caseId: string, contactId: strin
     select: {
       reference: true,
       status: true,
-      _count: { select: { plans: { where: { status: 'ACTIVE' } } } },
+      _count: { select: { plans: { where: { status: { in: ['ACTIVE', 'DEFAULT'] } } } } },
       creditor: { select: { name: true } },
       debtor: { select: { siren: true, kind: true } },
       contacts: { where: { id: contactId, kind: 'EMAIL', status: { not: 'INVALID' } }, select: { value: true } },
@@ -256,7 +256,7 @@ async function installmentFactsOf(database: Database, tx: Transaction, caseId: s
       status: true,
       calls: LAST_PROMISE,
       contacts: { where: { id: contactId, kind: 'EMAIL', status: { not: 'INVALID' } }, select: { value: true } },
-      plans: { where: { status: 'ACTIVE' }, orderBy: { createdAt: 'desc' }, take: 1, select: PLAN_INSTALLMENTS },
+      plans: { where: { status: { in: ['ACTIVE', 'DEFAULT'] } }, orderBy: { createdAt: 'desc' }, take: 1, select: PLAN_INSTALLMENTS },
     },
   });
   const contact = found?.contacts[0];
@@ -275,6 +275,68 @@ async function installmentFactsOf(database: Database, tx: Transaction, caseId: s
       case: { reference: found.reference },
       installment: { amount: money(next.amount), due_date: day(next.dueOn), number: next.number },
       plan: { installment_count: next.count },
+    },
+  };
+}
+
+/**
+ * What an automatic e-mail of an installment says (17/12/2026), read with the rights of the application: the installment
+ * the worker chose, still unpaid, of a plan that runs on track; before its date, the reminder; after it, the notice with
+ * the last day of the tolerance (`grace_deadline`) and the balance of the case. A collective procedure, a dispute or a
+ * promise of payment until its day stops it, as the reminder a colleague asks for.
+ */
+async function automaticFactsOf(tx: Transaction, caseId: string, contactId: string, installmentId: string, missed: boolean, portal: string | undefined) {
+  const found = await tx.case.findFirst({
+    where: { id: caseId, closedOn: null, anonymizedAt: null },
+    select: {
+      reference: true,
+      status: true,
+      calls: LAST_PROMISE,
+      contacts: { where: { id: contactId, kind: 'EMAIL', status: { not: 'INVALID' } }, select: { value: true } },
+      plans: { where: { status: 'ACTIVE', installments: { some: { id: installmentId } } }, take: 1, select: PLAN_INSTALLMENTS },
+    },
+  });
+  const contact = found?.contacts[0];
+  if (!found || !contact) return { refusal: found ? 'NO_EMAIL' : 'CASE_CLOSED' } as const;
+  const today = dayOf(new Date());
+  const suspended = suspensionOf(found.status, 0, promisedUntil(found.calls, today), await isInsolvent(tx, caseId));
+  if (suspended) return { refusal: suspended } as const;
+  const plan = found.plans[0];
+  const wanted = await tx.installment.findFirst({ where: { id: installmentId, caseId }, select: { number: true } });
+  if (!plan || !wanted) return { refusal: 'NO_NEXT_INSTALLMENT' } as const;
+  // Read as `respectedPlans` reads them: the payments since the plan was made, cheques returned unpaid apart.
+  const since = plan.createdAt.toISOString().slice(0, 10);
+  const payments = await tx.payment.findMany({ where: { caseId, status: { not: 'BOUNCED' } }, select: { receivedOn: true, amountCents: true } });
+  const paid = payments.filter((payment) => payment.receivedOn.toISOString().slice(0, 10) >= since).reduce((sum, payment) => sum + payment.amountCents, 0);
+  const { installments, left } = installmentStates(
+    plan.installments.map((row) => ({ number: row.number, dueOn: row.dueOn.toISOString().slice(0, 10), amount: row.amountCents })),
+    paid,
+    today,
+  );
+  const row = installments.find((item) => item.number === wanted.number);
+  // Paid meanwhile, or no longer what was due: nothing leaves.
+  if (!row || row.state !== (missed ? 'MISSED' : 'UPCOMING')) return { refusal: 'NO_NEXT_INSTALLMENT' } as const;
+  if (!missed)
+    return {
+      refusal: undefined,
+      to: contact.value,
+      data: {
+        case: { reference: found.reference },
+        installment: { amount: money(row.amount), due_date: day(row.date), number: row.number },
+        plan: { installment_count: installments.length },
+      },
+    };
+  if (!portal) return { refusal: 'NOT_AVAILABLE' } as const;
+  const { tolerance } = planDaysFrom(await SettingValues.read(tx));
+  return {
+    refusal: undefined,
+    to: contact.value,
+    data: {
+      action_url: portal.replace(/\/+$/u, ''),
+      // What is left to pay of the plan: the worker does not read the ledger of the case.
+      case: { balance: money(left), reference: found.reference },
+      installment: { amount: money(row.amount), due_date: day(row.date), grace_deadline: day(dayPlus(row.date, tolerance)), number: row.number },
+      plan: { installment_count: installments.length },
     },
   };
 }
@@ -334,7 +396,9 @@ export const detailOf = (line: { channel: string; template: string; level: numbe
           ? 'E-mail · attestation de solde'
           : line.template === 'PORTAL_NOTICE'
             ? 'E-mail · avis de nouveau message'
-            : 'E-mail · rappel d’échéance'
+            : line.template === 'INSTALLMENT_MISSED'
+              ? 'E-mail · échéance impayée'
+              : 'E-mail · rappel d’échéance'
       : `E-mail · niveau ${line.level}`
     : line.template === 'IMPORTED'
       ? `${line.channel === 'REGISTERED_LETTER' ? 'Courrier recommandé' : 'Courrier'} ${IMPORTED}`
@@ -479,10 +543,12 @@ export function sendingJobs({
 
   return {
     'case-reminder': {
-      from: ['STAFF'],
+      // The team asks for it; the worker queues the automatic e-mails of an installment itself (17/12/2026).
+      from: ['STAFF', 'SYSTEM'],
       // It reaches a debtor: one try, and the line itself is taken before the provider is called.
       repeatable: false,
-      run: async ({ payload, asAuthor, authorize }) => {
+      run: async ({ payload, asAuthor, authorize, authored }) => {
+        const automatic = authored === false;
         const sending = id(payload.sending);
         const caseId = id(payload.case);
         let asApplication: Run;
@@ -502,7 +568,14 @@ export function sendingJobs({
         if (!line) throw new GiveUp('UNKNOWN_SENDING');
         // Already taken by another delivery: whatever happened to it, nothing more leaves from here.
         if (line.status !== 'QUEUED') return;
-        const installment = line.template === 'INSTALLMENT';
+        // Without an author, only the e-mails of an installment, of a line written by the worker for this installment.
+        const missed = line.template === 'INSTALLMENT_MISSED';
+        if (automatic && ((line.template !== 'INSTALLMENT' && !missed) || typeof payload.installment !== 'string'))
+          return fail(asApplication, sending, caseId, 'NOT_AVAILABLE');
+        if (missed && !automatic) return fail(asApplication, sending, caseId, 'NOT_AVAILABLE');
+        // What the e-mail says is read with the rights of its author, or of the application for the worker's own.
+        const reader: Run = automatic ? asApplication : asAuthor;
+        const installment = line.template === 'INSTALLMENT' || missed;
         const proposal = line.template === 'PAYMENT_PLAN';
         // The clearance certificate, joined to the validated e-mail of a settled case.
         const clearance = line.template === 'CLEARANCE';
@@ -526,16 +599,18 @@ export function sendingJobs({
         const moment = now();
         // One that has waited too long never leaves (a key, a value of the firm, the hours).
         if (moment >= sendingDeadline(line.createdAt, hours)) return fail(asApplication, sending, caseId, 'EXPIRED');
-        const facts = await asAuthor<Facts>((tx) =>
-          clearance
-            ? clearanceFactsOf(tx, caseId, contactId)
-            : proposal
-              ? proposalFactsOf(tx, caseId, contactId, portal!)
-              : notice
-                ? noticeFactsOf(tx, caseId, contactId, portal!)
-                : level === null
-                  ? installmentFactsOf(database, tx, caseId, contactId, dayOf(moment))
-                  : factsOf(database, vault, tx, caseId, contactId, level, dayOf(moment)),
+        const facts = await reader<Facts>((tx) =>
+          automatic
+            ? automaticFactsOf(tx, caseId, contactId, String(payload.installment), missed, portal)
+            : clearance
+              ? clearanceFactsOf(tx, caseId, contactId)
+              : proposal
+                ? proposalFactsOf(tx, caseId, contactId, portal!)
+                : notice
+                  ? noticeFactsOf(tx, caseId, contactId, portal!)
+                  : level === null
+                    ? installmentFactsOf(database, tx, caseId, contactId, dayOf(moment))
+                    : factsOf(database, vault, tx, caseId, contactId, level, dayOf(moment)),
         );
         if (facts.refusal !== undefined) return fail(asApplication, sending, caseId, facts.refusal);
         // A value of the firm still between brackets: it waits until the Director has typed it. Asked of the settings,
@@ -548,9 +623,11 @@ export function sendingJobs({
               ? 'case-closed'
               : proposal || notice
                 ? 'debtor-new-message'
-                : level === null
-                  ? 'installment-reminder'
-                  : (`reminder-${level}` as AutomaticEmail),
+                : missed
+                  ? 'installment-missed'
+                  : level === null
+                    ? 'installment-reminder'
+                    : (`reminder-${level}` as AutomaticEmail),
             facts.to,
             facts.data,
           );
@@ -619,12 +696,12 @@ export function sendingJobs({
           await simulate(message);
           await sent(
             asApplication,
-            asAuthor,
+            reader,
             sending,
             caseId,
             level,
             { simulated: true },
-            proposal ? 'PAYMENT_PLAN' : clearance ? 'CLEARANCE' : notice ? 'PORTAL_NOTICE' : undefined,
+            proposal ? 'PAYMENT_PLAN' : clearance ? 'CLEARANCE' : notice ? 'PORTAL_NOTICE' : missed ? 'INSTALLMENT_MISSED' : undefined,
           );
           return;
         }
@@ -638,12 +715,12 @@ export function sendingJobs({
         }
         await sent(
           asApplication,
-          asAuthor,
+          reader,
           sending,
           caseId,
           level,
           { providerRef: ref },
-          proposal ? 'PAYMENT_PLAN' : clearance ? 'CLEARANCE' : notice ? 'PORTAL_NOTICE' : undefined,
+          proposal ? 'PAYMENT_PLAN' : clearance ? 'CLEARANCE' : notice ? 'PORTAL_NOTICE' : missed ? 'INSTALLMENT_MISSED' : undefined,
         );
       },
     },

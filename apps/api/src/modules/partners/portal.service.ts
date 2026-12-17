@@ -19,6 +19,7 @@ import { checkFile, CONTENT_TYPES, type FileKind } from '../documents/file-type'
 import { ApiError, conflict, notFound } from '../../platform/errors/api-error';
 import { dayOf, sizeText } from '../../platform/format';
 import { dayText } from '../creditors/mandates';
+import { installmentStates } from '../payments/plans';
 
 /**
  * The name the creditor reads: the one it gave, else the one known; never on a case anonymized, though its debtor, who has
@@ -38,6 +39,14 @@ const STATUS: Record<string, PortalStatus> = {
   LITIGATION: 'LITIGATION',
   SETTLED: 'SETTLED',
   LOST: 'LOST',
+};
+/** What the creditor reads of the state of a plan (17/12/2026). */
+const PLAN_STATES: Partial<Record<string, NonNullable<PortalCase['plan']>['state']>> = {
+  WAITING_CREDITOR: 'WAITING_CREDITOR',
+  WAITING_DEBTOR: 'WAITING_DEBTOR',
+  ACTIVE: 'ON_TRACK',
+  DEFAULT: 'DEFAULT',
+  DONE: 'DONE',
 };
 const MONTHS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
 const short = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
@@ -75,8 +84,41 @@ export class PortalService {
         },
         // The plan its debtor signed online (question 450): what the creditor may read of it, never the address nor the browser.
         planSignatures: { orderBy: { signedAt: 'desc' }, take: 1, select: { signerName: true, signedAt: true, signedDocumentId: true } },
+        // The plan it follows (17/12/2026): PostgreSQL shows it those it agrees to, proposed, running, in default or paid.
+        plans: {
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: {
+            status: true,
+            totalCents: true,
+            method: true,
+            createdAt: true,
+            installments: { orderBy: { number: 'asc' }, select: { number: true, dueOn: true, amountCents: true } },
+          },
+        },
       },
     });
+  }
+
+  /**
+   * The plan of a case, read only (17/12/2026): its installments filled by the payments received since it was made, cheques
+   * returned unpaid apart, as Échéanciers fills them; its default and its end as the worker wrote them each hour.
+   */
+  private planOf(row: Awaited<ReturnType<PortalService['rows']>>[number]): PortalCase['plan'] {
+    const [plan] = row.plans;
+    if (!plan || row.anonymizedAt) return null;
+    const state = PLAN_STATES[plan.status];
+    if (!state) return null;
+    const since = dayText(plan.createdAt);
+    const paid = row.payments
+      .filter((payment) => payment.status !== 'BOUNCED' && dayText(payment.receivedOn) >= since)
+      .reduce((sum, payment) => sum + payment.amountCents, 0);
+    const { installments } = installmentStates(
+      plan.installments.map((item) => ({ number: item.number, dueOn: dayText(item.dueOn), amount: item.amountCents })),
+      paid,
+      dayOf(new Date()),
+    );
+    return { state, total: plan.totalCents, method: plan.method, installments };
   }
 
   /** The signed PDFs this creditor reads: shared with it by app.share_signed_plan, on its own cases (policy `partner_read`). */
@@ -124,6 +166,7 @@ export class PortalService {
       steps: row.events.map((event) => ({ title: event.title, date: dayOf(event.occurredAt) })),
       insolvency: this.insolvencyOf(row),
       signedPlan: this.signedPlanOf(row, shared),
+      plan: this.planOf(row),
     };
   }
 
