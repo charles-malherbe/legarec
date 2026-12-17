@@ -254,17 +254,16 @@ describe('PageLegale', () => {
 });
 
 describe('PageConnexion', () => {
-  it('shows the firm as on every portal, the emblem of the kit next to its name in text, never the logo file', async () => {
+  it('shows the firm by the logo of the kit, never set again in text (17/12/2026)', async () => {
     const { container } = renderUi(
       <PageConnexion>
         <h1>Connexion</h1>
       </PageConnexion>,
     );
     const intro = screen.getByRole('region', { name: 'Présentation' });
-    expect(within(intro).getByText('Legarec')).toBeVisible();
-    expect(within(intro).getByText('Cabinet de recouvrement')).toBeVisible();
-    expect(within(intro).queryByRole('img')).toBeNull();
-    expect(container.querySelector('img[src*="logo"]')).toBeNull();
+    expect(within(intro).getByRole('img', { name: 'Legarec, cabinet de recouvrement' })).toBeVisible();
+    expect(within(intro).queryByText('Legarec')).toBeNull();
+    expect(within(intro).queryByText('Cabinet de recouvrement')).toBeNull();
     // One title for the page, the one of the form: the line on the portal is not a heading.
     expect(screen.getAllByRole('heading', { level: 1 }).map((heading) => heading.textContent)).toEqual(['Connexion']);
     expect(await axeViolations(container)).toEqual([]);
