@@ -707,7 +707,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Niveaux : « Faible » de 0 à 24, « Moyen » de 25 à 49, « Élevé » de 50 à 74, « Critique » de 75 à 100. La carte « BODACC » détaille chaque facteur (constat et points sur son maximum) et liste les annonces trouvées, de la plus récente à la plus ancienne : date de publication, type, jugement ou description, tribunal, mandataire judiciaire quand le jugement le nomme, et « Voir l’avis ». Une annonce annulée au BODACC ne compte plus. Le score BODACC ne remplace pas le score de risque du dossier, qui suit ses propres règles. Le créancier ne voit pas le score BODACC.',
+            text: 'Niveaux : « Faible » de 0 à 24, « Moyen » de 25 à 49, « Élevé » de 50 à 74, « Critique » de 75 à 100. La carte « BODACC » montre le score en jauge, de la couleur de son niveau (vert, orange ou rouge), puis les facteurs qui comptent en barres, du plus lourd au plus léger ; elle détaille chaque facteur (constat et points sur son maximum) et liste les annonces trouvées, de la plus récente à la plus ancienne : date de publication, type, jugement ou description, tribunal, mandataire judiciaire quand le jugement le nomme, et « Voir l’avis ». Une annonce annulée au BODACC ne compte plus. Le score BODACC ne remplace pas le score de risque du dossier, qui suit ses propres règles. Le créancier ne voit pas le score BODACC.',
           },
           {
             kind: 'note',
