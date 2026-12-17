@@ -120,7 +120,15 @@ async function factsOf(database: Database, vault: Vault, tx: Transaction, caseId
     refusal: undefined,
     to: contact.value,
     data: {
-      case: { reference: found.reference, total_due: money(total), ...(code ? { access_code: code } : {}) },
+      case: {
+        reference: found.reference,
+        total_due: money(total),
+        // What the total is made of, for the « Récapitulatif » of the firm's templates (17/12/2026): as `reminderAmount` counts it.
+        principal: money(owed.principal),
+        ...(level >= 2 && owed.fees > 0 ? { fees: money(owed.fees) } : {}),
+        ...(level >= 3 && owed.interest > 0 ? { interest: money(owed.interest) } : {}),
+        ...(code ? { access_code: code } : {}),
+      },
       creditor: { name: found.creditor.name },
       debtor: {
         company_name: found.debtor.name,

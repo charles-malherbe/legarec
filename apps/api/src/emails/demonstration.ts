@@ -45,7 +45,7 @@ const NO_MAILBOX = {
   appendToSent: () => Promise.reject(new Error('A demonstration never leaves')),
 };
 
-type Render = (renderer: EmailRenderer, config: EmailConfig, portals: DemonstrationPortals) => RenderedEmail;
+type Render = (renderer: EmailRenderer, config: EmailConfig, portals: DemonstrationPortals) => Promise<RenderedEmail>;
 const automatic =
   (name: Parameters<EmailRenderer['renderAutomatic']>[0], data: (portals: DemonstrationPortals) => unknown): Render =>
   (renderer, config, portals) =>
@@ -77,6 +77,20 @@ const DEMONSTRATIONS: Record<TransactionalEmailId, Render> = {
         // `signedAtText` and `SIGNED_FILE_NAME` of the signatures (plan-signatures.jobs.ts).
         signature: { signer: 'Julien Garnier', signed_at: '07/12/2026 à 09:42:17', channel_label: 'par SMS' },
         attachment_name: 'echeancier-signe.pdf',
+      },
+      config,
+    ),
+  // Two invoices not yet due, the whole of the case: a template sent by no rule yet (question 466).
+  'reminder-0': (renderer, config) =>
+    renderer.renderReminderBeforeDue(
+      {
+        case: { reference: REFERENCE, total_due: money(TOTAL), deadline: '05/01/2027' },
+        creditor: { name: CREDITOR },
+        debtor: { company_name: DEBTOR, contact_name: 'Julien Garnier' },
+        invoices: [
+          { number: 'F-2026-0712', issue_date: '05/12/2026', due_date: '05/01/2027', total: money(3_000_000) },
+          { number: 'F-2026-0713', issue_date: '07/12/2026', due_date: '05/01/2027', total: money(TOTAL - 3_000_000) },
+        ],
       },
       config,
     ),
@@ -296,7 +310,12 @@ const DEMONSTRATIONS: Record<TransactionalEmailId, Render> = {
 };
 
 /** An e-mail of « E-mails transactionnels », as it leaves with the demonstration and the values of the firm. */
-export function renderDemonstration(renderer: EmailRenderer, id: TransactionalEmailId, config: EmailConfig, portals: DemonstrationPortals): RenderedEmail {
-  const { subject, html } = DEMONSTRATIONS[id](renderer, config, portals);
-  return { subject, html };
+export async function renderDemonstration(
+  renderer: EmailRenderer,
+  id: TransactionalEmailId,
+  config: EmailConfig,
+  portals: DemonstrationPortals,
+): Promise<RenderedEmail> {
+  const { subject, html, text } = await DEMONSTRATIONS[id](renderer, config, portals);
+  return { subject, html, text };
 }

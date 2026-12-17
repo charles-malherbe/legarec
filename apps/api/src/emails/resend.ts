@@ -63,6 +63,7 @@ export class ResendClient {
           to: [message.to],
           subject: message.subject,
           html: message.html,
+          ...(message.text ? { text: message.text } : {}),
           ...(message.replyTo ? { reply_to: message.replyTo } : {}),
           ...(sending
             ? {

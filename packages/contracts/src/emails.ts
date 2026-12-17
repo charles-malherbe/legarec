@@ -14,6 +14,19 @@ const count = z.number().int().nonnegative();
 /** HTTPS; the portals of a development machine too. */
 const url = z.union([z.url({ protocol: /^https$/u }), z.url({ protocol: /^http$/u, hostname: /^localhost$/u })]);
 const flag = z.boolean();
+/**
+ * The case of a reminder: its total, and since the firm's templates (17/12/2026) what it is made of for their « Récapitulatif »:
+ * the principal left, the indemnities and the interest when the level claims them (`reminderAmount`).
+ */
+const reminderCase = z.object({
+  access_code: accessCode.optional(),
+  deadline: optional,
+  reference: text,
+  total_due: text,
+  principal: optional,
+  fees: optional,
+  interest: optional,
+});
 
 export const emailSchemas = {
   'case-closed': z.object({
@@ -165,7 +178,7 @@ export const emailSchemas = {
     receipt_url: url.optional(),
   }),
   'reminder-1': z.object({
-    case: z.object({ access_code: accessCode.optional(), deadline: optional, reference: text, total_due: text }),
+    case: reminderCase,
     creditor: z.object({ establishment: optional, name: text }),
     debtor: z.object({ company_name: text, contact_name: optional, siren }),
     invoices: z
@@ -173,7 +186,7 @@ export const emailSchemas = {
       .min(1),
   }),
   'reminder-2': z.object({
-    case: z.object({ access_code: accessCode.optional(), deadline: optional, reference: text, total_due: text }),
+    case: reminderCase,
     creditor: z.object({ establishment: optional, name: text }),
     debtor: z.object({ company_name: text, contact_name: optional, siren }),
     invoices: z
@@ -181,7 +194,7 @@ export const emailSchemas = {
       .min(1),
   }),
   'reminder-3': z.object({
-    case: z.object({ access_code: accessCode.optional(), deadline: optional, reference: text, total_due: text }),
+    case: reminderCase,
     creditor: z.object({ establishment: optional, name: text }),
     debtor: z.object({ company_name: text, contact_name: optional, siren }),
     invoices: z
@@ -220,6 +233,8 @@ export const emailSchemas = {
 
 export type AutomaticEmail = keyof typeof emailSchemas;
 export const AUTOMATIC_EMAILS = Object.keys(emailSchemas) as AutomaticEmail[];
+/** The data of an automatic e-mail once read by its schema: what its template receives. */
+export type AutomaticEmailData<Name extends AutomaticEmail> = z.infer<(typeof emailSchemas)[Name]>;
 /** Only these e-mails accept replies, sent to the shared mailbox. */
 export const REPLY_ACCEPTED: readonly AutomaticEmail[] = ['reminder-1', 'reminder-2', 'reminder-3'];
 
@@ -357,3 +372,16 @@ export const planSignedEmail = z.object({
   attachment_name: text,
 });
 export type PlanSignedEmailData = z.infer<typeof planSignedEmail>;
+
+/**
+ * « Rappel avant échéance » (reminder-0, the firm's templates of 17/12/2026): the invoices of a case before their due date.
+ * A template only: no rule sends it yet (question 466). Neither the access code nor the debtor space: the case is not yet
+ * in recovery.
+ */
+export const reminderBeforeDueEmail = z.object({
+  case: z.object({ deadline: optional, reference: text, total_due: text }),
+  creditor: z.object({ name: text }),
+  debtor: z.object({ company_name: text, contact_name: optional }),
+  invoices: z.array(z.object({ due_date: text, issue_date: text, number: text, total: text })).min(1),
+});
+export type ReminderBeforeDueEmailData = z.infer<typeof reminderBeforeDueEmail>;

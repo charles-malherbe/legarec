@@ -23,6 +23,8 @@
     "@nestjs/swagger": "12.1.2",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "@react-email/components": "1.0.12",
+    "@react-email/render": "2.3.2",
     "@simplewebauthn/server": "14.1.0",
     "argon2": "0.45.2",
     "bullmq": "6.7.9",
