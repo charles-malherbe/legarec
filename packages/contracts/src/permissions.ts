@@ -151,6 +151,9 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
     title: 'Facturation et RGPD',
     rows: [
       row('Facturation et reversements', [delegated(), yes(), delegated(), no()]),
+      // Comptabilité (17/12/2026): the rights of Facturation; the switch-over of the commission, the Director alone.
+      row('Comptabilité : commission mensuelle et banque', [delegated(), yes(), delegated(), no()]),
+      row('Date de bascule de la commission', [no(), yes(), no(), no()], 'Jamais par délégation.'),
       row('Registre des données personnelles (RGPD)', [delegated(), yes(), delegated(), no()]),
       // Question 248.
       row('Effacer les données d’un débiteur (RGPD)', [no(), yes(), no(), no()], 'Jamais par délégation.'),

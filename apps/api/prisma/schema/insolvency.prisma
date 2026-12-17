@@ -50,17 +50,19 @@ enum InsolvencyNature {
 /// A notice of collective procedure read at the BODACC, kept because it names a debtor with an open case: one line per
 /// SIREN named. Neither a name nor an address. Written once by the worker (migration 20261207120000_insolvency_watch).
 model InsolvencyNotice {
-  id          String           @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
-  siren       String
-  bodaccId    String           @map("bodacc_id")
-  kind        InsolvencyKind
-  publishedOn DateTime         @map("published_on") @db.Date
-  family      InsolvencyFamily
-  nature      InsolvencyNature
-  judgedOn    DateTime?        @map("judged_on") @db.Date
-  court       String?
-  url         String
-  recordedAt  DateTime         @default(dbgenerated("now()")) @map("recorded_at") @db.Timestamptz(3)
+  id            String           @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  siren         String
+  bodaccId      String           @map("bodacc_id")
+  kind          InsolvencyKind
+  publishedOn   DateTime         @map("published_on") @db.Date
+  family        InsolvencyFamily
+  nature        InsolvencyNature
+  judgedOn      DateTime?        @map("judged_on") @db.Date
+  court         String?
+  /// The mandataire judiciaire or the liquidator the judgment names, when it names one (17/12/2026).
+  administrator String?
+  url           String
+  recordedAt    DateTime         @default(dbgenerated("now()")) @map("recorded_at") @db.Timestamptz(3)
 
   cases CaseInsolvency[]
 
@@ -95,4 +97,73 @@ model CaseInsolvency {
   @@id([caseId, noticeId])
   @@index([noticeId], map: "case_insolvencies_notice")
   @@map("case_insolvencies")
+}
+
+/// The family of an announcement of the BODACC (« familleavis »).
+enum AnnouncementFamily {
+  COLLECTIVE
+  CONCILIATION
+  PROFESSIONAL_RECOVERY
+  CREATION
+  REGISTRATION
+  CHANGE
+  SALE
+  REMOVAL
+  ACCOUNTS
+  OTHER
+
+  @@map("announcement_family")
+}
+
+/// The level of the score drawn from the BODACC: the risk of not recovering, from the lowest.
+enum BodaccLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+
+  @@map("bodacc_level")
+}
+
+/// An announcement of the BODACC that names a company debtor, read with its SIREN alone (17/12/2026). Replaced whole at
+/// each reading by the worker; gone with the SIREN or the anonymization of the debtor (migration 20261217160000_bodacc_debtors).
+model DebtorAnnouncement {
+  id               String             @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  debtorId         String             @map("debtor_id") @db.Uuid
+  bodaccId         String             @map("bodacc_id")
+  kind             InsolvencyKind
+  family           AnnouncementFamily
+  publishedOn      DateTime           @map("published_on") @db.Date
+  court            String?
+  nature           InsolvencyNature?
+  summary          String?
+  administrator    String?
+  changes          String[]           @default([])
+  seller           Boolean            @default(false)
+  accountsClosedOn DateTime?          @map("accounts_closed_on") @db.Date
+  registeredOn     DateTime?          @map("registered_on") @db.Date
+  url              String
+  recordedAt       DateTime           @default(dbgenerated("now()")) @map("recorded_at") @db.Timestamptz(3)
+
+  debtor Debtor @relation(fields: [debtorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([debtorId, bodaccId], map: "debtor_announcements_once")
+  @@index([debtorId, publishedOn(sort: Desc)], map: "debtor_announcements_debtor")
+  @@map("debtor_announcements")
+}
+
+/// The score of a company debtor drawn from the BODACC: when it was read, with which SIREN, its factors (17/12/2026).
+model DebtorBodacc {
+  debtorId      String      @id @map("debtor_id") @db.Uuid
+  siren         String
+  checkedAt     DateTime    @default(dbgenerated("now()")) @map("checked_at") @db.Timestamptz(3)
+  score         Int
+  level         BodaccLevel
+  factors       Json
+  announcements Int
+
+  debtor Debtor @relation(fields: [debtorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([checkedAt], map: "debtor_bodacc_checked")
+  @@map("debtor_bodacc")
 }

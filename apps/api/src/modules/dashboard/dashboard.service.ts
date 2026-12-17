@@ -9,15 +9,9 @@ import { dayOf, timeOf } from '../../platform/format';
 import { STATUS_LABELS } from '../cases/labels';
 import { lateDays } from '../creditors/late';
 import { SettingValues } from '../settings/values';
+import { agedBalance, CLOSED, leftOf, oldestOf } from './aging';
 
 const MONTHS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
-const AGES: [string, number, number][] = [
-  ['0 – 30 j', 0, 30],
-  ['31 – 60 j', 31, 60],
-  ['61 – 90 j', 61, 90],
-  ['Plus de 90 j', 91, Number.POSITIVE_INFINITY],
-];
-const CLOSED: CaseStatus[] = ['SETTLED', 'LOST'];
 const plural = (count: number, word: string) => `${count.toLocaleString('fr-FR')} ${word}${count > 1 ? 's' : ''}`;
 const euros = (cents: string) => Math.round(Number(cents.replace(/\s/gu, '').replace(',', '.')) * 100) || 0;
 
@@ -57,12 +51,10 @@ export class DashboardService {
         payments: { select: { amountCents: true, status: true, receivedOn: true } },
       },
     });
-    const left = (row: (typeof cases)[number]) => row.invoices.reduce((sum, invoice) => sum + invoice.principalCents - invoice.principalPaidCents, 0);
-    const oldest = (row: (typeof cases)[number]) =>
-      row.invoices
-        .filter((invoice) => invoice.principalPaidCents < invoice.principalCents)
-        .reduce<Date | null>((min, invoice) => (!min || invoice.dueOn < min ? invoice.dueOn : min), null);
-    const open = cases.filter((row) => !CLOSED.includes(row.status) && left(row) > 0);
+    const left = leftOf;
+    const oldest = oldestOf;
+    // « Balance âgée »: one definition, shared with the templates of the reports (question 471).
+    const { open, ages, outstanding, aging } = agedBalance(cases, today);
     const payments = cases.flatMap((row) =>
       row.payments.filter((payment) => payment.status !== 'BOUNCED').map((payment) => ({ ...payment, day: dayOf(payment.receivedOn) })),
     );
@@ -82,8 +74,6 @@ export class DashboardService {
     };
 
     const allInvoices = cases.flatMap((row) => row.invoices);
-    const ages = open.map((row) => ({ row, days: lateDays(oldest(row), today) ?? 0, amount: left(row) }));
-    const outstanding = ages.reduce((sum, item) => sum + item.amount, 0);
     const settled = cases.filter((row) => row.status === 'SETTLED' && row.closedOn);
     const dso = settled.length
       ? Math.round(settled.reduce((sum, row) => sum + (row.closedOn!.getTime() - row.openedOn.getTime()) / 86_400_000, 0) / settled.length)
@@ -177,10 +167,7 @@ export class DashboardService {
       })),
       monthlyTarget,
       months,
-      aging: AGES.map(([label, from, to]) => {
-        const amount = ages.filter((item) => item.days >= from && item.days <= to).reduce((sum, item) => sum + item.amount, 0);
-        return { label, amount, percent: outstanding ? Math.round((amount / outstanding) * 100) : 0 };
-      }),
+      aging,
       creditors: [...byCreditor.values()].map((rows) => {
         const first = rows[0]!.creditor;
         const entrusted = rows.reduce((sum, row) => sum + row.invoices.reduce((all, invoice) => all + invoice.principalCents, 0), 0);

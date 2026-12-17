@@ -69,6 +69,8 @@ const STEPS: readonly [kind: string, remove: (tx: Transaction) => Promise<number
   ['call-transcripts', (tx) => tx.$executeRaw`DELETE FROM call_transcripts WHERE expires_on <= (now() AT TIME ZONE 'Europe/Paris')::date`],
   ['ai-import-columns', (tx) => tx.$executeRaw`DELETE FROM ai_import_columns WHERE created_at < now() - interval '1 year'`],
   ['ai-report-comments', (tx) => tx.$executeRaw`DELETE FROM ai_report_comments WHERE created_at < now() - interval '1 year'`],
+  // The sentence typed to ask for a template of the reports, the worker never read: a day (17/12/2026).
+  ['report-template-asks', (tx) => tx.$executeRaw`DELETE FROM report_template_asks WHERE created_at < now() - interval '1 day'`],
   // The registry of the RGPD: 10 years from the close of the request, counted as the accounting from the end of its year
   // (questions 115 and 175); one still open stays.
   [
@@ -93,6 +95,8 @@ const STEPS: readonly [kind: string, remove: (tx: Transaction) => Promise<number
   ['invoices', async (tx) => counted(await tx.$queryRaw`SELECT app.purge_invoices() AS removed`)],
   ['payments', async (tx) => counted(await tx.$queryRaw`SELECT app.purge_payments() AS removed`)],
   ['accounting-documents', async (tx) => counted(await tx.$queryRaw`SELECT app.purge_accounting_documents() AS removed`)],
+  // The lines of the dedicated account and of the commissions (17/12/2026), ten years after their day, as the payments.
+  ['accounting-lines', async (tx) => counted(await tx.$queryRaw`SELECT app.purge_accounting_lines() AS removed`)],
 ];
 
 const FILES_AT_ONCE = 1000;

@@ -19,6 +19,7 @@ import { CreditorRequestsController } from './cases/creditor-requests';
 import { DisputeLiftController } from './cases/dispute-lift';
 import { PaymentLinks, PaymentLinksController } from './cases/payment-links';
 import { InsolvencyController } from './insolvency/insolvency.controller';
+import { BodaccController } from './insolvency/bodacc.controller';
 import { CaseExchangesService } from './cases/case-exchanges.service';
 import { CasesService } from './cases/cases.service';
 import { ContactsService } from './cases/contacts.service';
@@ -51,6 +52,7 @@ import { DashboardController } from './dashboard/dashboard.controller';
 import { DashboardService } from './dashboard/dashboard.service';
 import { ReportsController } from './reports/reports.controller';
 import { CreditorReportsController } from './reports/creditor-reports.controller';
+import { ReportTemplatesController } from './reports/report-templates.controller';
 import { ReportsService } from './reports/reports.service';
 import { GdprController } from './gdpr/gdpr.controller';
 import { BillingController } from './remittances/billing.controller';
@@ -88,6 +90,7 @@ import { Plans } from './payments/plans';
 import { PlanSignatureProofs } from './payments/plan-signatures';
 import { SettingsController } from './settings/settings.controller';
 import { EmailChecksController } from './email-checks/email-checks.controller';
+import { AccountingController } from './accounting/accounting.controller';
 import { FirmSignatureController, FirmSignatures } from './settings/signature';
 import { ShellController } from './shell/shell.controller';
 import { ServicesStatusController } from './support/services-status.controller';
@@ -132,6 +135,7 @@ export const controllers: Type[] = [
   DashboardController,
   ReportsController,
   CreditorReportsController,
+  ReportTemplatesController,
   ActivityController,
   TeamController,
   SecretsController,
@@ -142,6 +146,7 @@ export const controllers: Type[] = [
   SmsController,
   SettingsController,
   EmailChecksController,
+  AccountingController,
   ServicesStatusController,
   FirmSignatureController,
   CreditorsController,
@@ -150,6 +155,7 @@ export const controllers: Type[] = [
   DisputeLiftController,
   PaymentLinksController,
   InsolvencyController,
+  BodaccController,
   CallsController,
   PaymentsController,
   PlansController,

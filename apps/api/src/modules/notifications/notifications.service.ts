@@ -130,7 +130,7 @@ export class NotificationsService {
           case 'DEBTOR_INSOLVENT':
             return about
               ? {
-                  text: `${about.debtor.name} fait l’objet d’une procédure collective publiée au BODACC : les envois du dossier sont suspendus`,
+                  text: `${about.debtor.name} fait l’objet d’une procédure collective publiée au BODACC : les envois du dossier sont suspendus. Déclarer la créance au mandataire judiciaire dans les 2 mois de la publication au BODACC`,
                   meta: `Dossier ${about.reference}`,
                   href: `/debiteurs/${about.id}`,
                   cta: 'Ouvrir le dossier',
@@ -204,6 +204,13 @@ export class NotificationsService {
               meta: 'Modèles',
               href: '/parametres/modeles',
               cta: 'Ouvrir les modèles',
+            };
+          case 'BANK_CONSENT_ENDING':
+            return {
+              text: 'Comptabilité : l’accord donné à la banque pour lire le compte dédié prend fin dans moins de dix jours. Déconnectez puis reconnectez la banque pour le renouveler.',
+              meta: 'Comptabilité',
+              href: '/comptabilite?onglet=banque',
+              cta: 'Ouvrir la banque',
             };
           case 'EMAIL_CHECKS_EXHAUSTED':
             return {

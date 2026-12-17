@@ -19,6 +19,7 @@ import { smsAiJobs } from './ai/sms.jobs';
 import { emailAiJobs, sweepIncomingEmails } from './ai/email.jobs';
 import { importColumnsJobs } from './ai/import-columns.jobs';
 import { reportCommentJobs } from './ai/report-comment.jobs';
+import { reportTemplateJobs } from './ai/report-template.jobs';
 import { creditorReportJobs } from './ai/creditor-report.jobs';
 import { callJobs, readPresence, readRinging, type TelephonySetup } from './modules/calls/calls.jobs';
 import { recordingJobs } from './modules/calls/recordings';
@@ -43,7 +44,9 @@ import { importedLetterJobs, letterImportJobs } from './modules/reminders/letter
 import { sendingJobs, sweepSendings } from './modules/reminders/sendings.jobs';
 import { companyRegister } from './letters/companies';
 import { LaPosteClient } from './letters/laposte';
-import { BodaccClient } from './insolvency/bodacc';
+import { BodaccClient, BodaccRecords, SimulatedBodacc } from './insolvency/bodacc';
+import { SIMULATED_DEBTORS } from './insolvency/bodacc.debtors.sample';
+import { bodaccDebtorJobs, sweepBodaccDebtors, type BodaccDebtorParts } from './modules/insolvency/bodacc-debtors.jobs';
 import { bodaccJobs, queueBodaccRead } from './modules/insolvency/bodacc.jobs';
 import { MySendingBoxClient, ProofDownloader, SimulatedLetterList } from './letters/mysendingbox';
 import { PdfRenderer } from './platform/pdf/pdf';
@@ -60,6 +63,10 @@ import { remittanceMailJobs } from './modules/remittances/remittance-mail.jobs';
 import { queueReportNotices, reportNoticeJobs } from './modules/partners/report-notices.jobs';
 import { creditorRequestJobs } from './modules/cases/creditor-requests.jobs';
 import { emailCheckJobs, sweepNewEmails, type EmailCheckParts } from './modules/email-checks/email-checks.jobs';
+import { accountingJobs, ibanDigester, prepareCommissions, syncBank, type AccountingParts } from './modules/accounting/accounting.jobs';
+import { GoCardlessFeed, SimulatedBankFeed } from './modules/accounting/bank-feed';
+import { Ledgers } from './modules/payments/ledger';
+import { Audit } from './platform/audit/audit';
 import { planMailJobs } from './modules/payments/plan-signatures.jobs';
 import { ClamavScanner, SimulatedScanner } from './platform/scanner/scanner';
 import { fileLeft, fileNotCopied, storageFor } from './platform/storage/storage';
@@ -174,6 +181,28 @@ const emailChecks: EmailCheckParts = {
   setup: () => live().emailChecks,
   hunter: new HunterClient((url, init) => fetch(url, { ...init, redirect: 'error' })),
   simulated: new SimulatedVerifier(),
+  logger,
+};
+// The BODACC for each company debtor (17/12/2026): its SIREN alone, one call a second at most, in production while
+// « BODACC » is on; made up outside production. It never redirects either.
+const bodaccDebtors: BodaccDebtorParts = {
+  setup: () => live().bodacc,
+  real: new BodaccRecords((url, init) => fetch(url, { ...init, redirect: 'error' })),
+  simulated: new SimulatedBodacc(SIMULATED_DEBTORS),
+  logger,
+};
+// Comptabilité (17/12/2026): the dedicated account read by GoCardless Bank Account Data in « Production » of Paramètres
+// techniques › Banque, read-only and never redirected; simulated otherwise. The associations of a colleague are applied
+// through the same code as the page of the case.
+const accounting: AccountingParts = {
+  vault,
+  real: () => live().bank,
+  gocardless: new GoCardlessFeed((url, init) => fetch(url, { ...init, redirect: 'error' })),
+  simulated: new SimulatedBankFeed(),
+  ledgers: new Ledgers(database, new Audit(database)),
+  ibanDigest: ibanDigester(config),
+  redirect: `${config.STAFF_PORTAL_URL}/comptabilite?onglet=banque`,
+  asWorker: (work) => database.run({ kind: 'worker', job: 'accounting' }, work),
   logger,
 };
 const handlers: JobHandlers = {
@@ -334,9 +363,11 @@ const handlers: JobHandlers = {
     ...recordingJobs(telephony),
     // The watch of the BODACC (07/12/2026): the reading queued by the clock, tried again an hour later if it fails.
     ...bodaccJobs({ bodacc, logger }),
+    // Comptabilité › Banque: the consent asked of the bank, the associations of a colleague applied.
+    ...accountingJobs(accounting),
   },
   // The verifications of the addresses, one after the other: a slow answer of Hunter.io holds back nothing else.
-  checks: emailCheckJobs(emailChecks),
+  checks: { ...emailCheckJobs(emailChecks), ...bodaccDebtorJobs(bodaccDebtors) },
   ai: {
     ...aiJobs(ai, vault),
     ...emailAiJobs(ai, vault),
@@ -344,6 +375,7 @@ const handlers: JobHandlers = {
     ...callAiJobs(ai, vault, telephony),
     ...importColumnsJobs(ai, vault),
     ...reportCommentJobs(ai, vault),
+    ...reportTemplateJobs(ai, vault),
     ...creditorReportJobs(ai, vault),
   },
 };
@@ -413,6 +445,16 @@ async function main() {
         if (queued) logger.info({ count: queued }, 'director alerts queued');
       },
       // The monthly reports of the creditors whose reporting day has come, from 8:00: one notice per active account, once.
+      // Comptabilité › Commission: the drafts of the month before, one by creditor, each morning (a day missed is caught up).
+      'commission-drafts': async () => {
+        const added = await prepareCommissions(accounting.asWorker);
+        if (added) logger.info({ count: added }, 'commission lines prepared');
+      },
+      // Comptabilité › Banque: the account read, the sure credits associated, those whose ten minutes are over applied.
+      'bank-sync': async () => {
+        const done = await syncBank(accounting);
+        if (done.added || done.matched || done.applied) logger.info(done, 'bank synchronised');
+      },
       'report-notices': async () => {
         const queued = await queueReportNotices((work) => database.run({ kind: 'worker', job: 'report-notices' }, work));
         if (queued) logger.info({ count: queued }, 'report notices queued');
@@ -462,6 +504,11 @@ async function main() {
         const queued = await sweepNewEmails((work) => database.run({ kind: 'worker', job: 'email-checks-sweep' }, work), emailChecks.setup);
         if (queued) logger.info({ count: queued }, 'email checks queued');
       },
+      // The company debtors whose BODACC is to read: a case just opened, a SIREN changed, a week passed (17/12/2026).
+      'bodacc-debtors-sweep': async () => {
+        const queued = await sweepBodaccDebtors((work) => database.run({ kind: 'worker', job: 'bodacc-debtors-sweep' }, work), bodaccDebtors.setup);
+        if (queued) logger.info({ count: queued }, 'bodacc readings queued');
+      },
     },
     ai: {
       // The summaries of the cases where something has happened, and the sorting of the e-mails received (docs/ia.md).
@@ -498,6 +545,12 @@ async function main() {
       scheduleRepeated(connection, { queue: 'maintenance', name: 'scheduled-reports', pattern: '*/15 * * * *', attempts: 1 }).catch(() =>
         logger.warn('scheduled reports not scheduled'),
       ),
+      scheduleRepeated(connection, { queue: 'maintenance', name: 'commission-drafts', pattern: '30 6 * * *', attempts: 1 }).catch(() =>
+        logger.warn('commission drafts not scheduled'),
+      ),
+      scheduleRepeated(connection, { queue: 'maintenance', name: 'bank-sync', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
+        logger.warn('reading of the bank not scheduled'),
+      ),
       scheduleRepeated(connection, { queue: 'maintenance', name: 'report-notices', pattern: '*/15 * * * *', attempts: 1 }).catch(() =>
         logger.warn('report notices not scheduled'),
       ),
@@ -528,6 +581,9 @@ async function main() {
       ),
       scheduleRepeated(connection, { queue: 'checks', name: 'email-checks-sweep', pattern: '* * * * *', attempts: 1 }).catch(() =>
         logger.warn('checks of the new addresses not scheduled'),
+      ),
+      scheduleRepeated(connection, { queue: 'checks', name: 'bodacc-debtors-sweep', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
+        logger.warn('readings of the bodacc for the debtors not scheduled'),
       ),
     ]);
   // Again every hour: the schedule lives in Valkey, and would be lost with it.

@@ -1188,6 +1188,59 @@ export const MATRIX: Record<string, MatrixEntry> = {
   // The Facturation screen: as the credit notes. An invoice typed by hand for an unknown creditor is nothing (question 298).
   'GET /staff/billing': { expect: only({ director: 200, manager: 200, developer: 200 }) },
   'GET /staff/billing/statistics': { expect: only({ director: 200, manager: 200, developer: 200 }) },
+  // Comptabilité (17/12/2026): the rights of Facturation, the Director or the administrative delegation.
+  'GET /staff/accounting/commissions': { expect: only({ director: 200, manager: 200, developer: 200 }) },
+  'POST /staff/accounting/commissions/:id/issue': {
+    path: () => `/staff/accounting/commissions/${randomUUID()}/issue`,
+    body: () => ({ expectedGross: 1200, expectedLines: 1 }),
+    // The identity of the firm is still between brackets: nothing is numbered, whatever the draft.
+    expect: only({ director: 409, manager: 409, developer: 409 }),
+  },
+  'GET /staff/accounting/switch': { expect: only({ director: 200, manager: 200, developer: 200 }) },
+  // The switch-over: the Director alone, in their own name.
+  'PUT /staff/accounting/switch': {
+    body: () => ({ switchOn: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10), expected: null }),
+    expect: only({ director: 204, manager: 403, developer: 403 }),
+  },
+  'GET /staff/accounting/bank': { expect: only({ director: 200, manager: 200, developer: 200 }) },
+  // One connection at a time: the one of the caller before is ended first.
+  'POST /staff/accounting/bank/connection': {
+    path: async (test) => {
+      await test.database.admin.query("UPDATE bank_connections SET status = 'REVOKED', ended_at = now() WHERE status IN ('PENDING', 'ACTIVE')");
+      return '/staff/accounting/bank/connection';
+    },
+    body: () => ({ institution: 'BNP_PARIBAS_BNPAFRPP' }),
+    expect: only({ director: 204, manager: 204, developer: 204 }),
+  },
+  'POST /staff/accounting/bank/disconnection': {
+    body: () => ({ connectionId: randomUUID() }),
+    expect: only({ director: 409, manager: 409, developer: 409 }),
+  },
+  'POST /staff/accounting/bank/imports': {
+    file: () => new TextEncoder().encode('<OFX><BANKTRANLIST></BANKTRANLIST></OFX>'),
+    fileType: 'application/octet-stream',
+    expect: only({ director: 200, manager: 200, developer: 200 }),
+  },
+  'POST /staff/accounting/bank/transactions/:id/match': {
+    path: () => `/staff/accounting/bank/transactions/${randomUUID()}/match`,
+    body: () => ({ caseId: randomUUID(), mode: 'RECORD', expectedAmount: 100, version: 1 }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
+  },
+  'POST /staff/accounting/bank/transactions/:id/undo': {
+    path: () => `/staff/accounting/bank/transactions/${randomUUID()}/undo`,
+    body: () => ({ version: 1 }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
+  },
+  'POST /staff/accounting/bank/transactions/:id/out-of-scope': {
+    path: () => `/staff/accounting/bank/transactions/${randomUUID()}/out-of-scope`,
+    body: () => ({ version: 1 }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
+  },
+  'POST /staff/accounting/bank/transactions/:id/restore': {
+    path: () => `/staff/accounting/bank/transactions/${randomUUID()}/restore`,
+    body: () => ({ version: 1 }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
+  },
   'POST /staff/billing': {
     body: () => ({ type: 'INVOICE', templateId: 'forfait', clientId: randomUUID(), lines: [], terms: [], draft: true }),
     expect: only({ director: 404, manager: 404, developer: 404 }),
@@ -1223,6 +1276,26 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'POST /staff/reports/ai-comment': { body: () => ({ creditor: 'all', period: 'month' }), expect: withCases(409) },
   'PUT /staff/reports/ai-comment/:id': {
     path: () => `/staff/reports/ai-comment/${randomUUID()}`,
+    body: () => ({ decision: 'ACCEPTED' }),
+    expect: withCases(404),
+  },
+  // Templates of the reports (17/12/2026): the firm's, read and added by whoever reads the reports; an unknown one is
+  // nothing; the assistant is off here (409 AI_OFF) and a proposal of someone else is nothing.
+  'GET /staff/report-templates': { expect: withCases(200) },
+  'POST /staff/report-templates': {
+    body: () => ({ name: 'Rapport mensuel', period: 'month', sections: ['KEY_FIGURES'], sheets: [{ sheet: 'KEY_FIGURES', columns: ['LABEL', 'VALUE'] }] }),
+    expect: withCases(201),
+  },
+  'PUT /staff/report-templates/:id': {
+    path: () => `/staff/report-templates/${randomUUID()}`,
+    body: () => ({ name: 'Rapport mensuel', period: 'month', sections: ['KEY_FIGURES'], sheets: [{ sheet: 'KEY_FIGURES', columns: ['LABEL'] }] }),
+    expect: withCases(404),
+  },
+  'DELETE /staff/report-templates/:id': { path: () => `/staff/report-templates/${randomUUID()}`, expect: withCases(404) },
+  'POST /staff/report-templates/ai': { body: () => ({ request: 'Un rapport mensuel avec le taux de recouvrement' }), expect: withCases(409) },
+  'GET /staff/report-templates/ai/:id': { path: () => `/staff/report-templates/ai/${randomUUID()}`, expect: withCases(404) },
+  'PUT /staff/report-templates/ai/:id': {
+    path: () => `/staff/report-templates/ai/${randomUUID()}`,
     body: () => ({ decision: 'ACCEPTED' }),
     expect: withCases(404),
   },
@@ -1787,6 +1860,19 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ notice: randomUUID(), count: 1, reason: 'Accord écrit du mandataire judiciaire' }),
     expect: only({ director: 403, manager: 409, managerAlone: 409, liar: 403 }),
   },
+  // « Actualiser » the BODACC (17/12/2026): whoever acts on the case; held by nobody, its debtor an individual: not
+  // applicable for the manager; the Director does not act on it; the officers do not read it.
+  'POST /staff/cases/:id/bodacc-refresh': {
+    path: async (test) => `/staff/cases/${(await newCase(test)).id}/bodacc-refresh`,
+    expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
+  },
+  // « Annuler » after « Lever la suspension » (17/12/2026): nothing lifted by the manager on a case held by nobody; the
+  // Director does not act on it; a claims officer is stopped by the guard, the liar by PostgreSQL.
+  'POST /staff/cases/:id/insolvency-restore': {
+    path: async (test) => `/staff/cases/${(await newCase(test)).id}/insolvency-restore`,
+    body: () => ({ count: 1 }),
+    expect: only({ director: 403, manager: 409, managerAlone: 409, liar: 403 }),
+  },
   // Held by nobody, with another number of accounts than the confirmation said: the manager is told so; the Director does not act on it.
   'POST /staff/cases/:id/creditor-requests': {
     path: async (test) => `/staff/cases/${(await newCase(test)).id}/creditor-requests`,
@@ -1912,6 +1998,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/cases/:id/ai-summary': 409,
   'POST /staff/cases/:id/ai-summary/report': 404,
   'POST /staff/cases/:id/coordinates': 204,
+  'POST /staff/cases/:id/bodacc-refresh': 409,
   'POST /staff/cases/:id/coordinates/:coordinateId/check': 204,
   'POST /staff/cases/:id/creditor-requests': 409,
   'POST /staff/cases/:id/dispute/lift': 409,

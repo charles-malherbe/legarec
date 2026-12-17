@@ -39,7 +39,14 @@ export function InsolvencyAlert({ caseId, insolvency, today = todayInParis() }: 
       onConfirm: async (reason) => {
         try {
           await change(`/cases/${caseId}/insolvency-lift`, { body: { notice: insolvency.notice, count: insolvency.count, reason } });
-          toast({ message: 'Suspension levée : les envois du dossier reprennent selon les règles habituelles.' });
+          // Reversible for 15 minutes (17/12/2026): « Annuler » holds the case again, said in its history and the audit.
+          toast({
+            message: 'Suspension levée : les envois du dossier reprennent selon les règles habituelles.',
+            undo: () =>
+              void change(`/cases/${caseId}/insolvency-restore`, { body: { count: insolvency.count } }).catch(() =>
+                toast({ message: 'L’annulation n’a pas abouti : la suspension reste levée. Rechargez le dossier.', tone: 'danger' }),
+              ),
+          });
         } catch (error) {
           // A notice came, or someone lifted it, since the page was shown: the case is read again, nothing was lifted.
           if (error instanceof ApiError && error.status === 409) {
@@ -55,10 +62,24 @@ export function InsolvencyAlert({ caseId, insolvency, today = todayInParis() }: 
       <span>
         {headline} (BODACC du {published}){deadline ? ` : ${deadline}` : ''}.
       </span>
+      {/* The reminder of the claim to declare (17/12/2026), with its day and the mandataire the judgment names. */}
+      {insolvency.claimDeadline && insolvency.claimDeadline >= today && (
+        <span>
+          <strong>Rappel : Déclarer la créance au mandataire judiciaire dans les 2 mois de la publication au BODACC</strong>
+          {` (avant le ${formatDate(insolvency.claimDeadline)}${insolvency.administrator ? ` · mandataire : ${insolvency.administrator}` : ''}).`}
+        </span>
+      )}
+      {!(insolvency.claimDeadline && insolvency.claimDeadline >= today) && insolvency.administrator && (
+        <span>Mandataire judiciaire ou liquidateur : {insolvency.administrator}.</span>
+      )}
       <span className={layout.muted}>
         Relances, courriers, SMS et liens de paiement sont suspendus, et le débiteur n’est plus proposé dans la file d’appels.
         {insolvency.court ? ` ${insolvency.court}.` : ''}
         {insolvency.count > 1 ? ` ${insolvency.count} avis publiés au BODACC concernent ce dossier.` : ''}
+      </span>
+      <span className={layout.muted}>
+        Un avis de clôture ou de plan met l’alerte à jour sans reprendre les envois : un collaborateur décide de la suite (lever la suspension, clôturer le
+        dossier, le rendre au créancier).
       </span>
       <span className={layout.inline}>
         <Bouton variant="link" size="sm" iconRight="external" label="Voir l’avis au BODACC" onPress={() => openExternal(insolvency.url)} />

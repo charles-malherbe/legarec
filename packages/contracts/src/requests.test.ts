@@ -70,6 +70,15 @@ const MANDATE = {
   reportingDay: 5,
   scenario: 'BUSINESS',
 };
+const TEMPLATE = {
+  name: 'Rapport mensuel par créancier',
+  period: 'month',
+  sections: ['KEY_FIGURES', 'AMOUNTS', 'OUTCOMES'],
+  sheets: [
+    { sheet: 'KEY_FIGURES', columns: ['LABEL', 'VALUE'] },
+    { sheet: 'AMOUNTS', columns: ['PERIOD', 'ENTRUSTED', 'RECOVERED', 'RATE'] },
+  ],
+};
 const passkey = {
   id: 'cle',
   rawId: 'cle',
@@ -269,6 +278,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /cases/:id/insolvency-lift': [
       { notice: '0193a1c2-7d4e-7f00-8000-000000000001', count: 1, reason: 'Plan de redressement respecté, accord du mandataire' },
     ],
+    'POST /cases/:id/insolvency-restore': [{ count: 1 }],
     'POST /cases/:id/payments': [
       { method: 'TRANSFER', amount: 10_000, receivedOn: '2026-11-24', label: 'Virement', reconciled: true },
       { method: 'CHEQUE', amount: 150_050, chequeNumber: '1234567', bank: 'Banque test', receivedOn: '2026-11-25', depositedOn: null },
@@ -288,6 +298,17 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { until: '2026-11-14', expected: [], retained: [{ creditorId: 'delta', reason: 'Litige sur le mandat' }] },
     ],
     'POST /remittances/:id/paid': [{ paidOn: '2026-11-16', expectedTotal: 2_290_000 }],
+    'POST /accounting/commissions/:id/issue': [{ expectedGross: 240_000, expectedLines: 12 }],
+    'PUT /accounting/switch': [
+      { switchOn: '2027-01-01', expected: null },
+      { switchOn: null, expected: '2027-01-01' },
+    ],
+    'POST /accounting/bank/connection': [{ institution: 'BNP_PARIBAS_BNPAFRPP' }],
+    'POST /accounting/bank/disconnection': [{ connectionId: 'c1' }],
+    'POST /accounting/bank/transactions/:id/match': [{ caseId: 'k1', mode: 'RECONCILE', expectedAmount: 120_000, version: 1 }],
+    'POST /accounting/bank/transactions/:id/undo': [{ version: 2 }],
+    'POST /accounting/bank/transactions/:id/out-of-scope': [{ version: 1 }],
+    'POST /accounting/bank/transactions/:id/restore': [{ version: 2 }],
     'POST /credit-notes': [
       {
         invoiceId: 'fa-0116',
@@ -326,6 +347,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /documents/import': [new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])],
     'POST /creditors/:id/agreement': [new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])],
     'POST /firm-signature/image': [new Uint8Array([0x89, 0x50, 0x4e, 0x47])],
+    'POST /accounting/bank/imports': [new TextEncoder().encode('<OFX></OFX>')],
     'PUT /firm-signature/signer': [{ directorId: '0193a7f2-6c1e-7b3d-9f40-2b8e5d1c7a90', current: null }],
     'POST /documents/compose': [
       { ...letter, template: 'FORMAL_NOTICE', caseIds: ['demo'], filters: null, expected: 1 },
@@ -384,6 +406,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /reports/pdf': [
       { creditor: 'all', period: 'year' },
       { creditor: 'md', period: 'month' },
+      { creditor: 'all', period: 'quarter', template: '0193b6a0-0000-7000-8000-000000000001' },
     ],
     'POST /reports/ai-comment': [{ creditor: 'all', period: 'month' }],
     'PUT /reports/ai-comment/:id': [{ decision: 'ACCEPTED' }, { decision: 'IGNORED' }, { decision: 'PENDING' }],
@@ -391,7 +414,15 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /creditor-reports/ai': [{ creditor: 'md', month: '2026-11' }],
     'PUT /creditor-reports/ai/:id': [{ decision: 'ACCEPTED' }, { decision: 'IGNORED' }, { decision: 'PENDING' }],
     'POST /creditor-reports/send': [{ creditor: 'md', month: '2026-11', version: 2 }],
-    'PUT /reports/scheduled/:id/settings': [{ title: 'Rapport mensuel', frequency: 'MONTHLY', recipients: ['cl'] }],
+    'PUT /reports/scheduled/:id/settings': [
+      { title: 'Rapport mensuel', frequency: 'MONTHLY', recipients: ['cl'] },
+      { title: 'Rapport mensuel', frequency: 'MONTHLY', recipients: ['cl'], template: 't1' },
+      { title: 'Rapport mensuel', frequency: 'MONTHLY', recipients: ['cl'], template: null },
+    ],
+    'POST /report-templates': [TEMPLATE],
+    'PUT /report-templates/:id': [{ ...TEMPLATE, sections: ['TEAM'], sheets: [{ sheet: 'TEAM', columns: ['RATE', 'NAME'] }] }],
+    'POST /report-templates/ai': [{ request: 'Rapport mensuel par créancier avec le taux de recouvrement' }],
+    'PUT /report-templates/ai/:id': [{ decision: 'ACCEPTED' }, { decision: 'IGNORED' }, { decision: 'PENDING' }],
     'POST /members': [
       { firstName: 'Ana', lastName: 'Costa', role: 'CLAIMS_OFFICER', email: 'ac@legarec.fr' },
       { firstName: 'Ana', lastName: 'Costa', role: 'CREDITOR', email: 'a@exemple.fr', creditorId: 'md' },
@@ -560,6 +591,7 @@ const FILES = [
   'POST /imports/creditors/:id',
   'POST /creditors/:id/agreement',
   'POST /firm-signature/image',
+  'POST /accounting/bank/imports',
 ];
 const ROUTES = (Object.keys(BODIES) as Portal[]).flatMap((portal) =>
   Object.entries(BODIES[portal] as Record<string, readonly unknown[]>)

@@ -4231,7 +4231,8 @@
                               "CALL_SUMMARY",
                               "IMPORT_COLUMNS",
                               "REPORT_COMMENT",
-                              "CREDITOR_REPORT"
+                              "CREDITOR_REPORT",
+                              "REPORT_TEMPLATE"
                             ]
                           },
                           "caseReference": {
@@ -10346,6 +10347,10 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "template": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -10964,6 +10969,842 @@
         }
       }
     },
+    "/staff/report-templates": {
+      "get": {
+        "operationId": "ReportTemplatesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ai": {
+                      "type": "boolean"
+                    },
+                    "templates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80,
+                            "pattern": "^[^\\r\\n]*$"
+                          },
+                          "period": {
+                            "type": "string",
+                            "enum": [
+                              "month",
+                              "quarter",
+                              "year"
+                            ]
+                          },
+                          "sections": {
+                            "minItems": 1,
+                            "maxItems": 8,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "KEY_FIGURES",
+                                "COMMENT",
+                                "AMOUNTS",
+                                "OUTCOMES",
+                                "TEAM",
+                                "AGED_BALANCE",
+                                "PAYMENT_PLANS",
+                                "COMPARISON"
+                              ]
+                            }
+                          },
+                          "sheets": {
+                            "minItems": 1,
+                            "maxItems": 7,
+                            "type": "array",
+                            "items": {
+                              "oneOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "sheet": {
+                                      "type": "string",
+                                      "enum": [
+                                        "KEY_FIGURES"
+                                      ]
+                                    },
+                                    "columns": {
+                                      "minItems": 1,
+                                      "maxItems": 3,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "LABEL",
+                                          "VALUE",
+                                          "DETAIL"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "sheet",
+                                    "columns"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "sheet": {
+                                      "type": "string",
+                                      "enum": [
+                                        "AMOUNTS"
+                                      ]
+                                    },
+                                    "columns": {
+                                      "minItems": 1,
+                                      "maxItems": 4,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "PERIOD",
+                                          "ENTRUSTED",
+                                          "RECOVERED",
+                                          "RATE"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "sheet",
+                                    "columns"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "sheet": {
+                                      "type": "string",
+                                      "enum": [
+                                        "OUTCOMES"
+                                      ]
+                                    },
+                                    "columns": {
+                                      "minItems": 1,
+                                      "maxItems": 2,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "OUTCOME",
+                                          "SHARE"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "sheet",
+                                    "columns"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "sheet": {
+                                      "type": "string",
+                                      "enum": [
+                                        "TEAM"
+                                      ]
+                                    },
+                                    "columns": {
+                                      "minItems": 1,
+                                      "maxItems": 10,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "NAME",
+                                          "CASES",
+                                          "CALLS",
+                                          "PROMISES",
+                                          "PROMISED",
+                                          "KEPT",
+                                          "REMINDERS",
+                                          "OVERDUE",
+                                          "RECOVERED",
+                                          "RATE"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "sheet",
+                                    "columns"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "sheet": {
+                                      "type": "string",
+                                      "enum": [
+                                        "AGED_BALANCE"
+                                      ]
+                                    },
+                                    "columns": {
+                                      "minItems": 1,
+                                      "maxItems": 3,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "BRACKET",
+                                          "AMOUNT",
+                                          "SHARE"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "sheet",
+                                    "columns"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "sheet": {
+                                      "type": "string",
+                                      "enum": [
+                                        "PAYMENT_PLANS"
+                                      ]
+                                    },
+                                    "columns": {
+                                      "minItems": 1,
+                                      "maxItems": 7,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "DEBTOR",
+                                          "REFERENCE",
+                                          "TOTAL",
+                                          "PAID",
+                                          "REMAINING",
+                                          "NEXT_DUE",
+                                          "LATE"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "sheet",
+                                    "columns"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "sheet": {
+                                      "type": "string",
+                                      "enum": [
+                                        "COMPARISON"
+                                      ]
+                                    },
+                                    "columns": {
+                                      "minItems": 1,
+                                      "maxItems": 5,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "LABEL",
+                                          "CURRENT",
+                                          "PREVIOUS",
+                                          "DIFFERENCE",
+                                          "CHANGE"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "sheet",
+                                    "columns"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            }
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "updatedBy": {
+                            "type": "string"
+                          },
+                          "updated": {
+                            "type": "string"
+                          },
+                          "editable": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "period",
+                          "sections",
+                          "sheets",
+                          "id",
+                          "updatedBy",
+                          "updated",
+                          "editable"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "ai",
+                    "templates"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "ReportTemplatesController_add",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "TOO_MANY : trente modèles au plus."
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/report-templates/{id}": {
+      "put": {
+        "operationId": "ReportTemplatesController_change",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "ReportTemplatesController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          },
+          "409": {
+            "description": "IN_USE : un rapport programmé l’utilise."
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/report-templates/ai": {
+      "post": {
+        "operationId": "ReportTemplatesController_ask",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "AI_OFF"
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/report-templates/ai/{id}": {
+      "get": {
+        "operationId": "ReportTemplatesController_suggestion",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "waiting": {
+                      "type": "boolean"
+                    },
+                    "last": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "outcome": {
+                          "type": "string",
+                          "enum": [
+                            "SUGGESTED",
+                            "REFUSED_BY_GUARD",
+                            "FAILED",
+                            "OVER_BUDGET"
+                          ]
+                        },
+                        "template": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80,
+                              "pattern": "^[^\\r\\n]*$"
+                            },
+                            "period": {
+                              "type": "string",
+                              "enum": [
+                                "month",
+                                "quarter",
+                                "year"
+                              ]
+                            },
+                            "sections": {
+                              "minItems": 1,
+                              "maxItems": 8,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "KEY_FIGURES",
+                                  "COMMENT",
+                                  "AMOUNTS",
+                                  "OUTCOMES",
+                                  "TEAM",
+                                  "AGED_BALANCE",
+                                  "PAYMENT_PLANS",
+                                  "COMPARISON"
+                                ]
+                              }
+                            },
+                            "sheets": {
+                              "minItems": 1,
+                              "maxItems": 7,
+                              "type": "array",
+                              "items": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "sheet": {
+                                        "type": "string",
+                                        "enum": [
+                                          "KEY_FIGURES"
+                                        ]
+                                      },
+                                      "columns": {
+                                        "minItems": 1,
+                                        "maxItems": 3,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "LABEL",
+                                            "VALUE",
+                                            "DETAIL"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "sheet",
+                                      "columns"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "sheet": {
+                                        "type": "string",
+                                        "enum": [
+                                          "AMOUNTS"
+                                        ]
+                                      },
+                                      "columns": {
+                                        "minItems": 1,
+                                        "maxItems": 4,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "PERIOD",
+                                            "ENTRUSTED",
+                                            "RECOVERED",
+                                            "RATE"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "sheet",
+                                      "columns"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "sheet": {
+                                        "type": "string",
+                                        "enum": [
+                                          "OUTCOMES"
+                                        ]
+                                      },
+                                      "columns": {
+                                        "minItems": 1,
+                                        "maxItems": 2,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "OUTCOME",
+                                            "SHARE"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "sheet",
+                                      "columns"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "sheet": {
+                                        "type": "string",
+                                        "enum": [
+                                          "TEAM"
+                                        ]
+                                      },
+                                      "columns": {
+                                        "minItems": 1,
+                                        "maxItems": 10,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "NAME",
+                                            "CASES",
+                                            "CALLS",
+                                            "PROMISES",
+                                            "PROMISED",
+                                            "KEPT",
+                                            "REMINDERS",
+                                            "OVERDUE",
+                                            "RECOVERED",
+                                            "RATE"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "sheet",
+                                      "columns"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "sheet": {
+                                        "type": "string",
+                                        "enum": [
+                                          "AGED_BALANCE"
+                                        ]
+                                      },
+                                      "columns": {
+                                        "minItems": 1,
+                                        "maxItems": 3,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "BRACKET",
+                                            "AMOUNT",
+                                            "SHARE"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "sheet",
+                                      "columns"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "sheet": {
+                                        "type": "string",
+                                        "enum": [
+                                          "PAYMENT_PLANS"
+                                        ]
+                                      },
+                                      "columns": {
+                                        "minItems": 1,
+                                        "maxItems": 7,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "DEBTOR",
+                                            "REFERENCE",
+                                            "TOTAL",
+                                            "PAID",
+                                            "REMAINING",
+                                            "NEXT_DUE",
+                                            "LATE"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "sheet",
+                                      "columns"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "sheet": {
+                                        "type": "string",
+                                        "enum": [
+                                          "COMPARISON"
+                                        ]
+                                      },
+                                      "columns": {
+                                        "minItems": 1,
+                                        "maxItems": 5,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "LABEL",
+                                            "CURRENT",
+                                            "PREVIOUS",
+                                            "DIFFERENCE",
+                                            "CHANGE"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "sheet",
+                                      "columns"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "period",
+                            "sections",
+                            "sheets"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "unavailable": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "CASE_LIST"
+                            ]
+                          }
+                        },
+                        "decision": {
+                          "type": "string",
+                          "enum": [
+                            "PENDING",
+                            "ACCEPTED",
+                            "IGNORED"
+                          ]
+                        },
+                        "made": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "outcome",
+                        "template",
+                        "unavailable",
+                        "decision",
+                        "made"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "waiting",
+                    "last"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "ReportTemplatesController_decide",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
     "/staff/account/activity": {
       "get": {
         "operationId": "ActivityController_own",
@@ -11557,6 +12398,8 @@
                               "TCX_API_CLIENT_SECRET",
                               "IA_API_KEY",
                               "HUNTER_API_KEY",
+                              "GOCARDLESS_SECRET_ID",
+                              "GOCARDLESS_SECRET_KEY",
                               "MAILBOX_SECRETS_KEY",
                               "ACCESS_CODE_KEY",
                               "LOOKUP_KEY",
@@ -14141,6 +14984,853 @@
         }
       }
     },
+    "/staff/accounting/commissions": {
+      "get": {
+        "operationId": "AccountingController_commissions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "switchOn": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "drafts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "creditorId": {
+                            "type": "string"
+                          },
+                          "creditor": {
+                            "type": "string"
+                          },
+                          "coversUntil": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "preparedAt": {
+                            "type": "string"
+                          },
+                          "lines": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "COMMISSION",
+                                    "CLAWBACK"
+                                  ]
+                                },
+                                "caseId": {
+                                  "type": "string"
+                                },
+                                "reference": {
+                                  "type": "string"
+                                },
+                                "debtor": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "paidOn": {
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                },
+                                "amount": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "rateBp": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "commission": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "live": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "caseId",
+                                "reference",
+                                "debtor",
+                                "paidOn",
+                                "amount",
+                                "rateBp",
+                                "commission",
+                                "live"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "net": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "vat": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "gross": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "creditorId",
+                          "creditor",
+                          "coversUntil",
+                          "preparedAt",
+                          "lines",
+                          "net",
+                          "vat",
+                          "gross",
+                          "count"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "issued": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "number": {
+                            "type": "string"
+                          },
+                          "creditor": {
+                            "type": "string"
+                          },
+                          "issuedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "gross": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "lines": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "number",
+                          "creditor",
+                          "issuedOn",
+                          "gross",
+                          "lines"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "switchOn",
+                    "drafts",
+                    "issued"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "accounting"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/accounting/commissions/{id}/issue": {
+      "post": {
+        "operationId": "AccountingController_issue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "number": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CHANGED, FIRM_INCOMPLETE, NOTHING_TO_INVOICE"
+          }
+        },
+        "tags": [
+          "accounting"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/accounting/switch": {
+      "get": {
+        "operationId": "AccountingController_switchState",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "switchOn": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "setAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "setBy": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "earliest": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "latest": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "invoiced": {
+                      "type": "boolean"
+                    },
+                    "canChange": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "switchOn",
+                    "setAt",
+                    "setBy",
+                    "earliest",
+                    "latest",
+                    "invoiced",
+                    "canChange"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "accounting"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "AccountingController_setSwitch",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "409": {
+            "description": "CHANGED"
+          }
+        },
+        "tags": [
+          "accounting"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/accounting/bank": {
+      "get": {
+        "operationId": "AccountingController_bank",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "connection": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "GOCARDLESS",
+                            "SIMULATED"
+                          ]
+                        },
+                        "institution": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "PENDING",
+                            "ACTIVE",
+                            "EXPIRED",
+                            "REVOKED",
+                            "FAILED"
+                          ]
+                        },
+                        "link": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "consentUntil": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "lastSyncedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "failure": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "provider",
+                        "institution",
+                        "status",
+                        "link",
+                        "consentUntil",
+                        "lastSyncedAt",
+                        "failure"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "provider": {
+                      "type": "string",
+                      "enum": [
+                        "GOCARDLESS",
+                        "SIMULATED"
+                      ]
+                    },
+                    "imports": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "transactions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "bookedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "amount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "counterparty": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "FEED",
+                              "FILE"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "TO_MATCH",
+                              "PENDING",
+                              "MATCHED",
+                              "OUT_OF_SCOPE"
+                            ]
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "failure": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "match": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "caseId": {
+                                "type": "string"
+                              },
+                              "reference": {
+                                "type": "string"
+                              },
+                              "debtor": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "AUTO",
+                                  "MANUAL"
+                                ]
+                              },
+                              "mode": {
+                                "type": "string",
+                                "enum": [
+                                  "RECONCILE",
+                                  "RECORD"
+                                ]
+                              },
+                              "applyAfter": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "decidedBy": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "canAct": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "caseId",
+                              "reference",
+                              "debtor",
+                              "kind",
+                              "mode",
+                              "applyAfter",
+                              "decidedBy",
+                              "canAct"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "proposals": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "caseId": {
+                                  "type": "string"
+                                },
+                                "reference": {
+                                  "type": "string"
+                                },
+                                "debtor": {
+                                  "type": "string"
+                                },
+                                "creditor": {
+                                  "type": "string"
+                                },
+                                "score": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "reasons": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "REFERENCE",
+                                      "TRANSFER",
+                                      "INSTALLMENT",
+                                      "IBAN",
+                                      "NAME"
+                                    ]
+                                  }
+                                },
+                                "mode": {
+                                  "type": "string",
+                                  "enum": [
+                                    "RECONCILE",
+                                    "RECORD"
+                                  ]
+                                },
+                                "canAct": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "caseId",
+                                "reference",
+                                "debtor",
+                                "creditor",
+                                "score",
+                                "reasons",
+                                "mode",
+                                "canAct"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "bookedOn",
+                          "amount",
+                          "counterparty",
+                          "text",
+                          "source",
+                          "status",
+                          "version",
+                          "failure",
+                          "match",
+                          "proposals"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "connection",
+                    "provider",
+                    "imports",
+                    "transactions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "accounting"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/accounting/bank/connection": {
+      "post": {
+        "operationId": "AccountingController_connect",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "409": {
+            "description": "CHANGED: a connection is already in force"
+          }
+        },
+        "tags": [
+          "accounting"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/accounting/bank/disconnection": {
+      "post": {
+        "operationId": "AccountingController_disconnect",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "accounting"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/accounting/bank/imports": {
+      "post": {
+        "operationId": "AccountingController_importStatement",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "added": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "duplicates": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "added",
+                    "duplicates"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STATEMENT_OTHER_ACCOUNT (409); STATEMENT_UNREADABLE, STATEMENT_TOO_LONG (422)"
+          }
+        },
+        "tags": [
+          "accounting"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/accounting/bank/transactions/{id}/match": {
+      "post": {
+        "operationId": "AccountingController_match",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "applyAfter": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "applyAfter"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CHANGED"
+          }
+        },
+        "tags": [
+          "accounting"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/accounting/bank/transactions/{id}/undo": {
+      "post": {
+        "operationId": "AccountingController_undo",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "accounting"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/accounting/bank/transactions/{id}/out-of-scope": {
+      "post": {
+        "operationId": "AccountingController_outOfScope",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "accounting"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/accounting/bank/transactions/{id}/restore": {
+      "post": {
+        "operationId": "AccountingController_restore",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "accounting"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
     "/staff/services-status": {
       "get": {
         "operationId": "ServicesStatusController_status",
@@ -15959,6 +17649,22 @@
                           },
                           "canAct": {
                             "type": "boolean"
+                          },
+                          "bodaccScore": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "bodaccLevel": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "LOW",
+                              "MEDIUM",
+                              "HIGH",
+                              "CRITICAL"
+                            ]
                           }
                         },
                         "required": [
@@ -15977,7 +17683,9 @@
                           "nextDate",
                           "officerId",
                           "officer",
-                          "canAct"
+                          "canAct",
+                          "bodaccScore",
+                          "bodaccLevel"
                         ],
                         "additionalProperties": false
                       }
@@ -16932,6 +18640,22 @@
                     "canAct": {
                       "type": "boolean"
                     },
+                    "bodaccScore": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "bodaccLevel": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": [
+                        "LOW",
+                        "MEDIUM",
+                        "HIGH",
+                        "CRITICAL"
+                      ]
+                    },
                     "creditorRef": {
                       "type": "string"
                     },
@@ -17812,6 +19536,10 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "administrator": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "url": {
                           "type": "string"
                         },
@@ -17834,9 +19562,200 @@
                         "judgedOn",
                         "publishedOn",
                         "court",
+                        "administrator",
                         "url",
                         "claimDeadline",
                         "canLift"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "bodacc": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "SCORED",
+                            "PENDING",
+                            "INDIVIDUAL",
+                            "SOLE_TRADER",
+                            "NO_SIREN",
+                            "OFF"
+                          ]
+                        },
+                        "score": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "level": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "LOW",
+                            "MEDIUM",
+                            "HIGH",
+                            "CRITICAL"
+                          ]
+                        },
+                        "factors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "factor": {
+                                "type": "string",
+                                "enum": [
+                                  "PROCEDURE",
+                                  "REMOVAL",
+                                  "DISSOLUTION",
+                                  "SALE",
+                                  "ACCOUNTS",
+                                  "CHANGES",
+                                  "AGE"
+                                ]
+                              },
+                              "points": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              "finding": {
+                                "type": "string",
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "factor",
+                              "points",
+                              "finding"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "checkedAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "announcements": {
+                          "maxItems": 30,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "bodaccId": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "ANNOUNCEMENT",
+                                  "CORRECTION",
+                                  "CANCELLATION"
+                                ]
+                              },
+                              "family": {
+                                "type": "string",
+                                "enum": [
+                                  "COLLECTIVE",
+                                  "CONCILIATION",
+                                  "PROFESSIONAL_RECOVERY",
+                                  "CREATION",
+                                  "REGISTRATION",
+                                  "CHANGE",
+                                  "SALE",
+                                  "REMOVAL",
+                                  "ACCOUNTS",
+                                  "OTHER"
+                                ]
+                              },
+                              "publishedOn": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "court": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "nature": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": [
+                                  "OPENING_SAFEGUARD",
+                                  "OPENING_RECOVERY",
+                                  "OPENING_LIQUIDATION",
+                                  "EXTENSION",
+                                  "CONVERSION_RECOVERY",
+                                  "CONVERSION_LIQUIDATION",
+                                  "RESOLUTION_RECOVERY",
+                                  "RESOLUTION_LIQUIDATION",
+                                  "PLAN_SAFEGUARD",
+                                  "PLAN_RECOVERY",
+                                  "PLAN_TRANSFER",
+                                  "PLAN_CHANGE",
+                                  "END_OF_PROCEDURE",
+                                  "CLOSURE_NO_ASSETS",
+                                  "CLOSURE_PAID",
+                                  "CLAIMS_FILED",
+                                  "DISTRIBUTION_FILED",
+                                  "PERSONAL_BANKRUPTCY",
+                                  "MANAGEMENT_BAN",
+                                  "APPEAL_REVERSAL",
+                                  "OTHER"
+                                ]
+                              },
+                              "summary": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "administrator": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "bodaccId",
+                              "kind",
+                              "family",
+                              "publishedOn",
+                              "court",
+                              "nature",
+                              "summary",
+                              "administrator",
+                              "url"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "announcementCount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "canRefresh": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "score",
+                        "level",
+                        "factors",
+                        "checkedAt",
+                        "announcements",
+                        "announcementCount",
+                        "canRefresh"
                       ],
                       "additionalProperties": false
                     },
@@ -17970,6 +19889,8 @@
                     "officerId",
                     "officer",
                     "canAct",
+                    "bodaccScore",
+                    "bodaccLevel",
                     "creditorRef",
                     "isIndividual",
                     "principal",
@@ -17999,6 +19920,7 @@
                     "firstLetter",
                     "contactLimit",
                     "insolvency",
+                    "bodacc",
                     "creditorAccounts",
                     "creditorContact",
                     "creditorRequests"
@@ -18398,6 +20320,52 @@
     "/staff/cases/{id}/insolvency-lift": {
       "post": {
         "operationId": "InsolvencyController_lift",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/bodacc-refresh": {
+      "post": {
+        "operationId": "BodaccController_refresh",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/insolvency-restore": {
+      "post": {
+        "operationId": "BodaccController_restore",
         "parameters": [],
         "responses": {
           "204": {

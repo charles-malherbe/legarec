@@ -74,6 +74,7 @@ export const templatePreviewJobs = (pdf: PdfRenderer, engine: TemplateEngine, st
           invoices,
           reference: values['dossier.reference'] ?? '',
           ...(signature ? { signature } : {}),
+          title: served.item.name,
         });
         try {
           await done({ status: 'READY', pdf: await pdf.render(html) });

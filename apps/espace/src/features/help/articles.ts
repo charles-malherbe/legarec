@@ -562,7 +562,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté et Gestionnaire affinent la liste ; « Exporter » télécharge la liste filtrée, en classeur Excel (.xlsx).',
+            text: 'En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté, Score BODACC (Faible, Moyen, Élevé, Critique, ou « Non applicable ou non lu ») et Gestionnaire affinent la liste ; la colonne « Score BODACC » donne la note sur 100 et son niveau, « Non applicable » pour un particulier. « Exporter » télécharge la liste filtrée, en classeur Excel (.xlsx).',
           },
         ],
       },
@@ -583,7 +583,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Sous les coordonnées, les chiffres du dossier : « Montant dû » ; « Principal · intérêts · frais », le principal en grand et, dessous, les intérêts et les frais ; « Relances envoyées » ; « Score de risque » ; « Prochaine action », avec sa date dessous. Chaque chiffre tient sur sa ligne.',
+            text: 'Sous les coordonnées, les chiffres du dossier : « Montant dû » ; « Principal · intérêts · frais », le principal en grand et, dessous, les intérêts et les frais ; « Relances envoyées » ; « Score de risque » ; « Score BODACC » (voir [Score BODACC](/aide/statuts-dossier#score-bodacc)) ; « Prochaine action », avec sa date dessous. Chaque chiffre tient sur sa ligne.',
           },
           {
             kind: 'p',
@@ -645,6 +645,40 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'score-bodacc',
+        title: 'Score BODACC',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Pour une entreprise débitrice dont le SIREN est connu, Legarec lit les annonces publiées au BODACC (Bulletin officiel des annonces civiles et commerciales) : à l’ouverture du dossier, puis chaque semaine tant qu’un dossier est en cours, et quand vous cliquez sur « Actualiser » dans la carte « BODACC » de la fiche (une fois toutes les 10 minutes au plus pour un même débiteur ; « Actualiser » s’affiche pour qui agit sur le dossier ouvert). Seul le SIREN est envoyé à l’API ouverte du BODACC (DILA), jamais le nom du débiteur ni sa dette. Un particulier n’est jamais interrogé : la fiche affiche « Non applicable (particulier) » ; un entrepreneur individuel non plus : « Non applicable (entrepreneur individuel) ».',
+          },
+          {
+            kind: 'p',
+            text: 'Le score BODACC est une note de 0 à 100 qui mesure le risque de ne pas recouvrer la créance d’après le BODACC : 0, aucun signe ; 100, le risque le plus élevé. Il est calculé par des règles fixes, sans IA, et n’entraîne aucune décision automatique : il vous informe. Chaque facteur ajoute ses points, jusqu’à 100 :',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Procédure collective : 90 pour une liquidation clôturée pour insuffisance d’actif, 80 pour une liquidation judiciaire, 70 pour un plan de cession, 60 pour un redressement judiciaire (ou une procédure de rétablissement professionnel), 50 pour une sauvegarde, 40 pour un plan de sauvegarde ou de redressement en cours, 0 une fois la procédure terminée.',
+              'Radiation du registre : 80.',
+              'Dissolution publiée : 40.',
+              'Vente ou cession du fonds par le débiteur depuis moins de deux ans : 25.',
+              'Comptes non déposés : 15 quand une société tenue de publier ses comptes (SNC, SARL, SA, SAS), immatriculée depuis plus de deux ans ou d’âge inconnu, n’a publié aucun dépôt des comptes d’un exercice clos depuis moins de deux ans.',
+              'Changements récents : 5 par changement de direction, de siège ou de capital publié depuis un an, 15 au plus.',
+              'Ancienneté de l’entreprise : 10 si elle est immatriculée depuis moins de deux ans, 5 depuis moins de cinq ans, 0 au-delà ou si aucune immatriculation n’est publiée.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Niveaux : « Faible » de 0 à 24, « Moyen » de 25 à 49, « Élevé » de 50 à 74, « Critique » de 75 à 100. La carte « BODACC » détaille chaque facteur (constat et points sur son maximum) et liste les annonces trouvées, de la plus récente à la plus ancienne : date de publication, type, jugement ou description, tribunal, mandataire judiciaire quand le jugement le nomme, et « Voir l’avis ». Une annonce annulée au BODACC ne compte plus. Le score BODACC ne remplace pas le score de risque du dossier, qui suit ses propres règles. Le créancier ne voit pas le score BODACC.',
+          },
+          {
+            kind: 'note',
+            text: 'La lecture se règle dans [Paramètres techniques › BODACC](/parametres/techniques/bodacc). Hors du serveur de production, les annonces sont simulées.',
+          },
+        ],
+      },
+      {
         id: 'lecture',
         title: 'Lecture seule',
         blocks: [
@@ -660,26 +694,26 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Chaque matin, Legarec lit au BODACC les avis de procédures collectives publiés ces derniers jours (sauvegarde, redressement, liquidation judiciaire, plans, clôtures) et les compare aux SIREN des débiteurs dont un dossier est ouvert. Aucun SIREN de vos débiteurs n’est envoyé au BODACC : tous les avis du jour sont téléchargés, puis comparés dans Legarec. Un entrepreneur individuel est concerné comme une société, dès que son SIREN est connu.',
+            text: 'Chaque matin, Legarec lit au BODACC les avis de procédures collectives publiés ces derniers jours (sauvegarde, redressement, liquidation judiciaire, plans, clôtures) et les compare aux SIREN des débiteurs dont un dossier est ouvert : pour cette veille, aucun SIREN n’est envoyé au BODACC, tous les avis du jour sont téléchargés, puis comparés dans Legarec. Un entrepreneur individuel est concerné comme une société, dès que son SIREN est connu. La lecture des annonces de chaque entreprise débitrice ([Score BODACC](/aide/statuts-dossier#score-bodacc)), qui envoie son SIREN seul, trouve aussi une procédure en cours avant l’ouverture du dossier (publiée depuis moins de dix ans et non terminée) : elle suspend le dossier de la même façon.',
           },
           {
             kind: 'list',
             items: [
               'Chaque dossier ouvert du débiteur, quel que soit le créancier, reçoit la ligne « Procédure collective publiée au BODACC » dans son historique, avec la nature du jugement et sa date.',
-              'Le gestionnaire du dossier reçoit une notification ; sans gestionnaire, c’est le Responsable du recouvrement. Le créancier la voit sur son dossier, dans Mes dossiers de son espace : « Le débiteur fait l’objet d’une procédure collective », le jugement, la date de publication au BODACC et le délai de deux mois pour déclarer une créance née avant le jugement, avec le rappel que le cabinet suspend ses relances et revient vers lui. Une suspension levée ne s’y affiche plus.',
-              'La fiche affiche en rouge « Le débiteur fait l’objet d’une procédure collective », par exemple « Redressement judiciaire ouvert le 17/11/2026 (BODACC du 20/11/2026) : déclarer la créance avant le 20/01/2027 ». La date est calculée à deux mois de la publication au BODACC d’un jugement d’ouverture ; vérifiez-la sur l’avis, avec « Voir l’avis au BODACC ».',
+              'Le gestionnaire du dossier et le Responsable du recouvrement reçoivent une notification, qui rappelle de déclarer la créance au mandataire judiciaire dans les 2 mois de la publication au BODACC. Le créancier la voit sur son dossier, dans Mes dossiers de son espace : « Le débiteur fait l’objet d’une procédure collective », le jugement, la date de publication au BODACC et le délai de deux mois pour déclarer une créance née avant le jugement, avec le rappel que le cabinet suspend ses relances et revient vers lui. Une suspension levée ne s’y affiche plus.',
+              'La fiche affiche en rouge « Le débiteur fait l’objet d’une procédure collective », par exemple « Redressement judiciaire ouvert le 17/11/2026 (BODACC du 20/11/2026) : déclarer la créance avant le 20/01/2027 ». La date est calculée à deux mois de la publication au BODACC d’un jugement d’ouverture (article R. 622-24 du Code de commerce ; quatre mois pour un créancier établi hors de France métropolitaine) ; vérifiez-la sur l’avis, avec « Voir l’avis au BODACC ». Tant que le délai court, l’alerte porte le rappel « Déclarer la créance au mandataire judiciaire dans les 2 mois de la publication au BODACC », avec la date limite et le nom du mandataire judiciaire ou du liquidateur quand le jugement le donne.',
               'Plus rien ne part vers le débiteur : relances, courriers, SMS, rappels d’échéance, liens de paiement et PDF de Rédiger un courrier sont refusés avec le motif « le débiteur fait l’objet d’une procédure collective », et le débiteur n’est plus proposé dans la file d’[Appels](/appels).',
             ],
           },
           {
             kind: 'p',
-            text: '« Lever la suspension » (Responsable du recouvrement, et Directeur sur ses dossiers) rend les envois possibles malgré la procédure, par exemple sur accord du mandataire judiciaire. Le récapitulatif reprend l’avis, sa date de publication et le tribunal ; le motif, de 10 caractères au moins, est conservé dans l’historique du dossier, et la levée est notée au journal d’audit. Elle vaut pour les avis affichés : un nouvel avis publié pour ce débiteur suspend de nouveau le dossier. Une clôture de la procédure ne lève rien d’elle-même : c’est à vous de décider.',
+            text: '« Lever la suspension » (Responsable du recouvrement, et Directeur sur ses dossiers) rend les envois possibles malgré la procédure, par exemple sur accord du mandataire judiciaire. Le récapitulatif reprend l’avis, sa date de publication et le tribunal ; le motif, de 10 caractères au moins, est conservé dans l’historique du dossier, et la levée est notée au journal d’audit. Elle vaut pour les avis affichés : un nouvel avis publié pour ce débiteur suspend de nouveau le dossier. Une clôture de la procédure ou un plan met l’alerte à jour mais ne lève rien d’elle-même : c’est à vous de décider de la suite (lever la suspension, clôturer le dossier, le rendre au créancier). Après « Lever la suspension », « Annuler » dans le message qui suit rétablit la suspension (pendant 15 minutes, par la personne qui l’a levée) ; l’historique note « Suspension rétablie (procédure collective) » et le journal d’audit la garde.',
           },
         ],
       },
     ],
     related: ['creer-un-dossier', 'envoyer-une-relance', 'enregistrer-un-paiement'],
-    updated: '13/12/2026',
+    updated: '17/12/2026',
   },
   // Créanciers
   {
@@ -1058,7 +1092,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Aucune relance ne part tant que le débiteur fait l’objet d’une procédure collective publiée au BODACC et que la suspension n’est pas levée (voir [Comprendre les statuts d’un dossier](/aide/statuts-dossier)), pendant un litige ou un contentieux, ni tant qu’un échéancier est respecté. Un échéancier en défaut (une échéance passée et impayée, chèques impayés exclus) ne suspend plus rien : les relances reprennent, et s’arrêtent de nouveau dès que le retard est rattrapé. Pour rendre au recouvrement amiable un dossier en litige, « Lever le litige » dans le bandeau « Dossier en litige » de sa fiche : choisissez le motif (« Contestation non fondée », « Avoir reçu du créancier » ou « Accord trouvé avec le débiteur ») et confirmez ; le dossier revient « En relance », l’historique note « Litige levé » avec le motif, et les relances reprennent selon le scénario. Un contentieux ne se lève pas ainsi. Une promesse de paiement notée dans la fiche d’un appel ([Appels](/appels)) suspend aussi les relances du dossier jusqu’à la date promise, ce jour compris : e-mails, courriers simples ou recommandés, rappels d’échéance, relances groupées et PDF de Rédiger un courrier. L’envoi est refusé avec son motif (« une promesse de paiement suspend les relances jusqu’à la date promise incluse ») ; une relance demandée avant la promesse et pas encore partie ne part pas. Les relances peuvent repartir le lendemain de la date promise.',
+            text: 'Aucune relance ne part tant que le débiteur fait l’objet d’une procédure collective publiée au BODACC et que la suspension n’est pas levée : les étapes automatiques du scénario (e-mails, courriers, SMS) sont mises en attente, un avis de clôture ou de plan ne les reprend pas, et un collaborateur décide de la suite (voir [Comprendre les statuts d’un dossier](/aide/statuts-dossier#procedure-collective)), pendant un litige ou un contentieux, ni tant qu’un échéancier est respecté. Un échéancier en défaut (une échéance passée et impayée, chèques impayés exclus) ne suspend plus rien : les relances reprennent, et s’arrêtent de nouveau dès que le retard est rattrapé. Pour rendre au recouvrement amiable un dossier en litige, « Lever le litige » dans le bandeau « Dossier en litige » de sa fiche : choisissez le motif (« Contestation non fondée », « Avoir reçu du créancier » ou « Accord trouvé avec le débiteur ») et confirmez ; le dossier revient « En relance », l’historique note « Litige levé » avec le motif, et les relances reprennent selon le scénario. Un contentieux ne se lève pas ainsi. Une promesse de paiement notée dans la fiche d’un appel ([Appels](/appels)) suspend aussi les relances du dossier jusqu’à la date promise, ce jour compris : e-mails, courriers simples ou recommandés, rappels d’échéance, relances groupées et PDF de Rédiger un courrier. L’envoi est refusé avec son motif (« une promesse de paiement suspend les relances jusqu’à la date promise incluse ») ; une relance demandée avant la promesse et pas encore partie ne part pas. Les relances peuvent repartir le lendemain de la date promise.',
           },
           {
             kind: 'note',
@@ -1163,7 +1197,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'modeles-de-documents', 'passer-en-contentieux'],
-    updated: '13/12/2026',
+    updated: '17/12/2026',
   },
   // Paiements
   {
@@ -1351,11 +1385,15 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Les statuts possibles : Reçu, Remis en banque, Encaissé, À rapprocher, Rapproché, Impayé. Seuls les paiements définitifs entrent dans les [reversements](/aide/releve-de-reversement).',
           },
+          {
+            kind: 'p',
+            text: 'Un virement reçu sur le compte dédié peut aussi être rapproché depuis [Comptabilité › Banque](/comptabilite?onglet=banque) : quand son libellé porte la référence du dossier et qu’un virement « À rapprocher » du même montant l’attend, l’application le rapproche d’elle-même, avec le même effet que « Rapprocher (virement) ».',
+          },
         ],
       },
     ],
-    related: ['proposer-un-echeancier', 'releve-de-reversement'],
-    updated: '13/12/2026',
+    related: ['proposer-un-echeancier', 'releve-de-reversement', 'comptabilite'],
+    updated: '17/12/2026',
   },
   {
     slug: 'lien-de-paiement',
@@ -1575,9 +1613,103 @@ export const ARTICLES: Article[] = [
           },
         ],
       },
+      {
+        id: 'bascule',
+        title: 'Après la date de bascule',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Quand le Directeur a fixé une date de bascule dans [Paramètres › Facturation](/parametres/facturation), un paiement devenu définitif à partir de ce jour est reversé en entier : le lot n’en retient plus la commission (les frais d’ouverture d’un dossier restent retenus). Sa commission est facturée à part, chaque mois, dans [Comptabilité › Commission](/comptabilite). Un paiement définitif avant ce jour garde l’ancienne règle : jamais un paiement n’est à la fois retenu et facturé.',
+          },
+        ],
+      },
     ],
-    related: ['releve-de-reversement', 'factures-et-avoirs'],
-    updated: '11/12/2026',
+    related: ['releve-de-reversement', 'factures-et-avoirs', 'comptabilite'],
+    updated: '17/12/2026',
+  },
+  {
+    slug: 'comptabilite',
+    category: 'billing',
+    title: 'Comptabilité : commission mensuelle et banque',
+    summary: 'Facturer la commission chaque mois par créancier, et associer les crédits du compte dédié aux paiements des dossiers.',
+    audience: 'Directeur, Responsable et Développeur par délégation administrative',
+    role: 'Directeur',
+    screens: [
+      { label: 'Comptabilité', href: '/comptabilite' },
+      { label: 'Paramètres › Facturation', href: '/parametres/facturation' },
+    ],
+    sections: [
+      {
+        id: 'bascule',
+        title: 'La date de bascule',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Dans [Paramètres › Facturation](/parametres/facturation), carte « Date de bascule de la commission », le Directeur, en son nom (jamais par délégation), choisit le jour à partir duquel la commission n’est plus retenue sur les reversements mais facturée chaque mois. La date ne peut pas être dans le passé ; une fois une commission facturée, elle ne peut plus être retirée ni repoussée après un paiement déjà facturé. Le changement demande confirmation, une preuve d’identité récente, et il est noté au journal d’audit.',
+          },
+        ],
+      },
+      {
+        id: 'commission',
+        title: 'Commission : un brouillon par créancier et par mois',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Chaque début de mois, l’application prépare un brouillon par créancier avec les paiements devenus définitifs le mois précédent : dossier, débiteur, date, montant payé, taux du mandat (amiable ou contentieux) et commission hors taxes.',
+              'Ouvrez [Comptabilité](/comptabilite), section « Commission », et vérifiez les lignes. Un paiement qui n’est plus définitif (chèque impayé avant la facture) est marqué « Plus définitif » et laissé hors de la facture.',
+              '« Émettre la facture » : la confirmation reprend le total hors taxes, la TVA à 20 % et le total TTC. La facture prend le prochain numéro de la série FA-, échoit à 30 jours et rejoint [Facturation](/facturation) : PDF, envoi, avoir et « Marquer réglée » comme toute facture.',
+            ],
+          },
+          {
+            kind: 'note',
+            text: 'La facture ne nomme pas le débiteur : chaque ligne porte la référence du dossier, le taux, la date et le montant payé. Un chèque revenu impayé après la facture devient une ligne « Reprise (chèque impayé) », négative, dans le brouillon du mois suivant.',
+          },
+        ],
+      },
+      {
+        id: 'banque',
+        title: 'Banque : lire le compte dédié',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Section « Banque », « Connecter la banque » demande à la banque l’accord du Directeur, pour 90 jours, sur sa propre page (GoCardless Bank Account Data, en lecture seule : aucun paiement ne peut être lancé). Le compte dédié est ensuite lu quatre fois par jour ; dix jours avant la fin de l’accord, les Directeurs reçoivent une notification pour le renouveler. Sans connexion, « Importer un relevé » accepte un relevé CAMT.053 ou OFX du compte dédié ; une opération déjà connue n’est jamais ajoutée deux fois.',
+          },
+          {
+            kind: 'p',
+            text: 'De chaque opération, Legarec ne garde que la date, le montant, le nom de l’émetteur et le libellé, dix ans comme les paiements ; le compte de l’émetteur n’est gardé que sous une empreinte, pour reconnaître un débiteur qui a déjà payé.',
+          },
+        ],
+      },
+      {
+        id: 'associer',
+        title: 'Associer un crédit à un dossier',
+        blocks: [
+          {
+            kind: 'table',
+            head: ['Cas', 'Ce qui se passe'],
+            rows: [
+              [
+                'Référence LGR- dans le libellé et virement « À rapprocher » du même montant',
+                'Associé par l’application, appliqué dix minutes plus tard comme « Rapprocher (virement) » : paiement définitif, quittance générée. « Annuler » jusque-là.',
+              ],
+              [
+                'Dossier probable',
+                'Proposé avec ses raisons (référence, virement annoncé, échéance, compte déjà vu, nom proche) : « Associer » puis confirmez. Appliqué une minute plus tard, « Annuler » dans le message.',
+              ],
+              ['Aucune proposition', 'Reste « À associer » : « Associer à un autre dossier » cherche le dossier par son débiteur.'],
+              ['Frais, débit, crédit sans débiteur', '« Hors recouvrement » ; « Remettre à associer » le reprend.'],
+            ],
+          },
+          {
+            kind: 'note',
+            text: 'Associer un crédit, c’est agir sur le dossier : il faut pouvoir y enregistrer un paiement (le Directeur sur ses dossiers, le Responsable, le Développeur par délégation administrative). Un virement annoncé est toujours rapproché, jamais enregistré une seconde fois.',
+          },
+        ],
+      },
+    ],
+    related: ['valider-les-reversements', 'enregistrer-un-paiement', 'factures-et-avoirs'],
+    updated: '17/12/2026',
   },
   // Canaux
   {
@@ -2057,6 +2189,10 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: 'Depuis le 17/12/2026, les documents suivent la charte des modèles du cabinet : marges de 18 mm, logo de 50 mm avec l’adresse de retour du cabinet dessous, nature du document en haut à droite (« Mise en demeure », « Facture », « Devis »…), titres de partie soulignés d’un filet or. Sur un courrier, le logo et l’adresse de retour tiennent dans la fenêtre expéditeur, le mode d’envoi et l’adresse du débiteur dans la fenêtre destinataire des enveloppes, rien d’autre n’y est imprimé ; l’adresse est écrite plus petite si elle est longue, et un courrier dont l’adresse ne tiendrait pas dans la fenêtre ne part pas (motif « l’adresse postale du débiteur est incomplète, ou trop longue pour la fenêtre de l’enveloppe »). Un courrier long (nombreuses factures) est écrit un peu plus petit pour tenir sur une page jusqu’à 10 factures environ ; au-delà, il continue sur une deuxième page. Les textes livrés avec Legarec de la mise en demeure et de la convention de recouvrement reprennent ceux des modèles du cabinet ; une version déjà publiée par le cabinet ne change pas.',
+          },
+          {
+            kind: 'p',
             text: 'L’« Historique des versions » permet de « Restaurer » une ancienne version, qui doit être soumise de nouveau. « M’envoyer un test » envoie un essai d’un modèle d’e-mail à votre adresse, avec les données de démonstration ; s’il ne peut pas partir (valeurs encore entre crochets dans le modèle ou dans Paramètres › Cabinet, service d’envoi pas encore configuré, trop de tests dans l’heure), le motif s’affiche. Pour un modèle de SMS, l’essai part à votre mobile personnel, renseigné dans [Mon compte](/compte), précédé de « Test : » ; sans ce numéro, le motif vous invite à le renseigner.',
           },
         ],
@@ -2193,7 +2329,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Ouvrez [Rapports](/rapports) et choisissez la période et le créancier. La page a trois onglets (pas pour un Gestionnaire, qui n’a que le premier) : « Recouvrement », ouvert en premier, avec les chiffres du portefeuille (créances confiées et recouvrées, issue des dossiers clos), puis la performance des gestionnaires sur la même période, et enfin ce qui part : le commentaire de la période à côté des rapports programmés ; « Performance », avec d’abord les points d’attention, puis les gestionnaires et leur détail, et les appels passés ; « [Collaborateurs](/rapports?onglet=collaborateurs) », avec les comptes de l’équipe et des créanciers. La période reste dans l’adresse de la page : un rechargement ou un lien envoyé à un collègue la garde. Sous le titre, la page dit de qui sont les chiffres : « tous créanciers », le nom du créancier choisi, ou « vos dossiers ».',
               'Lisez « Créances confiées et montants recouvrés » et « Issue des dossiers clos ». « Performance des gestionnaires » (« Vos résultats » pour un Gestionnaire) donne les chiffres de la période choisie : voir plus bas.',
-              '« Exporter Excel » ou « Générer le PDF » : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez : un classeur Excel (.xlsx), où montants et dates se calculent et se trient, ou un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le PDF dessine le confié et le recouvré en barres, donne le taux de recouvrement de chaque période et leur total, la répartition des dossiers clos et le total de l’équipe ; une partie sans chiffres le dit. Le téléchargement est noté au journal d’audit.',
+              '« Exporter Excel » ou « Générer le PDF » : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez : un classeur Excel (.xlsx), où montants et dates se calculent et se trient, ou un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le PDF dessine le confié et le recouvré en barres, donne le taux de recouvrement de chaque période et leur total, la répartition des dossiers clos et le total de l’équipe ; une partie sans chiffres le dit. Le téléchargement est noté au journal d’audit. Dans la barre, « Modèle » choisit « Rapport standard » (toutes les parties, comme avant) ou l’un des modèles du cabinet : le PDF n’imprime alors que les parties du modèle, dans son ordre et sous son nom, et le classeur Excel a une feuille par partie choisie, avec les seules colonnes du modèle ; choisir un modèle prend aussi sa période par défaut, que les onglets changent encore. Voir plus bas « Les modèles de rapport ».',
               'Dans « Rapports programmés », donnez un nom et un envoi pour recevoir le rapport régulièrement : chaque destinataire reçoit un e-mail avec les chiffres de la période, le rapport en PDF à la charte du cabinet (« rapport-AAAA-MM-JJ.pdf ») et le détail en CSV, calculés sur les dossiers qu’il lit lui-même.',
             ],
           },
@@ -2225,6 +2361,29 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Le Directeur voit tous les gestionnaires, le Responsable son équipe, un Gestionnaire ses seuls résultats. Chaque colonne se trie d’un clic sur son titre ; sur un téléphone, chaque gestionnaire a sa carte. Pour « Mois » et tous les créanciers, l’objectif mensuel de [Paramètres › Règles et validations](/parametres/regles) s’affiche s’il est rempli, avec une jauge de la part atteinte ; au-delà de l’objectif, l’arc continue et un trait or marque l’objectif. Dès deux gestionnaires, « Recouvré par gestionnaire » dessine le recouvré de chacun sur la période, dans l’ordre des noms comme le tableau, quel que soit son tri, avec « Sans gestionnaire » pour les dossiers de personne : chaque montant est écrit au bout de sa barre. « Suivi détaillé » ouvre l’onglet [Équipe](/rapports?onglet=equipe). Ce suivi sert à organiser le travail et à former, sans classement.',
+          },
+        ],
+      },
+      {
+        id: 'modeles',
+        title: 'Les modèles de rapport',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Un modèle dit ce que « Générer le PDF » et « Exporter Excel » reprennent : un nom, une période par défaut, les parties du PDF dans leur ordre (« Chiffres clés », « Commentaire de la période », « Créances confiées et montants recouvrés », « Issue des dossiers clos », « Performance des gestionnaires », « Balance âgée », « Dossiers en échéancier », « Comparaison avec la période précédente ») et les feuilles du classeur Excel avec leurs colonnes (« Chiffres clés », « Confié et recouvré », « Issue des dossiers clos », « Gestionnaires », « Balance âgée », « Dossiers en échéancier », « Comparaison »). La balance âgée est celle du tableau de bord : le reste dû des dossiers en cours, à ce jour, par ancienneté (0 – 30 j, 31 – 60 j, 61 – 90 j, plus de 90 j). Les dossiers en échéancier sont les échéanciers en cours à ce jour : débiteur, dossier, montant, échéances payées et restantes, prochaine échéance, et s’il est en retard (une échéance passée et impayée). La comparaison met le recouvré, les nouvelles créances confiées et les honoraires de la période face à ceux de la période précédente à la même date (le mois, le trimestre ou l’année d’avant), avec l’écart et l’évolution en pourcentage ; le taux de recouvrement et l’irrécouvrable, qui portent sur tout ce qui a été confié, n’y figurent pas. La liste complète des dossiers n’est pas une partie des rapports. Les modèles sont ceux du cabinet : tous ceux qui lisent les rapports (Gestionnaires, Responsable, Directeur) les voient et en créent ; seuls leur auteur, le Directeur et le Responsable du recouvrement les modifient ou les suppriment. Chaque création, modification et suppression est notée au journal d’audit, sans le nom du modèle. Les chiffres restent toujours ceux que vos droits vous donnent à lire, pour le créancier et la période choisis.',
+          },
+          {
+            kind: 'steps',
+            items: [
+              'Dans [Rapports](/rapports), carte « Modèles de rapport », choisissez « Créer un modèle avec l’IA », puis décrivez le rapport souhaité en une phrase (par exemple « rapport mensuel par créancier avec taux de recouvrement et performance des gestionnaires ») et « Proposer un modèle ».',
+              'Quelques secondes plus tard, la proposition s’affiche, marquée « Proposé par l’IA, à vérifier » : son nom, sa période, les parties du PDF et les feuilles Excel, et ce que vous avez demandé qui n’existe pas encore (« Pas encore disponible »). « Appliquer » l’ouvre dans le formulaire du modèle ; « Ignorer » l’écarte ; « Annuler » revient en arrière.',
+              'Relisez et modifiez le modèle : renommez-le, cochez ou décochez les parties, les feuilles et les colonnes, changez leur ordre avec « Monter » et « Descendre ». Rien n’est créé tant que vous n’avez pas cliqué sur « Enregistrer le modèle ».',
+              'Sans l’IA, « Nouveau modèle » ouvre le même formulaire, vide. « Modifier » et « Supprimer » (après confirmation) sont proposés sur les modèles que vous pouvez changer ; un modèle utilisé par un rapport programmé ne se supprime pas.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Seule votre phrase part vers le fournisseur d’IA, avec la liste des parties possibles : jamais un chiffre, un dossier ni un nom. Les montants, adresses e-mail, téléphones et les noms des créanciers et des collaborateurs que vous y auriez écrits sont masqués avant l’envoi, et la phrase est effacée dès que l’IA l’a lue. Chaque demande est notée au journal de l’IA (« Modèle de rapport ») et comptée dans le budget du mois. La fonction s’active dans [Paramètres › Assistant IA](/parametres/ia) (« Modèles de rapport ») ; désactivée, ou le budget du mois atteint, la carte le dit et « Nouveau modèle » reste disponible. Dans « Rapports programmés », le champ « Modèle » choisit aussi le modèle du PDF et du CSV envoyés.',
           },
         ],
       },
@@ -2772,6 +2931,10 @@ export const ARTICLES: Article[] = [
                 'Vérification des e-mails · Hunter.io',
                 '« Mode de la vérification » (Simulée : hors production, la réponse est tirée de l’adresse elle-même, et sur le serveur de production rien n’est vérifié ; Production : chaque adresse part chez Hunter.io, avec la clé « Hunter.io (vérification des e-mails) » de Secrets et clés), « Vérifications par mois » (100 par défaut, l’offre gratuite de Hunter.io) et « Vérifier les adresses nouvelles » (activé : chaque adresse ajoutée à un dossier ouvert est vérifiée une fois, dans la journée). La carte « Vérifications du mois » dit combien ont servi et combien d’adresses n’ont jamais été vérifiées ; « Vérifier les adresses existantes » les vérifie, les dossiers les plus récents d’abord, dans la limite du mois, après une confirmation qui récapitule le nombre (Directeur, ou Développeur avec la délégation technique)',
               ],
+              [
+                'BODACC',
+                '« BODACC » (activé par défaut) : les annonces de chaque entreprise débitrice sont lues avec son SIREN seul, à l’ouverture de son dossier, chaque semaine tant qu’un dossier est en cours, et sur « Actualiser », pour le score BODACC ; coupé, rien n’est lu ni calculé pour les débiteurs, la veille quotidienne des procédures collectives continue. Hors production, les annonces sont simulées',
+              ],
               ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs, suppression'],
               [
                 'Assistant IA',
@@ -2885,7 +3048,7 @@ export const ARTICLES: Article[] = [
               'Synthèse des dossiers en tête de la fiche débiteur ; avec « Synthèse refaite automatiquement », chaque nouvel événement envoie le dossier au fournisseur sans qu’un collaborateur l’ait ouvert.',
               'Colonnes des fichiers importés : une correspondance proposée quand un fichier de factures n’a pas les colonnes du modèle ; seuls les noms des colonnes et la forme des valeurs sont envoyés.',
               'Lecture des factures importées, et recherche en langage courant.',
-              'Commentaire des rapports et rapport rédigé au créancier, proposés dans [Rapports](/rapports) et relus avant d’entrer dans le PDF ou avant l’envoi (voir [Tableau de bord et rapports](/aide/tableau-de-bord-et-rapports)).',
+              'Commentaire des rapports, rapport rédigé au créancier et modèles de rapport, proposés dans [Rapports](/rapports) et relus avant d’entrer dans le PDF, avant l’envoi ou avant d’être enregistrés (voir [Tableau de bord et rapports](/aide/tableau-de-bord-et-rapports)).',
             ],
           },
         ],

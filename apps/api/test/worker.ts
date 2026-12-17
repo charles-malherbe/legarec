@@ -16,6 +16,7 @@ import { smsAiJobs } from '../src/ai/sms.jobs';
 import { emailAiJobs } from '../src/ai/email.jobs';
 import { importColumnsJobs } from '../src/ai/import-columns.jobs';
 import { reportCommentJobs } from '../src/ai/report-comment.jobs';
+import { reportTemplateJobs } from '../src/ai/report-template.jobs';
 import { creditorReportJobs } from '../src/ai/creditor-report.jobs';
 import type { AiSetup } from '../src/ai/provider';
 import { accountMail } from '../src/modules/auth/account-mail';
@@ -60,9 +61,15 @@ import { SimulatedSmsApi } from '../src/modules/sms/sms-api';
 import { smsJobs } from '../src/modules/sms/sms.jobs';
 import { Database, type Transaction } from '../src/platform/database/database';
 import { createLogger } from '../src/platform/logging/logger';
-import { BodaccClient, type BodaccFetch } from '../src/insolvency/bodacc';
+import { BodaccClient, BodaccRecords, SimulatedBodacc, type BodaccFetch } from '../src/insolvency/bodacc';
+import { SIMULATED_DEBTORS } from '../src/insolvency/bodacc.debtors.sample';
+import { bodaccDebtorJobs } from '../src/modules/insolvency/bodacc-debtors.jobs';
 import { HunterClient, SimulatedVerifier, type HunterFetch } from '../src/emails/hunter';
 import { emailCheckJobs } from '../src/modules/email-checks/email-checks.jobs';
+import { accountingJobs, ibanDigester, type AccountingParts } from '../src/modules/accounting/accounting.jobs';
+import { SimulatedBankFeed, type BankFeed } from '../src/modules/accounting/bank-feed';
+import { Ledgers } from '../src/modules/payments/ledger';
+import { Audit } from '../src/platform/audit/audit';
 import type { EmailChecksSetup } from '../src/modules/settings/services';
 import { bodaccJobs } from '../src/modules/insolvency/bodacc.jobs';
 import { startWorkers } from '../src/platform/queue/jobs';
@@ -104,6 +111,7 @@ export function startMailWorker(
     bodacc,
     telephony,
     hunter,
+    bank,
   }: {
     ai?: AiSetup;
     http?: HttpClient;
@@ -121,11 +129,18 @@ export function startMailWorker(
     /** Stands for the register of companies (question 112): without it, no letter carries the access code. */
     companies?: CompanyRegister;
     /** Stands for the BODACC (watch of the collective procedures), and the day it is in Paris: without it, it cannot be reached. */
-    bodacc?: { http: BodaccFetch; today?: () => string };
+    bodacc?: {
+      http: BodaccFetch;
+      today?: () => string;
+      /** The readings of each debtor (17/12/2026) ask `http` too, as in production; otherwise they are made up. */
+      records?: boolean;
+    };
     /** Stands for 3CX: without it, the simulated telephony answers, with a short silence for every recording. */
     telephony?: Telephony;
     /** Stands for Hunter.io, the verification « Production »: without it, the answer is drawn from the address itself. */
     hunter?: HunterFetch;
+    /** Stands for GoCardless, the reading of the bank « Production »: without it, the simulated provider answers. */
+    bank?: BankFeed;
   } = {},
 ) {
   const prefix = `test-${randomBytes(5).toString('hex')}`;
@@ -197,6 +212,18 @@ export function startMailWorker(
    * production, the answer drawn from the address itself; Hunter.io when the test stands for it.
    */
   const checks = { setup: { real: Boolean(hunter), active: true, monthly: 100, automatic: true } as EmailChecksSetup, simulated: new SimulatedVerifier() };
+  const bankFeed = new SimulatedBankFeed();
+  const accounting: AccountingParts = {
+    vault,
+    real: () => Boolean(bank),
+    gocardless: bank ?? bankFeed,
+    simulated: bankFeed,
+    ledgers: new Ledgers(database, new Audit(database)),
+    ibanDigest: ibanDigester(test.config),
+    redirect: `${test.config.STAFF_PORTAL_URL}/comptabilite?onglet=banque`,
+    asWorker: (work) => database.run({ kind: 'worker', job: 'accounting' }, work),
+    logger,
+  };
   const handlers = {
     // « Importer depuis MySendingBox »: `letters` stands for MySendingBox in production (`production`, or the letters in
     // « Production », `realLetters`), whatever the mode of the letters (13/12/2026).
@@ -352,6 +379,7 @@ export function startMailWorker(
     },
     // With what Resend says of the reminders afterwards: nothing leaves from there, and it may wait behind the purge.
     maintenance: {
+      ...accountingJobs(accounting),
       ...accessCodeJobs(vault),
       ...resendEventJobs({ logger }),
       ...letterEventJobs(letterTracking),
@@ -371,14 +399,25 @@ export function startMailWorker(
       }),
     },
     documents: documentJobs(storageFor(test.config), new SimulatedScanner()),
-    checks: emailCheckJobs({
-      vault,
-      setup: () => checks.setup,
-      // No wait between two calls: the tests ask a few at a time.
-      hunter: new HunterClient(hunter ?? (() => Promise.reject(new Error('a test never reaches a provider'))), 1_000, 0),
-      simulated: checks.simulated,
-      logger,
-    }),
+    checks: {
+      ...emailCheckJobs({
+        vault,
+        setup: () => checks.setup,
+        // No wait between two calls: the tests ask a few at a time.
+        hunter: new HunterClient(hunter ?? (() => Promise.reject(new Error('a test never reaches a provider'))), 1_000, 0),
+        simulated: checks.simulated,
+        logger,
+      }),
+      // The BODACC of each company debtor (17/12/2026): made up, unless a test stands for the DILA.
+      ...bodaccDebtorJobs({
+        setup: () => ({ active: true, real: Boolean(bodacc?.records) }),
+        // No wait between two calls: the tests ask a few at a time.
+        real: new BodaccRecords(bodacc?.http ?? (() => Promise.reject(new Error('a test never reaches a provider'))), 1_000, 0),
+        simulated: new SimulatedBodacc(SIMULATED_DEBTORS),
+        logger,
+        ...(bodacc?.today ? { today: bodacc.today } : {}),
+      }),
+    },
     pdf: {
       ...receiptJobs(storageFor(test.config), pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...planJobs(storageFor(test.config), pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
@@ -398,6 +437,7 @@ export function startMailWorker(
       ...callAiJobs(() => ai ?? null, vault, { vault, production, real: () => true, telephony: telephony ?? new SimulatedTelephony() }),
       ...importColumnsJobs(() => ai ?? null, vault),
       ...reportCommentJobs(() => ai ?? null, vault),
+      ...reportTemplateJobs(() => ai ?? null, vault),
       ...creditorReportJobs(() => ai ?? null, vault),
     },
   };
@@ -419,6 +459,9 @@ export function startMailWorker(
     smsApi,
     /** The verification of the e-mails (Hunter.io): its settings, changed by a test, and the simulated answers. */
     checks,
+    /** Comptabilité: the bank read (`syncBank`), the simulated provider whose lines a test writes. */
+    accounting,
+    bankFeed,
     /** For what the clock runs on the letters (`sweepLetters`). */
     letterTracking,
     /** With the rights of the worker, for what the clock runs (`sweepSendings`) and what a test asks as the worker. */

@@ -2176,6 +2176,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/report-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportTemplatesController_list"];
+        put?: never;
+        post: operations["ReportTemplatesController_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/report-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ReportTemplatesController_change"];
+        post?: never;
+        delete: operations["ReportTemplatesController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/report-templates/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReportTemplatesController_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/report-templates/ai/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportTemplatesController_suggestion"];
+        put: operations["ReportTemplatesController_decide"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/account/activity": {
         parameters: {
             query?: never;
@@ -2832,6 +2896,182 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/accounting/commissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AccountingController_commissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/accounting/commissions/{id}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountingController_issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/accounting/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AccountingController_switchState"];
+        put: operations["AccountingController_setSwitch"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/accounting/bank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AccountingController_bank"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/accounting/bank/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountingController_connect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/accounting/bank/disconnection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountingController_disconnect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/accounting/bank/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountingController_importStatement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/accounting/bank/transactions/{id}/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountingController_match"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/accounting/bank/transactions/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountingController_undo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/accounting/bank/transactions/{id}/out-of-scope": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountingController_outOfScope"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/accounting/bank/transactions/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountingController_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/services-status": {
         parameters: {
             query?: never;
@@ -3482,6 +3722,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["InsolvencyController_lift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/cases/{id}/bodacc-refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BodaccController_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/cases/{id}/insolvency-restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BodaccController_restore"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6968,7 +7240,7 @@ export interface operations {
                             id: string;
                             at: string;
                             /** @enum {string} */
-                            feature: "CASE_SUMMARY" | "EMAIL_TRIAGE" | "EMAIL_DRAFT" | "SMS_DRAFT" | "CALL_SUMMARY" | "IMPORT_COLUMNS" | "REPORT_COMMENT" | "CREDITOR_REPORT";
+                            feature: "CASE_SUMMARY" | "EMAIL_TRIAGE" | "EMAIL_DRAFT" | "SMS_DRAFT" | "CALL_SUMMARY" | "IMPORT_COLUMNS" | "REPORT_COMMENT" | "CREDITOR_REPORT" | "REPORT_TEMPLATE";
                             caseReference: string | null;
                             input: string;
                             model: string | null;
@@ -9143,6 +9415,7 @@ export interface operations {
                             /** @enum {string} */
                             frequency?: "WEEKLY" | "MONTHLY" | "QUARTERLY";
                             recipients?: string[];
+                            template?: string | null;
                         }[];
                         scheduledRecipients?: {
                             id: string;
@@ -9512,6 +9785,272 @@ export interface operations {
             };
         };
     };
+    ReportTemplatesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ai: boolean;
+                        templates: {
+                            name: string;
+                            /** @enum {string} */
+                            period: "month" | "quarter" | "year";
+                            sections: ("KEY_FIGURES" | "COMMENT" | "AMOUNTS" | "OUTCOMES" | "TEAM" | "AGED_BALANCE" | "PAYMENT_PLANS" | "COMPARISON")[];
+                            sheets: ({
+                                /** @enum {string} */
+                                sheet: "KEY_FIGURES";
+                                columns: ("LABEL" | "VALUE" | "DETAIL")[];
+                            } | {
+                                /** @enum {string} */
+                                sheet: "AMOUNTS";
+                                columns: ("PERIOD" | "ENTRUSTED" | "RECOVERED" | "RATE")[];
+                            } | {
+                                /** @enum {string} */
+                                sheet: "OUTCOMES";
+                                columns: ("OUTCOME" | "SHARE")[];
+                            } | {
+                                /** @enum {string} */
+                                sheet: "TEAM";
+                                columns: ("NAME" | "CASES" | "CALLS" | "PROMISES" | "PROMISED" | "KEPT" | "REMINDERS" | "OVERDUE" | "RECOVERED" | "RATE")[];
+                            } | {
+                                /** @enum {string} */
+                                sheet: "AGED_BALANCE";
+                                columns: ("BRACKET" | "AMOUNT" | "SHARE")[];
+                            } | {
+                                /** @enum {string} */
+                                sheet: "PAYMENT_PLANS";
+                                columns: ("DEBTOR" | "REFERENCE" | "TOTAL" | "PAID" | "REMAINING" | "NEXT_DUE" | "LATE")[];
+                            } | {
+                                /** @enum {string} */
+                                sheet: "COMPARISON";
+                                columns: ("LABEL" | "CURRENT" | "PREVIOUS" | "DIFFERENCE" | "CHANGE")[];
+                            })[];
+                            id: string;
+                            updatedBy: string;
+                            updated: string;
+                            editable: boolean;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ReportTemplatesController_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                    };
+                };
+            };
+            /** @description TOO_MANY : trente modèles au plus. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReportTemplatesController_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReportTemplatesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description IN_USE : un rapport programmé l’utilise. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReportTemplatesController_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                    };
+                };
+            };
+            /** @description AI_OFF */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReportTemplatesController_suggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        waiting: boolean;
+                        last: {
+                            /** @enum {string} */
+                            outcome: "SUGGESTED" | "REFUSED_BY_GUARD" | "FAILED" | "OVER_BUDGET";
+                            template: {
+                                name: string;
+                                /** @enum {string} */
+                                period: "month" | "quarter" | "year";
+                                sections: ("KEY_FIGURES" | "COMMENT" | "AMOUNTS" | "OUTCOMES" | "TEAM" | "AGED_BALANCE" | "PAYMENT_PLANS" | "COMPARISON")[];
+                                sheets: ({
+                                    /** @enum {string} */
+                                    sheet: "KEY_FIGURES";
+                                    columns: ("LABEL" | "VALUE" | "DETAIL")[];
+                                } | {
+                                    /** @enum {string} */
+                                    sheet: "AMOUNTS";
+                                    columns: ("PERIOD" | "ENTRUSTED" | "RECOVERED" | "RATE")[];
+                                } | {
+                                    /** @enum {string} */
+                                    sheet: "OUTCOMES";
+                                    columns: ("OUTCOME" | "SHARE")[];
+                                } | {
+                                    /** @enum {string} */
+                                    sheet: "TEAM";
+                                    columns: ("NAME" | "CASES" | "CALLS" | "PROMISES" | "PROMISED" | "KEPT" | "REMINDERS" | "OVERDUE" | "RECOVERED" | "RATE")[];
+                                } | {
+                                    /** @enum {string} */
+                                    sheet: "AGED_BALANCE";
+                                    columns: ("BRACKET" | "AMOUNT" | "SHARE")[];
+                                } | {
+                                    /** @enum {string} */
+                                    sheet: "PAYMENT_PLANS";
+                                    columns: ("DEBTOR" | "REFERENCE" | "TOTAL" | "PAID" | "REMAINING" | "NEXT_DUE" | "LATE")[];
+                                } | {
+                                    /** @enum {string} */
+                                    sheet: "COMPARISON";
+                                    columns: ("LABEL" | "CURRENT" | "PREVIOUS" | "DIFFERENCE" | "CHANGE")[];
+                                })[];
+                            } | null;
+                            unavailable: "CASE_LIST"[];
+                            /** @enum {string} */
+                            decision: "PENDING" | "ACCEPTED" | "IGNORED";
+                            made: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReportTemplatesController_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ActivityController_own: {
         parameters: {
             query?: never;
@@ -9697,7 +10236,7 @@ export interface operations {
                         items: {
                             id: string;
                             /** @enum {string} */
-                            name: "RESEND_API_KEY" | "RESEND_WEBHOOK_SECRET" | "MYSENDINGBOX_API_KEY" | "MYSENDINGBOX_TEST_API_KEY" | "LAPOSTE_API_KEY" | "S3_ACCESS_KEY" | "S3_SECRET_KEY" | "OVH_API_APP_KEY" | "OVH_API_APP_SECRET" | "OVH_API_CONSUMER_KEY" | "SMSPARTNER_API_KEY" | "COLLECTION_MAILBOX_PASSWORD" | "TCX_API_CLIENT_ID" | "TCX_API_CLIENT_SECRET" | "IA_API_KEY" | "HUNTER_API_KEY" | "MAILBOX_SECRETS_KEY" | "ACCESS_CODE_KEY" | "LOOKUP_KEY" | "PLAN_SEAL_KEY";
+                            name: "RESEND_API_KEY" | "RESEND_WEBHOOK_SECRET" | "MYSENDINGBOX_API_KEY" | "MYSENDINGBOX_TEST_API_KEY" | "LAPOSTE_API_KEY" | "S3_ACCESS_KEY" | "S3_SECRET_KEY" | "OVH_API_APP_KEY" | "OVH_API_APP_SECRET" | "OVH_API_CONSUMER_KEY" | "SMSPARTNER_API_KEY" | "COLLECTION_MAILBOX_PASSWORD" | "TCX_API_CLIENT_ID" | "TCX_API_CLIENT_SECRET" | "IA_API_KEY" | "HUNTER_API_KEY" | "GOCARDLESS_SECRET_ID" | "GOCARDLESS_SECRET_KEY" | "MAILBOX_SECRETS_KEY" | "ACCESS_CODE_KEY" | "LOOKUP_KEY" | "PLAN_SEAL_KEY";
                             internal: boolean;
                             service: string;
                             environment: string;
@@ -10766,6 +11305,368 @@ export interface operations {
             };
         };
     };
+    AccountingController_commissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        switchOn: string | null;
+                        drafts: {
+                            id: string;
+                            creditorId: string;
+                            creditor: string;
+                            /** Format: date */
+                            coversUntil: string;
+                            preparedAt: string;
+                            lines: {
+                                id: string;
+                                /** @enum {string} */
+                                kind: "COMMISSION" | "CLAWBACK";
+                                caseId: string;
+                                reference: string;
+                                debtor: string | null;
+                                /** Format: date */
+                                paidOn: string;
+                                amount: number;
+                                rateBp: number;
+                                commission: number;
+                                live: boolean;
+                            }[];
+                            net: number;
+                            vat: number;
+                            gross: number;
+                            count: number;
+                        }[];
+                        issued: {
+                            id: string;
+                            number: string;
+                            creditor: string;
+                            /** Format: date */
+                            issuedOn: string;
+                            gross: number;
+                            lines: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AccountingController_issue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        number: string;
+                    };
+                };
+            };
+            /** @description CHANGED, FIRM_INCOMPLETE, NOTHING_TO_INVOICE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountingController_switchState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        switchOn: string | null;
+                        setAt: string | null;
+                        setBy: string | null;
+                        /** Format: date */
+                        earliest: string | null;
+                        /** Format: date */
+                        latest: string | null;
+                        invoiced: boolean;
+                        canChange: boolean;
+                    };
+                };
+            };
+        };
+    };
+    AccountingController_setSwitch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CHANGED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountingController_bank: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        connection: {
+                            id: string;
+                            /** @enum {string} */
+                            provider: "GOCARDLESS" | "SIMULATED";
+                            institution: string;
+                            /** @enum {string} */
+                            status: "PENDING" | "ACTIVE" | "EXPIRED" | "REVOKED" | "FAILED";
+                            link: string | null;
+                            /** Format: date */
+                            consentUntil: string | null;
+                            lastSyncedAt: string | null;
+                            failure: string | null;
+                        } | null;
+                        /** @enum {string} */
+                        provider: "GOCARDLESS" | "SIMULATED";
+                        imports: number;
+                        transactions: {
+                            id: string;
+                            /** Format: date */
+                            bookedOn: string;
+                            amount: number;
+                            counterparty: string;
+                            text: string;
+                            /** @enum {string} */
+                            source: "FEED" | "FILE";
+                            /** @enum {string} */
+                            status: "TO_MATCH" | "PENDING" | "MATCHED" | "OUT_OF_SCOPE";
+                            version: number;
+                            failure: string | null;
+                            match: {
+                                caseId: string;
+                                reference: string;
+                                debtor: string | null;
+                                /** @enum {string} */
+                                kind: "AUTO" | "MANUAL";
+                                /** @enum {string} */
+                                mode: "RECONCILE" | "RECORD";
+                                applyAfter: string | null;
+                                decidedBy: string | null;
+                                canAct: boolean;
+                            } | null;
+                            proposals: {
+                                caseId: string;
+                                reference: string;
+                                debtor: string;
+                                creditor: string;
+                                score: number;
+                                reasons: ("REFERENCE" | "TRANSFER" | "INSTALLMENT" | "IBAN" | "NAME")[];
+                                /** @enum {string} */
+                                mode: "RECONCILE" | "RECORD";
+                                canAct: boolean;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AccountingController_connect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CHANGED: a connection is already in force */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountingController_disconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountingController_importStatement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        added: number;
+                        duplicates: number;
+                    };
+                };
+            };
+            /** @description STATEMENT_OTHER_ACCOUNT (409); STATEMENT_UNREADABLE, STATEMENT_TOO_LONG (422) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountingController_match: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        applyAfter: string;
+                    };
+                };
+            };
+            /** @description CHANGED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountingController_undo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountingController_outOfScope: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountingController_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ServicesStatusController_status: {
         parameters: {
             query?: never;
@@ -11398,6 +12299,9 @@ export interface operations {
                             officerId: string | null;
                             officer: string | null;
                             canAct: boolean;
+                            bodaccScore: number | null;
+                            /** @enum {string|null} */
+                            bodaccLevel: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | null;
                         }[];
                         total: number;
                         counts: {
@@ -11716,6 +12620,9 @@ export interface operations {
                         officerId: string | null;
                         officer: string | null;
                         canAct: boolean;
+                        bodaccScore: number | null;
+                        /** @enum {string|null} */
+                        bodaccLevel: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | null;
                         creditorRef: string;
                         isIndividual: boolean;
                         principal: number;
@@ -11910,11 +12817,45 @@ export interface operations {
                             /** Format: date */
                             publishedOn: string;
                             court: string | null;
+                            administrator: string | null;
                             url: string;
                             /** Format: date */
                             claimDeadline: string | null;
                             canLift: boolean;
                         } | null;
+                        bodacc: {
+                            /** @enum {string} */
+                            status: "SCORED" | "PENDING" | "INDIVIDUAL" | "SOLE_TRADER" | "NO_SIREN" | "OFF";
+                            score: number | null;
+                            /** @enum {string|null} */
+                            level: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | null;
+                            factors: {
+                                /** @enum {string} */
+                                factor: "PROCEDURE" | "REMOVAL" | "DISSOLUTION" | "SALE" | "ACCOUNTS" | "CHANGES" | "AGE";
+                                points: number;
+                                finding: string;
+                            }[];
+                            /** Format: date-time */
+                            checkedAt: string | null;
+                            announcements: {
+                                id: string;
+                                bodaccId: string;
+                                /** @enum {string} */
+                                kind: "ANNOUNCEMENT" | "CORRECTION" | "CANCELLATION";
+                                /** @enum {string} */
+                                family: "COLLECTIVE" | "CONCILIATION" | "PROFESSIONAL_RECOVERY" | "CREATION" | "REGISTRATION" | "CHANGE" | "SALE" | "REMOVAL" | "ACCOUNTS" | "OTHER";
+                                /** Format: date */
+                                publishedOn: string;
+                                court: string | null;
+                                /** @enum {string|null} */
+                                nature: "OPENING_SAFEGUARD" | "OPENING_RECOVERY" | "OPENING_LIQUIDATION" | "EXTENSION" | "CONVERSION_RECOVERY" | "CONVERSION_LIQUIDATION" | "RESOLUTION_RECOVERY" | "RESOLUTION_LIQUIDATION" | "PLAN_SAFEGUARD" | "PLAN_RECOVERY" | "PLAN_TRANSFER" | "PLAN_CHANGE" | "END_OF_PROCEDURE" | "CLOSURE_NO_ASSETS" | "CLOSURE_PAID" | "CLAIMS_FILED" | "DISTRIBUTION_FILED" | "PERSONAL_BANKRUPTCY" | "MANAGEMENT_BAN" | "APPEAL_REVERSAL" | "OTHER" | null;
+                                summary: string | null;
+                                administrator: string | null;
+                                url: string;
+                            }[];
+                            announcementCount: number;
+                            canRefresh: boolean;
+                        };
                         creditorAccounts: number;
                         creditorContact: {
                             id: string;
@@ -12191,6 +13132,40 @@ export interface operations {
         };
     };
     InsolvencyController_lift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BodaccController_refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BodaccController_restore: {
         parameters: {
             query?: never;
             header?: never;

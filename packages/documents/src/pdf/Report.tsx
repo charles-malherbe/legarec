@@ -1,10 +1,12 @@
-import type { ReactElement } from 'react';
+import { Fragment, type ReactElement } from 'react';
 import type { CharteAssets } from './Charte';
-import { NUMBERED_PAGES, PdfPage } from './parts';
+import { DocHead, NUMBERED_PAGES, PdfPage } from './parts';
 
 /** What a report of Rapports prints (question 272): the figures of the screen for one period, as the charte writes them. */
 export interface ReportData {
   kicker: string;
+  /** The return address under the logo (« LEGAREC · 42 rue … »), from Paramètres › Cabinet; none, the logo alone. */
+  sender?: string;
   title: string;
   span: string;
   scope: string;
@@ -17,7 +19,21 @@ export interface ReportData {
   teamTitle: string;
   team: { name: string; cases: string; calls: string; promises: string; reminders: string; recovered: string; rate: string }[];
   teamTotal: { cases: string; calls: string; promises: string; reminders: string; recovered: string } | null;
+  /** The parts of the report's template, in its order (17/12/2026); the standard report prints the first five. */
+  parts: ReportPart[];
+  /** Question 471: the aged balance of the dashboard, the plans that run, each key figure against the previous period. */
+  aging: { label: string; amount: string; share: string; width: number }[];
+  agingAny: boolean;
+  agingTotal: string;
+  periodText: string;
+  plans: { debtor: string; reference: string; total: string; installments: string; next: string; late: string }[];
+  plansMore: number;
+  comparison: { label: string; current: string; previous: string; difference: string; change: string }[];
+  comparisonSpan: string;
 }
+
+/** A part of a report, as the sections of a report template name it. */
+export type ReportPart = 'KEY_FIGURES' | 'COMMENT' | 'AMOUNTS' | 'OUTCOMES' | 'TEAM' | 'AGED_BALANCE' | 'PAYMENT_PLANS' | 'COMPARISON';
 
 const CSS = `${NUMBERED_PAGES}
   .meta td:first-child, .meta td:last-child { white-space: nowrap; }
@@ -50,15 +66,10 @@ const CSS = `${NUMBERED_PAGES}
  * page (« 1. Commentaire de la période »). Titles in Poppins Bold, as every PDF. Pages after the first are numbered.
  */
 export function Report({ data, assets }: { data: ReportData; assets: CharteAssets }): ReactElement {
+  const shown = parts(data);
   return (
     <PdfPage title={data.title} assets={assets} css={CSS}>
-      <header className="doc-head">
-        <img className="logo" src={assets.logo} alt="LEGAREC, cabinet de recouvrement" />
-        <h1 className="kind">
-          {data.kicker}
-          <small>{data.title}</small>
-        </h1>
-      </header>
+      <DocHead assets={assets} kind={data.kicker} subtitle={data.title} {...(data.sender ? { sender: data.sender } : {})} />
       <table className="meta">
         <tbody>
           <tr>
@@ -77,137 +88,284 @@ export function Report({ data, assets }: { data: ReportData; assets: CharteAsset
           </tr>
         </tbody>
       </table>
-      <div className="kpis">
-        {data.kpis.map((kpi, index) => (
-          <div className="kpi" key={index}>
-            <b>{kpi.value}</b>
-            <span className="label">{kpi.label}</span>
-            <span className={`delta ${kpi.tone}`}>{kpi.delta}</span>
-          </div>
-        ))}
-      </div>
-      {data.comment ? (
-        <section className="part">
-          <h2>Commentaire de la période</h2>
-          <div className="box">
-            {data.comment.paragraphs.map((paragraph, index) => (
-              <p key={index}>{paragraph}</p>
-            ))}
-            <p className="small">{data.comment.note}</p>
-          </div>
-        </section>
-      ) : null}
-      <section className="part">
-        <h2>Créances confiées et montants recouvrés</h2>
-        {data.bars.length ? (
-          <table className="lines">
-            <thead>
-              <tr>
-                <th>Période</th>
-                <th className="graph">Confié / recouvré</th>
-                <th className="num">Confié</th>
-                <th className="num">Recouvré</th>
-                <th className="num">Taux</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.bars.map((bar, index) => (
-                <tr key={index}>
-                  <td>{bar.label}</td>
-                  <td className="graph">
-                    <span className="bar entrusted">
-                      <i style={{ width: `${bar.entrustedWidth}%` }}></i>
-                    </span>
-                    <span className="bar">
-                      <i style={{ width: `${bar.recoveredWidth}%` }}></i>
-                    </span>
-                  </td>
-                  <td className="num">{bar.entrusted}</td>
-                  <td className="num">{bar.recovered}</td>
-                  <td className="num">{bar.rate}</td>
-                </tr>
-              ))}
-              {data.barsTotal ? (
-                <tr className="total">
-                  <td>Total</td>
-                  <td></td>
-                  <td className="num">{data.barsTotal.entrusted}</td>
-                  <td className="num">{data.barsTotal.recovered}</td>
-                  <td className="num">{data.barsTotal.rate}</td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        ) : (
-          <p className="empty">Aucune créance confiée ni aucun paiement sur la période.</p>
-        )}
-      </section>
-      <section className="part">
-        <h2>Issue des dossiers clos</h2>
-        {data.outcomes.length ? (
-          <table className="lines">
-            <tbody>
-              {data.outcomes.map((outcome, index) => (
-                <tr key={index}>
-                  <td>{outcome.label}</td>
-                  <td className="graph">
-                    <span className="bar">
-                      <i style={{ width: `${outcome.width}%` }}></i>
-                    </span>
-                  </td>
-                  <td className="num">{outcome.value}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <p className="empty">Aucun dossier clos sur ce périmètre.</p>
-        )}
-      </section>
-      <section className="part">
-        <h2>{data.teamTitle}</h2>
-        <table className="lines">
-          <thead>
-            <tr>
-              <th>Gestionnaire</th>
-              <th className="num">Dossiers</th>
-              <th className="num">Appels</th>
-              <th className="num">Promesses</th>
-              <th className="num">Relances</th>
-              <th className="num">Recouvré</th>
-              <th className="num">Taux</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.team.map((member, index) => (
-              <tr key={index}>
-                <td>{member.name}</td>
-                <td className="num">{member.cases}</td>
-                <td className="num">{member.calls}</td>
-                <td className="num">{member.promises}</td>
-                <td className="num">{member.reminders}</td>
-                <td className="num">{member.recovered}</td>
-                <td className="num">{member.rate}</td>
-              </tr>
-            ))}
-            {data.teamTotal ? (
-              <tr className="total">
-                <td>Équipe</td>
-                <td className="num">{data.teamTotal.cases}</td>
-                <td className="num">{data.teamTotal.calls}</td>
-                <td className="num">{data.teamTotal.promises}</td>
-                <td className="num">{data.teamTotal.reminders}</td>
-                <td className="num">{data.teamTotal.recovered}</td>
-                <td></td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
-      </section>
+      {data.parts.map((part) => (
+        <Fragment key={part}>{shown[part]}</Fragment>
+      ))}
       <div className="small foot">
         <span>LEGAREC · Cabinet de recouvrement · Document interne au cabinet</span>
         <span>Appels : fiches d’appel enregistrées. Dossiers et taux : à ce jour.</span>
       </div>
     </PdfPage>
   );
+}
+
+/** Each part of the report, as its template orders them. */
+function parts(data: ReportData): Record<ReportPart, ReactElement | null> {
+  return {
+    KEY_FIGURES: (
+      <>
+        <div className="kpis">
+          {data.kpis.map((kpi, index) => (
+            <div className="kpi" key={index}>
+              <b>{kpi.value}</b>
+              <span className="label">{kpi.label}</span>
+              <span className={`delta ${kpi.tone}`}>{kpi.delta}</span>
+            </div>
+          ))}
+        </div>
+      </>
+    ),
+    COMMENT: (
+      <>
+        {data.comment ? (
+          <section className="part">
+            <h2>Commentaire de la période</h2>
+            <div className="box">
+              {data.comment.paragraphs.map((paragraph, index) => (
+                <p key={index}>{paragraph}</p>
+              ))}
+              <p className="small">{data.comment.note}</p>
+            </div>
+          </section>
+        ) : null}
+      </>
+    ),
+    AMOUNTS: (
+      <>
+        <section className="part">
+          <h2>Créances confiées et montants recouvrés</h2>
+          {data.bars.length ? (
+            <table className="lines">
+              <thead>
+                <tr>
+                  <th>Période</th>
+                  <th className="graph">Confié / recouvré</th>
+                  <th className="num">Confié</th>
+                  <th className="num">Recouvré</th>
+                  <th className="num">Taux</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.bars.map((bar, index) => (
+                  <tr key={index}>
+                    <td>{bar.label}</td>
+                    <td className="graph">
+                      <span className="bar entrusted">
+                        <i style={{ width: `${bar.entrustedWidth}%` }}></i>
+                      </span>
+                      <span className="bar">
+                        <i style={{ width: `${bar.recoveredWidth}%` }}></i>
+                      </span>
+                    </td>
+                    <td className="num">{bar.entrusted}</td>
+                    <td className="num">{bar.recovered}</td>
+                    <td className="num">{bar.rate}</td>
+                  </tr>
+                ))}
+                {data.barsTotal ? (
+                  <tr className="total">
+                    <td>Total</td>
+                    <td></td>
+                    <td className="num">{data.barsTotal.entrusted}</td>
+                    <td className="num">{data.barsTotal.recovered}</td>
+                    <td className="num">{data.barsTotal.rate}</td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          ) : (
+            <p className="empty">Aucune créance confiée ni aucun paiement sur la période.</p>
+          )}
+        </section>
+      </>
+    ),
+    OUTCOMES: (
+      <>
+        <section className="part">
+          <h2>Issue des dossiers clos</h2>
+          {data.outcomes.length ? (
+            <table className="lines">
+              <tbody>
+                {data.outcomes.map((outcome, index) => (
+                  <tr key={index}>
+                    <td>{outcome.label}</td>
+                    <td className="graph">
+                      <span className="bar">
+                        <i style={{ width: `${outcome.width}%` }}></i>
+                      </span>
+                    </td>
+                    <td className="num">{outcome.value}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="empty">Aucun dossier clos sur ce périmètre.</p>
+          )}
+        </section>
+      </>
+    ),
+    TEAM: (
+      <>
+        <section className="part">
+          <h2>{data.teamTitle}</h2>
+          <table className="lines">
+            <thead>
+              <tr>
+                <th>Gestionnaire</th>
+                <th className="num">Dossiers</th>
+                <th className="num">Appels</th>
+                <th className="num">Promesses</th>
+                <th className="num">Relances</th>
+                <th className="num">Recouvré</th>
+                <th className="num">Taux</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.team.map((member, index) => (
+                <tr key={index}>
+                  <td>{member.name}</td>
+                  <td className="num">{member.cases}</td>
+                  <td className="num">{member.calls}</td>
+                  <td className="num">{member.promises}</td>
+                  <td className="num">{member.reminders}</td>
+                  <td className="num">{member.recovered}</td>
+                  <td className="num">{member.rate}</td>
+                </tr>
+              ))}
+              {data.teamTotal ? (
+                <tr className="total">
+                  <td>Équipe</td>
+                  <td className="num">{data.teamTotal.cases}</td>
+                  <td className="num">{data.teamTotal.calls}</td>
+                  <td className="num">{data.teamTotal.promises}</td>
+                  <td className="num">{data.teamTotal.reminders}</td>
+                  <td className="num">{data.teamTotal.recovered}</td>
+                  <td></td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </section>
+      </>
+    ),
+    AGED_BALANCE: (
+      <>
+        <section className="part">
+          <h2>Balance âgée</h2>
+          {data.agingAny ? (
+            <>
+              <table className="lines">
+                <thead>
+                  <tr>
+                    <th>Ancienneté</th>
+                    <th className="graph">Part du reste dû</th>
+                    <th className="num">Reste dû</th>
+                    <th className="num">Part</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.aging.map((item, index) => (
+                    <tr key={index}>
+                      <td>{item.label}</td>
+                      <td className="graph">
+                        <span className="bar">
+                          <i style={{ width: `${item.width}%` }}></i>
+                        </span>
+                      </td>
+                      <td className="num">{item.amount}</td>
+                      <td className="num">{item.share}</td>
+                    </tr>
+                  ))}
+                  <tr className="total">
+                    <td>Total</td>
+                    <td></td>
+                    <td className="num">{data.agingTotal}</td>
+                    <td></td>
+                  </tr>
+                </tbody>
+              </table>
+              <p className="small">Reste dû des dossiers en cours à ce jour, selon l’échéance de la plus ancienne facture impayée, comme le tableau de bord.</p>
+            </>
+          ) : (
+            <p className="empty">Aucun reste dû sur un dossier en cours.</p>
+          )}
+        </section>
+      </>
+    ),
+    PAYMENT_PLANS: (
+      <>
+        <section className="part">
+          <h2>Dossiers en échéancier</h2>
+          {data.plans.length ? (
+            <>
+              <table className="lines">
+                <thead>
+                  <tr>
+                    <th>Débiteur</th>
+                    <th>Dossier</th>
+                    <th className="num">Montant</th>
+                    <th className="num">Échéances payées</th>
+                    <th className="num">Prochaine échéance</th>
+                    <th>Suivi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.plans.map((plan, index) => (
+                    <tr key={index}>
+                      <td>{plan.debtor}</td>
+                      <td>{plan.reference}</td>
+                      <td className="num">{plan.total}</td>
+                      <td className="num">{plan.installments}</td>
+                      <td className="num">{plan.next}</td>
+                      <td>{plan.late}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {data.plansMore ? <p className="small">Et {data.plansMore} autres échéanciers, dans l’export Excel.</p> : null}
+            </>
+          ) : (
+            <p className="empty">Aucun échéancier en cours.</p>
+          )}
+        </section>
+      </>
+    ),
+    COMPARISON: (
+      <>
+        <section className="part">
+          <h2>Comparaison avec la période précédente</h2>
+          {data.comparison.length ? (
+            <>
+              <table className="lines">
+                <thead>
+                  <tr>
+                    <th>Indicateur</th>
+                    <th className="num">{data.periodText}</th>
+                    <th className="num">Période précédente</th>
+                    <th className="num">Écart</th>
+                    <th className="num">Évolution</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.comparison.map((row, index) => (
+                    <tr key={index}>
+                      <td>{row.label}</td>
+                      <td className="num">{row.current}</td>
+                      <td className="num">{row.previous}</td>
+                      <td className="num">{row.difference}</td>
+                      <td className="num">{row.change}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="small">{data.comparisonSpan}.</p>
+            </>
+          ) : (
+            <p className="empty">Aucun chiffre à comparer.</p>
+          )}
+        </section>
+      </>
+    ),
+  };
 }

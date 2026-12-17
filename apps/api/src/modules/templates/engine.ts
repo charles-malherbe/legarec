@@ -44,7 +44,7 @@ export class TemplateEngine {
    * The subject on one line and the page: a letter in the layout of its PDF, an e-mail as it is sent; `missing`, the fields
    * its zones name without a value (a sending refuses them). `highlight` marks each value with its field.
    */
-  document(facts: DocumentFacts, highlight = false): { subject: string; html: string; missing: string[] } {
+  document(facts: DocumentFacts, highlight = false): { subject: string; html: string; missing: string[]; fits: boolean } {
     return renderRecovery(facts, this.assets, highlight);
   }
 

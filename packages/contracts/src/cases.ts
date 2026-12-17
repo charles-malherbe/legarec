@@ -7,6 +7,7 @@ import { caseStatus } from './dashboard';
 import { isValidSiret, sirenOf } from './debtorAccess';
 import { isValidSiren } from './firm';
 import { formatDate } from './format';
+import { bodaccFilter, bodaccLevel, debtorBodacc } from './bodacc';
 import { caseInsolvency } from './insolvency';
 import { atMost, ID_MAX } from './limits';
 import { cents, enteredAmount } from './money';
@@ -28,6 +29,9 @@ export const caseListItem = z.object({
   officerId: z.string().nullable(),
   officer: z.string().nullable(),
   canAct: z.boolean(),
+  /** The score of the debtor drawn from the BODACC (17/12/2026), once read; null for an individual, a sole trader, or before. */
+  bodaccScore: z.number().int().min(0).max(100).nullable(),
+  bodaccLevel: bodaccLevel.nullable(),
 });
 export type CaseListItem = z.infer<typeof caseListItem>;
 export const caseFilter = z.enum(['all', 'overdue', 'reminder', 'promise', 'dispute', 'settled', 'unassigned']);
@@ -362,6 +366,8 @@ export const caseDetail = caseListItem.extend({
   contactLimit: z.string().nullable(),
   /** A collective procedure of the debtor published at the BODACC and not lifted for the case: nothing asks for a payment. */
   insolvency: caseInsolvency.nullable(),
+  /** The announcements of the BODACC that name the debtor, and the score drawn from them (17/12/2026). */
+  bodacc: debtorBodacc,
   /** « Demander au créancier » (07/12/2026): the active accounts of the creditor's space, each told by e-mail; 0, nobody could read it. */
   creditorAccounts: z.number().int().nonnegative(),
   /** The main contact of the creditor, asked by e-mail when its space has no active account (question 351); null without an address. */
@@ -390,6 +396,8 @@ export const caseSearchQuery = z.object({
   status: caseFilter.default('all'),
   officer: z.string().max(ID_MAX).default('all'),
   age: z.enum(['', '0-30', '31-60', '61-90', '90+']).catch('').default(''),
+  /** « Score BODACC » (17/12/2026): a level, or NONE for the debtors without a score. */
+  score: bodaccFilter.catch('').default(''),
 });
 export const debtorKind = z.enum(['COMPANY', 'SOLE_TRADER', 'INDIVIDUAL']);
 export const DEBTOR_KIND_LABELS: Record<z.infer<typeof debtorKind>, string> = {

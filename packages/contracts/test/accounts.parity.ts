@@ -58,6 +58,7 @@ import {
   portalCases,
   portalDashboard,
   reportsData,
+  reportTemplatesData,
   teamData,
   portalAgreement,
   portalDocuments,
@@ -359,6 +360,10 @@ export const ACCOUNT_PARITY: Parity[] = [
   // Reports: with the cases; switching a scheduled report is for those who steer, and an unknown one is not found.
   ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /reports?creditor=all', status: 200, answer: reportsData })),
   { as: 'developer', request: 'GET /reports?creditor=all', status: 403, answer: code('FORBIDDEN') },
+  // Templates of the reports (17/12/2026): as the reports; an unknown one is nothing.
+  ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /report-templates', status: 200, answer: reportTemplatesData })),
+  { as: 'developer', request: 'GET /report-templates', status: 403, answer: code('FORBIDDEN') },
+  ...each(['director', 'manager', 'officer'], () => ({ request: `DELETE /report-templates/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') })),
   // « Générer le PDF » (question 272): as the reports; an unknown creditor or request is nothing.
   { as: 'developer', request: 'POST /reports/pdf', body: { creditor: 'all', period: 'year' }, status: 403, answer: code('FORBIDDEN') },
   ...each(['director', 'manager', 'officer'], () => ({ request: `GET /reports/pdfs/${UNKNOWN}/file`, status: 404, answer: code('NOT_FOUND') })),
@@ -803,6 +808,17 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'director', request: 'POST /cases/{caseOfManager}/insolvency-lift', body: LIFT, status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: 'POST /cases/{caseOfManager}/insolvency-lift', body: LIFT, ...CHANGED },
   { as: 'director', request: 'POST /cases/{caseOfDirector}/insolvency-lift', body: LIFT, ...CHANGED },
+  // « Annuler » after « Lever la suspension » (17/12/2026): as the lifting, nothing lifted by this colleague: 409.
+  ...each(['developer', 'officer'], () => ({
+    request: 'POST /cases/{caseOfManager}/insolvency-restore',
+    body: { count: 1 },
+    status: 403,
+    answer: code('FORBIDDEN'),
+  })),
+  { as: 'manager', request: 'POST /cases/{caseOfManager}/insolvency-restore', body: { count: 0 }, status: 422, answer: refused('INVALID') },
+  { as: 'manager', request: `POST /cases/${UNKNOWN}/insolvency-restore`, body: { count: 1 }, status: 404, answer: code('NOT_FOUND') },
+  { as: 'director', request: 'POST /cases/{caseOfManager}/insolvency-restore', body: { count: 1 }, status: 403, answer: code('FORBIDDEN') },
+  { as: 'manager', request: 'POST /cases/{caseOfManager}/insolvency-restore', body: { count: 1 }, ...CHANGED },
   // « Vérifier l'adresse » (Hunter.io, 13/12/2026): one e-mail address of a case, by whoever acts on it.
   { as: 'manager', request: `POST /cases/{caseOfManager}/coordinates/${UNKNOWN}/check`, status: 404, answer: code('NOT_FOUND') },
   { as: 'manager', request: `POST /cases/{caseOfDirector}/coordinates/${UNKNOWN}/check`, status: 404, answer: code('NOT_FOUND') },

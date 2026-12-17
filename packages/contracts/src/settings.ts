@@ -70,6 +70,9 @@ export const SERVICE_SECRETS = {
   IA_API_KEY: 'IA',
   /** The verification of the e-mail addresses of the debtors (13/12/2026), sent in the header `X-API-KEY`, never in an address. */
   HUNTER_API_KEY: 'Hunter.io (vérification des e-mails)',
+  /** The dedicated account read through GoCardless Bank Account Data (17/12/2026): read-only, never a payment. */
+  GOCARDLESS_SECRET_ID: 'GoCardless Bank Account Data (lecture du compte dédié)',
+  GOCARDLESS_SECRET_KEY: 'GoCardless Bank Account Data (lecture du compte dédié)',
 } as const;
 export type ServiceSecret = keyof typeof SERVICE_SECRETS;
 /** Drawn by the API: renewed, never typed nor revoked (question 108). */
@@ -312,6 +315,7 @@ export const AI_FEATURE_LABELS = {
   IMPORT_COLUMNS: 'Colonnes d’un import',
   REPORT_COMMENT: 'Commentaire du rapport',
   CREDITOR_REPORT: 'Rapport rédigé au créancier',
+  REPORT_TEMPLATE: 'Modèle de rapport',
 } as const;
 export const AI_OUTCOME_LABELS = {
   SUGGESTED: 'Proposée',
@@ -331,7 +335,17 @@ export const aiJournal = z.object({
     z.object({
       id: z.string(),
       at: z.string(),
-      feature: z.enum(['CASE_SUMMARY', 'EMAIL_TRIAGE', 'EMAIL_DRAFT', 'SMS_DRAFT', 'CALL_SUMMARY', 'IMPORT_COLUMNS', 'REPORT_COMMENT', 'CREDITOR_REPORT']),
+      feature: z.enum([
+        'CASE_SUMMARY',
+        'EMAIL_TRIAGE',
+        'EMAIL_DRAFT',
+        'SMS_DRAFT',
+        'CALL_SUMMARY',
+        'IMPORT_COLUMNS',
+        'REPORT_COMMENT',
+        'CREDITOR_REPORT',
+        'REPORT_TEMPLATE',
+      ]),
       /** Null for whoever may not read the case (the Developer). */
       caseReference: z.string().nullable(),
       /** What was sent, in short: counts, never the text. */

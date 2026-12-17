@@ -722,6 +722,7 @@ describe('purge', () => {
       'call-transcripts': 0,
       'ai-import-columns': 0,
       'ai-report-comments': 0,
+      'report-template-asks': 0,
       'gdpr-requests': 0,
       cases: 0,
       'insolvency-notices': 0,
@@ -731,6 +732,7 @@ describe('purge', () => {
       invoices: 0,
       payments: 0,
       'accounting-documents': 0,
+      'accounting-lines': 0,
       'document-files': 0,
       'call-recordings': 0,
     };
@@ -762,7 +764,7 @@ describe('purge', () => {
     // The purge, the sweep of the files without a row, and the copy of the files of the hour (13/12/2026).
     expect(await valkey.zcard(`${prefix}:maintenance:repeat`)).toBe(3);
     await queue().add('purge', {});
-    await until(() => logged('purge done') === 36);
+    await until(() => logged('purge done') === 38);
   });
 
   it('is out of reach of the HTTP API', async () => {

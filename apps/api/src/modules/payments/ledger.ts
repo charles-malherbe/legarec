@@ -218,8 +218,11 @@ export class Ledgers {
     await this.database.tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`money:${caseId}`}, 0))`;
   }
 
-  /** Records a payment, allocated as of the day it was received. The case is one the person acts on (checked before). */
-  async record(caseId: string, body: NewPayment, today: Day = dayOf(new Date())): Promise<void> {
+  /**
+   * Records a payment, allocated as of the day it was received. The case is one the person acts on (checked before). Its
+   * identifier back: a credit of the dedicated account names the payment it became (Comptabilité › Banque, 17/12/2026).
+   */
+  async record(caseId: string, body: NewPayment, today: Day = dayOf(new Date())): Promise<string> {
     const { tx } = this.database;
     if (body.receivedOn > today) throw invalid({ fields: ['receivedOn'] });
     if (body.method === 'CHEQUE' && body.depositedOn && (body.depositedOn < body.receivedOn || body.depositedOn > today))
@@ -239,10 +242,13 @@ export class Ledgers {
     };
     const parts = allocate(body.amount, owed).map((part) => ({ component: part.component, invoice: part.invoiceId, amount: part.amount }));
     // PostgreSQL checks the allocation again, records it and writes the history and the audit.
-    await tx.$queryRaw`SELECT app.record_payment(${caseId}::uuid, ${body.method}::payment_method, ${body.amount}::integer, ${body.receivedOn}::date,
+    const [made] = await tx.$queryRaw<
+      { id: string }[]
+    >`SELECT app.record_payment(${caseId}::uuid, ${body.method}::payment_method, ${body.amount}::integer, ${body.receivedOn}::date,
       ${body.method === 'CHEQUE' ? body.depositedOn : null}::date, ${body.method === 'CHEQUE' ? body.chequeNumber : null}, ${body.method === 'CHEQUE' ? body.bank : null},
-      ${body.method === 'TRANSFER' ? body.label : null}, ${body.method === 'TRANSFER' && body.reconciled}, ${JSON.stringify(parts)}::jsonb)`;
+      ${body.method === 'TRANSFER' ? body.label : null}, ${body.method === 'TRANSFER' && body.reconciled}, ${JSON.stringify(parts)}::jsonb) AS id`;
     await this.settleIfPaid(caseId);
+    return made!.id;
   }
 
   /** Cashed, reconciled or bounced, from the state and the version the screen showed: PostgreSQL does all of it. */

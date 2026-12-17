@@ -250,6 +250,8 @@ export const firmGroups = (): SettingGroup[] => [
           sw('v2', 'Relevé envoyé au créancier', 'PDF et CSV, disponibles aussi dans son espace'),
         ]),
       ]),
+      // « Date de bascule » of the commission (17/12/2026): chosen by the Director in its own card (CommissionSwitchCard).
+      section('facturation', 'Facturation', 'Date de bascule de la commission', 'invoice', '', 'neutral'),
     ],
   },
   {
@@ -303,6 +305,13 @@ export const firmGroups = (): SettingGroup[] => [
                 'ia9',
                 'Rapport rédigé au créancier',
                 'Synthèse, actions menées, points d’attention et recommandations du mois proposés dans Rapports à partir des chiffres et des actions du mois, sans nom ni référence, relus par le Directeur avant l’envoi',
+                false,
+              ),
+              // 17/12/2026: off until the firm chooses it; only the sentence typed and the catalogue of the blocks leave.
+              sw(
+                'ia10',
+                'Modèles de rapport',
+                'Modèle du PDF et de l’export Excel proposé dans Rapports à partir d’une phrase, avec les seules parties que les rapports calculent ; aucun chiffre ni nom n’est envoyé, le modèle est relu avant d’être enregistré',
                 false,
               ),
             ],
@@ -516,6 +525,23 @@ export const technicalGroups = (): SettingGroup[] => [
           ),
         ]),
       ]),
+      // The dedicated account read through GoCardless Bank Account Data (17/12/2026), « Simulé » until it is changed; its two
+      // keys in Secrets et clés (GOCARDLESS_SECRET_ID, GOCARDLESS_SECRET_KEY). Read-only: never a payment.
+      section('banque', 'Banque · GoCardless', 'Lecture du compte dédié pour Comptabilité › Banque', 'euro', '', 'neutral', [
+        block(
+          'gocardless',
+          'Lecture du compte dédié · GoCardless Bank Account Data',
+          'Lecture seule du compte dédié, avec l’accord donné à la banque pour 90 jours : date, montant, nom de l’émetteur et libellé de chaque opération. Aucun paiement ne peut être lancé.',
+          [
+            select(
+              'mode',
+              'Mode de la lecture',
+              'Simulé : aucune banque n’est appelée ; le relevé s’importe à la main (CAMT.053 ou OFX). Production : GoCardless lit le compte dédié quatre fois par jour, avec les deux clés « GoCardless Bank Account Data » de Secrets et clés.',
+              SERVICE_MODE_OPTIONS.simulated,
+            ),
+          ],
+        ),
+      ]),
       // Hunter.io (request of the user, 13/12/2026): the e-mail addresses of the debtors checked before they are written to.
       // A mode like the others, « Simulée » until it is changed; the key in Secrets et clés (HUNTER_API_KEY).
       section('verification', 'Vérification des e-mails · Hunter.io', 'Hunter.io : adresses e-mail des débiteurs vérifiées', 'check-circle', '', 'neutral', [
@@ -540,6 +566,22 @@ export const technicalGroups = (): SettingGroup[] => [
               'new',
               'Vérifier les adresses nouvelles',
               'Chaque adresse e-mail ajoutée à un dossier (saisie, import, dépôt d’un créancier, appel) est vérifiée dans la minute, dans la limite du mois.',
+            ),
+          ],
+        ),
+      ]),
+      // The BODACC asked for each company debtor, by its SIREN alone (request of the user, 17/12/2026): on by default, since
+      // it holds the reminders of a debtor in collective procedure; the daily watch of the procedures runs whatever it says.
+      section('bodacc', 'BODACC', 'Annonces légales des entreprises débitrices et score', 'search', '', 'neutral', [
+        block(
+          'bodacc',
+          'BODACC · annonces des débiteurs',
+          'L’API ouverte du BODACC (DILA) reçoit le SIREN seul, jamais le nom du débiteur ni sa dette. Les particuliers et les entrepreneurs individuels ne sont jamais interrogés.',
+          [
+            sw(
+              'enabled',
+              'BODACC',
+              'Activé : les annonces de chaque entreprise débitrice sont lues à l’ouverture de son dossier, puis chaque semaine tant qu’un dossier est en cours, et sur « Actualiser » ; le score BODACC en est tiré. Hors production, les annonces sont simulées. Coupé : rien n’est lu ni calculé pour les débiteurs ; la veille quotidienne des procédures collectives continue.',
             ),
           ],
         ),

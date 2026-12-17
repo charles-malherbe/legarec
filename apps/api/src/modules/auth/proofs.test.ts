@@ -98,6 +98,20 @@ type OwnFactor = Extract<SensitiveAction, `${string} /account/two-factor${string
 /** « Changer mon rôle » signs the Director out once done: its proof is tested in account/own-role.test.ts. */
 type OwnRole = 'PUT /account/role';
 const CASES: Record<Exclude<SensitiveAction, OwnFactor | OwnRole>, Case> = {
+  'PUT /accounting/switch': {
+    method: 'change',
+    path: () => '/accounting/switch',
+    body: { switchOn: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10), expected: null },
+    status: 204,
+    changed: audited('COMMISSION_SWITCH_SET'),
+  },
+  'POST /accounting/bank/connection': {
+    method: 'post',
+    path: () => '/accounting/bank/connection',
+    body: { institution: 'BNP_PARIBAS_BNPAFRPP' },
+    status: 204,
+    changed: audited('BANK_CONNECTION_ASKED'),
+  },
   'PUT /account/unlock-code': {
     method: 'change',
     path: () => '/account/unlock-code',

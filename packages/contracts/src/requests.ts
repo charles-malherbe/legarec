@@ -19,6 +19,7 @@ import {
 } from './cases';
 import { litigationOutcome, litigationStage, newReminder } from './collection';
 import { creditNoteDraftBody, creditNoteIssue } from './creditNotes';
+import { bankConnectBody, bankDisconnectBody, bankFileBody, bankMatchBody, bankVersionBody, commissionIssue, commissionSwitchBody } from './accounting';
 import { creditorRequestBody, creditorRequestCancel, portalRequestAnswer } from './creditorRequests';
 import {
   callCampaignArchive,
@@ -33,6 +34,7 @@ import {
   recipientSearch,
 } from './communication';
 import { insolvencyLiftBody } from './insolvency';
+import { insolvencyRestoreBody } from './bodacc';
 import { letterImportAsk, letterImportDecision } from './letterImports';
 import { debtorAccess, debtorIdentifier, debtorMessage, debtorRequest, limitedMessage, planAcceptance, planSignature, planSignatureCode } from './debtor';
 import { PLACEHOLDER } from './format';
@@ -43,6 +45,7 @@ import { EMAIL_MAX, ID_MAX } from './limits';
 import { AMOUNT_MAX, enteredAmount } from './money';
 import { importColumns, importOpening, newClaim, partnerPreferences, portalStatementPdfBody, staffStatementBody } from './portal';
 import { preferences } from './roles';
+import { reportPdfRequest, reportTemplateAsk, reportTemplateBody } from './reportTemplates';
 import { emailChecksBatch, firmSignerBody, newMailbox, newSecret, newServiceAccount, redirectionTarget, renewedSecret, signatureImageBody } from './settings';
 import {
   billingType,
@@ -432,6 +435,8 @@ export const REQUEST_BODIES = {
     'POST /cases/:id/payment-links': paymentLinkBody,
     // « Lever la suspension » of a collective procedure (watch of the BODACC, 07/12/2026).
     'POST /cases/:id/insolvency-lift': insolvencyLiftBody,
+    // « Annuler » after « Lever la suspension » (17/12/2026): the notices lifted, as the toast knows them.
+    'POST /cases/:id/insolvency-restore': insolvencyRestoreBody,
     'POST /documents/import': fileBody,
     'POST /cases/:id/payments': newPayment,
     'PUT /cases/:id/payments/:paymentId': paymentStatusBody,
@@ -467,13 +472,23 @@ export const REQUEST_BODIES = {
     'POST /billing/:id/decision': commercialDecision,
     'POST /remittances': remittanceValidation,
     'POST /remittances/:id/paid': remittancePaid,
+    // Comptabilité (17/12/2026).
+    'POST /accounting/commissions/:id/issue': commissionIssue,
+    'PUT /accounting/switch': commissionSwitchBody,
+    'POST /accounting/bank/connection': bankConnectBody,
+    'POST /accounting/bank/disconnection': bankDisconnectBody,
+    'POST /accounting/bank/imports': bankFileBody,
+    'POST /accounting/bank/transactions/:id/match': bankMatchBody,
+    'POST /accounting/bank/transactions/:id/undo': bankVersionBody,
+    'POST /accounting/bank/transactions/:id/out-of-scope': bankVersionBody,
+    'POST /accounting/bank/transactions/:id/restore': bankVersionBody,
     'POST /credit-notes': creditNoteIssue,
     'POST /remittances/statements': staffStatementBody,
     'POST /credit-notes/drafts': creditNoteDraftBody,
     'PUT /credit-notes/drafts/:id': creditNoteDraftBody,
     'PUT /reports/scheduled/:id': activeBody,
     'POST /reports/scheduled': scheduledReportBody,
-    'POST /reports/pdf': reportPdfBody,
+    'POST /reports/pdf': reportPdfRequest,
     'POST /reports/ai-comment': reportPdfBody,
     'PUT /reports/ai-comment/:id': reportCommentDecision,
     'PUT /creditor-reports': creditorReportDraft,
@@ -481,6 +496,11 @@ export const REQUEST_BODIES = {
     'PUT /creditor-reports/ai/:id': reportCommentDecision,
     'POST /creditor-reports/send': creditorReportSend,
     'PUT /reports/scheduled/:id/settings': scheduledReportBody,
+    // Templates of the reports (17/12/2026): written by hand, or proposed by the assistant from one sentence.
+    'POST /report-templates': reportTemplateBody,
+    'PUT /report-templates/:id': reportTemplateBody,
+    'POST /report-templates/ai': reportTemplateAsk,
+    'PUT /report-templates/ai/:id': reportCommentDecision,
     'POST /members': newMember,
     'PUT /members/:id': memberChanges,
     'PUT /members/:id/role': memberRoleBody,

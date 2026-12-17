@@ -86,6 +86,8 @@ export const reportsData = z.object({
       /** Absent in the mock-up's examples, which are not set from the screen. */
       frequency: reportFrequency.optional(),
       recipients: z.array(z.string()).optional(),
+      /** Its template of the reports (17/12/2026); null for the standard report. */
+      template: z.string().nullable().optional(),
     }),
   ),
   /** Members of the team a scheduled report may be sent to; absent for whoever does not set them. */
@@ -178,6 +180,8 @@ export const scheduledReportBody = z.object({
     .min(1)
     .max(SCHEDULED_RECIPIENTS_MAX, atMost(SCHEDULED_RECIPIENTS_MAX))
     .refine((items) => new Set(items).size === items.length),
+  /** A template of the reports (17/12/2026), or the standard report (null or absent). */
+  template: z.string().min(1).max(ID_MAX).nullable().optional(),
 });
 
 export const presence = z.enum(['CALL', 'AVAILABLE', 'PAUSE', 'AWAY']);

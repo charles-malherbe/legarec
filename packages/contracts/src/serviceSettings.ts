@@ -16,6 +16,11 @@ export const SERVICE_SETTINGS = {
   HUNTER_ENV: 'technical.verification.mode',
   EMAIL_CHECKS_MONTHLY: 'technical.verification.monthly',
   EMAIL_CHECKS_NEW: 'technical.verification.new',
+  // The BODACC asked for the debtors (request of the user, 17/12/2026): the SIREN of a company alone, to the open API of the
+  // DILA, without a key. On until it is turned off; outside production the answers are made up, whatever it says.
+  BODACC_ENABLED: 'technical.bodacc.enabled',
+  // The dedicated account read through GoCardless Bank Account Data (17/12/2026): « Simulé » until it is changed.
+  BANK_ENV: 'technical.banque.mode',
   API_PUBLIC_URL: 'technical.secrets.url',
   AI_ENABLED: 'technical.assistant.enabled',
   AI_PROVIDER: 'technical.assistant.provider',
@@ -80,6 +85,18 @@ export const SERVICE_MODES: Record<string, { label: string; on: string; off: str
     on: 'Passer la vérification des e-mails en production ?',
     off: 'Repasser la vérification des e-mails en simulée ?',
     body: 'Les adresses e-mail des débiteurs partiront chez Hunter.io pour être vérifiées, l’adresse seule, dans la limite des vérifications du mois ; chaque vérification consomme des crédits du compte Hunter.io du cabinet.',
+  },
+  'bodacc.enabled': {
+    label: 'BODACC',
+    on: 'Activer la lecture du BODACC pour les débiteurs ?',
+    off: 'Couper la lecture du BODACC pour les débiteurs ?',
+    body: 'Le SIREN des entreprises débitrices, seul, part vers l’API ouverte du BODACC (DILA) à l’ouverture d’un dossier, chaque semaine tant qu’un dossier est en cours, et sur « Actualiser ». Coupée, aucune annonce n’est lue pour un débiteur et aucun score n’est calculé ; la veille quotidienne des procédures collectives continue.',
+  },
+  'banque.mode': {
+    label: 'Lecture de la banque (GoCardless)',
+    on: 'Passer la lecture de la banque en production ?',
+    off: 'Repasser la lecture de la banque en simulée ?',
+    body: 'Le compte dédié sera lu par GoCardless Bank Account Data, avec l’accord donné à la banque par le Directeur dans Comptabilité › Banque : date, montant, nom de l’émetteur et libellé de chaque opération. Aucun paiement ne peut être lancé.',
   },
   'assistant.enabled': {
     label: 'Assistant IA',

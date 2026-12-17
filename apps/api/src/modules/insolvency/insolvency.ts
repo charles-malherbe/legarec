@@ -37,7 +37,7 @@ export async function insolvencyOf(tx: Transaction, caseId: string, siren: strin
   const notices = await tx.insolvencyNotice.findMany({
     where: { siren },
     orderBy: [{ publishedOn: 'desc' }, { recordedAt: 'desc' }, { id: 'desc' }],
-    select: { id: true, kind: true, family: true, nature: true, judgedOn: true, publishedOn: true, court: true, url: true },
+    select: { id: true, kind: true, family: true, nature: true, judgedOn: true, publishedOn: true, court: true, administrator: true, url: true },
   });
   if (!notices.length) return null;
   const lifted = await tx.caseInsolvency.findMany({ where: { caseId, liftedAt: { not: null } }, select: { noticeId: true } });
@@ -57,6 +57,12 @@ export async function insolvencyOf(tx: Transaction, caseId: string, siren: strin
     judgedOn: latest.judgedOn ? isoDay(latest.judgedOn) : null,
     publishedOn: isoDay(latest.publishedOn),
     court: latest.court,
+    // The mandataire of the latest opening that names one, else of any notice still holding the case (17/12/2026).
+    administrator:
+      pending.find((notice) => notice.administrator && claimDeadline({ kind: notice.kind, nature: notice.nature, publishedOn: isoDay(notice.publishedOn) }))
+        ?.administrator ??
+      pending.find((notice) => notice.administrator)?.administrator ??
+      null,
     url: latest.url,
     claimDeadline: deadline,
     canLift,

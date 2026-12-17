@@ -1443,7 +1443,10 @@ describe('a document of a case posted as it is (« Envoyer » of Documents, ques
     await worker.run();
     const history = await call('officerA', 'GET', `/documents/${document}/history`);
     expect((history.body as DocumentHistory).items.filter((item) => item.tone === 'danger')).toEqual([
-      expect.objectContaining({ title: 'Envoi par courrier échoué', detail: 'Motif : l’adresse postale du débiteur est incomplète.' }),
+      expect.objectContaining({
+        title: 'Envoi par courrier échoué',
+        detail: 'Motif : l’adresse postale du débiteur est incomplète, ou trop longue pour la fenêtre de l’enveloppe.',
+      }),
     ]);
   });
 });

@@ -111,6 +111,7 @@ enum NotificationKind {
   EMAIL_CHECK_INVALID
   EMAIL_CHECKS_EXHAUSTED
   TEMPLATES_ARCHIVED
+  BANK_CONSENT_ENDING
 
   @@map("notification_kind")
 }
@@ -445,6 +446,9 @@ model ScheduledReport {
   createdAt   DateTime        @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime        @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz(3)
   lastRunOn   DateTime        @default(dbgenerated("((now() AT TIME ZONE 'Europe/Paris'::text))::date")) @map("last_run_on") @db.Date
+  /// The template of the report (17/12/2026); null for the standard report.
+  templateId  String?         @map("template_id") @db.Uuid
 
+  @@index([templateId], map: "scheduled_reports_template")
   @@map("scheduled_reports")
 }

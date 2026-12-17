@@ -2,7 +2,21 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ProviderRefused } from '../emails/resend';
-import { BodaccClient, familyOf, kindOf, natureOf, noticesOf, sirensOf, type BodaccFetch } from './bodacc';
+import {
+  administratorOf,
+  announcementsOf,
+  BodaccClient,
+  BodaccRecords,
+  changesOf,
+  familyOf,
+  kindOf,
+  natureOf,
+  noticesOf,
+  SimulatedBodacc,
+  sirensOf,
+  type BodaccFetch,
+} from './bodacc';
+import { SIMULATED_DEBTORS } from './bodacc.debtors.sample';
 
 /**
  * A day of the export of the BODACC, recorded then made fictitious: the SIREN fail the key of Luhn, so that no company
@@ -46,6 +60,8 @@ describe('a day of the BODACC', () => {
       nature: 'OPENING_RECOVERY',
       judgedOn: '2026-12-01',
       court: 'Greffe du Tribunal de Commerce de Lyon',
+      // « déclarent leurs créances au mandataire judiciaire » names nobody.
+      administrator: null,
       url: URL_OF('A202600000101'),
     });
     // A sole trader is named by the same register: « 900 000 003 ».
@@ -162,5 +178,97 @@ describe('the client of the BODACC', () => {
       50,
     );
     await expect(slow.day('2026-12-04')).rejects.toThrow(/^PROVIDER_UNREACHABLE$/u);
+  });
+});
+
+describe('the announcements of one debtor (17/12/2026)', () => {
+  it('names the mandataire or the liquidator the judgment designates, up to its address', () => {
+    expect(
+      administratorOf(
+        'Jugement prononçant la liquidation judiciaire, désignant liquidateur SELARL Exemple Liquidation en la personne de Maître Jean-Philippe Exemple 4 Rue de la Paix 02100 Saint-Quentin.Les déclarations des créances sont à adresser au liquidateur.',
+      ),
+    ).toBe('SELARL Exemple Liquidation en la personne de Maître Jean-Philippe Exemple');
+    expect(administratorOf('désignant mandataire judiciaire SELARL Exemple Mandataires, administrateur Maître X')).toBe('SELARL Exemple Mandataires');
+    expect(administratorOf('Mandataire judiciaire : Maître Claire Exemple.')).toBe('Maître Claire Exemple');
+    expect(administratorOf('Les créanciers déclarent leurs créances au mandataire judiciaire dans les deux mois.')).toBeNull();
+    expect(administratorOf(null)).toBeNull();
+  });
+
+  it('reads what a change is about', () => {
+    expect(changesOf("Modification de l'administration.")).toEqual(['MANAGEMENT']);
+    expect(changesOf('Transfert du siège social et augmentation du capital.')).toEqual(['SEAT', 'CAPITAL']);
+    expect(changesOf('Dissolution anticipée de la société.')).toEqual(['DISSOLUTION']);
+    expect(changesOf('Adjonction du nom commercial.')).toEqual([]);
+  });
+
+  it('reads each family, the newest first, and drops an announcement with its cancellation', () => {
+    const rows = [
+      ...(SIMULATED_DEBTORS['900100002'] as Record<string, unknown>[]),
+      // Cancels the sale above (« 20260100 », 203), and names the debtor.
+      {
+        id: 'A202602400299',
+        parution: '20260240',
+        numeroannonce: 299,
+        dateparution: '2026-12-10',
+        typeavis: 'annulation',
+        familleavis: 'vente',
+        registre: ['900100002'],
+        parutionavisprecedent: JSON.stringify({ nomPublication: 'BODACC A', numeroParution: '20260100', dateParution: '2026-05-22', numeroAnnonce: 203 }),
+      },
+      // Another company: never kept.
+      { id: 'A202602400300', dateparution: '2026-12-11', familleavis: 'radiation', registre: ['900100009'] },
+      // Unreadable.
+      { id: 'nope', dateparution: '2026-12-11' },
+    ];
+    const { announcements, skipped } = announcementsOf(rows, '900100002');
+    expect(skipped).toBe(1);
+    expect(announcements.map((one) => [one.bodaccId, one.family, one.kind])).toEqual([
+      ['A202602400299', 'SALE', 'CANCELLATION'],
+      ['B202602200201', 'REMOVAL', 'ANNOUNCEMENT'],
+      ['B202601500202', 'CHANGE', 'ANNOUNCEMENT'],
+      ['A201400200204', 'REGISTRATION', 'ANNOUNCEMENT'],
+    ]);
+    expect(announcements[2]).toMatchObject({ changes: ['DISSOLUTION'], summary: 'Dissolution anticipée de la société, mise en liquidation amiable.' });
+    expect(announcements[3]).toMatchObject({ registeredOn: '2014-02-03' });
+  });
+
+  it('reads a collective procedure with its judgment and its mandataire, the accounts and the registration', async () => {
+    const { announcements } = await new SimulatedBodacc(SIMULATED_DEBTORS).debtor('900100001');
+    expect(announcements[0]).toMatchObject({
+      family: 'COLLECTIVE',
+      nature: 'OPENING_RECOVERY',
+      judgmentFamily: 'OPENING',
+      judgedOn: '2026-12-01',
+      administrator: 'SELARL Exemple Mandataires en la personne de Maître Claire Exemple',
+      summary: "Jugement d'ouverture d'une procédure de redressement judiciaire",
+    });
+    expect(announcements.find((one) => one.family === 'ACCOUNTS')).toMatchObject({ accountsClosedOn: '2024-12-31' });
+    expect(announcements.find((one) => one.family === 'CREATION')).toMatchObject({ registeredOn: '2018-03-02' });
+    // A SIREN of no sample: nothing.
+    expect((await new SimulatedBodacc(SIMULATED_DEBTORS).debtor('900100009')).announcements).toEqual([]);
+  });
+
+  it('asks the records of the DILA with the SIREN alone, and says a failure by a code', async () => {
+    const asked: string[] = [];
+    const answer =
+      (status: number, text: string | null): BodaccFetch =>
+      (url) => {
+        asked.push(url);
+        return Promise.resolve({ status, body: text === null ? null : new Response(text).body });
+      };
+    const read = await new BodaccRecords(answer(200, JSON.stringify({ total_count: 4, results: SIMULATED_DEBTORS['900100003'] })), 1_000, 0).debtor(
+      '900100003',
+    );
+    expect(read.announcements).toHaveLength(3);
+    const url = new URL(asked[0]!);
+    expect(`${url.origin}${url.pathname}`).toBe('https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/records');
+    expect(url.searchParams.get('where')).toBe("registre='900100003'");
+    expect(url.searchParams.get('order_by')).toBe('dateparution desc');
+    expect(url.searchParams.get('limit')).toBe('100');
+    await expect(new BodaccRecords(answer(429, ''), 1_000, 0).debtor('900100003')).rejects.toEqual(new ProviderRefused('PROVIDER_BUSY'));
+    await expect(new BodaccRecords(answer(500, ''), 1_000, 0).debtor('900100003')).rejects.toThrow('PROVIDER_FAILED');
+    await expect(new BodaccRecords(answer(200, '{"results": 3}'), 1_000, 0).debtor('900100003')).rejects.toThrow('PROVIDER_FAILED');
+    await expect(new BodaccRecords(() => Promise.reject(new Error('down')), 1_000, 0).debtor('900100003')).rejects.toThrow('PROVIDER_UNREACHABLE');
+    await expect(new BodaccRecords(answer(200, '{}'), 1_000, 0).debtor("1' OR 1=1")).rejects.toThrow('INVALID_SIREN');
   });
 });
