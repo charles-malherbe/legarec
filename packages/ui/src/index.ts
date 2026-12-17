@@ -77,6 +77,7 @@ export * from './Jauge';
 export * from './Chiffre';
 export * from './TicketMontants';
 export * from './MenuActions';
+export * from './Pastille';
 export * from './HistogrammeMensuel';
 export * from './HistogrammeGroupe';
 export * from './ListeBarres';

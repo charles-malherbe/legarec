@@ -40,6 +40,8 @@ import {
   Tableau,
   TexteIdentifiants,
   TicketMontants,
+  Pastille,
+  ChoixPastille,
   Toolbar,
   Tuile,
   useConfirm,
@@ -218,6 +220,27 @@ export function LibraryPage() {
               { label: 'Total payé', value: formatCents(200_000, { decimals: 'always' }), sign: '−' },
               { label: 'Reste à payer', value: formatCents(1_715_230, { decimals: 'always' }), sign: '=', total: true },
             ]}
+          />
+        </div>
+      </Carte>
+      <Carte title="Pastille" description="Un statut en pastille colorée, une couleur par type (statuts des factures)">
+        <div className={layout.stack}>
+          <p className={layout.inline}>
+            <Pastille label="À traiter" tone="warning" />
+            <Pastille label="En cours de traitement" tone="info" />
+            <Pastille label="Facture réglée" tone="success" />
+            <Pastille label="Promesse de paiement" tone="violet" />
+            <Pastille label="Échéancier" tone="teal" />
+            <Pastille label="Demande de duplicata" tone="neutral" />
+          </p>
+          <ChoixPastille
+            label="Statut de la facture F-2026-0712"
+            value="PROMISE"
+            options={[
+              { value: 'TO_PROCESS', label: 'À traiter', tone: 'warning' },
+              { value: 'PROMISE', label: 'Promesse de paiement', tone: 'violet' },
+            ]}
+            onChange={() => undefined}
           />
         </div>
       </Carte>
