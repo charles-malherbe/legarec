@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { Alert } from '@mantine/core';
+import { useState, type ReactNode } from 'react';
 import { Bouton } from './Bouton';
 import { Icone } from './Icone';
 import { TexteIdentifiants } from './Identifiant';
@@ -14,44 +15,69 @@ export interface AlerteProps extends LayoutProps {
   actionLabel?: string;
   actionHref?: string;
   onAction?: () => void;
+  /** Closed by the screen itself (« Fermer »): it decides whether the alert comes back. */
   onDismiss?: () => void;
+  /**
+   * « Masquer le message » (17/12/2026): the alert closes itself until its text changes. By default, an information or a
+   * success without action may be closed; a warning, an error or an alert that asks for an action stays.
+   */
+  dismissible?: boolean;
   compact?: boolean;
   icon?: IconName;
   children?: ReactNode;
 }
 const ICON = { info: 'info', success: 'check-circle', warning: 'alert', danger: 'x-circle', neutral: 'info' } as const;
 
-export function Alerte({ tone = 'warning', title, text, actionLabel, actionHref, onAction, onDismiss, compact, icon, children, layout }: AlerteProps) {
+/** An alert of Mantine (`Alert`, 17/12/2026) in the colours of Legarec, closed when it may be. */
+export function Alerte({
+  tone = 'warning',
+  title,
+  text,
+  actionLabel,
+  actionHref,
+  onAction,
+  onDismiss,
+  dismissible,
+  compact,
+  icon,
+  children,
+  layout,
+}: AlerteProps) {
+  const said = `${title ?? ''}\n${text ?? ''}`;
+  // Hidden until it says something else: a new message is shown again.
+  const [hidden, setHidden] = useState<string | null>(null);
+  const closable = onDismiss !== undefined || (dismissible ?? (!actionLabel && (tone === 'info' || tone === 'success' || tone === 'neutral')));
+  if (hidden === said && !onDismiss) return null;
   return (
-    <div
+    <Alert
+      unstyled
       role={tone === 'danger' ? 'alert' : 'status'}
       className={`${tones.tone} ${css.root}`}
+      classNames={{ wrapper: css.wrapper, icon: css.icon, body: css.body, title: css.title, message: css.message, closeButton: css.close }}
       data-tone={tone}
       data-compact={compact || undefined}
       style={layout}
+      icon={<Icone icon={icon ?? ICON[tone]} size={18} />}
+      title={title ? <TexteIdentifiants text={title} /> : undefined}
+      withCloseButton={closable}
+      closeButtonLabel={onDismiss ? 'Fermer' : 'Masquer le message'}
+      onClose={onDismiss ?? (() => setHidden(said))}
     >
-      <span className={css.icon}>
-        <Icone icon={icon ?? ICON[tone]} size={18} />
-      </span>
-      <div className={css.body}>
-        {title && (
-          <strong className={css.title}>
-            <TexteIdentifiants text={title} />
-          </strong>
-        )}
-        {text && (
-          <span>
-            <TexteIdentifiants text={text} />
-          </span>
-        )}
-        {children}
-        {actionLabel && (
-          <span className={css.action}>
-            <Bouton label={actionLabel} variant="secondary" size="sm" href={actionHref} onPress={onAction} />
-          </span>
-        )}
-      </div>
-      {onDismiss && <Bouton label="Fermer" icon="x" iconOnly variant="ghost" size="xs" onPress={onDismiss} />}
-    </div>
+      {text || children || actionLabel ? (
+        <>
+          {text && (
+            <span>
+              <TexteIdentifiants text={text} />
+            </span>
+          )}
+          {children}
+          {actionLabel && (
+            <span className={css.action}>
+              <Bouton label={actionLabel} variant="secondary" size="sm" href={actionHref} onPress={onAction} />
+            </span>
+          )}
+        </>
+      ) : null}
+    </Alert>
   );
 }

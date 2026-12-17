@@ -17,7 +17,7 @@ import {
   type CallTarget,
   type CallDisputeReason,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Case, Champ, Identifiant, SuggestionIA, useConfirm } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Case, Champ, ChampNombre, Identifiant, SuggestionIA, useConfirm } from '@legarec/ui';
 import { useContext, useImperativeHandle, useState, type Dispatch, type Ref } from 'react';
 import { ApiError } from '../../app/api';
 import { CallsDemo, useCallsChange } from './callsDemo';
@@ -420,9 +420,10 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
         {state.outcome === 'PROMISE_TO_PAY' && (
           <div className={css.box2}>
             <div className={layout.form}>
-              <Champ
+              <ChampNombre
                 label="Montant promis"
-                inputMode="decimal"
+                kind="amount"
+                min={0}
                 suffix="€"
                 value={promise}
                 error={tried && !amount ? 'Indiquez le montant promis.' : undefined}

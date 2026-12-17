@@ -189,11 +189,14 @@ describe('a reminder from a case', () => {
     expect(asked).toEqual([]);
     const [message] = worker.simulated.splice(0);
     expect(message).toMatchObject({ to: made.email, from: 'Legarec <ne-pas-repondre@mail.legarec.fr>', replyTo: 'recouvrement@legarec.fr' });
-    expect(message!.subject).toBe('Important : facture F-2026-0712 toujours impayée');
+    expect(message!.subject).toBe('Deuxième rappel : dossier en voie de contentieux');
     // The address was confirmed by a colleague: the code leaves with it, in the page only.
     expect(message!.html).toContain(code);
     expect(message!.subject).not.toContain(code);
     expect(message!.html).toMatch(/18\s600\.00\s€/u);
+    // The firm's « Récapitulatif » (17/12/2026): the principal left, from the ledger, and no payment link.
+    expect(message!.html).toMatch(/Principal<\/td><td[^>]*>[\d\s.]+€/u);
+    expect(message!.html).not.toMatch(/>\s*Payer\s*</u);
     // Neither the address, nor the code in what the API and the worker wrote down.
     for (const line of test.logs) {
       expect(line).not.toContain(made.email);
@@ -678,7 +681,7 @@ describe('reminders from the list of cases', () => {
     await worker.run();
     const sent = worker.simulated.splice(0);
     expect(sent.map((message) => message.to).sort()).toEqual([fresh.email, second.email, third.email].sort());
-    expect(sent.find((message) => message.to === fresh.email)!.subject).toBe('Relance : facture F-2026-0712 impayée');
+    expect(sent.find((message) => message.to === fresh.email)!.subject).toBe('Relance de paiement : facture(s) en attente de règlement');
     expect(await events(fresh.id, 'REMINDER_SENT')).toMatchObject([{ title: 'Relance envoyée', detail: 'E-mail · niveau 1' }]);
     expect(await events(individual.id, 'REMINDER_SENT')).toEqual([]);
     await rows("UPDATE sendings SET status = 'FAILED', failure = 'TEST_OVER' WHERE case_id = $1 AND status = 'QUEUED'", [byLetter.id]);
@@ -913,7 +916,7 @@ describe('the reminder leaves by the provider', () => {
     const [{ id }] = (await rows<{ id: string }>('SELECT id FROM sendings WHERE case_id = $1', [made.id])) as [{ id: string }];
     expect(request!.headers['idempotency-key']).toBe(`sending/${id}`);
     const sent = JSON.parse(request!.body) as { to: string[]; subject: string; reply_to: string; tags: unknown };
-    expect(sent).toMatchObject({ to: [made.email], reply_to: 'recouvrement@legarec.fr', subject: 'DERNIER AVIS avant procédure : facture F-2026-0712' });
+    expect(sent).toMatchObject({ to: [made.email], reply_to: 'recouvrement@legarec.fr', subject: 'Dernier avis avant procédure judiciaire' });
     // The line is named to Resend, which gives the name back with each event of the message: an identifier, nothing else.
     expect(sent.tags).toEqual([
       { name: 'sending_id', value: id },

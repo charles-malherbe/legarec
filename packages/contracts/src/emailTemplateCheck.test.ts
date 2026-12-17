@@ -4,7 +4,16 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { checkEmailTemplate, emailFields } from './emailTemplateCheck';
 import { checkLine } from './templates';
-import { ADDITION_SUBJECTS, emailFile, isEditableEmail, REMINDER_EMAILS, SECURITY_EMAILS, splitEmailFile, TRANSACTIONAL_EMAILS } from './transactionalEmails';
+import {
+  ADDITION_SUBJECTS,
+  emailFile,
+  isEditableEmail,
+  isFirmOnlyEmail,
+  REMINDER_EMAILS,
+  SECURITY_EMAILS,
+  splitEmailFile,
+  TRANSACTIONAL_EMAILS,
+} from './transactionalEmails';
 
 const KIT = join(dirname(fileURLToPath(import.meta.url)), '../../../apps/api/templates/emails');
 const SUBJECTS = JSON.parse(readFileSync(join(KIT, 'subjects.json'), 'utf8')) as Record<string, string>;
@@ -18,13 +27,16 @@ const RECEIPT = () => kitFile('receipt');
 
 describe('the checks of an e-mail imported by the firm (lot H3)', () => {
   it('accept every file of the kit as it is, reminders included', () => {
-    for (const id of [...TRANSACTIONAL_EMAILS.map((item) => item.id), ...REMINDER_EMAILS]) expect(errorsOf(id, kitFile(id)), id).toEqual([]);
+    // « Rappel avant échéance » has no file of the kit: the firm wrote it in React Email only (17/12/2026).
+    for (const id of [...TRANSACTIONAL_EMAILS.map((item) => item.id).filter((id) => !isFirmOnlyEmail(id)), ...REMINDER_EMAILS])
+      expect(errorsOf(id, kitFile(id)), id).toEqual([]);
   });
 
   it('keep the e-mails of security out of reach', () => {
     expect(SECURITY_EMAILS.every((id) => !isEditableEmail(id))).toBe(true);
     expect(isEditableEmail('receipt')).toBe(true);
     expect(isEditableEmail('reminder-1')).toBe(false);
+    expect(isEditableEmail('reminder-0')).toBe(false);
     expect(isEditableEmail('inconnu')).toBe(false);
   });
 

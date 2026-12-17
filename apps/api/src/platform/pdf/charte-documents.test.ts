@@ -1,15 +1,32 @@
+import {
+  CaseStatement,
+  PaymentPlan,
+  Receipt,
+  SignedPlan,
+  renderPage,
+  Rib,
+  Statement,
+  type CaseStatementData,
+  type PaymentPlanData,
+  type ReceiptData,
+  type RibData,
+  type SignedPlanData,
+  type StatementData,
+} from '@legarec/documents';
 import { fileURLToPath } from 'node:url';
+import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import { ribView } from '../../modules/debtor-access/rib';
 import { statementView, type RemittancePrint, type StatementPrint } from '../../modules/partners/statement-pdf';
-import { charteTemplate } from './charte';
+import { charteAssets } from './charte';
 
-const templates = fileURLToPath(new URL('../../../templates/pdf/', import.meta.url));
-const receipt = charteTemplate(templates, 'receipt.hbs');
-const plan = charteTemplate(templates, 'payment-plan.hbs');
-const caseStatement = charteTemplate(templates, 'case-statement.hbs');
-const statement = charteTemplate<ReturnType<typeof statementView>>(templates, 'statement.hbs');
-const rib = charteTemplate<ReturnType<typeof ribView>>(templates, 'rib.hbs');
+const assets = charteAssets(fileURLToPath(new URL('../../../templates/pdf/', import.meta.url)));
+const receipt = (data: ReceiptData) => renderPage(createElement(Receipt, { data, assets }));
+const plan = (data: PaymentPlanData) => renderPage(createElement(PaymentPlan, { data, assets }));
+const caseStatement = (data: CaseStatementData) => renderPage(createElement(CaseStatement, { data, assets }));
+const statement = (data: StatementData) => renderPage(createElement(Statement, { data, assets }));
+const signedPlan = (data: SignedPlanData) => renderPage(createElement(SignedPlan, { data, assets }));
+const rib = (data: RibData) => renderPage(createElement(Rib, { data, assets }));
 const FIRM = { name: 'LEGAREC', address: '10 rue de la Paix, 75002 Paris', phone: '01 23 45 67 89', siren: '732 829 007' };
 const ISSUER = 'LEGAREC · Cabinet de recouvrement amiable 10 rue de la Paix, 75002 Paris · 01 23 45 67 89 SIREN 732 829 007';
 /** The text of a page, without its styles and its tags (a word in bold, or a reference kept whole, stays with its point). */
@@ -66,7 +83,7 @@ describe('the other documents at the charte of the cabinet', () => {
       ],
     });
     atCharte(html);
-    expect(html).toContain('<tr class="total"><td colspan="2"><div class="sum"><span>Montant payé</span>');
+    expect(html).toContain('<tr class="total"><td colSpan="2"><div class="sum"><span>Montant payé</span>');
     expect(text(html)).toContain(
       `${ISSUER} Quittance n° Q-2026-00012 Émise le 05/12/2026 pour le compte de Matériaux Delta. Nous accusons réception du paiement de Boulangerie Rivaud au titre du dossier LGR-2026-00001 : Moyen de paiement Chèque Reçu le 04/12/2026 Intérêts de retard 12.00 € Principal 388.00 € Montant payé 400.00 € Cette quittance vaut reçu du montant indiqué. Elle ne vaut pas solde de tout compte tant qu’un montant reste dû. Paiement par chèque ou par virement uniquement.`,
     );
@@ -102,6 +119,41 @@ describe('the other documents at the charte of the cabinet', () => {
     expect(page(false)).toMatch(/<div class="box">\s*<p>Par chèque/u);
   });
 
+  it('prints a signed plan, then its certificate of signature on a page of its own, every value escaped', () => {
+    const html = signedPlan({
+      firm: FIRM,
+      creditor: { name: 'Matériaux Delta' },
+      debtor: { name: 'Boulangerie Rivaud' },
+      case: { reference: 'LGR-2026-00001' },
+      plan: { total: '300.00 €', count: 1, transfer: false },
+      installments: [{ number: '1/1', dueOn: '05/01/2027', amount: '300.00 €' }],
+      payment: { holder: 'LEGAREC', iban: '', bic: '', chequePayee: 'LEGAREC', chequeAddress: '10 rue de la Paix, 75002 Paris' },
+      signature: {
+        signer: 'Jean Rivaud',
+        signedAt: '05/12/2026 à 10:12',
+        signedAtUtc: '2026-12-05T09:12:00.000Z',
+        channelLabel: 'par SMS',
+        destination: '06 •• •• •• 12',
+        ip: '203.0.113.4',
+        userAgent: '<script>alert(1)</script>',
+        consentText: 'J’accepte l’échéancier',
+        consentVersion: '01/12/2026',
+        documentSha256: 'ab',
+        certificate: 'cd',
+        seal: 'ef',
+      },
+    });
+    atCharte(html);
+    expect(html).toContain('<section class="certificate"><h1 class="title">Certificat de signature</h1>');
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(text(html)).toContain(
+      'Cet échéancier a été signé dans votre espace de paiement le 05/12/2026 à 10:12, avec un code reçu par SMS : le certificat de signature suit.',
+    );
+    expect(text(html)).toContain(
+      'Signataire (nom saisi) Jean Rivaud Date et heure (Paris) 05/12/2026 à 10:12 Date et heure (UTC) 2026-12-05T09:12:00.000Z Code à usage unique reçu par SMS au 06 •• •• •• 12 Adresse IP 203.0.113.4',
+    );
+  });
+
   it('prints the account statement of a case, its balance closed by its total', () => {
     const html = caseStatement({
       firm: FIRM,
@@ -123,7 +175,7 @@ describe('the other documents at the charte of the cabinet', () => {
     const firm = { ...FIRM, siren: '732829007' };
     const report = statement(statementView(print, firm, '2026-12-05'));
     atCharte(report);
-    expect(report).toContain('<tr class="total"><td colspan="7"><div class="sum"><span>Total encaissé</span>');
+    expect(report).toContain('<tr class="total"><td colSpan="7"><div class="sum"><span>Total encaissé</span>');
     expect(text(report)).toContain(
       `${ISSUER} Rapport mensuel – novembre 2026 Du 01/11/2026 au 30/11/2026. Établi le 05/12/2026 pour Matériaux Delta SAS. 400.00 € Encaissé sur la période 361.60 € Reversé sur la période 1 Dossiers suivis Dossiers Dossier Votre référence Débiteur Statut Ouvert le Confié Recouvré LGR-2026-00001 F-1 Boulangerie Rivaud Échéancier 02/11/2026 800.00 € 400.00 € Encaissements`,
     );

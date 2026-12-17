@@ -1,6 +1,6 @@
 import { billingPdfAsked, portalBilling } from '@legarec/contracts';
-import { sourceOf, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
-import { randomUUID } from 'node:crypto';
+import { catalogueZones, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
+import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
@@ -140,9 +140,8 @@ describe('printed from the templates of Paramètres › Modèles (13/12/2026)', 
     test.call(method, `/staff/templates${path}`, { as, body, headers: { 'idempotency-key': randomUUID() } });
   /** A new version of a template of Facturation, imported, submitted, then published by the Director. */
   const publish = async (id: string, heading: string) => {
-    const source = sourceOf(TEMPLATE_CATALOGUE.find((item) => item.id === id)!).replace(/<h2>Détail[^<]*<\/h2>/u, `<h2>${heading}</h2>`);
-    expect(source).toContain(heading);
-    expect((await template('manager', 'POST', `/${id}/import`, { source, fileName: `${id}.html` })).status).toBe(204);
+    const zones = { ...catalogueZones(TEMPLATE_CATALOGUE.find((item) => item.id === id)!), detail: heading };
+    expect((await template('manager', 'POST', `/${id}/import`, { zones, fileName: `${id}.txt` })).status).toBe(204);
     expect((await template('manager', 'POST', `/${id}/submit`, { acknowledged: true })).status).toBe(204);
     expect((await template('director', 'POST', `/${id}/review`, { approved: true })).status).toBe(204);
     const [row] = await rows<{ id: string }>("SELECT id FROM template_versions WHERE template_code = $1 AND state = 'PUBLISHED'", [id]);
@@ -237,6 +236,54 @@ describe('printed from the templates of Paramètres › Modèles (13/12/2026)', 
         /permission denied/u,
       );
       await expect(database.run(director, (tx) => tx.$executeRaw`UPDATE billing_documents SET template_version_id = NULL`)).rejects.toThrow(
+        /permission denied/u,
+      );
+    } finally {
+      await database.close();
+    }
+  });
+});
+
+describe('the PDF of a document issued before the end of Handlebars (question 458)', () => {
+  it('is rendered once with its Handlebars, kept with its sha256, then read again byte for byte, never rendered again', async () => {
+    for (const [field, value] of Object.entries(FIRM)) await setFirm(field, value);
+    const { invoice } = await documents();
+    // As the migration notes every document issued before it.
+    await rows('INSERT INTO frozen_billing_pdfs (billing_document_id) VALUES ($1)', [invoice]);
+    const before = worker.billingPages.length;
+    const download = async () => {
+      const id = await asked('director', invoice);
+      await worker.run();
+      const answer = await file('director', id);
+      expect(answer.status).toBe(200);
+      return Buffer.from(answer.body as Uint8Array);
+    };
+    const first = await download();
+    // Rendered by the Handlebars of then: its comment and its `<h2>` as written by the catalogue of 13/12/2026.
+    expect(worker.billingPages.length).toBe(before + 1);
+    expect(worker.billingPages.at(-1)).toContain('<h2>Détail</h2>');
+    const [kept] = await rows<{ storage_key: string; sha256: string; size: number }>(
+      'SELECT storage_key, sha256, size FROM frozen_billing_pdfs WHERE billing_document_id = $1',
+      [invoice],
+    );
+    expect(kept).toMatchObject({ sha256: createHash('sha256').update(first).digest('hex'), size: first.length });
+    expect(await rows("SELECT count(*)::int AS count FROM audit_log WHERE action = 'BILLING_PDF_FROZEN' AND entity_id = $1", [invoice])).toEqual([
+      { count: 1 },
+    ]);
+    // A reprint, even after a value of the firm changed: the same bytes, without Chromium.
+    await setFirm('phone', '01 00 00 00 00');
+    const again = await download();
+    expect(worker.billingPages.length).toBe(before + 1);
+    expect(again.equals(first)).toBe(true);
+    for (const [field, value] of Object.entries(FIRM)) await setFirm(field, value);
+  });
+
+  it('cannot be written nor read by the team: the worker alone keeps it', async () => {
+    const database = new Database(test.database.url('app'));
+    const director = { kind: 'staff', userId: test.s.director, role: 'DIRECTOR', delegations: [] } as const;
+    try {
+      await expect(database.run(director, (tx) => tx.$queryRaw`SELECT * FROM frozen_billing_pdfs`)).rejects.toThrow(/permission denied/u);
+      await expect(database.run(director, (tx) => tx.$queryRaw`SELECT * FROM app.frozen_billing_pdf(gen_random_uuid(), NULL)`)).rejects.toThrow(
         /permission denied/u,
       );
     } finally {

@@ -1,7 +1,7 @@
 import { formatCents, formatDate, PLAN_CONSENT, planSignatureCodeSent, type DebtorCase } from '@legarec/contracts';
 import { ApiError } from '@legarec/platform';
 import { useState } from 'react';
-import { Alerte, Badge, Bouton, Champ, EtatListe, Tableau, useConfirm, useToast, type Tone } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Champ, ChampCode, EtatListe, Tableau, useConfirm, useToast, type Tone } from '@legarec/ui';
 import { useNavigate } from 'react-router';
 import css from '../app/Debtor.module.css';
 import { useChange } from '../app/data';
@@ -280,19 +280,7 @@ function Proposed({ item, plan, onDownload }: { item: DebtorCase; plan: Plan; on
               )}
               <p>2. Saisissez votre nom et le code reçu, puis signez.</p>
               <Champ label="Nom et prénom du signataire" value={name} autocomplete="name" maxLength={120} required error={errors.name} onChange={setName} />
-              <Champ
-                label="Code reçu"
-                value={code}
-                inputMode="numeric"
-                autocomplete="one-time-code"
-                maxLength={6}
-                mono
-                required
-                disabled={!sent}
-                help="6 chiffres"
-                error={errors.code}
-                onChange={(value) => setCode(value.replace(/\D/gu, ''))}
-              />
+              <ChampCode label="Code reçu" length={6} oneTimeCode value={code} disabled={!sent} help="6 chiffres" error={errors.code} onChange={setCode} />
               <div className={css.inline}>
                 <Bouton label="Signer l’échéancier" disabled={!sent} onPress={sign} />
               </div>

@@ -6,7 +6,7 @@ import { setupServer } from 'msw/node';
 import { useEffect } from 'react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, describe, vi } from 'vitest';
-import { axeViolations } from '../../../../packages/ui/src/testing';
+import { axeViolations, enterCode } from '../../../../packages/ui/src/testing';
 import { handlers } from '../mocks/handlers';
 import { publicDataHandlers } from '../mocks/publicData';
 import { resetSteering } from '../mocks/routes/steering';
@@ -93,7 +93,7 @@ describe('login', () => {
     open('/connexion');
     await signIn('support@legarec.fr', 'motdepasse12');
     expect(await screen.findByRole('heading', { name: 'Vérification en deux étapes' })).toBeVisible();
-    await userEvent.click(screen.getByLabelText('Chiffre 1 du code'));
+    await userEvent.click(screen.getByLabelText('Chiffre 1 sur 6'));
     await userEvent.keyboard('123456');
     expect(await screen.findByText('Aucun dossier pour ce rôle')).toBeVisible();
     expect(screen.queryByText('Bâtiplus SAS')).toBeNull();
@@ -102,7 +102,7 @@ describe('login', () => {
     open('/connexion');
     await signIn('support@legarec.fr', 'motdepasse12');
     for (let i = 0; i < 4; i += 1) {
-      await userEvent.click(await screen.findByLabelText('Chiffre 1 du code'));
+      await userEvent.click(await screen.findByLabelText('Chiffre 1 sur 6'));
       await userEvent.keyboard('{Backspace}000000');
       expect(await screen.findByText(/Code incorrect ou expiré/)).toBeVisible();
     }
@@ -125,11 +125,10 @@ describe('login', () => {
     expect(screen.getByText('DEMO DEMO DEMO DEMO')).toBeVisible();
     const verify = screen.getByRole('button', { name: 'Vérifier le code' });
     expect(verify).toBeDisabled();
-    await userEvent.type(screen.getByLabelText(/Code à 6 chiffres/), '000000');
+    await enterCode(/Code à 6 chiffres/, '000000');
     await userEvent.click(verify);
     expect(await screen.findByText('Code incorrect ou expiré.')).toBeVisible();
-    await userEvent.clear(screen.getByLabelText(/Code à 6 chiffres/));
-    await userEvent.type(screen.getByLabelText(/Code à 6 chiffres/), '123456');
+    await enterCode(/Code à 6 chiffres/, '123456');
     await userEvent.click(verify);
     expect(await screen.findByRole('heading', { name: 'Codes de secours' })).toBeVisible();
     expect(screen.getAllByText(/^\d{4}-\d{4}$/)).toHaveLength(8);
@@ -181,10 +180,10 @@ describe('second factor of the sign-in', () => {
   /** Erases what is there, if anything, then types the code. */
   const typeCode = async (code = '123456') => {
     for (const digit of [6, 5, 4, 3, 2, 1]) {
-      await userEvent.click(screen.getByLabelText(`Chiffre ${digit} du code`));
+      await userEvent.click(screen.getByLabelText(`Chiffre ${digit} sur 6`));
       await userEvent.keyboard('{Backspace}');
     }
-    await userEvent.click(screen.getByLabelText('Chiffre 1 du code'));
+    await userEvent.click(screen.getByLabelText('Chiffre 1 sur 6'));
     await userEvent.keyboard(code);
   };
   const isIn = async () => expect(await screen.findByText('Aucun dossier pour ce rôle')).toBeVisible();
@@ -252,7 +251,7 @@ describe('second factor of the sign-in', () => {
     expect(await screen.findByText('ABCD EFGH')).toBeVisible();
     expect(screen.queryByText(OFFLINE)).toBeNull();
     server.use(http.post('/api/auth/setup/totp/verify', () => HttpResponse.json({ code: 'LOCKED' }, { status: 423 })));
-    await userEvent.type(screen.getByLabelText(/Code à 6 chiffres/), '123456');
+    await enterCode(/Code à 6 chiffres/, '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Vérifier le code' }));
     expect(await screen.findByText('Compte bloqué pendant 15 minutes après 5 tentatives échouées.')).toBeVisible();
     expect(screen.queryByText('ABCD EFGH')).toBeNull();
@@ -347,7 +346,7 @@ describe('links received by e-mail', () => {
     await choose('Un-mot-de-passe-9', ['Mot de passe', 'Confirmer']);
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     server.use(http.post('/api/auth/invitation/:token/totp', () => HttpResponse.json({ code: 'EXPIRED', reason: 'SETUP_EXPIRED' }, { status: 410 })));
-    await userEvent.type(await screen.findByLabelText(/Code à 6 chiffres/), '123456');
+    await enterCode(/Code à 6 chiffres/, '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Vérifier le code' }));
     expect(await screen.findByText(/Votre mot de passe est enregistré, mais le quart d’heure prévu pour la double authentification est passé/)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Se connecter' })).toHaveAttribute('href', '/connexion');
@@ -373,15 +372,14 @@ describe('links received by e-mail', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     expect(await screen.findByText(/Le service ne répond pas/)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
-    const code = await screen.findByLabelText(/Code à 6 chiffres/);
-    await userEvent.type(code, '000000');
+    const code = await screen.findByRole('group', { name: /Code à 6 chiffres/ });
+    await enterCode(code, '000000');
     await userEvent.click(screen.getByRole('button', { name: 'Vérifier le code' }));
     expect(await screen.findByText('Code incorrect ou expiré.')).toBeVisible();
     server.use(http.post('/api/auth/invitation/:token/totp', () => HttpResponse.json({ code: 'LOCKED' }, { status: 423 }), { once: true }));
     await userEvent.click(screen.getByRole('button', { name: 'Vérifier le code' }));
     expect(await screen.findByText(/Compte bloqué pendant 15 minutes/)).toBeVisible();
-    await userEvent.clear(code);
-    await userEvent.type(code, '123456');
+    await enterCode(code, '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Vérifier le code' }));
     expect(await screen.findByRole('heading', { name: 'Codes de secours' })).toBeVisible();
     expect(screen.getAllByText(/^\d{4}-\d{4}$/)).toHaveLength(8);
@@ -417,7 +415,7 @@ describe('accessibility of the sign-in', () => {
     await userEvent.type(screen.getByLabelText('Mot de passe'), '{Control>}a{/Control}motdepasse12');
     await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
     await clean('Vérification en deux étapes');
-    await userEvent.click(screen.getByLabelText('Chiffre 1 du code'));
+    await userEvent.click(screen.getByLabelText('Chiffre 1 sur 6'));
     await userEvent.keyboard('000000');
     expect(await screen.findByText(/Code incorrect ou expiré/)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Utiliser un code de secours' }));
@@ -433,7 +431,7 @@ describe('accessibility of the sign-in', () => {
     open('/connexion');
     await signIn('hb@legarec.fr', 'motdepasse12');
     await clean('Double authentification');
-    await userEvent.type(screen.getByLabelText(/Code à 6 chiffres/), '123456');
+    await enterCode(/Code à 6 chiffres/, '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Vérifier le code' }));
     expect(await screen.findByText('Code incorrect ou expiré.')).toBeVisible();
     // The error is read with its field.
@@ -459,7 +457,7 @@ describe('accessibility of the sign-in', () => {
     await clean('Bienvenue, Nadia');
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     await clean('Double authentification');
-    await userEvent.type(screen.getByLabelText(/Code à 6 chiffres/), '123456');
+    await enterCode(/Code à 6 chiffres/, '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Vérifier le code' }));
     await clean('Codes de secours');
   });
@@ -468,7 +466,7 @@ describe('accessibility of the sign-in', () => {
     await userEvent.type(await screen.findByLabelText('Adresse e-mail'), 'support@legarec.fr');
     await userEvent.type(screen.getByLabelText('Mot de passe'), 'motdepasse12{Enter}');
     expect(await screen.findByRole('heading', { name: 'Vérification en deux étapes' })).toBeVisible();
-    await waitFor(() => expect(screen.getByLabelText('Chiffre 1 du code')).toHaveFocus());
+    await waitFor(() => expect(screen.getByLabelText('Chiffre 1 sur 6')).toHaveFocus());
     await userEvent.keyboard('123456');
     expect(await screen.findByText('Aucun dossier pour ce rôle')).toBeVisible();
   });

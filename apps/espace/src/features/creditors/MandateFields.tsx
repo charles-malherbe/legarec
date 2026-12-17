@@ -1,5 +1,5 @@
 import { centsMark, formatDate, MANDATE_INTEREST_LABELS, parseCents, PLAN_MONTHS, type MandateForm, type MandateVersion } from '@legarec/contracts';
-import { Badge, Case, Champ, Tableau } from '@legarec/ui';
+import { Badge, Case, Champ, ChampNombre, Tableau } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { ScenarioField } from './ScenarioField';
@@ -109,30 +109,37 @@ export function MandateFields({
       </div>
       <h3 className={layout.strong}>Rémunération</h3>
       <div className={layout.form}>
-        <Champ
+        <ChampNombre
           label="Honoraires amiable"
           required
-          inputMode="decimal"
+          allowDecimal
+          decimalScale={2}
+          min={0}
+          max={100}
           suffix="% HT"
           help={was('amicableRateBp') ?? 'Des sommes encaissées'}
           value={value.amicableRate}
           error={error('amicableRateBp')}
           onChange={set('amicableRate')}
         />
-        <Champ
+        <ChampNombre
           label="Honoraires judiciaire"
           required
-          inputMode="decimal"
+          allowDecimal
+          decimalScale={2}
+          min={0}
+          max={100}
           suffix="% HT"
           help={was('litigationRateBp')}
           value={value.litigationRate}
           error={error('litigationRateBp')}
           onChange={set('litigationRate')}
         />
-        <Champ
+        <ChampNombre
           label="Frais d’ouverture"
           optional
-          inputMode="decimal"
+          kind="amount"
+          min={0}
           suffix="€ HT"
           help="Par dossier"
           value={value.openingFee}
@@ -151,9 +158,12 @@ export function MandateFields({
           options={PLAN_MONTHS.map((months) => ({ value: String(months), label: `${months} mois` }))}
           onChange={set('planMonths')}
         />
-        <Champ
+        <ChampNombre
           label="Remise autorisée"
-          inputMode="decimal"
+          allowDecimal
+          decimalScale={2}
+          min={0}
+          max={100}
           suffix="%"
           help="Toujours soumise à validation"
           value={value.discountMax}
@@ -183,10 +193,13 @@ export function MandateFields({
           onChange={(next) => onChange({ ...value, interestMode: next as MandateText['interestMode'] })}
         />
         {value.interestMode === 'CONTRACT' && (
-          <Champ
+          <ChampNombre
             label="Taux du contrat"
             required
-            inputMode="decimal"
+            allowDecimal
+            decimalScale={2}
+            min={0}
+            max={100}
             suffix="%"
             help="Si le contrat prévoit un taux"
             value={value.contractRate}
@@ -204,9 +217,10 @@ export function MandateFields({
       <h3 className={layout.strong}>Suivi</h3>
       <div className={layout.form}>
         <ScenarioField value={{ scenario: value.scenario, scenarioId: value.scenarioId }} kept={kept} onChange={(next) => onChange({ ...value, ...next })} />
-        <Champ
+        <ChampNombre
           label="Rapport mensuel"
-          type="number"
+          min={1}
+          max={28}
           prefix="Le"
           suffix="du mois"
           value={value.reportingDay}

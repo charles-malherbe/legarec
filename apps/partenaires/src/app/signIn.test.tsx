@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { MemoryRouter } from 'react-router';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { axeViolations } from '../../../../packages/ui/src/testing';
+import { axeViolations, enterCode } from '../../../../packages/ui/src/testing';
 import { handlers, resetPortal, setPartner, state } from '../mocks/handlers';
 import { App } from './App';
 
@@ -37,10 +37,10 @@ const isIn = async () => expect(await screen.findByRole('heading', { name: 'Bonj
 /** Erases what is there, if anything, then types the code. */
 const typeCode = async (code: string) => {
   for (const digit of [6, 5, 4, 3, 2, 1]) {
-    await userEvent.click(screen.getByLabelText(`Chiffre ${digit} du code`));
+    await userEvent.click(screen.getByLabelText(`Chiffre ${digit} sur 6`));
     await userEvent.keyboard('{Backspace}');
   }
-  await userEvent.click(screen.getByLabelText('Chiffre 1 du code'));
+  await userEvent.click(screen.getByLabelText('Chiffre 1 sur 6'));
   await userEvent.keyboard(code);
 };
 /** The API opens the session: it answers `null`, the portal then reads it. */
@@ -128,7 +128,7 @@ describe('sign-in of a creditor', () => {
     open();
     await signIn();
     expect(await screen.findByText('ABCD EFGH')).toBeVisible();
-    await userEvent.type(screen.getByLabelText(/Code à 6 chiffres/), '123456');
+    await enterCode(/Code à 6 chiffres/, '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Vérifier le code' }));
     expect(await screen.findByRole('heading', { name: 'Codes de secours' })).toBeVisible();
     for (const code of codes) expect(screen.getByText(code)).toBeVisible();
@@ -166,11 +166,10 @@ describe('links received by a creditor', () => {
     await choose(['Mot de passe', 'Confirmer']);
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     expect(await screen.findByRole('link', { name: /Plus tard/ })).toHaveAttribute('href', '/connexion');
-    await userEvent.type(screen.getByLabelText(/Code à 6 chiffres/), '000000');
+    await enterCode(/Code à 6 chiffres/, '000000');
     await userEvent.click(screen.getByRole('button', { name: 'Vérifier le code' }));
     expect(await screen.findByText('Code incorrect ou expiré.')).toBeVisible();
-    await userEvent.clear(screen.getByLabelText(/Code à 6 chiffres/));
-    await userEvent.type(screen.getByLabelText(/Code à 6 chiffres/), '123456');
+    await enterCode(/Code à 6 chiffres/, '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Vérifier le code' }));
     expect(await screen.findByRole('heading', { name: 'Codes de secours' })).toBeVisible();
     expect(screen.getAllByText(/^\d{4}-\d{4}$/)).toHaveLength(8);

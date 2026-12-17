@@ -137,7 +137,7 @@ export const ARTICLES: Article[] = [
               'Le fil d’Ariane indique où vous êtes (par exemple Portefeuille › Débiteurs › nom du débiteur).',
               'La recherche trouve débiteurs, créanciers, factures et pages. Avant toute saisie, elle propose vos derniers dossiers ouverts.',
               '« Créer » ouvre un débiteur, un créancier, une relance planifiée, un courrier, un échéancier ou un import de factures, selon vos droits.',
-              'La cloche affiche les notifications. Votre avatar, tout à droite, ouvre le menu du compte, dans cet ordre : votre nom et « Voir mon profil » ; le statut 3CX si vous avez un poste (« Disponible », « En pause », « Absent », côte à côte, le détail du statut choisi en dessous) ; « Affichage », avec « Mode malvoyant » (voir [régler l’affichage](/aide/regler-l-affichage)) et le thème ; « Raccourcis clavier » ; puis, en bas, « Verrouiller » et « Se déconnecter ».',
+              'La cloche affiche les notifications ; la pastille rouge compte celles non lues (« 99+ » au-delà). Un message d’information ou de réussite se ferme avec sa croix « Masquer le message » ; il revient s’il change. Un avertissement, une erreur ou un message qui demande une action reste affiché. Votre avatar, tout à droite, ouvre le menu du compte, dans cet ordre : votre nom et « Voir mon profil » ; le statut 3CX si vous avez un poste (« Disponible », « En pause », « Absent », côte à côte, le détail du statut choisi en dessous) ; « Affichage », avec « Mode malvoyant » (voir [régler l’affichage](/aide/regler-l-affichage)) et le thème ; « Raccourcis clavier » ; puis, en bas, « Verrouiller » et « Se déconnecter ».',
               'Le menu de votre compte mène à votre profil par le bouton « Voir mon profil », en haut à droite ; Sécurité et connexion, Notifications et Préférences sont des onglets de [Mon compte](/compte). « Se déconnecter » demande confirmation : ce qui n’est pas enregistré sera perdu.',
             ],
           },
@@ -261,7 +261,7 @@ export const ARTICLES: Article[] = [
               ['« Le service ne répond pas »', 'La session n’a pas pu être vérifiée ; la page revient d’elle-même dès que le service répond. « Réessayer ».'],
               [
                 '« Legarec est en maintenance »',
-                'Mode maintenance activé dans Paramètres techniques. « Réessayer », « Appeler le 01 87 88 02 98 », « Écrire au support ».',
+                'Mode maintenance activé, ou programmé, dans Paramètres techniques. Le message du cabinet s’il y en a un, le retour prévu et le temps restant ; « Réessayer », « Appeler le 01 87 88 02 98 », « Écrire au support ». Avant une maintenance programmée, un bandeau « Maintenance programmée » l’annonce en haut de chaque page.',
               ],
             ],
           },
@@ -442,11 +442,20 @@ export const ARTICLES: Article[] = [
             ],
           },
           { kind: 'p', text: 'Seul l’affichage change : ce qui a été saisi est conservé tel quel.' },
+          {
+            kind: 'list',
+            items: [
+              'Champ de téléphone : le pays se choisit à gauche du numéro, la France d’abord ; la liste se cherche en français (« Belgique », « Irlande ») ou par indicatif. Tapez le numéro comme vous le dites, « 06 12 34 56 78 » : il s’affiche avec son indicatif, « +33 6 12 34 56 78 », et il est enregistré comme le cabinet l’écrit, « 06 12 34 56 78 ». Taper « + » puis l’indicatif change aussi de pays. Là où seul un numéro de France est accepté (coordonnées d’un débiteur, interlocuteur d’un créancier, téléphone du service), la liste ne propose que la France.',
+              'Champ de montant, de taux ou de nombre : les milliers se séparent pendant la frappe (« 1 250.50 »), le point ou la virgule sont acceptés pour les décimales, et les flèches haut et bas du clavier ajoutent ou retirent une unité. Rien de ce que vous tapez n’est corrigé en silence : un montant hors limites est signalé sous le champ.',
+              'SIREN, SIRET, IBAN et code postal se tapent dans leur format : les espaces s’ajoutent seules (« 512 384 920 00027 », « FR76 3000 6000 0112 3456 7890 189 »), seuls les chiffres (et les lettres de l’IBAN) sont acceptés, et un numéro collé, avec ou sans espaces, remplit le champ.',
+              'Code reçu ou affiché (double authentification, code de verrouillage, code de signature, code d’accès du débiteur) : une case par chiffre, ou par lettre ; chaque caractère passe à la case suivante, Retour arrière revient en arrière, les flèches gauche et droite passent d’une case à l’autre, et un code collé (« 123 456 ») remplit toutes les cases.',
+            ],
+          },
         ],
       },
     ],
     related: ['decouvrir-legarec', 'espace-debiteur'],
-    updated: '14/12/2026',
+    updated: '17/12/2026',
   },
   // Dossiers
   {
@@ -1964,6 +1973,8 @@ export const ARTICLES: Article[] = [
               'Directeur : un courrier de relance parti avec le code d’accès du débiteur garde son original, chiffré. « Original avec code », dans le détail du document, le télécharge après une confirmation ; chaque consultation est inscrite au journal d’audit et dans l’historique du document. La copie classée au dossier n’a jamais le code.',
               '« Importer des fichiers » : déposez vos fichiers. Un fichier qui porte le numéro d’une facture de vos dossiers ouverts va au dossier, en catégorie Facture ; s’il ne nomme qu’une seule facture, le débiteur la télécharge dans son espace (« Factures concernées »), une fois analysé et jamais s’il porte le code d’accès. Un fichier non rattaché reste « À classer » jusqu’à ce que vous le rattachiez à un dossier. Pour ranger un fichier dans un dossier précis, déposez-le dans l’onglet « Documents » de ce dossier ([La fiche d’un dossier](/aide/statuts-dossier#fiche)).',
               '« Rattacher à un dossier », dans le détail d’un fichier à classer : cherchez le dossier par débiteur, SIRET, référence ou n° de facture, parmi les dossiers ouverts sur lesquels vous agissez, puis « Rattacher » et confirmez. Le document rejoint le dossier ; l’historique du dossier (« Document rattaché au dossier »), celui du document (« Rattaché au dossier ») et le journal d’audit le notent. Un fichier à classer n’est vu que par qui l’a importé, par le Responsable du recouvrement et par le Développeur avec la délégation administrative, pour le compte du Directeur (qui le rattache aux dossiers qu’il traite, jamais à celui d’un Directeur) ; un fichier bloqué par l’antivirus ne se rattache pas.',
+              '« Mettre à la corbeille », dans le détail d’un document (et dans les actions groupées du Directeur) : réservé au Directeur sur ses dossiers, au Responsable du recouvrement et au Développeur qui agit pour le Directeur avec la délégation administrative. Après confirmation, le document disparaît des listes, du dossier et des espaces créancier et débiteur ; « Annuler » le remet aussitôt. Une preuve reste toujours : courrier ou LRAR envoyé, accusé de réception, original avec code, quittance, échéancier, pièce d’un message ou d’une réponse au créancier, document comptable ; un document partagé au créancier ou visible du débiteur aussi, et un fichier en cours d’analyse attend son résultat. Le détail dit alors pourquoi.',
+              '« Corbeille », sous les catégories : les documents mis à la corbeille sur les dossiers où vous agissez, avec qui les y a mis, quand, et le jour où ils seront effacés. « Restaurer » remet un document à sa place, pendant 30 jours ; ensuite il est effacé définitivement, la nuit, avec son fichier. L’historique du dossier et le journal d’audit notent chaque mise à la corbeille et chaque restauration.',
               '« + Nouveau courrier » ouvre [Rédiger un courrier](/documents/rediger).',
             ],
           },
@@ -1997,7 +2008,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              '« Importer depuis MySendingBox » : choisissez « Depuis le » (douze mois en arrière par défaut), puis « Importer… » et confirmez. Seuls les courriers simples et les LRAR envoyés en production sont lus ; jamais ceux que Legarec a envoyés, ni ceux déjà importés : un import relancé n’ajoute rien deux fois. L’import lit votre vrai compte MySendingBox avec sa clé de production (Paramètres techniques › Secrets), même si les envois de Legarec sont encore en test : lire n’envoie rien. Les courriers apparaissent au fur et à mesure ; un seul import à la fois.',
+              '« Importer » (les courriers envoyés depuis MySendingBox hors de Legarec) : choisissez « Depuis le » (douze mois en arrière par défaut), puis « Importer… » et confirmez. Seuls les courriers simples et les LRAR envoyés en production sont lus ; jamais ceux que Legarec a envoyés, ni ceux déjà importés : un import relancé n’ajoute rien deux fois. L’import lit votre vrai compte MySendingBox avec sa clé de production (Paramètres techniques › Secrets), même si les envois de Legarec sont encore en test : lire n’envoie rien. Les courriers apparaissent au fur et à mesure ; un seul import à la fois.',
               'Le cadre « Dernier import », au-dessus de la liste, dit où il en est : « Import en cours » avec le nombre de courriers déjà lus, puis combien ont été lus, combien étaient nouveaux et combien ont rejoint seuls leur dossier, et combien de courriers qui attendaient déjà l’ont rejoint à leur tour. S’il n’aboutit pas, il dit pourquoi : clé de production absente ou refusée (le Directeur ou le Développeur la corrige dans Paramètres techniques › Secrets), MySendingBox trop sollicité ou qui ne répond pas ; relancez alors l’import, les courriers déjà lus restent. Un import qui tourne depuis plus d’une heure s’est arrêté en route : relancez-le.',
               'Un courrier rejoint seul son dossier quand un seul des dossiers que vous lisez a le même code postal et un débiteur au nom du destinataire ou de sa société (MySendingBox garde les deux, « M. Jean Martin » et « Roux Frères ») ; les noms sont comparés sans accents, ponctuation, forme juridique, « Ets » ni civilité, et dans n’importe quel ordre (« DURAND Pauline » est « Pauline Durand »). Sans dossier à ce code postal, le nom suffit avec la même ville, ou dans n’importe quelle ville pour une société (elle a déménagé) ; sans débiteur à ce nom, la rue et le code postal suffisent (« Service comptabilité » à l’adresse du débiteur). Plusieurs dossiers du même débiteur : celui qui était ouvert le jour de l’envoi, sinon celui qui l’est encore, sinon le plus récent. Plusieurs débiteurs : celui qui est seul à la même rue l’emporte ; sinon, le courrier vous attend. Il faut aussi que vous agissiez sur ce dossier. Un courrier adressé à quelqu’un qui n’a encore aucun dossier attend, et chaque import le retente. L’historique du dossier note « Courrier importé de MySendingBox » (« rattaché automatiquement »). MySendingBox ne garde ni SIREN ni SIRET : ils ne servent pas ici.',
               'Chaque import compare de nouveau les courriers qui attendent (pas ceux que vous avez ignorés) : un courrier dont le dossier a été créé depuis le rejoint seul. Le Directeur n’agit que sur ses dossiers : un courrier du dossier d’un autre attend après son import, et rejoint son dossier quand le Responsable du recouvrement relance l’import.',
@@ -2010,7 +2021,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'modeles-de-documents'],
-    updated: '14/12/2026',
+    updated: '17/12/2026',
   },
   {
     slug: 'modeles-de-documents',
@@ -2032,9 +2043,9 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Paramètres › Modèles de documents](/parametres/modeles) et choisissez le modèle.',
-              '« Modifier dans l’espace », dans la carte « Fichier HBS du modèle », ouvre le fichier dans l’application : modifiez-le, « Insérer un champ de fusion » l’écrit à l’endroit du curseur, et le « Contrôle » se refait à chaque pause dans l’écriture, chaque erreur avec sa ligne (« Ligne 43 » y conduit). « Aperçu » montre le texte en cours avec le dossier d’exemple dès qu’il est conforme ; « Changements » montre les lignes retirées et ajoutées par rapport à la version en service. « Enregistrer et contrôler » l’importe, comme un fichier déposé ; « Annuler » demande confirmation si le texte a changé.',
-              'Ou bien « Télécharger le fichier HBS » (ou « Télécharger » dans la carte) : le modèle est un fichier Handlebars .hbs, nommé d’après le modèle et sa version, par exemple mise-en-demeure-v4.hbs. Modifiez-le dans votre éditeur, puis déposez-le dans la zone, ou « Choisir un fichier ».',
-              'Si l’import est refusé, chaque erreur dit sa cause et comment la corriger, avec sa ligne ; « Corriger dans l’espace » ouvre le fichier déposé à la première erreur. Un fichier conforme se compare à la version en service avec « Voir les changements ».',
+              '« Modifier dans l’espace », dans la carte « Texte du modèle », ouvre le texte dans l’application, partie par partie : « Objet du courrier » et « Corps du courrier » pour un courrier, « Objet de l’e-mail » et « Corps de l’e-mail » pour un e-mail, « Texte du SMS » pour un SMS. « Insérer un champ de fusion » l’écrit à l’endroit du curseur, dans la partie où il se trouve, et le « Contrôle » se refait à chaque pause dans l’écriture, chaque erreur avec sa partie et sa ligne (« Ligne 3 » y conduit). « Aperçu » montre le texte en cours avec le dossier d’exemple dès qu’il est conforme ; « Changements » montre, partie par partie, les lignes retirées et ajoutées par rapport à la version en service. « Enregistrer et contrôler » l’importe, comme un fichier déposé ; « Annuler » demande confirmation si le texte a changé.',
+              'Ou bien « Télécharger le fichier texte » (ou « Télécharger » dans la carte) : le modèle est un fichier texte .txt, nommé d’après le modèle et sa version, par exemple mise-en-demeure-v4.txt, où chaque partie commence par son titre « ## objet », « ## corps »… Modifiez le texte sous chaque titre, sans toucher aux titres, puis déposez le fichier dans la zone, ou « Choisir un fichier ». Un fichier sans titre « ## … » est refusé.',
+              'Si l’import est refusé, chaque erreur dit sa cause et comment la corriger, avec sa partie et sa ligne ; « Corriger dans l’espace » ouvre le texte déposé à la première erreur. Un texte conforme se compare à la version en service avec « Voir les changements ».',
               'Contrôlez l’aperçu avec un dossier réel (« Dossier utilisé pour l’aperçu ») et « Repérer les champs ». Si des alertes s’affichent, vérifiez-les et cochez « J’ai vérifié ces alertes et je les accepte ».',
               '« Soumettre pour validation ». Le modèle passe « En attente de validation ».',
               'Le Directeur, ou un délégué, le relit puis « Valider et publier » ou « Refuser ».',
@@ -2042,7 +2053,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Tous les modèles sont des fichiers Handlebars .hbs, SMS compris : un courrier, un e-mail, une facture ou un contrat y garde son texte HTML ; un SMS reste du texte brut, sans balise, avec ses champs entre accolades. La zone accepte encore les fichiers .html (.txt pour un SMS) téléchargés avant le 14/12/2026 : c’est le contenu qui est contrôlé, pas l’extension, et la version importée garde le nom du fichier déposé.',
+            text: 'Depuis le 15/12/2026, le cabinet écrit seulement le texte de ses modèles : du texte simple, ses champs entre accolades, une ligne vide entre deux paragraphes ; ni HTML, ni condition, ni boucle. La mise en page, le détail des factures, les lignes d’une facture et les mentions imposées sont ajoutés par Legarec. Les versions écrites avant cette date ont été reprises en texte ; celles qui contenaient une condition ou une boucle ont été archivées, le modèle reprenant le texte livré avec Legarec, et le Directeur en a reçu la liste par une notification. Une version archivée ainsi ne peut pas être restaurée.',
           },
           {
             kind: 'p',
@@ -2075,23 +2086,23 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Les champs s’écrivent entre deux accolades, par exemple {{debiteur.raison_sociale}}. La liste complète, avec les blocs imposés, est dans [Champs de fusion](/parametres/champs-de-fusion). « Télécharger la liste (.txt) », en haut de cette page, l’enregistre en fichier texte (champs, conditions et listes, blocs imposés), à garder à côté des fichiers des modèles. L’écran du modèle rappelle aussi ses mentions imposées.',
+            text: 'Les champs s’écrivent entre deux accolades, par exemple {{debiteur.raison_sociale}}. La liste complète est dans [Champs de fusion](/parametres/champs-de-fusion), avec la carte « Écriture des modèles ». « Télécharger la liste (.txt) », en haut de cette page, l’enregistre en fichier texte, à garder à côté des fichiers des modèles. « Insérer un champ de fusion » ne propose que les champs acceptés par le modèle : le code d’accès dans le corps d’un courrier seulement. L’écran du modèle rappelle aussi ses mentions imposées.',
           },
           {
             kind: 'p',
-            text: 'Les modèles de courriers, d’e-mails et de SMS sont lus par Handlebars, de l’aperçu à l’envoi : l’aperçu de la page du modèle est rendu par le serveur, tel qu’il partirait, avec la mise en page du courrier, le dossier d’exemple choisi et les valeurs du cabinet. Une condition ({{#if}}…{{else}}…{{/if}}, {{#unless}}) ou une liste ({{#each}}) s’y lit donc comme à l’envoi ; les exemples sont dans [Champs de fusion](/parametres/champs-de-fusion), carte « Conditions et listes ». Si une valeur du cabinet est encore entre crochets, l’aperçu le signale : rien ne partirait avec elle.',
+            text: 'L’aperçu de la page du modèle est rendu par le serveur, tel qu’il partirait, avec la mise en page du courrier, le dossier d’exemple choisi et les valeurs du cabinet. {{creance.factures}} y écrit les numéros des factures dans une phrase ; leur détail, facture par facture, est imprimé par Legarec dans « Détail de la créance ». Si une valeur du cabinet est encore entre crochets, l’aperçu le signale : rien ne partirait avec elle. À l’envoi, un champ sans valeur pour le dossier arrête l’envoi.',
           },
           {
             kind: 'p',
-            text: 'Un modèle de courrier ne porte que son texte et ses blocs : la page, le logo du kit média et la signature « Service recouvrement » sont ajoutés par l’application. Le bloc d’en-tête écrit le cabinet, le créancier, les références du dossier, le destinataire, le lieu, la date et l’objet ; le bloc des mentions écrit le détail de la créance, le paiement par virement ou par chèque (avec le QR code de virement dans un courrier) et le rappel légal. Dans un e-mail, ces blocs restent sans logo, sans signature et sans QR code. L’aperçu d’un modèle n’a pas de QR code non plus : ses montants sont des exemples.',
+            text: 'Un modèle de courrier ne porte que son texte : la page, le logo du kit média, l’en-tête, la signature « Service recouvrement » et les mentions sont ajoutés par l’application. L’en-tête écrit le cabinet, le créancier, les références du dossier, le destinataire, le lieu, la date et l’objet ; les mentions écrivent le détail de la créance, le paiement par virement ou par chèque (avec le QR code de virement dans un courrier) et le rappel légal. Dans un e-mail, l’en-tête et les mentions restent sans logo, sans signature et sans QR code. L’aperçu d’un modèle n’a pas de QR code non plus : ses montants sont des exemples.',
           },
           {
             kind: 'p',
-            text: 'Les factures, avoirs, devis et contrats sont imprimés depuis les modèles de l’onglet « Facturation », eux aussi lus par Handlebars : « Facture de commission mensuelle » pour les reversements, « Refacturation de frais de procédure » et « Facture forfaitaire » pour les factures saisies à la main, « Devis recouvrement amiable » pour tous les devis, « Convention de recouvrement amiable » pour tous les contrats ; un avoir s’imprime avec le modèle de la facture qu’il corrige. Le fichier porte l’objet, le détail, les totaux, les articles d’un contrat et les cadres de signature ; deux blocs restent fixes et sont exigés à l’import : {{> en_tete}} (logo, numéro et dates, émetteur et client) et, pour une facture ou un devis, {{> mentions_facture}} (règlement : échéance, escompte, pénalités de retard et indemnité forfaitaire de 40 € entre professionnels seulement ; motif d’un avoir ; conditions d’un devis). Les lignes se répètent avec {{#each lignes}}…{{/each}} : {{designation}}, {{detail}}, {{montant_ht}}, {{tva}} et {{montant_ttc}} ne s’écrivent qu’entre ces deux marques ; un autre champ du document s’y écrit avec @root, par exemple {{@root.client.nom}}. Un champ du recouvrement est refusé dans ces modèles. L’aperçu montre le document tel qu’il s’imprime, avec le dossier d’exemple choisi.',
+            text: 'Les factures, avoirs, devis et contrats sont imprimés depuis les modèles de l’onglet « Facturation » : « Facture de commission mensuelle » pour les reversements, « Refacturation de frais de procédure » et « Facture forfaitaire » pour les factures saisies à la main, « Devis recouvrement amiable » pour tous les devis, « Convention de recouvrement amiable » pour tous les contrats ; un avoir s’imprime avec le modèle de la facture qu’il corrige. Le cabinet en écrit les phrases : la phrase de la commission et le titre du détail d’une facture, l’objet et le titre du détail d’un devis, l’objet, le texte de chaque article et la clause du mandat d’un contrat. L’en-tête (logo, numéro et dates, émetteur et client), le tableau des lignes, les totaux, le règlement (échéance, escompte, pénalités de retard et indemnité forfaitaire de 40 € entre professionnels seulement ; motif d’un avoir ; conditions d’un devis), les titres des articles et les cadres de signature sont imprimés par Legarec. Un champ du recouvrement est refusé dans ces modèles. L’aperçu montre le document tel qu’il s’imprime, avec le dossier d’exemple choisi.',
           },
           {
             kind: 'p',
-            text: 'Un document émis garde la version du modèle en service le jour de son émission : une nouvelle version publiée ne change pas une facture, un avoir, un devis ou un contrat déjà émis, dont le PDF retéléchargé reste identique. Les documents émis avant le 14/12/2026 gardent la mise en page de Legarec.',
+            text: 'Un document émis garde la version du modèle en service le jour de son émission : une nouvelle version publiée ne change pas une facture, un avoir, un devis ou un contrat déjà émis, dont le PDF retéléchargé reste identique. Les documents émis avant le 15/12/2026 gardent leur PDF d’origine : il a été enregistré une fois, et chaque nouveau téléchargement rend exactement le même fichier.',
           },
         ],
       },
@@ -2110,7 +2121,8 @@ export const ARTICLES: Article[] = [
               '« Aperçu » montre l’e-mail tel qu’il part, avec un dossier, des personnes et des montants fictifs et les valeurs de Paramètres › Cabinet, jamais les données d’un vrai dossier. Une valeur du cabinet encore entre crochets y reste entre crochets.',
               'Chaque e-mail se modifie comme un courrier, sauf les e-mails de sécurité (mot de passe, invitations, vérification d’adresse, double authentification, nouvel appareil, code de signature), marqués « Sécurité : texte du kit » : ils gardent le texte du kit d’e-mails validé.',
               '« Pas encore envoyé » marque un e-mail du kit que Legarec n’envoie pas encore.',
-              'Les relances par e-mail (niveaux 1 à 3) sont dans l’onglet « Recouvrement » (« Relance e-mail niveau 1 », « 2 » et « 3 ») : ce sont les seuls e-mails automatiques qui acceptent une réponse, reçue dans recouvrement@legarec.fr.',
+              'Depuis le 17/12/2026, les e-mails ont la présentation et les textes des modèles React Email fournis par le cabinet. « Rappel avant échéance », marqué « Modèle du cabinet », vient de ces modèles : il se voit avec sa démonstration, mais aucune règle ne l’envoie encore et il ne se télécharge ni ne s’importe.',
+              'Les relances par e-mail (niveaux 1 à 3) sont dans l’onglet « Recouvrement » (« Relance e-mail niveau 1 », « 2 » et « 3 ») : ce sont les seuls e-mails automatiques qui acceptent une réponse, reçue dans recouvrement@legarec.fr. Elles suivent les modèles du cabinet (objets « Relance de paiement : facture(s) en attente de règlement », « Deuxième rappel : dossier en voie de contentieux », « Dernier avis avant procédure judiciaire »), avec le bloc « Votre dossier en ligne » (lien vers l’espace débiteur, SIREN et code de paiement), et sans bouton « Payer » : règlement par virement ou par chèque.',
             ],
           },
           {
@@ -2131,7 +2143,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'roles-et-permissions'],
-    updated: '14/12/2026',
+    updated: '17/12/2026',
   },
   // Rapports
   {
@@ -2179,7 +2191,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Rapports](/rapports) et choisissez la période et le créancier. La page a deux onglets : « Recouvrement », ouvert en premier, avec les chiffres du portefeuille (créances confiées et recouvrées, issue des dossiers clos), puis le commentaire de la période à côté des rapports programmés, et la performance des gestionnaires ; « Performance », avec d’abord les points d’attention, puis les gestionnaires et leur détail, les appels passés et les comptes (pas pour un Gestionnaire). La période reste dans l’adresse de la page : un rechargement ou un lien envoyé à un collègue la garde. Sous le titre, la page dit de qui sont les chiffres : « tous créanciers », le nom du créancier choisi, ou « vos dossiers ».',
+              'Ouvrez [Rapports](/rapports) et choisissez la période et le créancier. La page a trois onglets (pas pour un Gestionnaire, qui n’a que le premier) : « Recouvrement », ouvert en premier, avec les chiffres du portefeuille (créances confiées et recouvrées, issue des dossiers clos), puis la performance des gestionnaires sur la même période, et enfin ce qui part : le commentaire de la période à côté des rapports programmés ; « Performance », avec d’abord les points d’attention, puis les gestionnaires et leur détail, et les appels passés ; « [Collaborateurs](/rapports?onglet=collaborateurs) », avec les comptes de l’équipe et des créanciers. La période reste dans l’adresse de la page : un rechargement ou un lien envoyé à un collègue la garde. Sous le titre, la page dit de qui sont les chiffres : « tous créanciers », le nom du créancier choisi, ou « vos dossiers ».',
               'Lisez « Créances confiées et montants recouvrés » et « Issue des dossiers clos ». « Performance des gestionnaires » (« Vos résultats » pour un Gestionnaire) donne les chiffres de la période choisie : voir plus bas.',
               '« Exporter Excel » ou « Générer le PDF » : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez : un classeur Excel (.xlsx), où montants et dates se calculent et se trient, ou un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le PDF dessine le confié et le recouvré en barres, donne le taux de recouvrement de chaque période et leur total, la répartition des dossiers clos et le total de l’équipe ; une partie sans chiffres le dit. Le téléchargement est noté au journal d’audit.',
               'Dans « Rapports programmés », donnez un nom et un envoi pour recevoir le rapport régulièrement : chaque destinataire reçoit un e-mail avec les chiffres de la période, le rapport en PDF à la charte du cabinet (« rapport-AAAA-MM-JJ.pdf ») et le détail en CSV, calculés sur les dossiers qu’il lit lui-même.',
@@ -2295,7 +2307,7 @@ export const ARTICLES: Article[] = [
               'Ouvrez [Mon compte › Sécurité et connexion](/compte?onglet=securite) : votre nom, dans le menu de votre compte en haut à droite, puis l’onglet « Sécurité et connexion ».',
               'Dans « Double authentification », cliquez sur « Utiliser une application ».',
               'Scannez le code QR avec votre application d’authentification, ou saisissez la clé affichée.',
-              'Entrez le code à 6 chiffres et cliquez sur « Activer ».',
+              'Entrez le code à 6 chiffres dans les 6 cases de « Code à 6 chiffres » (un code collé les remplit toutes) et cliquez sur « Activer ».',
               'Conservez les codes de secours affichés, puis « J’ai conservé mes codes ». Ils vous permettent de vous connecter si vous perdez votre téléphone.',
             ],
           },
@@ -2339,7 +2351,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Ouvrez [Mon compte › Sécurité et connexion](/compte?onglet=securite).',
               'Dans « Code de verrouillage », cliquez sur « Choisir un code » (ou « Changer le code »). Votre identité vous est demandée si votre dernière confirmation date de plus de 10 minutes.',
-              'Tapez 4 chiffres deux fois, puis « Enregistrer le code ». 0000, 1234 et les chiffres identiques ou qui se suivent sont refusés.',
+              'Tapez 4 chiffres dans les 4 cases de « Code à 4 chiffres », puis dans celles de « Confirmer le code » (les chiffres s’affichent masqués), et « Enregistrer le code ». 0000, 1234 et les chiffres identiques ou qui se suivent sont refusés.',
             ],
           },
           {
@@ -2357,7 +2369,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['mon-compte', 'roles-et-permissions'],
-    updated: '14/12/2026',
+    updated: '17/12/2026',
   },
   {
     slug: 'mon-compte',
@@ -2378,6 +2390,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Profil, ouvert en premier : prénom et nom (non modifiables : une correction se demande au Directeur), fonction, poste 3CX, « Mobile personnel » (facultatif, modifiable, puis « Enregistrer » ; vu par vous, les Directeurs et le Responsable du recouvrement dans [Rapports › Performance](/rapports?onglet=equipe), jamais par un collègue, un créancier ou un débiteur ; aucun SMS n’y part ; effacé quand le compte est désactivé), langue et fuseau horaire.',
+              'Directeur, carte « Mon rôle » du Profil : « Changer mon rôle » vous fait passer Responsable du recouvrement, Gestionnaire de créances ou Développeur, après confirmation et une nouvelle preuve d’identité. Refusé si vous êtes le seul Directeur actif, ou si le rôle de Responsable est déjà tenu. Vos dossiers reviennent sans gestionnaire, toutes vos sessions se ferment et vous vous reconnectez avec le nouveau rôle ; seul un autre Directeur pourra vous nommer de nouveau Directeur. Le journal d’audit le note. Aucun autre rôle ne change le sien.',
               'Activité : un calendrier de ce que vous avez fait jour par jour depuis six mois (appels qualifiés, relances et messages envoyés, paiements enregistrés) et la part atteinte de vos objectifs (appels du mois, promesses tenues sur 30 jours, encaissements du mois sur vos dossiers). Le Développeur, qui ne voit aucun dossier, n’a pas cet onglet.',
               'Sécurité et connexion : mot de passe, double authentification, [code de verrouillage](/aide/double-authentification), sessions actives.',
               'Notifications : pour chaque événement, Dans l’app et E-mail ; résumé quotidien à 8:00 ; ne pas déranger en dehors de 8:00–19:00.',
@@ -2544,7 +2557,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Rapports › Performance](/rapports?onglet=equipe) (Développeur : [Équipe](/equipe)) ou [Paramètres › Comptes utilisateurs](/parametres/users), carte « Collaborateurs ».',
+              'Ouvrez [Rapports › Collaborateurs](/rapports?onglet=collaborateurs) (Développeur : [Équipe](/equipe)) ou [Paramètres › Comptes utilisateurs](/parametres/users), carte « Collaborateurs ».',
               'Cliquez sur « + Créer un compte ».',
               'Saisissez prénom, nom, rôle et adresse. Pour un collaborateur : une adresse @legarec.fr (initiales ; en double, ajoutez la deuxième lettre du nom). Les adresses partagées (recouvrement@, support@, contact@, dpo@, no-reply@…) sont refusées : « Adresse partagée réservée » ; administratif@ peut être le compte d’une personne. Pour un créancier : l’adresse de l’interlocuteur et le créancier.',
               '« Envoyer l’invitation » et confirmez.',
@@ -2775,7 +2788,7 @@ export const ARTICLES: Article[] = [
               ['Sécurité', 'Mots de passe, double authentification, blocage, déconnexion automatique, journal d’audit'],
               [
                 'Maintenance',
-                '« Mode maintenance » : activé, seuls les Directeurs et les Développeurs gardent l’accès ; les autres collaborateurs, les créanciers et les débiteurs voient « Legarec est en maintenance », avec « Réessayer », « Appeler le 01 87 88 02 98 » et « Écrire au support ». « Retour prévu » (par exemple 13/12/2026 14:30, heure de Paris) y ajoute la phrase « Retour prévu aujourd’hui vers 14 h 30 » (ou « le 16/12/2026 vers 09 h 30 ») et, dessous, le « Temps restant » en jours, heures, minutes et secondes ; à l’heure dite, la page vérifie seule si le service est revenu, puis dit « Le retour prévu … prend un peu plus de temps ». Vide : pas de compte à rebours. Les envois programmés continuent. Activation confirmée, avec preuve d’identité ; chaque changement est noté au journal d’audit',
+                '« Mode maintenance » : activé, seuls les Directeurs et les Développeurs gardent l’accès ; les autres collaborateurs, les créanciers et les débiteurs voient « Legarec est en maintenance », avec « Réessayer », « Appeler le 01 87 88 02 98 » et « Écrire au support ». Le désactiver rouvre Legarec et efface « Début programmé » et « Retour prévu ». « Début programmé » et « Retour prévu » se choisissent dans un calendrier (heure de Paris) : le champ s’ouvre au clic ou avec Entrée, les flèches changent de jour, Entrée choisit le jour, puis on tape l’heure et les minutes et « Valider la date et l’heure » ; la croix « Effacer » vide le champ. « Début programmé » : Legarec passe en maintenance de lui-même à ce moment, dans les 7 prochains jours ; l’enregistrer demande une confirmation « Programmer la maintenance ? » qui récapitule le début, le retour et la fin automatique, puis une preuve d’identité, et s’inscrit au journal d’audit (« Maintenance programmée », « Maintenance programmée annulée »). « Retour prévu » : à venir, après le début et dans les 7 jours qui le suivent ; la page de maintenance dit « Retour prévu aujourd’hui vers 14 h 30 » (ou « le 16/12/2026 vers 09 h 30 ») et, dessous, le « Temps restant » en jours, heures, minutes et secondes ; à l’heure dite, la page vérifie seule si le service est revenu. « Fin automatique » (activée par défaut) : Legarec rouvre de lui-même au retour prévu ; désactivée, il reste fermé jusqu’à ce que vous désactiviez « Mode maintenance », et la page dit « Le retour prévu … prend un peu plus de temps ». « Prévenir les utilisateurs » (1 h, 4 h, 24 h ou 48 h avant ; 24 h par défaut) : pendant ce délai avant le début, un bandeau « Maintenance programmée » l’annonce dans l’espace et le portail des créanciers. « Message affiché » (facultatif) : une phrase sur la page de maintenance, sous le titre « Message du cabinet », 300 caractères au plus, sans lien, adresse ni balise. La tuile de la section dit « En cours » ou « Programmée le … ». Les envois programmés continuent ; chaque changement est noté au journal d’audit',
               ],
               [
                 'Secrets et clés',
@@ -2835,7 +2848,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'roles-et-permissions'],
-    updated: '14/12/2026',
+    updated: '17/12/2026',
   },
   {
     slug: 'assistant-ia',

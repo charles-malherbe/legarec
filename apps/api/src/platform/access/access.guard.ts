@@ -8,7 +8,7 @@ import { CENTS_HEADER, FirmCents } from '../cents';
 import { setCurrentActor, setRequestCents } from '../http/context';
 import { acceptsOrigin } from '../http/origin';
 import { ACCESS, ACTOR_RESOLVER, allow, isOpen, type AccessRule, type ActorResolver } from './access';
-import { Maintenance, passesMaintenance, underMaintenance } from './maintenance';
+import { Maintenance, MAINTENANCE_ENDS_HEADER, MAINTENANCE_STARTS_HEADER, passesMaintenance, underMaintenance } from './maintenance';
 import { PROOF, requireProof } from './proof';
 
 export interface AppRequest extends Request {
@@ -36,8 +36,10 @@ export class AccessGuard implements CanActivate {
     const actor = allow(access, isOpen(access) ? null : await this.resolver.resolve(access.portal, request as never, access));
     if (actor === null) throw unauthorized();
     if (actor === false) throw forbidden();
-    // Before the rights of the route: during a maintenance, only the Directors and the Developers are answered.
-    if (!passesMaintenance(access, actor) && (await this.maintenance.on())) throw underMaintenance(await this.maintenance.endsAt());
+    // Before the rights of the route: during a maintenance, only the Directors and the Developers are answered. Its
+    // state comes from the dates at each request (17/12/2026): a scheduled start and an automatic end need no task.
+    const maintenance = access.portal === 'health' || access.portal === 'hook' ? null : await this.maintenance.state();
+    if (maintenance?.on && !passesMaintenance(access, actor)) throw underMaintenance(maintenance);
     if (this.reflector.getAllAndOverride<boolean | undefined>(PROOF, [context.getHandler(), context.getClass()])) requireProof(actor);
     request.actor = actor;
     setCurrentActor(actor);
@@ -45,7 +47,13 @@ export class AccessGuard implements CanActivate {
     if (access.portal !== 'health') {
       const separator = await this.cents.read();
       setRequestCents(separator);
-      context.switchToHttp().getResponse<Response>().setHeader(CENTS_HEADER, separator);
+      const response = context.switchToHttp().getResponse<Response>();
+      response.setHeader(CENTS_HEADER, separator);
+      // « Prévenir les utilisateurs » (17/12/2026): a scheduled start is announced by the screens with a banner.
+      if (maintenance?.planned) {
+        response.setHeader(MAINTENANCE_STARTS_HEADER, maintenance.planned.startsAt);
+        if (maintenance.planned.endsAt) response.setHeader(MAINTENANCE_ENDS_HEADER, maintenance.planned.endsAt);
+      }
     }
     return true;
   }

@@ -77,6 +77,7 @@ export const proofError = z.object({
 export const SENSITIVE_ACTIONS = {
   'DELETE /account/two-factor': 'Retirer la double authentification',
   'PUT /account/unlock-code': 'Choisir un code de verrouillage',
+  'PUT /account/role': 'Changer mon propre rôle',
   'DELETE /account/unlock-code': 'Retirer le code de verrouillage',
   'POST /account/two-factor/totp': 'Ajouter une application d’authentification',
   'POST /account/two-factor/totp/verify': 'Ajouter une application d’authentification',

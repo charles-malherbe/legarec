@@ -52,7 +52,7 @@ async function passwordOf(tx: Transaction, vault: Vault, mailboxId: string, ciph
 export function staffEmailJobs(parts: EmailParts): Record<string, JobDefinition> {
   const server = parts.real() ? parts.server : parts.simulated;
   const statementOf = parts.statements ? caseStatements(parts.statements) : null;
-  const billingOf = parts.statements ? billingPdfWriter(parts.statements.pdf, parts.statements.templates) : null;
+  const billingOf = parts.statements ? billingPdfWriter(parts.statements.pdf, parts.statements.templates, parts.statements.storage) : null;
   return {
     'staff-email': {
       from: ['STAFF'],
@@ -104,7 +104,7 @@ export function staffEmailJobs(parts: EmailParts): Record<string, JobDefinition>
         const { exchange, box, author, password } = found;
         const renderer = parts.versions ? parts.renderer.using(await parts.versions()) : parts.renderer;
         const service = new StaffMessagesService(renderer, await parts.settings(), NOWHERE);
-        const built = service.build(
+        const built = await service.build(
           {
             firstName: author.firstName,
             lastName: author.lastName,
@@ -141,7 +141,9 @@ export function staffEmailJobs(parts: EmailParts): Record<string, JobDefinition>
         }
         if (exchange.billingDocumentId) {
           // With the rights of its author, read again: a delegation withdrawn since keeps it from leaving.
-          const written = billingOf ? await billingOf(asAuthor, exchange.billingDocumentId).catch(() => 'NOT_AVAILABLE' as const) : 'NOT_AVAILABLE';
+          const written = billingOf
+            ? await billingOf(asAuthor, asApplication, exchange.billingDocumentId).catch(() => 'NOT_AVAILABLE' as const)
+            : 'NOT_AVAILABLE';
           if (typeof written === 'string') {
             await asApplication((tx) => tx.exchange.updateMany({ where: { id: exchangeId, state: 'QUEUED' }, data: { state: 'FAILED', errorCode: written } }));
             throw new GiveUp(written);

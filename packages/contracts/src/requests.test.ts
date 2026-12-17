@@ -130,6 +130,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     ],
     'PUT /account/password': [{ current: 'motdepasse12', next: 'Nouveau-mot-2026' }],
     'PUT /account/unlock-code': [{ code: '2580' }],
+    'PUT /account/role': [{ role: 'COLLECTION_MANAGER' }],
     'POST /auth/unlock': [{ code: '1234' }],
     'PUT /account/notifications': [
       { dailySummary: true },
@@ -450,13 +451,18 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { version: 2, hidden: true },
       { version: 3, hidden: false },
     ],
-    'POST /templates/:id/import': [{ fileName: 'mise-en-demeure-v5.hbs', source: '<p>{{debiteur.raison_sociale}}</p>' }],
+    'POST /templates/:id/import': [
+      { fileName: 'mise-en-demeure-v5.txt', source: '## corps\nMadame, Monsieur, {{debiteur.raison_sociale}}\n' },
+      { fileName: 'mise-en-demeure-v5.txt', zones: { objet: 'Mise en demeure', corps: 'Madame, Monsieur, {{debiteur.raison_sociale}}' } },
+    ],
     'POST /templates/:id/restore': [{}, { version: 3 }],
     'POST /templates/:id/submit': [{ acknowledged: true }],
     'POST /templates/:id/review': [{ approved: true, reason: '' }, { approved: true }, { approved: false, reason: 'Mention absente' }],
     'POST /templates/:id/preview': [{ sample: 'bp' }],
     // The editor of the espace (14/12/2026): the text being written, checked and rendered, nothing kept.
-    'POST /templates/:id/draft': [{ source: '<p>{{debiteur.raison_sociale}}</p>{{> mentions_recouvrement}}', sample: 'bp', highlight: true }],
+    'POST /templates/:id/draft': [
+      { zones: { objet: 'Mise en demeure', corps: 'Madame, Monsieur, {{debiteur.raison_sociale}}' }, sample: 'bp', highlight: true },
+    ],
     'POST /transactional-emails/:id/draft': [{ source: '{{!-- Objet : Quittance --}}\n{{#> layout}}{{/layout}}' }],
     // « E-mails transactionnels » changed by the firm (lot H3): the file of an e-mail, its subject on the first line.
     'POST /transactional-emails/:id/import': [{ fileName: 'quittance.hbs', source: '{{!-- Objet : Quittance --}}\n{{#> layout}}{{/layout}}' }],
@@ -679,11 +685,11 @@ describe('ceilings', () => {
     expect(open(sample, [{ a: 'x', b: 'x', c: ['x'], d: ['x'], e: 'X', f: 'a@exemple.fr', g: 1, h: 1 }])).toEqual(['a', 'c', 'd[]', 'f', 'g']);
   });
 
-  /** The file of a template is longer than any text: its own ceiling is proven below. */
+  /** The file of a template, and its zones, are longer than any text: their own ceilings are proven below. */
   const FILES: Record<string, string[]> = {
-    'POST /templates/:id/import': ['source'],
+    'POST /templates/:id/import': ['source', 'zones.corps', 'zones.objet'],
+    'POST /templates/:id/draft': ['zones.corps', 'zones.objet'],
     'POST /transactional-emails/:id/import': ['source'],
-    'POST /templates/:id/draft': ['source'],
     'POST /transactional-emails/:id/draft': ['source'],
   };
   it.each(ROUTES)('$portal $route: every text, every list and every number has one', ({ route, schema, bodies }) => {
@@ -701,12 +707,23 @@ describe('ceilings', () => {
 
   it('leave to the file of a template the size announced on its screen, and stop at the megabyte that the API reads', () => {
     const accepts = (size: number) =>
-      acceptsBody('staff', 'POST', '/templates/t1/import', JSON.stringify({ fileName: 'modele.hbs', source: 'x'.repeat(size) }));
+      acceptsBody('staff', 'POST', '/templates/t1/import', JSON.stringify({ fileName: 'modele.txt', source: 'x'.repeat(size) }));
     expect([accepts(TEMPLATE_MAX_BYTES), accepts(1_000_000), accepts(1_000_001)]).toEqual([true, true, false]);
-    const drafts = (size: number) => [
-      acceptsBody('staff', 'POST', '/templates/t1/draft', JSON.stringify({ source: 'x'.repeat(size), sample: 'bp', highlight: false })),
-      acceptsBody('staff', 'POST', '/transactional-emails/receipt/draft', JSON.stringify({ source: 'x'.repeat(size) })),
-    ];
-    expect([...drafts(1_000_000), ...drafts(1_000_001)]).toEqual([true, true, false, false]);
+    const drafts = (size: number) => [acceptsBody('staff', 'POST', '/transactional-emails/receipt/draft', JSON.stringify({ source: 'x'.repeat(size) }))];
+    expect([...drafts(1_000_000), ...drafts(1_000_001)]).toEqual([true, false]);
+    // The zones of a template (15/12/2026): 100 000 characters each, 20 at most; the file or the zones, never both.
+    const zones = (size: number, count = 1) =>
+      acceptsBody(
+        'staff',
+        'POST',
+        '/templates/t1/draft',
+        JSON.stringify({
+          zones: Object.fromEntries(Array.from({ length: count }, (_, index) => [`z${index}`, 'x'.repeat(size)])),
+          sample: 'bp',
+          highlight: false,
+        }),
+      );
+    expect([zones(100_000), zones(100_001), zones(1, 20), zones(1, 21)]).toEqual([true, false, true, false]);
+    expect(acceptsBody('staff', 'POST', '/templates/t1/import', JSON.stringify({ fileName: 'a.txt', source: 'x', zones: { corps: 'x' } }))).toBe(false);
   });
 });

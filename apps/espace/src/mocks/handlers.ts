@@ -24,7 +24,7 @@ import { memberOf, steeringHandlers } from './routes/steering';
 import { remittanceHandlers } from './routes/remittances';
 import { creditNoteHandlers } from './routes/creditNotes';
 import { accountHandlers, BACKUP_CODES } from './routes/account';
-import { settingsHandlers } from './routes/settings';
+import { plannedMaintenanceHeaders, settingsHandlers } from './routes/settings';
 import { templateHandlers } from './routes/templates';
 import { transactionalEmailHandlers } from './routes/transactionalEmails';
 import { scenarioHandlers } from './routes/scenarios';
@@ -362,17 +362,20 @@ export const handlers: HttpHandler[] = [
     // As the API: among the last cases opened, those still readable, in their order.
     const index = searchIndex(session);
     const recentCases = noCase ? [] : (state.recentCases.get(session.userId) ?? []).flatMap((id) => index.filter((hit) => hit.id === `d:${id}`));
-    return HttpResponse.json({
-      creditors: noCase ? [] : CREDITORS.filter((item) => item.id === 'all' || canSeeCreditor(session, item.id)),
-      counts: noCase
-        ? { teamOnline: 0, remindersToday: 0, litigationUrgent: 0, callQueue: 0, unreadEmails: 0, unreadSms: 0 }
-        : { teamOnline: 3, remindersToday: 7, litigationUrgent: 2, callQueue: 24, unreadEmails: 12, unreadSms: 3 },
-      notifications: NOTIFICATIONS.filter((item) => mayRead(session, item.text)).map((item) => ({
-        ...item,
-        unread: item.unread && !state.readNotifications.has(item.id),
-      })),
-      recentCases,
-    } satisfies ShellData);
+    return HttpResponse.json(
+      {
+        creditors: noCase ? [] : CREDITORS.filter((item) => item.id === 'all' || canSeeCreditor(session, item.id)),
+        counts: noCase
+          ? { teamOnline: 0, remindersToday: 0, litigationUrgent: 0, callQueue: 0, unreadEmails: 0, unreadSms: 0 }
+          : { teamOnline: 3, remindersToday: 7, litigationUrgent: 2, callQueue: 24, unreadEmails: 12, unreadSms: 3 },
+        notifications: NOTIFICATIONS.filter((item) => mayRead(session, item.text)).map((item) => ({
+          ...item,
+          unread: item.unread && !state.readNotifications.has(item.id),
+        })),
+        recentCases,
+      } satisfies ShellData,
+      { headers: plannedMaintenanceHeaders() },
+    );
   }),
   http.post('/api/notifications/read', async ({ request }) => {
     if (!currentSession()) return unauthorized();

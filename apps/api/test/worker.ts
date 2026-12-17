@@ -218,7 +218,7 @@ export function startMailWorker(
       renderer: new EmailRenderer(TEMPLATES_DIR),
       settings,
       versions,
-      statements: { pdf, templates: fileURLToPath(new URL('../templates/pdf/', import.meta.url)) },
+      statements: { pdf, templates: fileURLToPath(new URL('../templates/pdf/', import.meta.url)), storage: storageFor(test.config) },
     }),
     email: {
       ...accountJobs({
@@ -383,7 +383,11 @@ export function startMailWorker(
       ...receiptJobs(storageFor(test.config), pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...planJobs(storageFor(test.config), pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...templatePreviewJobs(pdf, new TemplateEngine(PDF_TEMPLATES_DIR), storageFor(test.config)),
-      ...billingPdfJobs({ render: (html) => (billingPages.push(html), pdf.render(html)) }, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
+      ...billingPdfJobs(
+        { render: (html) => (billingPages.push(html), pdf.render(html)) },
+        fileURLToPath(new URL('../templates/pdf/', import.meta.url)),
+        storageFor(test.config),
+      ),
       ...statementPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...reportPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
     },

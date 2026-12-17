@@ -656,6 +656,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/account/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AccountController_changeOwnRole"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/account/unlock-code": {
         parameters: {
             query?: never;
@@ -3856,6 +3872,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/documents/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DocumentsController_trashed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/documents/{id}/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DocumentsController_trash"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/documents/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DocumentsController_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/documents/{id}/send": {
         parameters: {
             query?: never;
@@ -6334,6 +6398,23 @@ export interface operations {
         };
     };
     AccountController_disable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountController_changeOwnRole: {
         parameters: {
             query?: never;
             header?: never;
@@ -12853,6 +12934,7 @@ export interface operations {
                             visibleToDebtor: boolean;
                             /** Format: date */
                             scannedOn: string | null;
+                            trash: ("ALLOWED" | ("NOT_SCANNED" | "COMMUNICATED" | "KEPT_AS_PROOF")) | null;
                         }[];
                         found: number;
                         page: number;
@@ -12934,6 +13016,78 @@ export interface operations {
         };
     };
     DocumentsController_share: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DocumentsController_trashed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            /** @enum {string} */
+                            category: "REMINDER_LETTER" | "FORMAL_NOTICE" | "PAYMENT_PLAN" | "INVOICE" | "EVIDENCE" | "COURT" | "REMITTANCE" | "RECEIPT";
+                            name: string;
+                            title: string;
+                            /** @enum {string} */
+                            kind: "PDF" | "DOCX" | "PNG" | "JPEG";
+                            size: string;
+                            debtor: string;
+                            creditor: string;
+                            caseId: string | null;
+                            /** Format: date */
+                            trashedOn: string;
+                            trashedBy: string;
+                            /** Format: date */
+                            erasedOn: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    DocumentsController_trash: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DocumentsController_restore: {
         parameters: {
             query?: never;
             header?: never;
@@ -13185,7 +13339,14 @@ export interface operations {
                         fileName: string;
                         fileSize: string;
                         source: string;
-                        block: string;
+                        zones: {
+                            name: string;
+                            label: string;
+                            max: number;
+                            singleLine: boolean;
+                            text: string;
+                        }[];
+                        fields: string[];
                         /** @enum {string} */
                         status: "PUBLISHED" | "IMPORTED" | "RESTORED" | "WAITING";
                         canImport: boolean;
@@ -13200,7 +13361,9 @@ export interface operations {
                                 label: string;
                                 detail: string;
                             }[];
-                            source: string;
+                            zones: {
+                                [key: string]: string;
+                            };
                         } | null;
                         versions: {
                             number: number;
@@ -13465,7 +13628,7 @@ export interface operations {
                     "application/json": {
                         items: {
                             /** @enum {string} */
-                            id: "installment-reminder" | "debtor-new-message" | "case-closed" | "plan-signature-code" | "plan-signed" | "receipt" | "cheque-bounced" | "installment-missed" | "payment-plan-decision" | "debtor-request-received" | "creditor-invitation" | "creditor-password-reset" | "creditor-request" | "creditor-request-contact" | "creditor-report-available" | "remittance-invoice" | "creditor-new-activity" | "import-report" | "payment-plan-approval-request" | "staff-invitation" | "staff-password-reset" | "staff-new-device" | "staff-2fa-enabled" | "delegation-changed" | "scheduled-report" | "ops-alert" | "staff-message" | "notifications-digest" | "email-verification";
+                            id: "installment-reminder" | "debtor-new-message" | "case-closed" | "plan-signature-code" | "plan-signed" | "reminder-0" | "receipt" | "cheque-bounced" | "installment-missed" | "payment-plan-decision" | "debtor-request-received" | "creditor-invitation" | "creditor-password-reset" | "creditor-request" | "creditor-request-contact" | "creditor-report-available" | "remittance-invoice" | "creditor-new-activity" | "import-report" | "payment-plan-approval-request" | "staff-invitation" | "staff-password-reset" | "staff-new-device" | "staff-2fa-enabled" | "delegation-changed" | "scheduled-report" | "ops-alert" | "staff-message" | "notifications-digest" | "email-verification";
                             name: string;
                             /** @enum {string} */
                             group: "DEBTOR" | "CREDITOR" | "STAFF" | "SEVERAL";
@@ -13524,7 +13687,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        id: "installment-reminder" | "debtor-new-message" | "case-closed" | "plan-signature-code" | "plan-signed" | "receipt" | "cheque-bounced" | "installment-missed" | "payment-plan-decision" | "debtor-request-received" | "creditor-invitation" | "creditor-password-reset" | "creditor-request" | "creditor-request-contact" | "creditor-report-available" | "remittance-invoice" | "creditor-new-activity" | "import-report" | "payment-plan-approval-request" | "staff-invitation" | "staff-password-reset" | "staff-new-device" | "staff-2fa-enabled" | "delegation-changed" | "scheduled-report" | "ops-alert" | "staff-message" | "notifications-digest" | "email-verification";
+                        id: "installment-reminder" | "debtor-new-message" | "case-closed" | "plan-signature-code" | "plan-signed" | "reminder-0" | "receipt" | "cheque-bounced" | "installment-missed" | "payment-plan-decision" | "debtor-request-received" | "creditor-invitation" | "creditor-password-reset" | "creditor-request" | "creditor-request-contact" | "creditor-report-available" | "remittance-invoice" | "creditor-new-activity" | "import-report" | "payment-plan-approval-request" | "staff-invitation" | "staff-password-reset" | "staff-new-device" | "staff-2fa-enabled" | "delegation-changed" | "scheduled-report" | "ops-alert" | "staff-message" | "notifications-digest" | "email-verification";
                         name: string;
                         /** @enum {string} */
                         group: "DEBTOR" | "CREDITOR" | "STAFF" | "SEVERAL";

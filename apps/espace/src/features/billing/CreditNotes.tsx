@@ -25,6 +25,7 @@ import {
   Bouton,
   Carte,
   Champ,
+  ChampNombre,
   EtatListe,
   Identifiant,
   LienTelephone,
@@ -371,10 +372,11 @@ function Form({
               <div key={item.line.id} className={css.creditLine}>
                 <span>{item.line.label}</span>
                 <span className={layout.num}>{money(item.line.leftNet)}</span>
-                <Champ
+                <ChampNombre
                   label={`À créditer, ${item.line.label}`}
                   hideLabel
-                  inputMode="decimal"
+                  kind="amount"
+                  min={0}
                   value={item.text}
                   readOnly={scope === 'TOTAL'}
                   error={shown ? item.problem : undefined}

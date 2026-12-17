@@ -1,17 +1,22 @@
-import { TEMPLATE_MAX_BYTES, whileHidden, type Session, type TemplateDetail } from '@legarec/contracts';
+import { checkTextTemplate, TEMPLATE_MAX_BYTES, whileHidden, type Session, type TemplateDetail, type TemplateRender, type Zones } from '@legarec/contracts';
 import {
+  ACCESS_CODE_FIELD,
   billingSample,
-  blockOf,
+  catalogueZones,
   customTemplate,
   previewable,
+  sampleClaim,
   slug,
-  sourceOf,
+  specOf,
+  storedSource,
   TEMPLATE_CATALOGUE as TEMPLATES,
   TEMPLATE_SAMPLES as SAMPLES,
+  templateFile,
+  zonesOfFile,
   type StoredTemplate as Stored,
 } from '@legarec/contracts/templateCatalogue';
-import { checkTemplate } from '@legarec/contracts/templateCheck';
-import { simulatedRender } from '@legarec/contracts/templateRender';
+import { smsSegments, withoutMarks } from '@legarec/contracts/templateRender';
+import { renderBilling, renderRecovery, smsText, type BillingBlocks, type CharteAssets } from '@legarec/documents';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { personalMobileOf } from './account';
@@ -27,8 +32,8 @@ let added: Stored[] = [];
 let drawn = 0;
 /** Templates hidden during the visit (03/12 and 05/12/2026). */
 let hidden = new Set<string>();
-/** The file waiting of each template, and the one published here: what the preview renders, as the API. */
-let sources: Record<string, { pending?: string; published?: string }> = {};
+/** The zones waiting of each template, and those published here: what the preview renders, as the API. */
+let sources: Record<string, { pending?: Zones; published?: Zones }> = {};
 export const resetTemplates = () => {
   sources = {};
   cancelled = {};
@@ -50,17 +55,22 @@ const imports = (session: Session) => session.role === 'DIRECTOR' || session.rol
 const detail = (item: Stored, session: Session): TemplateDetail => {
   const state = progress[item.id] ?? { status: 'PUBLISHED', pending: null, by: '', bump: 0 };
   const version = item.version + state.bump;
-  const { isReminder: _isReminder, file: _file, ...shown } = item;
+  const { isReminder: _isReminder, zones: specs, ...shown } = item;
+  const zones = sources[item.id]?.published ?? catalogueZones(item);
   return {
     ...shown,
     ...actions(item.id),
+    subject: zones.objet ?? null,
+    body: zones.corps ?? zones.texte ?? '',
     version,
-    block: blockOf(item),
     status: state.status,
     pending: state.pending,
-    fileName: `${slug(item.name)}-v${version}.hbs`,
-    fileSize: item.kind === 'SMS' ? '0,2 Ko' : item.kind === 'INVOICE' ? '7,8 Ko' : '6,4 Ko',
-    source: sourceOf(item),
+    fileName: `${slug(item.name)}-v${version}.txt`,
+    fileSize: item.kind === 'SMS' ? '0,2 Ko' : item.kind === 'INVOICE' ? '0,4 Ko' : '1,6 Ko',
+    source: templateFile(item, zones),
+    zones: specs.map((zone) => ({ name: zone.name, label: zone.label, max: zone.max, singleLine: zone.singleLine ?? false, text: zones[zone.name] ?? '' })),
+    // The access code is offered in a letter alone (question 112).
+    fields: specOf(item).fields.filter((code) => code !== ACCESS_CODE_FIELD || item.kind === 'LETTER'),
     canImport: imports(session),
     canValidate: administersTeam(session),
     validator: session.activeDelegations.includes('ADMINISTRATIVE')
@@ -79,6 +89,66 @@ const detail = (item: Stored, session: Session): TemplateDetail => {
         })),
     ],
   };
+};
+/** The logo and the fonts are those of the browser here: the API embeds those of the charte. */
+const ASSETS: CharteAssets = { logo: '', poppins400: '', poppins500: '', poppins700: '' };
+const PLACEHOLDER = /\[[^\]\n]{2,}\]/u;
+/** The fixed parts of an invoice, a quote or a contract of the example, as the API prints an issued document. */
+const blocOf = (item: Stored, values: Record<string, string>): BillingBlocks => {
+  const quote = Boolean(item.quote);
+  const contract = item.kind === 'CONTRACT';
+  return {
+    titre: contract ? 'Contrat' : quote ? 'Devis' : 'Facture',
+    numero: values['document.numero'] ?? '',
+    libelle_numero: contract ? 'N° de contrat' : quote ? 'N° de devis' : 'N° de facture',
+    emetteur: contract ? 'Cabinet' : 'Émetteur',
+    destinataire: contract ? 'Créancier' : 'Client',
+    adresse: [values['client.adresse'] ?? ''],
+    facture: !quote && !contract,
+    avoir: false,
+    devis: quote,
+    notes: [],
+    conditions: quote ? 'Devis valable 30 jours. Bon pour accord : retour du devis daté et signé.' : 'Paiement à 30 jours, par virement ou par chèque.',
+    decisions: [],
+    identite: values['cabinet.nom'] ?? '',
+  };
+};
+/** As the API (15/12/2026): the zones filled with an example, laid out by the React components of `@legarec/documents`. */
+const rendered = (item: Stored, zones: Zones, index: number, highlight: boolean): TemplateRender | null => {
+  const { values, invoices } = sampleClaim(index);
+  if (item.kind === 'SMS') {
+    const { text, missing } = smsText(zones, values, highlight);
+    if (missing.length > 0) return null;
+    return { subject: '', html: '', segments: smsSegments(text), incomplete: PLACEHOLDER.test(withoutMarks(text)) };
+  }
+  if (item.kind === 'INVOICE' || item.kind === 'CONTRACT') {
+    const billing = billingSample(item);
+    const all = { ...values, ...billing.values };
+    const lines = billing.lignes.map((line) => ({
+      designation: line.designation ?? '',
+      detail: line.detail ?? '',
+      montant_ht: line.montant_ht ?? '',
+      tva: line.tva ?? '',
+      montant_ttc: line.montant_ttc ?? '',
+    }));
+    const family = item.kind === 'CONTRACT' ? 'CONTRACT' : item.quote ? 'QUOTE' : 'INVOICE';
+    const { html } = renderBilling({ family, zones, values: all, lines, bloc: blocOf(item, all) }, ASSETS, highlight);
+    return { subject: '', html, segments: [], incomplete: PLACEHOLDER.test(withoutMarks(html)) };
+  }
+  const page = renderRecovery(
+    {
+      kind: item.kind,
+      zones,
+      values,
+      mode: item.kind === 'EMAIL' ? 'E-mail' : 'Courrier simple',
+      address: (values['debiteur.adresse'] ?? '').split('\n'),
+      invoices,
+      reference: values['dossier.reference'] ?? '',
+    },
+    ASSETS,
+    highlight,
+  );
+  return { subject: page.subject, html: page.html, segments: [], incomplete: PLACEHOLDER.test(page.subject) || PLACEHOLDER.test(withoutMarks(page.html)) };
 };
 const onTemplate = (allow: (session: Session) => boolean, resolve: (item: Stored, session: Session, info: Info) => Response | Promise<Response>) =>
   guarded<Info>(allow, (info, session) => {
@@ -149,11 +219,15 @@ export const templateHandlers = [
   http.post(
     '/api/templates/:id/import',
     onTemplate(imports, async (item, session, { request }) => {
-      const { source, fileName } = (await request.json()) as { source: string; fileName: string };
-      if (new Blob([source]).size > TEMPLATE_MAX_BYTES) return HttpResponse.json({ code: 'FILE_TOO_LARGE' }, { status: 413 });
-      const report = checkTemplate({ ...item, block: blockOf(item) }, source);
-      const pending = { fileName, accepted: report.accepted, checks: report.checks, source };
-      sources[item.id] = { ...sources[item.id], pending: report.accepted ? source : undefined };
+      const body = (await request.json()) as { fileName: string; zones?: Zones; source?: string };
+      if (body.source !== undefined && new Blob([body.source]).size > TEMPLATE_MAX_BYTES) return HttpResponse.json({ code: 'FILE_TOO_LARGE' }, { status: 413 });
+      // The `.txt` file of sections the espace downloads, or the zones of its editor; a file without a section is no template.
+      const zones = body.zones ?? zonesOfFile(body.source ?? '');
+      if (!zones || Object.keys(zones).length === 0) return HttpResponse.json({ code: 'NOT_A_TEMPLATE_FILE' }, { status: 422 });
+      if (new Blob([storedSource(zones)]).size > TEMPLATE_MAX_BYTES) return HttpResponse.json({ code: 'FILE_TOO_LARGE' }, { status: 413 });
+      const report = checkTextTemplate(specOf(item), zones);
+      const pending = { fileName: body.fileName, accepted: report.accepted, checks: report.checks, zones };
+      sources[item.id] = { ...sources[item.id], pending: report.accepted ? zones : undefined };
       progress[item.id] = { status: report.accepted ? 'IMPORTED' : 'PUBLISHED', pending, by: session.userId, bump: progress[item.id]?.bump ?? 0 };
       return done();
     }),
@@ -209,55 +283,37 @@ export const templateHandlers = [
       return done();
     }),
   ),
-  // The preview as it leaves (13/12/2026): the same Handlebars as the API, the blocks shown as their text; an invoice, a quote
-  // or a contract with the lines of its example.
+  // The preview as it leaves (15/12/2026): the same components as the API, with the example asked.
   http.get(
     '/api/templates/:id/render',
     onTemplate(staff, (item, _session, { request }) => {
       const query = new URL(request.url).searchParams;
-      const sample = SAMPLES.find((entry) => entry.id === (query.get('sample') || 'bp'));
-      if (!sample) return HttpResponse.json({ code: 'UNKNOWN_SAMPLE' }, { status: 422 });
+      const index = SAMPLES.findIndex((entry) => entry.id === (query.get('sample') || 'bp'));
+      if (index < 0) return HttpResponse.json({ code: 'UNKNOWN_SAMPLE' }, { status: 422 });
       const version = query.get('version') ?? 'current';
-      const source =
+      const zones =
         version === 'pending'
           ? progress[item.id]?.pending?.accepted
             ? sources[item.id]?.pending
             : undefined
           : version === 'current'
-            ? (sources[item.id]?.published ?? sourceOf(item))
-            : sourceOf(item);
-      if (source === undefined) return notFound();
-      const billing = item.kind === 'INVOICE' || item.kind === 'CONTRACT' ? billingSample(item) : { lignes: [], values: {} };
-      try {
-        return HttpResponse.json(
-          simulatedRender(item.kind, source, item.subject ?? item.name, { ...sample.values, ...billing.values }, query.get('highlight') === '1', {
-            lignes: billing.lignes,
-          }),
-        );
-      } catch {
-        return HttpResponse.json({ code: 'TEMPLATE_UNREADABLE' }, { status: 422 });
-      }
+            ? (sources[item.id]?.published ?? catalogueZones(item))
+            : catalogueZones(item);
+      if (zones === undefined) return notFound();
+      const render = rendered(item, zones, index, query.get('highlight') === '1');
+      return render ? HttpResponse.json(render) : HttpResponse.json({ code: 'TEMPLATE_UNREADABLE' }, { status: 422 });
     }),
   ),
-  // The editor of the espace (14/12/2026): the text checked as an import, rendered once accepted; nothing kept.
+  // The editor of the espace (14/12/2026, zone by zone since 15/12/2026): checked as an import, rendered once accepted; nothing kept.
   http.post(
     '/api/templates/:id/draft',
     onTemplate(imports, async (item, _session, { request }) => {
-      const { source, sample: sampleId, highlight } = (await request.json()) as { source: string; sample: string; highlight: boolean };
-      if (new Blob([source]).size > TEMPLATE_MAX_BYTES) return HttpResponse.json({ code: 'FILE_TOO_LARGE' }, { status: 413 });
-      const sample = SAMPLES.find((entry) => entry.id === sampleId);
-      if (!sample) return HttpResponse.json({ code: 'UNKNOWN_SAMPLE' }, { status: 422 });
-      const report = checkTemplate({ ...item, block: blockOf(item) }, source);
-      const billing = item.kind === 'INVOICE' || item.kind === 'CONTRACT' ? billingSample(item) : { lignes: [], values: {} };
-      let render = null;
-      if (report.accepted)
-        try {
-          render = simulatedRender(item.kind, source, item.subject ?? item.name, { ...sample.values, ...billing.values }, highlight, {
-            lignes: billing.lignes,
-          });
-        } catch {
-          render = null;
-        }
+      const { zones, sample: sampleId, highlight } = (await request.json()) as { zones: Zones; sample: string; highlight: boolean };
+      if (new Blob([storedSource(zones)]).size > TEMPLATE_MAX_BYTES) return HttpResponse.json({ code: 'FILE_TOO_LARGE' }, { status: 413 });
+      const index = SAMPLES.findIndex((entry) => entry.id === sampleId);
+      if (index < 0) return HttpResponse.json({ code: 'UNKNOWN_SAMPLE' }, { status: 422 });
+      const report = checkTextTemplate(specOf(item), zones);
+      const render = report.accepted ? rendered(item, zones, index, highlight) : null;
       return HttpResponse.json({ accepted: report.accepted, checks: report.checks, render });
     }),
   ),

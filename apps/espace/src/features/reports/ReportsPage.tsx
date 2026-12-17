@@ -37,6 +37,7 @@ import { ReportComment } from './ReportComment';
 import { CreditorReport } from './CreditorReport';
 import { TeamPerformance } from './TeamPerformance';
 import { TeamPage } from '../team/TeamPage';
+import { MembersCard } from '../team/MembersCard';
 import { useCurrentUser } from '../../app/session';
 import layout from '@legarec/ui/layout.module.css';
 import { z } from 'zod';
@@ -66,10 +67,12 @@ const short = (cents: number) =>
   Math.abs(cents) >= 1_000_000 ? `${Math.round(cents / 100_000).toLocaleString('fr-FR')}\u00a0k€` : formatCents(cents, { decimals: 'never' });
 
 /** The two sections of « Rapports » (13/12/2026: the page « Équipe » merged into it; « Statistiques » from 14 to 17/12/2026), in `?onglet=`. */
-const SECTION_SLUGS = { recovery: 'recouvrement', team: 'equipe' } as const;
+const SECTION_SLUGS = { recovery: 'recouvrement', team: 'equipe', members: 'collaborateurs' } as const;
+/** 17/12/2026: the accounts leave « Performance » for a section of their own, « Collaborateurs ». */
 const SECTIONS = [
   ['recovery', 'Recouvrement'],
   ['team', 'Performance'],
+  ['members', 'Collaborateurs'],
 ] as const;
 
 /**
@@ -86,11 +89,23 @@ export function ReportsPage() {
   const sections = team ? (
     <Onglets
       variant="underline"
-      label="Sections des statistiques"
+      label="Sections des rapports"
       items={SECTIONS.map(([id, label]) => ({ label, selected: id === section, pick: () => setSection(id) }))}
     />
   ) : undefined;
+  if (section === 'members') return <MembersSection sections={sections} />;
   return section === 'team' ? <TeamPage sections={sections} /> : <RecoveryReports sections={sections} />;
+}
+
+/** « Collaborateurs » (17/12/2026): the accounts of the team and of the creditors, as « Performance » showed them under the calls. */
+function MembersSection({ sections }: { sections?: ReactNode }) {
+  return (
+    <>
+      <PageHeader title="Rapports" description="Comptes des collaborateurs et des créanciers, postes 3CX" />
+      {sections}
+      <MembersCard />
+    </>
+  );
 }
 
 function RecoveryReports({ sections }: { sections?: ReactNode }) {
@@ -202,7 +217,9 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
               </Carte>
             </aside>
           </div>
-          {/* The words of the period beside the reports that leave by e-mail (17/12/2026); the managers' results under them. */}
+          {/* The figures first, then what leaves (17/12/2026): the managers' results of the same period under the portfolio,
+              the comment, the report to a creditor and the scheduled reports at the end. */}
+          <TeamPerformance data={data} period={period} description={current?.text ?? ''} />
           <div className={layout.columns}>
             <div className={layout.wide}>
               <ReportComment creditor={scope.id} period={period} />
@@ -255,7 +272,6 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
               </aside>
             )}
           </div>
-          <TeamPerformance data={data} period={period} description={current?.text ?? ''} />
         </>
       )}
     </>

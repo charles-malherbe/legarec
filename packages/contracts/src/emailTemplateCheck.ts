@@ -8,6 +8,7 @@ import {
   emailSchemas,
   planSignatureCodeEmail,
   planSignedEmail,
+  reminderBeforeDueEmail,
   reportNoticeEmail,
   scheduledReportEmail,
   staffMessage,
@@ -54,6 +55,7 @@ const DATA: Record<string, z.ZodType> = {
   'plan-signature-code': planSignatureCodeEmail,
   'plan-signed': planSignedEmail,
   'staff-message': staffMessage,
+  'reminder-0': reminderBeforeDueEmail,
 };
 /** The blocks a file defines for the layout; `mentions` replaces « merci de ne pas y répondre », so only where the kit does. */
 const REGIONS = new Set(['content', 'accent', 'preheader', 'mentions']);

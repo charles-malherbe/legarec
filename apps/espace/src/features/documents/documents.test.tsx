@@ -449,3 +449,35 @@ it('offers the open cases one acts on alone, and files a document once, as the A
   const { items } = (await (await call('cl', '/documents/d9/history')).json()) as { items: { title: string; who: string | null }[] };
   expect(items.at(-1)).toMatchObject({ title: 'Rattaché au dossier' });
 });
+it('puts a document in the trash, gives it back, and keeps a proof (17/12/2026)', async () => {
+  openAs('cl', '/documents');
+  const list = await screen.findByRole('region', { name: 'Liste des documents' });
+  // A letter sent by registered post is a proof: no button, the reason instead.
+  await userEvent.click(await within(list).findByRole('button', { name: /Relance n°2 – Bâtiplus SAS\.pdf/ }));
+  const aside = within(screen.getByRole('complementary', { name: 'Aperçu du document' }));
+  expect(aside.queryByRole('button', { name: 'Mettre à la corbeille' })).toBeNull();
+  expect(aside.getByText(/Ne peut pas aller à la corbeille : le document sert de preuve/)).toBeVisible();
+  await userEvent.click(within(list).getByRole('button', { name: /Échéancier 4 mois – SCI Les Tilleuls\.pdf/ }));
+  await userEvent.click(aside.getByRole('button', { name: 'Mettre à la corbeille' }));
+  const dialog = await inDialog();
+  expect(dialog.getByText(/pendant 30 jours/)).toBeVisible();
+  await userEvent.click(dialog.getByRole('button', { name: 'Mettre à la corbeille' }));
+  expect(await screen.findByText('Document mis à la corbeille.')).toBeVisible();
+  await waitFor(() => expect(within(list).queryByRole('button', { name: /Échéancier 4 mois – SCI Les Tilleuls\.pdf/ })).toBeNull());
+  // « Corbeille »: the document, who put it there, the day it is erased; « Restaurer » puts it back.
+  await userEvent.click(screen.getByRole('button', { name: 'Corbeille' }));
+  const trash = within(await screen.findByRole('table', { name: 'Documents dans la corbeille' }));
+  expect(await trash.findByText('Échéancier 4 mois – SCI Les Tilleuls.pdf')).toBeVisible();
+  expect(trash.getByText('Camille Laurent')).toBeVisible();
+  await userEvent.click(trash.getByRole('button', { name: 'Restaurer « Échéancier 4 mois – SCI Les Tilleuls.pdf »' }));
+  expect(await screen.findByText('La corbeille est vide')).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: /^Tous les documents/ }));
+  expect(await screen.findByRole('button', { name: /Échéancier 4 mois – SCI Les Tilleuls\.pdf/ })).toBeVisible();
+  expect(await axeViolations(document.body)).toEqual([]);
+});
+it('never shows the trash to a claims officer', async () => {
+  openAs('hb', '/documents');
+  await screen.findByRole('region', { name: 'Liste des documents' });
+  expect(screen.queryByRole('button', { name: 'Corbeille' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Mettre à la corbeille' })).toBeNull();
+});

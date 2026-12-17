@@ -1,4 +1,4 @@
-import { DOCUMENT_CATEGORIES, formatDate, type DocumentItem } from '@legarec/contracts';
+import { DOCUMENT_CATEGORIES, DOCUMENT_TRASH_DAYS, formatDate, type DocumentItem } from '@legarec/contracts';
 import { Badge, Bouton, Tableau, useConfirm, useToast, type EtatListeProps } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useChange } from '../../app/data';
@@ -134,6 +134,29 @@ export function GroupActions({ picked, onChosen }: { picked: DocumentItem[]; onC
       },
     });
   };
+  // « Mettre à la corbeille » (17/12/2026): those that may go; a proof or a document communicated stays, and says so.
+  const trashMany = () => {
+    const items = picked.filter((item) => item.trash === 'ALLOWED');
+    const kept = picked.length - items.length;
+    confirm({
+      title: `Mettre ${counted(items.length, 'document')} à la corbeille ?`,
+      body: `Ils disparaissent des listes et des dossiers. Vous pouvez les restaurer depuis « Corbeille » pendant ${DOCUMENT_TRASH_DAYS} jours ; ils sont ensuite effacés définitivement.${kept ? ` ${counted(kept, 'document')} sélectionné${kept > 1 ? 's restent' : ' reste'} : preuve, document communiqué ou en cours d’analyse.` : ''}`,
+      confirmLabel: 'Mettre à la corbeille',
+      tone: 'danger',
+      details: [{ k: 'Documents', v: namesOf(items.map((item) => item.name)) }],
+      onConfirm: async () => {
+        const { done, failed } = await eachOf(items, (item) => change(`/documents/${item.id}/trash`));
+        onChosen(failed.map((item) => item.id));
+        toast({
+          message: failed.length
+            ? `${counted(done.length, 'document')} mis à la corbeille ; ${counted(failed.length, 'document')} n’a pas pu l’être et reste sélectionné.`
+            : `${counted(done.length, 'document')} mis à la corbeille.`,
+          tone: failed.length ? 'danger' : undefined,
+          undo: done.length ? () => void eachOf(done, (item) => change(`/documents/${item.id}/restore`)) : undefined,
+        });
+      },
+    });
+  };
   if (!picked.length) return null;
   return (
     <div role="region" aria-label="Actions groupées" data-dark className={layout.bulk}>
@@ -142,6 +165,7 @@ export function GroupActions({ picked, onChosen }: { picked: DocumentItem[]; onC
       </span>
       <Bouton variant="dark" size="sm" label="Télécharger" onPress={fetchMany} />
       <Bouton variant="dark" size="sm" label="Partager au créancier" onPress={shareMany} />
+      {picked.some((item) => item.trash === 'ALLOWED') && <Bouton variant="dark" size="sm" icon="trash" label="Mettre à la corbeille" onPress={trashMany} />}
       <Bouton variant="dark" size="sm" label="Tout désélectionner" onPress={() => onChosen([])} />
     </div>
   );

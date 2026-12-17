@@ -2,6 +2,7 @@ import {
   ADDITION_SUBJECTS,
   emailFile,
   isEditableEmail,
+  isFirmOnlyEmail,
   TEMPLATE_MAX_BYTES,
   TRANSACTIONAL_EMAILS,
   type Session,
@@ -77,7 +78,7 @@ const detail = (item: (typeof TRANSACTIONAL_EMAILS)[number], session: Session): 
   const versions = published[item.id] ?? [];
   const current = versions.at(-1);
   const waiting = pending[item.id];
-  const source = current?.source ?? kitFile(item.id);
+  const source = current?.source ?? (isFirmOnlyEmail(item.id) ? '' : kitFile(item.id));
   const editable = isEditableEmail(item.id);
   return {
     ...summary(item),

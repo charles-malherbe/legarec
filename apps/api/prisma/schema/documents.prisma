@@ -81,6 +81,9 @@ model Document {
   /// « Rattacher à un dossier »: when a document to file joined its case, and who put it there (`app.file_document`).
   filedAt              DateTime?        @map("filed_at") @db.Timestamptz(3)
   filedBy              String?          @map("filed_by") @db.Uuid
+  /// « Mettre à la corbeille » (17/12/2026): out of every list until restored, erased after 30 days (`app.purge_trash`).
+  trashedAt            DateTime?        @map("trashed_at") @db.Timestamptz(3)
+  trashedBy            String?          @map("trashed_by") @db.Uuid
 
   case     Case?     @relation(fields: [caseId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
   author   User?     @relation("documentAuthor", fields: [authorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -126,6 +129,12 @@ model TemplateVersion {
   publishedAt   DateTime?     @map("published_at") @db.Timestamptz(3)
   updatedAt     DateTime      @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz(3)
   createdAt     DateTime      @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+  /// `text`: zones of plain text, `{"zones":{…}}` (15/12/2026); `hbs`: Handlebars, the transactional e-mails and the versions of before.
+  format        String        @default(dbgenerated("'hbs'::text"))
+  /// The Handlebars of a version converted into text, kept as it was (migration 20261217100000_text_templates).
+  legacySource  String?       @map("legacy_source")
+  /// What the conversion of 15/12/2026 did: CONVERTED, ARCHIVED (in service or waiting, archived), LEFT (archived already).
+  conversion    String?
 
   importer User @relation("templateImporter", fields: [importedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
 

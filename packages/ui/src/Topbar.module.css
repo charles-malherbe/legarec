@@ -165,22 +165,11 @@
   color: var(--marine-text);
 }
 .unread {
-  box-sizing: border-box;
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  min-width: 18px;
-  height: 18px;
   padding: 0 var(--sp-1);
-  border-radius: var(--r-full);
-  background: var(--solid-danger);
   color: var(--on-primary);
   font-size: var(--fs-2xs);
   font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid var(--surface);
+  border-color: var(--surface) !important;
 }
 .account {
   width: 40px;
@@ -213,23 +202,8 @@
 .initials::before {
   content: attr(data-initials);
 }
-.initials::after {
-  content: '';
-  box-sizing: border-box;
-  position: absolute;
-  right: -1px;
-  bottom: -1px;
-  width: 11px;
-  height: 11px;
-  border-radius: var(--r-full);
-  border: 2px solid var(--surface-2);
-  background: var(--text-3);
-}
-.initials[data-presence='dispo']::after {
-  background: var(--success);
-}
-.initials[data-presence='pause']::after {
-  background: var(--warning);
+.dot {
+  border-color: var(--surface-2) !important;
 }
 .panel {
   box-sizing: border-box;
@@ -655,4 +629,9 @@
   width: auto;
   min-width: 40px;
   padding: 0 var(--sp-2);
+}
+
+/* « Notifications » first in the text of the bell button, drawn after the bell (17/12/2026, WCAG 2.5.3). */
+.bellLabel {
+  order: 1;
 }

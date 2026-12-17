@@ -7,6 +7,13 @@ import {
   isLetterMode,
   isMaintenanceSwitch,
   isServiceMode,
+  MAINTENANCE_FIELDS,
+  maintenanceInstant,
+  maintenanceMoment,
+  maintenanceSettingsOf,
+  maintenanceState,
+  settledMaintenanceSection,
+  settleMaintenance,
   turnsOn,
   REQUEST_BODIES,
   settingProblems,
@@ -22,6 +29,7 @@ import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import { AnyStaff, StaffOrOfficeDelegate } from '../../platform/access/access';
+import { Maintenance } from '../../platform/access/maintenance';
 import { requireProof } from '../../platform/access/proof';
 import { auditSentence, type AuditAction } from '../../platform/audit/actions';
 import { CONFIG, type Config } from '../../platform/config/config';
@@ -68,6 +76,7 @@ export class SettingsController {
     @Inject(Audit) private readonly audit: Audit,
     @Inject(CONFIG) private readonly config: Config,
     @Inject(FirmCents) private readonly cents: FirmCents,
+    @Inject(Maintenance) private readonly maintenance: Maintenance,
   ) {}
 
   @Get(':scope')
@@ -98,8 +107,10 @@ export class SettingsController {
     // Before the values: a change made in between is refused, never overwritten.
     const version = await this.version(scope, id);
     const values = await SettingValues.read(this.database.tx);
-    const item = values.section(scope, id);
-    if (!item) throw notFound();
+    const found = values.section(scope, id);
+    if (!found) throw notFound();
+    // Mode maintenance (17/12/2026): a scheduled start or an automatic end that has come is shown as such.
+    const item = scope === 'technical' && id === 'maintenance' ? settledMaintenanceSection(found) : found;
     const chosen = values.text('firm', 'cabinet', 'letters') === 'Production';
     const keys = id === 'integrations' ? await this.serviceKeys() : null;
     const services = keys ? await readServices(this.database.tx, this.config.NODE_ENV) : null;
@@ -154,9 +165,13 @@ export class SettingsController {
     if (!this.canEdit(scope, actor)) throw forbidden();
     // One after the other: the former value that is kept is the one that is replaced.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('settings', 0))`;
-    const item = (await SettingValues.read(tx)).section(scope, id);
-    if (!item) throw notFound();
+    const stored = (await SettingValues.read(tx)).section(scope, id);
+    if (!stored) throw notFound();
     if (shown !== (await this.version(scope, id))) throw conflict('CHANGED');
+    // Mode maintenance (17/12/2026): what is changed is compared with what the screen showed, the dates settled.
+    const scheduled = scope === 'technical' && id === 'maintenance';
+    const now = Date.now();
+    const item = scheduled ? settledMaintenanceSection(stored, now) : stored;
     const changes = this.changes(item, sent);
     const problems = settingProblems(item, Object.fromEntries(changes.map(({ field, next }) => [field, next])));
     if (Object.keys(problems).length) throw invalid({ fields: Object.keys(problems) });
@@ -172,8 +187,12 @@ export class SettingsController {
     // Mode maintenance (12/12/2026): a proof to close Legarec to the others.
     const maintenance = changes.find(({ field }) => scope === 'technical' && isMaintenanceSwitch(id, field));
     if (maintenance?.next === true) requireProof(actor);
+    // « Début programmé » (17/12/2026): closing Legarec later asks the same proof as closing it now.
+    const schedule = changes.find(({ field }) => scheduled && field === 'startsAt');
+    if (typeof schedule?.next === 'string' && schedule.next.trim()) requireProof(actor);
     const known = new Set((await tx.setting.findMany({ where: { key: { startsWith: `${scope}.${id}.` } }, select: { key: true } })).map((row) => row.key));
-    for (const { field, next, former } of changes) {
+    const writes = scheduled ? this.maintenanceWrites(stored, changes, now) : changes;
+    for (const { field, next, former } of writes) {
       const key = keyOf(scope, id, field);
       const version = randomUUID();
       const previous = known.has(key)
@@ -186,10 +205,29 @@ export class SettingsController {
     if (mode) await this.audit.log({ action: mode.next === 'Production' ? 'LETTERS_SET_TO_PRODUCTION' : 'LETTERS_SET_TO_TEST' });
     for (const { field, next } of services) await this.audit.log({ action: SERVICE_MODE_ACTIONS[`${id}.${field}`]![turnsOn(next) ? 0 : 1] });
     if (maintenance) await this.audit.log({ action: maintenance.next === true ? 'MAINTENANCE_STARTED' : 'MAINTENANCE_ENDED' });
-    const others = changes.length - identity.length - (mode ? 1 : 0) - services.length - (maintenance ? 1 : 0);
+    if (schedule)
+      await this.audit.log({ action: typeof schedule.next === 'string' && schedule.next.trim() ? 'MAINTENANCE_SCHEDULED' : 'MAINTENANCE_UNSCHEDULED' });
+    if (scheduled) this.maintenance.forget();
+    const others = changes.length - identity.length - (mode ? 1 : 0) - services.length - (maintenance ? 1 : 0) - (schedule ? 1 : 0);
     if (others) await this.audit.log({ action: 'SETTING_CHANGED', params: { count: others } });
     // « Séparateur des centimes » (14/12/2026): the screens learn the new choice with the next answer, not 5 seconds later.
     if (scope === 'firm' && id === 'cabinet' && changes.some(({ field }) => field === 'cents')) this.cents.forget();
+  }
+
+  /**
+   * What is written for a change of the maintenance (17/12/2026): the settings settled with the change, so that nothing is
+   * left over (a switch turned off takes its dates with it; a start or an end that has come is written as such).
+   */
+  private maintenanceWrites(
+    stored: SettingDefinition,
+    changes: { field: string; next: Value }[],
+    now: number,
+  ): { field: string; next: Value; former: Value }[] {
+    const fields = stored.blocks.flatMap((block) => block.fields);
+    const before = maintenanceSettingsOf(fields);
+    const changed = Object.fromEntries(changes.map(({ field, next }) => [field, next]));
+    const after = settleMaintenance({ ...settleMaintenance(before, now), ...changed }, now, changed.enabled === false);
+    return MAINTENANCE_FIELDS.flatMap((field) => (after[field] === before[field] ? [] : [{ field, next: after[field], former: before[field] }]));
   }
 
   private changes(item: SettingDefinition, sent: Record<string, Value>): { field: string; next: Value; former: Value }[] {
@@ -268,12 +306,24 @@ export class SettingsController {
       telephonie: said(services.telephony, 'En production', 'Simulée · rien n’est demandé à 3CX'),
       verification: said(services.emailChecks.real, 'En production', 'Simulée · rien n’est demandé à Hunter.io'),
       assistant: said(aiSetup(services.ai) !== null, 'En service', 'Coupé'),
+      ...this.maintenanceStatus(values),
       // The files stay on the disk of the server; with a bucket, the worker keeps a copy of them there (13/12/2026).
       stockage: services.bucket
         ? { status: 'Disque du serveur · copie chez OVHcloud', statusTone: 'success' as const }
         : { status: 'Disque du serveur', statusTone: 'neutral' as const },
       ...(last ? { audit: { status: `Dernière action ${ago(last.occurredAt)}`, statusTone: 'neutral' as const } } : {}),
     };
+  }
+
+  /** The tile of the maintenance (17/12/2026): on, scheduled, or nothing said. */
+  private maintenanceStatus(values: SettingValues): Record<string, { status: string; statusTone: 'neutral' | 'warning' }> {
+    const fields = values.section('technical', 'maintenance')?.blocks.flatMap((block) => block.fields) ?? [];
+    const settings = maintenanceSettingsOf(fields);
+    if (maintenanceState(settings).on) return { maintenance: { status: 'En cours', statusTone: 'warning' } };
+    const start = settings.startsAt ? maintenanceInstant(settings.startsAt) : null;
+    return start && start.getTime() > Date.now()
+      ? { maintenance: { status: `Programmée ${maintenanceMoment(start.toISOString())}`, statusTone: 'warning' } }
+      : {};
   }
 
   /** The names of the service keys typed in Secrets and not revoked: never a value (the technical scope is the Director's and the Developer's). */

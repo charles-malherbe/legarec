@@ -5,7 +5,7 @@ import { Audit } from '../../platform/audit/audit';
 import { PASSWORDS, type Passwords } from '../../platform/crypto/passwords';
 import type { Actor } from '../../platform/database/actor';
 import { Database, type Transaction } from '../../platform/database/database';
-import { ApiError, forbidden, invalid, notFound } from '../../platform/errors/api-error';
+import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
 import { ago, dayOf } from '../../platform/format';
 import { Accounts } from '../auth/accounts';
 import { AuthKeys } from '../auth/keys';
@@ -120,6 +120,27 @@ export class AccountService {
   // ---------------------------------------------------------------- Profile, in the transaction of the request
 
   /** The personal mobile alone: nobody changes their own name (11/12/2026). Stored as « +33612345678 », checked by the contract. */
+  /**
+   * « Changer mon rôle » (17/12/2026): a Director, in their own name, after a proof of identity. Never the last active
+   * Director, never Responsable while another holds it. Their cases go back to nobody and every session closes: the next
+   * sign-in carries the new role. PostgreSQL checks it all again.
+   */
+  async changeOwnRole(actor: StaffActor, role: 'COLLECTION_MANAGER' | 'CLAIMS_OFFICER' | 'DEVELOPER'): Promise<void> {
+    if (actor.role !== 'DIRECTOR' || actor.actingFor) throw forbidden();
+    const { tx } = this.database;
+    // The role the account holds now, not the one the session was opened with.
+    const own = await tx.user.findUnique({ where: { id: actor.userId }, select: { role: true, status: true } });
+    if (own?.role !== 'DIRECTOR' || own.status !== 'ACTIVE') throw forbidden();
+    const others = await tx.user.count({ where: { role: 'DIRECTOR', status: 'ACTIVE', id: { not: actor.userId } } });
+    if (!others) throw conflict('LAST_DIRECTOR');
+    if (role === 'COLLECTION_MANAGER') {
+      const holder = await tx.user.findFirst({ where: { role, status: { not: 'DISABLED' } }, select: { firstName: true, lastName: true } });
+      if (holder) throw conflict('ROLE_TAKEN', { role: ROLE_LABELS[role], holder: `${holder.firstName} ${holder.lastName}` });
+    }
+    await this.audit.log({ action: 'OWN_ROLE_CHANGED', entity: { type: 'user', id: actor.userId }, params: { from: 'DIRECTOR', to: role } });
+    await tx.$executeRaw`SELECT app.change_own_role(${role}::user_role)`;
+  }
+
   async saveProfile({ personalMobile }: { personalMobile: string }): Promise<void> {
     const wanted = personalMobile === '' ? null : phoneE164(personalMobile);
     const [row] = await this.database.tx.$queryRaw<{ changed: boolean }[]>`SELECT app.set_personal_mobile(${wanted}) AS changed`;

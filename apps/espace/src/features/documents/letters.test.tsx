@@ -17,7 +17,7 @@ const pending = () => screen.findByRole('list', { name: 'Courriers importés à 
 /** « Importer depuis MySendingBox », as the manager: the recap of the confirmation, then what the import found. */
 async function importAs(account: string) {
   openAs(account, '/documents/courriers');
-  await userEvent.click(await screen.findByRole('button', { name: 'Importer depuis MySendingBox' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Importer' }));
   expect(screen.getByRole('textbox', { name: /Depuis le/ })).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Importer…' }));
   const dialog = await inDialog();
@@ -134,7 +134,7 @@ it('says an import is running, with what it read so far, and waits for it before
   openAs('cl', '/documents/courriers');
   expect(await screen.findByText('Import en cours')).toBeVisible();
   expect(screen.getByText('Courriers envoyés depuis le 13/12/2025, demandé le 13/12/2026 à 23:05 : 42 courriers lus pour l’instant.')).toBeVisible();
-  await userEvent.click(screen.getByRole('button', { name: 'Importer depuis MySendingBox' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Importer' }));
   expect(screen.getByText('Un import est en cours : attendez qu’il se termine.')).toBeVisible();
   expect(screen.getByRole('button', { name: 'Importer…' })).toBeDisabled();
   expect(await axeViolations(document.body)).toEqual([]);
@@ -169,7 +169,7 @@ it('offers neither the import nor the letters to match to a claims officer, and 
   await call('cl', '/letters/imports', { since: '2026-01-01' });
   openAs('hb', '/documents/courriers');
   expect(await screen.findByRole('heading', { name: 'Suivi des courriers' })).toBeVisible();
-  expect(screen.queryByRole('button', { name: 'Importer depuis MySendingBox' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Importer' })).toBeNull();
   expect(screen.queryByRole('heading', { name: /Courriers importés à rattacher/ })).toBeNull();
   expect((await call('hb', '/letters/imports')).status).toBe(403);
   // The Director reads the letter matched with a case of the manager, without « Dissocier ».

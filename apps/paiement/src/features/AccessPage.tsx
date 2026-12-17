@@ -10,7 +10,7 @@ import {
   type DebtorIdentifier,
 } from '@legarec/contracts';
 import { api, ApiError, signedIn } from '@legarec/platform';
-import { Alerte, Bouton, Case, ChampCases, Icone, keptOf, LienTelephone, useConfirm, type MotifCases } from '@legarec/ui';
+import { Alerte, Bouton, Case, ChampCases, ChampCode, Icone, keptOf, LienTelephone, useConfirm, type MotifCases } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
@@ -32,7 +32,6 @@ const WHO = [
   { kind: 'REFERENCE', label: 'Un particulier', hint: 'avec votre référence', icon: 'user' },
 ] as const;
 const SIREN: MotifCases = [3, 3, 3];
-const CODE: MotifCases = [4];
 /** LGR-AAAA-NNNNN, one box per character: « LGR- » and « - » filled in advance, the year and the number typed. */
 const REFERENCE: MotifCases = ['LGR-', 4, '-', 5];
 
@@ -182,10 +181,10 @@ function AccessForm({ initial, unknownLink, next }: { initial?: { kind: DebtorId
             error={errors.value}
             onChange={(next) => setTyped((all) => ({ ...all, [kind]: next }))}
           />
-          <ChampCases
+          <ChampCode
             label="Code d’accès"
             help="4 lettres, sans I ni O. Minuscules acceptées."
-            motif={CODE}
+            length={4}
             accept="letters"
             value={code}
             error={errors.code}

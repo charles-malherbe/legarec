@@ -4,9 +4,12 @@ import {
   Badge,
   Bouton,
   Carte,
-  Chiffre,
   Case,
   Champ,
+  ChampCode,
+  ChampNombre,
+  ChampTelephone,
+  Chiffre,
   DepotFichiers,
   Droit,
   Embleme,
@@ -79,6 +82,10 @@ export function LibraryPage() {
   const toast = useToast();
   const [tab, setTab] = useState('one');
   const [text, setText] = useState('');
+  const [code, setCode] = useState('');
+  const [phone, setPhone] = useState('');
+  const [amount, setAmount] = useState('1250.50');
+  const [siret, setSiret] = useState('');
   const [on, setOn] = useState(true);
   const [files, setFiles] = useState<File[]>([]);
   const [page, setPage] = useState(1);
@@ -147,6 +154,14 @@ export function LibraryPage() {
               { value: 'b', label: 'Choix B' },
             ]}
           />
+        </div>
+      </Carte>
+      <Carte title="ChampCode, ChampTelephone, ChampNombre et masques">
+        <div className={layout.form}>
+          <ChampCode label="Code à 6 chiffres" help="Un code collé remplit les cases" length={6} value={code} onChange={setCode} />
+          <ChampTelephone label="Téléphone" help="France par défaut" value={phone} onChange={setPhone} />
+          <ChampNombre label="Montant" kind="amount" suffix="€" min={0} value={amount} onChange={setAmount} />
+          <Champ label="SIRET" mask="siret" value={siret} onChange={setSiret} />
         </div>
       </Carte>
       <Group title="Interrupteur et Case">

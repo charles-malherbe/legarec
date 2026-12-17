@@ -234,9 +234,10 @@ describe('a registered letter from a case (question 210)', () => {
     );
     expect(text).not.toMatch(/carte bancaire|par carte/iu);
     expect(page).toMatch(/18\s600\.00\s€/u);
-    expect(page).toContain('14 avenue des Tilleuls<br>');
+    // A React page since the end of Handlebars (15/12/2026): its line breaks closed, its quotes escaped.
+    expect(page).toContain('14 avenue des Tilleuls<br/>');
     expect(page).toContain('69003 Lyon');
-    expect(page).toContain("article L111-8 du Code des procédures civiles d'exécution");
+    expect(page.replace(/&#x27;/gu, "'")).toContain("article L111-8 du Code des procédures civiles d'exécution");
     expect(page).toContain('Créancier');
     expect(page).not.toContain('{{');
   });

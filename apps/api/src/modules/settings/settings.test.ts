@@ -516,32 +516,115 @@ describe('the settings of the services (07/12/2026)', () => {
 });
 
 describe('the mode maintenance (12/12/2026)', () => {
+  const HOUR = 3_600_000;
+  const at = (hours: number) => new Date(Date.now() + hours * HOUR).toISOString();
+  const closed = { status: 503, body: { code: 'MAINTENANCE' } };
+  /** What would be there after a while: written as the screen would have, dates already passed included. */
+  const stored = (values: Record<string, string | boolean>) =>
+    rows(
+      `INSERT INTO settings (key, value, updated_by) SELECT 'technical.maintenance.' || k, v, $2 FROM jsonb_each($1::jsonb) AS e (k, v)
+       ON CONFLICT (key) DO UPDATE SET value = excluded.value, version = settings.version + 1`,
+      [JSON.stringify(values), test.s.director],
+    );
+
   it('closes Legarec to all but the Directors and the Developers, the sign-in and the hooks still open, each change in the journal', async () => {
     expect((await field('director', 'techniques/maintenance', 'enabled')).checked).toBe(false);
     expect((await put('manager', 'techniques/maintenance', { enabled: true })).status).toBe(403);
     expect((await put('developer', 'techniques/maintenance', { enabled: true })).status).toBe(204);
-    const closed = { status: 503, body: { code: 'MAINTENANCE' } };
     expect(await test.call('GET', '/staff/notifications', { as: 'manager' })).toMatchObject(closed);
     expect(await test.call('GET', '/staff/notifications', { as: 'officerA' })).toMatchObject(closed);
     expect(await test.call('GET', '/partner/portal/requests', { as: 'partnerA' })).toMatchObject(closed);
     expect((await test.call('GET', '/staff/notifications', { as: 'director' })).status).toBe(200);
     expect((await test.call('GET', '/staff/notifications', { as: 'developer' })).status).toBe(200);
     expect((await test.call('GET', '/health', {})).status).not.toBe(503);
-    // « Retour prévu » (13/12/2026): the page counts down to it; refused when it is not a date.
+    // « Retour prévu » (13/12/2026; picked in a calendar, 17/12/2026): the page counts down to it; refused when it is not a
+    // date or already passed.
     expect((await put('developer', 'techniques/maintenance', { endsAt: 'demain' })).status).toBe(422);
-    expect((await put('developer', 'techniques/maintenance', { endsAt: '13/12/2026 14:30' })).status).toBe(204);
+    expect((await put('developer', 'techniques/maintenance', { endsAt: at(-1) })).status).toBe(422);
+    const back = at(3);
+    expect((await put('developer', 'techniques/maintenance', { endsAt: back, message: 'Mise à jour de la base de données.' })).status).toBe(204);
     expect(await test.call('GET', '/staff/notifications', { as: 'manager' })).toMatchObject({
       status: 503,
-      body: { code: 'MAINTENANCE', endsAt: '2026-12-13T13:30:00.000Z' },
+      body: { code: 'MAINTENANCE', endsAt: back, message: 'Mise à jour de la base de données.' },
     });
-    // Opened again: everyone is answered at once.
+    // Opened again: everyone is answered at once, and the dates go with it.
     expect((await put('director', 'techniques/maintenance', { enabled: false })).status).toBe(204);
     expect((await test.call('GET', '/staff/notifications', { as: 'manager' })).status).toBe(200);
     expect((await test.call('GET', '/partner/portal/requests', { as: 'partnerA' })).status).toBe(200);
+    expect((await field('director', 'techniques/maintenance', 'endsAt')).value).toBe('');
     const actions = (await rows<{ action: string }>("SELECT action FROM audit_log WHERE action LIKE 'MAINTENANCE%' ORDER BY occurred_at")).map(
       (row) => row.action,
     );
     expect(actions).toEqual(['MAINTENANCE_STARTED', 'MAINTENANCE_ENDED']);
+  });
+
+  it('still reads a return typed before 17/12/2026 (« 13/12/2026 14:30 »)', async () => {
+    await stored({ enabled: true, endsAt: '13/12/2026 14:30', autoEnd: false });
+    expect(await test.call('GET', '/staff/notifications', { as: 'manager' })).toMatchObject({
+      status: 503,
+      body: { code: 'MAINTENANCE', endsAt: '2026-12-13T13:30:00.000Z' },
+    });
+  });
+
+  it('schedules a start (17/12/2026): checked, proved and in the journal, announced during the notice, then closed by itself', async () => {
+    // A return before the start, a start in the past or beyond 7 days, a link in the message: refused.
+    for (const body of [
+      { startsAt: at(5), endsAt: at(4) },
+      { startsAt: at(-1) },
+      { startsAt: at(8 * 24) },
+      { message: 'Voir https://exemple.test' },
+      { notice: '12 h avant' },
+    ])
+      expect((await put('developer', 'techniques/maintenance', body)).status, JSON.stringify(body)).toBe(422);
+    const start = at(30);
+    const back = at(34);
+    expect((await put('developer', 'techniques/maintenance', { startsAt: start, endsAt: back })).status).toBe(204);
+    // 30 hours ahead: nothing said yet with « 24 h avant »; with « 48 h avant », the screens are told.
+    const quiet = await test.call('GET', '/staff/notifications', { as: 'officerA' });
+    expect(quiet.status).toBe(200);
+    expect(quiet.headers.get('x-maintenance-starts')).toBeNull();
+    expect((await put('developer', 'techniques/maintenance', { notice: '48 h avant' })).status).toBe(204);
+    for (const [as, path] of [
+      ['officerA', '/staff/notifications'],
+      ['partnerA', '/partner/portal/requests'],
+    ] as const) {
+      const told = await test.call('GET', path, { as });
+      expect(told.status).toBe(200);
+      expect(told.headers.get('x-maintenance-starts')).toBe(start);
+      expect(told.headers.get('x-maintenance-ends')).toBe(back);
+    }
+    expect((await get('director', 'techniques')).body).toMatchObject({
+      groups: expect.arrayContaining([
+        expect.objectContaining({ tiles: expect.arrayContaining([expect.objectContaining({ id: 'maintenance', statusTone: 'warning' })]) }),
+      ]),
+    });
+    // The start has come: closed by itself, without any task; the Directors and the Developers still in.
+    const started = at(-0.5);
+    await stored({ startsAt: started });
+    expect(await test.call('GET', '/staff/notifications', { as: 'officerA' })).toMatchObject({
+      status: 503,
+      body: { code: 'MAINTENANCE', startsAt: started, endsAt: back },
+    });
+    expect(await test.call('GET', '/partner/portal/requests', { as: 'partnerA' })).toMatchObject(closed);
+    expect((await test.call('GET', '/staff/notifications', { as: 'director' })).status).toBe(200);
+    expect((await test.call('GET', '/staff/notifications', { as: 'developer' })).status).toBe(200);
+    expect((await field('director', 'techniques/maintenance', 'enabled')).checked).toBe(true);
+    expect(await rows("SELECT action FROM audit_log WHERE action LIKE 'MAINTENANCE_%SCHEDULED'")).toEqual([{ action: 'MAINTENANCE_SCHEDULED' }]);
+  });
+
+  it('ends by itself at « Retour prévu » with « Fin automatique », and stays closed without it', async () => {
+    await stored({ enabled: true, endsAt: at(-0.1), autoEnd: true });
+    expect((await test.call('GET', '/staff/notifications', { as: 'officerA' })).status).toBe(200);
+    // Shown as it is: off, without its old dates.
+    const shown = await section('director', 'techniques/maintenance');
+    const fields = shown.blocks.flatMap((block) => block.fields);
+    expect(fields.find((item) => item.id === 'enabled')?.checked).toBe(false);
+    expect(fields.find((item) => item.id === 'endsAt')?.value).toBe('');
+    // A new return does not open the old maintenance again.
+    expect((await put('developer', 'techniques/maintenance', { endsAt: at(5) })).status).toBe(204);
+    expect((await test.call('GET', '/staff/notifications', { as: 'officerA' })).status).toBe(200);
+    await stored({ enabled: true, endsAt: at(-0.1), autoEnd: false });
+    expect(await test.call('GET', '/staff/notifications', { as: 'officerA' })).toMatchObject(closed);
   });
 });
 

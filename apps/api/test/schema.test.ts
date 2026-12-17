@@ -105,7 +105,7 @@ describe('functions that see more than their caller', () => {
   it('belong to a role without login, with a fixed search path', async () => {
     const wrong = await rows(`
       SELECT p.proname, r.rolname, p.proconfig FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace JOIN pg_roles r ON r.oid = p.proowner
-      WHERE n.nspname IN ('app', 'public') AND p.prosecdef AND ((r.rolname <> 'legarec_definer' AND NOT (r.rolname = 'legarec_forgetter' AND p.proname IN ('forget_case', 'forget_debtor', 'forget_remittances', 'forget_lone_invoices', 'forget_bounced_payments', 'forget_accounting_documents', 'forget_waiting_files', 'forget_case_story', 'forget_old_history', 'forget_imported_letter'))) OR r.rolcanlogin OR p.proconfig IS DISTINCT FROM ARRAY['search_path=pg_catalog, public, pg_temp'])`);
+      WHERE n.nspname IN ('app', 'public') AND p.prosecdef AND ((r.rolname <> 'legarec_definer' AND NOT (r.rolname = 'legarec_forgetter' AND p.proname IN ('forget_case', 'forget_debtor', 'forget_remittances', 'forget_lone_invoices', 'forget_bounced_payments', 'forget_accounting_documents', 'forget_trash', 'forget_waiting_files', 'forget_case_story', 'forget_old_history', 'forget_imported_letter'))) OR r.rolcanlogin OR p.proconfig IS DISTINCT FROM ARRAY['search_path=pg_catalog, public, pg_temp'])`);
     expect(wrong).toEqual([]);
   });
 });
@@ -325,7 +325,7 @@ describe('rights of the roles inside', () => {
       'notifications SELECT (action, actor_id, case_count, case_id, created_at, creditor_id, id, kind, plan_decision, plan_id, read_at, sending_id, target_id, ticket_id, user_id)',
       // Documents: received in one's own name, never scanned nor filed by hand.
       'documents INSERT (author_id, case_id, category, contains_access_code, creditor_id, id, invoice_id, kind, original_name, scan_status, sha256, size_bytes, source, storage_key, title, visible_to_debtor)',
-      'documents SELECT (author_id, case_id, category, contains_access_code, created_at, creditor_id, filed_at, filed_by, id, invoice_id, kind, original_name, purged_at, retention_class, scan_status, scanned_at, sha256, shared_by, shared_with_creditor_at, size_bytes, source, storage_key, title, uploaded_by_creditor, uploaded_by_debtor, visible_to_debtor)',
+      'documents SELECT (author_id, case_id, category, contains_access_code, created_at, creditor_id, filed_at, filed_by, id, invoice_id, kind, original_name, purged_at, retention_class, scan_status, scanned_at, sha256, shared_by, shared_with_creditor_at, size_bytes, source, storage_key, title, trashed_at, trashed_by, uploaded_by_creditor, uploaded_by_debtor, visible_to_debtor)',
       'documents UPDATE (category, title)',
       // Letters sent through MySendingBox outside the application (13/12/2026): read by an import in one's own name, ignored or
       // taken back by hand; matched by app.match_letter_import only.
@@ -399,7 +399,7 @@ describe('rights of the roles inside', () => {
       // Templates: every version read, and those added by the firm; written by their functions.
       'custom_templates SELECT (code, created_at, created_by, id, kind, name, on_behalf_of_id, removed_at, removed_by)',
       'hidden_templates SELECT (code, hidden_at, hidden_by, on_behalf_of_id)',
-      'template_versions SELECT (accepted, checks, created_at, file_name, has_warnings, id, imported_by, number, on_behalf_of_id, published_at, review_reason, reviewed_by, source, state, submitted_by, template_code, updated_at)',
+      'template_versions SELECT (accepted, checks, conversion, created_at, file_name, format, has_warnings, id, imported_by, legacy_source, number, on_behalf_of_id, published_at, review_reason, reviewed_by, source, state, submitted_by, template_code, updated_at)',
       // Money: read only; written by the functions of the money.
       'installments SELECT (amount_cents, case_id, creditor_id, due_on, id, number, plan_id)',
       'interest_rates SELECT (entered_by, id, kind, on_behalf_of_id, rate_bp, updated_at, valid_from)',
@@ -490,11 +490,12 @@ describe('rights of the roles inside', () => {
       'firm_ribs DELETE (*)',
       'firm_ribs INSERT (pdf, values_sha256)',
       'firm_ribs SELECT (values_sha256)',
+      'frozen_billing_pdfs SELECT (billing_document_id, commercial_document_id, id, sha256, size, storage_key)',
       'report_pdfs SELECT (creditor_id, id, period, requested_by, status)',
       'report_pdfs UPDATE (failure, pdf, status)',
       'template_previews SELECT (id, requested_by, sample, status, template_code)',
       'template_previews UPDATE (failure, pdf, status)',
-      'template_versions SELECT (id, number, source, state, template_code)',
+      'template_versions SELECT (conversion, format, id, legacy_source, number, source, state, template_code)',
       // The suggestions of the assistant it writes, and what the month has cost.
       'ai_import_columns INSERT (asked_by, cost_micro, decision, import_id, input_summary, input_tokens, model, outcome, output, output_tokens, prompt_version)',
       'ai_import_columns SELECT (created_at, decision, id, import_id, outcome)',
@@ -739,13 +740,17 @@ describe('rights of the roles inside', () => {
       'hidden_templates DELETE (*)',
       'hidden_templates INSERT (code, hidden_by, on_behalf_of_id)',
       'hidden_templates SELECT (*)',
-      'template_versions INSERT (accepted, checks, file_name, has_warnings, id, imported_by, on_behalf_of_id, source, state, template_code)',
+      'template_versions INSERT (accepted, checks, file_name, format, has_warnings, id, imported_by, on_behalf_of_id, source, state, template_code)',
       'template_versions SELECT (*)',
-      'template_versions UPDATE (number, on_behalf_of_id, published_at, review_reason, reviewed_by, state, submitted_by, updated_at)',
+      'template_versions UPDATE (conversion, format, legacy_source, number, on_behalf_of_id, published_at, review_reason, reviewed_by, source, state, submitted_by, updated_at)',
       // Documents: shared by its function.
       'documents INSERT (category, id, kind, original_name, sha256, size_bytes, source, storage_key, title, uploaded_by_creditor, uploaded_by_debtor)',
-      'documents SELECT (author_id, case_id, category, contains_access_code, created_at, creditor_id, id, invoice_id, kind, original_name, purged_at, scan_status, shared_with_creditor_at, source, storage_key, uploaded_by_creditor, uploaded_by_debtor, visible_to_debtor)',
-      'documents UPDATE (case_id, creditor_id, filed_at, filed_by, shared_by, shared_with_creditor_at)',
+      'documents SELECT (author_id, case_id, category, contains_access_code, created_at, creditor_id, id, invoice_id, kind, original_name, purged_at, retention_class, scan_status, shared_with_creditor_at, size_bytes, source, storage_key, title, trashed_at, trashed_by, uploaded_by_creditor, uploaded_by_debtor, visible_to_debtor)',
+      'documents UPDATE (case_id, creditor_id, filed_at, filed_by, shared_by, shared_with_creditor_at, trashed_at, trashed_by)',
+      // « Corbeille » (17/12/2026): whether a document is a proof (app.trash_refusal).
+      'creditor_request_attachments SELECT (document_id)',
+      'plan_signatures SELECT (document_id, signed_document_id)',
+      'portal_message_attachments SELECT (document_id)',
       'debtor_links SELECT (case_id, debtor_id, expires_at, id, revoked_at, token_hash, uses)',
       'ai_import_columns SELECT (asked_by, cost_micro, created_at, decided_by, decision, id, input_summary, input_tokens, model, outcome, output_tokens, prompt_version)',
       'ai_suggestions SELECT (asked_by, case_id, cost_micro, created_at, decided_by, decision, feature, id, input_summary, input_tokens, model, outcome, output, output_tokens, prompt_version)',
@@ -763,7 +768,7 @@ describe('rights of the roles inside', () => {
       'call_recordings SELECT (storage_key)',
       // Counted for the caps of a debtor, whatever the creditor (app.sent_contacts); who asked, to be told of a failure;
       // an uncertain e-mail decided by a person (app.settle_sending).
-      'sendings SELECT (case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, id, level, provider_ref, sent_at, simulated, status, template, undelivered_at, undelivered_reason)',
+      'sendings SELECT (acknowledgment_id, case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, document_id, filing_proof_id, id, level, provider_ref, sent_at, simulated, status, template, undelivered_at, undelivered_reason)',
       'sendings UPDATE (failure, sent_at, status)',
       // A letter sent through MySendingBox outside the application, matched with a case (app.match_letter_import, 13/12/2026).
       'sendings INSERT (case_id, channel, confirmed_at, created_at, creditor_id, delivered_at, provider_ref, sent_at, simulated, status, template, tracking_number)',
@@ -778,6 +783,9 @@ describe('rights of the roles inside', () => {
       'billing_lines INSERT (*)',
       // The RIB of the payment space, served by `app.firm_rib` (question 273).
       'firm_ribs SELECT (pdf, values_sha256)',
+      'frozen_billing_pdfs INSERT (billing_document_id, commercial_document_id)',
+      'frozen_billing_pdfs SELECT (*)',
+      'frozen_billing_pdfs UPDATE (frozen_at, sha256, size, storage_key)',
       'billing_lines SELECT (*)',
       'remittance_batches INSERT (*)',
       'remittance_batches SELECT (*)',
@@ -922,7 +930,7 @@ describe('rights of the roles inside', () => {
       'debtor_sessions SELECT (debtor_id)',
       'debtors SELECT (anonymized_at, id, name)',
       'debtors UPDATE (anonymized_at, legal_form_checked_at, legal_form_code, legal_form_source, name, siren)',
-      'documents SELECT (case_id, created_at, id, purged_at, retention_class, source, uploaded_by_creditor, uploaded_by_debtor)',
+      'documents SELECT (case_id, created_at, id, purged_at, retention_class, source, trashed_at, uploaded_by_creditor, uploaded_by_debtor)',
       'documents UPDATE (original_name, purged_at, shared_by, shared_with_creditor_at, title, visible_to_debtor)',
       'gdpr_requests SELECT (debtor_id)',
       'gdpr_requests UPDATE (origin)',
@@ -973,6 +981,8 @@ describe('rights of the roles inside', () => {
       'email_drafts SELECT (case_id)',
       'exchanges DELETE (*)',
       'exchanges SELECT (case_id)',
+      'frozen_billing_pdfs DELETE (*)',
+      'frozen_billing_pdfs SELECT (billing_document_id)',
       'case_insolvencies DELETE (*)',
       'case_insolvencies SELECT (case_id)',
     ],
@@ -1052,7 +1062,7 @@ describe('rights on the functions', () => {
     ['purge_sign_ins', ['retention']],
     ['anonymize_accounts', ['retention']],
     ['anonymize_case', ['retention']],
-    ...['purge_remittances', 'purge_invoices', 'purge_payments', 'purge_accounting_documents', 'purge_waiting_files', 'purge_old_history'].map(
+    ...['purge_remittances', 'purge_invoices', 'purge_payments', 'purge_accounting_documents', 'purge_trash', 'purge_waiting_files', 'purge_old_history'].map(
       (name) => [name, ['retention']] as [string, string[]],
     ),
     // Owned by the forgetter, called by the functions of the definer only, or by its own.
@@ -1063,6 +1073,7 @@ describe('rights on the functions', () => {
       'forget_lone_invoices',
       'forget_bounced_payments',
       'forget_accounting_documents',
+      'forget_trash',
       'forget_waiting_files',
       'forget_case_story',
       'forget_old_history',
@@ -1131,6 +1142,8 @@ describe('rights on the functions', () => {
     ['maintenance', ['public']],
     // « Retour prévu » (13/12/2026): the text typed, read before anyone is known.
     ['maintenance_end', ['public']],
+    // Scheduled maintenance (17/12/2026): the keys of the section alone, read before anyone is known.
+    ['maintenance_state', ['public']],
     // « Séparateur des centimes » (14/12/2026): 'point' or 'comma', read before anyone is known and by each task.
     ['cents_separator', ['public', 'worker']],
     // Which keys of the storage a row holds: asked by the sweep of the files without a row.
@@ -1174,6 +1187,12 @@ describe('rights on the functions', () => {
     // Called by the functions of the money, and its triggers.
     ['share_document', ['staff']],
     ['file_document', ['staff']],
+    // « Corbeille » (17/12/2026): who may, why not, put in and taken out; emptied every night by the retention.
+    ...['may_trash', 'trash_reader', 'trash_refusal', 'trash_document', 'restore_document', 'trashed_documents'].map(
+      (name) => [name, ['staff']] as [string, string[]],
+    ),
+    // « Changer mon rôle » (17/12/2026): the Director alone, as the function checks.
+    ['change_own_role', ['staff']],
     ...['import_template', 'cancel_template', 'submit_template', 'review_template', 'add_template', 'remove_template', 'hide_template'].map(
       (name) => [name, ['staff']] as [string, string[]],
     ),
@@ -1207,7 +1226,8 @@ describe('rights on the functions', () => {
     ['remittance_clawback_list', ['staff']],
     ['partner_document', ['partner']],
     ['partner_billing', ['partner']],
-    ['billing_print', ['partner', 'staff']],
+    // Read also by the worker freezing the PDF of a document issued before the end of Handlebars (15/12/2026).
+    ['billing_print', ['partner', 'staff', 'worker']],
     ['report_fees', ['staff']],
     ...['billing_overview', 'billing_statistics', 'credit_notes', 'save_credit_note_draft', 'delete_credit_note_draft', 'issue_credit_note'].map(
       (name) => [name, ['staff']] as [string, string[]],
@@ -1217,7 +1237,14 @@ describe('rights on the functions', () => {
       (name) => [name, ['staff']] as [string, string[]],
     ),
     ...['check_commercial', 'keep_commercial_issued'].map((name) => [name, []] as [string, string[]]),
-    ['commercial_print', ['staff']],
+    ['commercial_print', ['staff', 'worker']],
+    // The end of Handlebars (15/12/2026): the versions of before converted or archived, the PDFs of before frozen, by the worker.
+    ...['legacy_template_versions', 'convert_template_version', 'archive_template_version', 'tell_templates_archived'].map(
+      (name) => [name, ['worker']] as [string, string[]],
+    ),
+    ...['billing_to_freeze', 'frozen_billing_pdf', 'freeze_billing_pdf'].map((name) => [name, ['worker']] as [string, string[]]),
+    ['archived_template_codes', ['staff']],
+    ...['template_converter', 'text_template_source'].map((name) => [name, []] as [string, string[]]),
     // The version of its template a document keeps at its issuance (13/12/2026): by the triggers and the functions of the billing.
     ...['pin_billing_template', 'pin_commercial_template', 'template_in_service', 'kept_template'].map((name) => [name, []] as [string, string[]]),
     ...['invoice_lines', 'invoice_lines_left', 'invoice_left', 'invoice_settled_on', 'check_credit_lines'].map((name) => [name, []] as [string, string[]]),
@@ -1360,14 +1387,14 @@ describe('rights on the functions', () => {
       'purge_sign_ins anonymize_accounts account_of account_of_link dead_link inviter_name resume_session take_attempt clear_attempts subject proved_subject tell_reset',
       'invite_member cancel_invitation hand_over_invitation disable_member enable_member set_member_role change_member set_extension support account_states locked set_delegation open_ticket acts_as_director administers_office',
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
-      'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings maintenance maintenance_end cents_separator',
+      'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings maintenance maintenance_end maintenance_state cents_separator',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys record_ovh_mailbox close_found_requests',
       'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms mask_received_text debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document link_email_creditor queue_director_alerts portal_notice_sms lift_sms_stop forward_recipients',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations require_for_developer plain_name keep_account_history keep_catalogue_scenarios',
       'uuid_v7 setting user_id creditor_id debtor_id only_identifiers audit_params',
       // Questions 396, 430 and 431 (11/12/2026).
       'call_transcript writes_creditor_reports queue_written_report_notices',
-      'save_interest_rate remove_interest_rate decide_plan follow_allocation check_allocations record_payment change_payment change_debtor_details confirm_debtor_address address_changed taken_invoice_numbers ask_plan money_case issue_receipt keep_receipt share_document file_document sealed_letter',
+      'save_interest_rate remove_interest_rate decide_plan follow_allocation check_allocations record_payment change_payment change_debtor_details confirm_debtor_address address_changed taken_invoice_numbers ask_plan money_case issue_receipt keep_receipt share_document file_document sealed_letter may_trash trash_reader trash_refusal trash_document restore_document trashed_documents purge_trash forget_trash change_own_role',
       'import_template cancel_template submit_template review_template add_template remove_template hide_template template_editor',
       'debtor_sign_in resume_debtor_session close_debtor_session debtor_access_alert forget_debtor_access set_code_hmac',
       'own_access_code debtor_upload debtor_message note_debtor_visit read_portal_messages staff_message creditor_decide_plan creditor_upload creditor_deposit staff_deposit',
@@ -1405,6 +1432,9 @@ describe('rights on the functions', () => {
       'invoice_lines save_invoice_draft delete_invoice_draft issue_invoice settle_invoice',
       'check_commercial save_commercial_draft delete_billing_draft issue_commercial decide_commercial commercial_overview keep_commercial_issued commercial_print',
       'pin_billing_template pin_commercial_template template_in_service kept_template',
+      // The end of Handlebars (15/12/2026).
+      'text_template_source template_converter legacy_template_versions convert_template_version archive_template_version tell_templates_archived archived_template_codes',
+      'billing_to_freeze frozen_billing_pdf freeze_billing_pdf',
       'my_display save_display',
       // Removals of 10/12/2026.
       'account_unused unused_members remove_member remove_mailbox mailbox_removed',
@@ -1458,7 +1488,13 @@ describe('database', () => {
 describe('files of the storage', () => {
   // A column that holds a key of the storage: its files are erased by the sweep (src/platform/storage/sweep.ts) unless
   // `app.referenced_files` reads it. A new one is added to this list AND to the function, in a new migration.
-  const HOLDING = ['call_recordings.storage_key', 'creditor_agreements.storage_key', 'director_signatures.storage_key', 'documents.storage_key'];
+  const HOLDING = [
+    'call_recordings.storage_key',
+    'creditor_agreements.storage_key',
+    'director_signatures.storage_key',
+    'documents.storage_key',
+    'frozen_billing_pdfs.storage_key',
+  ];
   // Columns named like a key that are something else. A new column whose name ends in `key` is put in one list or the other.
   const OTHER_KEYS = ['idempotency_keys.key', 'second_factors.public_key', 'setting_versions.key', 'settings.key', 'task_keys.key', 'task_marks.key'];
   // The whole value, and nothing around it.
@@ -1538,6 +1574,8 @@ describe('files of the storage', () => {
       'modules/reminders/letters.jobs.ts',
       // documents.storage_key, the letter joined to an e-mail (Rédiger un courrier)
       'modules/reminders/sendings.jobs.ts',
+      // frozen_billing_pdfs.storage_key, the PDF of a document of Facturation issued before 15/12/2026 (question 458)
+      'modules/remittances/billing-freeze.ts',
       // director_signatures.storage_key, the image of the signature of a Director (question 308)
       'modules/settings/signature.ts',
     ]);
@@ -1553,6 +1591,7 @@ describe('files of the storage', () => {
       'modules/reminders/letter-imports.jobs.ts',
       'modules/reminders/letters.jobs.ts',
       'modules/reminders/sendings.jobs.ts',
+      'modules/remittances/billing-freeze.ts',
       'modules/settings/signature.ts',
       'platform/storage/storage.ts',
     ]);

@@ -95,7 +95,9 @@ interface Case {
 const audited = (action: string) => async () => (await rows(`SELECT count(*)::int AS n FROM audit_log WHERE action = $1`, [action]))[0];
 /** Those of one's own second factor have their own tests, below. */
 type OwnFactor = Extract<SensitiveAction, `${string} /account/two-factor${string}`>;
-const CASES: Record<Exclude<SensitiveAction, OwnFactor>, Case> = {
+/** « Changer mon rôle » signs the Director out once done: its proof is tested in account/own-role.test.ts. */
+type OwnRole = 'PUT /account/role';
+const CASES: Record<Exclude<SensitiveAction, OwnFactor | OwnRole>, Case> = {
   'PUT /account/unlock-code': {
     method: 'change',
     path: () => '/account/unlock-code',

@@ -2,6 +2,7 @@ import {
   DOCUMENT_CATEGORIES,
   DOCUMENT_STATES,
   documentImportQuery,
+  DOCUMENT_TRASH_DAYS,
   documentSearchQuery,
   FILE_MAX_BYTES,
   handlesAsManager,
@@ -13,6 +14,7 @@ import {
   type DocumentCategory,
   type DocumentItem,
   type DocumentState,
+  type TrashedDocument,
   type LetterRecipient,
   type LetterTemplate,
   type Session,
@@ -66,6 +68,7 @@ const d = (
   sharedOn: state === 'SHARED' ? date : null,
   visibleToDebtor: category === 'RECEIPT',
   scannedOn: state === 'SCANNING' ? null : date,
+  trash: null,
 });
 const seed = (): DocumentItem[] => [
   d(
@@ -231,7 +234,24 @@ const filed = new Map<string, { at: string; who: string }>();
 export const resetDocuments = () => {
   ITEMS = seed();
   filed.clear();
+  TRASH.length = 0;
 };
+/** « Corbeille » (17/12/2026): what was put there, with who did it and when. */
+const TRASH: { item: DocumentItem; on: string; by: string }[] = [];
+/** As the API (`app.may_trash`): the Director, the manager, the Developer for the Director. */
+const mayTrash = (session: Session) => session.role === 'DIRECTOR' || handlesAsManager(session);
+/** As `app.trash_reader`: a case one acts on, or a document to file one sees. */
+const trashReader = (session: Session, item: DocumentItem) =>
+  item.caseId ? actsOn(session, item.caseId) : handlesAsManager(session) || item.author === `${session.firstName} ${session.lastName}`;
+/** As `app.trash_refusal`: being scanned, communicated, or a proof (sent, a receipt, the accounting). */
+const trashOf = (session: Session, item: DocumentItem): DocumentItem['trash'] => {
+  if (!mayTrash(session) || !trashReader(session, item)) return null;
+  if (item.state === 'SCANNING') return 'NOT_SCANNED';
+  if (item.sharedOn || item.visibleToDebtor) return 'COMMUNICATED';
+  if (item.category === 'RECEIPT' || item.category === 'REMITTANCE' || item.tracking !== '—') return 'KEPT_AS_PROOF';
+  return 'ALLOWED';
+};
+const plusDays = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 /** « Documents » of a case counts them as the API (`documentCount`): those filed in it, dropped ones included. */
 export const documentCountOf = (caseId: string) => ITEMS.filter((item) => item.caseId === caseId).length;
 /** A case that took the last document it will take (settled or lost), as the API checks `closed_on`. */
@@ -413,6 +433,7 @@ export const documentHandlers = [
           ...item,
           auditedReading: !item.caseId || !actsOn(session, item.caseId),
           canAct: !!item.caseId && actsOn(session, item.caseId),
+          trash: trashOf(session, item),
           ...(session.role === 'DIRECTOR' && item.id === 'd1' ? { sealedOriginal: true } : {}),
         })),
         found: shown.length,
@@ -477,6 +498,56 @@ export const documentHandlers = [
     }),
   ),
   http.post('/api/documents/:id/share', onDocument),
+  // « Corbeille » (17/12/2026), as the API: put there, given back, listed with the day each is erased.
+  http.post(
+    '/api/documents/:id/trash',
+    guarded<Info>(readsCases, ({ params }, session) => {
+      const item = ITEMS.find((entry) => entry.id === params.id);
+      const own = item?.caseId ? readable(session).some((entry) => entry.id === item.caseId) : !!item && session.role !== 'CLAIMS_OFFICER';
+      if (!item || !own) return notFound();
+      const trash = trashOf(session, item);
+      if (!trash) return forbidden();
+      if (trash !== 'ALLOWED') return HttpResponse.json({ code: trash }, { status: 409 });
+      ITEMS = ITEMS.filter((entry) => entry !== item);
+      TRASH.unshift({ item, on: todayInParis(), by: `${session.firstName} ${session.lastName}` });
+      audit(session, 'Document mis à la corbeille');
+      return done();
+    }),
+  ),
+  http.post(
+    '/api/documents/:id/restore',
+    guarded<Info>(readsCases, ({ params }, session) => {
+      const kept = TRASH.find((entry) => entry.item.id === params.id);
+      if (!kept || !mayTrash(session) || !trashReader(session, kept.item)) return notFound();
+      TRASH.splice(TRASH.indexOf(kept), 1);
+      ITEMS.push(kept.item);
+      audit(session, 'Document restauré de la corbeille');
+      return done();
+    }),
+  ),
+  http.get(
+    '/api/documents/trash',
+    guarded<Info>(readsCases, (_info, session) =>
+      HttpResponse.json({
+        items: mayTrash(session)
+          ? TRASH.filter((entry) => trashReader(session, entry.item)).map(({ item, on, by }): TrashedDocument => ({
+              id: item.id,
+              category: item.category,
+              name: item.name,
+              title: item.title,
+              kind: item.kind,
+              size: item.size,
+              debtor: item.debtor,
+              creditor: item.creditor,
+              caseId: item.caseId,
+              trashedOn: on,
+              trashedBy: by,
+              erasedOn: plusDays(on, DOCUMENT_TRASH_DAYS + 1),
+            }))
+          : [],
+      }),
+    ),
+  ),
   // « Rattacher à un dossier » (06/12/2026): the open cases one acts on that the words find (in the body), then the one chosen.
   http.post(
     '/api/documents/:id/cases',

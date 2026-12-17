@@ -75,7 +75,7 @@ export function ImportAsk({ id, onClose, onAsked }: { id: string; onClose: () =>
   return (
     <div id={id}>
       <Carte
-        title="Importer depuis MySendingBox"
+        title="Importer"
         description="Les courriers envoyés par MySendingBox en dehors de Legarec : avant sa mise en service, ou depuis le site de MySendingBox."
       >
         <div className={layout.stack}>

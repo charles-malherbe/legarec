@@ -66,9 +66,18 @@ describe('a case', () => {
     openAs('cl', '/debiteurs/nouveau?creancier=mt');
     expect(await screen.findByText('Convention signée à déposer')).toBeVisible();
     await debtor();
+    // Typed in their formats (17/12/2026): the SIRET in its groups, a number of France, an amount with its thousands.
+    expect(screen.getByLabelText(/^SIRET/)).toHaveValue('732 829 007 00002');
+    await press('+ Ajouter un numéro');
+    expect(screen.queryByRole('button', { name: /^France/ })).toBeNull();
+    await type('Téléphone 1', '0612345678');
+    await userEvent.tab();
+    expect(screen.getByRole('textbox', { name: /^Téléphone 1/ })).toHaveValue('06 12 34 56 78');
+    await press('Retirer : téléphone 1');
     await press('+ Ajouter une adresse');
     await type('E-mail 1', 'compta@rivaud.example');
     await invoice();
+    expect(screen.getByLabelText(/^Montant TTC/)).toHaveValue('1\u202f250.50');
     await press('+ Ajouter une facture');
     await invoice(', facture 2', 'F-901', '100', '2099-01-01');
     expect(screen.getByText(wholeText(/F-901 est due le/))).toBeVisible();

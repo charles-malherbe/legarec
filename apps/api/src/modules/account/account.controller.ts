@@ -99,6 +99,15 @@ export class AccountController {
     return this.account.disable(me());
   }
 
+  /** « Changer mon rôle » (17/12/2026): the Director alone, after a proof of identity; every session closes. */
+  @RequiresProof()
+  @Put('role')
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  changeOwnRole(@Body({ schema: bodies['PUT /account/role'] }) { role }: In<'PUT /account/role'>) {
+    return this.account.changeOwnRole(me(), role);
+  }
+
   /** Code of the lock screen (12/12/2026): chosen, changed or removed after a proof of identity. */
   @RequiresProof()
   @Put('unlock-code')

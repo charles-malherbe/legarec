@@ -278,7 +278,7 @@ const templateIn = (code: string, state: 'CANCELLED' | 'IMPORTED' | 'WAITING', t
     [code],
   );
   await test.database.admin.query(
-    `INSERT INTO template_versions (template_code, source, file_name, accepted, checks, has_warnings, state, imported_by) VALUES ($1, '<p>x</p>', 'x.html', true, '[]', false, $2, $3)`,
+    `INSERT INTO template_versions (template_code, source, file_name, accepted, checks, has_warnings, state, imported_by, format) VALUES ($1, '{"zones":{"corps":"x"}}', 'x.txt', true, '[]', false, $2, $3, 'text')`,
     [code, state, test.s.manager],
   );
   return `/staff/templates/${code}${then}`;
@@ -315,8 +315,8 @@ const freshScenario = (then: string) => async (test: TestApp) => {
   );
   return `/staff/reminder-scenarios/${rows[0]!.id}${then}`;
 };
-const TEMPLATE_SOURCE =
-  '<!doctype html>\n<html lang="fr">\n<body>\n  {{> en_tete}}\n  <p>Bonjour {{debiteur.raison_sociale}}</p>\n  {{> mentions_recouvrement}}\n</body>\n</html>\n';
+/** The zones of a letter (15/12/2026): text only, its fields between braces. */
+const TEMPLATE_ZONES = { objet: 'Relance', corps: 'Bonjour {{debiteur.raison_sociale}}' };
 let sirens = 900_000_000;
 /** A valid SIREN (Luhn) that names nobody, another one each time. */
 const unknownSiren = (): string => {
@@ -654,6 +654,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'DELETE /staff/account/sessions': { expect: staffOf(204) },
   'PUT /staff/account/unlock-code': { body: () => ({ code: '2580' }), expect: staffOf(204) },
   'DELETE /staff/account/unlock-code': { expect: staffOf(204) },
+  // « Changer mon rôle » (17/12/2026): the Director alone; here they would leave the firm without a Director, or take the role of the manager.
+  'PUT /staff/account/role': { body: () => ({ role: 'COLLECTION_MANAGER' }), expect: staffOf(403, { director: 409 }) },
 
   'GET /staff/members': { expect: staffOf(200, { officerA: 403, officerB: 403 }) },
   'POST /staff/members': {
@@ -1549,6 +1551,17 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: (test) => documentPath(test, '/share'),
     expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
   },
+  // « Corbeille » (17/12/2026): the Director, the manager and the Developer for the Director, on what they act on; the
+  // Director acts on none of the cases of nobody. A document not in the trash is not restored: 404 for everyone.
+  'GET /staff/documents/trash': { expect: withCases(200) },
+  'POST /staff/documents/:id/trash': {
+    path: (test) => documentPath(test, '/trash'),
+    expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
+  },
+  'POST /staff/documents/:id/restore': {
+    path: (test) => documentPath(test, '/restore'),
+    expect: only({ director: 404, manager: 404, managerAlone: 404, officerA: 404, officerB: 404, liar: 404 }),
+  },
   // « Rattacher à un dossier »: a document to file is seen by the manager, the Developer for the Director (question 410,
   // DEVELOPER_ACTS) and its author alone (here the manager); it joins a case held by nobody, on which they act.
   'POST /staff/documents/:id/cases': {
@@ -1621,7 +1634,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   },
   'POST /staff/templates/:id/import': {
     path: () => '/staff/templates/amiable/import',
-    body: () => ({ source: TEMPLATE_SOURCE, fileName: 'amiable.html' }),
+    body: () => ({ zones: TEMPLATE_ZONES, fileName: 'amiable.txt' }),
     expect: only({ director: 204, manager: 204, managerAlone: 204, liar: 403 }),
   },
   'DELETE /staff/templates/:id/import': {
@@ -1648,7 +1661,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   // The editor of the espace (14/12/2026): by whoever imports templates, asked of PostgreSQL too; nothing kept.
   'POST /staff/templates/:id/draft': {
     path: () => '/staff/templates/amiable/draft',
-    body: () => ({ source: TEMPLATE_SOURCE, sample: 'bp', highlight: false }),
+    body: () => ({ zones: TEMPLATE_ZONES, sample: 'bp', highlight: false }),
     expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 403 }),
   },
   'GET /staff/templates/previews/:id/file': { path: () => `/staff/templates/previews/${randomUUID()}/file`, expect: staffOf(404) },
@@ -1879,6 +1892,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'GET /staff/documents/:id/history': 200,
   'GET /staff/documents/:id/proof': 404,
   'GET /staff/documents/compose': 200,
+  'GET /staff/documents/trash': 200,
   'GET /staff/emails': 200,
   'GET /staff/emails/:id/forward-recipients': 200,
   'GET /staff/litigation': 200,
@@ -1914,8 +1928,10 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/cases/reminders/preview': 200,
   'POST /staff/documents/:id/attach': 204,
   'POST /staff/documents/:id/cases': 200,
+  'POST /staff/documents/:id/restore': 404,
   'POST /staff/documents/:id/send': 409,
   'POST /staff/documents/:id/share': 204,
+  'POST /staff/documents/:id/trash': 204,
   'POST /staff/documents/compose': 409,
   'POST /staff/documents/compose/draft': 404,
   'POST /staff/documents/import': 200,

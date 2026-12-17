@@ -1,10 +1,11 @@
 import { firmGroups } from '@legarec/contracts';
-import { checkTemplate } from '@legarec/contracts/templateCheck';
+import { checkTextTemplate } from '@legarec/contracts';
+import { catalogueZones, specOf, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { axeViolations, figureText } from '../../../../../packages/ui/src/testing';
+import { axeViolations, figureText, enterCode } from '../../../../../packages/ui/src/testing';
 import { resetAccounts } from '../../mocks/routes/account';
 import { resetCollection } from '../../mocks/routes/collection';
 import { resetSettings } from '../../mocks/routes/settings';
@@ -385,21 +386,22 @@ describe('firm identity', () => {
     await userEvent.click(await screen.findByRole('option', { name: /OVH/ }));
     expect(screen.getByLabelText('Hébergeur')).toHaveValue('OVH');
     expect(screen.getAllByLabelText('Numéro et voie').map((input) => (input as HTMLInputElement).value)).toContain('2 Rue Kellermann');
-    const phone = screen.getByLabelText('Téléphone de l’hébergeur');
+    // A phone field with its country (17/12/2026): France first, the number written with its indicative.
+    const phone = screen.getByRole('textbox', { name: 'Téléphone de l’hébergeur' });
+    expect(phone).toHaveAccessibleDescription('Pour un numéro à l’étranger, choisissez d’abord son pays.');
     await userEvent.type(phone, '1007');
-    expect(phone).toHaveValue('1007');
     // Checked against the numbering plan of its country, in the browser (05/12/2026): refused at saving.
     await userEvent.click(screen.getAllByRole('button', { name: 'Enregistrer' })[0]!);
     expect(await screen.findByText(/Numéro inconnu du plan de numérotation/)).toBeVisible();
     await userEvent.clear(phone);
-    await userEvent.type(phone, '+33972101007');
-    await userEvent.tab();
-    expect(phone).toHaveValue('09 72 10 10 07');
+    await userEvent.type(phone, '0972101007');
+    expect(phone).toHaveValue('+33 9 72 10 10 07');
     expect(screen.getByText('Numéro vérifié · France')).toBeVisible();
     await userEvent.clear(phone);
     await userEvent.type(phone, '+35312345678');
-    await userEvent.tab();
-    expect(phone).toHaveValue('+353 1 234 5678');
+    // Shown in the groups of Mantine for the country; kept as the firm writes it, « +353 1 234 5678 ».
+    expect(phone).toHaveValue('+353 12 345678');
+    expect(screen.getByRole('button', { name: 'Irlande, IE, +353' })).toBeVisible();
     expect(screen.getByText('Numéro vérifié · Irlande')).toBeVisible();
   });
   it('is typed with fields of its own: register, address, IBAN as a RIB, hours (03/12/2026)', async () => {
@@ -823,117 +825,74 @@ describe('GDPR registry', () => {
 });
 
 describe('templates', () => {
-  const letter = { kind: 'LETTER', category: 'COLLECTION', isReminder: true, block: 'mentions_recouvrement' } as const;
-  const good = '<p>{{debiteur.raison_sociale}} {{dossier.premier_courrier_reference}} {{dossier.premier_courrier_date}}</p>{{> mentions_recouvrement}}';
-  const labels = (source: string, template: Parameters<typeof checkTemplate>[0] = letter) =>
-    checkTemplate(template, source).checks.map((item) => `${item.level} ${item.label}`);
-  /** Refused by the grammar of the HTML, under the name of what was found (14/12/2026): the grammar itself is unchanged. */
-  const HTML =
-    /ERROR (?:Script, formulaire ou ressource externe|Attribut non autorisé|Attribut répété|Style non autorisé|Couleur illisible|Balise mal écrite|Champ mal placé|Commentaire HTML), ligne \d+/u;
-  it('accepts a compliant file', () => expect(checkTemplate(letter, good).accepted).toBe(true));
+  const item = (id: string) => TEMPLATE_CATALOGUE.find((entry) => entry.id === id)!;
+  const letter = item('demeure');
+  /** The zones of the catalogue, the letter followed by some more words: what the checks accept. */
+  const good = { ...catalogueZones(letter), corps: `${catalogueZones(letter).corps}\n\nNous restons à votre disposition.` };
+  const labels = (zones: Record<string, string>, template = letter) =>
+    checkTextTemplate(specOf(template), zones).checks.map((check) => `${check.level} ${check.label}`);
+  const more = (extra: string) => ({ ...good, corps: `${good.corps}\n${extra}` });
+  const line = good.corps.split('\n').length + 1;
+  it('accepts the words of the catalogue, and those the firm adds', () => {
+    for (const entry of TEMPLATE_CATALOGUE) expect(checkTextTemplate(specOf(entry), catalogueZones(entry)).accepted, entry.id).toBe(true);
+    expect(checkTextTemplate(specOf(letter), good).accepted).toBe(true);
+  });
+  // Text only since the end of Handlebars (15/12/2026): neither HTML, nor condition, nor loop; the zone and the line named.
   it.each([
-    ['{{debiteur.raison_social}}', /ERROR Champ inconnu, ligne 1/],
-    ['{{{debiteur.adresse}}}', /ERROR Champ non protégé/],
-    ['{{> inconnu}}', /ERROR Bloc inconnu/],
-    ['<script>alert(1)</script>', /ERROR Script, formulaire ou ressource externe/],
-    ['<p onclick="x()">', HTML],
-    ['<img src="https://exemple.fr/pixel.png">', HTML],
-    ['<style>@import "x.css"</style>', HTML],
-    ['{{~{debiteur.iban}~}}', /ERROR Champ/],
-    ['{{&debiteur.adresse}}', /ERROR Champ non protégé/],
-    ['{{#each creance.factures a="{"}}{{~{this}~}}{{/each}}', /ERROR/],
-    ['{{#each creance.factures as |x|}}{{x}}{{/each}}', /ERROR/],
-    ['{{lookup debiteur "iban"}}', /ERROR Champ inconnu/],
-    ['{{@root.config}}', /ERROR Champ inconnu/],
-    ['{{#> layout}}x{{/layout}}', /ERROR Instruction interdite/],
-    ['{{{{raw}}}}<script></script>{{{{/raw}}}}', /ERROR/],
-    ['<svg/onload=alert(1)>', HTML],
-    ['<img alt="a"onerror=alert(1)>', HTML],
-    ['<a href="java&#115;cript:alert(1)">x</a>', HTML],
-    ['<a href="javascript:alert(1)">x</a>', HTML],
-    ['<meta content="0;url=https://exemple.fr" http-equiv="refresh">', HTML],
-    ['<image href="https://exemple.fr/a.png">', HTML],
-    ['<td background="https://exemple.fr/a.png">', HTML],
-    ['<video poster="https://exemple.fr/a.png">', HTML],
-    ['<p style="background:image-set(\'a.png\' 1x)">', HTML],
-    ['<p style="background:u\\72l(https://exemple.fr)">', HTML],
-    ['<p style="background:url(file:///etc/passwd)">', HTML],
-    ['<p style="{{debiteur.adresse}}">', HTML],
-    ['<!-- caché -->', HTML],
-    ['<a href="https://evil.{{#unless cabinet.nom}}legarec.{{/unless}}fr/pay">x</a>', HTML],
-    ['<img src="cid:x" title="a{{#unless cabinet.nom}}"{{/unless}} class=" onerror=alert(1) x="><p title="b">', HTML],
-    ['<style>p { background: u {{~! x ~}} rl(https://exemple.fr) }</style>', /ERROR/],
-    ['<style>p { color{{! x }}: #222222 }</style>', HTML],
-    ['<a href="{{paiement.lien}}.evil.fr">x</a>', HTML],
-    ['<a href="https://legarec.fr" href="https://legarec.fr">x</a>', HTML],
-    ['<p style="color:#fff">x</p>', HTML],
-    ['<p style="color:#eeeeee;background-color:#ffffff">x</p>', HTML],
-    ['<p style="margin-left:-9999px">x</p>', HTML],
-    ['<p style="display:var(--x)">x</p>', HTML],
-    ['<p style="font:0/0 a">x</p>', HTML],
-    ['<p style="font-size:1px">x</p>', HTML],
-    ['<p style="font-size:60">x</p>', HTML],
-    ['<p style="max-height:0">x</p>', HTML],
-    ['<p style="line-height:0">x</p>', HTML],
-    ['<style>@media print { p { color: #222222 } }</style>', HTML],
+    ['{{debiteur.raison_social}}', `ERROR Champ inconnu dans « Corps du courrier », ligne ${line}`],
+    ['<p onclick="x()">', `ERROR HTML dans « Corps du courrier », ligne ${line}`],
+    ['<script>alert(1)</script>', `ERROR HTML dans « Corps du courrier », ligne ${line}`],
+    ['{{#if debiteur.siret}}SIRET{{/if}}', `ERROR Écriture non acceptée dans « Corps du courrier », ligne ${line}`],
+    ['{{#each creance.factures}}{{facture.numero}}{{/each}}', `ERROR Écriture non acceptée dans « Corps du courrier », ligne ${line}`],
+    ['{{@root.cabinet.nom}}', `ERROR Écriture non acceptée dans « Corps du courrier », ligne ${line}`],
+    ['{{{debiteur.adresse}}}', `ERROR Champ mal fermé dans « Corps du courrier », ligne ${line}`],
+    ['{{> mentions_recouvrement}}', `ERROR Écriture non acceptée dans « Corps du courrier », ligne ${line}`],
+    ['{{debiteur.adresse', `ERROR Champ mal fermé dans « Corps du courrier », ligne ${line}`],
   ])('refuses %s', (extra, expected) => {
-    expect(checkTemplate(letter, good + extra).accepted).toBe(false);
-    expect(labels(good + extra).join('\n')).toMatch(expected);
+    expect(checkTextTemplate(specOf(letter), more(extra)).accepted).toBe(false);
+    expect(labels(more(extra))).toContain(expected);
   });
-  it.each([
-    '{{!-- {{> mentions_recouvrement}} --}}',
-    '{{#unless cabinet.nom}}{{> mentions_recouvrement}}{{/unless}}',
-    '<!-- {{> mentions_recouvrement}} -->',
-    '<div style="display:none">{{> mentions_recouvrement}}</div>',
-    '<title>{{> mentions_recouvrement}}</title>',
-    '<table><colgroup>{{> mentions_recouvrement}}</colgroup></table>',
-    '<div style="color:#fff">{{> mentions_recouvrement}}</div>',
-    '<div style="margin-left:-9999px">{{> mentions_recouvrement}}</div>',
-  ])('refuses a hidden mandatory block: %s', (hidden) => {
-    expect(checkTemplate(letter, good.replace('{{> mentions_recouvrement}}', hidden)).accepted).toBe(false);
+  it('requires the first letter in a reminder, a subject on one line, and every zone written', () => {
+    const without = { ...good, corps: good.corps.replace(/\{\{dossier\.premier_courrier_\w+\}\}/gu, '') };
+    expect(labels(without)).toContain('ERROR Champ obligatoire absent de « Corps du courrier »');
+    expect(labels({ ...good, objet: 'Mise en demeure\nde payer' })).toContain('ERROR « Objet du courrier » sur plusieurs lignes');
+    expect(labels({ ...good, objet: ' ' })).toContain('ERROR « Objet du courrier » vide');
+    expect(labels({ ...good, autre: 'x' })).toContain('ERROR Partie inconnue');
   });
-  it('refuses a first letter recalled only under a condition', () => {
-    const conditional = good.replace(/\{\{(dossier\.premier_courrier_\w+)\}\}/g, '{{#if $1}}{{$1}}{{/if}}');
-    expect(labels(conditional)).toContain('ERROR Rappel du premier courrier absent');
-  });
-  it('keeps the access code out of e-mails and SMS', () => {
-    expect(checkTemplate(letter, `${good}{{debiteur.code_acces}}`).accepted).toBe(true);
-    expect(labels(`${good}{{debiteur.code_acces}}`, { ...letter, kind: 'EMAIL' }).join()).toMatch(/ERROR Code d’accès interdit/);
-    expect(checkTemplate({ ...letter, kind: 'SMS', isReminder: false, block: 'mention_sms' }, '{{debiteur.code_acces}} {{> mention_sms}}').accepted).toBe(
+  it('keeps the access code in the body of a letter alone', () => {
+    expect(checkTextTemplate(specOf(letter), more('Votre code : {{debiteur.code_acces}}')).accepted).toBe(true);
+    expect(labels({ ...good, objet: 'Code {{debiteur.code_acces}}' }).join()).toMatch(/ERROR Code d’accès non autorisé dans « Objet du courrier »/u);
+    const email = item('relance-email-1');
+    expect(checkTextTemplate(specOf(email), { ...catalogueZones(email), corps: `${catalogueZones(email).corps}\n{{debiteur.code_acces}}` }).accepted).toBe(
       false,
     );
   });
-  it('accepts ordinary letters, logos and the link to the portal', () => {
-    const page = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>@page { margin: 20mm; } p { margin: 0 0 12px; color: #222222; } .note { font-size: 9pt; background-color: #f4f4f4; } h1 { color: #ffffff; background-color: #002b74; }</style></head><body>{{> en_tete}}<img src="https://media.legarec.fr/marque/logo.png" alt="Legarec"><a href="{{paiement.lien}}">Votre espace</a><table><tr><td style="width:100px">x</td></tr></table>${good}</body></html>`;
-    expect(checkTemplate(letter, page)).toMatchObject({ accepted: true });
-  });
-  it('detects bailiff-like plurals and split words', () => {
-    expect(labels(`${good}<p>Commandements de payer, com&shy;mandement</p>`).join()).toMatch(/WARNING Termes/);
-  });
   it('suggests the closest field', () => {
-    expect(checkTemplate(letter, `${good}{{debiteur.raison_social}}`).checks[0]?.detail).toContain('vouliez-vous dire {{debiteur.raison_sociale}} ?');
+    const report = checkTextTemplate(specOf(letter), more('{{debiteur.raison_social}}'));
+    expect(report.checks[0]?.detail).toContain('vouliez-vous dire {{debiteur.raison_sociale}} ?');
   });
-  it('requires the mandatory block and the first letter', () => {
-    expect(labels('<p>Bonjour</p>')).toEqual(expect.arrayContaining(['ERROR Bloc imposé absent', 'ERROR Rappel du premier courrier absent']));
-  });
-  it('warns about bailiff-like terms and 70-character SMS', () => {
-    expect(labels(`${good}<p>Sommation avant saisie</p>`).join()).toMatch(/WARNING Termes proches/);
-    const sms = { kind: 'SMS', category: 'COLLECTION', isReminder: false, block: 'mention_sms' } as const;
-    expect(labels('Prêt à payer {{> mention_sms}}', sms).join()).toMatch(/WARNING SMS limité à 70 caractères/);
+  it('warns about the words of a procedure and the 70-character SMS', () => {
+    expect(labels(more('Sommation avant saisie')).join()).toMatch(/WARNING Vocabulaire de procédure/u);
+    const sms = item('sms');
+    expect(labels({ texte: `${catalogueZones(sms).texte} Prêt à payer ✓` }, sms).join()).toMatch(/WARNING SMS limité à 70 caractères/u);
   });
   it('imports, acknowledges the warnings, submits, then publishes by delegation', async () => {
     openAs('cl', '/parametres/modeles/demeure');
     await screen.findByRole('heading', { name: 'Mise en demeure', level: 1 });
-    // A Handlebars file, downloaded and imported as `.hbs`; the `.html` kept before still comes in (14/12/2026).
-    expect(screen.getByRole('heading', { name: 'Fichier HBS du modèle' })).toBeVisible();
-    expect(screen.getByText('mise-en-demeure-v4.hbs')).toBeVisible();
-    const zone = screen.getByLabelText('Déposez le fichier .hbs modifié ici');
-    expect(zone).toHaveAttribute('accept', '.hbs,.html');
-    await userEvent.upload(zone, new File([`${good}<p>Sommation</p>`], 'mise-en-demeure-v5.hbs', { type: 'text/x-handlebars-template' }));
-    expect(await screen.findByText('mise-en-demeure-v5.hbs')).toBeVisible();
+    // A text file of sections « ## zone » (15/12/2026), downloaded and imported as `.txt`.
+    expect(screen.getByRole('heading', { name: 'Texte du modèle' })).toBeVisible();
+    expect(screen.getByText('mise-en-demeure-v4.txt')).toBeVisible();
+    const zone = screen.getByLabelText('Déposez le fichier .txt modifié ici');
+    expect(zone).toHaveAttribute('accept', '.txt');
+    const source = ((await (await call('cl', '/templates/demeure')).json()) as { source: string }).source;
+    // A file without its sections is no template.
+    await userEvent.upload(zone, new File(['Bonjour'], 'mise-en-demeure-v5.txt', { type: 'text/plain' }));
+    expect(await screen.findByText(/Ce fichier ne contient aucune section « ## … »/u)).toBeVisible();
+    await userEvent.upload(zone, new File([`${source.trimEnd()}\n\nSommation`], 'mise-en-demeure-v5.txt', { type: 'text/plain' }));
+    expect(await screen.findByText('mise-en-demeure-v5.txt')).toBeVisible();
     const submit = await screen.findByRole('button', { name: 'Soumettre pour validation' });
     expect(submit).toBeDisabled();
-    // Rendered by the API with Handlebars (13/12/2026), in a frame without any right.
+    // Rendered by the API with the components of the documents (15/12/2026), in a frame without any right.
     const frame = await screen.findByTitle('Aperçu du fichier importé');
     expect(frame).toHaveAttribute('sandbox', '');
     expect(frame.getAttribute('srcdoc')).toContain('Sommation');
@@ -1024,7 +983,7 @@ describe('templates', () => {
     openAs('hb', '/parametres/modeles/demeure');
     await screen.findByRole('heading', { name: 'Mise en demeure', level: 1 });
     expect(screen.queryByRole('button', { name: 'Choisir un fichier' })).toBeNull();
-    expect((await call('hb', '/templates/demeure/import', { source: good, fileName: 'a.html' })).status).toBe(403);
+    expect((await call('hb', '/templates/demeure/import', { zones: good, fileName: 'a.txt' })).status).toBe(403);
     expect((await call('dev', '/templates/demeure/review', { approved: true })).status).toBe(403);
   });
 });
@@ -1039,6 +998,23 @@ describe('account and help', () => {
     expect((await call('dev', '/delegations/developer/technical', { active: true }, 'PUT')).status).toBe(403);
     expect((await call('cl', '/delegations/manager/administrative', { active: true }, 'PUT')).status).toBe(403);
   });
+  it('lets the Director alone change their own role, and says why it is refused (17/12/2026)', async () => {
+    openAs('ad', '/compte');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Profil' }));
+    const card = within((await screen.findByRole('heading', { name: 'Mon rôle' })).closest('section') ?? document.body);
+    await userEvent.click(card.getByRole('button', { name: 'Changer mon rôle' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText('Responsable du recouvrement')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Changer mon rôle' }));
+    expect(await screen.findByText(/déjà tenu : il n’y en a qu’un/)).toBeVisible();
+    expect((await call('cl', '/account/role', { role: 'CLAIMS_OFFICER' }, 'PUT')).status).toBe(403);
+    expect((await call('ad', '/account/role', { role: 'DEVELOPER' }, 'PUT')).status).toBe(409);
+    cleanup();
+    openAs('cl', '/compte');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Profil' }));
+    await screen.findByRole('heading', { name: 'Informations personnelles' });
+    expect(screen.queryByRole('heading', { name: 'Mon rôle' })).toBeNull();
+  });
   it('signs out the other sessions after confirmation', async () => {
     openAs('cl', '/compte');
     await userEvent.click(await screen.findByRole('tab', { name: 'Sécurité et connexion' }));
@@ -1050,7 +1026,7 @@ describe('account and help', () => {
     openAs('hb', '/compte');
     await userEvent.click(await screen.findByRole('tab', { name: 'Sécurité et connexion' }));
     await userEvent.click(screen.getByRole('button', { name: 'Utiliser une application' }));
-    await userEvent.type(await screen.findByLabelText('Code à 6 chiffres'), '123456');
+    await enterCode('Code à 6 chiffres', '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Activer' }));
     expect(await screen.findByText('Codes de secours')).toBeVisible();
     expect(screen.getAllByText(/^\d{4}-\d{4}$/)).toHaveLength(8);
@@ -1058,7 +1034,7 @@ describe('account and help', () => {
     expect(screen.queryByText('Codes de secours')).toBeNull();
     // A second one brings no new code.
     await userEvent.click(screen.getByRole('button', { name: 'Changer d’application' }));
-    await userEvent.type(await screen.findByLabelText('Code à 6 chiffres'), '123456');
+    await enterCode('Code à 6 chiffres', '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Activer' }));
     await waitFor(() => expect(screen.queryByLabelText('Code à 6 chiffres')).toBeNull());
     expect(screen.queryByText('Codes de secours')).toBeNull();
@@ -1111,9 +1087,24 @@ describe('account and help', () => {
     await userEvent.type(mobile, '0612345678');
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText('Profil enregistré.')).toBeVisible();
-    openAs('ad', '/equipe');
+    openAs('ad', '/rapports?onglet=collaborateurs');
     const row = (await screen.findByText('cl@legarec.fr')).closest('tr')!;
     expect(within(row).getByRole('link', { name: '06 12 34 56 78' })).toBeVisible();
+  });
+  it('chooses a lock code in four masked boxes, typed twice (12/12/2026)', async () => {
+    openAs('cl', '/compte');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Sécurité et connexion' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Choisir un code' }));
+    const code = screen.getByRole('group', { name: 'Code à 4 chiffres' });
+    expect(code.querySelectorAll('input[type="password"]')).toHaveLength(4);
+    expect(code.querySelector('input')).toHaveAccessibleName('Chiffre 1 sur 4');
+    await enterCode(code, '2580');
+    await enterCode('Confirmer le code', '2581');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le code' }));
+    expect(await screen.findByText('Les deux codes ne sont pas identiques.')).toBeVisible();
+    await enterCode('Confirmer le code', '2580');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le code' }));
+    expect(await screen.findByText('Code de verrouillage enregistré.')).toBeVisible();
   });
   it('says that the network is cut, rather than that the password is wrong', async () => {
     server.use(http.put('/api/account/password', () => HttpResponse.error()));
@@ -1130,7 +1121,7 @@ describe('account and help', () => {
     openAs('hb', '/compte');
     await userEvent.click(await screen.findByRole('tab', { name: 'Sécurité et connexion' }));
     await userEvent.click(screen.getByRole('button', { name: 'Utiliser une application' }));
-    await userEvent.type(await screen.findByLabelText('Code à 6 chiffres'), '000000');
+    await enterCode('Code à 6 chiffres', '000000');
     await userEvent.click(screen.getByRole('button', { name: 'Activer' }));
     expect(await screen.findByText(/Code incorrect/)).toBeVisible();
     expect(screen.queryByText('Codes de secours')).toBeNull();
@@ -1144,7 +1135,7 @@ describe('account and help', () => {
     const main = screen.getByRole('main');
     expect(await axeViolations(main)).toEqual([]);
     await userEvent.click(screen.getByRole('button', { name: 'Utiliser une application' }));
-    await userEvent.type(await screen.findByLabelText('Code à 6 chiffres'), '123456');
+    await enterCode('Code à 6 chiffres', '123456');
     expect(await axeViolations(main)).toEqual([]);
     await userEvent.click(screen.getByRole('button', { name: 'Activer' }));
     expect(await screen.findByText('Codes de secours')).toBeVisible();
@@ -1158,7 +1149,7 @@ describe('account and help', () => {
     await userEvent.click(start);
     expect(await screen.findByText(/Le service ne répond pas/)).toBeVisible();
     await userEvent.click(start);
-    await userEvent.type(await screen.findByLabelText('Code à 6 chiffres'), '123456');
+    await enterCode('Code à 6 chiffres', '123456');
     server.use(http.post('/api/account/two-factor/totp/verify', () => HttpResponse.json({ code: 'LOCKED' }, { status: 423 })));
     await userEvent.click(screen.getByRole('button', { name: 'Activer' }));
     expect(await screen.findByText(/Compte bloqué pendant 15 minutes/)).toBeVisible();
@@ -1340,5 +1331,86 @@ describe('audit journal', () => {
     expect(within(found).getAllByRole('row')).toHaveLength(2);
     expect(within(found).getByText('Échéancier de 8 mois validé')).toBeVisible();
     expect(screen.queryByRole('navigation', { name: 'Pagination du journal d’audit' })).toBeNull();
+  });
+});
+
+describe('Paramètres techniques › Maintenance (17/12/2026)', () => {
+  afterEach(() => vi.useRealTimers());
+  const HOUR = 3_600_000;
+
+  it('schedules the maintenance with dates picked in a calendar, by keyboard, after a confirmation, and passes axe', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-17T10:00:00.000Z'));
+    const user = userEvent.setup();
+    openAs('dev', '/parametres/techniques/maintenance');
+    const start = await screen.findByRole('button', { name: 'Début programmé' });
+    expect(start).toHaveAccessibleDescription('Heure de Paris');
+    expect(screen.getByRole('button', { name: 'Retour prévu' })).toBeVisible();
+    expect(screen.getByLabelText('Prévenir les utilisateurs')).toHaveValue('24 h avant');
+    expect(screen.getByRole('switch', { name: 'Fin automatique' })).toBeChecked();
+    expect(await axeViolations(document.body)).toEqual([]);
+    // The start: opened with Entrée, tomorrow by the arrows, 22:00 typed, validated.
+    start.focus();
+    await user.keyboard('{Enter}');
+    const today = await screen.findByRole('button', { name: '17 décembre 2026' });
+    for (let step = 0; step < 6 && document.activeElement !== today; step += 1) await user.tab();
+    expect(today).toHaveFocus();
+    await user.keyboard('{ArrowRight}{Enter}');
+    await user.keyboard('2200');
+    await user.tab();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Début programmé' })).toHaveTextContent('18/12/2026 à 22:00');
+    // A return before the start is refused, said beside the field.
+    const back = screen.getByRole('button', { name: 'Retour prévu' });
+    back.focus();
+    await user.keyboard('{Enter}');
+    const sameDay = await screen.findByRole('button', { name: '17 décembre 2026' });
+    for (let step = 0; step < 6 && document.activeElement !== sameDay; step += 1) await user.tab();
+    await user.keyboard('{Enter}');
+    await user.keyboard('2300');
+    await user.tab();
+    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Le retour prévu doit suivre le début programmé.')).toBeVisible();
+    // The next day at 06:00, then the message.
+    back.focus();
+    await user.keyboard('{Enter}');
+    const nextDay = await screen.findByRole('button', { name: '19 décembre 2026' });
+    nextDay.focus();
+    await user.keyboard('{Enter}');
+    await user.keyboard('0600');
+    await user.tab();
+    await user.keyboard('{Enter}');
+    await user.type(screen.getByLabelText('Message affiché'), 'Mise à jour annuelle de la base.');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText('Programmer la maintenance ?')).toBeVisible();
+    expect(dialog.getByText('Le 18/12/2026 à 22 h 00')).toBeVisible();
+    expect(dialog.getByText('Le 19/12/2026 à 06 h 00')).toBeVisible();
+    expect(dialog.getByText('Oui, au retour prévu')).toBeVisible();
+    await user.click(dialog.getByRole('button', { name: 'Programmer la maintenance' }));
+    expect(await screen.findByText('« Maintenance » enregistré.')).toBeVisible();
+    const saved = (await (await call('dev', '/settings/techniques/maintenance')).json()) as { blocks: { fields: { id: string; value: string }[] }[] };
+    const value = (id: string) => saved.blocks.flatMap((block) => block.fields).find((field) => field.id === id)?.value;
+    expect([value('startsAt'), value('endsAt'), value('message')]).toEqual([
+      '2026-12-18T21:00:00.000Z',
+      '2026-12-19T05:00:00.000Z',
+      'Mise à jour annuelle de la base.',
+    ]);
+  });
+
+  it('refuses a link in the message and a start in the past', async () => {
+    expect((await call('dev', '/settings/techniques/maintenance?version=0', { message: 'Voir www.legarec.fr' }, 'PUT')).status).toBe(422);
+    expect((await call('dev', '/settings/techniques/maintenance?version=0', { startsAt: new Date(Date.now() - HOUR).toISOString() }, 'PUT')).status).toBe(422);
+  });
+
+  it('announces a scheduled maintenance with a banner during « Prévenir les utilisateurs », which passes axe', async () => {
+    const startsAt = new Date(Date.now() + 3 * HOUR).toISOString();
+    const endsAt = new Date(Date.now() + 5 * HOUR).toISOString();
+    expect((await call('dev', '/settings/techniques/maintenance?version=0', { startsAt, endsAt }, 'PUT')).status).toBe(204);
+    openAs('hb', '/');
+    const banner = (await screen.findByText('Maintenance programmée')).closest('[role="status"]')!;
+    expect(banner).toHaveTextContent(/Legarec sera indisponible .* à partir de \d\d h \d\d, retour prévu .*Enregistrez votre travail avant\./u);
+    expect(await axeViolations(banner)).toEqual([]);
   });
 });

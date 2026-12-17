@@ -1,25 +1,11 @@
-import Handlebars from 'handlebars';
-import type { z } from 'zod';
-import { LIST_FIELDS, MANDATORY_BLOCKS, MERGE_FIELD_CODES, MERGE_FIELDS } from './mergeFields';
-import { measureSms } from './sms';
-import type { templateKind, TemplateCheck } from './templates';
+import { closestOf } from './closest';
 
 /**
- * Controls run by the API on an imported template file. Allow lists only:
- * the Handlebars syntax tree for the fields, a strict grammar for the HTML.
+ * What the checks of a transactional e-mail (`emailTemplateCheck.ts`) share: the words of a syntax error of Handlebars, a
+ * strict grammar for the HTML. The templates of Paramètres › Modèles are texts with fields since 15/12/2026, checked by
+ * `checkTextTemplate` (`textTemplate.ts`); the transactional e-mails keep this grammar until they are written with React
+ * Email (lot 2), then this file goes.
  */
-const BAILIFF_TERMS =
-  /\b(sommations?|commandements?|saisies?(?:[- ][a-z]+)?|exploits?|significations?|huissiers?|commissaires? de justice|titres? exécutoires?)\b/giu;
-const BLOCK_HELPERS = new Set(['if', 'unless', 'each']);
-const FIRST_LETTER = ['dossier.premier_courrier_reference', 'dossier.premier_courrier_date'];
-const ACCESS_CODE = 'debiteur.code_acces';
-/** Where each field has a value: one of the recovery is empty in an invoice, a quote or a contract. */
-const SCOPE_OF = new Map<string, string>(MERGE_FIELDS.map((item) => [item.code, item.scope]));
-/** The fields of an item of a list, written in its loop alone (`{{#each lignes}}{{designation}}{{/each}}`). */
-const ITEM_FIELDS = new Set(Object.values(LIST_FIELDS).flat());
-/** The blocks each family of templates holds: another one would not render (a letter has no `mentions_facture`). */
-const BLOCKS_OF = { SMS: ['mention_sms'], COLLECTION: ['en_tete', 'mentions_recouvrement'], BILLING: ['en_tete', 'mentions_facture'] } as const;
-const asCode = (codes: readonly string[]) => codes.map((code) => `{{${code}}}`).join(', ');
 const TAGS = new Set(
   'html head body title style meta p br hr div span b strong i em u small sub sup h1 h2 h3 h4 ul ol li table thead tbody tfoot tr th td caption colgroup col img a blockquote section header footer main article'.split(
     ' ',
@@ -30,27 +16,7 @@ const ATTRIBUTES = new Set(
     ' ',
   ),
 );
-const FIELD = '';
-
-const lineOf = (source: string, index: number) => source.slice(0, index).split('\n').length;
-function distance(a: string, b: string): number {
-  let row = Array.from({ length: b.length + 1 }, (_, index) => index);
-  for (let i = 1; i <= a.length; i += 1) {
-    const next = [i];
-    for (let j = 1; j <= b.length; j += 1) next[j] = Math.min(next[j - 1]! + 1, row[j]! + 1, row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
-    row = next;
-  }
-  return row[b.length]!;
-}
-/** The closest of some codes to a code mistyped, when one is near enough; a guess only for a code of a sensible length, as the distance costs the product of both lengths. */
-export const closestOf = (code: string, codes: readonly string[]) =>
-  code.length > 60
-    ? undefined
-    : codes
-        .map((item) => ({ item, score: distance(code, item) }))
-        .filter((entry) => entry.score <= 4)
-        .sort((a, b) => a.score - b.score)[0]?.item;
-const closest = (code: string) => closestOf(code, MERGE_FIELD_CODES);
+export { closestOf };
 
 /**
  * A syntax error of Handlebars, said in French with its line and what to do (14/12/2026): the message of the parser is in
@@ -134,9 +100,7 @@ export function htmlProblem(found: string): { label: string; detail: string } {
   };
 }
 
-/** Marks a block boundary, a comment or a partial in the scanned text. */
-const BLOCK = '\uE001';
-// And the markers of a preview (`templateRender.ts`): a file never carries them.
+// The marks of a field or a block in the scanned text, and the markers of a preview (`templateRender.ts`): a file never carries them.
 const MARKERS = /[\uE000\uE001\uE010-\uE012]/u;
 const PROPERTIES = new Set(
   'margin margin-top margin-right margin-bottom margin-left padding padding-top padding-right padding-bottom padding-left border border-top border-right border-bottom border-left border-width border-style border-color border-radius border-collapse border-spacing width min-width max-width height min-height line-height font-family font-size font-weight font-style color background-color text-align text-decoration text-transform letter-spacing vertical-align white-space list-style list-style-type table-layout word-break overflow-wrap display page-break-before page-break-after page-break-inside break-before break-after break-inside size'.split(
@@ -277,196 +241,4 @@ export function scanHtml(html: string, email = false): { index: number; found: s
     }
   }
   return null;
-}
-
-type Node = hbs.AST.Statement;
-export function checkTemplate(
-  template: { kind: z.infer<typeof templateKind>; category: 'COLLECTION' | 'BILLING'; isReminder: boolean; block: string },
-  source: string,
-): { accepted: boolean; checks: TemplateCheck[]; fields: string[] } {
-  const errors: TemplateCheck[] = [];
-  const warnings: TemplateCheck[] = [];
-  const passed: TemplateCheck[] = [];
-  const fail = (label: string, detail = '') => errors.push({ level: 'ERROR', label, detail });
-  const pass = (label: string, detail = '') => passed.push({ level: 'OK', label, detail });
-  const result = (fields: Set<string>) => ({ accepted: errors.length === 0, checks: [...errors, ...warnings, ...passed], fields: [...fields] });
-  const sms = template.kind === 'SMS';
-  const fields = new Set<string>();
-  /** Shown whatever the data: outside any condition or loop. */
-  const always = new Set<string>();
-  const blocks = new Set<string>();
-
-  if (source.includes('�') || source.includes('\0') || MARKERS.test(source)) fail('Fichier illisible', 'Enregistrez-le en UTF-8');
-  else pass(`Fichier HBS${sms ? ' en texte brut' : ''} valide, encodé en UTF-8`);
-
-  // Whitespace control would make the rendered text differ from the one checked here.
-  if (/\{\{\{?~|~\}?\}\}/u.test(source)) fail('Contrôle des espaces interdit', 'Retirez les tildes {{~ et ~}}');
-
-  let program: hbs.AST.Program;
-  try {
-    program = Handlebars.parseWithoutProcessing(source);
-  } catch (error) {
-    const problem = syntaxError(error);
-    fail(problem.label, problem.detail);
-    return result(fields);
-  }
-  /**
-   * A field the template may read where it is: in a loop over a list (`list`), the fields of its items alone; elsewhere, the
-   * fields of the catalogue, and in an invoice, a quote or a contract none of the recovery (they would print empty).
-   */
-  const knownField = (expression: hbs.AST.Expression, line: number, shown: string, list: string | null): string | null => {
-    const path = expression as hbs.AST.PathExpression;
-    // `{{@root.dossier.reference}}` (14/12/2026): a field of the document named from inside a loop, checked as written outside it.
-    const rooted = path.type === 'PathExpression' && path.data && path.depth === 0 && path.parts[0] === 'root' && path.parts.length > 1;
-    if (rooted) {
-      const code = path.parts.slice(1).join('.');
-      if (!MERGE_FIELD_CODES.includes(code) || ITEM_FIELDS.has(code)) {
-        const guess = closest(code);
-        fail(`Champ inconnu, ligne ${line}`, `{{${path.original}}}${guess ? ` : vouliez-vous dire {{@root.${guess}}} ?` : ' : ce champ n’existe pas'}`);
-        return null;
-      }
-      return knownField({ ...path, data: false, parts: path.parts.slice(1), original: code } as hbs.AST.PathExpression, line, shown, null);
-    }
-    const plain = path.type === 'PathExpression' && !path.data && path.depth === 0;
-    if (plain && list && (LIST_FIELDS[list] ?? []).includes(path.original)) return path.original;
-    if (plain && list && MERGE_FIELD_CODES.includes(path.original)) {
-      fail(
-        `Champ hors de la liste, ligne ${line}`,
-        `Entre {{#each ${list}}} et {{/each}}, seuls ${asCode(LIST_FIELDS[list] ?? [])} sont permis : pour {{${path.original}}}, écrivez {{@root.${path.original}}}, ou placez-le hors de la boucle`,
-      );
-      return null;
-    }
-    if (plain && !list && ITEM_FIELDS.has(path.original)) {
-      const owner = Object.keys(LIST_FIELDS).find((key) => LIST_FIELDS[key]!.includes(path.original)) ?? '';
-      fail(`Champ de liste hors de sa boucle, ligne ${line}`, `{{${path.original}}} s’écrit entre {{#each ${owner}}} et {{/each}}`);
-      return null;
-    }
-    if (!plain || !MERGE_FIELD_CODES.includes(path.original)) {
-      const code = path.type === 'PathExpression' ? path.original : shown;
-      const guess = closest(code);
-      fail(
-        `Champ inconnu, ligne ${line}`,
-        `{{${code}}}${guess ? ` : vouliez-vous dire {{${guess}}} ?` : ' : ce champ n’existe pas ; la liste des champs est dans Paramètres › Champs de fusion'}`,
-      );
-      return null;
-    }
-    if (path.original === ACCESS_CODE && template.kind !== 'LETTER') {
-      fail(`Code d’accès interdit, ligne ${line}`, 'Le code d’accès n’est pas autorisé dans un modèle importé de ce type');
-      return null;
-    }
-    if (template.category === 'BILLING' && SCOPE_OF.get(path.original) === 'Recouvrement') {
-      fail(`Champ du recouvrement, ligne ${line}`, `{{${path.original}}} n’a pas de valeur dans une facture, un devis ou un contrat`);
-      return null;
-    }
-    return path.original;
-  };
-  const lines = source.split('\n');
-  /** Character that follows a field: the link to the portal must fill the whole attribute. */
-  const afterField = (node: Node) => lines[node.loc.end.line - 1]?.[node.loc.end.column];
-  const simple = (node: { params: unknown[]; hash?: hbs.AST.Hash }) => node.params.length === 0 && !node.hash?.pairs.length;
-  let html = '';
-  const family = sms ? 'SMS' : template.category;
-  const walk = (body: Node[], root: boolean, list: string | null) => {
-    for (const node of body) {
-      const line = node.loc.start.line;
-      switch (node.type) {
-        case 'ContentStatement':
-          html += (node as hbs.AST.ContentStatement).original;
-          break;
-        case 'CommentStatement':
-          // A comment shows nothing, and hides no markup either: it would reach the preview as it is.
-          if (/[<>]/u.test((node as hbs.AST.CommentStatement).value)) fail(`Commentaire refusé, ligne ${line}`, 'Un commentaire ne contient aucune balise');
-          html += BLOCK + '\n'.repeat(node.loc.end.line - line);
-          break;
-        case 'MustacheStatement': {
-          const mustache = node as hbs.AST.MustacheStatement;
-          const written = (lines[line - 1] ?? '').slice(node.loc.start.column);
-          if (!mustache.escaped || /^\{\{~?[{&]/u.test(written)) {
-            fail(`Champ non protégé, ligne ${line}`, 'Utilisez deux accolades');
-            break;
-          }
-          if (!simple(mustache)) fail(`Champ inconnu, ligne ${line}`, 'Un champ ne prend aucun paramètre');
-          const code = knownField(mustache.path as hbs.AST.Expression, line, 'expression', list);
-          // A list is walked through, never written as a value.
-          if (code && code in LIST_FIELDS) fail(`Liste écrite comme un champ, ligne ${line}`, `{{${code}}} se lit avec {{#each ${code}}}…{{/each}}`);
-          else if (code) {
-            fields.add(code);
-            if (root) always.add(code);
-            // The only field allowed inside a tag: the link to the debtors' portal.
-            html +=
-              code === 'paiement.lien' && /<a(?:\s+[a-z-]+="[^"]*")*\s+href="$/u.test(html) && afterField(node) === '"' ? 'https://paiement.legarec.fr' : FIELD;
-          }
-          break;
-        }
-        case 'PartialStatement': {
-          const partial = node as hbs.AST.PartialStatement;
-          const name = partial.name.type === 'PathExpression' ? (partial.name as hbs.AST.PathExpression).original : '';
-          if (!MANDATORY_BLOCKS.some((item) => item.code === name) || !simple(partial)) fail(`Bloc inconnu, ligne ${line}`, `{{> ${name || '?'}}}`);
-          else if (!(BLOCKS_OF[family] as readonly string[]).includes(name)) fail(`Bloc non prévu pour ce modèle, ligne ${line}`, `{{> ${name}}}`);
-          else if (root) blocks.add(name);
-          html += BLOCK;
-          break;
-        }
-        case 'BlockStatement': {
-          const block = node as hbs.AST.BlockStatement;
-          const helper = block.path.type === 'PathExpression' ? block.path.original : '';
-          if (!BLOCK_HELPERS.has(helper) || block.params.length !== 1 || block.hash?.pairs.length || block.program.blockParams?.length) {
-            fail(`Bloc inconnu, ligne ${line}`, `{{#${helper || '?'}}}`);
-            break;
-          }
-          const over = knownField(block.params[0]!, line, 'expression', list);
-          html += BLOCK;
-          // In a loop over a list, the fields of its items; its {{else}} (an empty list) reads those around it.
-          walk(block.program.body, false, helper === 'each' && over && over in LIST_FIELDS ? over : list);
-          html += BLOCK;
-          if (block.inverse) walk(block.inverse.body, false, list);
-          html += BLOCK;
-          break;
-        }
-        default:
-          fail(`Instruction interdite, ligne ${line}`, node.type);
-      }
-    }
-  };
-  walk(program.body, true, null);
-  if (errors.every((item) => !/^(Champ|Bloc|Code|Liste)/u.test(item.label)))
-    pass(`${fields.size} champ${fields.size > 1 ? 's' : ''} de fusion reconnu${fields.size > 1 ? 's' : ''}`);
-
-  // An invoice, a quote or a contract has its header too (logo, issuer, client): both blocks are fixed (13/12/2026).
-  for (const required of new Set([...(template.category === 'BILLING' ? ['en_tete'] : []), template.block])) {
-    if (blocks.has(required)) pass('Bloc imposé présent', `{{> ${required}}}`);
-    else fail('Bloc imposé absent', `{{> ${required}}} doit figurer dans le fichier, hors de toute condition`);
-  }
-
-  const problem = sms ? (/<[a-z!/]/iu.test(html) ? { index: html.search(/<[a-z!/]/iu), found: 'balise HTML' } : null) : scanHtml(html);
-  if (problem) {
-    const said = htmlProblem(problem.found);
-    fail(`${said.label}, ligne ${lineOf(html, problem.index)}`, said.detail);
-  } else pass('Aucun script, formulaire ni ressource externe');
-
-  if (template.isReminder) {
-    const missing = FIRST_LETTER.filter((code) => !always.has(code));
-    if (missing.length > 0) fail('Rappel du premier courrier absent', `Ajoutez ${missing.map((code) => `{{${code}}}`).join(' et ')}, hors de toute condition`);
-    else pass('Référence et date du premier courrier présentes');
-  }
-  if (template.category === 'COLLECTION') {
-    const plain = html
-      .replace(/<[^>]*>|[\uE000\uE001]/gu, '')
-      .replace(/&nbsp;|&#160;|\u00a0|\u202f/giu, ' ')
-      .replace(/&(?:shy|zwnj|zwj);|[\u00ad\u200b-\u200d]/giu, '')
-      .replace(/\s+/gu, ' ');
-    const terms = [...new Set([...plain.matchAll(BAILIFF_TERMS)].map((match) => match[0].toLowerCase()))];
-    if (terms.length > 0)
-      warnings.push({
-        level: 'WARNING',
-        label: 'Termes proches d’un acte de commissaire de justice',
-        detail: `${terms.join(', ')} : à valider avant de soumettre`,
-      });
-  }
-  if (sms) {
-    const measure = measureSms(html.replace(/[\uE000\uE001]/gu, ''));
-    if (measure.unicode)
-      warnings.push({ level: 'WARNING', label: 'SMS limité à 70 caractères', detail: `Caractères en cause : ${measure.unicodeChars.join(' ')}` });
-  }
-  return result(fields);
 }

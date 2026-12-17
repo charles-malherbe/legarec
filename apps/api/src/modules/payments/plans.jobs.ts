@@ -1,6 +1,8 @@
 import { formatCents } from '@legarec/contracts';
+import { PaymentPlan, renderPage, SignedPlan } from '@legarec/documents';
+import { createElement } from 'react';
 import type { Transaction } from '../../platform/database/database';
-import { charteTemplate } from '../../platform/pdf/charte';
+import { charteAssets } from '../../platform/pdf/charte';
 import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
 import { GiveUp, TryLater } from '../../platform/queue/errors';
 import type { JobDefinition } from '../../platform/queue/jobs';
@@ -18,8 +20,7 @@ const euros = (cents: number) => formatCents(cents, { decimals: 'always' });
  */
 /** `templates`: the folder `templates/pdf`, next to the sources as to the built programs. */
 export const planJobs = (storage: Storage, pdf: PdfRenderer, templates: string): Record<string, JobDefinition> => {
-  const template = charteTemplate(templates, 'payment-plan.hbs');
-  const signedTemplate = charteTemplate(templates, 'plan-signed.hbs');
+  const assets = charteAssets(templates);
   return {
     'plan-pdf': {
       // The team asks for a plan; the creditor's agreement makes a long one come to the debtor; plans already waiting at the
@@ -52,7 +53,7 @@ export const planJobs = (storage: Storage, pdf: PdfRenderer, templates: string):
         if (plan.documentId || plan.status !== 'WAITING_DEBTOR') return;
         const firm = (field: string) => values.text('firm', 'cabinet', field);
         const count = plan.installments.length;
-        const html = template({
+        const data = {
           firm: { name: firm('name'), address: firm('address'), phone: firm('phone'), siren: firm('siren') },
           creditor: { name: plan.case.creditor.name },
           debtor: { name: plan.case.debtor.name },
@@ -66,7 +67,8 @@ export const planJobs = (storage: Storage, pdf: PdfRenderer, templates: string):
             chequePayee: firm('chequePayee'),
             chequeAddress: firm('chequeAddress'),
           },
-        });
+        };
+        const html = renderPage(createElement(PaymentPlan, { data, assets }));
         let bytes: Buffer;
         try {
           bytes = await pdf.render(html);
@@ -159,7 +161,7 @@ export const planJobs = (storage: Storage, pdf: PdfRenderer, templates: string):
         const { plan } = signature;
         const firm = (field: string) => values.text('firm', 'cabinet', field);
         const count = plan.installments.length;
-        const html = signedTemplate({
+        const data = {
           firm: { name: firm('name'), address: firm('address'), phone: firm('phone'), siren: firm('siren') },
           creditor: { name: plan.case.creditor.name },
           debtor: { name: plan.case.debtor.name },
@@ -187,7 +189,8 @@ export const planJobs = (storage: Storage, pdf: PdfRenderer, templates: string):
             certificate: certificateFingerprint({ ...signature, ip }),
             seal: Buffer.from(signature.seal).toString('hex'),
           },
-        });
+        };
+        const html = renderPage(createElement(SignedPlan, { data, assets }));
         let bytes: Buffer;
         try {
           bytes = await pdf.render(html);

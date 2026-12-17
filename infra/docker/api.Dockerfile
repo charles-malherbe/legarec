@@ -6,10 +6,12 @@ WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/api/package.json apps/api/
 COPY packages/contracts/package.json packages/contracts/
+COPY packages/documents/package.json packages/documents/
 
 FROM base AS build
 RUN pnpm install --frozen-lockfile --filter legarec --filter @legarec/api...
 COPY packages/contracts packages/contracts
+COPY packages/documents packages/documents
 COPY apps/api apps/api
 RUN pnpm --filter @legarec/api build
 
@@ -28,6 +30,8 @@ COPY --from=production /repo/node_modules /app/node_modules
 COPY --from=production /repo/apps/api/node_modules ./node_modules
 COPY --from=production /repo/packages/contracts/package.json /app/packages/contracts/package.json
 COPY --from=production /repo/packages/contracts/node_modules /app/packages/contracts/node_modules
+COPY --from=production /repo/packages/documents/package.json /app/packages/documents/package.json
+COPY --from=production /repo/packages/documents/node_modules /app/packages/documents/node_modules
 COPY --from=build /repo/apps/api/package.json ./package.json
 COPY --from=build /repo/apps/api/dist ./dist
 COPY --from=build /repo/apps/api/templates ./templates

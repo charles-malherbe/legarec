@@ -1,7 +1,10 @@
 import { formatCents, formatSiren, PAYMENT_STATUS_LABELS } from '@legarec/contracts';
+import { CaseStatement, renderPage, type CaseStatementData } from '@legarec/documents';
+import { createElement } from 'react';
 import type { Transaction } from '../../platform/database/database';
 import { dayOf } from '../../platform/format';
-import { charteTemplate } from '../../platform/pdf/charte';
+import type { Storage } from '../../platform/storage/storage';
+import { charteAssets } from '../../platform/pdf/charte';
 import type { PdfRenderer } from '../../platform/pdf/pdf';
 import type { Run } from '../../platform/queue/jobs';
 import { balanceOf, ledgerIn, owedOf, type Ledger } from '../payments/ledger';
@@ -11,6 +14,8 @@ import { SettingValues } from '../settings/values';
 export interface StatementParts {
   pdf: Pick<PdfRenderer, 'render'>;
   templates: string;
+  /** Where the PDF of a document of Facturation issued before 15/12/2026 is frozen (`billing-freeze.ts`). */
+  storage?: Pick<Storage, 'put' | 'read'>;
 }
 /** The name of the attachment: nothing of a person, as every file name (rules of `CLAUDE.md`). */
 export const STATEMENT_FILE = 'releve-de-compte.pdf';
@@ -26,8 +31,8 @@ export interface CaseFacts {
   creditor: string;
 }
 
-/** The data of `case-statement.hbs`: what the debtor owes on `today`, and what was received. */
-export function caseStatementView(ledger: Ledger, facts: CaseFacts, firm: Firm, today: string) {
+/** What the account statement prints: what the debtor owes on `today`, and what was received. */
+export function caseStatementView(ledger: Ledger, facts: CaseFacts, firm: Firm, today: string): CaseStatementData {
   const owed = owedOf(ledger);
   return {
     firm: { ...firm, siren: formatSiren(firm.siren) },
@@ -66,7 +71,7 @@ export type StatementRefusal = 'FIRM_INCOMPLETE' | 'NOT_AVAILABLE';
  * the author of the message, the firm with those of the application (a value empty or between brackets: refused).
  */
 export function caseStatements(parts: StatementParts) {
-  const template = charteTemplate<ReturnType<typeof caseStatementView>>(parts.templates, 'case-statement.hbs');
+  const assets = charteAssets(parts.templates);
   return async (asAuthor: Run, asApplication: Run, caseId: string, now = new Date()): Promise<Buffer | StatementRefusal> => {
     const today = dayOf(now);
     const read = await asAuthor(async (tx: Transaction) => {
@@ -80,6 +85,6 @@ export function caseStatements(parts: StatementParts) {
     const settings = await asApplication((tx: Transaction) => SettingValues.read(tx));
     const firm = Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm;
     if (FIRM_FIELDS.some((field) => !firm[field].trim())) return 'FIRM_INCOMPLETE';
-    return parts.pdf.render(template(caseStatementView(read.ledger, read.facts, firm, today)));
+    return parts.pdf.render(renderPage(createElement(CaseStatement, { data: caseStatementView(read.ledger, read.facts, firm, today), assets })));
   };
 }

@@ -4,6 +4,7 @@ import {
   phoneText,
   profileForm,
   ROLE_LABELS,
+  ownRoleBody,
   unlockCodeBody,
   type AccountData,
   type Delegation,
@@ -125,6 +126,18 @@ export const accountHandlers = [
       if (current === 'mauvais') return HttpResponse.json({ code: 'INVALID_CREDENTIALS' }, { status: 422 });
       own(session).passwordChangedOn = '2026-11-24';
       return done();
+    }),
+  ),
+  // « Changer mon rôle » (17/12/2026), as the API: the Director alone; the demonstration has a single Director, who stays one,
+  // and a Responsable du recouvrement already.
+  http.put(
+    '/api/account/role',
+    guarded<Info>(staff, async ({ request }, session) => {
+      if (session.role !== 'DIRECTOR') return forbidden();
+      const given = ownRoleBody.safeParse(await request.json());
+      if (!given.success) return HttpResponse.json({ code: 'INVALID', fields: ['role'] }, { status: 422 });
+      if (given.data.role === 'COLLECTION_MANAGER') return HttpResponse.json({ code: 'ROLE_TAKEN' }, { status: 409 });
+      return HttpResponse.json({ code: 'LAST_DIRECTOR' }, { status: 409 });
     }),
   ),
   // Code of the lock screen (12/12/2026), as the API: the easy ones are refused.

@@ -11,12 +11,26 @@ import {
   isValidSiren,
   creditorChanges,
   newCreditor,
-  phoneGroups,
   sirenGroups,
   todayInParis,
   type CreditorFile,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Case, Champ, ChampChoix, ChampAdresse, EtatListe, FicheSirene, PageHeader, useConfirm, useToast } from '@legarec/ui';
+import {
+  Alerte,
+  Badge,
+  Bouton,
+  Carte,
+  Case,
+  Champ,
+  ChampChoix,
+  ChampAdresse,
+  ChampTelephone,
+  EtatListe,
+  FicheSirene,
+  PageHeader,
+  useConfirm,
+  useToast,
+} from '@legarec/ui';
 import { vatNumberOf } from '@legarec/platform';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
@@ -96,14 +110,12 @@ function IdentityFields({
         label="SIREN"
         required
         readOnly={!siren.onChange}
-        inputMode="numeric"
-        maxLength={11}
+        mask="siren"
         placeholder="123 456 789"
-        autocomplete="off"
         help={siren.help ?? (siren.onChange ? 'Commencez par lui : le répertoire Sirene remplit le reste' : undefined)}
         value={siren.value}
         error={errors.siren ?? siren.problem}
-        onChange={siren.onChange && ((next) => siren.onChange?.(next.replace(/[^\d\s]/gu, '')))}
+        onChange={siren.onChange}
         onBlur={() => siren.onChange?.(sirenGroups(siren.value))}
       />
       {siren.onChange && (
@@ -160,7 +172,7 @@ function ContactFields({ value, onChange, errors }: { value: Contact[]; onChange
       )}
       {value.map((contact, index) => {
         const rank = value.length > 1 ? `, interlocuteur ${index + 1}` : '';
-        const field = (key: 'name' | 'title' | 'email' | 'phone', label: string, more: Partial<Parameters<typeof Champ>[0]> = {}) => (
+        const field = (key: 'name' | 'title' | 'email', label: string, more: Partial<Parameters<typeof Champ>[0]> = {}) => (
           <Champ
             label={`${label}${rank}`}
             value={contact[key]}
@@ -177,7 +189,14 @@ function ContactFields({ value, onChange, errors }: { value: Contact[]; onChange
               {field('name', 'Nom', { required: true })}
               {field('title', 'Fonction', { optional: true })}
               {field('email', 'E-mail', { type: 'email', required: true })}
-              {field('phone', 'Téléphone', { type: 'tel', optional: true, onBlur: () => change(index, { phone: phoneGroups(contact.phone) }) })}
+              <ChampTelephone
+                label={`Téléphone${rank}`}
+                countries={['fr']}
+                optional
+                value={contact.phone}
+                error={errors[`contacts.${index}.phone`]}
+                onChange={(phone) => change(index, { phone })}
+              />
             </div>
             <div className={layout.between}>
               <label className={css.radio}>
@@ -359,9 +378,9 @@ function Create({ managers, bankAccess, rate }: { managers: { id: string; name: 
             <Champ
               label="IBAN"
               mono
+              mask="iban"
               value={account.iban}
               error={errors['account.iban']}
-              autocomplete="off"
               placeholder="FR76 3000 6000 0112 3456 7890 189"
               help={isValidIban(account.iban) ? 'IBAN valide' : undefined}
               onChange={(iban) => setAccount({ ...account, iban: ibanGroups(iban) })}

@@ -1,4 +1,5 @@
-import { maintenanceEndsAt, onMaintenance, toTelHref, underMaintenance } from '@legarec/platform';
+import { maintenanceMoment } from '@legarec/contracts';
+import { maintenanceEndsAt, maintenanceMessage, maintenanceStartsAt, onMaintenance, toTelHref, underMaintenance } from '@legarec/platform';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Bouton } from './Bouton';
 import { Icone } from './Icone';
@@ -79,9 +80,20 @@ function CompteARebours({ endsAt, onRetry }: { endsAt: string; onRetry: () => vo
 /**
  * Mode maintenance (12/12/2026): what the three portals show while the API answers only the Directors and the Developers,
  * in the frame of the error pages (14/12/2026). With « Retour prévu », a countdown (13/12/2026); « Réessayer » loads the
- * page again, nothing typed was lost since nothing could be sent; the firm stays reachable by phone and e-mail.
+ * page again, nothing typed was lost since nothing could be sent; the firm stays reachable by phone and e-mail. With a
+ * scheduled maintenance (17/12/2026), when it started, and « Message affiché » of the firm, as plain text.
  */
-export function PageMaintenance({ onRetry, endsAt = null }: { onRetry: () => void; endsAt?: string | null }) {
+export interface PageMaintenanceProps {
+  onRetry: () => void;
+  /** « Retour prévu », an instant in ISO 8601: counted down to. */
+  endsAt?: string | null;
+  /** When a scheduled maintenance started (17/12/2026). */
+  startsAt?: string | null;
+  /** « Message affiché » (17/12/2026): plain text, written as it is, never as HTML. */
+  message?: string | null;
+}
+
+export function PageMaintenance({ onRetry, endsAt = null, startsAt = null, message = null }: PageMaintenanceProps) {
   return (
     <EcranDeMarque
       icon="tool"
@@ -104,6 +116,13 @@ export function PageMaintenance({ onRetry, endsAt = null }: { onRetry: () => voi
         </>
       }
     >
+      {message && (
+        <div className={own.message}>
+          <span className={own.messageLabel}>Message du cabinet</span>
+          <p>{message}</p>
+        </div>
+      )}
+      {startsAt && <p className={own.since}>Maintenance commencée {maintenanceMoment(startsAt)}.</p>}
       {endsAt && <CompteARebours endsAt={endsAt} onRetry={onRetry} />}
     </EcranDeMarque>
   );
@@ -113,7 +132,9 @@ export function PageMaintenance({ onRetry, endsAt = null }: { onRetry: () => voi
 export function SaufMaintenance({ children }: { children: ReactNode }) {
   const closed = useSyncExternalStore(onMaintenance, underMaintenance);
   const endsAt = useSyncExternalStore(onMaintenance, maintenanceEndsAt);
-  return closed ? <PageMaintenance endsAt={endsAt} onRetry={reload} /> : children;
+  const startsAt = useSyncExternalStore(onMaintenance, maintenanceStartsAt);
+  const message = useSyncExternalStore(onMaintenance, maintenanceMessage);
+  return closed ? <PageMaintenance endsAt={endsAt} startsAt={startsAt} message={message} onRetry={reload} /> : children;
 }
 
 const reload = () => window.location.reload();

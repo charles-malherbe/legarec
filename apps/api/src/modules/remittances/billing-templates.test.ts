@@ -1,9 +1,11 @@
-import { sourceOf, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
-import { checkTemplate } from '@legarec/contracts/templateCheck';
+import { checkTextTemplate } from '@legarec/contracts';
+import { catalogueZones, specOf, storedSource, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import { describe, expect, it } from 'vitest';
 import { PDF_TEMPLATES_DIR, TemplateEngine } from '../templates/engine';
-import { billingPage, type BillingPrint } from './billing-pdf.jobs';
-import type { CommercialPrint } from './commercial-pdf';
+import { billingFields } from './billing-fields';
+import { billingPage, billingView, type BillingPrint } from './billing-pdf.jobs';
+import { commercialView, type CommercialPrint } from './commercial-pdf';
+import { legacyBillingPage, legacyCatalogueSource } from './legacy-billing';
 
 const engine = new TemplateEngine(PDF_TEMPLATES_DIR);
 const render = {
@@ -71,8 +73,12 @@ const offer: CommercialPrint = {
 const text = (html: string) =>
   html
     .replace(/<style>[\s\S]*?<\/style>/gu, '')
+    .replace(/<title>[\s\S]*?<\/title>/gu, '')
     .replace(/<[^>]+>/gu, ' ')
-    .replace(/\s+/gu, ' ');
+    .replace(/&#x27;/gu, "'")
+    .replace(/&amp;/gu, '&')
+    .replace(/\s+/gu, ' ')
+    .trim();
 
 describe('the documents of Facturation at the charte of the cabinet (models of 06/12/2026)', () => {
   it('prints an invoice with the logo, its band, the two parties, the net to pay and its payment, never an account', () => {
@@ -153,29 +159,80 @@ describe('the documents of Facturation at the charte of the cabinet (models of 0
   });
 });
 
-describe('the templates of Facturation in Paramètres › Modèles (13/12/2026)', () => {
+describe('the templates of Facturation in Paramètres › Modèles (texts since 15/12/2026)', () => {
   const catalogue = (id: string) => TEMPLATE_CATALOGUE.find((item) => item.id === id)!;
-  const pinned = (id: string, source: string) => ({ code: id, source });
+  const pinned = (id: string, zones: Record<string, string>) => ({ code: id, source: storedSource(zones), format: 'text' as const });
 
-  it('are written with the fields of Facturation, their header and mentions fixed, and accepted as an import', () => {
+  it('are words of the firm with the fields of Facturation, their header, lines and mentions fixed, and accepted as an import', () => {
     for (const id of ['fac-com', 'fac-frais', 'fac-forfait', 'dev-amiable', 'con-convention']) {
       const item = catalogue(id);
-      const source = sourceOf(item);
-      expect(source).toContain('{{> en_tete}}');
-      expect(checkTemplate({ ...item, block: item.kind === 'CONTRACT' ? 'en_tete' : 'mentions_facture' }, source), id).toMatchObject({ accepted: true });
+      expect(checkTextTemplate(specOf(item), catalogueZones(item)), id).toMatchObject({ accepted: true });
     }
-    expect(sourceOf(catalogue('fac-com'))).toContain('{{#each lignes}}');
-    // The three invoices share one page: a credit note prints with the template of the invoice it corrects.
-    expect(sourceOf(catalogue('fac-frais'))).toBe(sourceOf(catalogue('fac-com')));
+    expect(Object.keys(catalogueZones(catalogue('fac-com')))).toEqual(['commission', 'detail']);
+    expect(Object.keys(catalogueZones(catalogue('fac-frais')))).toEqual(['detail']);
+    expect(Object.keys(catalogueZones(catalogue('dev-amiable')))).toEqual(['objet', 'detail']);
+    expect(Object.keys(catalogueZones(catalogue('con-convention')))).toEqual([
+      'objet',
+      'article_objet',
+      'article_remuneration',
+      'article_reversements',
+      'article_echeanciers',
+      'article_duree',
+      'article_donnees',
+      'mandat',
+    ]);
+    // A field of the recovery would print empty on an invoice; a list is printed by Legarec, never written.
+    const refused = checkTextTemplate(specOf(catalogue('fac-com')), { commission: '{{debiteur.raison_sociale}}', detail: '{{#each lignes}}' });
+    expect(refused.checks.filter((check) => check.level === 'ERROR').map((check) => check.label)).toEqual([
+      'Champ inconnu dans « Phrase de la commission », ligne 1',
+      'Écriture non acceptée dans « Titre du détail », ligne 1',
+    ]);
   });
 
   it('prints the version an invoice kept, never another, and the catalogue for one that kept none', () => {
-    const changed = sourceOf(catalogue('fac-com')).replace('<h2>Détail</h2>', '<h2>Détail de la commission</h2>');
-    const kept = text(render.invoice({ ...invoice, template: pinned('fac-com', changed) }));
+    const kept = text(
+      render.invoice({ ...invoice, template: pinned('fac-com', { ...catalogueZones(catalogue('fac-com')), detail: 'Détail de la commission' }) }),
+    );
     expect(kept).toContain('Détail de la commission');
     expect(text(render.invoice(invoice))).not.toContain('Détail de la commission');
-    // Each line from the list, each value as written.
+    // Each line printed by the page, each value as written.
     expect(kept).toMatch(/Honoraires de recouvrement 170\.00 € 34\.00 € 204\.00 €/u);
+  });
+
+  it('prints the same words as the pages of Handlebars did, for an invoice, a credit note, a quote and a contract', () => {
+    const contract: CommercialPrint = {
+      ...offer,
+      kind: 'CONTRACT',
+      templateId: 'convention',
+      number: 'CT-2026-0002',
+      validUntil: null,
+      net: null,
+      vat: null,
+      gross: null,
+      lines: [],
+      terms: [{ id: 'rate', label: 'Taux de commission', value: '8 % HT' }],
+    };
+    const credit: BillingPrint = {
+      ...invoice,
+      kind: 'CREDIT_NOTE',
+      coversUntil: null,
+      reason: 'Erreur',
+      followUp: 'TRANSFER',
+      corrected: { number: 'FA-2026-0012', issuedOn: '2026-11-15' },
+    };
+    const manual: BillingPrint = { ...invoice, coversUntil: null, dueOn: '2026-12-15', settledOn: '2026-12-01', settledBy: 'CHEQUE' };
+    const lined: BillingPrint = { ...invoice, lines: [{ label: 'Commission', detail: 'Sommes recouvrées : 1 000.00 €', net: 100, vat: 20, gross: 120 }] };
+    for (const print of [invoice, credit, manual, lined]) {
+      const legacy = legacyBillingPage(legacyCatalogueSource('fac-com'), billingFields(billingView(print, FIRM)), engine.assets);
+      expect(text(render.invoice(print)), print.number).toBe(text(legacy));
+    }
+    for (const [read, code] of [
+      [offer, 'dev-amiable'],
+      [contract, 'con-convention'],
+    ] as const) {
+      const legacy = legacyBillingPage(legacyCatalogueSource(code), billingFields(commercialView(read, FIRM)), engine.assets);
+      expect(text(render.offer(read)), code).toBe(text(legacy));
+    }
   });
 
   it('owes the 40 € between professionals only: a client without a SIREN reads none', () => {
@@ -185,20 +242,21 @@ describe('the templates of Facturation in Paramètres › Modèles (13/12/2026)'
     expect(individual).not.toContain('40 €');
   });
 
-  it('marks each value of the preview with its field, the fixed blocks with theirs', () => {
-    const html = engine.billing(
+  it('marks each value of the preview with its field, in the words of the firm and in the fixed parts', () => {
+    const { html } = engine.billing(
       {
-        source: sourceOf(catalogue('fac-com')),
-        data: { lignes: [{ designation: 'Commission', detail: '', montant_ht: '1.00 €', tva: '0.20 €', montant_ttc: '1.20 €' }], document: { numero: 'FA-1' } },
+        family: 'INVOICE',
+        zones: catalogueZones(catalogue('fac-com')),
+        values: { 'document.numero': 'FA-1', 'document.periode': 'jusqu’au 14/11/2026' },
+        lines: [{ designation: 'Commission', detail: '', montant_ht: '1.00 €', tva: '0.20 €', montant_ttc: '1.20 €' }],
         bloc: BLOC,
       },
       true,
     );
-    expect(html).toContain('<mark class="champ" title="{{designation}}">Commission</mark>');
+    expect(html).toContain('<mark class="champ" title="{{document.periode}}">jusqu’au 14/11/2026</mark>');
     expect(html).toContain('<mark class="champ" title="{{document.numero}}">FA-1</mark>');
   });
 });
-
 const BLOC = {
   titre: 'Facture',
   numero: 'FA-1',

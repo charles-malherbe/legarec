@@ -1,10 +1,10 @@
 import { emailText, fullName } from '@legarec/contracts';
-import { FocusTrap, Portal } from '@mantine/core';
+import { FocusTrap, Indicator, Portal } from '@mantine/core';
 import { createSpotlight } from '@mantine/spotlight';
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import type { Affichage } from './affichage';
-import { Avatar, type AvatarProps } from './Avatar';
+import { Avatar } from './Avatar';
 import { Badge } from './Badge';
 import { Bouton } from './Bouton';
 import { Icone } from './Icone';
@@ -66,9 +66,10 @@ const PRESENCE = {
   pause: ['En pause', 'Appels mis en attente'],
   absent: ['Absent', 'Appels renvoyés au remplaçant'],
 } as const;
-const AVATAR_PRESENCE: Record<keyof typeof PRESENCE, AvatarProps['presence']> = { dispo: 'dispo', pause: 'pause', absent: 'off' };
 const THEMES = { light: 'Clair', dark: 'Sombre', system: 'Système' } as const;
 type Panel = 'create' | 'notif' | 'account' | null;
+/** The presence on the avatar, as the Indicator of Mantine draws it (17/12/2026). */
+const TOPBAR_DOT = { dispo: 'var(--success)', pause: 'var(--warning)', absent: 'var(--text-3)' } as const;
 
 export function Topbar(props: TopbarProps) {
   const [panel, setPanel] = useState<Panel>(null);
@@ -248,15 +249,26 @@ export function Topbar(props: TopbarProps) {
               aria-label={`Notifications, ${unread} non lues`}
               onClick={toggle('notif')}
             >
-              <Icone icon="bell" size={18} />
-              {/* Two words on the screen, two words in the text of the button: « Notifications 4 », found as such at the
-                  start of its name (WCAG 2.5.3; axe read « Notifications4 »). The flex box draws no space. */}
-              <span data-icon-label>Notifications</span>{' '}
-              {unread > 0 && (
-                <span aria-hidden className={css.unread}>
-                  {unread}
-                </span>
-              )}
+              {/* Two words in the text of the button, in this order: « Notifications 4 », found as such at the start of its
+                  name (WCAG 2.5.3; axe glues « Notifications4 », and read « 4Notifications » with the count first). The word
+                  comes first in the text, and is drawn after the bell by `order`. */}
+              <span data-icon-label className={css.bellLabel}>
+                Notifications
+              </span>{' '}
+              {/* The count of the unread on the bell: the Indicator of Mantine (17/12/2026), hidden at 0, « 99+ » beyond. */}
+              <Indicator
+                inline
+                disabled={unread === 0}
+                label={unread}
+                maxValue={99}
+                size={18}
+                offset={2}
+                withBorder
+                color="var(--solid-danger)"
+                classNames={{ indicator: css.unread }}
+              >
+                <Icone icon="bell" size={18} />
+              </Indicator>
             </button>
             {panel === 'notif' && (
               <section aria-label="Notifications" className={css.panel} data-width="notif">
@@ -322,13 +334,25 @@ export function Topbar(props: TopbarProps) {
               title={`Mon compte · ${fullName(account.name)}`}
               onClick={toggle('account')}
             >
-              <span aria-hidden className={css.initials} data-presence={AVATAR_PRESENCE[presence.value]} data-initials={initials} />
+              <Indicator inline position="bottom-end" size={11} offset={4} withBorder color={TOPBAR_DOT[presence.value]} classNames={{ indicator: css.dot }}>
+                <span aria-hidden className={css.initials} data-initials={initials} />
+              </Indicator>
             </button>
             {panel === 'account' && (
               <section ref={accountPanel} aria-label="Compte" className={css.panel} data-width="account" onKeyDown={moveInAccount}>
                 {/* « Voir mon profil », a button at the top right of the identity (14/12/2026): the profile, where the name is changed. */}
                 <div className={css.identity}>
-                  <span aria-hidden className={css.initials} data-size="lg" data-presence={AVATAR_PRESENCE[presence.value]} data-initials={initials} />
+                  <Indicator
+                    inline
+                    position="bottom-end"
+                    size={11}
+                    offset={4}
+                    withBorder
+                    color={TOPBAR_DOT[presence.value]}
+                    classNames={{ indicator: css.dot }}
+                  >
+                    <span aria-hidden className={css.initials} data-size="lg" data-initials={initials} />
+                  </Indicator>
                   <span className={css.grow}>
                     <span className={css.strong}>{fullName(account.name)}</span>
                     <span className={css.hint} data-ellipsis title={emailText(account.email)}>

@@ -1,0 +1,10 @@
+/* Mantine draws the skeleton with ::before (the card under it) and ::after (the shape that breathes). */
+.root {
+  --skeleton-radius: var(--r-xs);
+}
+.root::before {
+  background-color: var(--surface) !important;
+}
+.root::after {
+  background-color: var(--surface-3) !important;
+}

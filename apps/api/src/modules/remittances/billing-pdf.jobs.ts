@@ -1,13 +1,15 @@
-import { formatCents, formatSiren } from '@legarec/contracts';
+import { formatCents, formatSiren, type Zones } from '@legarec/contracts';
 import type { Transaction } from '../../platform/database/database';
 import { conflict, notFound } from '../../platform/errors/api-error';
 import type { RateLimit } from '../../platform/limits/rate-limits';
 import type { Outbox } from '../../platform/queue/outbox';
 import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
 import type { JobDefinition, Run } from '../../platform/queue/jobs';
+import type { Storage } from '../../platform/storage/storage';
 import { SettingValues } from '../settings/values';
 import { TemplateEngine } from '../templates/engine';
-import { billingFields, printedSource, vatRate, type PinnedTemplate } from './billing-fields';
+import { billingFields, familyOf, printedZones, vatRate, type PinnedTemplate } from './billing-fields';
+import { frozenBillingPdf } from './billing-freeze';
 import { commercialFileName, commercialView, readCommercialPrint, type CommercialPrint } from './commercial-pdf';
 
 interface Party {
@@ -124,24 +126,26 @@ export function billingView(print: BillingPrint, current: Firm) {
 }
 
 /**
- * The page of an invoice, a credit note, a quote or a contract (13/12/2026): the version of the template of Paramètres ›
- * Modèles it kept at its issuance (`fac-com`, `fac-frais`, `fac-forfait`, `dev-amiable`, `con-convention`), or the
- * catalogue's for one issued before or while the catalogue was in service, filled by `billingFields`.
+ * The page of an invoice, a credit note, a quote or a contract (13/12/2026; React since 15/12/2026): the zones of the version
+ * of the template of Paramètres › Modèles it kept at its issuance (`fac-com`, `fac-frais`, `fac-forfait`, `dev-amiable`,
+ * `con-convention`), or the catalogue's for one issued while the catalogue was in service, filled by `billingFields`. A
+ * document issued before 15/12/2026 never comes here: its PDF is frozen (`billing-freeze.ts`).
  */
 export function billingPage(
   engine: Pick<TemplateEngine, 'billing'>,
   read: { print: BillingPrint } | { offer: CommercialPrint },
   firm: Firm,
-  /** The preview of Paramètres › Modèles: the version asked, each value marked with its field if wanted. */
-  preview: { source?: string; highlight?: boolean } = {},
+  /** The preview of Paramètres › Modèles: the zones asked and their template, each value marked with its field if wanted. */
+  preview: { code?: string; zones?: Zones; highlight?: boolean } = {},
 ): string {
-  if ('offer' in read) {
-    const source = preview.source ?? printedSource(read.offer.template, read.offer.kind === 'QUOTE' ? 'dev-amiable' : 'con-convention');
-    return engine.billing({ source, ...billingFields(commercialView(read.offer, firm)) }, preview.highlight);
-  }
-  // The three invoices of the catalogue share one page: one issued before kept none.
-  const source = preview.source ?? printedSource(read.print.template, 'fac-com');
-  return engine.billing({ source, ...billingFields(billingView(read.print, firm)) }, preview.highlight);
+  const offer = 'offer' in read;
+  const kept = offer
+    ? printedZones(read.offer.template, read.offer.kind === 'QUOTE' ? 'dev-amiable' : 'con-convention')
+    : // The three invoices of the catalogue share one page: one issued while the catalogue was in service kept none.
+      printedZones(read.print.template, 'fac-com');
+  const { code, zones } = preview.zones && preview.code ? { code: preview.code, zones: preview.zones } : kept;
+  const fields = billingFields(offer ? commercialView(read.offer, firm) : billingView(read.print, firm));
+  return engine.billing({ family: familyOf(code), zones, ...fields }, preview.highlight).html;
 }
 
 /** The values of Paramètres › Cabinet an invoice prints. */
@@ -198,9 +202,9 @@ export const billingFileName = (print: Pick<BillingPrint, 'kind' | 'number'>) =>
  * The PDF of an invoice or a credit note joined to a message (lot S, V3): read with the rights of the author of the
  * message, written as it leaves; a value of the firm empty or between brackets: `FIRM_INCOMPLETE`, and it does not leave.
  */
-export function billingPdfWriter(pdf: Pick<PdfRenderer, 'render'>, templates: string) {
+export function billingPdfWriter(pdf: Pick<PdfRenderer, 'render'>, templates: string, storage?: Pick<Storage, 'put' | 'read'>) {
   const engine = new TemplateEngine(templates);
-  return async (asAuthor: Run, id: string): Promise<{ bytes: Buffer; name: string } | 'FIRM_INCOMPLETE'> => {
+  return async (asAuthor: Run, asApplication: Run, id: string): Promise<{ bytes: Buffer; name: string } | 'FIRM_INCOMPLETE'> => {
     const facts = await asAuthor(async (tx) => {
       const settings = await SettingValues.read(tx);
       const firm = firmOf(settings);
@@ -209,9 +213,13 @@ export function billingPdfWriter(pdf: Pick<PdfRenderer, 'render'>, templates: st
       return { offer, print: offer ? null : await readBillingPrint(tx, id), firm };
     });
     if (FIRM_FIELDS.some((field) => !facts.firm[field].trim())) return 'FIRM_INCOMPLETE';
+    const read = facts.offer ? { offer: facts.offer } : { print: facts.print! };
+    const name = facts.offer ? commercialFileName(facts.offer) : billingFileName(facts.print!);
     try {
-      if (facts.offer) return { bytes: await pdf.render(billingPage(engine, { offer: facts.offer }, facts.firm)), name: commercialFileName(facts.offer) };
-      return { bytes: await pdf.render(billingPage(engine, { print: facts.print! }, facts.firm)), name: billingFileName(facts.print!) };
+      // A document issued before 15/12/2026: its PDF frozen once (question 458).
+      const frozen = storage ? await frozenBillingPdf({ pdf, templates, storage }, asApplication, read, facts.firm) : null;
+      if (frozen) return { bytes: frozen, name };
+      return { bytes: await pdf.render(billingPage(engine, read, facts.firm)), name };
     } catch (error) {
       if (error instanceof FirmIncomplete) return 'FIRM_INCOMPLETE';
       throw error;
@@ -223,7 +231,7 @@ export function billingPdfWriter(pdf: Pick<PdfRenderer, 'render'>, templates: st
  * « PDF » of an invoice or a credit note (screen Facturation): written by the worker as the preview of a template is, for
  * whoever asked and may still read the billing. A value of the firm still between brackets: no PDF (`FIRM_INCOMPLETE`).
  */
-export const billingPdfJobs = (pdf: Pick<PdfRenderer, 'render'>, templates: string): Record<string, JobDefinition> => {
+export const billingPdfJobs = (pdf: Pick<PdfRenderer, 'render'>, templates: string, storage: Pick<Storage, 'put' | 'read'>): Record<string, JobDefinition> => {
   const engine = new TemplateEngine(templates);
   return {
     'billing-pdf': {
@@ -263,20 +271,19 @@ export const billingPdfJobs = (pdf: Pick<PdfRenderer, 'render'>, templates: stri
           await done({ status: 'FAILED', failure: 'NOT_AVAILABLE' });
           return;
         }
-        let html: string;
+        const printed = 'offer' in read ? { offer: read.offer! } : read;
+        let bytes: Buffer;
         try {
-          html = billingPage(engine, 'offer' in read ? { offer: read.offer! } : read, facts.firm);
-        } catch {
-          // A version its template cannot fill: checked at its import, so never expected.
-          await done({ status: 'FAILED', failure: 'NOT_AVAILABLE' });
-          return;
-        }
-        try {
-          await done({ status: 'READY', pdf: await pdf.render(html) });
+          // A document issued before 15/12/2026: its PDF frozen once, read again (question 458); since, React.
+          bytes =
+            (await frozenBillingPdf({ pdf, templates, storage }, asApplication, printed, facts.firm)) ??
+            (await pdf.render(billingPage(engine, printed, facts.firm)));
         } catch (error) {
           if (!(error instanceof FirmIncomplete)) throw error;
           await done({ status: 'FAILED', failure: 'FIRM_INCOMPLETE' });
+          return;
         }
+        await done({ status: 'READY', pdf: bytes });
       },
     },
   };

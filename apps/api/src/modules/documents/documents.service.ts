@@ -2,6 +2,8 @@ import {
   DOCUMENT_CATEGORIES,
   DOCUMENT_SENDING_REFUSALS,
   DOCUMENT_STATES,
+  DOCUMENT_TRASH_DAYS,
+  documentTrashRefusal,
   documentSendingRefusal,
   type DocumentCases,
   type DocumentCategory,
@@ -10,6 +12,7 @@ import {
   type DocumentList,
   type DocumentSearch,
   type DocumentState,
+  type DocumentTrash,
 } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { Audit } from '../../platform/audit/audit';
@@ -25,6 +28,9 @@ import { SendingsService } from '../reminders/sendings.service';
 import { sealedBinding } from './sealed';
 import { checkFile, CONTENT_TYPES, readableText, type FileKind } from './file-type';
 
+/** « Corbeille », at most: far more than 30 days of documents put there by mistake. */
+const TRASH_SHOWN = 500;
+const trashOf = (value: string | null): DocumentItem['trash'] => (value === 'ALLOWED' ? 'ALLOWED' : value === null ? null : documentTrashRefusal.parse(value));
 /** Documents a search finds, at most: beyond, its words are too common to tell anything apart. */
 const MATCHED = 5_000;
 /**
@@ -255,6 +261,14 @@ export class DocumentsService {
           WHERE d.id = ANY (${rows.map((row) => row.id)}::uuid[]) AND app.can_act_on_case(c.officer_id)`
       ).map((row) => row.id),
     );
+    // « Mettre à la corbeille » (17/12/2026): whether this person may, and why not, as PostgreSQL will decide it.
+    const trash = new Map(
+      (
+        await tx.$queryRaw<{ id: string; trash: string | null }[]>`
+          SELECT id, CASE WHEN app.may_trash() AND app.trash_reader(id) THEN coalesce(app.trash_refusal(id), 'ALLOWED') END AS trash
+          FROM unnest(${rows.map((row) => row.id)}::uuid[]) AS id`
+      ).map((row) => [row.id, row.trash]),
+    );
     return {
       items: rows.map((row) => ({
         id: row.id,
@@ -278,6 +292,7 @@ export class DocumentsService {
         sharedOn: row.sharedWithCreditorAt ? dayOf(row.sharedWithCreditorAt) : null,
         visibleToDebtor: row.visibleToDebtor,
         scannedOn: row.scannedAt ? dayOf(row.scannedAt) : null,
+        trash: trashOf(trash.get(row.id) ?? null),
       })),
       found,
       page: shown,
@@ -442,6 +457,76 @@ export class DocumentsService {
     if (row.shared) return;
     // In one's own name, with its history and its audit: PostgreSQL does it, and checks everything again.
     await tx.$executeRaw`SELECT app.share_document(${id}::uuid)`;
+  }
+
+  /**
+   * « Mettre à la corbeille » (17/12/2026): out of every list at once, restored from « Corbeille » within 30 days, then
+   * erased at night. The Director, the manager and the Developer for the Director; never a proof, nor a document the
+   * creditor or the debtor sees (409 with the reason).
+   */
+  async trash(id: string): Promise<void> {
+    const { tx } = this.database;
+    const [row] = await tx.$queryRaw<{ may: boolean; reader: boolean; refusal: string | null }[]>`
+      SELECT app.may_trash() AS may, app.trash_reader(d.id) AS reader, app.trash_refusal(d.id) AS refusal FROM documents d WHERE d.id = ${id}::uuid`;
+    if (!row) throw notFound();
+    if (!row.may || !row.reader) throw forbidden();
+    if (row.refusal) throw conflict(documentTrashRefusal.parse(row.refusal));
+    // In one's own name, with the history of its case and the audit: PostgreSQL checks everything again.
+    await tx.$executeRaw`SELECT app.trash_document(${id}::uuid)`;
+  }
+
+  /** Out of « Corbeille », back where it was; 404 when it is not there (restored or erased since). */
+  async restore(id: string): Promise<void> {
+    const { tx } = this.database;
+    const [found] = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM app.trashed_documents() WHERE id = ${id}::uuid`;
+    if (!found) throw notFound();
+    await tx.$executeRaw`SELECT app.restore_document(${id}::uuid)`;
+  }
+
+  /** « Corbeille »: the documents this person may restore, the most recent first, with the day each is erased. */
+  async trashed(): Promise<DocumentTrash> {
+    const { tx } = this.database;
+    const rows = await tx.$queryRaw<
+      {
+        id: string;
+        case_id: string | null;
+        category: DocumentCategory;
+        kind: 'PDF' | 'DOCX' | 'PNG' | 'JPEG';
+        title: string;
+        original_name: string;
+        size_bytes: number;
+        trashed_at: Date;
+        trashed_by: string;
+      }[]
+    >`SELECT id, case_id, category, kind, title, original_name, size_bytes, trashed_at, trashed_by FROM app.trashed_documents() LIMIT ${TRASH_SHOWN}`;
+    const cases = await tx.case.findMany({
+      where: { id: { in: rows.flatMap((row) => (row.case_id ? [row.case_id] : [])) } },
+      select: { id: true, debtor: { select: { name: true } }, creditor: { select: { name: true } } },
+    });
+    const users = await tx.user.findMany({
+      where: { id: { in: [...new Set(rows.map((row) => row.trashed_by))] } },
+      select: { id: true, firstName: true, lastName: true },
+    });
+    return {
+      items: rows.map((row) => {
+        const of = cases.find((item) => item.id === row.case_id);
+        const by = users.find((item) => item.id === row.trashed_by);
+        return {
+          id: row.id,
+          category: row.category,
+          name: row.original_name,
+          title: row.title,
+          kind: row.kind,
+          size: sizeText(row.size_bytes),
+          debtor: of?.debtor.name ?? '—',
+          creditor: of?.creditor.name ?? '—',
+          caseId: row.case_id,
+          trashedOn: dayOf(row.trashed_at),
+          trashedBy: by ? `${by.firstName} ${by.lastName}` : '—',
+          erasedOn: dayOf(new Date(row.trashed_at.getTime() + (DOCUMENT_TRASH_DAYS + 1) * 86_400_000)),
+        };
+      }),
+    };
   }
 
   /**

@@ -20,6 +20,8 @@ export interface OutgoingMail {
   to: string;
   subject: string;
   html: string;
+  /** The text part of the same message, for the clients that do not read HTML. */
+  text?: string;
   /** `<…@legarec.fr>`, drawn before it leaves: the answer is found by it. */
   messageId: string;
   inReplyTo: string | null;
@@ -179,6 +181,7 @@ export class OvhMailServer implements MailServer {
       to: mail.to,
       subject: mail.subject,
       html: mail.html,
+      ...(mail.text ? { text: mail.text } : {}),
       messageId: mail.messageId,
       ...(mail.inReplyTo ? { inReplyTo: mail.inReplyTo, references: [mail.inReplyTo] } : {}),
       ...(mail.attachments?.length ? { attachments: mail.attachments } : {}),

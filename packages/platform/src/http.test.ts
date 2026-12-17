@@ -1,6 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { api, ApiError, onCentsSeparator, upload } from './http';
+import {
+  api,
+  ApiError,
+  maintenanceEndsAt,
+  maintenanceMessage,
+  maintenanceStartsAt,
+  onCentsSeparator,
+  onMaintenance,
+  plannedMaintenance,
+  underMaintenance,
+  upload,
+} from './http';
 
 const sent: { method: string; key: string | null; init: RequestInit; url: string }[] = [];
 let answer: () => Response | Promise<Response>;
@@ -269,5 +280,44 @@ describe('requests', () => {
     expect(new TextDecoder().decode(init.body as ArrayBuffer)).toBe('contenu');
     await upload(z.object({ id: z.string() }), '/portal/attachments', new File(['x'], 'sans-type'));
     expect(new Headers(sent[1]!.init.headers).get('content-type')).toBe('application/octet-stream');
+  });
+});
+
+describe('mode maintenance (17/12/2026)', () => {
+  it('keeps the start, the return and the message of the 503, and the maintenance announced by the answers of the routes', async () => {
+    const told = vi.fn();
+    const stop = onMaintenance(told);
+    answer = () =>
+      Response.json(
+        { id: '1' },
+        { headers: { 'X-Cents-Separator': 'point', 'X-Maintenance-Starts': '2026-12-18T21:00:00.000Z', 'X-Maintenance-Ends': 'demain' } },
+      );
+    await api(z.object({ id: z.string() }), '/shell');
+    expect(plannedMaintenance()).toEqual({ startsAt: '2026-12-18T21:00:00.000Z', endsAt: null });
+    const first = plannedMaintenance();
+    await api(z.object({ id: z.string() }), '/shell');
+    // The same object while nothing changes.
+    expect(plannedMaintenance()).toBe(first);
+    // An answer refused before the route says nothing of it.
+    answer = () => Response.json({ code: 'UNAUTHORIZED' }, { status: 401 });
+    await api(z.undefined(), '/auth/session').catch(() => undefined);
+    expect(plannedMaintenance()).toBe(first);
+    answer = () =>
+      Response.json(
+        { code: 'MAINTENANCE', startsAt: '2026-12-18T21:00:00.000Z', endsAt: '2026-12-19T05:00:00.000Z', message: ' Mise à jour. ' },
+        { status: 503 },
+      );
+    await expect(api(z.undefined(), '/shell')).rejects.toBeInstanceOf(ApiError);
+    expect([underMaintenance(), maintenanceStartsAt(), maintenanceEndsAt(), maintenanceMessage()]).toEqual([
+      true,
+      '2026-12-18T21:00:00.000Z',
+      '2026-12-19T05:00:00.000Z',
+      'Mise à jour.',
+    ]);
+    answer = () => Response.json({ id: '1' }, { headers: { 'X-Cents-Separator': 'point' } });
+    await api(z.object({ id: z.string() }), '/shell');
+    expect([underMaintenance(), plannedMaintenance()]).toEqual([false, null]);
+    expect(told).toHaveBeenCalledTimes(4);
+    stop();
   });
 });

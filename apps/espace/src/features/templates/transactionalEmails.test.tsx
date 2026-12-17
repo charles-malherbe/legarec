@@ -1,4 +1,4 @@
-import { AUTOMATIC_SENDER, SECURITY_EMAILS, TRANSACTIONAL_EMAILS } from '@legarec/contracts';
+import { AUTOMATIC_SENDER, FIRM_ONLY_EMAILS, SECURITY_EMAILS, TRANSACTIONAL_EMAILS } from '@legarec/contracts';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -27,8 +27,11 @@ describe('« E-mails transactionnels » of Paramètres › Modèles (13/12/2026)
     expect(screen.getByText(/^De : La boîte e-mail OVH du collaborateur/)).toBeVisible();
     // Nothing to add or hide here; each e-mail but those of security opens its page (lot H3).
     expect(screen.queryByRole('button', { name: '+ Ajouter un modèle' })).toBeNull();
-    expect(screen.getAllByRole('link', { name: /^Modifier : / })).toHaveLength(TRANSACTIONAL_EMAILS.length - SECURITY_EMAILS.length);
+    expect(screen.getAllByRole('link', { name: /^Modifier : / })).toHaveLength(TRANSACTIONAL_EMAILS.length - SECURITY_EMAILS.length - FIRM_ONLY_EMAILS.length);
     expect(screen.getAllByText('Sécurité : texte du kit')).toHaveLength(SECURITY_EMAILS.length);
+    // « Rappel avant échéance », the firm's template sent by nothing yet (question 466): shown, not changed here.
+    expect(screen.getAllByText('Modèle du cabinet')).toHaveLength(FIRM_ONLY_EMAILS.length);
+    expect(screen.queryByRole('link', { name: 'Modifier : Rappel avant échéance' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Modifier : Réinitialisation du mot de passe (collaborateur)' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Modifier : Dossier soldé' })).toHaveAttribute('href', '/parametres/modeles/e-mails/case-closed');
     expect(await axeViolations(container)).toEqual([]);

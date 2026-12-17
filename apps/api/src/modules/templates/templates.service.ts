@@ -1,5 +1,6 @@
 import {
   administersOffice,
+  checkTextTemplate,
   TEMPLATE_MAX_BYTES,
   type Role,
   type TemplateCheck,
@@ -9,17 +10,21 @@ import {
   type templateRenderQuery,
   type templatesData,
   whileHidden,
+  type Zones,
 } from '@legarec/contracts';
-import { checkTemplate } from '@legarec/contracts/templateCheck';
-import { markedData, smsSegments, withoutMarks } from '@legarec/contracts/templateRender';
+import { smsSegments, withoutMarks } from '@legarec/contracts/templateRender';
 import {
-  blockOf,
+  ACCESS_CODE_FIELD,
+  catalogueZones,
   customTemplate,
   previewable,
   slug,
-  sourceOf,
+  specOf,
+  storedSource,
   TEMPLATE_CATALOGUE,
   TEMPLATE_SAMPLES,
+  templateFile,
+  zonesOfFile,
   type StoredTemplate,
 } from '@legarec/contracts/templateCatalogue';
 import { Inject, Injectable } from '@nestjs/common';
@@ -35,23 +40,15 @@ import { samplePrint } from '../remittances/billing-fields';
 import { billingPage, firmOf } from '../remittances/billing-pdf.jobs';
 import { SettingValues } from '../settings/values';
 import { renderSmsText, TemplateEngine } from './engine';
-import { exampleData, servedTemplate } from './template-test.jobs';
+import { exampleFacts, servedTemplate } from './template-test.jobs';
+import { servedZones, zonesOfVersion } from './zones';
 
 const date = (value: Date) => new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' }).format(value);
 const size = (text: string) => `${(Buffer.byteLength(text) / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Ko`;
 const fullName = (person: { firstName: string; lastName: string } | undefined) => (person ? `${person.firstName} ${person.lastName}` : '');
-/** The words of a source, for the text shown beside it. */
-const textOf = (source: string) =>
-  source
-    .replace(/\{\{>\s*\w+\s*\}\}/gu, '')
-    .replace(/<\/p>\s*<p>/gu, '\n\n')
-    .replace(/<br\s*\/?>/gu, '\n')
-    .replace(/<[^>]+>/gu, '')
-    .replace(/&amp;/gu, '&')
-    .replace(/&lt;/gu, '<')
-    .replace(/&gt;/gu, '>')
-    .replace(/&quot;/gu, '"')
-    .trim();
+const MODES: Record<'LETTER' | 'EMAIL', string> = { LETTER: 'Courrier simple', EMAIL: 'E-mail' };
+/** A text of the firm or a value still between brackets: nothing would leave with it. */
+const incompleteZones = (zones: Zones) => Object.values(zones).some((text) => PLACEHOLDER.test(text));
 
 /** The first 30 lines of a report, then how many more: a file badly made is told so, without filling the database. */
 /** Who may publish a template: the Director, and the delegate who holds the administrative delegation (04/12/2026). */
@@ -184,30 +181,34 @@ export class TemplatesService {
     );
     const current = rows.find((row) => row.state === 'PUBLISHED');
     const pending = rows.find((row) => row.state === 'IMPORTED' || row.state === 'RESTORED' || row.state === 'WAITING');
-    const source = current?.source ?? sourceOf(item);
+    const zones = servedZones(item, current);
+    const source = templateFile(item, zones);
     const version = current?.number ?? 1;
-    const { isReminder: _isReminder, file: _file, ...shown } = item;
+    const { isReminder: _isReminder, zones: specs, ...shown } = item;
     return {
       ...shown,
       ...TemplatesService.actions(id, await this.hiddenCodes()),
-      body: current ? textOf(current.source) : item.body,
+      subject: zones.objet ?? null,
+      body: zones.corps ?? zones.texte ?? '',
       version,
       date: current?.publishedAt ? date(current.publishedAt) : '—',
       author: current ? fullName(current.importer) : 'Legarec',
       uses: 0,
-      block: blockOf(item),
       status: (pending?.state ?? 'PUBLISHED') as TemplateDetail['status'],
       pending: pending
         ? {
             fileName: pending.fileName,
             accepted: pending.accepted,
             checks: pending.checks as TemplateCheck[],
-            source: pending.source,
+            zones: zonesOfVersion(item, pending) ?? {},
           }
         : null,
-      fileName: `${slug(item.name)}-v${version}.hbs`,
+      fileName: `${slug(item.name)}-v${version}.txt`,
       fileSize: size(source),
       source,
+      zones: specs.map((zone) => ({ name: zone.name, label: zone.label, max: zone.max, singleLine: zone.singleLine ?? false, text: zones[zone.name] ?? '' })),
+      // The access code is offered in a letter alone (question 112).
+      fields: specOf(item).fields.filter((code) => code !== ACCESS_CODE_FIELD || item.kind === 'LETTER'),
       canImport: actor.role === 'DIRECTOR' || actor.role === 'COLLECTION_MANAGER',
       // Read without acting for anyone: the delegations held say it, and the validation checks them again.
       canValidate: administersOffice({ role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId }),
@@ -243,73 +244,72 @@ export class TemplatesService {
     const item = await this.item(id);
     const index = TEMPLATE_SAMPLES.findIndex((entry) => entry.id === sample);
     if (index < 0) throw new ApiError(422, 'UNKNOWN_SAMPLE');
-    return this.renderSource(item, await this.sourceOfVersion(item, version), index, highlight);
+    return this.renderZones(item, await this.zonesOfVersionAsked(item, version), index, highlight);
   }
 
   /**
-   * The editor of the espace (14/12/2026): the text being written, checked as an import is (`checkTemplate`, the same
-   * report), then rendered as the preview once accepted, with the example chosen. Nothing is kept: saved, it is imported, and
-   * checked and validated as any file. A text the example cannot fill keeps its report, without a preview.
+   * The editor of the espace (14/12/2026; zone by zone since 15/12/2026): the text being written, checked as an import is
+   * (`checkTextTemplate`, the same report), then rendered as the preview once accepted, with the example chosen. Nothing is
+   * kept: saved, it is imported, and checked and validated as any file.
    */
-  async draft(id: string, source: string, sample: string, highlight: boolean): Promise<TemplateDraft> {
+  async draft(id: string, zones: Zones, sample: string, highlight: boolean): Promise<TemplateDraft> {
     await mustImport(this.database.tx);
     const item = await this.item(id);
-    if (Buffer.byteLength(source) > TEMPLATE_MAX_BYTES) throw new ApiError(413, 'FILE_TOO_LARGE');
+    if (Buffer.byteLength(storedSource(zones)) > TEMPLATE_MAX_BYTES) throw new ApiError(413, 'FILE_TOO_LARGE');
     const index = TEMPLATE_SAMPLES.findIndex((entry) => entry.id === sample);
     if (index < 0) throw new ApiError(422, 'UNKNOWN_SAMPLE');
-    const report = checkTemplate({ ...item, block: blockOf(item) }, source);
+    const report = checkTextTemplate(specOf(item), zones);
     let render: TemplateRender | null = null;
     if (report.accepted)
       try {
-        render = await this.renderSource(item, source, index, highlight);
+        render = await this.renderZones(item, zones, index, highlight);
       } catch (error) {
         if (!(error instanceof ApiError)) throw error;
       }
     return { accepted: report.accepted, checks: shortened(report.checks), render };
   }
 
-  /** A source filled with an example of the preview and the values of the firm, as it leaves. */
-  private async renderSource(item: StoredTemplate, source: string, index: number, highlight: boolean): Promise<TemplateRender> {
+  /**
+   * Zones filled with an example of the preview and the values of the firm, as they leave (React since 15/12/2026): a letter
+   * in the page of its PDF, an e-mail as it is sent, a text message in segments, an invoice, a quote or a contract as its
+   * PDF prints it, the example as an issued document. Read only, nothing of a real case.
+   */
+  private async renderZones(item: StoredTemplate, zones: Zones, index: number, highlight: boolean): Promise<TemplateRender> {
     const settings = await SettingValues.read(this.database.tx);
     if (item.kind === 'INVOICE' || item.kind === 'CONTRACT') {
-      let html: string;
-      try {
-        html = billingPage(this.engine, samplePrint(item, index), firmOf(settings), { source, highlight });
-      } catch {
-        throw new ApiError(422, 'TEMPLATE_UNREADABLE');
-      }
+      const html = billingPage(this.engine, samplePrint(item, index), firmOf(settings), { code: item.id, zones, highlight });
       return { subject: '', html, segments: [], incomplete: PLACEHOLDER.test(withoutMarks(html)) };
     }
-    const data = exampleData(index, (field) => settings.text('firm', 'cabinet', field));
+    const { values, invoices } = exampleFacts(index, (field) => settings.text('firm', 'cabinet', field));
     if (item.kind === 'SMS') {
-      const text = renderSmsText(source, highlight ? markedData(data) : data, withoutMarks);
+      const text = renderSmsText(zones, values, highlight);
       // A field the example does not give, or a text too long: what would leave nothing.
       if (text === null) throw new ApiError(422, 'TEMPLATE_UNREADABLE');
       return { subject: '', html: '', segments: smsSegments(text), incomplete: PLACEHOLDER.test(withoutMarks(text)) };
     }
-    const values = TEMPLATE_SAMPLES[index]!.values;
-    let rendered: { subject: string; html: string };
-    try {
-      rendered = this.engine.document(
-        {
-          kind: item.kind,
-          source,
-          subject: item.subject ?? item.name,
-          data,
-          address: (values['debiteur.adresse'] ?? '').split('\n'),
-          reference: values['dossier.reference'] ?? '',
-        },
-        highlight,
-      );
-    } catch {
-      throw new ApiError(422, 'TEMPLATE_UNREADABLE');
-    }
-    return { ...rendered, segments: [], incomplete: PLACEHOLDER.test(rendered.subject) || PLACEHOLDER.test(withoutMarks(rendered.html)) };
+    const rendered = this.engine.document(
+      {
+        kind: item.kind,
+        zones,
+        values,
+        mode: MODES[item.kind],
+        address: (values['debiteur.adresse'] ?? '').split('\n'),
+        invoices,
+        reference: values['dossier.reference'] ?? '',
+      },
+      highlight,
+    );
+    return {
+      subject: rendered.subject,
+      html: rendered.html,
+      segments: [],
+      incomplete: PLACEHOLDER.test(rendered.subject) || PLACEHOLDER.test(withoutMarks(rendered.html)),
+    };
   }
 
-  /** The source of a version: in service (the catalogue's until one is published), the file waiting and accepted, or an earlier one. */
-  private async sourceOfVersion(item: StoredTemplate, version: z.infer<typeof templateRenderQuery>['version']): Promise<string> {
-    if (version === 1) return sourceOf(item);
+  /** The zones of a version: in service (the catalogue's until one is published), the file waiting and accepted, or an earlier one. */
+  private async zonesOfVersionAsked(item: StoredTemplate, version: z.infer<typeof templateRenderQuery>['version']): Promise<Zones> {
+    if (version === 1) return catalogueZones(item);
     const row = await this.database.tx.templateVersion.findFirst({
       where: {
         templateCode: item.id,
@@ -320,19 +320,28 @@ export class TemplatesService {
             : { number: version, state: { in: ['PUBLISHED' as const, 'ARCHIVED' as const] } }),
       },
       orderBy: { createdAt: 'desc' },
-      select: { source: true },
+      select: { source: true, format: true },
     });
-    if (row) return row.source;
-    if (version === 'current') return sourceOf(item);
-    throw notFound();
+    if (version === 'current') return servedZones(item, row);
+    const zones = row && zonesOfVersion(item, row);
+    if (!zones) throw notFound();
+    return zones;
   }
 
-  /** Checked here (fields, mandatory block, scripts, external resources), then kept for the validation. */
-  async import(id: string, source: string, fileName: string): Promise<void> {
+  /**
+   * Checked here (unknown field, access code out of place, required field, HTML, length), then kept for the validation: the
+   * zones written in the espace, or a `.txt` file of sections (question 465). A file that holds no section is no template.
+   */
+  async import(id: string, body: { fileName: string; zones?: Zones | undefined; source?: string | undefined }): Promise<void> {
     const item = await this.item(id);
+    if (body.source !== undefined && Buffer.byteLength(body.source) > TEMPLATE_MAX_BYTES) throw new ApiError(413, 'FILE_TOO_LARGE');
+    const zones = body.zones ?? zonesOfFile(body.source ?? '');
+    if (!zones || Object.keys(zones).length === 0 || Object.keys(zones).length > 20) throw new ApiError(422, 'NOT_A_TEMPLATE_FILE');
+    const source = storedSource(zones);
     if (Buffer.byteLength(source) > TEMPLATE_MAX_BYTES) throw new ApiError(413, 'FILE_TOO_LARGE');
-    const report = checkTemplate({ ...item, block: blockOf(item) }, source);
-    await this.database.tx.$executeRaw`SELECT app.import_template(${id}, ${source}, ${fileName.trim() || 'modele.hbs'}, ${report.accepted},
+    if (!Object.keys(zones).every((name) => /^[a-z0-9_-]{1,40}$/u.test(name))) throw new ApiError(422, 'NOT_A_TEMPLATE_FILE');
+    const report = checkTextTemplate(specOf(item), zones);
+    await this.database.tx.$executeRaw`SELECT app.import_template(${id}, ${source}, ${body.fileName.trim() || 'modele.txt'}, ${report.accepted},
       ${JSON.stringify(shortened(report.checks))}::jsonb, ${report.checks.some((check) => check.level === 'WARNING')}, false)`;
   }
 
@@ -341,19 +350,23 @@ export class TemplatesService {
     await this.database.tx.$executeRaw`SELECT app.cancel_template(${id}, ${undo})`;
   }
 
-  /** A version of before comes back as a new one, checked again, then validated as any other. */
+  /**
+   * A version of before comes back as a new one, checked again, then validated as any other. One written with a condition or
+   * a loop, archived by the end of Handlebars (15/12/2026), cannot come back: 409.
+   */
   async restore(id: string, number: number | undefined): Promise<void> {
     const item = await this.item(id);
     const wanted = number ?? 1;
-    let source: string;
-    if (wanted === 1) source = sourceOf(item);
+    let zones: Zones | null;
+    if (wanted === 1) zones = catalogueZones(item);
     else {
-      const found = await this.database.tx.templateVersion.findFirst({ where: { templateCode: id, number: wanted }, select: { source: true } });
+      const found = await this.database.tx.templateVersion.findFirst({ where: { templateCode: id, number: wanted }, select: { source: true, format: true } });
       if (!found) throw notFound();
-      source = found.source;
+      zones = zonesOfVersion(item, found);
+      if (!zones) throw conflict('TEMPLATE_NOT_CONVERTIBLE');
     }
-    const report = checkTemplate({ ...item, block: blockOf(item) }, source);
-    await this.database.tx.$executeRaw`SELECT app.import_template(${id}, ${source}, ${`${slug(item.name)}-v${wanted}.hbs`},
+    const report = checkTextTemplate(specOf(item), zones);
+    await this.database.tx.$executeRaw`SELECT app.import_template(${id}, ${storedSource(zones)}, ${`${slug(item.name)}-v${wanted}.txt`},
       ${report.accepted}, ${JSON.stringify(shortened(report.checks))}::jsonb, ${report.checks.some((check) => check.level === 'WARNING')}, true)`;
   }
 
@@ -384,7 +397,7 @@ export class TemplatesService {
     const served = await servedTemplate(tx, id);
     if (!served) throw notFound();
     if (served.item.kind === 'SMS') {
-      if (PLACEHOLDER.test(served.source)) throw conflict('TEMPLATE_INCOMPLETE');
+      if (incompleteZones(served.zones)) throw conflict('TEMPLATE_INCOMPLETE');
       // To one's own personal mobile (Mon compte), as an e-mail goes to one's own address (11/12/2026).
       const [mine] = await tx.$queryRaw<{ mobile: string }[]>`SELECT mobile FROM app.personal_mobiles() WHERE user_id = app.user_id()`;
       if (!mine) throw conflict('NO_MOBILE');
@@ -392,7 +405,7 @@ export class TemplatesService {
       return;
     }
     if (served.item.kind !== 'EMAIL') throw conflict('NOT_AVAILABLE');
-    if (PLACEHOLDER.test(served.source) || PLACEHOLDER.test(served.item.subject ?? '')) throw conflict('TEMPLATE_INCOMPLETE');
+    if (incompleteZones(served.zones)) throw conflict('TEMPLATE_INCOMPLETE');
     if (firmIncomplete(emailConfigOf(await SettingValues.read(tx), this.config))) throw conflict('FIRM_INCOMPLETE');
     if (this.config.NODE_ENV === 'production') {
       const [service] = await tx.$queryRaw<{ ready: boolean }[]>`SELECT app.service_ready('RESEND_API_KEY') AS ready`;

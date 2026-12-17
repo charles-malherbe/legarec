@@ -487,7 +487,6 @@ function Activity({ sections }: { sections?: ReactNode }) {
           )}
         </Carte>
       )}
-      <MembersCard />
     </>
   );
 }
