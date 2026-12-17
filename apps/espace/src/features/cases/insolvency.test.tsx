@@ -60,6 +60,29 @@ describe('a debtor in a collective procedure', () => {
     expect(history[0]).toMatchObject({ title: 'Suspension levée malgré la procédure collective', detail: 'Accord écrit du mandataire' });
   });
 
+  it('carries the reminder to declare the claim, with the mandataire the judgment names (17/12/2026)', async () => {
+    openAs('cl', '/debiteurs/valmont');
+    const alert = await procedure();
+    expect(
+      alert.getByText(/Mandataire judiciaire ou liquidateur : SELARL Exemple Mandataires, Maître Claire Exemple\.|mandataire : SELARL Exemple Mandataires/u),
+    ).toBeVisible();
+  });
+
+  it('is held again by « Annuler » in the message that follows the lifting (17/12/2026)', async () => {
+    openAs('cl', '/debiteurs/valmont');
+    await userEvent.click((await procedure()).getByRole('button', { name: 'Lever la suspension' }));
+    const dialog = within(await screen.findByRole('alertdialog', { name: 'Lever la suspension ?' }));
+    await userEvent.type(dialog.getByLabelText(/^Motif/u), 'Accord écrit du mandataire');
+    await userEvent.click(dialog.getByRole('button', { name: 'Lever la suspension' }));
+    await screen.findByText('Suspension levée : les envois du dossier reprennent selon les règles habituelles.');
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(await screen.findByText(TITLE)).toBeVisible();
+    const { history } = (await (await call('cl', '/cases/valmont')).json()) as { history: { title: string }[] };
+    expect(history[0]).toMatchObject({ title: 'Suspension rétablie (procédure collective)' });
+    // Only by whoever lifted it.
+    expect(await answer(call('cl', '/cases/valmont/insolvency-restore', { count: 1 }))).toEqual([409, { code: 'CHANGED' }]);
+  });
+
   it('is lifted by the manager alone, as the case showed it, and suspends every sending until then', async () => {
     expect(await answer(call('hb', '/cases/valmont/insolvency-lift', LIFT))).toEqual([403, { code: 'FORBIDDEN' }]);
     expect((await call('ad', '/cases/valmont/insolvency-lift', LIFT)).status).toBe(403);

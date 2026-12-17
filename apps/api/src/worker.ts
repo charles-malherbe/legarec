@@ -44,7 +44,9 @@ import { importedLetterJobs, letterImportJobs } from './modules/reminders/letter
 import { sendingJobs, sweepSendings } from './modules/reminders/sendings.jobs';
 import { companyRegister } from './letters/companies';
 import { LaPosteClient } from './letters/laposte';
-import { BodaccClient } from './insolvency/bodacc';
+import { BodaccClient, BodaccRecords, SimulatedBodacc } from './insolvency/bodacc';
+import { SIMULATED_DEBTORS } from './insolvency/bodacc.debtors.sample';
+import { bodaccDebtorJobs, sweepBodaccDebtors, type BodaccDebtorParts } from './modules/insolvency/bodacc-debtors.jobs';
 import { bodaccJobs, queueBodaccRead } from './modules/insolvency/bodacc.jobs';
 import { MySendingBoxClient, ProofDownloader, SimulatedLetterList } from './letters/mysendingbox';
 import { PdfRenderer } from './platform/pdf/pdf';
@@ -175,6 +177,14 @@ const emailChecks: EmailCheckParts = {
   setup: () => live().emailChecks,
   hunter: new HunterClient((url, init) => fetch(url, { ...init, redirect: 'error' })),
   simulated: new SimulatedVerifier(),
+  logger,
+};
+// The BODACC for each company debtor (17/12/2026): its SIREN alone, one call a second at most, in production while
+// « BODACC » is on; made up outside production. It never redirects either.
+const bodaccDebtors: BodaccDebtorParts = {
+  setup: () => live().bodacc,
+  real: new BodaccRecords((url, init) => fetch(url, { ...init, redirect: 'error' })),
+  simulated: new SimulatedBodacc(SIMULATED_DEBTORS),
   logger,
 };
 const handlers: JobHandlers = {
@@ -337,7 +347,7 @@ const handlers: JobHandlers = {
     ...bodaccJobs({ bodacc, logger }),
   },
   // The verifications of the addresses, one after the other: a slow answer of Hunter.io holds back nothing else.
-  checks: emailCheckJobs(emailChecks),
+  checks: { ...emailCheckJobs(emailChecks), ...bodaccDebtorJobs(bodaccDebtors) },
   ai: {
     ...aiJobs(ai, vault),
     ...emailAiJobs(ai, vault),
@@ -464,6 +474,11 @@ async function main() {
         const queued = await sweepNewEmails((work) => database.run({ kind: 'worker', job: 'email-checks-sweep' }, work), emailChecks.setup);
         if (queued) logger.info({ count: queued }, 'email checks queued');
       },
+      // The company debtors whose BODACC is to read: a case just opened, a SIREN changed, a week passed (17/12/2026).
+      'bodacc-debtors-sweep': async () => {
+        const queued = await sweepBodaccDebtors((work) => database.run({ kind: 'worker', job: 'bodacc-debtors-sweep' }, work), bodaccDebtors.setup);
+        if (queued) logger.info({ count: queued }, 'bodacc readings queued');
+      },
     },
     ai: {
       // The summaries of the cases where something has happened, and the sorting of the e-mails received (docs/ia.md).
@@ -530,6 +545,9 @@ async function main() {
       ),
       scheduleRepeated(connection, { queue: 'checks', name: 'email-checks-sweep', pattern: '* * * * *', attempts: 1 }).catch(() =>
         logger.warn('checks of the new addresses not scheduled'),
+      ),
+      scheduleRepeated(connection, { queue: 'checks', name: 'bodacc-debtors-sweep', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
+        logger.warn('readings of the bodacc for the debtors not scheduled'),
       ),
     ]);
   // Again every hour: the schedule lives in Valkey, and would be lost with it.

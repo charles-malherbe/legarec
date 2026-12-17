@@ -33,6 +33,7 @@ import {
   recipientSearch,
 } from './communication';
 import { insolvencyLiftBody } from './insolvency';
+import { insolvencyRestoreBody } from './bodacc';
 import { letterImportAsk, letterImportDecision } from './letterImports';
 import { debtorAccess, debtorIdentifier, debtorMessage, debtorRequest, limitedMessage, planAcceptance, planSignature, planSignatureCode } from './debtor';
 import { PLACEHOLDER } from './format';
@@ -433,6 +434,8 @@ export const REQUEST_BODIES = {
     'POST /cases/:id/payment-links': paymentLinkBody,
     // « Lever la suspension » of a collective procedure (watch of the BODACC, 07/12/2026).
     'POST /cases/:id/insolvency-lift': insolvencyLiftBody,
+    // « Annuler » after « Lever la suspension » (17/12/2026): the notices lifted, as the toast knows them.
+    'POST /cases/:id/insolvency-restore': insolvencyRestoreBody,
     'POST /documents/import': fileBody,
     'POST /cases/:id/payments': newPayment,
     'PUT /cases/:id/payments/:paymentId': paymentStatusBody,

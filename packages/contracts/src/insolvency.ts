@@ -124,6 +124,8 @@ export const caseInsolvency = z.object({
   judgedOn: z.iso.date().nullable(),
   publishedOn: z.iso.date(),
   court: z.string().nullable(),
+  /** The mandataire judiciaire or the liquidator the latest opening names, when it names one (17/12/2026). */
+  administrator: z.string().nullable(),
   /** The page of the notice at the BODACC. */
   url: z.string(),
   /** Two months after the publication of an opening not lifted (`claimDeadline`), the latest one; null without one. */

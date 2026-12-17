@@ -562,7 +562,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté et Gestionnaire affinent la liste ; « Exporter » télécharge la liste filtrée, en classeur Excel (.xlsx).',
+            text: 'En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté, Score BODACC (Faible, Moyen, Élevé, Critique, ou « Non applicable ou non lu ») et Gestionnaire affinent la liste ; la colonne « Score BODACC » donne la note sur 100 et son niveau, « Non applicable » pour un particulier. « Exporter » télécharge la liste filtrée, en classeur Excel (.xlsx).',
           },
         ],
       },
@@ -583,7 +583,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Sous les coordonnées, les chiffres du dossier : « Montant dû » ; « Principal · intérêts · frais », le principal en grand et, dessous, les intérêts et les frais ; « Relances envoyées » ; « Score de risque » ; « Prochaine action », avec sa date dessous. Chaque chiffre tient sur sa ligne.',
+            text: 'Sous les coordonnées, les chiffres du dossier : « Montant dû » ; « Principal · intérêts · frais », le principal en grand et, dessous, les intérêts et les frais ; « Relances envoyées » ; « Score de risque » ; « Score BODACC » (voir [Score BODACC](/aide/statuts-dossier#score-bodacc)) ; « Prochaine action », avec sa date dessous. Chaque chiffre tient sur sa ligne.',
           },
           {
             kind: 'p',
@@ -645,6 +645,40 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'score-bodacc',
+        title: 'Score BODACC',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Pour une entreprise débitrice dont le SIREN est connu, Legarec lit les annonces publiées au BODACC (Bulletin officiel des annonces civiles et commerciales) : à l’ouverture du dossier, puis chaque semaine tant qu’un dossier est en cours, et quand vous cliquez sur « Actualiser » dans la carte « BODACC » de la fiche (une fois toutes les 10 minutes au plus pour un même débiteur ; « Actualiser » s’affiche pour qui agit sur le dossier ouvert). Seul le SIREN est envoyé à l’API ouverte du BODACC (DILA), jamais le nom du débiteur ni sa dette. Un particulier n’est jamais interrogé : la fiche affiche « Non applicable (particulier) » ; un entrepreneur individuel non plus : « Non applicable (entrepreneur individuel) ».',
+          },
+          {
+            kind: 'p',
+            text: 'Le score BODACC est une note de 0 à 100 qui mesure le risque de ne pas recouvrer la créance d’après le BODACC : 0, aucun signe ; 100, le risque le plus élevé. Il est calculé par des règles fixes, sans IA, et n’entraîne aucune décision automatique : il vous informe. Chaque facteur ajoute ses points, jusqu’à 100 :',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Procédure collective : 90 pour une liquidation clôturée pour insuffisance d’actif, 80 pour une liquidation judiciaire, 70 pour un plan de cession, 60 pour un redressement judiciaire (ou une procédure de rétablissement professionnel), 50 pour une sauvegarde, 40 pour un plan de sauvegarde ou de redressement en cours, 0 une fois la procédure terminée.',
+              'Radiation du registre : 80.',
+              'Dissolution publiée : 40.',
+              'Vente ou cession du fonds par le débiteur depuis moins de deux ans : 25.',
+              'Comptes non déposés : 15 quand une société tenue de publier ses comptes (SNC, SARL, SA, SAS), immatriculée depuis plus de deux ans ou d’âge inconnu, n’a publié aucun dépôt des comptes d’un exercice clos depuis moins de deux ans.',
+              'Changements récents : 5 par changement de direction, de siège ou de capital publié depuis un an, 15 au plus.',
+              'Ancienneté de l’entreprise : 10 si elle est immatriculée depuis moins de deux ans, 5 depuis moins de cinq ans, 0 au-delà ou si aucune immatriculation n’est publiée.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Niveaux : « Faible » de 0 à 24, « Moyen » de 25 à 49, « Élevé » de 50 à 74, « Critique » de 75 à 100. La carte « BODACC » détaille chaque facteur (constat et points sur son maximum) et liste les annonces trouvées, de la plus récente à la plus ancienne : date de publication, type, jugement ou description, tribunal, mandataire judiciaire quand le jugement le nomme, et « Voir l’avis ». Une annonce annulée au BODACC ne compte plus. Le score BODACC ne remplace pas le score de risque du dossier, qui suit ses propres règles. Le créancier ne voit pas le score BODACC.',
+          },
+          {
+            kind: 'note',
+            text: 'La lecture se règle dans [Paramètres techniques › BODACC](/parametres/techniques/bodacc). Hors du serveur de production, les annonces sont simulées.',
+          },
+        ],
+      },
+      {
         id: 'lecture',
         title: 'Lecture seule',
         blocks: [
@@ -660,26 +694,26 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Chaque matin, Legarec lit au BODACC les avis de procédures collectives publiés ces derniers jours (sauvegarde, redressement, liquidation judiciaire, plans, clôtures) et les compare aux SIREN des débiteurs dont un dossier est ouvert. Aucun SIREN de vos débiteurs n’est envoyé au BODACC : tous les avis du jour sont téléchargés, puis comparés dans Legarec. Un entrepreneur individuel est concerné comme une société, dès que son SIREN est connu.',
+            text: 'Chaque matin, Legarec lit au BODACC les avis de procédures collectives publiés ces derniers jours (sauvegarde, redressement, liquidation judiciaire, plans, clôtures) et les compare aux SIREN des débiteurs dont un dossier est ouvert : pour cette veille, aucun SIREN n’est envoyé au BODACC, tous les avis du jour sont téléchargés, puis comparés dans Legarec. Un entrepreneur individuel est concerné comme une société, dès que son SIREN est connu. La lecture des annonces de chaque entreprise débitrice ([Score BODACC](/aide/statuts-dossier#score-bodacc)), qui envoie son SIREN seul, trouve aussi une procédure en cours avant l’ouverture du dossier (publiée depuis moins de dix ans et non terminée) : elle suspend le dossier de la même façon.',
           },
           {
             kind: 'list',
             items: [
               'Chaque dossier ouvert du débiteur, quel que soit le créancier, reçoit la ligne « Procédure collective publiée au BODACC » dans son historique, avec la nature du jugement et sa date.',
-              'Le gestionnaire du dossier reçoit une notification ; sans gestionnaire, c’est le Responsable du recouvrement. Le créancier la voit sur son dossier, dans Mes dossiers de son espace : « Le débiteur fait l’objet d’une procédure collective », le jugement, la date de publication au BODACC et le délai de deux mois pour déclarer une créance née avant le jugement, avec le rappel que le cabinet suspend ses relances et revient vers lui. Une suspension levée ne s’y affiche plus.',
-              'La fiche affiche en rouge « Le débiteur fait l’objet d’une procédure collective », par exemple « Redressement judiciaire ouvert le 17/11/2026 (BODACC du 20/11/2026) : déclarer la créance avant le 20/01/2027 ». La date est calculée à deux mois de la publication au BODACC d’un jugement d’ouverture ; vérifiez-la sur l’avis, avec « Voir l’avis au BODACC ».',
+              'Le gestionnaire du dossier et le Responsable du recouvrement reçoivent une notification, qui rappelle de déclarer la créance au mandataire judiciaire dans les 2 mois de la publication au BODACC. Le créancier la voit sur son dossier, dans Mes dossiers de son espace : « Le débiteur fait l’objet d’une procédure collective », le jugement, la date de publication au BODACC et le délai de deux mois pour déclarer une créance née avant le jugement, avec le rappel que le cabinet suspend ses relances et revient vers lui. Une suspension levée ne s’y affiche plus.',
+              'La fiche affiche en rouge « Le débiteur fait l’objet d’une procédure collective », par exemple « Redressement judiciaire ouvert le 17/11/2026 (BODACC du 20/11/2026) : déclarer la créance avant le 20/01/2027 ». La date est calculée à deux mois de la publication au BODACC d’un jugement d’ouverture (article R. 622-24 du Code de commerce ; quatre mois pour un créancier établi hors de France métropolitaine) ; vérifiez-la sur l’avis, avec « Voir l’avis au BODACC ». Tant que le délai court, l’alerte porte le rappel « Déclarer la créance au mandataire judiciaire dans les 2 mois de la publication au BODACC », avec la date limite et le nom du mandataire judiciaire ou du liquidateur quand le jugement le donne.',
               'Plus rien ne part vers le débiteur : relances, courriers, SMS, rappels d’échéance, liens de paiement et PDF de Rédiger un courrier sont refusés avec le motif « le débiteur fait l’objet d’une procédure collective », et le débiteur n’est plus proposé dans la file d’[Appels](/appels).',
             ],
           },
           {
             kind: 'p',
-            text: '« Lever la suspension » (Responsable du recouvrement, et Directeur sur ses dossiers) rend les envois possibles malgré la procédure, par exemple sur accord du mandataire judiciaire. Le récapitulatif reprend l’avis, sa date de publication et le tribunal ; le motif, de 10 caractères au moins, est conservé dans l’historique du dossier, et la levée est notée au journal d’audit. Elle vaut pour les avis affichés : un nouvel avis publié pour ce débiteur suspend de nouveau le dossier. Une clôture de la procédure ne lève rien d’elle-même : c’est à vous de décider.',
+            text: '« Lever la suspension » (Responsable du recouvrement, et Directeur sur ses dossiers) rend les envois possibles malgré la procédure, par exemple sur accord du mandataire judiciaire. Le récapitulatif reprend l’avis, sa date de publication et le tribunal ; le motif, de 10 caractères au moins, est conservé dans l’historique du dossier, et la levée est notée au journal d’audit. Elle vaut pour les avis affichés : un nouvel avis publié pour ce débiteur suspend de nouveau le dossier. Une clôture de la procédure ou un plan met l’alerte à jour mais ne lève rien d’elle-même : c’est à vous de décider de la suite (lever la suspension, clôturer le dossier, le rendre au créancier). Après « Lever la suspension », « Annuler » dans le message qui suit rétablit la suspension (pendant 15 minutes, par la personne qui l’a levée) ; l’historique note « Suspension rétablie (procédure collective) » et le journal d’audit la garde.',
           },
         ],
       },
     ],
     related: ['creer-un-dossier', 'envoyer-une-relance', 'enregistrer-un-paiement'],
-    updated: '13/12/2026',
+    updated: '17/12/2026',
   },
   // Créanciers
   {
@@ -1058,7 +1092,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Aucune relance ne part tant que le débiteur fait l’objet d’une procédure collective publiée au BODACC et que la suspension n’est pas levée (voir [Comprendre les statuts d’un dossier](/aide/statuts-dossier)), pendant un litige ou un contentieux, ni tant qu’un échéancier est respecté. Un échéancier en défaut (une échéance passée et impayée, chèques impayés exclus) ne suspend plus rien : les relances reprennent, et s’arrêtent de nouveau dès que le retard est rattrapé. Pour rendre au recouvrement amiable un dossier en litige, « Lever le litige » dans le bandeau « Dossier en litige » de sa fiche : choisissez le motif (« Contestation non fondée », « Avoir reçu du créancier » ou « Accord trouvé avec le débiteur ») et confirmez ; le dossier revient « En relance », l’historique note « Litige levé » avec le motif, et les relances reprennent selon le scénario. Un contentieux ne se lève pas ainsi. Une promesse de paiement notée dans la fiche d’un appel ([Appels](/appels)) suspend aussi les relances du dossier jusqu’à la date promise, ce jour compris : e-mails, courriers simples ou recommandés, rappels d’échéance, relances groupées et PDF de Rédiger un courrier. L’envoi est refusé avec son motif (« une promesse de paiement suspend les relances jusqu’à la date promise incluse ») ; une relance demandée avant la promesse et pas encore partie ne part pas. Les relances peuvent repartir le lendemain de la date promise.',
+            text: 'Aucune relance ne part tant que le débiteur fait l’objet d’une procédure collective publiée au BODACC et que la suspension n’est pas levée : les étapes automatiques du scénario (e-mails, courriers, SMS) sont mises en attente, un avis de clôture ou de plan ne les reprend pas, et un collaborateur décide de la suite (voir [Comprendre les statuts d’un dossier](/aide/statuts-dossier#procedure-collective)), pendant un litige ou un contentieux, ni tant qu’un échéancier est respecté. Un échéancier en défaut (une échéance passée et impayée, chèques impayés exclus) ne suspend plus rien : les relances reprennent, et s’arrêtent de nouveau dès que le retard est rattrapé. Pour rendre au recouvrement amiable un dossier en litige, « Lever le litige » dans le bandeau « Dossier en litige » de sa fiche : choisissez le motif (« Contestation non fondée », « Avoir reçu du créancier » ou « Accord trouvé avec le débiteur ») et confirmez ; le dossier revient « En relance », l’historique note « Litige levé » avec le motif, et les relances reprennent selon le scénario. Un contentieux ne se lève pas ainsi. Une promesse de paiement notée dans la fiche d’un appel ([Appels](/appels)) suspend aussi les relances du dossier jusqu’à la date promise, ce jour compris : e-mails, courriers simples ou recommandés, rappels d’échéance, relances groupées et PDF de Rédiger un courrier. L’envoi est refusé avec son motif (« une promesse de paiement suspend les relances jusqu’à la date promise incluse ») ; une relance demandée avant la promesse et pas encore partie ne part pas. Les relances peuvent repartir le lendemain de la date promise.',
           },
           {
             kind: 'note',
@@ -1163,7 +1197,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'modeles-de-documents', 'passer-en-contentieux'],
-    updated: '13/12/2026',
+    updated: '17/12/2026',
   },
   // Paiements
   {
@@ -2798,6 +2832,10 @@ export const ARTICLES: Article[] = [
               [
                 'Vérification des e-mails · Hunter.io',
                 '« Mode de la vérification » (Simulée : hors production, la réponse est tirée de l’adresse elle-même, et sur le serveur de production rien n’est vérifié ; Production : chaque adresse part chez Hunter.io, avec la clé « Hunter.io (vérification des e-mails) » de Secrets et clés), « Vérifications par mois » (100 par défaut, l’offre gratuite de Hunter.io) et « Vérifier les adresses nouvelles » (activé : chaque adresse ajoutée à un dossier ouvert est vérifiée une fois, dans la journée). La carte « Vérifications du mois » dit combien ont servi et combien d’adresses n’ont jamais été vérifiées ; « Vérifier les adresses existantes » les vérifie, les dossiers les plus récents d’abord, dans la limite du mois, après une confirmation qui récapitule le nombre (Directeur, ou Développeur avec la délégation technique)',
+              ],
+              [
+                'BODACC',
+                '« BODACC » (activé par défaut) : les annonces de chaque entreprise débitrice sont lues avec son SIREN seul, à l’ouverture de son dossier, chaque semaine tant qu’un dossier est en cours, et sur « Actualiser », pour le score BODACC ; coupé, rien n’est lu ni calculé pour les débiteurs, la veille quotidienne des procédures collectives continue. Hors production, les annonces sont simulées',
               ],
               ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs, suppression'],
               [

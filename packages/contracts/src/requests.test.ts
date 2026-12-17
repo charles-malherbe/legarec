@@ -278,6 +278,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /cases/:id/insolvency-lift': [
       { notice: '0193a1c2-7d4e-7f00-8000-000000000001', count: 1, reason: 'Plan de redressement respecté, accord du mandataire' },
     ],
+    'POST /cases/:id/insolvency-restore': [{ count: 1 }],
     'POST /cases/:id/payments': [
       { method: 'TRANSFER', amount: 10_000, receivedOn: '2026-11-24', label: 'Virement', reconciled: true },
       { method: 'CHEQUE', amount: 150_050, chequeNumber: '1234567', bank: 'Banque test', receivedOn: '2026-11-25', depositedOn: null },

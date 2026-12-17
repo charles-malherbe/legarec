@@ -429,7 +429,10 @@ describe('rights of the roles inside', () => {
       'phone_opt_outs SELECT (lifted_at, phone, stopped_at)',
       // Watch of the BODACC: the notices of the debtors one reads, and what each case knows of them; lifted by its function.
       'case_insolvencies SELECT (case_id, created_at, creditor_id, lift_reason, lifted_at, lifted_by, notice_id)',
-      'insolvency_notices SELECT (bodacc_id, court, family, id, judged_on, kind, nature, published_on, recorded_at, siren, url)',
+      'insolvency_notices SELECT (administrator, bodacc_id, court, family, id, judged_on, kind, nature, published_on, recorded_at, siren, url)',
+      // The BODACC of each company debtor and its score (17/12/2026), read by whoever reads a case of the debtor.
+      'debtor_announcements SELECT (accounts_closed_on, administrator, bodacc_id, changes, court, debtor_id, family, id, kind, nature, published_on, recorded_at, registered_on, seller, summary, url)',
+      'debtor_bodacc SELECT (announcements, checked_at, debtor_id, factors, level, score, siren)',
     ],
     legarec_worker: [
       // The code of a signature, drawn when it leaves (question 449); the signed PDF, written once.
@@ -556,9 +559,16 @@ describe('rights of the roles inside', () => {
       'case_insolvencies SELECT (case_id, creditor_id, lifted_at, notice_id)',
       // The notice of a request the application asked when a letter came back (question 340).
       'creditor_requests SELECT (author_id, case_id, creditor_id, id, state)',
-      'insolvency_notices INSERT (bodacc_id, court, family, judged_on, kind, nature, published_on, siren, url)',
-      'insolvency_notices SELECT (bodacc_id, court, family, id, judged_on, kind, nature, published_on, recorded_at, siren, url)',
+      'insolvency_notices INSERT (administrator, bodacc_id, court, family, judged_on, kind, nature, published_on, siren, url)',
+      'insolvency_notices SELECT (administrator, bodacc_id, court, family, id, judged_on, kind, nature, published_on, recorded_at, siren, url)',
       'insolvency_reads INSERT (day, matched, notices)',
+      // The BODACC of each company debtor (17/12/2026): its announcements replaced at each reading, its score.
+      'debtor_announcements DELETE (*)',
+      'debtor_announcements INSERT (accounts_closed_on, administrator, bodacc_id, changes, court, debtor_id, family, kind, nature, published_on, registered_on, seller, summary, url)',
+      'debtor_announcements SELECT (accounts_closed_on, administrator, bodacc_id, changes, court, debtor_id, family, id, kind, nature, published_on, recorded_at, registered_on, seller, summary, url)',
+      'debtor_bodacc INSERT (announcements, checked_at, debtor_id, factors, level, score, siren)',
+      'debtor_bodacc SELECT (announcements, checked_at, debtor_id, factors, level, score, siren)',
+      'debtor_bodacc UPDATE (announcements, checked_at, factors, level, score, siren)',
       'insolvency_reads SELECT (day, matched, notices, read_at)',
       'insolvency_reads UPDATE (matched, notices, read_at)',
     ],
@@ -893,10 +903,16 @@ describe('rights of the roles inside', () => {
       // Watch of the BODACC: a notice told to a case, a suspension lifted (app.tell_insolvency, app.lift_insolvency), the
       // notices nobody needs any more (app.purge_insolvency_notices).
       'case_insolvencies INSERT (case_id, creditor_id, lift_reason, lifted_at, lifted_by, notice_id)',
-      'case_insolvencies SELECT (case_id, lifted_at, notice_id)',
+      // « Annuler » after the lifting (app.restore_insolvency, 17/12/2026) reads who lifted.
+      'case_insolvencies SELECT (case_id, lifted_at, lifted_by, notice_id)',
       'case_insolvencies UPDATE (lift_reason, lifted_at, lifted_by)',
       'insolvency_notices DELETE (*)',
       'insolvency_notices SELECT (id, published_on, recorded_at, siren)',
+      // The BODACC of a debtor, forgotten with its SIREN or its anonymization (app.forget_debtor_bodacc, 17/12/2026).
+      'debtor_announcements DELETE (*)',
+      'debtor_announcements SELECT (debtor_id)',
+      'debtor_bodacc DELETE (*)',
+      'debtor_bodacc SELECT (debtor_id)',
     ],
     // What a case and its debtor hold, and the pieces of accounting ten years old: erased by the forget_* functions only.
     legarec_forgetter: [
@@ -1329,6 +1345,10 @@ describe('rights on the functions', () => {
     ['tell_insolvency', ['worker']],
     ['lift_insolvency', ['staff']],
     ['purge_insolvency_notices', ['retention']],
+    // « Annuler » after the lifting (17/12/2026): by the team, the function asks who again; the BODACC of a debtor forgotten
+    // by its trigger only.
+    ['restore_insolvency', ['staff']],
+    ['forget_debtor_bodacc', []],
     ['hook_secret', ['hook']],
     ['letter_named', ['hook']],
     ['hook_alert', ['hook']],
@@ -1454,7 +1474,7 @@ describe('rights on the functions', () => {
       // Removals of 10/12/2026.
       'account_unused unused_members remove_member remove_mailbox mailbox_removed',
       'personal_mobiles set_personal_mobile forget_personal_mobile',
-      'tell_insolvency lift_insolvency purge_insolvency_notices',
+      'tell_insolvency lift_insolvency purge_insolvency_notices restore_insolvency forget_debtor_bodacc',
       'ask_creditor cancel_creditor_request answer_creditor_request forget_creditor_requests',
       'ask_creditor_address withdraw_address_request',
       // The written report to a creditor (question 313).

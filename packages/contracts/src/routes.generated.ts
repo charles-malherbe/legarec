@@ -3552,6 +3552,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/cases/{id}/bodacc-refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BodaccController_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/cases/{id}/insolvency-restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BodaccController_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/calls": {
         parameters: {
             query?: never;
@@ -11729,6 +11761,9 @@ export interface operations {
                             officerId: string | null;
                             officer: string | null;
                             canAct: boolean;
+                            bodaccScore: number | null;
+                            /** @enum {string|null} */
+                            bodaccLevel: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | null;
                         }[];
                         total: number;
                         counts: {
@@ -12047,6 +12082,9 @@ export interface operations {
                         officerId: string | null;
                         officer: string | null;
                         canAct: boolean;
+                        bodaccScore: number | null;
+                        /** @enum {string|null} */
+                        bodaccLevel: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | null;
                         creditorRef: string;
                         isIndividual: boolean;
                         principal: number;
@@ -12241,11 +12279,45 @@ export interface operations {
                             /** Format: date */
                             publishedOn: string;
                             court: string | null;
+                            administrator: string | null;
                             url: string;
                             /** Format: date */
                             claimDeadline: string | null;
                             canLift: boolean;
                         } | null;
+                        bodacc: {
+                            /** @enum {string} */
+                            status: "SCORED" | "PENDING" | "INDIVIDUAL" | "SOLE_TRADER" | "NO_SIREN" | "OFF";
+                            score: number | null;
+                            /** @enum {string|null} */
+                            level: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | null;
+                            factors: {
+                                /** @enum {string} */
+                                factor: "PROCEDURE" | "REMOVAL" | "DISSOLUTION" | "SALE" | "ACCOUNTS" | "CHANGES" | "AGE";
+                                points: number;
+                                finding: string;
+                            }[];
+                            /** Format: date-time */
+                            checkedAt: string | null;
+                            announcements: {
+                                id: string;
+                                bodaccId: string;
+                                /** @enum {string} */
+                                kind: "ANNOUNCEMENT" | "CORRECTION" | "CANCELLATION";
+                                /** @enum {string} */
+                                family: "COLLECTIVE" | "CONCILIATION" | "PROFESSIONAL_RECOVERY" | "CREATION" | "REGISTRATION" | "CHANGE" | "SALE" | "REMOVAL" | "ACCOUNTS" | "OTHER";
+                                /** Format: date */
+                                publishedOn: string;
+                                court: string | null;
+                                /** @enum {string|null} */
+                                nature: "OPENING_SAFEGUARD" | "OPENING_RECOVERY" | "OPENING_LIQUIDATION" | "EXTENSION" | "CONVERSION_RECOVERY" | "CONVERSION_LIQUIDATION" | "RESOLUTION_RECOVERY" | "RESOLUTION_LIQUIDATION" | "PLAN_SAFEGUARD" | "PLAN_RECOVERY" | "PLAN_TRANSFER" | "PLAN_CHANGE" | "END_OF_PROCEDURE" | "CLOSURE_NO_ASSETS" | "CLOSURE_PAID" | "CLAIMS_FILED" | "DISTRIBUTION_FILED" | "PERSONAL_BANKRUPTCY" | "MANAGEMENT_BAN" | "APPEAL_REVERSAL" | "OTHER" | null;
+                                summary: string | null;
+                                administrator: string | null;
+                                url: string;
+                            }[];
+                            announcementCount: number;
+                            canRefresh: boolean;
+                        };
                         creditorAccounts: number;
                         creditorContact: {
                             id: string;
@@ -12522,6 +12594,40 @@ export interface operations {
         };
     };
     InsolvencyController_lift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BodaccController_refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BodaccController_restore: {
         parameters: {
             query?: never;
             header?: never;

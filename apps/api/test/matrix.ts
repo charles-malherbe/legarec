@@ -1807,6 +1807,19 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ notice: randomUUID(), count: 1, reason: 'Accord écrit du mandataire judiciaire' }),
     expect: only({ director: 403, manager: 409, managerAlone: 409, liar: 403 }),
   },
+  // « Actualiser » the BODACC (17/12/2026): whoever acts on the case; held by nobody, its debtor an individual: not
+  // applicable for the manager; the Director does not act on it; the officers do not read it.
+  'POST /staff/cases/:id/bodacc-refresh': {
+    path: async (test) => `/staff/cases/${(await newCase(test)).id}/bodacc-refresh`,
+    expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
+  },
+  // « Annuler » after « Lever la suspension » (17/12/2026): nothing lifted by the manager on a case held by nobody; the
+  // Director does not act on it; a claims officer is stopped by the guard, the liar by PostgreSQL.
+  'POST /staff/cases/:id/insolvency-restore': {
+    path: async (test) => `/staff/cases/${(await newCase(test)).id}/insolvency-restore`,
+    body: () => ({ count: 1 }),
+    expect: only({ director: 403, manager: 409, managerAlone: 409, liar: 403 }),
+  },
   // Held by nobody, with another number of accounts than the confirmation said: the manager is told so; the Director does not act on it.
   'POST /staff/cases/:id/creditor-requests': {
     path: async (test) => `/staff/cases/${(await newCase(test)).id}/creditor-requests`,
@@ -1932,6 +1945,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/cases/:id/ai-summary': 409,
   'POST /staff/cases/:id/ai-summary/report': 404,
   'POST /staff/cases/:id/coordinates': 204,
+  'POST /staff/cases/:id/bodacc-refresh': 409,
   'POST /staff/cases/:id/coordinates/:coordinateId/check': 204,
   'POST /staff/cases/:id/creditor-requests': 409,
   'POST /staff/cases/:id/dispute/lift': 409,

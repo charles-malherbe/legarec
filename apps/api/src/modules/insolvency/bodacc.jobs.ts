@@ -68,6 +68,7 @@ async function keep(tx: Transaction, day: string, read: { notices: readonly Boda
         nature: notice.nature,
         judgedOn: notice.judgedOn ? asDate(notice.judgedOn) : null,
         court: notice.court,
+        administrator: notice.administrator,
         url: notice.url,
       })),
   );
@@ -85,7 +86,7 @@ async function keep(tx: Transaction, day: string, read: { notices: readonly Boda
  * line in its history, a notification to its officer or to the manager. A case opened since for that debtor, or whose
  * SIREN was corrected to that one, is told with the next reading; its sendings are suspended at once.
  */
-async function tell(tx: Transaction): Promise<number> {
+export async function tell(tx: Transaction): Promise<number> {
   const notices = await tx.insolvencyNotice.findMany({
     orderBy: [{ publishedOn: 'asc' }, { recordedAt: 'asc' }, { id: 'asc' }],
     select: { id: true, siren: true, kind: true, nature: true, judgedOn: true, publishedOn: true },

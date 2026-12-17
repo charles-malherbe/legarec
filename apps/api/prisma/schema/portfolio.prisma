@@ -221,6 +221,9 @@ model Debtor {
   cases      Case[]
   accessCode DebtorAccessCode?
   sessions   DebtorSession[]
+  /// What the BODACC publishes of the company, and the score drawn from it (17/12/2026).
+  announcements DebtorAnnouncement[]
+  bodacc        DebtorBodacc?
 
   @@map("debtors")
 }

@@ -246,18 +246,18 @@ describe('the reading of the BODACC', () => {
       { ...opening, detail: 'Liquidation judiciaire ouverte le 02/12/2026 (BODACC du 04/12/2026)' },
     ]);
     expect(await events(closed.id, 'INSOLVENCY_PUBLISHED')).toEqual([]);
-    // Its officer is told; the manager for a case held by nobody.
+    // Its officer and the manager are told (17/12/2026: the manager also for a case with an officer).
     const told = async (as: string) => (await call(as, 'GET', '/notifications')).body as { text: string; href: string }[];
     expect(await told('officerA')).toContainEqual(
       expect.objectContaining({
-        text: 'Atelier Rhône fait l’objet d’une procédure collective publiée au BODACC : les envois du dossier sont suspendus',
+        text: 'Atelier Rhône fait l’objet d’une procédure collective publiée au BODACC : les envois du dossier sont suspendus. Déclarer la créance au mandataire judiciaire dans les 2 mois de la publication au BODACC',
         href: `/debiteurs/${company.id}`,
       }),
     );
     expect(await told('manager')).toContainEqual(expect.objectContaining({ href: `/debiteurs/${other.id}` }));
     expect(await told('officerB')).toContainEqual(
       expect.objectContaining({
-        text: 'Menuiserie Vienne fait l’objet d’une procédure collective publiée au BODACC : les envois du dossier sont suspendus',
+        text: 'Menuiserie Vienne fait l’objet d’une procédure collective publiée au BODACC : les envois du dossier sont suspendus. Déclarer la créance au mandataire judiciaire dans les 2 mois de la publication au BODACC',
         href: `/debiteurs/${trader.id}`,
       }),
     );
@@ -273,7 +273,8 @@ describe('the reading of the BODACC', () => {
     expect(asked).toHaveLength(7);
     expect(await rows("SELECT count(*)::int AS count FROM insolvency_notices WHERE bodacc_id LIKE 'A%'")).toEqual([{ count: 2 }]);
     expect(await rows("SELECT count(*)::int AS count FROM case_events WHERE kind = 'INSOLVENCY_PUBLISHED'")).toEqual([{ count: 3 }]);
-    expect(await rows("SELECT count(*)::int AS count FROM notifications WHERE kind::text = 'DEBTOR_INSOLVENT'")).toEqual([{ count: 3 }]);
+    // Three cases: their officers and the manager, never twice.
+    expect(await rows("SELECT count(*)::int AS count FROM notifications WHERE kind::text = 'DEBTOR_INSOLVENT'")).toEqual([{ count: 5 }]);
   });
 
   it('follows the SIREN of the debtor as it is now: corrected, it makes or unmakes the link', async () => {
@@ -427,6 +428,8 @@ describe('the case of a debtor in a collective procedure', () => {
       url: expect.stringMatching(/^https:\/\/www\.bodacc\.fr\/pages\/annonces-commerciales-detail\/\?q\.id=id:B2026\d{8}$/u) as string,
       // Two months after the publication (art. R. 622-24 du Code de commerce).
       claimDeadline: '2027-02-04',
+      // No mandataire named by this notice (17/12/2026).
+      administrator: null,
       canLift: false,
     });
     // « Lever la suspension »: the manager; the Director only on a case of their own.
