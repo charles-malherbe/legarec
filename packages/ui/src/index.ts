@@ -55,6 +55,7 @@ export * from './FormulaireConnexion';
 export * from './PagesMotDePasse';
 export * from './EntetePublique';
 export * from './Embleme';
+export * from './Logo';
 export * from './Marque';
 export * from './DepotFichiers';
 export * from './FilMessages';

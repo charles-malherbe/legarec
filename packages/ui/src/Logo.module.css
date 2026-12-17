@@ -1,0 +1,18 @@
+/* Files of the media kit, untouched, only drawn smaller (DECISIONS.md, 14/12/2026 and 17/12/2026). */
+.root {
+  display: inline-block;
+  flex-shrink: 0;
+  max-width: 100%;
+  background: url('./marque/legarec-logo-horizontal-couleur.svg') left center / contain no-repeat;
+}
+/* The kit: colour on a light background, negative on navy (a surface marked data-dark) or in dark mode. */
+:global(:root[data-theme='dark']) .root,
+:global([data-dark]) .root {
+  background-image: url('./marque/legarec-logo-horizontal-negatif.svg');
+}
+/* Forced colours drop the backgrounds: the name stays readable. */
+@media (forced-colors: active) {
+  .root {
+    forced-color-adjust: none;
+  }
+}

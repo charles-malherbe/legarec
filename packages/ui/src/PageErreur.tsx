@@ -146,10 +146,11 @@ interface Content {
 const RETRY: Action = { label: 'Réessayer', icon: 'refresh', run: 'retry' };
 const RELOAD: Action = { label: 'Recharger la page', run: 'reload' };
 const SESSION_LOST = 'Rien n’est perdu : la page revient d’elle-même dès que le service répond.';
-const SUBTITLES: Record<ErrorPortal, string> = {
-  espace: 'Recouvrement de créances',
+/** The portal beside the logo; the logo already says « Cabinet de recouvrement » (17/12/2026). */
+const SUBTITLES: Record<ErrorPortal, string | undefined> = {
+  espace: undefined,
   partenaires: 'Espace créancier',
-  paiement: 'Cabinet de recouvrement',
+  paiement: undefined,
 };
 const REFERENCES: Record<ErrorPortal, string> = {
   espace: 'Référence à communiquer au support',

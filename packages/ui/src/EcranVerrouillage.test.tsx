@@ -22,8 +22,8 @@ describe('EcranVerrouillage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Espace verrouillé' })).toBeVisible();
     expect(screen.getByText(/Bonjour Camille/u)).toBeVisible();
     expect(screen.getByRole('img', { name: 'Camille' })).toHaveTextContent('CL');
-    // The brand of the media kit, its name set in the text of the page.
-    expect(screen.getByText('Legarec')).toBeVisible();
+    // The logo of the media kit, as the file (17/12/2026).
+    expect(screen.getByRole('img', { name: 'Legarec, cabinet de recouvrement' })).toBeVisible();
     expect(digits()[0]).toHaveFocus();
     // Typed digits are never shown.
     expect(digits()[0]).toHaveAttribute('type', 'password');

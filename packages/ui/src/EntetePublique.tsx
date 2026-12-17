@@ -4,7 +4,8 @@ import css from './EntetePublique.module.css';
 import { Marque } from './Marque';
 
 export interface EntetePubliqueProps {
-  subtitle: string;
+  /** The portal beside the logo (« Espace créancier »); none, the logo alone. */
+  subtitle?: string;
   homeHref?: string;
   after?: ReactNode;
   children?: ReactNode;
