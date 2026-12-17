@@ -35,6 +35,7 @@ import {
   Bouton,
   Carte,
   Champ,
+  ChampNombre,
   EtatListe,
   Identifiant,
   LienTelephone,
@@ -767,12 +768,11 @@ function DocumentCreator({
               <Champ label="Adresse" maxLength={300} value={prospect.address} onChange={(address) => setProspect({ ...prospect, address })} />
               <Champ
                 label="SIREN"
-                inputMode="numeric"
-                maxLength={11}
+                mask="siren"
                 help="9 chiffres, si vous le connaissez"
                 error={prospectWrong}
                 value={prospect.siren}
-                onChange={(siren) => setProspect({ ...prospect, siren: siren.replace(/[^\d\s]/gu, '') })}
+                onChange={(siren) => setProspect({ ...prospect, siren })}
               />
               <Champ
                 label="Signataire"
@@ -818,22 +818,23 @@ function DocumentCreator({
                     value={line.label}
                     onChange={(label) => update(index, { label })}
                   />
-                  <Champ
+                  <ChampNombre
                     label={`Quantité, ligne ${index + 1}`}
                     hideLabel
-                    inputMode="decimal"
-                    maxLength={8}
+                    allowDecimal
+                    min={0}
+                    max={99999}
                     value={line.quantity}
-                    onChange={(quantity) => update(index, { quantity: quantity.replace(/[^\d,.]/gu, '') })}
+                    onChange={(quantity) => update(index, { quantity })}
                   />
-                  <Champ
+                  <ChampNombre
                     label={`Prix unitaire HT, ligne ${index + 1}`}
                     hideLabel
-                    inputMode="decimal"
-                    maxLength={12}
+                    kind="amount"
+                    min={0}
                     suffix="€"
                     value={line.unitPrice}
-                    onChange={(unitPrice) => update(index, { unitPrice: unitPrice.replace(/[^\d,.\s]/gu, '') })}
+                    onChange={(unitPrice) => update(index, { unitPrice })}
                     // « 1200,5 » or « 1200.5 » is written as an amount: « 1 200.50 ».
                     onBlur={() => {
                       const cents = parseCents(line.unitPrice);

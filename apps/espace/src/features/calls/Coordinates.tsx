@@ -9,7 +9,7 @@ import {
   type CallTarget,
   type Coordinate,
 } from '@legarec/contracts';
-import { Badge, Bouton, Case, Champ, useConfirm, useToast, type Tone } from '@legarec/ui';
+import { Badge, Bouton, Case, Champ, ChampTelephone, useConfirm, useToast, type Tone } from '@legarec/ui';
 import { useContext, useEffect, useState } from 'react';
 import { CallsDemo, useCallsChange } from './callsDemo';
 import layout from '@legarec/ui/layout.module.css';
@@ -225,21 +225,27 @@ export function Coordinates({
             <div className={css.box2}>
               <strong>{edit.item ? `Corriger ${show(edit.item)}` : kind === 'PHONE' ? 'Nouveau numéro' : 'Nouvelle adresse e-mail'}</strong>
               <div className={layout.form}>
-                <Champ
-                  label={GROUPS[kind].field}
-                  type={GROUPS[kind].type}
-                  value={value}
-                  placeholder={GROUPS[kind].placeholder}
-                  error={tried && error ? error : undefined}
-                  help={
-                    !error && value
-                      ? kind === 'PHONE'
-                        ? `Format reconnu : ${formatPhone(value)}`
-                        : 'Une vérification sera proposée après l’enregistrement.'
-                      : undefined
-                  }
-                  onChange={setValue}
-                />
+                {kind === 'PHONE' ? (
+                  // France alone: the coordinates of a debtor take a number of France (`checkCoordinate`).
+                  <ChampTelephone
+                    label={GROUPS[kind].field}
+                    countries={['fr']}
+                    value={value}
+                    error={tried && error ? error : undefined}
+                    help={!error && value ? `Format reconnu : ${formatPhone(value)}` : undefined}
+                    onChange={setValue}
+                  />
+                ) : (
+                  <Champ
+                    label={GROUPS[kind].field}
+                    type={GROUPS[kind].type}
+                    value={value}
+                    placeholder={GROUPS[kind].placeholder}
+                    error={tried && error ? error : undefined}
+                    help={!error && value ? 'Une vérification sera proposée après l’enregistrement.' : undefined}
+                    onChange={setValue}
+                  />
+                )}
                 <Champ label="Type" type="select" value={label} options={[...GROUPS[kind].labels]} onChange={setLabel} />
                 <Champ
                   label="Origine"

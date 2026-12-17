@@ -241,27 +241,6 @@
   height: 1px;
   background: var(--border);
 }
-.pin {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--sp-2);
-}
-.pinInput {
-  box-sizing: border-box;
-  width: 100%;
-  height: 52px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-md);
-  text-align: center;
-  font: inherit;
-  font-size: var(--fs-xl);
-  font-weight: 700;
-  color: var(--text);
-  background: var(--surface);
-}
-.pinInput:focus {
-  outline: 2px solid var(--marine);
-}
 .rules {
   list-style: none;
   margin: 0;

@@ -12,7 +12,7 @@ import {
   type ReminderScenario,
   type ScenarioChannel,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, Icone, Interrupteur, useToast, type IconName } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, ChampNombre, EtatListe, Icone, Interrupteur, useToast, type IconName } from '@legarec/ui';
 import { useId, useState } from 'react';
 import { ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
@@ -256,13 +256,13 @@ export function ScenariosCard() {
                     <span aria-hidden className={css.caption}>
                       Jour
                     </span>
-                    <Champ
+                    <ChampNombre
                       label={`Jour de l’étape ${index + 1}`}
                       hideLabel
                       prefix="J"
                       value={step.day}
-                      inputMode="numeric"
-                      maxLength={4}
+                      min={-999}
+                      max={9999}
                       error={problems[`${step.key}.day`]}
                       onChange={(value) => setStep(step.key, { day: value })}
                     />

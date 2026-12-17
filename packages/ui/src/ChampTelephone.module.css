@@ -1,0 +1,54 @@
+/* Room for the country button, drawn inside the field at its start. */
+.wrapper .input {
+  padding-inline-start: calc(var(--sp-12) + var(--sp-1));
+}
+.section {
+  inset-inline-start: var(--sp-0h);
+}
+.country {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--sp-10);
+  height: calc(100% - var(--sp-1));
+  border-radius: var(--r-xs);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-2);
+  background: var(--surface-2);
+}
+.country:hover {
+  background: var(--bleu-pale);
+}
+.country:disabled {
+  color: var(--text-3);
+  cursor: default;
+}
+.dropdown {
+  width: min(100%, calc(var(--control-lg) * 8));
+}
+.search {
+  height: var(--control-sm);
+  margin-bottom: var(--sp-1);
+}
+.option {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.dial {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.empty {
+  padding: var(--sp-2) var(--sp-2h);
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.divider {
+  height: 1px;
+  margin: var(--sp-1) 0;
+  background: var(--border);
+}

@@ -1,6 +1,6 @@
 import { callCampaigns, DAY_CALLS, formatCents, newCallCampaign, parseCents, type CallCampaign } from '@legarec/contracts';
 import { ApiError } from '../../app/api';
-import { Alerte, Bouton, Carte, Champ, ChampChoix, EtatListe, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Carte, Champ, ChampChoix, ChampNombre, EtatListe, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { z } from 'zod';
@@ -158,17 +158,17 @@ function NewCampaign({ creditors, onCancel, onCreated }: { creditors: { id: stri
       <h3 className={layout.strong}>Nouvelle campagne</h3>
       <div className={layout.form}>
         <Champ label="Nom de la campagne" required maxLength={60} placeholder="Retards 60 j +" value={name} error={errors.name} onChange={setName} />
-        <Champ
+        <ChampNombre
           label="Retard minimal"
           help="Retard de la plus ancienne facture impayée du dossier."
-          inputMode="numeric"
+          min={0}
           suffix="jours"
           required
           value={days}
           error={errors.minDaysLate}
           onChange={setDays}
         />
-        <Champ label="Montant dû minimal" inputMode="decimal" suffix="€" optional value={amount} error={errors.minAmount} onChange={setAmount} />
+        <ChampNombre label="Montant dû minimal" kind="amount" min={0} suffix="€" optional value={amount} error={errors.minAmount} onChange={setAmount} />
         <ChampChoix
           label="Créancier"
           value={creditor}

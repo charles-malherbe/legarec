@@ -7,7 +7,6 @@ import {
   isValidIban,
   openingParts,
   openingText,
-  phoneGroups,
   ribOf,
   sirenGroups,
   vatText,
@@ -18,7 +17,7 @@ import {
 import { searchCompanies, vatNumberOf, type CompanyHit } from '@legarec/platform';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useEffect, useState } from 'react';
-import { Badge, Bouton, Carte, Champ, ChampAdresse, FicheSirene, Identifiant, Reglage } from '@legarec/ui';
+import { Badge, Bouton, Carte, Champ, ChampAdresse, ChampTelephone, FicheSirene, Identifiant, Reglage } from '@legarec/ui';
 import css from './Settings.module.css';
 
 type Block = SettingsSection['blocks'][number];
@@ -44,7 +43,7 @@ const phoneHint = (value: string) => {
   const found = isPlaceholder(value) || !value.trim() ? null : checkedPhone(value.trim());
   return found
     ? `Numéro vérifié · ${found.country ? (COUNTRIES.of(found.country) ?? found.country) : 'numéro international'}`
-    : 'Avec l’indicatif pour un numéro à l’étranger, par exemple +353 1 234 5678.';
+    : 'Pour un numéro à l’étranger, choisissez d’abord son pays.';
 };
 /** The register is asked for any 9 digits; the key of the SIREN is checked on saving. */
 const nineDigits = (value: string) => /^\d{9}$/u.test(compact(value));
@@ -101,19 +100,17 @@ export function FirmCard({ block, fields, valueOf, problems, disabled: locked, o
       case 'hostPhone':
         return (
           <Reglage {...common} kind="custom" wide>
-            <Champ
+            {/* Kept as the firm writes it: a number abroad with its own grouping (+353 1 234 5678), a French one 01 23 45 67 89. */}
+            <ChampTelephone
               label={field.label}
               hideLabel
-              type="tel"
-              inputMode="tel"
-              autocomplete="tel"
-              value={field.id === 'hostPhone' ? shown(current) : current}
+              // The number of the service is one of France (« 01 87 88 02 98 »); the host may be abroad.
+              countries={field.id === 'phone' ? ['fr'] : undefined}
+              value={shown(current)}
               error={problems[field.id]}
               help={field.id === 'hostPhone' ? phoneHint(current) : undefined}
               disabled={disabled}
               onChange={(next) => onChange(field.id, next)}
-              // A number abroad keeps its own grouping (+353 1 234 5678); a French one is written 01 23 45 67 89.
-              onBlur={() => onChange(field.id, field.id === 'hostPhone' ? (checkedPhone(current.trim())?.formatted ?? current) : phoneGroups(current))}
             />
           </Reglage>
         );
@@ -125,13 +122,12 @@ export function FirmCard({ block, fields, valueOf, problems, disabled: locked, o
             <Champ
               label={field.label}
               hideLabel
-              inputMode="numeric"
-              maxLength={11}
+              mask="siren"
               placeholder="123 456 789"
               value={shown(current)}
               error={problems[field.id]}
               disabled={disabled}
-              onChange={(next) => onChange(field.id, next.replace(/[^\d\s]/gu, ''))}
+              onChange={(next) => onChange(field.id, next)}
               onBlur={() => onChange(field.id, sirenGroups(current))}
             />
             {!disabled && nineDigits(current) && (
@@ -194,9 +190,8 @@ export function FirmCard({ block, fields, valueOf, problems, disabled: locked, o
               label={field.label}
               hideLabel
               mono
-              maxLength={42}
+              mask="iban"
               placeholder="FR76 3000 1007 9412 3456 7890 185"
-              autocomplete="off"
               value={shown(current)}
               error={problems[field.id]}
               disabled={disabled}

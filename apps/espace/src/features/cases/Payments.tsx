@@ -10,7 +10,7 @@ import {
   type CaseDetail,
   type Payment,
 } from '@legarec/contracts';
-import { Badge, Bouton, Carte, Case, Champ, Onglets, Tableau, useConfirm, usePages, useToast, type Tone } from '@legarec/ui';
+import { Badge, Bouton, Carte, Case, Champ, ChampNombre, Onglets, Tableau, useConfirm, usePages, useToast, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useChange } from '../../app/data';
@@ -88,7 +88,7 @@ export function PaymentForm({ data, onClose }: { data: CaseDetail; onClose: () =
           layout={{ alignSelf: 'flex-start' }}
         />
         <div className={layout.form}>
-          <Champ label="Montant" inputMode="decimal" suffix="€" required value={amount} error={errors.amount} onChange={setAmount} />
+          <ChampNombre label="Montant" kind="amount" min={0} suffix="€" required value={amount} error={errors.amount} onChange={setAmount} />
           {method === 'CHEQUE' ? (
             <>
               <Champ label="Numéro du chèque" inputMode="numeric" required value={chequeNumber} error={errors.chequeNumber} onChange={setChequeNumber} />

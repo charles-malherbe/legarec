@@ -92,9 +92,7 @@ export function ChampAdresse({ value, onChange, errors = {}, required, label = '
         required={required}
         disabled={disabled}
         error={errors.postalCode}
-        inputMode="numeric"
-        maxLength={5}
-        autocomplete="off"
+        mask="postalCode"
         onChange={(code) => {
           const digits = code.replace(/\D/gu, '');
           follow.current = digits.length === 5;

@@ -1,5 +1,5 @@
 import { companyName, debtorRequest, DISPUTE_REASONS, formatCents, formatDate, parseCents, type DebtorRequest } from '@legarec/contracts';
-import { Alerte, Bouton, Champ, DepotFichiers, Onglets, useConfirm } from '@legarec/ui';
+import { Alerte, Bouton, Champ, ChampNombre, ChampTelephone, DepotFichiers, Onglets, useConfirm } from '@legarec/ui';
 import { useState, type ReactNode } from 'react';
 import css from '../app/Debtor.module.css';
 import { useChange } from '../app/data';
@@ -207,7 +207,7 @@ function PaidForm({ onDone }: { onDone: OnDone }) {
     >
       <div className={css.form}>
         <Champ label="Date du paiement" type="date" value={paidOn} error={errors.paidOn} onChange={setPaidOn} />
-        <Champ label="Montant (€)" inputMode="decimal" value={amount} error={errors.amount} onChange={setAmount} />
+        <ChampNombre label="Montant (€)" kind="amount" min={0} value={amount} error={errors.amount} onChange={setAmount} />
         <Champ
           label="Moyen"
           type="select"
@@ -248,7 +248,7 @@ function CallbackForm({ onDone }: { onDone: OnDone }) {
       }
     >
       <div className={css.form}>
-        <Champ label="Votre numéro" type="tel" autocomplete="tel" value={phone} error={errors.phone} onChange={setPhone} />
+        <ChampTelephone label="Votre numéro" countries={['fr']} value={phone} error={errors.phone} onChange={setPhone} />
         <Champ
           label="Moment préféré"
           type="select"

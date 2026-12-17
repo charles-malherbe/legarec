@@ -26,6 +26,8 @@ import {
   Champ,
   ChampChoix,
   ChampAdresse,
+  ChampNombre,
+  ChampTelephone,
   EtatListe,
   FicheSirene,
   Identifiant,
@@ -367,7 +369,7 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
             ))}
           </fieldset>
           <div className={layout.form}>
-            {!individual && field('number', 'SIRET', { required: true, inputMode: 'numeric' })}
+            {!individual && field('number', 'SIRET', { required: true, mask: 'siret' })}
             {field('name', individual ? 'Nom et prénom' : 'Raison sociale', { required: true })}
             {!individual &&
               field('legalForm', 'Forme juridique', {
@@ -467,14 +469,24 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
                       options={contact.kind === 'PHONE' ? PHONE_LABELS : EMAIL_LABELS}
                       onChange={(label) => changeContact(index, { label })}
                     />
-                    <Champ
-                      label={`${kind} ${index + 1}`}
-                      type={contact.kind === 'PHONE' ? 'tel' : 'email'}
-                      value={contact.value}
-                      error={errors[`contacts.${index}.value`]}
-                      autocomplete="off"
-                      onChange={(value) => changeContact(index, { value })}
-                    />
+                    {contact.kind === 'PHONE' ? (
+                      <ChampTelephone
+                        label={`${kind} ${index + 1}`}
+                        countries={['fr']}
+                        value={contact.value}
+                        error={errors[`contacts.${index}.value`]}
+                        onChange={(value) => changeContact(index, { value })}
+                      />
+                    ) : (
+                      <Champ
+                        label={`${kind} ${index + 1}`}
+                        type="email"
+                        value={contact.value}
+                        error={errors[`contacts.${index}.value`]}
+                        autocomplete="off"
+                        onChange={(value) => changeContact(index, { value })}
+                      />
+                    )}
                   </div>
                   <div className={layout.between}>
                     <label className={css.radio}>
@@ -508,20 +520,32 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
           )}
           {invoices.map((invoice, index) => {
             const suffix = invoices.length > 1 ? `, facture ${index + 1}` : '';
+            const update = (key: keyof InvoiceText, value: string) =>
+              setInvoices(
+                invoices.map((item, position) =>
+                  position === index ? { ...item, [key]: value, ...(key === 'amount' && item.left === item.amount ? { left: value } : {}) } : item,
+                ),
+              );
             const cell = (key: keyof InvoiceText, label: string, more: Partial<Parameters<typeof Champ>[0]> = {}) => (
               <Champ
                 label={`${label}${suffix}`}
                 value={invoice[key]}
                 error={errors[`invoices.${index}.${key}`]}
                 autocomplete="off"
-                onChange={(value) =>
-                  setInvoices(
-                    invoices.map((item, position) =>
-                      position === index ? { ...item, [key]: value, ...(key === 'amount' && item.left === item.amount ? { left: value } : {}) } : item,
-                    ),
-                  )
-                }
+                onChange={(value) => update(key, value)}
                 {...more}
+              />
+            );
+            const amountCell = (key: 'amount' | 'left', label: string) => (
+              <ChampNombre
+                label={`${label}${suffix}`}
+                kind="amount"
+                suffix="€"
+                min={0}
+                required
+                value={invoice[key]}
+                error={errors[`invoices.${index}.${key}`]}
+                onChange={(value) => update(key, value)}
               />
             );
             return (
@@ -535,8 +559,8 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
                   {cell('externalRef', 'Réf. créancier de la facture', { optional: true })}
                   {cell('issuedOn', 'Émise le', { type: 'date', required: true })}
                   {cell('dueOn', 'Échéance', { type: 'date', required: true })}
-                  {cell('amount', 'Montant TTC', { inputMode: 'decimal', suffix: '€', required: true })}
-                  {cell('left', 'Reste dû', { inputMode: 'decimal', suffix: '€', required: true })}
+                  {amountCell('amount', 'Montant TTC')}
+                  {amountCell('left', 'Reste dû')}
                 </div>
                 {invoices.length > 1 && (
                   <div className={layout.end}>
