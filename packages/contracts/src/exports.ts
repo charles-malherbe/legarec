@@ -78,7 +78,12 @@ export function exportOf(blocks: Block[], list: ExportList, day: string, format:
 export const dashboardPeriod = z.enum(['week', 'month', 'year']);
 export const dashboardExportQuery = dashboardQuery.extend({ period: dashboardPeriod.catch('month').default('month'), format: exportFormat });
 export const reportsPeriod = z.enum(['month', 'quarter', 'year']);
-export const reportsExportQuery = reportsQuery.extend({ period: reportsPeriod.default('year'), format: exportFormat });
+/** `template`: a template of the firm (17/12/2026), its sheets and columns; absent, the standard export. */
+export const reportsExportQuery = reportsQuery.extend({
+  period: reportsPeriod.default('year'),
+  format: exportFormat,
+  template: z.string().min(1).max(64).optional(),
+});
 export const casesExportQuery = caseSearchQuery.extend({ format: exportFormat });
 /** The whole list of the exchanges as the screen filters it (10/12/2026): its pages aside. */
 export const caseExchangesExportQuery = caseExchangesQuery.omit({ page: true, size: true }).extend({ format: exportFormat });

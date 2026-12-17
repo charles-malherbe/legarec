@@ -273,9 +273,18 @@ describe('rights of the roles inside', () => {
       // Scheduled reports (lot U): set by the Director and the manager, read by their recipients (policies).
       // Service accounts of n8n (lot X): read in Paramètres techniques, never the digest of the token; written by their functions.
       'service_accounts SELECT (created_at, created_by, id, last_used_at, name, renewed_at, revoked_at, revoked_by, scopes)',
-      'scheduled_reports INSERT (active, frequency, recipients, title)',
-      'scheduled_reports SELECT (active, created_at, created_by, frequency, id, last_run_on, recipients, title, updated_at)',
-      'scheduled_reports UPDATE (active, frequency, recipients, title, updated_at)',
+      'scheduled_reports INSERT (active, frequency, recipients, template_id, title)',
+      'scheduled_reports SELECT (active, created_at, created_by, frequency, id, last_run_on, recipients, template_id, title, updated_at)',
+      'scheduled_reports UPDATE (active, frequency, recipients, template_id, title, updated_at)',
+      // Templates of the reports (17/12/2026): read and added by whoever reads the reports, changed by their author, the
+      // Director or the manager (policies); the sentence for the assistant, one's own, until the worker reads it.
+      'report_templates DELETE (*)',
+      'report_templates INSERT (name, period, sections, sheets)',
+      'report_templates SELECT (created_at, created_by, id, name, period, sections, sheets, updated_at, updated_by)',
+      'report_templates UPDATE (name, period, sections, sheets)',
+      'report_template_asks DELETE (*)',
+      'report_template_asks INSERT (request)',
+      'report_template_asks SELECT (asked_by, created_at, id)',
       'sealed_letters SELECT (case_id, created_at, creditor_id, document_id, id)',
       // The proof of a signature (question 449), never the digest of a code.
       'plan_signatures SELECT (case_id, code_channel, code_destination_masked, consent_text, consent_version, creditor_id, document_id, document_sha256, id, ip, plan_id, seal, signed_at, signed_document_id, signer_name, user_agent)',
@@ -346,7 +355,7 @@ describe('rights of the roles inside', () => {
       'ai_suggestions SELECT (call_id, case_id, created_at, creditor_id, decision, events, exchange_id, feature, id, model, outcome, output, prompt_version)',
       'ai_suggestions UPDATE (decision)',
       // The comments of the reports (06/12/2026): one's own, applied, ignored or undone.
-      'ai_report_comments SELECT (asked_by, created_at, creditor_id, decided_at, decided_by, decision, id, outcome, output, period, report_id)',
+      'ai_report_comments SELECT (ask_id, asked_by, created_at, creditor_id, decided_at, decided_by, decision, id, outcome, output, period, report_id)',
       'ai_report_comments UPDATE (decision)',
       // The written report to a creditor (question 313): written and sent by the Director (policies), set by PostgreSQL once sent.
       'creditor_reports INSERT (actions, attention, creditor_id, month, recommendations, synthesis)',
@@ -384,8 +393,8 @@ describe('rights of the roles inside', () => {
       'statement_pdfs SELECT (created_at, creditor_id, failure, id, pdf, period_from, period_to, remittance_id, requested_by, status)',
       // Its PDF of the reports (question 272), as pending; read once, removed when asking again.
       'report_pdfs DELETE (*)',
-      'report_pdfs INSERT (creditor_id, period, requested_by)',
-      'report_pdfs SELECT (created_at, creditor_id, failure, id, pdf, period, requested_by, status)',
+      'report_pdfs INSERT (creditor_id, period, requested_by, template_id)',
+      'report_pdfs SELECT (created_at, creditor_id, failure, id, pdf, period, requested_by, status, template_id)',
       'template_previews DELETE (*)',
       'template_previews INSERT (requested_by, sample, template_code)',
       'template_previews SELECT (created_at, failure, id, pdf, requested_by, sample, status, template_code)',
@@ -490,7 +499,9 @@ describe('rights of the roles inside', () => {
       'firm_ribs DELETE (*)',
       'firm_ribs INSERT (pdf, values_sha256)',
       'firm_ribs SELECT (values_sha256)',
-      'report_pdfs SELECT (creditor_id, id, period, requested_by, status)',
+      'report_pdfs SELECT (creditor_id, id, period, requested_by, status, template_id)',
+      'report_template_asks DELETE (*)',
+      'report_template_asks SELECT (asked_by, created_at, id, request)',
       'report_pdfs UPDATE (failure, pdf, status)',
       'template_previews SELECT (id, requested_by, sample, status, template_code)',
       'template_previews UPDATE (failure, pdf, status)',
@@ -500,8 +511,8 @@ describe('rights of the roles inside', () => {
       'ai_import_columns SELECT (created_at, decision, id, import_id, outcome)',
       'ai_suggestions INSERT (asked_by, call_id, case_id, cost_micro, creditor_id, decision, events, exchange_id, feature, input_summary, input_tokens, model, outcome, output, output_tokens, prompt_version)',
       'ai_suggestions SELECT (call_id, case_id, cost_micro, created_at, creditor_id, decision, events, exchange_id, feature, id, outcome)',
-      'ai_report_comments INSERT (asked_by, cost_micro, creditor_id, decision, input_summary, input_tokens, model, outcome, output, output_tokens, period, prompt_version, report_id)',
-      'ai_report_comments SELECT (created_at, creditor_id, decision, id, outcome, period, report_id)',
+      'ai_report_comments INSERT (ask_id, asked_by, cost_micro, creditor_id, decision, input_summary, input_tokens, model, outcome, output, output_tokens, period, prompt_version, report_id)',
+      'ai_report_comments SELECT (ask_id, created_at, creditor_id, decision, id, outcome, period, report_id)',
       // A written report once sent (question 313), for the monthly report of the creditor.
       'creditor_reports SELECT (actions, attention, creditor_id, id, month, recommendations, sent_at, status, synthesis)',
       // The reminders it will send (lot Q).
@@ -558,6 +569,8 @@ describe('rights of the roles inside', () => {
       'ai_suggestions SELECT (created_at, id)',
       'ai_report_comments DELETE (*)',
       'ai_report_comments SELECT (created_at, id)',
+      'report_template_asks DELETE (*)',
+      'report_template_asks SELECT (created_at, id)',
       // Imports never confirmed, after 30 days; messages without a code, after 6 months.
       'limited_messages DELETE (*)',
       'limited_messages SELECT (created_at, id)',
@@ -751,7 +764,7 @@ describe('rights of the roles inside', () => {
       'ai_suggestions SELECT (asked_by, case_id, cost_micro, created_at, decided_by, decision, feature, id, input_summary, input_tokens, model, outcome, output, output_tokens, prompt_version)',
       // The lines quoted from a call, forgotten after 6 months (app.forget_call_lines, question 361).
       'ai_suggestions UPDATE (output)',
-      'ai_report_comments SELECT (asked_by, cost_micro, created_at, decided_by, decision, id, input_summary, input_tokens, model, outcome, output_tokens, prompt_version, report_id)',
+      'ai_report_comments SELECT (ask_id, asked_by, cost_micro, created_at, decided_by, decision, id, input_summary, input_tokens, model, outcome, output_tokens, prompt_version, report_id)',
       'planned_reminders SELECT (case_id, done_at, due_on, id, kind)',
       // The caps of the calls, and the incoming calls of 3CX (app.calls_over_cap, app.record_incoming_call, app.take_incoming_call,
       // which takes the call answered by the delegated Developer for the Director, question 410); a dispute said on the phone,
@@ -1301,6 +1314,8 @@ describe('rights on the functions', () => {
     ['settle_sending', ['staff']],
     ['note_ai_decision', []],
     ['note_ai_report_decision', []],
+    // Templates of the reports (17/12/2026): who changed one last, from the session.
+    ['note_report_template_change', []],
     // The written report to a creditor (question 313): who wrote and who sent it, from the session.
     ['note_creditor_report', []],
     ...['ai_key', 'ai_spent', 'ai_budget_alert'].map((name) => [name, ['worker']] as [string, string[]]),
@@ -1374,7 +1389,7 @@ describe('rights on the functions', () => {
       'debtor_link ask_code_by_sms firm_payment_settings limited_message firm_rib',
       'gdpr_request gdpr_keeper gdpr_registry gdpr_answer gdpr_export gdpr_erasure gdpr_erase',
       'anonymize_case forget_case forget_debtor erasure_blockers erasure_digest case_writable',
-      'note_ai_decision note_ai_report_decision ai_key ai_spent ai_budget_alert forget_call_lines operations_alert ai_journal ai_journal_totals ai_month_spent planned_contacts sent_contacts service_ready service_key tell_sending_failed hook_secret letter_named hook_alert invalidate_unreachable_contact settle_sending keep_sending check_cap_override keep_done_reminder keep_filing_proof litigation_rules case_exists correct_debtor accept_deposit refuse_deposit remittance_core creditor_payouts creditor_reporting remittance_sources remittance_summary note_settlement remittance_draft validate_remittances mark_remittances_paid remittance_batches remittance_batch',
+      'note_ai_decision note_ai_report_decision note_report_template_change ai_key ai_spent ai_budget_alert forget_call_lines operations_alert ai_journal ai_journal_totals ai_month_spent planned_contacts sent_contacts service_ready service_key tell_sending_failed hook_secret letter_named hook_alert invalidate_unreachable_contact settle_sending keep_sending check_cap_override keep_done_reminder keep_filing_proof litigation_rules case_exists correct_debtor accept_deposit refuse_deposit remittance_core creditor_payouts creditor_reporting remittance_sources remittance_summary note_settlement remittance_draft validate_remittances mark_remittances_paid remittance_batches remittance_batch',
       'billing_overview billing_statistics billing_print creditor_statement remittance_statement batch_remittance credit_notes save_credit_note_draft delete_credit_note_draft issue_credit_note invoice_lines_left invoice_left invoice_settled_on check_credit_lines',
       // « Honoraires » of the reports (question 201): NULL for whoever does not read the billing.
       'report_fees',

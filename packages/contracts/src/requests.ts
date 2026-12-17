@@ -43,6 +43,7 @@ import { EMAIL_MAX, ID_MAX } from './limits';
 import { AMOUNT_MAX, enteredAmount } from './money';
 import { importColumns, importOpening, newClaim, partnerPreferences, portalStatementPdfBody, staffStatementBody } from './portal';
 import { preferences } from './roles';
+import { reportPdfRequest, reportTemplateAsk, reportTemplateBody } from './reportTemplates';
 import { emailChecksBatch, firmSignerBody, newMailbox, newSecret, newServiceAccount, redirectionTarget, renewedSecret, signatureImageBody } from './settings';
 import {
   billingType,
@@ -460,7 +461,7 @@ export const REQUEST_BODIES = {
     'PUT /credit-notes/drafts/:id': creditNoteDraftBody,
     'PUT /reports/scheduled/:id': activeBody,
     'POST /reports/scheduled': scheduledReportBody,
-    'POST /reports/pdf': reportPdfBody,
+    'POST /reports/pdf': reportPdfRequest,
     'POST /reports/ai-comment': reportPdfBody,
     'PUT /reports/ai-comment/:id': reportCommentDecision,
     'PUT /creditor-reports': creditorReportDraft,
@@ -468,6 +469,11 @@ export const REQUEST_BODIES = {
     'PUT /creditor-reports/ai/:id': reportCommentDecision,
     'POST /creditor-reports/send': creditorReportSend,
     'PUT /reports/scheduled/:id/settings': scheduledReportBody,
+    // Templates of the reports (17/12/2026): written by hand, or proposed by the assistant from one sentence.
+    'POST /report-templates': reportTemplateBody,
+    'PUT /report-templates/:id': reportTemplateBody,
+    'POST /report-templates/ai': reportTemplateAsk,
+    'PUT /report-templates/ai/:id': reportCommentDecision,
     'POST /members': newMember,
     'PUT /members/:id': memberChanges,
     'PUT /members/:id/role': memberRoleBody,

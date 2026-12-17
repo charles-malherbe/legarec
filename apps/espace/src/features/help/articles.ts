@@ -2181,7 +2181,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Ouvrez [Rapports](/rapports) et choisissez la période et le créancier. La page a trois onglets (pas pour un Gestionnaire, qui n’a que le premier) : « Recouvrement », ouvert en premier, avec les chiffres du portefeuille (créances confiées et recouvrées, issue des dossiers clos), puis la performance des gestionnaires sur la même période, et enfin ce qui part : le commentaire de la période à côté des rapports programmés ; « Performance », avec d’abord les points d’attention, puis les gestionnaires et leur détail, et les appels passés ; « [Collaborateurs](/rapports?onglet=collaborateurs) », avec les comptes de l’équipe et des créanciers. La période reste dans l’adresse de la page : un rechargement ou un lien envoyé à un collègue la garde. Sous le titre, la page dit de qui sont les chiffres : « tous créanciers », le nom du créancier choisi, ou « vos dossiers ».',
               'Lisez « Créances confiées et montants recouvrés » et « Issue des dossiers clos ». « Performance des gestionnaires » (« Vos résultats » pour un Gestionnaire) donne les chiffres de la période choisie : voir plus bas.',
-              '« Exporter Excel » ou « Générer le PDF » : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez : un classeur Excel (.xlsx), où montants et dates se calculent et se trient, ou un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le PDF dessine le confié et le recouvré en barres, donne le taux de recouvrement de chaque période et leur total, la répartition des dossiers clos et le total de l’équipe ; une partie sans chiffres le dit. Le téléchargement est noté au journal d’audit.',
+              '« Exporter Excel » ou « Générer le PDF » : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez : un classeur Excel (.xlsx), où montants et dates se calculent et se trient, ou un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le PDF dessine le confié et le recouvré en barres, donne le taux de recouvrement de chaque période et leur total, la répartition des dossiers clos et le total de l’équipe ; une partie sans chiffres le dit. Le téléchargement est noté au journal d’audit. Dans la barre, « Modèle » choisit « Rapport standard » (toutes les parties, comme avant) ou l’un des modèles du cabinet : le PDF n’imprime alors que les parties du modèle, dans son ordre et sous son nom, et le classeur Excel a une feuille par partie choisie, avec les seules colonnes du modèle ; choisir un modèle prend aussi sa période par défaut, que les onglets changent encore. Voir plus bas « Les modèles de rapport ».',
               'Dans « Rapports programmés », donnez un nom et un envoi pour recevoir le rapport régulièrement : chaque destinataire reçoit un e-mail avec les chiffres de la période, le rapport en PDF à la charte du cabinet (« rapport-AAAA-MM-JJ.pdf ») et le détail en CSV, calculés sur les dossiers qu’il lit lui-même.',
             ],
           },
@@ -2213,6 +2213,29 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Le Directeur voit tous les gestionnaires, le Responsable son équipe, un Gestionnaire ses seuls résultats. Chaque colonne se trie d’un clic sur son titre ; sur un téléphone, chaque gestionnaire a sa carte. Pour « Mois » et tous les créanciers, l’objectif mensuel de [Paramètres › Règles et validations](/parametres/regles) s’affiche s’il est rempli, avec une jauge de la part atteinte ; au-delà de l’objectif, l’arc continue et un trait or marque l’objectif. Dès deux gestionnaires, « Recouvré par gestionnaire » dessine le recouvré de chacun sur la période, dans l’ordre des noms comme le tableau, quel que soit son tri, avec « Sans gestionnaire » pour les dossiers de personne : chaque montant est écrit au bout de sa barre. « Suivi détaillé » ouvre l’onglet [Équipe](/rapports?onglet=equipe). Ce suivi sert à organiser le travail et à former, sans classement.',
+          },
+        ],
+      },
+      {
+        id: 'modeles',
+        title: 'Les modèles de rapport',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Un modèle dit ce que « Générer le PDF » et « Exporter Excel » reprennent : un nom, une période par défaut, les parties du PDF dans leur ordre (« Chiffres clés », « Commentaire de la période », « Créances confiées et montants recouvrés », « Issue des dossiers clos », « Performance des gestionnaires », « Balance âgée », « Dossiers en échéancier », « Comparaison avec la période précédente ») et les feuilles du classeur Excel avec leurs colonnes (« Chiffres clés », « Confié et recouvré », « Issue des dossiers clos », « Gestionnaires », « Balance âgée », « Dossiers en échéancier », « Comparaison »). La balance âgée est celle du tableau de bord : le reste dû des dossiers en cours, à ce jour, par ancienneté (0 – 30 j, 31 – 60 j, 61 – 90 j, plus de 90 j). Les dossiers en échéancier sont les échéanciers en cours à ce jour : débiteur, dossier, montant, échéances payées et restantes, prochaine échéance, et s’il est en retard (une échéance passée et impayée). La comparaison met le recouvré, les nouvelles créances confiées et les honoraires de la période face à ceux de la période précédente à la même date (le mois, le trimestre ou l’année d’avant), avec l’écart et l’évolution en pourcentage ; le taux de recouvrement et l’irrécouvrable, qui portent sur tout ce qui a été confié, n’y figurent pas. La liste complète des dossiers n’est pas une partie des rapports. Les modèles sont ceux du cabinet : tous ceux qui lisent les rapports (Gestionnaires, Responsable, Directeur) les voient et en créent ; seuls leur auteur, le Directeur et le Responsable du recouvrement les modifient ou les suppriment. Chaque création, modification et suppression est notée au journal d’audit, sans le nom du modèle. Les chiffres restent toujours ceux que vos droits vous donnent à lire, pour le créancier et la période choisis.',
+          },
+          {
+            kind: 'steps',
+            items: [
+              'Dans [Rapports](/rapports), carte « Modèles de rapport », choisissez « Créer un modèle avec l’IA », puis décrivez le rapport souhaité en une phrase (par exemple « rapport mensuel par créancier avec taux de recouvrement et performance des gestionnaires ») et « Proposer un modèle ».',
+              'Quelques secondes plus tard, la proposition s’affiche, marquée « Proposé par l’IA, à vérifier » : son nom, sa période, les parties du PDF et les feuilles Excel, et ce que vous avez demandé qui n’existe pas encore (« Pas encore disponible »). « Appliquer » l’ouvre dans le formulaire du modèle ; « Ignorer » l’écarte ; « Annuler » revient en arrière.',
+              'Relisez et modifiez le modèle : renommez-le, cochez ou décochez les parties, les feuilles et les colonnes, changez leur ordre avec « Monter » et « Descendre ». Rien n’est créé tant que vous n’avez pas cliqué sur « Enregistrer le modèle ».',
+              'Sans l’IA, « Nouveau modèle » ouvre le même formulaire, vide. « Modifier » et « Supprimer » (après confirmation) sont proposés sur les modèles que vous pouvez changer ; un modèle utilisé par un rapport programmé ne se supprime pas.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Seule votre phrase part vers le fournisseur d’IA, avec la liste des parties possibles : jamais un chiffre, un dossier ni un nom. Les montants, adresses e-mail, téléphones et les noms des créanciers et des collaborateurs que vous y auriez écrits sont masqués avant l’envoi, et la phrase est effacée dès que l’IA l’a lue. Chaque demande est notée au journal de l’IA (« Modèle de rapport ») et comptée dans le budget du mois. La fonction s’active dans [Paramètres › Assistant IA](/parametres/ia) (« Modèles de rapport ») ; désactivée, ou le budget du mois atteint, la carte le dit et « Nouveau modèle » reste disponible. Dans « Rapports programmés », le champ « Modèle » choisit aussi le modèle du PDF et du CSV envoyés.',
           },
         ],
       },
@@ -2835,7 +2858,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'roles-et-permissions'],
-    updated: '14/12/2026',
+    updated: '17/12/2026',
   },
   {
     slug: 'assistant-ia',
@@ -2872,7 +2895,7 @@ export const ARTICLES: Article[] = [
               'Synthèse des dossiers en tête de la fiche débiteur ; avec « Synthèse refaite automatiquement », chaque nouvel événement envoie le dossier au fournisseur sans qu’un collaborateur l’ait ouvert.',
               'Colonnes des fichiers importés : une correspondance proposée quand un fichier de factures n’a pas les colonnes du modèle ; seuls les noms des colonnes et la forme des valeurs sont envoyés.',
               'Lecture des factures importées, et recherche en langage courant.',
-              'Commentaire des rapports et rapport rédigé au créancier, proposés dans [Rapports](/rapports) et relus avant d’entrer dans le PDF ou avant l’envoi (voir [Tableau de bord et rapports](/aide/tableau-de-bord-et-rapports)).',
+              'Commentaire des rapports, rapport rédigé au créancier et modèles de rapport, proposés dans [Rapports](/rapports) et relus avant d’entrer dans le PDF, avant l’envoi ou avant d’être enregistrés (voir [Tableau de bord et rapports](/aide/tableau-de-bord-et-rapports)).',
             ],
           },
         ],

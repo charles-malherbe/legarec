@@ -44,5 +44,6 @@ export * from './requests';
 export * from './limits';
 export * from './exports';
 export * from './xlsx';
+export * from './reportTemplates';
 export * from './people';
 export * from './transferQr';

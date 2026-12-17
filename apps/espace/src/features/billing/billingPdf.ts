@@ -54,8 +54,9 @@ export function useBillingPdf() {
 /** « Générer le PDF » of Rapports (question 272): the period and the creditor of the screen, under a neutral name. */
 export function useReportPdf() {
   const { prepare, pending } = usePreparedPdf();
-  const fetchReport = (creditor: string, period: 'month' | 'quarter' | 'year') =>
-    prepare('report', statementPdfAsked, '/reports/pdf', { creditor, period }, (id) => `/reports/pdfs/${id}/file`);
+  // A template of the reports (17/12/2026), or the standard report without one.
+  const fetchReport = (creditor: string, period: 'month' | 'quarter' | 'year', template?: string) =>
+    prepare('report', statementPdfAsked, '/reports/pdf', { creditor, period, ...(template ? { template } : {}) }, (id) => `/reports/pdfs/${id}/file`);
   return { fetchReport, pending: pending === 'report' };
 }
 

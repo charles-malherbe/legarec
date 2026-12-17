@@ -5,6 +5,7 @@ import {
   REPORT_FREQUENCY_LABELS,
   reportFrequency,
   reportsData,
+  reportTemplatesData,
   SCHEDULED_TITLE_MAX,
   shellData,
   writesCreditorReports,
@@ -34,6 +35,7 @@ import { useExport } from '../../app/exportFile';
 import { useTabParam } from '../../app/tabs';
 import { useReportPdf } from '../billing/billingPdf';
 import { ReportComment } from './ReportComment';
+import { ReportTemplates } from './ReportTemplates';
 import { CreditorReport } from './CreditorReport';
 import { TeamPerformance } from './TeamPerformance';
 import { TeamPage } from '../team/TeamPage';
@@ -120,6 +122,11 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
   const current = data?.periods[period];
   const { exporting, exportFile } = useExport();
   const report = useReportPdf();
+  // Templates of the firm (17/12/2026): « Rapport standard », or one of them for the PDF and the Excel export.
+  const { data: templates } = useApi(reportTemplatesData, '/report-templates');
+  const [templateId, setTemplateId] = useState('standard');
+  const chosen = templates?.templates.find((item) => item.id === templateId) ?? null;
+  const withTemplate = chosen ? `&template=${chosen.id}` : '';
   /** The scheduled report being written: `new`, one of the list, or none. */
   const [editing, setEditing] = useState<string | null>(null);
   const bars = current?.bars ?? [];
@@ -147,8 +154,18 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
           tone: item.tone === 'bad' ? 'danger' : 'default',
         }))}
         actions={[
-          { label: 'Exporter Excel', loading: exporting, onPress: () => void exportFile(`/reports/export?creditor=${scope.id}&period=${period}`) },
-          { label: 'Générer le PDF', primary: true, kbd: 'N', loading: report.pending, onPress: () => void report.fetchReport(scope.id, period) },
+          {
+            label: 'Exporter Excel',
+            loading: exporting,
+            onPress: () => void exportFile(`/reports/export?creditor=${scope.id}&period=${period}${withTemplate}`),
+          },
+          {
+            label: 'Générer le PDF',
+            primary: true,
+            kbd: 'N',
+            loading: report.pending,
+            onPress: () => void report.fetchReport(scope.id, period, chosen?.id),
+          },
         ]}
       />
       {sections}
@@ -157,6 +174,19 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
         tabsLabel="Période"
         noSearch
         tabs={PERIODS.map(([id, label]) => ({ label, selected: id === period, pick: () => setPeriod(id) }))}
+        filters={[
+          {
+            label: 'Modèle',
+            value: chosen?.id ?? 'standard',
+            options: [{ value: 'standard', label: 'Rapport standard' }, ...(templates?.templates ?? []).map((item) => ({ value: item.id, label: item.name }))],
+            // A template brings its default period; the tabs still change it.
+            onChange: (value) => {
+              setTemplateId(value);
+              const picked = templates?.templates.find((item) => item.id === value);
+              if (picked) setPeriod(picked.period);
+            },
+          },
+        ]}
         scope={{
           name: scope.id === 'all' ? 'Tous les créanciers' : creditorName,
           onReset: scope.id === 'all' ? undefined : () => scope.setId('all'),
@@ -223,6 +253,7 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
           <div className={layout.columns}>
             <div className={layout.wide}>
               <ReportComment creditor={scope.id} period={period} />
+              {templates && <ReportTemplates templates={templates.templates} ai={templates.ai} />}
               {/* Question 313: the Director writes the report of a month to the creditor picked. */}
               {writesCreditorReports(user) && scope.id !== 'all' && <CreditorReport key={scope.id} creditor={scope.id} creditorName={creditorName} />}
             </div>
@@ -235,7 +266,9 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
                   actionVariant="secondary"
                   onAction={() => setEditing('new')}
                 >
-                  {editing === 'new' && <ScheduledForm recipients={data.scheduledRecipients} onDone={() => setEditing(null)} />}
+                  {editing === 'new' && (
+                    <ScheduledForm recipients={data.scheduledRecipients} templates={templates?.templates ?? []} onDone={() => setEditing(null)} />
+                  )}
                   {data.scheduled.length === 0 && editing !== 'new' && (
                     <p className={layout.text} style={{ padding: 'var(--sp-3) var(--sp-4)', margin: 0 }}>
                       <span className={layout.strong}>Aucun rapport programmé</span>
@@ -246,7 +279,12 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
                     {data.scheduled.map((item) =>
                       editing === item.id && item.frequency && item.recipients ? (
                         <li key={item.id}>
-                          <ScheduledForm recipients={data.scheduledRecipients ?? []} item={item} onDone={() => setEditing(null)} />
+                          <ScheduledForm
+                            recipients={data.scheduledRecipients ?? []}
+                            templates={templates?.templates ?? []}
+                            item={item}
+                            onDone={() => setEditing(null)}
+                          />
                         </li>
                       ) : (
                         <li key={item.id}>
@@ -285,13 +323,26 @@ type Recipient = NonNullable<z.infer<typeof reportsData>['scheduledRecipients']>
  * A scheduled report, new or changed: a title, when it leaves, and the members of the team it goes to. Each receives the
  * figures their own rights read, with the CSV of the screen. Confirmed with its summary, as every sending.
  */
-function ScheduledForm({ recipients, item, onDone }: { recipients: Recipient[]; item?: Scheduled; onDone: () => void }) {
+function ScheduledForm({
+  recipients,
+  templates,
+  item,
+  onDone,
+}: {
+  recipients: Recipient[];
+  templates: { id: string; name: string }[];
+  item?: Scheduled;
+  onDone: () => void;
+}) {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
   const [title, setTitle] = useState(item?.title ?? '');
   const [frequency, setFrequency] = useState<z.infer<typeof reportFrequency>>(item?.frequency ?? 'WEEKLY');
   const [chosen, setChosen] = useState<string[]>(item?.recipients ?? []);
+  // « Rapport standard », or a template of the firm (17/12/2026).
+  const [template, setTemplate] = useState<string>(item?.template ?? 'standard');
+  const templateName = templates.find((entry) => entry.id === template)?.name ?? 'Rapport standard';
   const valid = title.trim().length > 0 && chosen.length > 0;
   const names = recipients.filter((person) => chosen.includes(person.id)).map((person) => fullName(person.name));
   const submit = () =>
@@ -302,10 +353,11 @@ function ScheduledForm({ recipients, item, onDone }: { recipients: Recipient[]; 
       details: [
         { k: 'Rapport', v: title.trim() },
         { k: 'Envoi', v: REPORT_FREQUENCY_LABELS[frequency] },
+        { k: 'Modèle', v: templateName },
         { k: 'Destinataires', v: names.join(', ') },
       ],
       onConfirm: async () => {
-        const body = { title: title.trim(), frequency, recipients: chosen };
+        const body = { title: title.trim(), frequency, recipients: chosen, template: template === 'standard' ? null : template };
         if (item) await change(`/reports/scheduled/${item.id}/settings`, { method: 'PUT', body });
         else await change('/reports/scheduled', { body, schema: z.object({ id: z.string() }) });
         toast({ message: item ? 'Rapport programmé enregistré.' : 'Rapport programmé.' });
@@ -321,6 +373,13 @@ function ScheduledForm({ recipients, item, onDone }: { recipients: Recipient[]; 
         value={frequency}
         options={reportFrequency.options.map((value) => ({ value, label: REPORT_FREQUENCY_LABELS[value] }))}
         onChange={(value) => setFrequency(reportFrequency.parse(value))}
+      />
+      <Champ
+        label="Modèle"
+        type="select"
+        value={template}
+        options={[{ value: 'standard', label: 'Rapport standard' }, ...templates.map((entry) => ({ value: entry.id, label: entry.name }))]}
+        onChange={setTemplate}
       />
       <fieldset className={layout.tightStack} style={{ border: 0, margin: 0, padding: 0 }}>
         <legend className={layout.strong}>Destinataires</legend>

@@ -31,7 +31,7 @@ const GROUPS: { label: string; icon: IconName; ids: string[] }[] = [
   { label: 'Appels, e-mails et SMS', icon: 'phone', ids: ['ia1', 'ia2', 'ia3'] },
   { label: 'Dossiers', icon: 'file', ids: ['ia4', 'ia4-auto'] },
   { label: 'Imports et recherche', icon: 'upload', ids: ['ia7', 'ia5', 'ia6'] },
-  { label: 'Rapports', icon: 'chart', ids: ['ia8', 'ia9'] },
+  { label: 'Rapports', icon: 'chart', ids: ['ia8', 'ia9', 'ia10'] },
 ];
 const OTHERS = { label: 'Autres fonctions', icon: 'sparkle' as IconName };
 

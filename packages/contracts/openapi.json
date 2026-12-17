@@ -4214,7 +4214,8 @@
                               "CALL_SUMMARY",
                               "IMPORT_COLUMNS",
                               "REPORT_COMMENT",
-                              "CREDITOR_REPORT"
+                              "CREDITOR_REPORT",
+                              "REPORT_TEMPLATE"
                             ]
                           },
                           "caseReference": {
@@ -10329,6 +10330,10 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "template": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -10943,6 +10948,842 @@
           ],
           "delegations": [
             "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/report-templates": {
+      "get": {
+        "operationId": "ReportTemplatesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ai": {
+                      "type": "boolean"
+                    },
+                    "templates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80,
+                            "pattern": "^[^\\r\\n]*$"
+                          },
+                          "period": {
+                            "type": "string",
+                            "enum": [
+                              "month",
+                              "quarter",
+                              "year"
+                            ]
+                          },
+                          "sections": {
+                            "minItems": 1,
+                            "maxItems": 8,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "KEY_FIGURES",
+                                "COMMENT",
+                                "AMOUNTS",
+                                "OUTCOMES",
+                                "TEAM",
+                                "AGED_BALANCE",
+                                "PAYMENT_PLANS",
+                                "COMPARISON"
+                              ]
+                            }
+                          },
+                          "sheets": {
+                            "minItems": 1,
+                            "maxItems": 7,
+                            "type": "array",
+                            "items": {
+                              "oneOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "sheet": {
+                                      "type": "string",
+                                      "enum": [
+                                        "KEY_FIGURES"
+                                      ]
+                                    },
+                                    "columns": {
+                                      "minItems": 1,
+                                      "maxItems": 3,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "LABEL",
+                                          "VALUE",
+                                          "DETAIL"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "sheet",
+                                    "columns"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "sheet": {
+                                      "type": "string",
+                                      "enum": [
+                                        "AMOUNTS"
+                                      ]
+                                    },
+                                    "columns": {
+                                      "minItems": 1,
+                                      "maxItems": 4,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "PERIOD",
+                                          "ENTRUSTED",
+                                          "RECOVERED",
+                                          "RATE"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "sheet",
+                                    "columns"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "sheet": {
+                                      "type": "string",
+                                      "enum": [
+                                        "OUTCOMES"
+                                      ]
+                                    },
+                                    "columns": {
+                                      "minItems": 1,
+                                      "maxItems": 2,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "OUTCOME",
+                                          "SHARE"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "sheet",
+                                    "columns"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "sheet": {
+                                      "type": "string",
+                                      "enum": [
+                                        "TEAM"
+                                      ]
+                                    },
+                                    "columns": {
+                                      "minItems": 1,
+                                      "maxItems": 10,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "NAME",
+                                          "CASES",
+                                          "CALLS",
+                                          "PROMISES",
+                                          "PROMISED",
+                                          "KEPT",
+                                          "REMINDERS",
+                                          "OVERDUE",
+                                          "RECOVERED",
+                                          "RATE"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "sheet",
+                                    "columns"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "sheet": {
+                                      "type": "string",
+                                      "enum": [
+                                        "AGED_BALANCE"
+                                      ]
+                                    },
+                                    "columns": {
+                                      "minItems": 1,
+                                      "maxItems": 3,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "BRACKET",
+                                          "AMOUNT",
+                                          "SHARE"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "sheet",
+                                    "columns"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "sheet": {
+                                      "type": "string",
+                                      "enum": [
+                                        "PAYMENT_PLANS"
+                                      ]
+                                    },
+                                    "columns": {
+                                      "minItems": 1,
+                                      "maxItems": 7,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "DEBTOR",
+                                          "REFERENCE",
+                                          "TOTAL",
+                                          "PAID",
+                                          "REMAINING",
+                                          "NEXT_DUE",
+                                          "LATE"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "sheet",
+                                    "columns"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "sheet": {
+                                      "type": "string",
+                                      "enum": [
+                                        "COMPARISON"
+                                      ]
+                                    },
+                                    "columns": {
+                                      "minItems": 1,
+                                      "maxItems": 5,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "LABEL",
+                                          "CURRENT",
+                                          "PREVIOUS",
+                                          "DIFFERENCE",
+                                          "CHANGE"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "sheet",
+                                    "columns"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            }
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "updatedBy": {
+                            "type": "string"
+                          },
+                          "updated": {
+                            "type": "string"
+                          },
+                          "editable": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "period",
+                          "sections",
+                          "sheets",
+                          "id",
+                          "updatedBy",
+                          "updated",
+                          "editable"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "ai",
+                    "templates"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "ReportTemplatesController_add",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "TOO_MANY : trente modèles au plus."
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/report-templates/{id}": {
+      "put": {
+        "operationId": "ReportTemplatesController_change",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "ReportTemplatesController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          },
+          "409": {
+            "description": "IN_USE : un rapport programmé l’utilise."
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/report-templates/ai": {
+      "post": {
+        "operationId": "ReportTemplatesController_ask",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "AI_OFF"
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/report-templates/ai/{id}": {
+      "get": {
+        "operationId": "ReportTemplatesController_suggestion",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "waiting": {
+                      "type": "boolean"
+                    },
+                    "last": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "outcome": {
+                          "type": "string",
+                          "enum": [
+                            "SUGGESTED",
+                            "REFUSED_BY_GUARD",
+                            "FAILED",
+                            "OVER_BUDGET"
+                          ]
+                        },
+                        "template": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80,
+                              "pattern": "^[^\\r\\n]*$"
+                            },
+                            "period": {
+                              "type": "string",
+                              "enum": [
+                                "month",
+                                "quarter",
+                                "year"
+                              ]
+                            },
+                            "sections": {
+                              "minItems": 1,
+                              "maxItems": 8,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "KEY_FIGURES",
+                                  "COMMENT",
+                                  "AMOUNTS",
+                                  "OUTCOMES",
+                                  "TEAM",
+                                  "AGED_BALANCE",
+                                  "PAYMENT_PLANS",
+                                  "COMPARISON"
+                                ]
+                              }
+                            },
+                            "sheets": {
+                              "minItems": 1,
+                              "maxItems": 7,
+                              "type": "array",
+                              "items": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "sheet": {
+                                        "type": "string",
+                                        "enum": [
+                                          "KEY_FIGURES"
+                                        ]
+                                      },
+                                      "columns": {
+                                        "minItems": 1,
+                                        "maxItems": 3,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "LABEL",
+                                            "VALUE",
+                                            "DETAIL"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "sheet",
+                                      "columns"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "sheet": {
+                                        "type": "string",
+                                        "enum": [
+                                          "AMOUNTS"
+                                        ]
+                                      },
+                                      "columns": {
+                                        "minItems": 1,
+                                        "maxItems": 4,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "PERIOD",
+                                            "ENTRUSTED",
+                                            "RECOVERED",
+                                            "RATE"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "sheet",
+                                      "columns"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "sheet": {
+                                        "type": "string",
+                                        "enum": [
+                                          "OUTCOMES"
+                                        ]
+                                      },
+                                      "columns": {
+                                        "minItems": 1,
+                                        "maxItems": 2,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "OUTCOME",
+                                            "SHARE"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "sheet",
+                                      "columns"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "sheet": {
+                                        "type": "string",
+                                        "enum": [
+                                          "TEAM"
+                                        ]
+                                      },
+                                      "columns": {
+                                        "minItems": 1,
+                                        "maxItems": 10,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "NAME",
+                                            "CASES",
+                                            "CALLS",
+                                            "PROMISES",
+                                            "PROMISED",
+                                            "KEPT",
+                                            "REMINDERS",
+                                            "OVERDUE",
+                                            "RECOVERED",
+                                            "RATE"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "sheet",
+                                      "columns"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "sheet": {
+                                        "type": "string",
+                                        "enum": [
+                                          "AGED_BALANCE"
+                                        ]
+                                      },
+                                      "columns": {
+                                        "minItems": 1,
+                                        "maxItems": 3,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "BRACKET",
+                                            "AMOUNT",
+                                            "SHARE"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "sheet",
+                                      "columns"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "sheet": {
+                                        "type": "string",
+                                        "enum": [
+                                          "PAYMENT_PLANS"
+                                        ]
+                                      },
+                                      "columns": {
+                                        "minItems": 1,
+                                        "maxItems": 7,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "DEBTOR",
+                                            "REFERENCE",
+                                            "TOTAL",
+                                            "PAID",
+                                            "REMAINING",
+                                            "NEXT_DUE",
+                                            "LATE"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "sheet",
+                                      "columns"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "sheet": {
+                                        "type": "string",
+                                        "enum": [
+                                          "COMPARISON"
+                                        ]
+                                      },
+                                      "columns": {
+                                        "minItems": 1,
+                                        "maxItems": 5,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "LABEL",
+                                            "CURRENT",
+                                            "PREVIOUS",
+                                            "DIFFERENCE",
+                                            "CHANGE"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "sheet",
+                                      "columns"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "period",
+                            "sections",
+                            "sheets"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "unavailable": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "CASE_LIST"
+                            ]
+                          }
+                        },
+                        "decision": {
+                          "type": "string",
+                          "enum": [
+                            "PENDING",
+                            "ACCEPTED",
+                            "IGNORED"
+                          ]
+                        },
+                        "made": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "outcome",
+                        "template",
+                        "unavailable",
+                        "decision",
+                        "made"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "waiting",
+                    "last"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "ReportTemplatesController_decide",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
           ]
         }
       }
