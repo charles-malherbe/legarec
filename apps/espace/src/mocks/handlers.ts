@@ -22,6 +22,7 @@ import { documentHandlers } from './routes/documents';
 import { letterImportHandlers } from './routes/letterImports';
 import { memberOf, steeringHandlers } from './routes/steering';
 import { remittanceHandlers } from './routes/remittances';
+import { accountingHandlers } from './routes/accounting';
 import { creditNoteHandlers } from './routes/creditNotes';
 import { accountHandlers, BACKUP_CODES } from './routes/account';
 import { settingsHandlers } from './routes/settings';
@@ -237,6 +238,7 @@ export const handlers: HttpHandler[] = [
   ...accountHandlers,
   ...steeringHandlers,
   ...remittanceHandlers,
+  ...accountingHandlers,
   ...creditNoteHandlers,
   ...callHandlers,
   ...messageHandlers,

@@ -1342,11 +1342,15 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Les statuts possibles : Reçu, Remis en banque, Encaissé, À rapprocher, Rapproché, Impayé. Seuls les paiements définitifs entrent dans les [reversements](/aide/releve-de-reversement).',
           },
+          {
+            kind: 'p',
+            text: 'Un virement reçu sur le compte dédié peut aussi être rapproché depuis [Comptabilité › Banque](/comptabilite?onglet=banque) : quand son libellé porte la référence du dossier et qu’un virement « À rapprocher » du même montant l’attend, l’application le rapproche d’elle-même, avec le même effet que « Rapprocher (virement) ».',
+          },
         ],
       },
     ],
-    related: ['proposer-un-echeancier', 'releve-de-reversement'],
-    updated: '13/12/2026',
+    related: ['proposer-un-echeancier', 'releve-de-reversement', 'comptabilite'],
+    updated: '17/12/2026',
   },
   {
     slug: 'lien-de-paiement',
@@ -1566,9 +1570,103 @@ export const ARTICLES: Article[] = [
           },
         ],
       },
+      {
+        id: 'bascule',
+        title: 'Après la date de bascule',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Quand le Directeur a fixé une date de bascule dans [Paramètres › Facturation](/parametres/facturation), un paiement devenu définitif à partir de ce jour est reversé en entier : le lot n’en retient plus la commission (les frais d’ouverture d’un dossier restent retenus). Sa commission est facturée à part, chaque mois, dans [Comptabilité › Commission](/comptabilite). Un paiement définitif avant ce jour garde l’ancienne règle : jamais un paiement n’est à la fois retenu et facturé.',
+          },
+        ],
+      },
     ],
-    related: ['releve-de-reversement', 'factures-et-avoirs'],
-    updated: '11/12/2026',
+    related: ['releve-de-reversement', 'factures-et-avoirs', 'comptabilite'],
+    updated: '17/12/2026',
+  },
+  {
+    slug: 'comptabilite',
+    category: 'billing',
+    title: 'Comptabilité : commission mensuelle et banque',
+    summary: 'Facturer la commission chaque mois par créancier, et associer les crédits du compte dédié aux paiements des dossiers.',
+    audience: 'Directeur, Responsable et Développeur par délégation administrative',
+    role: 'Directeur',
+    screens: [
+      { label: 'Comptabilité', href: '/comptabilite' },
+      { label: 'Paramètres › Facturation', href: '/parametres/facturation' },
+    ],
+    sections: [
+      {
+        id: 'bascule',
+        title: 'La date de bascule',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Dans [Paramètres › Facturation](/parametres/facturation), carte « Date de bascule de la commission », le Directeur, en son nom (jamais par délégation), choisit le jour à partir duquel la commission n’est plus retenue sur les reversements mais facturée chaque mois. La date ne peut pas être dans le passé ; une fois une commission facturée, elle ne peut plus être retirée ni repoussée après un paiement déjà facturé. Le changement demande confirmation, une preuve d’identité récente, et il est noté au journal d’audit.',
+          },
+        ],
+      },
+      {
+        id: 'commission',
+        title: 'Commission : un brouillon par créancier et par mois',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Chaque début de mois, l’application prépare un brouillon par créancier avec les paiements devenus définitifs le mois précédent : dossier, débiteur, date, montant payé, taux du mandat (amiable ou contentieux) et commission hors taxes.',
+              'Ouvrez [Comptabilité](/comptabilite), section « Commission », et vérifiez les lignes. Un paiement qui n’est plus définitif (chèque impayé avant la facture) est marqué « Plus définitif » et laissé hors de la facture.',
+              '« Émettre la facture » : la confirmation reprend le total hors taxes, la TVA à 20 % et le total TTC. La facture prend le prochain numéro de la série FA-, échoit à 30 jours et rejoint [Facturation](/facturation) : PDF, envoi, avoir et « Marquer réglée » comme toute facture.',
+            ],
+          },
+          {
+            kind: 'note',
+            text: 'La facture ne nomme pas le débiteur : chaque ligne porte la référence du dossier, le taux, la date et le montant payé. Un chèque revenu impayé après la facture devient une ligne « Reprise (chèque impayé) », négative, dans le brouillon du mois suivant.',
+          },
+        ],
+      },
+      {
+        id: 'banque',
+        title: 'Banque : lire le compte dédié',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Section « Banque », « Connecter la banque » demande à la banque l’accord du Directeur, pour 90 jours, sur sa propre page (GoCardless Bank Account Data, en lecture seule : aucun paiement ne peut être lancé). Le compte dédié est ensuite lu quatre fois par jour ; dix jours avant la fin de l’accord, les Directeurs reçoivent une notification pour le renouveler. Sans connexion, « Importer un relevé » accepte un relevé CAMT.053 ou OFX du compte dédié ; une opération déjà connue n’est jamais ajoutée deux fois.',
+          },
+          {
+            kind: 'p',
+            text: 'De chaque opération, Legarec ne garde que la date, le montant, le nom de l’émetteur et le libellé, dix ans comme les paiements ; le compte de l’émetteur n’est gardé que sous une empreinte, pour reconnaître un débiteur qui a déjà payé.',
+          },
+        ],
+      },
+      {
+        id: 'associer',
+        title: 'Associer un crédit à un dossier',
+        blocks: [
+          {
+            kind: 'table',
+            head: ['Cas', 'Ce qui se passe'],
+            rows: [
+              [
+                'Référence LGR- dans le libellé et virement « À rapprocher » du même montant',
+                'Associé par l’application, appliqué dix minutes plus tard comme « Rapprocher (virement) » : paiement définitif, quittance générée. « Annuler » jusque-là.',
+              ],
+              [
+                'Dossier probable',
+                'Proposé avec ses raisons (référence, virement annoncé, échéance, compte déjà vu, nom proche) : « Associer » puis confirmez. Appliqué une minute plus tard, « Annuler » dans le message.',
+              ],
+              ['Aucune proposition', 'Reste « À associer » : « Associer à un autre dossier » cherche le dossier par son débiteur.'],
+              ['Frais, débit, crédit sans débiteur', '« Hors recouvrement » ; « Remettre à associer » le reprend.'],
+            ],
+          },
+          {
+            kind: 'note',
+            text: 'Associer un crédit, c’est agir sur le dossier : il faut pouvoir y enregistrer un paiement (le Directeur sur ses dossiers, le Responsable, le Développeur par délégation administrative). Un virement annoncé est toujours rapproché, jamais enregistré une seconde fois.',
+          },
+        ],
+      },
+    ],
+    related: ['valider-les-reversements', 'enregistrer-un-paiement', 'factures-et-avoirs'],
+    updated: '17/12/2026',
   },
   // Canaux
   {

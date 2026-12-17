@@ -10,7 +10,7 @@ const DEVELOPER_READS = ['/creanciers', '/debiteurs', '/relances', '/echeanciers
 /** Mirrors the API rules to show the refusal screen; the API is the real control. */
 export function canOpen(path: string, user: Session): boolean {
   if (path.startsWith('/parametres/techniques')) return canAccessTechnicalSettings(user);
-  if (path.startsWith('/facturation')) return canAccessBilling(user);
+  if (path.startsWith('/facturation') || path.startsWith('/comptabilite')) return canAccessBilling(user);
   if (path.startsWith('/equipe')) return user.role !== 'CLAIMS_OFFICER';
   // The firm's own right of the Director and of the manager.
   if (path === '/debiteurs/nouveau' || /^\/creanciers\/(?:nouveau$|[^/]+\/modifier$)/u.test(path))
@@ -31,7 +31,7 @@ export function canOpen(path: string, user: Session): boolean {
  */
 export function delegationFor(path: string, user: Session, search = ''): string | null {
   if (path.startsWith('/parametres/techniques')) return hasDelegation(user, 'TECHNICAL') ? 'technique' : null;
-  const administrative = ['/facturation', '/parametres', '/equipe'];
+  const administrative = ['/facturation', '/comptabilite', '/parametres', '/equipe'];
   const teamSection = path === '/rapports' && new URLSearchParams(search).get('onglet') === 'equipe';
   if ((teamSection || administrative.some((route) => path.startsWith(route))) && hasDelegation(user, 'ADMINISTRATIVE')) return 'administrative';
   // The Developer reads and acts on the creditors and the cases for the Director (questions 275 and 410).

@@ -138,6 +138,7 @@ const PAGES: [string, string][] = [
   ['/contentieux', 'Contentieux'],
   ['/facturation/reversements', 'Reversements'],
   ['/facturation', 'Facturation'],
+  ['/comptabilite', 'Comptabilité'],
   ['/equipe', 'Équipe'],
   ['/rapports', 'Rapports'],
   ['/appels', 'Appels'],
@@ -161,6 +162,7 @@ const TRAILS: [string, { label: string; href?: string }[]][] = [
   ['/equipe', [{ label: 'Pilotage' }, { label: 'Équipe' }]],
   ['/facturation/reversements', [{ label: 'Pilotage' }, { label: 'Facturation', href: '/facturation' }, { label: 'Reversements' }]],
   ['/facturation', [{ label: 'Pilotage' }, { label: 'Facturation' }]],
+  ['/comptabilite', [{ label: 'Pilotage' }, { label: 'Comptabilité' }]],
   ['/creanciers/nouveau', [{ label: 'Portefeuille' }, { label: 'Créanciers', href: '/creanciers' }, { label: 'Nouveau créancier' }]],
   ['/creanciers/', [{ label: 'Portefeuille' }, { label: 'Créanciers', href: '/creanciers' }, { label: 'Fiche créancier' }]],
   ['/creanciers', [{ label: 'Portefeuille' }, { label: 'Créanciers' }]],
@@ -336,6 +338,8 @@ export function Shell() {
               ...(user.role === 'CLAIMS_OFFICER' ? {} : { count: counts?.teamOnline, countTone: 'muted' as const, countLabel: 'gestionnaires en ligne' }),
             },
         { href: '/facturation', label: 'Facturation', icon: 'invoice' },
+        // Comptabilité (17/12/2026): the commission invoiced each month, and the dedicated account; the rights of Facturation.
+        { href: '/comptabilite', label: 'Comptabilité', icon: 'euro' },
       ],
     },
     {

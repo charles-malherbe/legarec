@@ -29,6 +29,8 @@ const MENU = [
   '/',
   '/rapports',
   '/facturation',
+  // Comptabilité (17/12/2026), right after Facturation.
+  '/comptabilite',
   '/creanciers',
   '/debiteurs',
   '/relances',
