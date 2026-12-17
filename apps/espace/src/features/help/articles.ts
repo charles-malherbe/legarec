@@ -563,7 +563,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté, Score BODACC (Faible, Moyen, Élevé, Critique, ou « Non applicable ou non lu ») et Gestionnaire affinent la liste ; la colonne « Score BODACC » donne la note sur 100 et son niveau, « Non applicable » pour un particulier. « Exporter » télécharge la liste filtrée, en classeur Excel (.xlsx).',
+            text: 'En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté, Score BODACC (Faible, Moyen, Élevé, Critique, ou « Non applicable ou non lu ») et Gestionnaire affinent la liste ; la colonne « Score BODACC » donne la note sur 100 et son niveau, « Non applicable » pour un particulier. La prochaine action ne figure pas dans la liste : elle est sur la fiche du débiteur. « Exporter » télécharge la liste filtrée, en classeur Excel (.xlsx).',
           },
         ],
       },

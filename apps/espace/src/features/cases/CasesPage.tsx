@@ -401,7 +401,7 @@ export function CasesPage() {
                   <span className={layout.muted}>{row.identifier === 'Particulier' ? 'Non applicable' : '—'}</span>
                 ),
             },
-            { key: 'next', label: 'Prochaine action', value: (row) => ({ text: row.nextAction, sub: row.nextDate }) },
+            // No « Prochaine action » in the list (17/12/2026, asked by the user): it stays on the debtor page.
             {
               key: 'officer',
               label: 'Gestionnaire',
