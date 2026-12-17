@@ -7,6 +7,7 @@ const message: AutomaticMessage = {
   to: 'compta@resend.dev',
   subject: 'Relance : facture F-2026-0712 impayée',
   html: '<p>Bonjour</p>',
+  text: 'Bonjour',
   replyTo: 'recouvrement@legarec.fr',
 };
 const answering =
@@ -65,7 +66,14 @@ describe('what Resend answers', () => {
     expect(url).toBe('https://api.resend.com/emails');
     expect(init.method).toBe('POST');
     expect(init.headers).toEqual({ authorization: 'Bearer re_test_key', 'content-type': 'application/json', 'idempotency-key': 'sending/1' });
-    expect(JSON.parse(init.body)).toEqual({ from: message.from, to: [message.to], subject: message.subject, html: message.html, reply_to: message.replyTo });
+    expect(JSON.parse(init.body)).toEqual({
+      from: message.from,
+      to: [message.to],
+      subject: message.subject,
+      html: message.html,
+      text: message.text,
+      reply_to: message.replyTo,
+    });
     expect(init.body).not.toContain('re_test_key');
   });
 

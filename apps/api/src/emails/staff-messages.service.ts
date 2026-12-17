@@ -29,6 +29,8 @@ export interface OutgoingStaffMessage {
   to: string;
   subject: string;
   html: string;
+  /** The text part of the same message, for the clients that do not read HTML. */
+  text: string;
 }
 /** SMTP of the sender's own OVH mailbox, then IMAP APPEND to its sent items. Simulated in the tests. */
 export interface MailboxTransport {
@@ -71,7 +73,7 @@ export class StaffMessagesService {
     if (input.recipientIsDebtor && !input.caseReference) throw new DebtorReferenceRequired();
     if (sender.email.toLowerCase() === SHARED_MAILBOX) throw new SharedMailboxIsReceiveOnly();
     if (this.remaining(sender.email) <= 0) throw new QuotaExceeded();
-    const message = this.build(sender, input);
+    const message = await this.build(sender, input);
     await this.transport.send(sender.email, message);
     this.sent.set(sender.email.toLowerCase(), [...this.recent(sender.email), this.now()]);
     // The message has left: a failed copy must not make it look unsent.
@@ -82,11 +84,11 @@ export class StaffMessagesService {
     return { ...message, copied };
   }
 
-  build(sender: StaffSender, input: StaffMessageInput): OutgoingStaffMessage {
+  async build(sender: StaffSender, input: StaffMessageInput): Promise<OutgoingStaffMessage> {
     const blocks = toBlocks(input.text);
     const phone = sender.phone ? formatPhone(sender.phone) : null;
     const fullName = `${sender.firstName} ${sender.lastName.toLocaleUpperCase('fr-FR')}`;
-    const { subject, html } = this.renderer.renderStaffMessage(
+    const { subject, html, text } = await this.renderer.renderStaffMessage(
       {
         message: { subject: input.subject, preview: blocks[0] && plainOf(blocks[0]).slice(0, 120), blocks },
         case: input.caseReference ? { reference: input.caseReference } : undefined,
@@ -103,7 +105,7 @@ export class StaffMessagesService {
       },
       this.config,
     );
-    return { from: `"${fullName.replace(/["\\\r\n]/gu, '')}" <${sender.email}>`, to: input.to, subject, html };
+    return { from: `"${fullName.replace(/["\\\r\n]/gu, '')}" <${sender.email}>`, to: input.to, subject, html, text };
   }
 
   private recent(mailbox: string): number[] {
