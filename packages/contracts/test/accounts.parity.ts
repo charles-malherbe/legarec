@@ -7,6 +7,7 @@ import {
   aiJournal,
   caseCheckResult,
   caseChoices,
+  caseComments,
   caseDetail,
   caseExchangeList,
   caseList,
@@ -740,6 +741,11 @@ export const ACCOUNT_PARITY: Parity[] = [
   // A case of someone else is refused, an unknown one not found (question 141).
   { as: 'manager', request: 'GET /cases/{caseOfDirector}', status: 403, answer: code('FORBIDDEN') },
   { as: 'director', request: 'GET /cases/{caseOfDirector}', status: 200, answer: caseDetail },
+  // The status of an invoice (17/12/2026): an invoice of the case only, one of the six statuses; the Director reads the
+  // case of the manager without changing it.
+  { as: 'manager', request: `PUT /cases/{caseOfManager}/invoices/${UNKNOWN}/state`, body: { state: 'PLAN' }, status: 404, answer: code('NOT_FOUND') },
+  { as: 'director', request: `PUT /cases/{caseOfManager}/invoices/${UNKNOWN}/state`, body: { state: 'PLAN' }, status: 403, answer: code('FORBIDDEN') },
+  { as: 'manager', request: `PUT /cases/{caseOfManager}/invoices/${UNKNOWN}/state`, body: { state: 'PAID' }, status: 422, answer: refused('INVALID') },
   { as: 'manager', request: 'POST /cases/check', body: { creditorId: '{creditorId}', number: '' }, status: 200, answer: caseCheckResult },
   { as: 'manager', request: 'POST /cases/check', body: { creditorId: UNKNOWN, number: '' }, status: 404, answer: code('NOT_FOUND') },
   { as: 'officer', request: 'POST /cases/check', body: { creditorId: '{creditorId}', number: '' }, status: 403, answer: code('FORBIDDEN') },
@@ -1045,6 +1051,40 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'manager', request: 'POST /cases/{caseOfManager}/notes', body: { text: 'Rappeler après le 5.' }, status: 204 },
   { as: 'director', request: 'POST /cases/{caseOfManager}/notes', body: { text: 'Rappeler après le 5.' }, status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: 'POST /cases/{caseOfDirector}/notes', body: { text: 'Rappeler après le 5.' }, status: 404, answer: code('NOT_FOUND') },
+  // « Commentaires » (17/12/2026): read with the case, written on a case one acts on, changed by their author alone.
+  { as: 'director', request: 'GET /cases/{caseOfManager}/comments', status: 200, answer: caseComments },
+  { as: 'manager', request: 'GET /cases/{caseOfDirector}/comments', status: 404, answer: code('NOT_FOUND') },
+  { as: 'manager', request: 'POST /cases/{caseOfManager}/comments', body: { invoiceId: null, text: 'Rappeler après le 5.' }, status: 201 },
+  {
+    as: 'director',
+    request: 'POST /cases/{caseOfManager}/comments',
+    body: { invoiceId: null, text: 'Rappeler après le 5.' },
+    status: 403,
+    answer: code('FORBIDDEN'),
+  },
+  {
+    as: 'manager',
+    request: 'POST /cases/{caseOfDirector}/comments',
+    body: { invoiceId: null, text: 'Rappeler après le 5.' },
+    status: 404,
+    answer: code('NOT_FOUND'),
+  },
+  {
+    as: 'manager',
+    request: 'POST /cases/{caseOfManager}/comments',
+    body: { invoiceId: null, text: '<b>Rappeler</b>' },
+    status: 422,
+    answer: refused('INVALID'),
+  },
+  {
+    as: 'manager',
+    request: 'POST /cases/{caseOfManager}/comments',
+    body: { invoiceId: null, text: 'x'.repeat(2001) },
+    status: 422,
+    answer: refused('INVALID'),
+  },
+  { as: 'manager', request: `PUT /cases/{caseOfManager}/comments/${UNKNOWN}`, body: { text: 'Rappeler après le 6.' }, status: 404, answer: code('NOT_FOUND') },
+  { as: 'manager', request: `PUT /cases/{caseOfManager}/comments/${UNKNOWN}/deleted`, body: { deleted: true }, status: 404, answer: code('NOT_FOUND') },
   // « Demander au créancier » (07/12/2026): nothing from a case of someone else, nor with another number of accounts.
   {
     as: 'director',

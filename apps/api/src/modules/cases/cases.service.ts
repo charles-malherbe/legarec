@@ -3,6 +3,7 @@ import {
   type Block,
   formatPhone,
   hasDelegation,
+  INVOICE_STATE_LABELS,
   isValidSiret,
   LEGAL_FORMS,
   SCENARIO_STEPS_MAX,
@@ -14,7 +15,16 @@ import {
   type CaseListItem,
   type NewCase,
 } from '@legarec/contracts';
-import type { addedInvoices, addressConfirmation, caseChoices, caseList, caseSearchQuery, debtorCorrection, debtorDetails } from '@legarec/contracts';
+import type {
+  addedInvoices,
+  addressConfirmation,
+  InvoiceState,
+  caseChoices,
+  caseList,
+  caseSearchQuery,
+  debtorCorrection,
+  debtorDetails,
+} from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
@@ -43,7 +53,7 @@ import { readServices } from '../settings/services';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { INSOLVENCY_LIFTERS, insolvencyOf } from '../insolvency/insolvency';
 import { bodaccOf } from '../insolvency/debtor-bodacc';
-import { Ledgers, owedOf } from '../payments/ledger';
+import { figuresOf, Ledgers, owedOf, type InvoiceFigures } from '../payments/ledger';
 
 export type StaffActor = Extract<Actor, { kind: 'staff' }>;
 type Query = z.infer<typeof caseSearchQuery>;
@@ -334,6 +344,10 @@ export class CasesService {
     const others = await this.others(found.debtorId, id);
     const ledger = await this.ledgers.read(id, now, actor.role === 'DIRECTOR');
     const owed = ledger ? owedOf(ledger) : { principal: Number(row.amount), interest: 0, fees: 0 };
+    // Principal + interest + fees = total; total − paid = left (17/12/2026): the ledger's, else the principal alone.
+    const figures = ledger
+      ? figuresOf(ledger)
+      : { invoices: new Map<string, InvoiceFigures>(), total: sumOf(found.invoices.map((invoice) => plainFigures(invoice))) };
     const item = itemOf(row, now);
     // Watch of the BODACC: the collective procedure of the debtor not lifted for this open case; lifted by the manager, or
     // by the Director on a case of their own (PostgreSQL asks it again).
@@ -381,12 +395,17 @@ export class CasesService {
       },
       aiSummary: await this.aiSummary(id),
       invoices: found.invoices.map((invoice) => ({
+        id: invoice.id,
         number: invoice.number,
+        reference: invoice.reference,
         issued: dayText(invoice.issuedOn),
         due: dayText(invoice.dueOn),
         amount: invoice.principalCents - invoice.principalPaidCents,
         daysLate: lateDays(invoice.dueOn, now) ?? 0,
+        state: invoice.state,
+        figures: figures.invoices.get(invoice.id) ?? plainFigures(invoice),
       })),
+      totals: figures.total,
       history: found.events.map((event) => ({
         id: event.id,
         title: event.title,
@@ -615,6 +634,30 @@ export class CasesService {
     await this.audit.log({ action: 'CASE_NOTE_ADDED', entity: { type: 'case', id } });
   }
 
+  /**
+   * The status of an invoice (17/12/2026), from a case one acts on: PostgreSQL refuses it on any other (policy
+   * staff_update). A line in the history of the case; « Annuler » sends back the status before.
+   */
+  async changeInvoiceState(id: string, invoiceId: string, state: InvoiceState): Promise<void> {
+    const { tx } = this.database;
+    const [row] = await this.rows(sql`AND c.id = ${id}::uuid`);
+    if (!row) throw notFound();
+    if (!row.can_act) throw forbidden();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u.test(invoiceId)) throw notFound();
+    const invoice = await tx.caseInvoice.findFirst({ where: { id: invoiceId, caseId: id }, select: { number: true, reference: true, state: true } });
+    if (!invoice) throw notFound();
+    if (invoice.state === state) return;
+    const { count } = await tx.caseInvoice.updateMany({ where: { id: invoiceId, caseId: id }, data: { state } });
+    if (!count) throw forbidden();
+    await this.event(
+      id,
+      'INVOICE_STATE_CHANGED',
+      'Statut de facture modifié',
+      `${invoice.number} (${invoice.reference}) : ${INVOICE_STATE_LABELS[invoice.state]} → ${INVOICE_STATE_LABELS[state]}`,
+    );
+    await this.audit.log({ action: 'INVOICE_STATE_CHANGED', entity: { type: 'case', id }, params: { invoiceId } });
+  }
+
   async addToCase(actor: StaffActor, id: string, { version, invoices }: z.infer<typeof addedInvoices>): Promise<void> {
     const { tx } = this.database;
     const [row] = await this.rows(sql`AND c.id = ${id}::uuid`);
@@ -763,10 +806,10 @@ export class CasesService {
   }
 
   async invoicesNamed(query: string, limit: number) {
-    return this.database.tx.$queryRaw<{ id: string; number: string; case_id: string; debtor: string; creditor: string; left: bigint }[]>`
-      SELECT i.id, i.number, i.case_id, d.name AS debtor, k.name AS creditor, i.principal_cents - i.principal_paid_cents AS left
+    return this.database.tx.$queryRaw<{ id: string; number: string; reference: string; case_id: string; debtor: string; creditor: string; left: bigint }[]>`
+      SELECT i.id, i.number, i.reference, i.case_id, d.name AS debtor, k.name AS creditor, i.principal_cents - i.principal_paid_cents AS left
       FROM case_invoices i JOIN cases c ON c.id = i.case_id JOIN debtors d ON d.id = c.debtor_id JOIN creditors k ON k.id = c.creditor_id
-      WHERE unaccent(i.number) ILIKE ${containing(query)} OR unaccent(i.external_ref) ILIKE ${containing(query)} ORDER BY i.number, i.id LIMIT ${limit}`;
+      WHERE unaccent(i.number) ILIKE ${containing(query)} OR unaccent(i.external_ref) ILIKE ${containing(query)} OR i.reference ILIKE ${containing(query)} ORDER BY i.number, i.id LIMIT ${limit}`;
   }
 
   private async matching(query: string, all: Row[]): Promise<Set<string> | null> {
@@ -778,7 +821,7 @@ export class CasesService {
       WHERE c.id = ANY (${all.map((row) => row.id)}::uuid[]) AND (
         unaccent(d.name) ILIKE ${containing(text)} OR c.reference ILIKE ${containing(text)} OR unaccent(c.external_reference) ILIKE ${containing(text)} OR unaccent(k.name) ILIKE ${containing(text)}
         OR (${/^\d{3,14}$/u.test(number)} AND (d.siren LIKE ${`${number.slice(0, 9)}%`} OR c.debtor_siret LIKE ${`${number}%`}))
-        OR EXISTS (SELECT 1 FROM case_invoices i WHERE i.case_id = c.id AND unaccent(i.number) ILIKE ${containing(text)}))`;
+        OR EXISTS (SELECT 1 FROM case_invoices i WHERE i.case_id = c.id AND (unaccent(i.number) ILIKE ${containing(text)} OR i.reference ILIKE ${containing(text)})))`;
     return new Set(found.map((row) => row.id));
   }
 
@@ -829,3 +872,25 @@ function itemOf(row: Row, today: string): CaseListItem {
     bodaccLevel: row.bodacc_level,
   };
 }
+
+/** An invoice without its ledger: its principal alone, as paid. */
+const plainFigures = (invoice: { principalCents: number; principalPaidCents: number }): InvoiceFigures => ({
+  principal: invoice.principalCents,
+  interest: 0,
+  fees: 0,
+  total: invoice.principalCents,
+  paid: invoice.principalPaidCents,
+  left: invoice.principalCents - invoice.principalPaidCents,
+});
+const sumOf = (all: InvoiceFigures[]): InvoiceFigures =>
+  all.reduce(
+    (total, one) => ({
+      principal: total.principal + one.principal,
+      interest: total.interest + one.interest,
+      fees: total.fees + one.fees,
+      total: total.total + one.total,
+      paid: total.paid + one.paid,
+      left: total.left + one.left,
+    }),
+    { principal: 0, interest: 0, fees: 0, total: 0, paid: 0, left: 0 },
+  );

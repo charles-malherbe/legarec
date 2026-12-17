@@ -23,6 +23,8 @@ export function aiSettings(values: SettingValues, feature: string): { on: boolea
 /** What the case says, read with the rights of the colleague who asked. */
 /** The details of these events are made by the application (amounts, dates, channels); the others are free text: title only. */
 const DETAILED = /^(PLAN|PAYMENT|REMINDER|RECEIPT)_/u;
+/** Lines of the history kept from the AI. */
+const NOT_FOR_AI = { kind: { not: 'CASE_COMMENT' } };
 
 async function factsOf(tx: Transaction, id: string): Promise<{ facts: CaseFacts; creditorId: string; events: number; known: string[] } | null> {
   const row = await tx.case.findFirst({
@@ -38,8 +40,9 @@ async function factsOf(tx: Transaction, id: string): Promise<{ facts: CaseFacts;
       contacts: { select: { value: true } },
       invoices: { select: { number: true, dueOn: true, principalCents: true, principalPaidCents: true } },
       plans: { where: { status: 'ACTIVE' }, take: 1, select: { months: true, totalCents: true } },
-      events: { orderBy: { occurredAt: 'desc' }, take: 25, select: { kind: true, occurredAt: true, title: true, detail: true } },
-      _count: { select: { events: true } },
+      // The internal comments of the team (17/12/2026) never reach the AI, not even the line that says one was written.
+      events: { where: NOT_FOR_AI, orderBy: { occurredAt: 'desc' }, take: 25, select: { kind: true, occurredAt: true, title: true, detail: true } },
+      _count: { select: { events: { where: NOT_FOR_AI } } },
     },
   });
   if (!row) return null;
@@ -251,7 +254,8 @@ export async function sweepCaseEvents(setup: () => AiSetup | null, run: Run): Pr
       FROM (
         SELECT e.case_id, count(*)::integer AS events, max(e.occurred_at) AS last
         FROM case_events e
-        WHERE e.case_id IN (SELECT DISTINCT case_id FROM case_events WHERE occurred_at > now() - make_interval(hours => ${RECENT_HOURS}))
+        WHERE e.kind <> 'CASE_COMMENT'
+          AND e.case_id IN (SELECT DISTINCT case_id FROM case_events WHERE kind <> 'CASE_COMMENT' AND occurred_at > now() - make_interval(hours => ${RECENT_HOURS}))
         GROUP BY e.case_id
       ) r
       JOIN cases c ON c.id = r.case_id

@@ -1,14 +1,5 @@
-import {
-  companyName,
-  emailText,
-  formatCents,
-  fullName,
-  phoneText,
-  SENDING_REFUSALS,
-  sendingRefusal,
-  type CaseDetail,
-  type PaymentLinkChannel,
-} from '@legarec/contracts';
+import { companyName, emailText, fullName, phoneText, SENDING_REFUSALS, sendingRefusal, type CaseDetail, type PaymentLinkChannel } from '@legarec/contracts';
+import { euros } from './amounts';
 import { Alerte, Bouton, Carte, Champ, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
@@ -57,7 +48,7 @@ export function PaymentLinkForm({ data, onClose }: { data: CaseDetail; onClose: 
     { k: 'Débiteur', v: `${data.isIndividual ? fullName(data.name) : companyName(data.name)} · ${data.reference}` },
     { k: 'Canal', v: label },
     { k: 'Destinataire', v: channel === 'EMAIL' ? emailText(recipient) : phoneText(recipient) },
-    { k: 'Montant dû', v: formatCents(data.amount) },
+    { k: 'Montant dû', v: euros(data.amount) },
     { k: 'Contenu', v: 'Adresse de l’espace de paiement et identification (sans le code de paiement)' },
   ];
   const post = async (capOverride?: string) => {

@@ -35,6 +35,10 @@ describe('bodies of the requests', () => {
       ['/emails/e1/forward', { to: 'u1', address: 'conseil@cabinet.example' }],
       ['/emails/e1/forward', { note: 'Pour information' }],
       ['/emails/e1/forward', { address: 'pas une adresse' }],
+      // « Commentaires » (17/12/2026): 2 000 characters at most, plain text only.
+      ['/cases/demo/comments', { invoiceId: null, text: 'x'.repeat(2001) }],
+      ['/cases/demo/comments', { invoiceId: null, text: 'Voir <a href="https://exemple.test">ici</a>' }],
+      ['/cases/demo/comments', { invoiceId: 'x'.repeat(65), text: 'Bonjour' }],
     ] as const)
       expect(acceptsBody('staff', 'POST', path, JSON.stringify(body)), path).toBe(false);
   });
@@ -215,6 +219,13 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     ],
     'POST /cases/:id/address/confirm': [{ sending: '0193a7f2-6c1e-7b3d-9f40-2b8e5d1c7a90' }],
     'POST /cases/:id/notes': [{ text: 'Rappeler après le 5 : le gérant attend le virement d’un client.' }],
+    'POST /cases/:id/comments': [
+      { invoiceId: null, text: 'Préférer le téléphone le matin, avant 10 h.' },
+      { invoiceId: 'demo:F-2026-0745', text: 'Avoir partiel annoncé :\ndemander la copie au créancier.' },
+    ],
+    'PUT /cases/:id/comments/:commentId': [{ text: 'Préférer le téléphone le matin, avant 9 h 30.' }],
+    'PUT /cases/:id/comments/:commentId/deleted': [{ deleted: true }, { deleted: false }],
+    'PUT /cases/:id/invoices/:invoiceId/state': [{ state: 'DUPLICATE_REQUEST' }, { state: 'TO_PROCESS' }],
     'POST /deposits/:id/accept': [{ expectedTotal: 1_250_000 }],
     'POST /deposits/:id/refuse': [{ reason: 'Créance déjà réglée selon le débiteur : justificatif demandé au créancier.' }],
     'POST /imports/creditors/:id': [new TextEncoder().encode('debiteur;siret\r\n')],

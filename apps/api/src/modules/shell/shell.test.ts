@@ -62,7 +62,9 @@ describe('the search', () => {
     );
     const [invoice] = (await search('officerA', 'zq_7')).filter((hit) => hit.kind === 'INVOICE');
     expect(invoice).toMatchObject({ title: 'ZQ_7', href: `/debiteurs/${mine}?onglet=factures` });
-    expect(invoice!.sub).toMatch(/^Ébénisterie 100 % chêne · Électricité Zéphyr · 1\s200\.50\s€$/u);
+    // Its Legarec reference first (17/12/2026), found as well.
+    expect(invoice!.sub).toMatch(/^LGR-[A-HJKMNP-Z2-9]{8} · Ébénisterie 100 % chêne · Électricité Zéphyr · 1\s200\.50\s€$/u);
+    expect((await search('officerA', invoice!.sub.slice(0, 12))).map((hit) => hit.id)).toContain(invoice!.id);
     expect((await search('officerA', 'ref-zq_7')).map((hit) => hit.kind)).toContain('INVOICE');
   });
 

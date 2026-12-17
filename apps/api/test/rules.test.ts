@@ -140,9 +140,14 @@ describe('what a route receives', () => {
       // Asked twice, they leave what they left once.
       // The window of an incoming call on one's own extension, answered or declined.
       'PUT /staff/calls/incoming',
+      // « Commentaires » (17/12/2026): one's own comment changed, deleted, taken back by « Annuler »; nothing leaves, asked twice the same.
+      'PUT /staff/cases/:id/comments/:commentId',
+      'PUT /staff/cases/:id/comments/:commentId/deleted',
       'PUT /staff/cases/:id/coordinates/:coordinateId',
       // « Annuler la demande » and the « Annuler » of its toast (07/12/2026): nothing leaves, and the request comes back.
       'PUT /staff/cases/:id/creditor-requests/:requestId/cancel',
+      // The status of an invoice (17/12/2026): set again, the same; « Annuler » in its toast sets the former one back.
+      'PUT /staff/cases/:id/invoices/:invoiceId/state',
       'PUT /staff/credit-notes/drafts/:id',
       // The draft of a written report to a creditor (question 313): nothing leaves; its sending commits.
       'PUT /staff/creditor-reports',

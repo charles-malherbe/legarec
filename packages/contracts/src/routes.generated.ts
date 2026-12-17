@@ -3504,6 +3504,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/cases/{id}/invoices/{invoiceId}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["CasesController_changeInvoiceState"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/cases/{id}/access-code": {
         parameters: {
             query?: never;
@@ -3641,6 +3657,54 @@ export interface paths {
         };
         get?: never;
         put: operations["CasesController_changeContact"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/cases/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CaseCommentsController_list"];
+        put?: never;
+        post: operations["CaseCommentsController_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/cases/{id}/comments/{commentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["CaseCommentsController_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/cases/{id}/comments/{commentId}/deleted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["CaseCommentsController_remove"];
         post?: never;
         delete?: never;
         options?: never;
@@ -11948,13 +12012,14 @@ export interface operations {
                             statusLabel: string;
                             invoices: {
                                 number: string;
+                                reference: string;
                                 externalRef: string;
                                 /** Format: date */
                                 due: string;
                                 total: number;
                                 left: number;
                                 /** @enum {string} */
-                                state: "UNPAID" | "PARTIAL" | "DISPUTED" | "REMINDED" | "PLAN";
+                                state: "TO_PROCESS" | "IN_PROGRESS" | "SETTLED" | "PROMISE" | "PLAN" | "DUPLICATE_REQUEST";
                             }[];
                         }[];
                         payouts: {
@@ -12673,14 +12738,34 @@ export interface operations {
                             }[];
                         } | null;
                         invoices: {
+                            id: string;
                             number: string;
+                            reference: string;
                             /** Format: date */
                             issued: string;
                             /** Format: date */
                             due: string;
                             amount: number;
                             daysLate: number;
+                            /** @enum {string} */
+                            state: "TO_PROCESS" | "IN_PROGRESS" | "SETTLED" | "PROMISE" | "PLAN" | "DUPLICATE_REQUEST";
+                            figures: {
+                                principal: number;
+                                interest: number;
+                                fees: number;
+                                total: number;
+                                paid: number;
+                                left: number;
+                            };
                         }[];
+                        totals: {
+                            principal: number;
+                            interest: number;
+                            fees: number;
+                            total: number;
+                            paid: number;
+                            left: number;
+                        };
                         history: {
                             id: string;
                             title: string;
@@ -12904,6 +12989,23 @@ export interface operations {
             };
         };
     };
+    CasesController_changeInvoiceState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CasesController_accessCode: {
         parameters: {
             query?: never;
@@ -13047,6 +13149,96 @@ export interface operations {
         };
     };
     CasesController_changeContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CaseCommentsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        canWrite: boolean;
+                        invoices: {
+                            id: string;
+                            number: string;
+                        }[];
+                        items: {
+                            id: string;
+                            invoiceId: string | null;
+                            invoiceNumber: string | null;
+                            text: string;
+                            author: string;
+                            onBehalfOf: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            editedAt: string | null;
+                            mine: boolean;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    CaseCommentsController_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Identifiant du commentaire. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CaseCommentsController_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CaseCommentsController_remove: {
         parameters: {
             query?: never;
             header?: never;
@@ -14953,6 +15145,7 @@ export interface operations {
                         invoices: {
                             id: string;
                             number: string;
+                            reference: string;
                             dueOn: string;
                             amount: number;
                         }[];

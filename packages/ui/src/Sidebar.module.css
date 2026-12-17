@@ -82,26 +82,6 @@
   flex: none;
   gap: var(--sp-2);
 }
-.brandText {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-}
-.brandName {
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.015em;
-  color: var(--marine-text);
-}
-.brandMobile {
-  font-size: var(--fs-md);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--marine-text);
-}
-.brandSub,
 .caption {
   font-size: var(--fs-xs);
   line-height: 1.2;

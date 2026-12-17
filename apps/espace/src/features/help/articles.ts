@@ -547,7 +547,8 @@ export const ARTICLES: Article[] = [
     slug: 'statuts-dossier',
     category: 'cases',
     title: 'Comprendre les statuts d’un dossier',
-    summary: 'Les onglets de la liste Débiteurs, les sections d’une fiche, le score de risque et ce qu’un Directeur voit en lecture seule.',
+    summary:
+      'Les onglets de la liste Débiteurs, les sections d’une fiche, les commentaires internes, le score de risque et ce qu’un Directeur voit en lecture seule.',
     audience: 'Tous les collaborateurs qui ont des dossiers',
     popular: true,
     screens: [{ label: 'Débiteurs', href: '/debiteurs' }],
@@ -574,16 +575,29 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Vue d’ensemble : synthèse, contact principal (nom et fonction s’ils sont connus, sinon « Contact principal non renseigné » ; adresse sur deux lignes, rue puis code postal et ville), mandat, scénario de relance, et les 5 dernières actions de l’historique (« Voir tout l’historique » ouvre l’onglet « Historique », page par page, 25 actions par page).',
-              'Factures : les factures impayées, avec échéance, retard et montant TTC (sur un téléphone, une fiche par facture).',
+              'Factures (17/12/2026) : chaque facture du dossier, avec son « N° facture » (celui du créancier), sa « Réf. facture » (la référence Legarec, « LGR- » suivi de 8 lettres et chiffres, unique et jamais modifiée, que la recherche en haut de page retrouve), son échéance et son retard, « Total à payer », « Reste à payer » et son statut (sur un téléphone, une fiche par facture). « Statut des factures » n’affiche que les factures d’un statut. « Détail » ouvre le ticket de ses montants : Montant principal + Intérêts + Frais = Total à payer, puis − Total payé = Reste à payer quand un paiement lui a été imputé ; sous le tableau, le même ticket pour toutes les factures du dossier.',
               'Historique : toutes les actions, avec leur auteur. Quand le débiteur se connecte à l’espace de paiement avec son code d’accès, la ligne « Espace consulté le … » (date et heure) s’y ajoute, au plus une fois par jour ; le créancier ne la voit pas.',
               'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, « Lire la transcription » sur un appel résumé par l’assistant IA, pour le Directeur, le Responsable du recouvrement et le Développeur avec la délégation administrative (pour le compte du Directeur, jamais sur le dossier d’un Directeur), chaque écoute et chaque lecture au journal d’audit) et messages de l’espace débiteur, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès. « Envois automatiques » ne garde que ce qui est parti par Resend (e-mails), SMS Partner (SMS) ou MySendingBox (courriers), le nom du service sur chaque ligne ; « Preuves d’envoi » liste les fichiers qui prouvent un envoi ([Suivre un courrier](/aide/envoyer-une-relance#suivi-courrier)).',
               'Documents : les courriers, pièces et quittances du dossier, par catégorie. Un clic sur un document l’ouvre sous la liste : aperçu, statut, « Télécharger », « Partager au créancier », « Envoyer » et « Historique », comme dans [Documents](/documents) ; « Retour à la liste » le referme.',
               'Déposer des fichiers dans un dossier : au-dessus des documents d’un dossier ouvert sur lequel vous agissez, glissez des PDF ou des images dans « Déposez des fichiers dans ce dossier » (10 Mo au plus par fichier, plusieurs à la fois), ou utilisez « Choisir des fichiers », puis « Déposer ». La confirmation récapitule le dossier, chaque fichier et sa taille. Chaque fichier affiche ensuite son état : « Envoi en cours… », « Déposé », ou « Refusé » avec la raison ; la liste se met à jour. Un fichier déposé va dans ce dossier seulement, même s’il cite la facture d’un autre dossier : dans « Factures du créancier » s’il cite une seule facture du dossier (le débiteur la télécharge alors dans son espace, une fois le fichier analysé par l’antivirus), sinon dans « Justificatifs et preuves ». Le Directeur, en lecture seule sur le dossier d’un autre collaborateur, ne voit pas cette zone, et un dossier réglé ou irrécouvrable n’en a pas.',
+              'Commentaires : les commentaires internes de l’équipe, sur le débiteur ou sur une facture du dossier ([détail](/aide/statuts-dossier#commentaires)).',
             ],
           },
           {
             kind: 'p',
-            text: 'Sous les coordonnées, les chiffres du dossier : « Montant dû » ; « Principal · intérêts · frais », le principal en grand et, dessous, les intérêts et les frais ; « Relances envoyées » ; « Score de risque » ; « Score BODACC » (voir [Score BODACC](/aide/statuts-dossier#score-bodacc)) ; « Prochaine action », avec sa date dessous. Chaque chiffre tient sur sa ligne.',
+            text: 'En tête de la fiche (17/12/2026) : le nom du débiteur et son statut, les boutons d’action, puis Créancier, SIRET, Dossier, Réf. créancier et Gestionnaire, chacun sous son libellé ; dessous, les contacts, un par ligne sur un téléphone, les adresses écartées en plus discret. Puis les chiffres du dossier, toujours avec leurs centimes : « Total à payer » (Principal + Intérêts + Frais, détaillés dessous), « Total payé », « Reste à payer » (Total à payer − Total payé), « Relances envoyées », « Score de risque » et « Prochaine action », avec sa date dessous. Les intérêts et les frais sont ceux que l’application calcule déjà : intérêts de retard au taux du mandat, indemnité de 40 € par facture entre professionnels si le mandat la prévoit, jamais pour un particulier ; un paiement va d’abord aux intérêts, puis au principal de la facture la plus ancienne, puis aux frais.',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Statuts d’une facture : « À traiter » (toute nouvelle facture), « En cours de traitement », « Facture réglée », « Promesse de paiement », « Échéancier », « Demande de duplicata ».',
+              'Qui agit sur le dossier change le statut depuis la ligne de la facture ; « Annuler » dans le message qui suit remet le précédent. Chaque changement est noté dans l’historique (« Statut de facture modifié ») et au journal d’audit. Le Directeur, en lecture seule sur le dossier d’un autre collaborateur, voit le statut sans pouvoir le changer.',
+              'L’application change elle-même le statut quand elle connaît le fait : « Facture réglée » quand son principal est payé ; « En cours de traitement » au premier paiement d’une facture à traiter, et si un chèque revient impayé sur une facture réglée ; « Échéancier » pour les factures restant à payer quand l’échéancier du dossier devient actif, puis « En cours de traitement » s’il est rompu ou annulé ; « Promesse de paiement » pour les factures à traiter ou en cours quand un appel est qualifié « Promesse de paiement », puis « En cours de traitement » si cette qualification est retirée. Une « Demande de duplicata » reste telle quelle jusqu’à ce qu’un collaborateur la change.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Sous 1024 px, seuls « Enregistrer un paiement » et « Appeler » restent visibles : « Plus d’actions » ouvre les autres (« Proposer un échéancier », « Envoyer une relance », « Envoyer un lien de paiement » et « Modifier le débiteur »).',
           },
           {
             kind: 'p',
@@ -592,6 +606,29 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: '« Demander au créancier » (pièce manquante, accord sur un échéancier ou autre demande) dépose la demande dans l’onglet « Demandes » de l’espace créancier, après confirmation : chaque compte actif de cet espace en est averti par un e-mail qui ne dit rien du dossier, et l’envoi est noté dans l’historique. Sans compte actif dans son espace, la demande part par e-mail au contact principal du créancier (le destinataire l’indique, la confirmation le récapitule) : l’e-mail contient la demande, la référence du dossier et celle du créancier, sans lien ni autre donnée du débiteur, et le créancier répond par e-mail à l’adresse du recouvrement ou par téléphone ; n’écrivez dans le message que le nécessaire. Sans compte actif ni contact principal avec une adresse e-mail, la demande ne part pas : ajoutez le contact depuis la fiche du créancier, invitez un compte depuis Rapports › Équipe, ou appelez-le. La carte « Demandes au créancier » de la fiche montre les demandes en attente, puis les réponses ; les pièces jointes du créancier arrivent dans Documents (« Pièce déposée par le créancier »). Chaque réponse est notée dans l’historique et signalée au gestionnaire du dossier, ou au Responsable du recouvrement pour un dossier sans gestionnaire. « Annuler la demande » la retire de l’espace créancier tant qu’elle attend sa réponse, après une confirmation qui récapitule la demande (« Garder la demande » pour renoncer) ; le créancier n’est pas prévenu, et l’e-mail déjà parti au contact principal n’est pas rappelé. Après un courrier revenu, la demande « Adresse à vérifier » part d’elle-même dans l’espace du créancier (voir [Envoyer une relance](/aide/envoyer-une-relance)).',
+          },
+        ],
+      },
+      {
+        id: 'commentaires',
+        title: 'Commentaires internes',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'L’onglet « Commentaires » de la fiche réunit les commentaires internes de l’équipe sur le dossier ; son libellé en donne le nombre. Ils sont lus par tous ceux qui voient le dossier, et jamais par le créancier ni par le débiteur : ils n’apparaissent dans aucun courrier, e-mail, PDF ou export, ni dans ce que lit l’assistant IA.',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Écrire : dans « Concerne », choisissez « Le débiteur » ou une facture du dossier (« Facture F-… »), écrivez le commentaire (texte simple, sans balise HTML, 2 000 caractères au plus), puis « Ajouter le commentaire ». Chaque commentaire affiche son auteur, sa date et son heure (heure de Paris), et « pour le compte du Directeur » quand le Développeur l’a écrit avec la délégation administrative. L’historique note « Commentaire interne » et ce qu’il concerne, jamais son texte.',
+              'Filtrer : « Afficher » ne garde que les commentaires sur le débiteur ou sur une facture. Dans le tableau des factures, « 2 commentaires » sur une ligne ouvre l’onglet filtré sur cette facture.',
+              'Modifier ou supprimer : seul l’auteur d’un commentaire voit « Modifier » et « Supprimer » ; un commentaire modifié porte « modifié le … ». Après « Supprimer », « Annuler » dans le message qui suit le rétablit. Personne ne modifie le commentaire d’un autre, pas même le Directeur.',
+              'Qui écrit : ceux qui agissent sur le dossier (son gestionnaire, le Responsable du recouvrement, le Directeur sur ses dossiers, le Développeur avec la délégation administrative pour le compte du Directeur). Le Directeur lit les commentaires des dossiers des autres collaborateurs sans pouvoir en écrire.',
+            ],
+          },
+          {
+            kind: 'note',
+            text: 'Les commentaires suivent la conservation du dossier : ils disparaissent avec ses données, cinq ans après sa clôture ou dès un effacement demandé par le débiteur. Chaque ajout, modification, suppression et rétablissement est noté au journal d’audit, sans le texte.',
           },
         ],
       },

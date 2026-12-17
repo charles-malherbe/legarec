@@ -12,7 +12,7 @@ export function Frame({ children, nav, tools, creditor }: { children: ReactNode;
       <a href="#contenu" className={css.skip}>
         Aller au contenu
       </a>
-      <EntetePublique subtitle="Cabinet de recouvrement" homeHref={nav ? '/espace' : '/'} maxWidth="1128px" nav={nav}>
+      <EntetePublique homeHref={nav ? '/espace' : '/'} maxWidth="1128px" nav={nav}>
         <span className={css.secure}>
           <Icone icon="lock" size={14} />
           Espace sécurisé

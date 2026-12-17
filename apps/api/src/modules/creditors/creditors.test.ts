@@ -196,7 +196,7 @@ describe('who sees what', () => {
     expect(await of('officerA')).toMatchObject({ debtors: 1, invoices: 1, outstanding: 1000 });
     const { portfolio } = creditorDetail.parse((await call('officerA', 'GET', `/${s.creditorA}`)).body);
     expect(portfolio).toHaveLength(1);
-    expect(portfolio[0]).toMatchObject({ id: s.cases.ofA, amount: 1000, invoices: [{ number: 'A-1', left: 1000, state: 'UNPAID' }] });
+    expect(portfolio[0]).toMatchObject({ id: s.cases.ofA, amount: 1000, invoices: [{ number: 'A-1', left: 1000, state: 'TO_PROCESS' }] });
 
     // What came back (03/12/2026): this year for « Recouvré », since the start for the rate; the history of the cases.
     const pay = (caseId: string, cents: number, on: string, cheque: string) =>

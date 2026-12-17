@@ -1,0 +1,17 @@
+.dropdown {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-md);
+  padding: var(--sp-1);
+  min-width: 14rem;
+}
+.item {
+  color: var(--text);
+  font-size: var(--fs-sm);
+  border-radius: var(--r-sm);
+  padding: var(--sp-2) var(--sp-2h);
+}
+.item[data-hovered] {
+  background: var(--surface-2);
+}

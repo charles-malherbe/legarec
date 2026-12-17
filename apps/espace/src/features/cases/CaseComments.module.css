@@ -1,0 +1,6 @@
+/* The text of a comment, as written: its lines kept, a long word broken rather than the page widened. */
+.text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

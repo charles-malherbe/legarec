@@ -36,8 +36,24 @@ export const creditorFigures = z.object({
 });
 export type CreditorFigures = z.infer<typeof creditorFigures>;
 
-export const invoiceState = z.enum(['UNPAID', 'PARTIAL', 'DISPUTED', 'REMINDED', 'PLAN']);
+/**
+ * The status of an invoice (demande de l'utilisateur du 17/12/2026), one per invoice of every debtor: set by the team from
+ * the invoice line of the case page; the database sets « Facture réglée » once its principal is paid, « Échéancier »
+ * while a plan of the case is active, « Promesse de paiement » when a call says the debtor promised. New: « À traiter ».
+ */
+export const invoiceState = z.enum(['TO_PROCESS', 'IN_PROGRESS', 'SETTLED', 'PROMISE', 'PLAN', 'DUPLICATE_REQUEST']);
 export type InvoiceState = z.infer<typeof invoiceState>;
+/** The words of the user, accents restored, in the order the user gave them. */
+export const INVOICE_STATE_LABELS: Record<InvoiceState, string> = {
+  TO_PROCESS: 'À traiter',
+  IN_PROGRESS: 'En cours de traitement',
+  SETTLED: 'Facture réglée',
+  PROMISE: 'Promesse de paiement',
+  PLAN: 'Échéancier',
+  DUPLICATE_REQUEST: 'Demande de duplicata',
+};
+/** « LGR-7KQ2MZ9P »: the reference Legarec gives every invoice (17/12/2026); never a case reference (LGR-AAAA-NNNNN). */
+export const INVOICE_REFERENCE = /^LGR-[A-HJKMNP-Z2-9]{8}$/u;
 const portfolioDebtor = z.object({
   id: z.string(),
   name: z.string(),
@@ -48,7 +64,9 @@ const portfolioDebtor = z.object({
   daysLate: z.number().int(),
   status: caseStatus,
   statusLabel: z.string(),
-  invoices: z.array(z.object({ number: z.string(), externalRef: z.string(), due: z.iso.date(), total: cents, left: cents, state: invoiceState })),
+  invoices: z.array(
+    z.object({ number: z.string(), reference: z.string(), externalRef: z.string(), due: z.iso.date(), total: cents, left: cents, state: invoiceState }),
+  ),
 });
 
 // ---------------------------------------------------------------- Creditor and mandate (validated proposal 1)

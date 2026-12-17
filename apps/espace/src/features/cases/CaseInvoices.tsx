@@ -1,0 +1,142 @@
+import { formatDate, INVOICE_STATE_LABELS, invoiceState, type CaseDetail, type InvoiceFigures, type InvoiceState } from '@legarec/contracts';
+import { Bouton, Carte, Champ, Statut, Tableau, TicketMontants, useToast, type LigneTicket } from '@legarec/ui';
+import { useState, type ReactNode } from 'react';
+import { useChange } from '../../app/data';
+import layout from '@legarec/ui/layout.module.css';
+import { euros } from './amounts';
+import css from './CaseInvoices.module.css';
+import { INVOICE_STATE_OPTIONS, INVOICE_STATE_TONES } from './invoiceStates';
+
+type Invoice = CaseDetail['invoices'][number];
+/** « Tous les statuts », then the six statuses (17/12/2026). */
+const ALL = 'ALL';
+
+/**
+ * The accounting ticket of an invoice or of the case (17/12/2026): Montant principal + Intérêts + Frais = Total à payer,
+ * then − Total payé = Reste à payer when something was paid. Every amount with its cents.
+ */
+export const ticketLines = (figures: InvoiceFigures): LigneTicket[] => [
+  { label: 'Montant principal', value: euros(figures.principal) },
+  { label: 'Intérêts', value: euros(figures.interest), sign: '+' },
+  { label: 'Frais', value: euros(figures.fees), sign: '+' },
+  { label: 'Total à payer', value: euros(figures.total), sign: '=', total: true },
+  ...(figures.paid > 0
+    ? [
+        { label: 'Total payé', value: euros(figures.paid), sign: '−' as const },
+        { label: 'Reste à payer', value: euros(figures.left), sign: '=' as const, total: true },
+      ]
+    : []),
+];
+
+/**
+ * The invoices of the case (17/12/2026): their number and their Legarec reference, what is left to pay, their status, set
+ * from the line by whoever acts on the case (« Annuler » in the toast), and the ticket of their amounts.
+ */
+export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: (invoice: CaseDetail['invoices'][number]) => ReactNode }) {
+  const change = useChange();
+  const toast = useToast();
+  const [shown, setShown] = useState<string>(ALL);
+  const [detail, setDetail] = useState<string | null>(null);
+  const rows = shown === ALL ? data.invoices : data.invoices.filter((invoice) => invoice.state === shown);
+  const opened = data.invoices.find((invoice) => invoice.id === detail);
+  const setState = async (invoice: Invoice, state: InvoiceState, undo = true) => {
+    try {
+      await change(`/cases/${data.id}/invoices/${invoice.id}/state`, { method: 'PUT', body: { state } });
+      toast({
+        message: `Facture ${invoice.number} : ${INVOICE_STATE_LABELS[state]}.`,
+        undo: undo ? () => void setState(invoice, invoice.state, false) : undefined,
+      });
+    } catch {
+      toast({ message: 'Le statut de la facture n’a pas pu être modifié. Réessayez.', tone: 'danger' });
+    }
+  };
+  return (
+    <Carte title="Factures" padding="none">
+      <div className={css.filter}>
+        <Champ
+          label="Statut des factures"
+          type="select"
+          value={shown}
+          options={[{ value: ALL, label: 'Tous les statuts' }, ...INVOICE_STATE_OPTIONS]}
+          onChange={(value) => {
+            setShown(value);
+            setDetail(null);
+          }}
+        />
+      </div>
+      <Tableau
+        caption="Factures du dossier"
+        hideCaption
+        bordered={false}
+        sticky={false}
+        narrowCards="medium"
+        tight="fit"
+        rows={rows}
+        rowId={(row) => row.id}
+        activeRowId={detail ?? undefined}
+        emptyTitle="Aucune facture avec ce statut"
+        columns={[
+          // The number of the creditor, its Legarec reference under it (17/12/2026).
+          { key: 'number', label: 'N° facture', value: (row) => ({ text: row.number, sub: `Réf. facture ${row.reference}`, strong: true, identifier: true }) },
+          {
+            key: 'due',
+            label: 'Échéance',
+            value: (row) => ({ text: formatDate(row.due), sub: row.figures.left > 0 && row.daysLate > 0 ? `${row.daysLate} j de retard` : undefined }),
+          },
+          { key: 'total', label: 'Total à payer', align: 'right', value: (row) => euros(row.figures.total) },
+          { key: 'left', label: 'Reste à payer', align: 'right', value: (row) => ({ text: euros(row.figures.left), strong: true }) },
+          {
+            key: 'state',
+            label: 'Statut',
+            render: (row) =>
+              data.canAct ? (
+                <Champ
+                  label={`Statut de la facture ${row.number}`}
+                  hideLabel
+                  type="select"
+                  value={row.state}
+                  options={INVOICE_STATE_OPTIONS}
+                  onChange={(value) => void setState(row, invoiceState.parse(value))}
+                />
+              ) : (
+                <Statut label={INVOICE_STATE_LABELS[row.state]} tone={INVOICE_STATE_TONES[row.state]} />
+              ),
+          },
+          // « Commentaires » (17/12/2026): the count of an invoice opens the tab, filtered on it; shown once one has some.
+          ...(comments ? [{ key: 'comments', label: 'Commentaires', render: comments }] : []),
+          {
+            key: 'detail',
+            label: 'Montants',
+            render: (row) => (
+              <Bouton
+                variant="link"
+                size="sm"
+                label={detail === row.id ? 'Masquer' : 'Détail'}
+                ariaLabel={`${detail === row.id ? 'Masquer' : 'Voir'} le détail des montants de la facture ${row.number}`}
+                expanded={detail === row.id}
+                controls="ticket-facture"
+                onPress={() => setDetail(detail === row.id ? null : row.id)}
+              />
+            ),
+          },
+        ]}
+      />
+      <div id="ticket-facture" className={css.tickets}>
+        {opened && (
+          <>
+            <span className={layout.inline}>
+              <strong>Facture {opened.number}</strong>
+              <span className={layout.muted}>{opened.reference}</span>
+              <Statut label={INVOICE_STATE_LABELS[opened.state]} tone={INVOICE_STATE_TONES[opened.state]} />
+            </span>
+            <TicketMontants caption={`Montants de la facture ${opened.number}`} hideCaption lines={ticketLines(opened.figures)} />
+          </>
+        )}
+        <TicketMontants
+          caption={`Total des ${data.invoices.length > 1 ? `${data.invoices.length} factures` : 'factures'} du dossier`}
+          lines={ticketLines(data.totals)}
+        />
+      </div>
+    </Carte>
+  );
+}

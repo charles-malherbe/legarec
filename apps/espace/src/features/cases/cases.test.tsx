@@ -400,7 +400,7 @@ describe('case file', () => {
     // What the e-mail of this level announces: the principal and the indemnities, without the interest of a formal notice.
     const shown = (await (await call('cl', '/cases/demo')).json()) as { principal: number; fees: number; interest: number };
     expect(shown.interest).toBeGreaterThan(0);
-    expect(within(dialog).getByText('Montant').parentElement?.textContent).toBe(`Montant${formatCents(shown.principal + shown.fees)}`);
+    expect(within(dialog).getByText('Montant').parentElement?.textContent).toBe(`Montant${formatCents(shown.principal + shown.fees, { decimals: 'always' })}`);
     await confirmWith('Envoyer la relance');
     expect(await screen.findByText('Relance envoyée.')).toBeVisible();
     expect(sent.map((body) => (body as { channel: string; template: string }).channel)).toEqual(['EMAIL']);
@@ -1195,7 +1195,7 @@ describe('the numbers of invoices (14/12/2026)', () => {
     const invoices = detail.invoices.map((invoice, index) => (index === 1 ? { ...invoice, number: '20261184' } : invoice));
     server.use(http.get('/api/cases/demo', () => HttpResponse.json({ ...detail, invoices }), { once: true }));
     openAs('cl', '/debiteurs/demo');
-    const element = await screen.findByRole('table', { name: 'Factures impayées' });
+    const element = await screen.findByRole('table', { name: 'Factures du dossier' });
     for (const number of ['F-2026-0712', '20261184', 'F-2026-0790']) {
       const code = await within(element).findByText(number);
       expect(code.tagName).toBe('CODE');

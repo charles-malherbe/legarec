@@ -1,0 +1,109 @@
+import { caseDetail, formatCents, setCentsSeparator } from '@legarec/contracts';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { resetCases } from '../../mocks/routes/cases';
+import { axeViolations } from '../../../../../packages/ui/src/testing';
+import { call, mockApi, openAs } from '../../testing';
+
+mockApi();
+beforeEach(() => resetCases());
+afterEach(() => setCentsSeparator('point'));
+const detailOf = async (account: string) => caseDetail.parse(await (await call(account, '/cases/demo')).json());
+
+describe('the statuses of the invoices (17/12/2026)', () => {
+  it('shows each invoice with its reference and its status, changed from its line, and back with « Annuler »', async () => {
+    openAs('cl', '/debiteurs/demo?onglet=factures');
+    const table = await screen.findByRole('table', { name: 'Factures du dossier' });
+    const before = await detailOf('cl');
+    const first = before.invoices[0]!;
+    expect(within(table).getByText(`Réf. facture ${first.reference}`)).toBeVisible();
+    const select = within(table).getByRole('combobox', { name: `Statut de la facture ${first.number}` });
+    expect(select).toHaveValue('PROMISE');
+    // The six statuses, in the words of the user.
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['À traiter', 'En cours de traitement', 'Facture réglée', 'Promesse de paiement', 'Échéancier', 'Demande de duplicata']);
+    await userEvent.selectOptions(select, 'DUPLICATE_REQUEST');
+    expect(await screen.findByText(/Demande de duplicata\.$/u)).toBeVisible();
+    expect((await detailOf('cl')).invoices[0]?.state).toBe('DUPLICATE_REQUEST');
+    expect((await detailOf('cl')).history[0]).toMatchObject({ title: 'Statut de facture modifié' });
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    await screen.findByText(/Promesse de paiement\.$/u);
+    expect((await detailOf('cl')).invoices[0]?.state).toBe('PROMISE');
+  });
+
+  it('filters the invoices by status', async () => {
+    openAs('cl', '/debiteurs/demo?onglet=factures');
+    const table = await screen.findByRole('table', { name: 'Factures du dossier' });
+    expect(within(table).getAllByRole('row')).toHaveLength(4);
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Statut des factures' }), 'IN_PROGRESS');
+    expect(within(screen.getByRole('table', { name: 'Factures du dossier' })).getAllByRole('row')).toHaveLength(2);
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Statut des factures' }), 'SETTLED');
+    expect(await screen.findByText('Aucune facture avec ce statut')).toBeVisible();
+  });
+
+  it('is read only for the Director on the case of someone else, and refused by the simulation as by the API', async () => {
+    openAs('ad', '/debiteurs/demo?onglet=factures');
+    const table = await screen.findByRole('table', { name: 'Factures du dossier' });
+    expect(within(table).queryByRole('combobox')).toBeNull();
+    expect(within(table).getByText('Promesse de paiement')).toBeVisible();
+    const { invoices } = await detailOf('ad');
+    expect((await call('ad', `/cases/demo/invoices/${invoices[0]!.id}/state`, { state: 'SETTLED' }, 'PUT')).status).toBe(403);
+    expect((await call('cl', `/cases/demo/invoices/${invoices[0]!.id}/state`, { state: 'PAID' }, 'PUT')).status).toBe(422);
+    expect((await call('cl', '/cases/demo/invoices/inconnue/state', { state: 'PLAN' }, 'PUT')).status).toBe(404);
+  });
+});
+
+describe('the amounts of the debtor page (17/12/2026)', () => {
+  it('writes Principal + Intérêts + Frais = Total à payer, then Total payé and Reste à payer, always with cents', async () => {
+    openAs('cl', '/debiteurs/demo');
+    const { totals } = await detailOf('cl');
+    expect(totals.total).toBe(totals.principal + totals.interest + totals.fees);
+    expect(totals.left).toBe(totals.total - totals.paid);
+    const figures = (await screen.findByText('Total à payer', { selector: 'dt' })).closest('dl')!;
+    const always = (value: number) => formatCents(value, { decimals: 'always' });
+    expect(figures).toHaveTextContent(always(totals.total).replace(/\s/gu, ' ').replace(' €', ''));
+    expect(within(figures).getByText('Total payé').nextElementSibling).toHaveTextContent(always(totals.paid).replace(/\s/gu, ' ').replace(/ €$/u, ''));
+    expect(within(figures).getByText('Reste à payer').nextElementSibling).toHaveTextContent(always(totals.left).replace(/\s/gu, ' ').replace(/ €$/u, ''));
+    expect(figures).not.toHaveTextContent('Montant dû');
+  });
+
+  it('opens the ticket of an invoice, its amounts aligned, under the separator of the firm', async () => {
+    setCentsSeparator('comma');
+    openAs('cl', '/debiteurs/demo?onglet=factures');
+    const { invoices } = await detailOf('cl');
+    const first = invoices[0]!;
+    await userEvent.click(await screen.findByRole('button', { name: `Voir le détail des montants de la facture ${first.number}` }));
+    const ticket = screen.getByRole('table', { name: `Montants de la facture ${first.number}` });
+    const value = (label: string) => within(ticket).getByRole('rowheader', { name: label }).parentElement!.lastElementChild!.textContent;
+    expect(value('Montant principal')).toBe(formatCents(first.figures.principal, { decimals: 'always', separator: 'comma' }));
+    expect(value('Intérêts')).toBe(formatCents(first.figures.interest, { decimals: 'always', separator: 'comma' }));
+    expect(value('Frais')).toBe(formatCents(first.figures.fees, { decimals: 'always', separator: 'comma' }));
+    expect(value('Total à payer')).toBe(formatCents(first.figures.total, { decimals: 'always', separator: 'comma' }));
+    expect(value('Total payé')).toBe(formatCents(first.figures.paid, { decimals: 'always', separator: 'comma' }));
+    expect(value('Reste à payer')).toBe(formatCents(first.figures.left, { decimals: 'always', separator: 'comma' }));
+    expect(value('Frais')).toMatch(/,\d{2}\u00a0€$/u);
+    expect(await axeViolations(ticket)).toEqual([]);
+  });
+
+  it('keeps « Appeler » and « Enregistrer un paiement » beside the menu of the other actions', async () => {
+    openAs('cl', '/debiteurs/demo');
+    const header = await screen.findByRole('region', { name: 'Débiteur' });
+    expect(within(header).getAllByRole('button', { name: 'Enregistrer un paiement' })).toHaveLength(1);
+    await userEvent.click(within(header).getByRole('button', { name: /Plus d’actions/u }));
+    // Drawn at once, shown after its transition.
+    const menu = await screen.findByRole('menu', { hidden: true });
+    expect(
+      within(menu)
+        .getAllByRole('menuitem', { hidden: true })
+        .map((item) => item.textContent),
+    ).toEqual(['Proposer un échéancier', 'Envoyer une relance', 'Envoyer un lien de paiement', 'Modifier le débiteur']);
+    // The facts of the case, each under its label.
+    const facts = within(header).getByText('Gestionnaire').closest('dl')!;
+    expect(within(facts).getByText('Dossier').nextElementSibling).toHaveTextContent('LGR-2026-00142');
+    expect(within(facts).getByText('Réf. créancier').nextElementSibling).toHaveTextContent('CLI-08812');
+  });
+});

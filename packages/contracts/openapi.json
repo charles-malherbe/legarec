@@ -16540,6 +16540,9 @@
                                 "number": {
                                   "type": "string"
                                 },
+                                "reference": {
+                                  "type": "string"
+                                },
                                 "externalRef": {
                                   "type": "string"
                                 },
@@ -16561,16 +16564,18 @@
                                 "state": {
                                   "type": "string",
                                   "enum": [
-                                    "UNPAID",
-                                    "PARTIAL",
-                                    "DISPUTED",
-                                    "REMINDED",
-                                    "PLAN"
+                                    "TO_PROCESS",
+                                    "IN_PROGRESS",
+                                    "SETTLED",
+                                    "PROMISE",
+                                    "PLAN",
+                                    "DUPLICATE_REQUEST"
                                   ]
                                 }
                               },
                               "required": [
                                 "number",
+                                "reference",
                                 "externalRef",
                                 "due",
                                 "total",
@@ -18877,7 +18882,13 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "id": {
+                            "type": "string"
+                          },
                           "number": {
+                            "type": "string"
+                          },
+                          "reference": {
                             "type": "string"
                           },
                           "issued": {
@@ -18899,17 +18910,120 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "TO_PROCESS",
+                              "IN_PROGRESS",
+                              "SETTLED",
+                              "PROMISE",
+                              "PLAN",
+                              "DUPLICATE_REQUEST"
+                            ]
+                          },
+                          "figures": {
+                            "type": "object",
+                            "properties": {
+                              "principal": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "interest": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "fees": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "total": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "paid": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "left": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "principal",
+                              "interest",
+                              "fees",
+                              "total",
+                              "paid",
+                              "left"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
+                          "id",
                           "number",
+                          "reference",
                           "issued",
                           "due",
                           "amount",
-                          "daysLate"
+                          "daysLate",
+                          "state",
+                          "figures"
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "totals": {
+                      "type": "object",
+                      "properties": {
+                        "principal": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "interest": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "fees": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "paid": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "left": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "principal",
+                        "interest",
+                        "fees",
+                        "total",
+                        "paid",
+                        "left"
+                      ],
+                      "additionalProperties": false
                     },
                     "history": {
                       "type": "array",
@@ -19905,6 +20019,7 @@
                     "mainContact",
                     "aiSummary",
                     "invoices",
+                    "totals",
                     "history",
                     "correctable",
                     "addressCheck",
@@ -19964,6 +20079,31 @@
           "roles": [
             "DIRECTOR",
             "COLLECTION_MANAGER"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/invoices/{invoiceId}/state": {
+      "put": {
+        "operationId": "CasesController_changeInvoiceState",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       }
@@ -20195,6 +20335,196 @@
     "/staff/cases/{id}/coordinates/{coordinateId}": {
       "put": {
         "operationId": "CasesController_changeContact",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/comments": {
+      "get": {
+        "operationId": "CaseCommentsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "canWrite": {
+                      "type": "boolean"
+                    },
+                    "invoices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "number": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "number"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "invoiceId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "invoiceNumber": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "author": {
+                            "type": "string"
+                          },
+                          "onBehalfOf": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "editedAt": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "mine": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "invoiceId",
+                          "invoiceNumber",
+                          "text",
+                          "author",
+                          "onBehalfOf",
+                          "createdAt",
+                          "editedAt",
+                          "mine"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "canWrite",
+                    "invoices",
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "CaseCommentsController_add",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Identifiant du commentaire."
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/comments/{commentId}": {
+      "put": {
+        "operationId": "CaseCommentsController_change",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/comments/{commentId}/deleted": {
+      "put": {
+        "operationId": "CaseCommentsController_remove",
         "parameters": [],
         "responses": {
           "204": {
@@ -24590,6 +24920,9 @@
                           "number": {
                             "type": "string"
                           },
+                          "reference": {
+                            "type": "string"
+                          },
                           "dueOn": {
                             "type": "string"
                           },
@@ -24602,6 +24935,7 @@
                         "required": [
                           "id",
                           "number",
+                          "reference",
                           "dueOn",
                           "amount"
                         ],

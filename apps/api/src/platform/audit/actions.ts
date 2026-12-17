@@ -145,6 +145,12 @@ export const AUDIT_ACTIONS = {
   DEBTOR_DETAILS_CHANGED: 'SIRET, adresse ou interlocuteur d’un débiteur modifiés',
   DEBTOR_ADDRESS_CONFIRMED: 'Adresse d’un débiteur confirmée après un courrier revenu',
   CASE_NOTE_ADDED: 'Note ajoutée à un dossier',
+  // « Commentaires » (17/12/2026): never their text.
+  CASE_COMMENT_ADDED: 'Commentaire interne ajouté à un dossier',
+  CASE_COMMENT_CHANGED: 'Commentaire interne modifié',
+  CASE_COMMENT_DELETED: 'Commentaire interne supprimé',
+  CASE_COMMENT_RESTORED: 'Commentaire interne rétabli',
+  INVOICE_STATE_CHANGED: 'Statut d’une facture modifié',
   INSOLVENCY_SUSPENSION_LIFTED: 'Suspension pour procédure collective levée : {count} avis du BODACC',
   INSOLVENCY_SUSPENSION_RESTORED: 'Suspension pour procédure collective rétablie : {count} avis du BODACC',
   BODACC_REFRESH_ASKED: 'Lecture du BODACC demandée pour le débiteur d’un dossier',

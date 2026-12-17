@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { checkCoordinate, coordinateKind } from './communication';
 import { emailCheckVerdict } from './emailChecks';
 import { creditorRequestItem } from './creditorRequests';
-import { scenarioCode } from './creditors';
+import { invoiceState, scenarioCode } from './creditors';
 import { caseStatus } from './dashboard';
 import { isValidSiret, sirenOf } from './debtorAccess';
 import { isValidSiren } from './firm';
@@ -286,6 +286,10 @@ export const addressCheckText = (check: { since: string; reason: z.infer<typeof 
 /** « Confirmer l'adresse »: the letter that came back, as the case page showed it. */
 export const addressConfirmation = z.object({ sending: z.uuid() });
 
+/** Principal + Intérêts + Frais = Total à payer ; Total à payer − Total payé = Reste à payer, in cents (17/12/2026). */
+export const invoiceFigures = z.object({ principal: cents, interest: cents, fees: cents, total: cents, paid: cents, left: cents });
+export type InvoiceFigures = z.infer<typeof invoiceFigures>;
+
 export const caseDetail = caseListItem.extend({
   creditorRef: z.string(),
   isIndividual: z.boolean(),
@@ -322,7 +326,25 @@ export const caseDetail = caseListItem.extend({
   canCheckEmails: z.boolean(),
   mainContact: z.object({ name: z.string(), title: z.string(), phone: z.string(), email: z.string(), address: z.string() }),
   aiSummary: z.object({ events: z.number().int(), updated: z.string(), lines: z.array(z.object({ k: z.string(), v: z.string() })) }).nullable(),
-  invoices: z.array(z.object({ number: z.string(), issued: z.iso.date(), due: z.iso.date(), amount: cents, daysLate: z.number().int() })),
+  /**
+   * Every invoice of the case (17/12/2026), oldest first: its Legarec reference, its status, and its amounts in cents,
+   * principal + interest + fees = total, total − paid = left (`amount`: the principal left, as before).
+   */
+  invoices: z.array(
+    z.object({
+      id: z.string(),
+      number: z.string(),
+      reference: z.string(),
+      issued: z.iso.date(),
+      due: z.iso.date(),
+      amount: cents,
+      daysLate: z.number().int(),
+      state: invoiceState,
+      figures: invoiceFigures,
+    }),
+  ),
+  /** The same figures for the whole case: « Total à payer », « Total payé », « Reste à payer » (17/12/2026). */
+  totals: invoiceFigures,
   history: z.array(historyEntry),
   /** The debtor as it is known, for the Director and the manager who may correct it (question 138); null for the others. */
   correctable: z
@@ -560,6 +582,8 @@ export const debtorDetails = z.object({
   contactTitle: optionalText(120),
 });
 /** A note of the team in the history of a case, never shown to the creditor (« + Ajouter une note » of the mockup). */
+/** The status of an invoice chosen from the case page (17/12/2026); « Annuler » sends back the one before. */
+export const invoiceStateChange = z.object({ state: invoiceState });
 export const caseNote = z.object({ text: z.string().trim().min(1, { error: 'Écrivez la note.' }).max(5000) });
 
 // ---------------------------------------------------------------- « Lever le litige » (question 305, 07/12/2026)

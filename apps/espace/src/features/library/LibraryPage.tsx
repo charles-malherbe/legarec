@@ -1,3 +1,4 @@
+import { formatCents } from '@legarec/contracts';
 import {
   Alerte,
   Avatar,
@@ -26,6 +27,7 @@ import {
   ListeBarres,
   Marque,
   Matrice,
+  MenuActions,
   Onglets,
   PageHeader,
   Pagination,
@@ -37,6 +39,7 @@ import {
   SuggestionIA,
   Tableau,
   TexteIdentifiants,
+  TicketMontants,
   Toolbar,
   Tuile,
   useConfirm,
@@ -199,6 +202,27 @@ export function LibraryPage() {
         <p>
           <Chiffre value="18 184 € HT" /> · <Chiffre value="55 %" /> · <Chiffre value="2.18 M€" />
         </p>
+      </Carte>
+      <Carte
+        title="TicketMontants"
+        description="Un ticket comptable : libellés à gauche, signes alignés, montants alignés à droite, un trait avant chaque total"
+      >
+        <div className={layout.stack}>
+          <TicketMontants
+            caption="Montants de la facture F-2026-0712"
+            lines={[
+              { label: 'Montant principal', value: formatCents(1_860_000, { decimals: 'always' }) },
+              { label: 'Intérêts', value: formatCents(51_230, { decimals: 'always' }), sign: '+' },
+              { label: 'Frais', value: formatCents(4000, { decimals: 'always' }), sign: '+' },
+              { label: 'Total à payer', value: formatCents(1_915_230, { decimals: 'always' }), sign: '=', total: true },
+              { label: 'Total payé', value: formatCents(200_000, { decimals: 'always' }), sign: '−' },
+              { label: 'Reste à payer', value: formatCents(1_715_230, { decimals: 'always' }), sign: '=', total: true },
+            ]}
+          />
+        </div>
+      </Carte>
+      <Carte title="MenuActions" description="Les actions qui ne tiennent pas à côté des principales, dans un menu">
+        <MenuActions label="Plus d’actions" items={[{ label: 'Envoyer une relance' }, { label: 'Envoyer un lien de paiement' }]} />
       </Carte>
       <Carte
         title="Identifiant"

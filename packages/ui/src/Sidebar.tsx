@@ -3,6 +3,7 @@ import { useFocusTrap } from '@mantine/hooks';
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { Embleme } from './Embleme';
+import { Logo } from './Logo';
 import { Icone } from './Icone';
 import type { IconName } from './icons';
 import { Identifiant } from './Identifiant';
@@ -153,8 +154,7 @@ export function Sidebar({
           <Icone icon="menu" size={18} />
         </button>
         <Link to="/" className={css.brand}>
-          <Embleme />
-          <span className={css.brandMobile}>Legarec</span>
+          <Logo height={28} label="Legarec, retour au tableau de bord" />
         </Link>
         <span className={css.mobileScope}>{companyName(current?.name)}</span>
       </section>
@@ -162,14 +162,14 @@ export function Sidebar({
       <nav ref={trap} aria-label="Navigation principale" className={css.nav} data-open={drawer || undefined} data-collapsed={!expanded || undefined}>
         <div className={css.head}>
           <Link to="/" className={css.brand} aria-label={expanded ? undefined : 'Legarec, retour au tableau de bord'}>
-            <Embleme />
-            {expanded && (
-              <span className={css.brandText}>
-                <span className={css.brandName}>Legarec</span>
-                <span className={css.brandSub}>
-                  Recouvrement de créances<span className={css.hidden}>, retour au tableau de bord</span>
-                </span>
-              </span>
+            {/* The logo of the kit, as the file (17/12/2026); folded, the shield alone. */}
+            {expanded ? (
+              <>
+                <Logo height={40} />
+                <span className={css.hidden}>, retour au tableau de bord</span>
+              </>
+            ) : (
+              <Embleme />
             )}
           </Link>
           <button
