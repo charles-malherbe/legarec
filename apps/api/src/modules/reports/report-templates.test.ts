@@ -161,9 +161,9 @@ describe('a template of the reports', () => {
       scheduled: [],
     };
     const standard = reportView(data, 'month', null, '2026-12-17');
-    expect(standard.parts.map((part) => Object.entries(part).find(([, on]) => on)?.[0])).toEqual(['keyFigures', 'comment', 'amounts', 'outcomes', 'team']);
+    expect(standard.parts).toEqual(['KEY_FIGURES', 'COMMENT', 'AMOUNTS', 'OUTCOMES', 'TEAM']);
     const shaped = reportView(data, 'month', null, '2026-12-17', null, '2026-12-17', { name: 'Synthèse du mois', sections: ['TEAM', 'KEY_FIGURES'] });
-    expect(shaped.parts.map((part) => Object.entries(part).find(([, on]) => on)?.[0])).toEqual(['team', 'keyFigures']);
+    expect(shaped.parts).toEqual(['TEAM', 'KEY_FIGURES']);
     expect(shaped.title).toBe('Synthèse du mois · Décembre 2026');
   });
 
@@ -289,7 +289,7 @@ describe('the blocks of question 471', () => {
         comparison: { previousText: 'Novembre 2026 (au 17/11)', rows: [{ label: 'Recouvré', kind: 'money', current: 120000, previous: 100000 }] },
       },
     );
-    expect(view.parts.map((part) => Object.entries(part).find(([, on]) => on)?.[0])).toEqual(['comparison', 'plans', 'agedBalance']);
+    expect(view.parts).toEqual(['COMPARISON', 'PAYMENT_PLANS', 'AGED_BALANCE']);
     expect(view.plans).toEqual([expect.objectContaining({ installments: '1 / 3', next: '05/01/2027', late: 'En retard' })]);
     expect(view.comparison).toEqual([expect.objectContaining({ label: 'Recouvré', difference: expect.stringMatching(/^\+200/u), change: '+20 %' })]);
     expect(view.comparisonSpan).toBe('Face à Novembre 2026, à la même date');

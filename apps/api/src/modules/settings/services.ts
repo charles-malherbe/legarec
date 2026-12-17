@@ -32,6 +32,8 @@ export interface ServiceSetup {
   emailChecks: EmailChecksSetup;
   /** The BODACC asked for the company debtors by their SIREN (Paramètres techniques › BODACC, 17/12/2026). */
   bodacc: BodaccSetup;
+  /** The dedicated account read by GoCardless Bank Account Data (Paramètres techniques › Banque, 17/12/2026): simulated otherwise. */
+  bank: boolean;
   /** Where SMS Partner posts the answers (was API_PUBLIC_URL). */
   api: string;
   /** What `aiSetup` reads: off unless everything is there. */
@@ -104,6 +106,7 @@ export function serviceSetup(stored: (key: string) => Value | undefined, nodeEnv
     },
     // Safe on: a debtor in collective procedure must not be pursued (art. L. 622-21 du Code de commerce); only `false` turns it off.
     bodacc: { active: raw('BODACC_ENABLED') !== false, real: production && raw('BODACC_ENABLED') !== false },
+    bank: on('BANK_ENV'),
     api: (text('API_PUBLIC_URL') ?? API_DEFAULT).replace(/\/$/u, ''),
     ai: {
       NODE_ENV: nodeEnv,

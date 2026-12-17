@@ -19,6 +19,7 @@ import {
 } from './cases';
 import { litigationOutcome, litigationStage, newReminder } from './collection';
 import { creditNoteDraftBody, creditNoteIssue } from './creditNotes';
+import { bankConnectBody, bankDisconnectBody, bankFileBody, bankMatchBody, bankVersionBody, commissionIssue, commissionSwitchBody } from './accounting';
 import { creditorRequestBody, creditorRequestCancel, portalRequestAnswer } from './creditorRequests';
 import {
   callCampaignArchive,
@@ -471,6 +472,16 @@ export const REQUEST_BODIES = {
     'POST /billing/:id/decision': commercialDecision,
     'POST /remittances': remittanceValidation,
     'POST /remittances/:id/paid': remittancePaid,
+    // Comptabilité (17/12/2026).
+    'POST /accounting/commissions/:id/issue': commissionIssue,
+    'PUT /accounting/switch': commissionSwitchBody,
+    'POST /accounting/bank/connection': bankConnectBody,
+    'POST /accounting/bank/disconnection': bankDisconnectBody,
+    'POST /accounting/bank/imports': bankFileBody,
+    'POST /accounting/bank/transactions/:id/match': bankMatchBody,
+    'POST /accounting/bank/transactions/:id/undo': bankVersionBody,
+    'POST /accounting/bank/transactions/:id/out-of-scope': bankVersionBody,
+    'POST /accounting/bank/transactions/:id/restore': bankVersionBody,
     'POST /credit-notes': creditNoteIssue,
     'POST /remittances/statements': staffStatementBody,
     'POST /credit-notes/drafts': creditNoteDraftBody,

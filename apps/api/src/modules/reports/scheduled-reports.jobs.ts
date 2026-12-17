@@ -114,7 +114,9 @@ export function scheduledReportJobs({
           document = {
             filename: `rapport-${until}.pdf`,
             content: await pdf.render(
-              renderPage(createElement(Report, { data: reportView(read.data, period, null, until, null, dayOf(new Date()), read.template, read.extras), assets })),
+              renderPage(
+                createElement(Report, { data: reportView(read.data, period, null, until, null, dayOf(new Date()), read.template, read.extras), assets }),
+              ),
             ),
           };
         } catch {

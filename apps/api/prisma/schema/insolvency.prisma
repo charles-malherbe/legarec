@@ -126,7 +126,7 @@ enum BodaccLevel {
 }
 
 /// An announcement of the BODACC that names a company debtor, read with its SIREN alone (17/12/2026). Replaced whole at
-/// each reading by the worker; gone with the SIREN or the anonymization of the debtor (migration 20261217100000_bodacc_debtors).
+/// each reading by the worker; gone with the SIREN or the anonymization of the debtor (migration 20261217160000_bodacc_debtors).
 model DebtorAnnouncement {
   id               String             @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
   debtorId         String             @map("debtor_id") @db.Uuid

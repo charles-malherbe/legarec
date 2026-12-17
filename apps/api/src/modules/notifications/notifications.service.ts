@@ -205,6 +205,13 @@ export class NotificationsService {
               href: '/parametres/modeles',
               cta: 'Ouvrir les modèles',
             };
+          case 'BANK_CONSENT_ENDING':
+            return {
+              text: 'Comptabilité : l’accord donné à la banque pour lire le compte dédié prend fin dans moins de dix jours. Déconnectez puis reconnectez la banque pour le renouveler.',
+              meta: 'Comptabilité',
+              href: '/comptabilite?onglet=banque',
+              cta: 'Ouvrir la banque',
+            };
           case 'EMAIL_CHECKS_EXHAUSTED':
             return {
               text: 'Vérification des e-mails : Hunter.io dit que les crédits du mois sont épuisés. Plus aucune adresse ne lui est envoyée avant le mois prochain.',

@@ -8,6 +8,7 @@
   "Notifications": { "app": "espace", "route": "/notifications" },
   "Equipe": { "app": "espace", "route": "/equipe" },
   "Facturation": { "app": "espace", "route": "/facturation" },
+  "Comptabilite": { "app": "espace", "route": "/comptabilite" },
   "Mandants": { "app": "espace", "route": "/creanciers" },
   "Mandant": { "app": "espace", "route": "/creanciers/demo" },
   "Dossiers": { "app": "espace", "route": "/debiteurs" },

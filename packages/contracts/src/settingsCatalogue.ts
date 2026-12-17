@@ -250,6 +250,8 @@ export const firmGroups = (): SettingGroup[] => [
           sw('v2', 'Relevé envoyé au créancier', 'PDF et CSV, disponibles aussi dans son espace'),
         ]),
       ]),
+      // « Date de bascule » of the commission (17/12/2026): chosen by the Director in its own card (CommissionSwitchCard).
+      section('facturation', 'Facturation', 'Date de bascule de la commission', 'invoice', '', 'neutral'),
     ],
   },
   {
@@ -522,6 +524,23 @@ export const technicalGroups = (): SettingGroup[] => [
             SERVICE_MODE_OPTIONS.simulated,
           ),
         ]),
+      ]),
+      // The dedicated account read through GoCardless Bank Account Data (17/12/2026), « Simulé » until it is changed; its two
+      // keys in Secrets et clés (GOCARDLESS_SECRET_ID, GOCARDLESS_SECRET_KEY). Read-only: never a payment.
+      section('banque', 'Banque · GoCardless', 'Lecture du compte dédié pour Comptabilité › Banque', 'euro', '', 'neutral', [
+        block(
+          'gocardless',
+          'Lecture du compte dédié · GoCardless Bank Account Data',
+          'Lecture seule du compte dédié, avec l’accord donné à la banque pour 90 jours : date, montant, nom de l’émetteur et libellé de chaque opération. Aucun paiement ne peut être lancé.',
+          [
+            select(
+              'mode',
+              'Mode de la lecture',
+              'Simulé : aucune banque n’est appelée ; le relevé s’importe à la main (CAMT.053 ou OFX). Production : GoCardless lit le compte dédié quatre fois par jour, avec les deux clés « GoCardless Bank Account Data » de Secrets et clés.',
+              SERVICE_MODE_OPTIONS.simulated,
+            ),
+          ],
+        ),
       ]),
       // Hunter.io (request of the user, 13/12/2026): the e-mail addresses of the debtors checked before they are written to.
       // A mode like the others, « Simulée » until it is changed; the key in Secrets et clés (HUNTER_API_KEY).

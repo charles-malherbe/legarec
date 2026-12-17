@@ -111,6 +111,7 @@ enum NotificationKind {
   EMAIL_CHECK_INVALID
   EMAIL_CHECKS_EXHAUSTED
   TEMPLATES_ARCHIVED
+  BANK_CONSENT_ENDING
 
   @@map("notification_kind")
 }

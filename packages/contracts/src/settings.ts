@@ -70,6 +70,9 @@ export const SERVICE_SECRETS = {
   IA_API_KEY: 'IA',
   /** The verification of the e-mail addresses of the debtors (13/12/2026), sent in the header `X-API-KEY`, never in an address. */
   HUNTER_API_KEY: 'Hunter.io (vérification des e-mails)',
+  /** The dedicated account read through GoCardless Bank Account Data (17/12/2026): read-only, never a payment. */
+  GOCARDLESS_SECRET_ID: 'GoCardless Bank Account Data (lecture du compte dédié)',
+  GOCARDLESS_SECRET_KEY: 'GoCardless Bank Account Data (lecture du compte dédié)',
 } as const;
 export type ServiceSecret = keyof typeof SERVICE_SECRETS;
 /** Drawn by the API: renewed, never typed nor revoked (question 108). */

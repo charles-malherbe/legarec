@@ -90,6 +90,7 @@ import { Plans } from './payments/plans';
 import { PlanSignatureProofs } from './payments/plan-signatures';
 import { SettingsController } from './settings/settings.controller';
 import { EmailChecksController } from './email-checks/email-checks.controller';
+import { AccountingController } from './accounting/accounting.controller';
 import { FirmSignatureController, FirmSignatures } from './settings/signature';
 import { ShellController } from './shell/shell.controller';
 import { ServicesStatusController } from './support/services-status.controller';
@@ -145,6 +146,7 @@ export const controllers: Type[] = [
   SmsController,
   SettingsController,
   EmailChecksController,
+  AccountingController,
   ServicesStatusController,
   FirmSignatureController,
   CreditorsController,
