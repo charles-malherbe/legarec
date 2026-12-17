@@ -9,7 +9,8 @@
   box-sizing: border-box;
   flex: 1 1 440px;
   max-width: 100%;
-  background: var(--app-icon-bg);
+  /* « Encre » (17/12/2026), rather than Marine: the coloured side of the sign-in screens. */
+  background: var(--encre);
   color: var(--on-dark-accent);
   padding: var(--sp-10) var(--sp-12);
   display: flex;
