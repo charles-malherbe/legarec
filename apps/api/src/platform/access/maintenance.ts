@@ -1,4 +1,4 @@
-import { maintenanceEnd } from '@legarec/contracts';
+import { MAINTENANCE_DEFAULTS, maintenanceSettingsFrom, maintenanceState, type MaintenanceSettings, type MaintenanceState } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { CONFIG, type Config } from '../config/config';
 import type { Actor } from '../database/actor';
@@ -17,7 +17,7 @@ const KEPT_MS = 5_000;
  */
 @Injectable()
 export class Maintenance {
-  private known: { on: boolean; endsAt: string | null; until: number } | null = null;
+  private known: { settings: MaintenanceSettings; until: number } | null = null;
   private readonly keptMs: number;
 
   constructor(
@@ -28,32 +28,34 @@ export class Maintenance {
   }
 
   async on(now = Date.now()): Promise<boolean> {
-    return (await this.read(now)).on;
+    return (await this.state(now)).on;
   }
 
-  /** « Retour prévu » (13/12/2026), as an instant in ISO 8601, when it is typed and still to come; null otherwise. */
-  async endsAt(now = Date.now()): Promise<string | null> {
-    return (await this.read(now)).endsAt;
+  /**
+   * What the settings mean at this moment (scheduled, 17/12/2026): computed from the dates at each request, so that the
+   * scheduled start and the automatic end need no task. Only the settings are kept, never the state.
+   */
+  async state(now = Date.now()): Promise<MaintenanceState> {
+    return maintenanceState(await this.settings(now), now);
   }
 
-  private async read(now: number): Promise<{ on: boolean; endsAt: string | null }> {
-    if (this.known && this.known.until > now) return this.known;
-    let on: boolean;
-    let typed: string | null;
+  private async settings(now: number): Promise<MaintenanceSettings> {
+    if (this.known && this.known.until > now) return this.known.settings;
+    let stored: unknown;
     try {
-      const [row] = await this.database.run(
-        { kind: 'public' },
-        (tx) => tx.$queryRaw<{ on: boolean; ends: string | null }[]>`SELECT app.maintenance() AS on, app.maintenance_end() AS ends`,
-      );
-      on = row?.on === true;
-      typed = row?.ends ?? null;
+      const [row] = await this.database.run({ kind: 'public' }, (tx) => tx.$queryRaw<{ state: unknown }[]>`SELECT app.maintenance_state() AS state`);
+      stored = row?.state;
     } catch {
       // A base out of reach answers for itself on the request; it is not taken for a maintenance.
-      return this.known ?? { on: false, endsAt: null };
+      return this.known?.settings ?? MAINTENANCE_DEFAULTS;
     }
-    const end = typed ? maintenanceEnd(typed) : null;
-    this.known = { on, endsAt: end ? end.toISOString() : null, until: now + this.keptMs };
-    return this.known;
+    this.known = { settings: maintenanceSettingsFrom(stored), until: now + this.keptMs };
+    return this.known.settings;
+  }
+
+  /** The settings have just changed: the next request reads them again, without waiting for the end of `KEPT_MS`. */
+  forget(): void {
+    this.known = null;
   }
 }
 
@@ -65,4 +67,14 @@ export function passesMaintenance(access: AccessRule, actor: Actor): boolean {
   return access.portal === 'staff' && actor.kind === 'anonymous';
 }
 
-export const underMaintenance = (endsAt: string | null = null) => new ApiError(503, 'MAINTENANCE', endsAt ? { endsAt } : {});
+/** The 503 of the maintenance, with what its page says: the start, the return and the message, when they are set. */
+export const underMaintenance = (state: Pick<MaintenanceState, 'startsAt' | 'endsAt' | 'message'> = { startsAt: null, endsAt: null, message: null }) =>
+  new ApiError(503, 'MAINTENANCE', {
+    ...(state.startsAt ? { startsAt: state.startsAt } : {}),
+    ...(state.endsAt ? { endsAt: state.endsAt } : {}),
+    ...(state.message ? { message: state.message } : {}),
+  });
+
+/** The headers that announce a scheduled maintenance to the screens, during « Prévenir les utilisateurs » (17/12/2026). */
+export const MAINTENANCE_STARTS_HEADER = 'X-Maintenance-Starts';
+export const MAINTENANCE_ENDS_HEADER = 'X-Maintenance-Ends';

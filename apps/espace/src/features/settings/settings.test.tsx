@@ -1300,3 +1300,84 @@ describe('audit journal', () => {
     expect(screen.queryByRole('navigation', { name: 'Pagination du journal d’audit' })).toBeNull();
   });
 });
+
+describe('Paramètres techniques › Maintenance (17/12/2026)', () => {
+  afterEach(() => vi.useRealTimers());
+  const HOUR = 3_600_000;
+
+  it('schedules the maintenance with dates picked in a calendar, by keyboard, after a confirmation, and passes axe', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-17T10:00:00.000Z'));
+    const user = userEvent.setup();
+    openAs('dev', '/parametres/techniques/maintenance');
+    const start = await screen.findByRole('button', { name: 'Début programmé' });
+    expect(start).toHaveAccessibleDescription('Heure de Paris');
+    expect(screen.getByRole('button', { name: 'Retour prévu' })).toBeVisible();
+    expect(screen.getByLabelText('Prévenir les utilisateurs')).toHaveValue('24 h avant');
+    expect(screen.getByRole('switch', { name: 'Fin automatique' })).toBeChecked();
+    expect(await axeViolations(document.body)).toEqual([]);
+    // The start: opened with Entrée, tomorrow by the arrows, 22:00 typed, validated.
+    start.focus();
+    await user.keyboard('{Enter}');
+    const today = await screen.findByRole('button', { name: '17 décembre 2026' });
+    for (let step = 0; step < 6 && document.activeElement !== today; step += 1) await user.tab();
+    expect(today).toHaveFocus();
+    await user.keyboard('{ArrowRight}{Enter}');
+    await user.keyboard('2200');
+    await user.tab();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Début programmé' })).toHaveTextContent('18/12/2026 à 22:00');
+    // A return before the start is refused, said beside the field.
+    const back = screen.getByRole('button', { name: 'Retour prévu' });
+    back.focus();
+    await user.keyboard('{Enter}');
+    const sameDay = await screen.findByRole('button', { name: '17 décembre 2026' });
+    for (let step = 0; step < 6 && document.activeElement !== sameDay; step += 1) await user.tab();
+    await user.keyboard('{Enter}');
+    await user.keyboard('2300');
+    await user.tab();
+    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Le retour prévu doit suivre le début programmé.')).toBeVisible();
+    // The next day at 06:00, then the message.
+    back.focus();
+    await user.keyboard('{Enter}');
+    const nextDay = await screen.findByRole('button', { name: '19 décembre 2026' });
+    nextDay.focus();
+    await user.keyboard('{Enter}');
+    await user.keyboard('0600');
+    await user.tab();
+    await user.keyboard('{Enter}');
+    await user.type(screen.getByLabelText('Message affiché'), 'Mise à jour annuelle de la base.');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText('Programmer la maintenance ?')).toBeVisible();
+    expect(dialog.getByText('Le 18/12/2026 à 22 h 00')).toBeVisible();
+    expect(dialog.getByText('Le 19/12/2026 à 06 h 00')).toBeVisible();
+    expect(dialog.getByText('Oui, au retour prévu')).toBeVisible();
+    await user.click(dialog.getByRole('button', { name: 'Programmer la maintenance' }));
+    expect(await screen.findByText('« Maintenance » enregistré.')).toBeVisible();
+    const saved = (await (await call('dev', '/settings/techniques/maintenance')).json()) as { blocks: { fields: { id: string; value: string }[] }[] };
+    const value = (id: string) => saved.blocks.flatMap((block) => block.fields).find((field) => field.id === id)?.value;
+    expect([value('startsAt'), value('endsAt'), value('message')]).toEqual([
+      '2026-12-18T21:00:00.000Z',
+      '2026-12-19T05:00:00.000Z',
+      'Mise à jour annuelle de la base.',
+    ]);
+  });
+
+  it('refuses a link in the message and a start in the past', async () => {
+    expect((await call('dev', '/settings/techniques/maintenance?version=0', { message: 'Voir www.legarec.fr' }, 'PUT')).status).toBe(422);
+    expect((await call('dev', '/settings/techniques/maintenance?version=0', { startsAt: new Date(Date.now() - HOUR).toISOString() }, 'PUT')).status).toBe(422);
+  });
+
+  it('announces a scheduled maintenance with a banner during « Prévenir les utilisateurs », which passes axe', async () => {
+    const startsAt = new Date(Date.now() + 3 * HOUR).toISOString();
+    const endsAt = new Date(Date.now() + 5 * HOUR).toISOString();
+    expect((await call('dev', '/settings/techniques/maintenance?version=0', { startsAt, endsAt }, 'PUT')).status).toBe(204);
+    openAs('hb', '/');
+    const banner = (await screen.findByText('Maintenance programmée')).closest('[role="status"]')!;
+    expect(banner).toHaveTextContent(/Legarec sera indisponible .* à partir de \d\d h \d\d, retour prévu .*Enregistrez votre travail avant\./u);
+    expect(await axeViolations(banner)).toEqual([]);
+  });
+});

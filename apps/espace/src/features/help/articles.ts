@@ -261,7 +261,7 @@ export const ARTICLES: Article[] = [
               ['« Le service ne répond pas »', 'La session n’a pas pu être vérifiée ; la page revient d’elle-même dès que le service répond. « Réessayer ».'],
               [
                 '« Legarec est en maintenance »',
-                'Mode maintenance activé dans Paramètres techniques. « Réessayer », « Appeler le 01 87 88 02 98 », « Écrire au support ».',
+                'Mode maintenance activé, ou programmé, dans Paramètres techniques. Le message du cabinet s’il y en a un, le retour prévu et le temps restant ; « Réessayer », « Appeler le 01 87 88 02 98 », « Écrire au support ». Avant une maintenance programmée, un bandeau « Maintenance programmée » l’annonce en haut de chaque page.',
               ],
             ],
           },
@@ -2778,7 +2778,7 @@ export const ARTICLES: Article[] = [
               ['Sécurité', 'Mots de passe, double authentification, blocage, déconnexion automatique, journal d’audit'],
               [
                 'Maintenance',
-                '« Mode maintenance » : activé, seuls les Directeurs et les Développeurs gardent l’accès ; les autres collaborateurs, les créanciers et les débiteurs voient « Legarec est en maintenance », avec « Réessayer », « Appeler le 01 87 88 02 98 » et « Écrire au support ». « Retour prévu » (par exemple 13/12/2026 14:30, heure de Paris) y ajoute la phrase « Retour prévu aujourd’hui vers 14 h 30 » (ou « le 16/12/2026 vers 09 h 30 ») et, dessous, le « Temps restant » en jours, heures, minutes et secondes ; à l’heure dite, la page vérifie seule si le service est revenu, puis dit « Le retour prévu … prend un peu plus de temps ». Vide : pas de compte à rebours. Les envois programmés continuent. Activation confirmée, avec preuve d’identité ; chaque changement est noté au journal d’audit',
+                '« Mode maintenance » : activé, seuls les Directeurs et les Développeurs gardent l’accès ; les autres collaborateurs, les créanciers et les débiteurs voient « Legarec est en maintenance », avec « Réessayer », « Appeler le 01 87 88 02 98 » et « Écrire au support ». Le désactiver rouvre Legarec et efface « Début programmé » et « Retour prévu ». « Début programmé » et « Retour prévu » se choisissent dans un calendrier (heure de Paris) : le champ s’ouvre au clic ou avec Entrée, les flèches changent de jour, Entrée choisit le jour, puis on tape l’heure et les minutes et « Valider la date et l’heure » ; la croix « Effacer » vide le champ. « Début programmé » : Legarec passe en maintenance de lui-même à ce moment, dans les 7 prochains jours ; l’enregistrer demande une confirmation « Programmer la maintenance ? » qui récapitule le début, le retour et la fin automatique, puis une preuve d’identité, et s’inscrit au journal d’audit (« Maintenance programmée », « Maintenance programmée annulée »). « Retour prévu » : à venir, après le début et dans les 7 jours qui le suivent ; la page de maintenance dit « Retour prévu aujourd’hui vers 14 h 30 » (ou « le 16/12/2026 vers 09 h 30 ») et, dessous, le « Temps restant » en jours, heures, minutes et secondes ; à l’heure dite, la page vérifie seule si le service est revenu. « Fin automatique » (activée par défaut) : Legarec rouvre de lui-même au retour prévu ; désactivée, il reste fermé jusqu’à ce que vous désactiviez « Mode maintenance », et la page dit « Le retour prévu … prend un peu plus de temps ». « Prévenir les utilisateurs » (1 h, 4 h, 24 h ou 48 h avant ; 24 h par défaut) : pendant ce délai avant le début, un bandeau « Maintenance programmée » l’annonce dans l’espace et le portail des créanciers. « Message affiché » (facultatif) : une phrase sur la page de maintenance, sous le titre « Message du cabinet », 300 caractères au plus, sans lien, adresse ni balise. La tuile de la section dit « En cours » ou « Programmée le … ». Les envois programmés continuent ; chaque changement est noté au journal d’audit',
               ],
               [
                 'Secrets et clés',
@@ -2838,7 +2838,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'roles-et-permissions'],
-    updated: '14/12/2026',
+    updated: '17/12/2026',
   },
   {
     slug: 'assistant-ia',

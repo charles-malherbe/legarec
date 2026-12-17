@@ -3,7 +3,11 @@ import {
   isLetterMode,
   isMaintenanceSwitch,
   isServiceMode,
+  MAINTENANCE_MAX_DAYS,
+  MAINTENANCE_SCHEDULE,
   MAINTENANCE_SWITCH,
+  maintenanceInstant,
+  maintenanceMoment,
   SERVICE_MODES,
   settingProblems,
   turnsOn,
@@ -12,7 +16,7 @@ import {
   type SettingTable,
 } from '@legarec/contracts';
 import { api, ApiError, saveFile } from '@legarec/platform';
-import { Badge, Bouton, Carte, Champ, EtatListe, PAGE_SIZES, Pagination, Reglage, Statut, Tableau, useConfirm, useToast } from '@legarec/ui';
+import { Badge, Bouton, Carte, Champ, ChampDateHeure, EtatListe, PAGE_SIZES, Pagination, Reglage, Statut, Tableau, useConfirm, useToast } from '@legarec/ui';
 import { Fragment, useState } from 'react';
 import { useApi, useChange } from '../../app/data';
 import { toCsv } from '../../shared/csv';
@@ -47,7 +51,11 @@ const PLACEHOLDERS: Record<string, string> = {
   'price-output': '1.60',
   'price-transcription': '0.01',
   bucket: 'legarec-documents',
+  message: 'Par exemple : mise à jour annuelle, merci de votre patience.',
 };
+/** Mode maintenance (17/12/2026): its dates are picked in a calendar. */
+const DATE_FIELDS = ['startsAt', 'endsAt'];
+const DAY_MS = 86_400_000;
 
 export function SectionBody({ scope, id, label }: { scope: string; id: string; label: string }) {
   const path = `/settings/${scope}/${id}`;
@@ -92,6 +100,24 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
         body: text.body,
         details: [{ k: 'Mode maintenance', v: changed[maintenance] === true ? 'Activé' : 'Désactivé' }],
         confirmLabel: changed[maintenance] === true ? 'Activer le mode maintenance' : 'Rouvrir Legarec',
+        onConfirm: save,
+      });
+    }
+    // « Début programmé » (17/12/2026): closing Legarec later is confirmed as closing it now.
+    const start = scope === 'techniques' && id === 'maintenance' && typeof changed.startsAt === 'string' && changed.startsAt ? changed.startsAt : null;
+    if (start) {
+      const end = String(draft.endsAt ?? fields.find((item) => item.id === 'endsAt')?.value ?? '');
+      const automatic = Boolean(draft.autoEnd ?? fields.find((item) => item.id === 'autoEnd')?.checked);
+      return confirm({
+        tone: 'danger',
+        title: MAINTENANCE_SCHEDULE.title,
+        body: MAINTENANCE_SCHEDULE.body,
+        details: [
+          { k: 'Début programmé', v: capitalize(maintenanceMoment(start)) },
+          { k: 'Retour prévu', v: end ? capitalize(maintenanceMoment(end)) : 'Non indiqué' },
+          { k: 'Fin automatique', v: automatic && end ? 'Oui, au retour prévu' : 'Non' },
+        ],
+        confirmLabel: 'Programmer la maintenance',
         onConfirm: save,
       });
     }
@@ -224,27 +250,50 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
         return (
           <Fragment key={item.id}>
             <Carte title={item.title} description={item.description} padding="none">
-              {item.fields.map((field, index) => (
-                <Reglage
-                  key={field.id}
-                  first={index === 0}
-                  kind={field.kind}
-                  label={field.label}
-                  description={field.description}
-                  value={String(draft[field.id] ?? field.value)}
-                  checked={Boolean(draft[field.id] ?? field.checked)}
-                  options={id === 'relances' && item.id === 'limits' ? limitOptions(field) : field.options}
-                  narrow={field.kind === 'select' && (item.id === 'limits' || field.options.every((option) => option.length <= 10))}
-                  locked={field.locked}
-                  placeholder={PLACEHOLDERS[field.id]}
-                  disabled={!data.canEdit || (field.locked && field.kind === 'text')}
-                  status={field.status ?? undefined}
-                  statusTone={field.statusTone}
-                  error={problems[field.id]}
-                  onChange={(value) => set(field.id, value)}
-                  onToggle={(value) => set(field.id, value)}
-                />
-              ))}
+              {item.fields.map((field, index) =>
+                scope === 'techniques' && id === 'maintenance' && DATE_FIELDS.includes(field.id) ? (
+                  <Reglage key={field.id} first={index === 0} kind="custom" wide label={field.label} description={field.description}>
+                    <ChampDateHeure
+                      fieldId={`maintenance-${field.id}`}
+                      label={field.label}
+                      hideLabel
+                      help="Heure de Paris"
+                      // A return typed before 17/12/2026 (« 13/12/2026 14:30 ») is shown in the calendar too.
+                      value={maintenanceInstant(String(draft[field.id] ?? field.value))?.toISOString() ?? ''}
+                      min={new Date().toISOString()}
+                      max={new Date(
+                        (field.id === 'endsAt'
+                          ? Date.parse(String(draft.startsAt ?? fields.find((other) => other.id === 'startsAt')?.value ?? '')) || Date.now()
+                          : Date.now()) +
+                          MAINTENANCE_MAX_DAYS * DAY_MS,
+                      ).toISOString()}
+                      disabled={!data.canEdit}
+                      error={problems[field.id]}
+                      onChange={(value) => set(field.id, value)}
+                    />
+                  </Reglage>
+                ) : (
+                  <Reglage
+                    key={field.id}
+                    first={index === 0}
+                    kind={field.kind}
+                    label={field.label}
+                    description={field.description}
+                    value={String(draft[field.id] ?? field.value)}
+                    checked={Boolean(draft[field.id] ?? field.checked)}
+                    options={id === 'relances' && item.id === 'limits' ? limitOptions(field) : field.options}
+                    narrow={field.kind === 'select' && (item.id === 'limits' || field.options.every((option) => option.length <= 10))}
+                    locked={field.locked}
+                    placeholder={PLACEHOLDERS[field.id]}
+                    disabled={!data.canEdit || (field.locked && field.kind === 'text')}
+                    status={field.status ?? undefined}
+                    statusTone={field.statusTone}
+                    error={problems[field.id]}
+                    onChange={(value) => set(field.id, value)}
+                    onToggle={(value) => set(field.id, value)}
+                  />
+                ),
+              )}
             </Carte>
             {/* The rates come right after « Intérêts de retard », which they feed. */}
             {id === 'regles' && item.id === 'fees' && <InterestRatesCard />}
@@ -299,6 +348,8 @@ function limitOptions(field: SettingsSection['blocks'][number]['fields'][number]
   const per = /mois/u.test(field.description) ? 'par mois' : 'par semaine';
   return [...field.options].sort((a, b) => Number(a) - Number(b)).map((value) => ({ value, label: `${value} ${per}` }));
 }
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const cellText = (cell: SettingTable['rows'][number][number]) => (typeof cell === 'string' ? cell : cell.text);
 

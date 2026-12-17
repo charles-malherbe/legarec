@@ -33,8 +33,9 @@ export function portalsOnly(config: Config): RequestHandler {
       if (origin === expected) {
         response.setHeader('Access-Control-Allow-Origin', expected);
         response.setHeader('Access-Control-Allow-Credentials', 'true');
-        // Read by the screens of the portal: the separator of the amounts chosen by the firm (14/12/2026).
-        response.setHeader('Access-Control-Expose-Headers', 'X-Cents-Separator');
+        // Read by the screens of the portal: the separator of the amounts chosen by the firm (14/12/2026), and a scheduled
+        // maintenance to announce (17/12/2026).
+        response.setHeader('Access-Control-Expose-Headers', 'X-Cents-Separator, X-Maintenance-Starts, X-Maintenance-Ends');
       }
       if (request.method === 'OPTIONS') {
         response.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE');

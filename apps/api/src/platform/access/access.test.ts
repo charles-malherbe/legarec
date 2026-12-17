@@ -10,7 +10,7 @@ import { ACCESS, allow, Anonymous, AnyStaff, Debtor, Health, Hook, Partner, Publ
 import { AccessGuard } from './access.guard';
 import type { Maintenance } from './maintenance';
 import type { FirmCents } from '../cents';
-import type { CentsSeparator } from '@legarec/contracts';
+import type { CentsSeparator, MaintenanceState } from '@legarec/contracts';
 import { checkRoutes, routesOf } from './routes';
 
 type StaffActor = Extract<Actor, { kind: 'staff' }>;
@@ -143,12 +143,13 @@ describe('guard', () => {
   };
   const { prototype } = Routes;
   /** Stands for the switch of Paramètres techniques › Maintenance. */
-  const maintenance = (closed: boolean) => ({ on: () => Promise.resolve(closed), endsAt: () => Promise.resolve(null) }) as unknown as Maintenance;
+  const maintenance = (closed: boolean, planned: MaintenanceState['planned'] = null) =>
+    ({ state: () => Promise.resolve({ on: closed, startsAt: null, endsAt: null, message: null, planned }) }) as unknown as Maintenance;
   /** Stands for « Séparateur des centimes » of Paramètres du cabinet › Cabinet. */
   const cents = (separator: CentsSeparator = 'point') => ({ read: () => Promise.resolve(separator) }) as unknown as FirmCents;
-  const guard = (actor: Actor | null, closed = false, separator: CentsSeparator = 'point') => {
+  const guard = (actor: Actor | null, closed = false, separator: CentsSeparator = 'point', planned: MaintenanceState['planned'] = null) => {
     const resolve = vi.fn(() => Promise.resolve(actor));
-    return { resolve, guard: new AccessGuard(new Reflector(), { resolve }, CONFIG, maintenance(closed), cents(separator)) };
+    return { resolve, guard: new AccessGuard(new Reflector(), { resolve }, CONFIG, maintenance(closed, planned), cents(separator)) };
   };
 
   it('refuses a route without any rule, even to the Director, without looking who calls', async () => {
@@ -220,6 +221,22 @@ describe('guard', () => {
     const refused = request(prototype.staff);
     await expect(guard(null, false, 'comma').guard.canActivate(refused.context)).rejects.toMatchObject({ status: 401 });
     expect(refused.sent.size).toBe(0);
+  });
+
+  it('announces a scheduled maintenance to whoever is let in, during « Prévenir les utilisateurs » (17/12/2026)', async () => {
+    const planned = { startsAt: '2026-12-18T21:00:00.000Z', endsAt: '2026-12-19T05:00:00.000Z' };
+    for (const [actor, prototypeOf] of [
+      [staff('CLAIMS_OFFICER'), prototype.staff],
+      [ACTORS.partner!, prototype.partner],
+    ] as const) {
+      const allowed = request(prototypeOf);
+      expect(await guard(actor, false, 'point', planned).guard.canActivate(allowed.context)).toBe(true);
+      expect(allowed.sent.get('X-Maintenance-Starts')).toBe(planned.startsAt);
+      expect(allowed.sent.get('X-Maintenance-Ends')).toBe(planned.endsAt);
+    }
+    const quiet = request(prototype.staff);
+    expect(await guard(staff('CLAIMS_OFFICER')).guard.canActivate(quiet.context)).toBe(true);
+    expect(quiet.sent.has('X-Maintenance-Starts')).toBe(false);
   });
 
   it('lets nobody in until the sessions exist', async () => {

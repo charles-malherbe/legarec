@@ -1,0 +1,14 @@
+/* Date and time picked in a calendar (17/12/2026): the field of Champ, a button that shows the value, its icon inside. */
+.input {
+  display: flex;
+  align-items: center;
+  padding-left: calc(var(--sp-3) + var(--sp-5));
+  text-align: left;
+  cursor: pointer;
+}
+.input:disabled {
+  cursor: default;
+}
+.section {
+  color: var(--text-3);
+}
