@@ -3292,6 +3292,23 @@
         }
       }
     },
+    "/staff/account/role": {
+      "put": {
+        "operationId": "AccountController_changeOwnRole",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "account"
+        ],
+        "x-access": {
+          "portal": "staff"
+        }
+      }
+    },
     "/staff/account/unlock-code": {
       "put": {
         "operationId": "AccountController_chooseUnlockCode",

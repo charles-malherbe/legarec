@@ -128,6 +128,9 @@ export class AccountService {
   async changeOwnRole(actor: StaffActor, role: 'COLLECTION_MANAGER' | 'CLAIMS_OFFICER' | 'DEVELOPER'): Promise<void> {
     if (actor.role !== 'DIRECTOR' || actor.actingFor) throw forbidden();
     const { tx } = this.database;
+    // The role the account holds now, not the one the session was opened with.
+    const own = await tx.user.findUnique({ where: { id: actor.userId }, select: { role: true, status: true } });
+    if (own?.role !== 'DIRECTOR' || own.status !== 'ACTIVE') throw forbidden();
     const others = await tx.user.count({ where: { role: 'DIRECTOR', status: 'ACTIVE', id: { not: actor.userId } } });
     if (!others) throw conflict('LAST_DIRECTOR');
     if (role === 'COLLECTION_MANAGER') {
