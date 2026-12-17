@@ -199,7 +199,7 @@ GRANT SELECT (id, status) ON payment_plans TO legarec_definer;
 GRANT CREATE ON SCHEMA app TO legarec_definer;
 SET LOCAL ROLE legarec_definer;
 
--- As in 20261213100000_email_checks, with the mode of the reading of the bank.
+-- As in 20261217160000_bodacc_debtors, with the mode of the reading of the bank.
 CREATE OR REPLACE FUNCTION app.service_settings() RETURNS TABLE (key text, value jsonb)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
 BEGIN
@@ -210,7 +210,7 @@ BEGIN
     'technical.emails.mode', 'technical.emails.ovh-mode', 'technical.courriers.mode', 'technical.smspartner.mode',
     'technical.telephonie.mode', 'technical.telephonie.archive-host', 'technical.telephonie.archive-port',
     'technical.telephonie.archive-user', 'technical.telephonie.archive-folder', 'technical.telephonie.archive-fingerprint',
-    'technical.verification.mode', 'technical.verification.monthly', 'technical.verification.new', 'technical.banque.mode',
+    'technical.verification.mode', 'technical.verification.monthly', 'technical.verification.new', 'technical.bodacc.enabled', 'technical.banque.mode',
     'technical.secrets.url', 'technical.assistant.enabled', 'technical.assistant.provider', 'technical.assistant.base-url',
     'technical.assistant.fast', 'technical.assistant.advanced', 'technical.assistant.price-input',
     'technical.assistant.price-output', 'technical.assistant.transcription-model', 'technical.assistant.price-transcription',
