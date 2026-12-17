@@ -108,6 +108,10 @@
     "app": "espace",
     "route": "/debiteurs/demo?onglet=documents"
   },
+  "CaseComments": {
+    "app": "espace",
+    "route": "/debiteurs/demo?onglet=commentaires"
+  },
   "ErrorForbidden": {
     "app": "espace",
     "route": "/erreur-demo?code=403"

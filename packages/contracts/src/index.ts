@@ -16,6 +16,7 @@ export * from './cases';
 export * from './emailChecks';
 export * from './servicesStatus';
 export * from './insolvency';
+export * from './caseComments';
 export * from './creditorRequests';
 export * from './collection';
 export * from './calendar';

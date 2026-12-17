@@ -198,6 +198,8 @@ model User {
   creditorRequests     CreditorRequest[]        @relation("creditorRequestAuthor")
   creditorAnswers      CreditorRequest[]        @relation("creditorRequestAnswerer")
   creditorCancels      CreditorRequest[]        @relation("creditorRequestCanceller")
+  caseComments         CaseComment[]            @relation("caseCommentAuthor")
+  caseCommentsFor      CaseComment[]            @relation("caseCommentOnBehalfOf")
 
   @@map("users")
 }

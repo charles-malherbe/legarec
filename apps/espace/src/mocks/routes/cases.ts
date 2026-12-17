@@ -62,6 +62,7 @@ import { documentCountOf } from './documents';
 import { addGdprRequest, contactCap, editsTechnical, emailChecksMonthly, relancesText, serviceReady } from './settings';
 import { mayHoldCases } from './steering';
 import { noteRecentCase } from '../state';
+import { caseCommentHandlers, resetCaseComments, type CommentedCase } from './caseComments';
 
 export const OFFICERS: Record<string, { name: string; role: Role }> = {
   cl: { name: 'Camille Laurent', role: 'COLLECTION_MANAGER' },
@@ -301,6 +302,7 @@ export const resetCases = () => {
   formalNotices.clear();
   insolvencies = INSOLVENCIES();
   creditorRequests.clear();
+  resetCaseComments();
   for (const key of Object.keys(changedDetails)) delete changedDetails[key];
   addressChecks.clear();
   emailVerdicts.clear();
@@ -1283,7 +1285,20 @@ const exchangesFound = (session: Session, params: URLSearchParams, query: string
     });
 };
 
+/** A case as « Commentaires » reads it (17/12/2026): null when the session does not read it. */
+const commentedCase = (id: unknown, session: Session): CommentedCase | null => {
+  const item = find(id);
+  if (!item || !canReadCase(session, ownership(item))) return null;
+  return {
+    id: item.id,
+    canAct: canActOnCase(session, ownership(item)),
+    invoices: detailOf(item, session).invoices.map((invoice) => invoice.number),
+    note: (title, detail) => log(item.id, session, title, detail),
+  };
+};
+
 export const caseHandlers = [
+  ...caseCommentHandlers(commentedCase),
   http.post(
     '/api/cases/exchanges',
     guarded<Info>(readsCases, async ({ request }, session) => {

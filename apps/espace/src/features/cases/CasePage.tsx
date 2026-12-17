@@ -27,6 +27,7 @@ import { useCurrentUser } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
 import { AccessDenied } from '../error/ErrorPage';
 import { AccessCodeCard } from './AccessCodeCard';
+import { ALL_COMMENTS, CaseComments, commentCount, commentsByInvoice, useCaseComments } from './CaseComments';
 import { CaseDocumentsTab } from './CaseDocumentsTab';
 import { CaseMessage } from './CaseMessage';
 import { CaseNote } from './CaseNote';
@@ -43,13 +44,20 @@ import { AddressCheck, RegisterCard } from './RegisterCard';
 import { ReminderForm } from './ReminderForm';
 import { EmailLink } from '../../app/EmailLink';
 
-type Tab = 'overview' | 'invoices' | 'history' | 'exchanges' | 'documents';
+type Tab = 'overview' | 'invoices' | 'history' | 'exchanges' | 'documents' | 'comments';
 /** The name the API gives when no contact person is known. */
 const NO_CONTACT = 'Aucun interlocuteur';
 /** The sections in the address: `/debiteurs/<id>?onglet=factures`. */
 /** Actions shown on the overview; the tab « Historique » lists them all, page by page. */
 const OVERVIEW_HISTORY = 5;
-const SLUGS: Record<Tab, string> = { overview: 'vue-d-ensemble', invoices: 'factures', history: 'historique', exchanges: 'echanges', documents: 'documents' };
+const SLUGS: Record<Tab, string> = {
+  overview: 'vue-d-ensemble',
+  invoices: 'factures',
+  history: 'historique',
+  exchanges: 'echanges',
+  documents: 'documents',
+  comments: 'commentaires',
+};
 /** The colour of the score of risk: « Élevé » as the mockup shows it, « Moyen » in that of a warning, « Faible » plain. */
 const RISK_TONE: Record<NonNullable<CaseDetail['risk']>['level'], string | undefined> = { HIGH: layout.danger, MEDIUM: layout.warning, LOW: undefined };
 
@@ -103,6 +111,10 @@ function CaseView({ data }: { data: CaseDetail }) {
   const [panel, setPanel] = useState<'reminder' | 'payment' | 'message' | 'debtor' | 'creditor' | 'link' | 'dispute' | null>(null);
   const [reported, setReported] = useState(false);
   const [noting, setNoting] = useState(false);
+  // « Commentaires » (17/12/2026): their count in the tab and on each invoice; the filter that an invoice opens.
+  const comments = useCaseComments(data.id);
+  const [commentFilter, setCommentFilter] = useState(ALL_COMMENTS);
+  const perInvoice = commentsByInvoice(comments.data);
   const debtorName = data.isIndividual ? fullName(data.name) : companyName(data.name);
   const creditorName = companyName(data.creditor);
   const officerName = data.officer && fullName(data.officer);
@@ -116,6 +128,7 @@ function CaseView({ data }: { data: CaseDetail }) {
     ['history', 'Historique', data.history.length],
     ['exchanges', 'Échanges', data.exchanges.length],
     ['documents', 'Documents', data.documentCount],
+    ['comments', 'Commentaires', comments.data?.items.length],
   ];
   const regenerate = async () => {
     await change(`/cases/${data.id}/ai-summary`);
@@ -359,6 +372,30 @@ function CaseView({ data }: { data: CaseDetail }) {
                   { key: 'due', label: 'Échéance', value: (row) => formatDate(row.due) },
                   { key: 'amount', label: 'Montant TTC', align: 'right', value: (row) => ({ text: formatCents(row.amount), strong: true }) },
                   { key: 'late', label: 'Retard', align: 'right', render: (row) => <span className={layout.danger}>{row.daysLate} j</span> },
+                  ...(perInvoice.size > 0
+                    ? [
+                        {
+                          key: 'comments',
+                          label: 'Commentaires',
+                          render: (row: CaseDetail['invoices'][number]) => {
+                            const count = perInvoice.get(row.number) ?? 0;
+                            const invoice = comments.data?.invoices.find((item) => item.number === row.number);
+                            return count > 0 && invoice ? (
+                              <Bouton
+                                variant="link"
+                                size="sm"
+                                label={commentCount(count)}
+                                ariaLabel={`${commentCount(count)} sur la facture ${row.number}`}
+                                onPress={() => {
+                                  setCommentFilter(invoice.id);
+                                  setTab('comments');
+                                }}
+                              />
+                            ) : null;
+                          },
+                        },
+                      ]
+                    : []),
                 ]}
               />
             </Carte>
@@ -417,6 +454,7 @@ function CaseView({ data }: { data: CaseDetail }) {
           {tab === 'exchanges' && panel === 'message' && <CaseMessage key={to ?? 'main'} data={data} to={to} onClose={() => setPanel(null)} />}
           {tab === 'exchanges' && <ExchangesCard data={data} />}
           {tab === 'documents' && <CaseDocumentsTab data={data} />}
+          {tab === 'comments' && <CaseComments caseId={data.id} filter={commentFilter} onFilter={setCommentFilter} />}
         </div>
         <aside className={layout.aside} aria-label="Informations du dossier">
           <Carte title="Mandat" actionLabel="Voir le créancier →" actionVariant="link" actionHref={`/creanciers/${data.creditorId}`}>
