@@ -22,6 +22,9 @@ describe('the score BODACC', () => {
     for (const factor of ['Procédure collective', 'Radiation', 'Comptes non déposés', 'Changements récents', 'Ancienneté de l’entreprise'])
       expect(shown.getAllByText(factor)[0]).toBeVisible();
     expect(shown.getByText('60 / 90')).toBeVisible();
+    // Charts of Mantine (17/12/2026): the score as a gauge in the colour of its level, the factors that count as bars.
+    expect(shown.getByRole('img', { name: /^Score BODACC \d+ sur 100, risque élevé$/u })).toBeInTheDocument();
+    expect(shown.getByRole('img', { name: /^Points du score BODACC par facteur : Procédure collective 60 pts/u })).toBeInTheDocument();
     expect(shown.getAllByText(/Mandataire : SELARL Exemple Mandataires/u)[0]).toBeVisible();
     expect(shown.getAllByRole('button', { name: /Voir l’avis du/u }).length).toBeGreaterThan(0);
   });

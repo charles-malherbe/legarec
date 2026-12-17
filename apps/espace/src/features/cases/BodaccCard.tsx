@@ -10,7 +10,7 @@ import {
   type DebtorBodacc,
 } from '@legarec/contracts';
 import { openExternal } from '@legarec/platform';
-import { Badge, Bouton, Carte, Tableau, useToast } from '@legarec/ui';
+import { Badge, Bouton, Carte, Jauge, ListeBarres, Tableau, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { ApiError } from '../../app/api';
@@ -68,7 +68,19 @@ export function BodaccCard({ data }: { data: Pick<CaseDetail, 'id' | 'bodacc'> }
       {...(bodacc.canRefresh ? { actionLabel: 'Actualiser', actionLoading: asked, onAction: () => void refresh() } : {})}
     >
       <div className={layout.text}>
-        <BodaccScore bodacc={bodacc} />
+        {scored && bodacc.score !== null && bodacc.level ? (
+          // The score as a gauge from 0 to 100, in the colour of its level (17/12/2026); its figure written beside it.
+          <Jauge
+            value={bodacc.score}
+            label={`Score BODACC ${bodacc.score} sur 100, risque ${BODACC_LEVELS[bodacc.level].toLowerCase()}`}
+            tone={BODACC_TONE[bodacc.level]}
+            size={72}
+          >
+            <BodaccScore bodacc={bodacc} />
+          </Jauge>
+        ) : (
+          <BodaccScore bodacc={bodacc} />
+        )}
         <span className={layout.hint}>
           Risque de ne pas recouvrer la créance d’après le BODACC : 0 = aucun signe, 100 = risque maximal. Indicatif, aucune décision automatique.
         </span>
@@ -78,6 +90,17 @@ export function BodaccCard({ data }: { data: Pick<CaseDetail, 'id' | 'bodacc'> }
           </span>
         )}
       </div>
+      {scored && bodacc.factors.some((row) => row.points > 0) && (
+        // What makes the score, as bars (17/12/2026): the factors that count, the heaviest first; the detail stays in the table.
+        <ListeBarres
+          label="Points du score BODACC par facteur"
+          data={bodacc.factors
+            .filter((row) => row.points > 0)
+            .sort((a, b) => b.points - a.points)
+            .map((row) => ({ name: BODACC_FACTORS[row.factor].label, value: row.points }))}
+          valueFormatter={(value) => `${value} pts`}
+        />
+      )}
       {scored && (
         <Tableau
           caption="Détail du score BODACC"

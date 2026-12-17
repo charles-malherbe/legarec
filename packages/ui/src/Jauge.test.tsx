@@ -32,3 +32,12 @@ it('marks the goal only when one is given', () => {
   );
   expect(container.querySelectorAll('svg line')).toHaveLength(1);
 });
+
+it('takes the colour of a level from the theme when given one', () => {
+  const { container } = renderUi(
+    <Jauge value={62} label="Score BODACC 62 sur 100, risque élevé" tone="danger">
+      62/100
+    </Jauge>,
+  );
+  expect(container.innerHTML).toContain('var(--solid-danger)');
+});
