@@ -1,4 +1,11 @@
-import { emailSchemas, reminderBeforeDueEmail, type AutomaticEmailData, type EmailConfig, type ReminderBeforeDueEmailData } from '@legarec/contracts';
+import {
+  emailSchemas,
+  reminderBeforeDueEmail,
+  sirenText,
+  type AutomaticEmailData,
+  type EmailConfig,
+  type ReminderBeforeDueEmailData,
+} from '@legarec/contracts';
 import { firmEmail } from './kit';
 import { FirmPaymentMethods } from './firm/components/app-email';
 import { Button, DetailsTable } from './firm/components/blocks';
@@ -44,7 +51,7 @@ function Portal({ data, config, color }: { data: Reminder; config: EmailConfig; 
       )}
       <DetailsTable
         rows={[
-          { label: 'SIREN', value: data.debtor.siren },
+          { label: 'SIREN', value: sirenText(data.debtor.siren) },
           { label: 'Code de paiement', value: code, show: Boolean(code) },
         ]}
       />

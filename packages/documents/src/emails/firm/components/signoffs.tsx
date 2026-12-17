@@ -1,3 +1,4 @@
+import { sirenText } from '@legarec/contracts';
 import type { ReactNode } from 'react';
 import type { FirmConfig } from '../config';
 import { colors, font, margin } from '../theme';
@@ -90,12 +91,12 @@ export function ExpiresNote({ expiresIn }: { expiresIn?: string | null }) {
 const footerText = (mb: number) =>
   ({ ...margin(0, 0, mb, 0), fontFamily: font, fontSize: 12, lineHeight: 1.65, color: colors.footerText, textAlign: 'center' }) as const;
 
-/** Dernière ligne du pied de page : nom, SIREN et téléphone. */
+/** Dernière ligne du pied de page : nom, SIREN (groupé « 512 384 920 », 17/12/2026) et téléphone. */
 export function FooterIdentity({ name, siren, phone }: { name: string; siren?: string | null; phone?: string | null }) {
   return (
     <p style={footerText(0)}>
       {name}
-      {has(siren) ? ` | SIREN ${siren}` : null}
+      {has(siren) ? ` | SIREN ${sirenText(siren)}` : null}
       {has(phone) ? ` | Tél. ${phone}` : null}
     </p>
   );
