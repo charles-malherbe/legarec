@@ -1,7 +1,23 @@
 import { Link } from '@react-email/components';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { EmailConfig, StaffMessageData } from '@legarec/contracts';
-import { COLORS, FONT, type EmailStyle } from './blocks';
+import { colors, font } from './firm/theme';
+
+/** The firm's colours (`firm/theme.ts`), the gold of its band (`yellow`) included. */
+const COLORS = { navy: colors.navy, muted: colors.muted, gold: colors.yellow } as const;
+const FONT = font;
+/** The properties of Outlook (`mso-*`), which React writes as it receives them. */
+type EmailStyle = CSSProperties & { [property: `mso${string}`]: string | number | undefined };
+
+// The type parameters must be named as React names them, to merge with its declarations.
+/* eslint-disable @typescript-eslint/no-unused-vars */
+declare module 'react' {
+  /** The background of a table for the clients that ignore its style (Outlook). */
+  interface TableHTMLAttributes<T> {
+    bgcolor?: string | undefined;
+  }
+}
+/* eslint-enable @typescript-eslint/no-unused-vars */
 
 const TABLE: EmailStyle = { borderCollapse: 'collapse', msoTableLspace: '0pt', msoTableRspace: '0pt' };
 const exactly = (size: string, lineHeight: string): EmailStyle => ({ fontFamily: FONT, fontSize: size, lineHeight, msoLineHeightRule: 'exactly' });

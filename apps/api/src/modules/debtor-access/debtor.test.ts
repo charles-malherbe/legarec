@@ -750,7 +750,7 @@ describe('the plan proposed to the debtor (question 76)', () => {
     expect(worker.planMails).toHaveLength(1);
     const { message } = worker.planMails[0]!;
     expect(message.subject).toBe(`Votre code de signature : dossier ${found.reference}`);
-    const code = /letter-spacing:4px[^"]*">(\d{6})</u.exec(message.html)![1]!;
+    const code = /letter-spacing:6px;[^"]*">(\d{6})</u.exec(message.html)![1]!;
     const sign = (typed: string) =>
       signPlan(cookie, found.caseId, { code: typed, signerName: 'Marc Lefèvre', fingerprint: 'c'.repeat(64), total: 120000, months: 3 });
     const other = code === '000000' ? '000001' : '000000';
@@ -771,7 +771,7 @@ describe('the plan proposed to the debtor (question 76)', () => {
     } finally {
       await again.stop();
     }
-    const fresh = /letter-spacing:4px[^"]*">(\d{6})</u.exec(again.planMails[0]!.message.html)![1]!;
+    const fresh = /letter-spacing:6px;[^"]*">(\d{6})</u.exec(again.planMails[0]!.message.html)![1]!;
     await rows("UPDATE plan_signature_codes SET expires_at = now() - interval '1 second' WHERE case_id = $1", [found.caseId]);
     expect((await sign(fresh)).status).toBe(409);
     expect(await rows('SELECT status FROM payment_plans WHERE case_id = $1', [found.caseId])).toEqual([{ status: 'WAITING_DEBTOR' }]);

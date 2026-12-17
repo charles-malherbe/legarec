@@ -6,6 +6,7 @@ import {
   isSecurityEmail,
   planSignatureCodeEmail,
   planSignedEmail,
+  reminderBeforeDueEmail,
   reportNoticeEmail,
   scheduledReportEmail,
   splitEmailFile,
@@ -16,6 +17,7 @@ import {
   type EmailConfig,
   type PlanSignatureCodeEmailData,
   type PlanSignedEmailData,
+  type ReminderBeforeDueEmailData,
   type ReportNoticeEmailData,
   type ScheduledReportEmailData,
   type StaffMessageData,
@@ -64,11 +66,13 @@ const SCHEMAS: Record<EmailName, { parse(value: unknown): unknown }> = {
   'creditor-request-contact': creditorRequestContactEmail,
   'plan-signature-code': planSignatureCodeEmail,
   'plan-signed': planSignedEmail,
+  'reminder-0': reminderBeforeDueEmail,
 };
 
 /**
  * Renders the e-mails. Since lot 2 of the end of Handlebars (15/12/2026), every e-mail is a React Email template of
- * `@legarec/documents`, which says what the kit `kits/emails-handlebars` says (checked by `emails.test.ts`). A version
+ * `@legarec/documents`: since 17/12/2026 the firm's own templates (`packages/documents/src/emails/firm/`), and Legarec's
+ * additions on their layout. A version
  * published by the firm (lot H3) is still a Handlebars file on the layout and partials of the kit, compiled once by version,
  * until lot 4 turns it into text zones. The e-mails of security always leave as Legarec writes them, whatever is given.
  */
@@ -148,6 +152,11 @@ export class EmailRenderer {
   /** « Échéancier signé » (question 449): the confirmation of a signature, the signed PDF joined. An addition outside the kit. */
   renderPlanSigned(data: PlanSignedEmailData, config: EmailConfig): Promise<RenderedEmail> {
     return this.render('plan-signed', data, config);
+  }
+
+  /** « Rappel avant échéance » (the firm's templates, 17/12/2026): a template only, sent by no rule yet (question 466). */
+  renderReminderBeforeDue(data: ReminderBeforeDueEmailData, config: EmailConfig): Promise<RenderedEmail> {
+    return this.render('reminder-0', data, config);
   }
 
   /** The version of the firm if it published one (never for an e-mail of security), else the React template. */

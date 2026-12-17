@@ -80,6 +80,20 @@ const DEMONSTRATIONS: Record<TransactionalEmailId, Render> = {
       },
       config,
     ),
+  // Two invoices not yet due, the whole of the case: a template sent by no rule yet (question 466).
+  'reminder-0': (renderer, config) =>
+    renderer.renderReminderBeforeDue(
+      {
+        case: { reference: REFERENCE, total_due: money(TOTAL), deadline: '05/01/2027' },
+        creditor: { name: CREDITOR },
+        debtor: { company_name: DEBTOR, contact_name: 'Julien Garnier' },
+        invoices: [
+          { number: 'F-2026-0712', issue_date: '05/12/2026', due_date: '05/01/2027', total: money(3_000_000) },
+          { number: 'F-2026-0713', issue_date: '07/12/2026', due_date: '05/01/2027', total: money(TOTAL - 3_000_000) },
+        ],
+      },
+      config,
+    ),
   receipt: automatic('receipt', () => ({
     case: { balance: money(TOTAL - INSTALLMENT), fully_paid: false, reference: REFERENCE },
     creditor: { name: CREDITOR },

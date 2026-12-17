@@ -3,6 +3,7 @@ import {
   emailFile,
   emailTemplateCode,
   isEditableEmail,
+  isFirmOnlyEmail,
   TEMPLATE_MAX_BYTES,
   TRANSACTIONAL_EMAILS,
   type EmailConfig,
@@ -91,7 +92,8 @@ export class TransactionalEmailsService {
     const current = rows.find((row) => row.state === 'PUBLISHED');
     const pending = rows.find((row) => (PENDING as readonly string[]).includes(row.state));
     const editable = isEditableEmail(id);
-    const source = current?.source ?? this.kitFile(id);
+    // An e-mail the firm wrote in React Email only (`reminder-0`) has no file of the kit to download.
+    const source = current?.source ?? (isFirmOnlyEmail(id) ? '' : this.kitFile(id));
     const version = current?.number ?? 1;
     const firm = await this.firm();
     const shown = current ? this.renderer.using({ [id]: { number: current.number, source: current.source } }) : this.renderer;

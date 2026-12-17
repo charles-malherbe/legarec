@@ -3,6 +3,7 @@ import {
   EMAIL_CONFIG_FIELDS,
   TEMPLATE_FILE_TYPE,
   TRANSACTIONAL_EMAIL_GROUP_LABELS,
+  isSecurityEmail,
   transactionalEmailDetail,
   transactionalEmailDraft,
   type TransactionalEmailDetail,
@@ -169,13 +170,20 @@ function Email({ item }: { item: TransactionalEmailDetail }) {
           ...(item.editable ? [{ label: 'Télécharger le modèle', primary: true, onPress: download }] : []),
         ]}
       />
-      {!item.editable && (
-        <Alerte
-          tone="info"
-          title="E-mail de sécurité"
-          text="Il garde le texte du kit d’e-mails validé : un e-mail de mot de passe, d’invitation, de vérification d’adresse, de double authentification, de nouvel appareil ou de code de signature ne se modifie pas."
-        />
-      )}
+      {!item.editable &&
+        (isSecurityEmail(item.id) ? (
+          <Alerte
+            tone="info"
+            title="E-mail de sécurité"
+            text="Il garde le texte du kit d’e-mails validé : un e-mail de mot de passe, d’invitation, de vérification d’adresse, de double authentification, de nouvel appareil ou de code de signature ne se modifie pas."
+          />
+        ) : (
+          <Alerte
+            tone="info"
+            title="Modèle du cabinet"
+            text="Écrit par le cabinet, il n’a pas de fichier à télécharger ni à importer : il se lit ici avec la démonstration, et aucune règle ne l’envoie encore."
+          />
+        ))}
       {item.status === 'WAITING' && (
         <Alerte tone="info" title="En attente de validation" text={`${item.validator}. La version ${item.version} reste celle qui part jusqu’à la validation.`}>
           {item.canValidate && (
