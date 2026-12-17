@@ -1789,6 +1789,53 @@ describe('migrations', () => {
     }
   });
 
+  it('give a status and a reference to every invoice already there, whatever its case (production, 17/12/2026)', async () => {
+    const name = `${inject('testPrefix')}invoices`;
+    await test.admin.query(`CREATE DATABASE ${name} OWNER legarec_owner`);
+    const own = new pg.Client({ connectionString: Object.assign(new URL(test.adminUrl), { pathname: `/${name}` }).href });
+    await own.connect();
+    try {
+      await own.query(readFileSync(fileURLToPath(new URL('../prisma/bootstrap.sql', import.meta.url)), 'utf8'));
+      // The migrations as production had them on 17/12/2026, before the statuses of the invoices.
+      const before = mkdtempSync(join(tmpdir(), 'legarec-migrations-'));
+      for (const entry of readdirSync(directory).filter((entry) => entry !== 'migration_lock.toml' && entry < '20261217195900')) {
+        cpSync(join(directory, entry), join(before, entry), { recursive: true });
+      }
+      const url = Object.assign(new URL(test.url('owner')), { pathname: `/${name}` }).href;
+      await migrate(url, before);
+      rmSync(before, { recursive: true });
+      // Written as the application wrote them: invoices of a case, paid or not, out of reach of the owner's policies.
+      const one = async (sql: string, values: unknown[]) => (await own.query<{ id: string }>(sql, values)).rows[0]!.id;
+      const creditor = await one("INSERT INTO creditors (name, siren) VALUES ('Créancier', '900000001') RETURNING id", []);
+      const debtor = await one("INSERT INTO debtors (kind, name, siren) VALUES ('COMPANY', 'Débiteur', '800000001') RETURNING id", []);
+      const kase = await one("INSERT INTO cases (reference, creditor_id, debtor_id) VALUES ('LGR-2026-00001', $1, $2) RETURNING id", [creditor, debtor]);
+      await own.query(
+        `INSERT INTO case_invoices (case_id, creditor_id, number, issued_on, due_on, claimed_cents, principal_cents, principal_paid_cents)
+         VALUES ($1, $2, 'F-1', '2026-09-01', '2026-10-01', 10000, 10000, 0), ($1, $2, 'F-2', '2026-09-01', '2026-10-01', 5000, 5000, 5000)`,
+        [kase, creditor],
+      );
+
+      expect(await migrate(url, directory)).toContain('20261217200000_invoice_statuses');
+      const { rows } = await own.query<{ number: string; state: string; reference: string }>(
+        'SELECT number, state::text, reference FROM case_invoices ORDER BY number',
+      );
+      expect(rows.map(({ number, state }) => [number, state])).toEqual([
+        ['F-1', 'TO_PROCESS'],
+        ['F-2', 'SETTLED'],
+      ]);
+      expect(rows.every(({ reference }) => /^LGR-[A-HJKMNP-Z2-9]{8}$/u.test(reference))).toBe(true);
+      const { rows: forced } = await own.query<{ relname: string; relforcerowsecurity: boolean }>(
+        "SELECT relname, relforcerowsecurity FROM pg_class WHERE relname IN ('case_invoices', 'payment_plans') ORDER BY 1",
+      );
+      expect(forced).toEqual([
+        { relname: 'case_invoices', relforcerowsecurity: true },
+        { relname: 'payment_plans', relforcerowsecurity: true },
+      ]);
+    } finally {
+      await own.end();
+    }
+  });
+
   it('run once, and refuse one that changed after it was applied or that is missing', async () => {
     expect(await migrate(test.url('owner'), directory)).toEqual([]);
     await test.admin.query("UPDATE _prisma_migrations SET checksum = 'x'");
