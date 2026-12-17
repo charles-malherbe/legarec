@@ -131,7 +131,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
   return (
     <>
       <PageHeader
-        title={sections ? 'Statistiques' : 'Équipe'}
+        title={sections ? 'Rapports' : 'Équipe'}
         loading={isPending}
         description="Activité des gestionnaires et appels passés · réservé aux responsables et à la direction"
         status={data && telephony ? { label: `${online} gestionnaires en ligne sur ${agents.length}`, tone: 'success' } : undefined}
@@ -202,200 +202,203 @@ function Activity({ sections }: { sections?: ReactNode }) {
           <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
         </div>
       ) : (
-        <div className={layout.columns}>
-          <div className={layout.wide}>
-            <Carte
-              title="Gestionnaires"
-              description={`${span} · cliquez sur une ligne pour le détail`}
-              padding="none"
-              footer={
-                <Legende
-                  items={[
+        <>
+          {/* What needs acting on first (17/12/2026), above the managers and their detail. */}
+          {data.alerts.length > 0 && (
+            <Carte title="Points d'attention" padding="none">
+              <ul className={layout.list}>
+                {data.alerts.map((text) => (
+                  <li key={text}>
+                    <span aria-hidden className={layout.dot} data-tone="warning" />
+                    <span className={layout.grow}>{text}</span>
+                  </li>
+                ))}
+              </ul>
+            </Carte>
+          )}
+          <div className={layout.columns}>
+            <div className={layout.wide}>
+              <Carte
+                title="Gestionnaires"
+                description={`${span} · cliquez sur une ligne pour le détail`}
+                padding="none"
+                footer={
+                  <Legende
+                    items={[
+                      {
+                        term: 'Téléphonie',
+                        text: telephony
+                          ? 'statuts et appels synchronisés avec 3CX'
+                          : promised
+                            ? 'non connectée : statuts et appels s’afficheront avec 3CX'
+                            : 'non connectée : statuts, appels et promesses s’afficheront avec 3CX',
+                      },
+                      {
+                        term: 'Usage',
+                        text: 'organiser le travail et former, sans classement ; gestionnaires informés (article L1222-4 du Code du travail), CSE informé et consulté s’il existe',
+                      },
+                      { term: 'Chiffres individuels', text: 'réservés au Directeur et au Responsable' },
+                      { term: 'Enregistrements d’appels', text: 'accès réservé aux responsables, conservés 6 mois' },
+                      { term: 'Droits d’accès et d’opposition', text: 'dpo@legarec.fr' },
+                    ]}
+                  />
+                }
+              >
+                <Tableau
+                  caption="Gestionnaires"
+                  hideCaption
+                  tight
+                  bordered={false}
+                  rows={shownAgents}
+                  rowId={(row) => row.id}
+                  activeRowId={current?.id}
+                  state={
+                    shownAgents.length === 0
+                      ? agents.length === 0
+                        ? { kind: 'empty', title: 'Aucun gestionnaire', text: 'Invitez un collaborateur dans Comptes de l’équipe, plus bas.' }
+                        : { kind: 'noresult', text: 'Cherchez par nom de gestionnaire ou de créancier suivi.', onAction: () => setQuery('') }
+                      : undefined
+                  }
+                  columns={[
                     {
-                      term: 'Téléphonie',
-                      text: telephony
-                        ? 'statuts et appels synchronisés avec 3CX'
-                        : promised
-                          ? 'non connectée : statuts et appels s’afficheront avec 3CX'
-                          : 'non connectée : statuts, appels et promesses s’afficheront avec 3CX',
+                      key: 'name',
+                      label: 'Gestionnaire',
+                      render: (row) => (
+                        <button
+                          type="button"
+                          aria-pressed={row.id === current?.id}
+                          className={css.pick}
+                          onClick={() => {
+                            setSelected(row.id);
+                            setWho(row.id);
+                          }}
+                        >
+                          <Avatar title={fullName(row.name)} size={32} />
+                          <span className={layout.text}>
+                            <span className={layout.strong}>{fullName(row.name)}</span>
+                            <span className={layout.hint}>{row.scope}</span>
+                          </span>
+                        </button>
+                      ),
                     },
+                    // Without 3CX, what Legarec knows by itself rather than columns of dashes (06/12/2026).
+                    ...(telephony ? [] : [{ key: 'book', label: 'Portefeuille suivi', value: (row: Agent) => row.book }]),
+                    ...(!telephony
+                      ? []
+                      : [
+                          {
+                            key: 'status',
+                            label: 'Statut',
+                            render: (row: Agent) => <Badge label={row.status} tone={PRESENCE[row.presence].tone} dot />,
+                          },
+                          {
+                            key: 'calls',
+                            label: 'Appels passés',
+                            render: (row: Agent) => (
+                              <span className={layout.tightStack}>
+                                <Progression
+                                  value={row.goal ? (row.calls / row.goal) * 100 : 0}
+                                  tone={row.goal && row.calls / row.goal >= 0.7 ? 'success' : 'or'}
+                                  size="md"
+                                  label={`Appels de ${fullName(row.name)}`}
+                                />
+                                <span className={layout.hint}>
+                                  {row.goal ? `${row.calls.toLocaleString('fr-FR')} / ${row.goal.toLocaleString('fr-FR')}` : 'Absent'}
+                                </span>
+                              </span>
+                            ),
+                          },
+                          {
+                            key: 'reached',
+                            label: 'Joints',
+                            align: 'right' as const,
+                            value: (row: Agent) => (row.calls ? `${row.reached} · ${Math.round((row.reached / row.calls) * 100)} %` : '—'),
+                          },
+                        ]),
+                    ...(!promised
+                      ? []
+                      : [
+                          {
+                            key: 'promises',
+                            label: 'Promesses',
+                            align: 'right' as const,
+                            value: (row: Agent) => (row.promises ? `${row.promises} · ${formatCents(row.promisedAmount, { decimals: 'never' })}` : '—'),
+                          },
+                        ]),
                     {
-                      term: 'Usage',
-                      text: 'organiser le travail et former, sans classement ; gestionnaires informés (article L1222-4 du Code du travail), CSE informé et consulté s’il existe',
+                      key: 'cashed',
+                      label: 'Encaissé',
+                      align: 'right' as const,
+                      value: (row: Agent) => (row.cashed ? formatCents(row.cashed, { decimals: 'never' }) : '—'),
                     },
-                    { term: 'Chiffres individuels', text: 'réservés au Directeur et au Responsable' },
-                    { term: 'Enregistrements d’appels', text: 'accès réservé aux responsables, conservés 6 mois' },
-                    { term: 'Droits d’accès et d’opposition', text: 'dpo@legarec.fr' },
+                    ...(!telephony ? [] : [{ key: 'average', label: 'Durée moy.', align: 'right' as const, value: (row: Agent) => row.average }]),
                   ]}
                 />
-              }
-            >
-              <Tableau
-                caption="Gestionnaires"
-                hideCaption
-                tight
-                bordered={false}
-                rows={shownAgents}
-                rowId={(row) => row.id}
-                activeRowId={current?.id}
-                state={
-                  shownAgents.length === 0
-                    ? agents.length === 0
-                      ? { kind: 'empty', title: 'Aucun gestionnaire', text: 'Invitez un collaborateur dans Comptes de l’équipe, plus bas.' }
-                      : { kind: 'noresult', text: 'Cherchez par nom de gestionnaire ou de créancier suivi.', onAction: () => setQuery('') }
-                    : undefined
-                }
-                columns={[
-                  {
-                    key: 'name',
-                    label: 'Gestionnaire',
-                    render: (row) => (
-                      <button
-                        type="button"
-                        aria-pressed={row.id === current?.id}
-                        className={css.pick}
-                        onClick={() => {
-                          setSelected(row.id);
-                          setWho(row.id);
-                        }}
-                      >
-                        <Avatar title={fullName(row.name)} size={32} />
-                        <span className={layout.text}>
-                          <span className={layout.strong}>{fullName(row.name)}</span>
-                          <span className={layout.hint}>{row.scope}</span>
-                        </span>
-                      </button>
-                    ),
-                  },
-                  // Without 3CX, what Legarec knows by itself rather than columns of dashes (06/12/2026).
-                  ...(telephony ? [] : [{ key: 'book', label: 'Portefeuille suivi', value: (row: Agent) => row.book }]),
-                  ...(!telephony
-                    ? []
-                    : [
-                        {
-                          key: 'status',
-                          label: 'Statut',
-                          render: (row: Agent) => <Badge label={row.status} tone={PRESENCE[row.presence].tone} dot />,
-                        },
-                        {
-                          key: 'calls',
-                          label: 'Appels passés',
-                          render: (row: Agent) => (
-                            <span className={layout.tightStack}>
-                              <Progression
-                                value={row.goal ? (row.calls / row.goal) * 100 : 0}
-                                tone={row.goal && row.calls / row.goal >= 0.7 ? 'success' : 'or'}
-                                size="md"
-                                label={`Appels de ${fullName(row.name)}`}
-                              />
-                              <span className={layout.hint}>
-                                {row.goal ? `${row.calls.toLocaleString('fr-FR')} / ${row.goal.toLocaleString('fr-FR')}` : 'Absent'}
-                              </span>
-                            </span>
-                          ),
-                        },
-                        {
-                          key: 'reached',
-                          label: 'Joints',
-                          align: 'right' as const,
-                          value: (row: Agent) => (row.calls ? `${row.reached} · ${Math.round((row.reached / row.calls) * 100)} %` : '—'),
-                        },
-                      ]),
-                  ...(!promised
-                    ? []
-                    : [
-                        {
-                          key: 'promises',
-                          label: 'Promesses',
-                          align: 'right' as const,
-                          value: (row: Agent) => (row.promises ? `${row.promises} · ${formatCents(row.promisedAmount, { decimals: 'never' })}` : '—'),
-                        },
-                      ]),
-                  {
-                    key: 'cashed',
-                    label: 'Encaissé',
-                    align: 'right' as const,
-                    value: (row: Agent) => (row.cashed ? formatCents(row.cashed, { decimals: 'never' }) : '—'),
-                  },
-                  ...(!telephony ? [] : [{ key: 'average', label: 'Durée moy.', align: 'right' as const, value: (row: Agent) => row.average }]),
-                ]}
-              />
-            </Carte>
-          </div>
-          <aside className={layout.aside} aria-label="Détail du gestionnaire">
-            {current && (
-              <Carte
-                title={fullName(current.name)}
-                description={`${current.roleLabel} · ${current.scope}`}
-                badge={telephony ? current.status : undefined}
-                badgeTone={PRESENCE[current.presence].tone}
-              >
-                <div className={layout.stack}>
-                  {current.live && <p className={layout.body}>{current.live}</p>}
-                  {telephony && (
-                    <>
-                      <div className={layout.tightStack}>
-                        <span className={layout.between}>
-                          <span>Objectif d&apos;appels</span>
-                          <strong className={layout.num}>{current.goal ? `${current.calls} / ${current.goal}` : 'Absent'}</strong>
-                        </span>
-                        <Progression value={current.goal ? (current.calls / current.goal) * 100 : 0} tone="marine" size="md" label="Objectif d'appels" />
-                      </div>
-                      <div className={layout.tightStack}>
-                        <span className={layout.muted}>Appels par heure</span>
-                        {/* Mantine bars, each hour and its calls written under its bar (13/12/2026). */}
-                        <HistogrammeGroupe
-                          label={`Appels par heure de ${fullName(current.name)}, de 8 h à 18 h`}
-                          series={HOURS}
-                          data={current.hours.map((calls, index) => ({ label: String(8 + index), values: [calls] }))}
-                          valueFormatter={(calls) => calls.toLocaleString('fr-FR')}
-                          describePeriod={(hour) => `${hour} h`}
-                          height={5}
-                        />
-                      </div>
-                    </>
-                  )}
-                  <dl className={layout.facts}>
-                    <div>
-                      <dt>Portefeuille suivi</dt>
-                      <dd>{current.book}</dd>
-                    </div>
-                    {promised && (
-                      <div>
-                        <dt>Promesses tenues (30 j)</dt>
-                        <dd>{current.kept === null ? '—' : `${current.kept} %`}</dd>
-                      </div>
-                    )}
+              </Carte>
+            </div>
+            <aside className={layout.aside} aria-label="Détail du gestionnaire">
+              {current && (
+                <Carte
+                  title={fullName(current.name)}
+                  description={`${current.roleLabel} · ${current.scope}`}
+                  badge={telephony ? current.status : undefined}
+                  badgeTone={PRESENCE[current.presence].tone}
+                >
+                  <div className={layout.stack}>
+                    {current.live && <p className={layout.body}>{current.live}</p>}
                     {telephony && (
                       <>
-                        <div>
-                          <dt>Première connexion</dt>
-                          <dd>{current.login}</dd>
+                        <div className={layout.tightStack}>
+                          <span className={layout.between}>
+                            <span>Objectif d&apos;appels</span>
+                            <strong className={layout.num}>{current.goal ? `${current.calls} / ${current.goal}` : 'Absent'}</strong>
+                          </span>
+                          <Progression value={current.goal ? (current.calls / current.goal) * 100 : 0} tone="marine" size="md" label="Objectif d'appels" />
                         </div>
-                        <div>
-                          <dt>Temps en pause</dt>
-                          <dd>{current.pause}</dd>
+                        <div className={layout.tightStack}>
+                          <span className={layout.muted}>Appels par heure</span>
+                          {/* Mantine bars, each hour and its calls written under its bar (13/12/2026). */}
+                          <HistogrammeGroupe
+                            label={`Appels par heure de ${fullName(current.name)}, de 8 h à 18 h`}
+                            series={HOURS}
+                            data={current.hours.map((calls, index) => ({ label: String(8 + index), values: [calls] }))}
+                            valueFormatter={(calls) => calls.toLocaleString('fr-FR')}
+                            describePeriod={(hour) => `${hour} h`}
+                            height={5}
+                          />
                         </div>
                       </>
                     )}
-                  </dl>
-                </div>
-              </Carte>
-            )}
-            {data.alerts.length > 0 && (
-              <Carte title="Points d'attention" padding="none">
-                <ul className={layout.list}>
-                  {data.alerts.map((text) => (
-                    <li key={text}>
-                      <span aria-hidden className={layout.dot} data-tone="warning" />
-                      <span className={layout.grow}>{text}</span>
-                    </li>
-                  ))}
-                </ul>
-              </Carte>
-            )}
-          </aside>
-        </div>
+                    <dl className={layout.facts}>
+                      <div>
+                        <dt>Portefeuille suivi</dt>
+                        <dd>{current.book}</dd>
+                      </div>
+                      {promised && (
+                        <div>
+                          <dt>Promesses tenues (30 j)</dt>
+                          <dd>{current.kept === null ? '—' : `${current.kept} %`}</dd>
+                        </div>
+                      )}
+                      {telephony && (
+                        <>
+                          <div>
+                            <dt>Première connexion</dt>
+                            <dd>{current.login}</dd>
+                          </div>
+                          <div>
+                            <dt>Temps en pause</dt>
+                            <dd>{current.pause}</dd>
+                          </div>
+                        </>
+                      )}
+                    </dl>
+                  </div>
+                </Carte>
+              )}
+            </aside>
+          </div>
+        </>
       )}
       {telephony && (
         <Carte

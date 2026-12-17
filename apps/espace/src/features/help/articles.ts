@@ -58,7 +58,7 @@ export const CATEGORIES = [
   { id: 'documents', label: 'Documents et modèles', text: 'Rédiger un courrier, classer, modèles et champs de fusion', icon: 'file', tone: 'surface-3|text-2' },
   {
     id: 'reports',
-    label: 'Statistiques et tableaux de bord',
+    label: 'Rapports et tableaux de bord',
     text: 'Tableau de bord par rôle, rapports, activité de l’équipe',
     icon: 'chart',
     tone: 'bleu-pale|marine-text',
@@ -113,7 +113,7 @@ export const ARTICLES: Article[] = [
             kind: 'table',
             head: ['Rubrique', 'Pages'],
             rows: [
-              ['Pilotage', 'Tableau de bord, Statistiques, Équipe, Facturation'],
+              ['Pilotage', 'Tableau de bord, Rapports, Équipe, Facturation'],
               ['Portefeuille', 'Créanciers, Débiteurs'],
               ['Recouvrement', 'Relances, Échéanciers, Contentieux'],
               ['Communication', 'Appels, E-mails, SMS'],
@@ -153,7 +153,7 @@ export const ARTICLES: Article[] = [
             rows: [
               ['Gestionnaire de créances', 'Tableau de bord (priorités du jour), puis Relances et Appels'],
               ['Responsable du recouvrement', 'Débiteurs (dossiers à attribuer), Échéanciers (demandes à valider)'],
-              ['Directeur', 'Tableau de bord (chiffres globaux), Statistiques, Facturation'],
+              ['Directeur', 'Tableau de bord (chiffres globaux), Rapports, Facturation'],
               [
                 'Développeur',
                 'Paramètres techniques et support des comptes ; aucun dossier, sauf avec la délégation administrative, qui lui ouvre ceux du Responsable (jamais ceux d’un Directeur)',
@@ -278,7 +278,7 @@ export const ARTICLES: Article[] = [
     ],
     related: ['recherche-et-raccourcis', 'regler-l-affichage', 'roles-et-permissions'],
     // « État des services » (13/12/2026), then its summary and its families (13/12/2026).
-    updated: '14/12/2026',
+    updated: '17/12/2026',
   },
   {
     slug: 'recherche-et-raccourcis',
@@ -1598,7 +1598,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Si « Transcription et résumé des appels » est activé dans [Paramètres › Assistant IA](/parametres/ia) et que l’enregistrement a été annoncé, l’appel peut être transcrit une fois terminé, jamais pendant, et seulement à votre demande : après « Raccrocher » (l’annonce cochée, ou confirmée après l’appel par « L’annonce a été faite »), « Résumer » demande sa transcription et son résumé à l’assistant ; rien n’est demandé au raccrochage. L’enregistrement est alors lu chez 3CX et le panneau affiche « Transcription et résumé de l’appel en préparation… ». Quelques secondes plus tard, le résultat proposé, ce que l’appel relève, un résumé et quelques phrases de l’appel (« Vous » pour vous, « Interlocuteur » pour le débiteur) s’affichent dans « Assistant IA · résumé de l’appel ». « Appliquer à la fiche » reprend le résultat, le montant, la date, les factures et le résumé, à vérifier avant d’enregistrer ; « Ignorer » laisse la fiche telle quelle ; une proposition ni appliquée ni ignorée est notée « ignorée » à l’enregistrement de la fiche. Si le résumé n’a pas pu être préparé (enregistrement introuvable, appel trop long, budget du mois atteint…), le panneau le dit : qualifiez l’appel vous-même. La transcription d’un appel résumé est gardée 6 mois, chiffrée, comme l’enregistrement, puis effacée (tout de suite si le dossier est effacé) ; les phrases citées sont effacées du journal de l’IA au bout de 6 mois. Quand la fiche est enregistrée avec l’annonce cochée, l’enregistrement de l’appel est copié de 3CX dans le bucket des enregistrements, chiffré, gardé 6 mois puis effacé ; le Directeur et le Responsable l’écoutent depuis [Statistiques › Performance](/rapports?onglet=equipe), « Appels passés », ou depuis l’onglet « Échanges » de la fiche du dossier, comme le Développeur avec la délégation administrative depuis la fiche des dossiers qu’il traite. Sans annonce, il n’est jamais copié ; tant que le bucket des enregistrements n’est pas réglé dans Paramètres techniques, aucun enregistrement n’est copié : il reste chez 3CX quelques jours.',
+            text: 'Si « Transcription et résumé des appels » est activé dans [Paramètres › Assistant IA](/parametres/ia) et que l’enregistrement a été annoncé, l’appel peut être transcrit une fois terminé, jamais pendant, et seulement à votre demande : après « Raccrocher » (l’annonce cochée, ou confirmée après l’appel par « L’annonce a été faite »), « Résumer » demande sa transcription et son résumé à l’assistant ; rien n’est demandé au raccrochage. L’enregistrement est alors lu chez 3CX et le panneau affiche « Transcription et résumé de l’appel en préparation… ». Quelques secondes plus tard, le résultat proposé, ce que l’appel relève, un résumé et quelques phrases de l’appel (« Vous » pour vous, « Interlocuteur » pour le débiteur) s’affichent dans « Assistant IA · résumé de l’appel ». « Appliquer à la fiche » reprend le résultat, le montant, la date, les factures et le résumé, à vérifier avant d’enregistrer ; « Ignorer » laisse la fiche telle quelle ; une proposition ni appliquée ni ignorée est notée « ignorée » à l’enregistrement de la fiche. Si le résumé n’a pas pu être préparé (enregistrement introuvable, appel trop long, budget du mois atteint…), le panneau le dit : qualifiez l’appel vous-même. La transcription d’un appel résumé est gardée 6 mois, chiffrée, comme l’enregistrement, puis effacée (tout de suite si le dossier est effacé) ; les phrases citées sont effacées du journal de l’IA au bout de 6 mois. Quand la fiche est enregistrée avec l’annonce cochée, l’enregistrement de l’appel est copié de 3CX dans le bucket des enregistrements, chiffré, gardé 6 mois puis effacé ; le Directeur et le Responsable l’écoutent depuis [Rapports › Performance](/rapports?onglet=equipe), « Appels passés », ou depuis l’onglet « Échanges » de la fiche du dossier, comme le Développeur avec la délégation administrative depuis la fiche des dossiers qu’il traite. Sans annonce, il n’est jamais copié ; tant que le bucket des enregistrements n’est pas réglé dans Paramètres techniques, aucun enregistrement n’est copié : il reste chez 3CX quelques jours.',
           },
           {
             kind: 'p',
@@ -1684,7 +1684,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['recherche-et-raccourcis', 'agenda-des-relances'],
-    updated: '14/12/2026',
+    updated: '17/12/2026',
   },
   {
     slug: 'repondre-aux-e-mails',
@@ -2142,7 +2142,7 @@ export const ARTICLES: Article[] = [
     audience: 'Gestionnaires, Responsable, Directeur',
     screens: [
       { label: 'Tableau de bord', href: '/' },
-      { label: 'Statistiques', href: '/rapports' },
+      { label: 'Rapports', href: '/rapports' },
     ],
     sections: [
       {
@@ -2179,7 +2179,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Statistiques](/rapports) et choisissez la période et le créancier. La page a deux onglets : « Recouvrement », ouvert en premier, avec les chiffres du portefeuille, et « Performance », avec l’activité des gestionnaires, les appels passés et les comptes (pas pour un Gestionnaire). La période reste dans l’adresse de la page : un rechargement ou un lien envoyé à un collègue la garde. Sous le titre, la page dit de qui sont les chiffres : « tous créanciers », le nom du créancier choisi, ou « vos dossiers ».',
+              'Ouvrez [Rapports](/rapports) et choisissez la période et le créancier. La page a deux onglets : « Recouvrement », ouvert en premier, avec les chiffres du portefeuille (créances confiées et recouvrées, issue des dossiers clos), puis le commentaire de la période à côté des rapports programmés, et la performance des gestionnaires ; « Performance », avec d’abord les points d’attention, puis les gestionnaires et leur détail, les appels passés et les comptes (pas pour un Gestionnaire). La période reste dans l’adresse de la page : un rechargement ou un lien envoyé à un collègue la garde. Sous le titre, la page dit de qui sont les chiffres : « tous créanciers », le nom du créancier choisi, ou « vos dossiers ».',
               'Lisez « Créances confiées et montants recouvrés » et « Issue des dossiers clos ». « Performance des gestionnaires » (« Vos résultats » pour un Gestionnaire) donne les chiffres de la période choisie : voir plus bas.',
               '« Exporter Excel » ou « Générer le PDF » : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez : un classeur Excel (.xlsx), où montants et dates se calculent et se trient, ou un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le PDF dessine le confié et le recouvré en barres, donne le taux de recouvrement de chaque période et leur total, la répartition des dossiers clos et le total de l’équipe ; une partie sans chiffres le dit. Le téléchargement est noté au journal d’audit.',
               'Dans « Rapports programmés », donnez un nom et un envoi pour recevoir le rapport régulièrement : chaque destinataire reçoit un e-mail avec les chiffres de la période, le rapport en PDF à la charte du cabinet (« rapport-AAAA-MM-JJ.pdf ») et le détail en CSV, calculés sur les dossiers qu’il lit lui-même.',
@@ -2187,7 +2187,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Dans Statistiques aussi, les graphiques ne remplacent jamais les chiffres, toujours écrits à côté. « Créances confiées et montants recouvrés » dessine, pour chaque semaine du mois ou chaque mois du trimestre et de l’année, la barre claire du confié et la barre marine du recouvré côte à côte, et écrit leurs montants dessous, chacun après une marque de sa couleur (« 182 k€ », ou le montant entier sous 10 000 €) ; quand une colonne manque de place pour ses montants (un téléphone, l’année entière sur un écran étroit, un texte agrandi), chaque période devient une ligne : la période, ses deux barres, ses deux montants. « Voir les données » donne les mêmes chiffres en tableau, à l’euro. « Issue des dossiers clos » est un anneau, chaque issue écrite avec sa part dans la légende.',
+            text: 'Dans Rapports aussi, les graphiques ne remplacent jamais les chiffres, toujours écrits à côté. « Créances confiées et montants recouvrés » dessine, pour chaque semaine du mois ou chaque mois du trimestre et de l’année, la barre claire du confié et la barre marine du recouvré côte à côte, et écrit leurs montants dessous, chacun après une marque de sa couleur (« 182 k€ », ou le montant entier sous 10 000 €) ; quand une colonne manque de place pour ses montants (un téléphone, l’année entière sur un écran étroit, un texte agrandi), chaque période devient une ligne : la période, ses deux barres, ses deux montants. « Voir les données » donne les mêmes chiffres en tableau, à l’euro. « Issue des dossiers clos » est un anneau, chaque issue écrite avec sa part dans la légende.',
           },
           {
             kind: 'p',
@@ -2223,7 +2223,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Dans [Statistiques](/rapports), choisissez la période et le créancier, puis « Proposer un commentaire » dans « Commentaire de la période ».',
+              'Dans [Rapports](/rapports), choisissez la période et le créancier, puis « Proposer un commentaire » dans « Commentaire de la période ».',
               'Quelques secondes plus tard, la proposition s’affiche, marquée « Proposé par l’IA ». Relisez-la.',
               '« Appliquer au PDF » : le commentaire figure dans votre prochain PDF de cette période, le même jour, avec votre nom comme validateur. « Annuler » le retire. « Ignorer » : le PDF sort sans commentaire.',
             ],
@@ -2240,7 +2240,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Réservé au Directeur, et au Responsable du recouvrement qui a la délégation administrative (jamais au Développeur). Dans [Statistiques](/rapports), choisissez un créancier : la carte « Rapport rédigé au créancier » permet d’écrire, pour un mois terminé, la « Synthèse », les « Actions menées », les « Points d’attention » et les « Recommandations et prochaines étapes ».',
+            text: 'Réservé au Directeur, et au Responsable du recouvrement qui a la délégation administrative (jamais au Développeur). Dans [Rapports](/rapports), choisissez un créancier : la carte « Rapport rédigé au créancier » permet d’écrire, pour un mois terminé, la « Synthèse », les « Actions menées », les « Points d’attention » et les « Recommandations et prochaines étapes ».',
           },
           {
             kind: 'steps',
@@ -2263,7 +2263,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'L’onglet [Performance](/rapports?onglet=equipe) de Statistiques montre l’activité des gestionnaires et les appels passés de la période choisie (Aujourd’hui, 7 jours, 30 jours), montants à l’euro, et les points d’attention. « Objectifs de l’équipe » ouvre [Paramètres › Règles et validations](/parametres/regles), bloc « Objectifs ». Réservé au Responsable et au Directeur. Le Développeur, qui ne lit pas les rapports, garde l’entrée « Équipe » du menu, où il ne gère que les comptes. Tant que la téléphonie (3CX) n’est pas connectée, le tableau « Gestionnaires » montre le portefeuille suivi, les promesses relevées par Legarec et l’encaissé, sans colonne d’appels, et la recherche trouve un gestionnaire par son nom ou par le créancier qu’il suit. Avec la téléphonie, le détail d’un gestionnaire dessine ses « Appels par heure », de 8 h à 18 h : chaque heure et son nombre d’appels sont écrits sous sa barre, ou sur une ligne par heure quand la place manque.',
+            text: 'L’onglet [Performance](/rapports?onglet=equipe) de Rapports montre l’activité des gestionnaires et les appels passés de la période choisie (Aujourd’hui, 7 jours, 30 jours), montants à l’euro ; les points d’attention viennent en premier. « Objectifs de l’équipe » ouvre [Paramètres › Règles et validations](/parametres/regles), bloc « Objectifs ». Réservé au Responsable et au Directeur. Le Développeur, qui ne lit pas les rapports, garde l’entrée « Équipe » du menu, où il ne gère que les comptes. Tant que la téléphonie (3CX) n’est pas connectée, le tableau « Gestionnaires » montre le portefeuille suivi, les promesses relevées par Legarec et l’encaissé, sans colonne d’appels, et la recherche trouve un gestionnaire par son nom ou par le créancier qu’il suit. Avec la téléphonie, le détail d’un gestionnaire dessine ses « Appels par heure », de 8 h à 18 h : chaque heure et son nombre d’appels sont écrits sous sa barre, ou sur une ligne par heure quand la place manque.',
           },
           {
             kind: 'p',
@@ -2273,7 +2273,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'gerer-les-comptes'],
-    updated: '14/12/2026',
+    updated: '17/12/2026',
   },
   // Comptes, rôles et sécurité
   {
@@ -2377,7 +2377,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Profil, ouvert en premier : prénom et nom (non modifiables : une correction se demande au Directeur), fonction, poste 3CX, « Mobile personnel » (facultatif, modifiable, puis « Enregistrer » ; vu par vous, les Directeurs et le Responsable du recouvrement dans [Statistiques › Performance](/rapports?onglet=equipe), jamais par un collègue, un créancier ou un débiteur ; aucun SMS n’y part ; effacé quand le compte est désactivé), langue et fuseau horaire.',
+              'Profil, ouvert en premier : prénom et nom (non modifiables : une correction se demande au Directeur), fonction, poste 3CX, « Mobile personnel » (facultatif, modifiable, puis « Enregistrer » ; vu par vous, les Directeurs et le Responsable du recouvrement dans [Rapports › Performance](/rapports?onglet=equipe), jamais par un collègue, un créancier ou un débiteur ; aucun SMS n’y part ; effacé quand le compte est désactivé), langue et fuseau horaire.',
               'Activité : un calendrier de ce que vous avez fait jour par jour depuis six mois (appels qualifiés, relances et messages envoyés, paiements enregistrés) et la part atteinte de vos objectifs (appels du mois, promesses tenues sur 30 jours, encaissements du mois sur vos dossiers). Le Développeur, qui ne voit aucun dossier, n’a pas cet onglet.',
               'Sécurité et connexion : mot de passe, double authentification, [code de verrouillage](/aide/double-authentification), sessions actives.',
               'Notifications : pour chaque événement, Dans l’app et E-mail ; résumé quotidien à 8:00 ; ne pas déranger en dehors de 8:00–19:00.',
@@ -2437,7 +2437,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['double-authentification', 'regler-l-affichage'],
-    updated: '14/12/2026',
+    updated: '17/12/2026',
   },
   {
     slug: 'roles-et-permissions',
@@ -2544,7 +2544,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Statistiques › Performance](/rapports?onglet=equipe) (Développeur : [Équipe](/equipe)) ou [Paramètres › Comptes utilisateurs](/parametres/users), carte « Collaborateurs ».',
+              'Ouvrez [Rapports › Performance](/rapports?onglet=equipe) (Développeur : [Équipe](/equipe)) ou [Paramètres › Comptes utilisateurs](/parametres/users), carte « Collaborateurs ».',
               'Cliquez sur « + Créer un compte ».',
               'Saisissez prénom, nom, rôle et adresse. Pour un collaborateur : une adresse @legarec.fr (initiales ; en double, ajoutez la deuxième lettre du nom). Les adresses partagées (recouvrement@, support@, contact@, dpo@, no-reply@…) sont refusées : « Adresse partagée réservée » ; administratif@ peut être le compte d’une personne. Pour un créancier : l’adresse de l’interlocuteur et le créancier.',
               '« Envoyer l’invitation » et confirmez.',
@@ -2579,7 +2579,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['roles-et-permissions', 'double-authentification'],
-    updated: '14/12/2026',
+    updated: '17/12/2026',
   },
   {
     slug: 'demande-rgpd',
@@ -2872,7 +2872,7 @@ export const ARTICLES: Article[] = [
               'Synthèse des dossiers en tête de la fiche débiteur ; avec « Synthèse refaite automatiquement », chaque nouvel événement envoie le dossier au fournisseur sans qu’un collaborateur l’ait ouvert.',
               'Colonnes des fichiers importés : une correspondance proposée quand un fichier de factures n’a pas les colonnes du modèle ; seuls les noms des colonnes et la forme des valeurs sont envoyés.',
               'Lecture des factures importées, et recherche en langage courant.',
-              'Commentaire des rapports et rapport rédigé au créancier, proposés dans [Statistiques](/rapports) et relus avant d’entrer dans le PDF ou avant l’envoi (voir [Tableau de bord et rapports](/aide/tableau-de-bord-et-rapports)).',
+              'Commentaire des rapports et rapport rédigé au créancier, proposés dans [Rapports](/rapports) et relus avant d’entrer dans le PDF ou avant l’envoi (voir [Tableau de bord et rapports](/aide/tableau-de-bord-et-rapports)).',
             ],
           },
         ],
@@ -2903,7 +2903,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'repondre-aux-e-mails', 'sms-de-relance'],
-    updated: '14/12/2026',
+    updated: '17/12/2026',
   },
   // Espaces externes
   {
@@ -2960,7 +2960,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Quand le cabinet a envoyé le rapport rédigé du mois (Statistiques › « Rapport rédigé au créancier »), le PDF « Rapport mensuel » de ce mois s’ouvre sur sa « Synthèse », ses « Actions menées », ses « Points d’attention » et ses « Recommandations et prochaines étapes », avant les dossiers, les encaissements et les reversements. À l’envoi, chaque compte actif du créancier reçoit l’e-mail « Votre rapport mensuel est disponible », qui mène à « Relevés et rapports ».',
+            text: 'Quand le cabinet a envoyé le rapport rédigé du mois (Rapports › « Rapport rédigé au créancier »), le PDF « Rapport mensuel » de ce mois s’ouvre sur sa « Synthèse », ses « Actions menées », ses « Points d’attention » et ses « Recommandations et prochaines étapes », avant les dossiers, les encaissements et les reversements. À l’envoi, chaque compte actif du créancier reçoit l’e-mail « Votre rapport mensuel est disponible », qui mène à « Relevés et rapports ».',
           },
         ],
       },
@@ -2981,7 +2981,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['valider-un-depot', 'releve-de-reversement', 'espace-debiteur'],
-    updated: '14/12/2026',
+    updated: '17/12/2026',
   },
   {
     slug: 'espace-debiteur',
