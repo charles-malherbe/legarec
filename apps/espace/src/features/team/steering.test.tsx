@@ -31,24 +31,32 @@ describe('« Rapports » (« Statistiques » from 14 to 17/12/2026) with the sec
   const nav = () => screen.getByRole('navigation', { name: 'Navigation principale' });
   it('shows the two sections to the Director, « Équipe » in the address, under the same title', async () => {
     const { container } = openAs('ad', '/rapports');
-    const sections = await screen.findByRole('tablist', { name: 'Sections des statistiques' });
+    const sections = await screen.findByRole('tablist', { name: 'Sections des rapports' });
     expect(within(sections).getByRole('tab', { name: 'Recouvrement' })).toHaveAttribute('aria-selected', 'true');
     expect(within(nav()).queryByRole('link', { name: /^Équipe/ })).toBeNull();
     expect(within(nav()).getByRole('link', { name: /^Rapports/ })).toHaveAttribute('href', '/rapports');
     await userEvent.click(within(sections).getByRole('tab', { name: 'Performance' }));
     expect(await screen.findByRole('heading', { name: 'Gestionnaires' })).toBeVisible();
     expect(screen.getByRole('heading', { level: 1, name: 'Rapports' })).toBeVisible();
-    expect(within(screen.getByRole('tablist', { name: 'Sections des statistiques' })).getByRole('tab', { name: 'Performance' })).toHaveAttribute(
+    expect(within(screen.getByRole('tablist', { name: 'Sections des rapports' })).getByRole('tab', { name: 'Performance' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
     expect(await axeViolations(container)).toEqual([]);
   });
+  it('gives the accounts a section of their own, « Collaborateurs », after the managers’ activity (17/12/2026)', async () => {
+    openAs('ad', '/rapports?onglet=equipe');
+    await screen.findByRole('heading', { name: 'Gestionnaires' });
+    expect(screen.queryByRole('heading', { name: 'Collaborateurs' })).toBeNull();
+    await userEvent.click(within(screen.getByRole('tablist', { name: 'Sections des rapports' })).getByRole('tab', { name: 'Collaborateurs' }));
+    expect(await screen.findByRole('heading', { name: 'Collaborateurs' })).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Gestionnaires' })).toBeNull();
+  });
   it('leads the old address /equipe to the section « Équipe »', async () => {
     openAs('cl', '/equipe');
     expect(await screen.findByRole('heading', { name: 'Gestionnaires' })).toBeVisible();
     expect(screen.getByRole('heading', { level: 1, name: 'Rapports' })).toBeVisible();
-    expect(within(screen.getByRole('tablist', { name: 'Sections des statistiques' })).getByRole('tab', { name: 'Performance' })).toHaveAttribute(
+    expect(within(screen.getByRole('tablist', { name: 'Sections des rapports' })).getByRole('tab', { name: 'Performance' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
@@ -56,7 +64,7 @@ describe('« Rapports » (« Statistiques » from 14 to 17/12/2026) with the sec
   it('keeps the Gestionnaire on his own results, without the section « Équipe »', async () => {
     openAs('hb', '/rapports?onglet=equipe');
     expect(await screen.findByRole('heading', { name: 'Vos résultats' })).toBeVisible();
-    expect(screen.queryByRole('tablist', { name: 'Sections des statistiques' })).toBeNull();
+    expect(screen.queryByRole('tablist', { name: 'Sections des rapports' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Gestionnaires' })).toBeNull();
     expect(within(nav()).queryByRole('link', { name: /^Équipe/ })).toBeNull();
   });
@@ -65,13 +73,13 @@ describe('« Rapports » (« Statistiques » from 14 to 17/12/2026) with the sec
     expect(await screen.findByRole('heading', { level: 1, name: 'Équipe' })).toBeVisible();
     expect(within(nav()).getByRole('link', { name: /^Équipe/ })).toHaveAttribute('href', '/equipe');
     expect(within(nav()).queryByRole('link', { name: /^Rapports/ })).toBeNull();
-    expect(screen.queryByRole('tablist', { name: 'Sections des statistiques' })).toBeNull();
+    expect(screen.queryByRole('tablist', { name: 'Sections des rapports' })).toBeNull();
   });
 });
 
 describe('members', () => {
   it('refuses a second holder of a unique role', async () => {
-    openAs('ad', '/equipe');
+    openAs('ad', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: '+ Créer un compte' }));
     await userEvent.type(screen.getByLabelText(/Prénom/), 'Zoé');
     await userEvent.type(screen.getByLabelText(/^Nom/), 'Marchand');
@@ -82,7 +90,7 @@ describe('members', () => {
     expect(await screen.findByText(/unique et déjà attribué à Camille LAURENT/)).toBeInTheDocument();
   });
   it('disables an account with a reason and reassigns its cases', async () => {
-    openAs('cl', '/equipe');
+    openAs('cl', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: 'Désactiver Thomas GIRAUD' }));
     const dialog = await inDialog();
     expect(dialog.getByText('97 → Camille LAURENT')).toBeVisible();
@@ -91,7 +99,7 @@ describe('members', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Désactiver Thomas GIRAUD' })).toBeNull());
   });
   it('deletes an invitation, expired or not (10/12/2026)', async () => {
-    openAs('cl', '/equipe');
+    openAs('cl', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('tab', { name: /Invitations/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Supprimer l’invitation de Nadia KACI' }));
     const dialog = await inDialog();
@@ -101,7 +109,7 @@ describe('members', () => {
     expect(screen.queryByRole('button', { name: 'Supprimer l’invitation de Nadia KACI' })).toBeNull();
   });
   it('deletes an account that has served by disabling and anonymizing it, and says so first', async () => {
-    openAs('cl', '/equipe');
+    openAs('cl', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: 'Supprimer le compte de Lucas PERRIN' }));
     const dialog = await inDialog();
     expect(dialog.getByText('Désactivation et anonymisation (compte déjà utilisé)')).toBeVisible();
@@ -113,7 +121,7 @@ describe('members', () => {
     expect(screen.queryByRole('button', { name: /Supprimer le compte de Camille LAURENT/ })).toBeNull();
   });
   it('refuses to disable an account whose cases have changed since', async () => {
-    openAs('cl', '/equipe');
+    openAs('cl', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: 'Désactiver Thomas GIRAUD' }));
     const dialog = await inDialog();
     server.use(http.post('/api/members/:id/disable', () => HttpResponse.json({ code: 'CHANGED' }, { status: 409 })));
@@ -123,7 +131,7 @@ describe('members', () => {
     expect(screen.queryByText('Compte désactivé, dossiers remis au Responsable.')).toBeNull();
   });
   it('says why the professional address is refused once the field is left', async () => {
-    openAs('ad', '/equipe');
+    openAs('ad', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: '+ Créer un compte' }));
     await userEvent.type(screen.getByLabelText(/Adresse professionnelle/), 'zoe@gmail.com');
     expect(screen.queryByText(/Adresse @legarec\.fr attendue/)).toBeNull();
@@ -132,7 +140,7 @@ describe('members', () => {
     expect(screen.getByRole('button', { name: 'Envoyer l’invitation' })).toBeDisabled();
   });
   it('says that a shared address is reserved, and lets administratif@ through (07/12/2026)', async () => {
-    openAs('ad', '/equipe');
+    openAs('ad', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: '+ Créer un compte' }));
     const field = screen.getByLabelText(/Adresse professionnelle/);
     await userEvent.type(field, 'Contact@legarec.fr');
@@ -151,7 +159,7 @@ describe('members', () => {
     expect(screen.getByRole('link', { name: /Objectifs de l’équipe/ })).toHaveAttribute('href', '/parametres/regles');
   });
   it('tells that the invitation of a collaborator waits for their mailbox', async () => {
-    openAs('ad', '/equipe');
+    openAs('ad', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: '+ Créer un compte' }));
     await userEvent.type(screen.getByLabelText(/Prénom/), 'Zoé');
     await userEvent.type(screen.getByLabelText(/^Nom/), 'Marchand');
@@ -163,7 +171,7 @@ describe('members', () => {
     expect(await screen.findByText('Compte créé : l’invitation part dès que la boîte existe.')).toBeVisible();
   });
   it('corrects the name of a collaborator, whose address stays that of their mailbox', async () => {
-    openAs('ad', '/equipe');
+    openAs('ad', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo BENALI' }));
     const card = within(screen.getByRole('region', { name: 'Compte de Hugo BENALI' }));
     await userEvent.click(card.getByRole('button', { name: 'Corriger le nom ou l’adresse' }));
@@ -179,19 +187,19 @@ describe('members', () => {
     expect(await screen.findByRole('button', { name: 'Gérer : Hugo BENALI-ROUX' })).toBeVisible();
   });
   it('lets nobody correct their own name, but a Director (11/12/2026)', async () => {
-    openAs('cl', '/equipe');
+    openAs('cl', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Camille LAURENT' }));
     const own = within(screen.getByRole('region', { name: 'Compte de Camille LAURENT' }));
     expect(own.queryByRole('button', { name: 'Corriger le nom ou l’adresse' })).toBeNull();
   });
   it('lets a Director correct their own name', async () => {
-    openAs('ad', '/equipe');
+    openAs('ad', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Marie DUBREUIL' }));
     const own = within(screen.getByRole('region', { name: 'Compte de Marie DUBREUIL' }));
     expect(own.getByRole('button', { name: 'Corriger le nom ou l’adresse' })).toBeVisible();
   });
   it('moves the address of a creditor account, and says when it is taken', async () => {
-    openAs('ad', '/equipe');
+    openAs('ad', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('tab', { name: /Créanciers/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Claire BESSON' }));
     const card = within(screen.getByRole('region', { name: 'Compte de Claire BESSON' }));
@@ -209,14 +217,14 @@ describe('members', () => {
     expect(await screen.findByText('Compte modifié.')).toBeVisible();
   });
   it('leaves the account of the Director to the Director, and says why its role stays', async () => {
-    openAs('cl', '/equipe');
+    openAs('cl', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Marie DUBREUIL' }));
     const card = within(screen.getByRole('region', { name: 'Compte de Marie DUBREUIL' }));
     expect(card.queryByRole('button', { name: 'Corriger le nom ou l’adresse' })).toBeNull();
     expect(card.getByText(/Le rôle du Directeur ne se change pas/)).toBeVisible();
   });
   it('changes the role first thing in the account, without offering Director to the manager', async () => {
-    openAs('cl', '/equipe');
+    openAs('cl', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo BENALI' }));
     const card = within(screen.getByRole('region', { name: 'Compte de Hugo BENALI' }));
     const role = card.getByLabelText('Nouveau rôle');
@@ -227,7 +235,7 @@ describe('members', () => {
     expect(await screen.findByText(/unique et déjà attribué à Camille LAURENT/)).toBeVisible();
   });
   it('lays the account out in titled blocks, and closes it', async () => {
-    openAs('cl', '/equipe');
+    openAs('cl', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo BENALI' }));
     const card = within(screen.getByRole('region', { name: 'Compte de Hugo BENALI' }));
     for (const title of ['Rôle', 'Connexion et sécurité', 'Identité', 'Activité récente']) expect(card.getByRole('region', { name: title })).toBeVisible();
@@ -239,7 +247,7 @@ describe('members', () => {
     expect(screen.getByRole('button', { name: 'Gérer : Hugo BENALI' })).toHaveAttribute('aria-expanded', 'false');
   });
   it('hands over an activation link in person, shown once after a summary (05/12/2026)', async () => {
-    openAs('ad', '/equipe');
+    openAs('ad', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('tab', { name: /Invitations/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Lien à remettre : Nadia KACI' }));
     const dialog = await inDialog();
@@ -254,7 +262,7 @@ describe('members', () => {
     expect((await call('ad', '/members/hb/invitation-link', {})).status).toBe(404);
   });
   it('says why the role of an invitation waits', async () => {
-    openAs('ad', '/equipe');
+    openAs('ad', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('tab', { name: /Invitations/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Nadia KACI' }));
     const card = within(screen.getByRole('region', { name: 'Compte de Nadia KACI' }));
@@ -318,7 +326,7 @@ describe('members', () => {
         }),
       ),
     );
-    openAs('ad', '/equipe');
+    openAs('ad', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo BENALI' }));
     const card = screen.getByRole('region', { name: 'Compte de Hugo BENALI' });
     expect(card).toHaveFocus();
@@ -340,7 +348,7 @@ describe('members', () => {
     ['cl', 'Marie DUBREUIL', []],
     ['cl', 'Camille LAURENT', []],
   ])('shows to %s, for the account of %s, only what may be done', async (who, name, shown) => {
-    openAs(who, '/equipe');
+    openAs(who, who === 'dev' ? '/equipe' : '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: `Gérer : ${name}` }));
     const card = within(screen.getByRole('region', { name: `Compte de ${name}` }));
     const support = ['Envoyer un lien de réinitialisation', 'Exiger la 2FA', 'Réinitialiser la double authentification', 'Débloquer'];
@@ -358,7 +366,7 @@ describe('members', () => {
     expect((await call('cl', '/members/hb/extension', { extension: '101' }, 'PUT')).status).toBe(403);
   });
   it('lets the Director set an extension too (06/12/2026)', async () => {
-    openAs('ad', '/equipe');
+    openAs('ad', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: 'Modifier le poste de Thomas GIRAUD' }));
     await userEvent.type(screen.getByLabelText('Poste de Thomas'), '105');
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));

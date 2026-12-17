@@ -32,7 +32,7 @@ export function canOpen(path: string, user: Session): boolean {
 export function delegationFor(path: string, user: Session, search = ''): string | null {
   if (path.startsWith('/parametres/techniques')) return hasDelegation(user, 'TECHNICAL') ? 'technique' : null;
   const administrative = ['/facturation', '/parametres', '/equipe'];
-  const teamSection = path === '/rapports' && new URLSearchParams(search).get('onglet') === 'equipe';
+  const teamSection = path === '/rapports' && ['equipe', 'collaborateurs'].includes(new URLSearchParams(search).get('onglet') ?? '');
   if ((teamSection || administrative.some((route) => path.startsWith(route))) && hasDelegation(user, 'ADMINISTRATIVE')) return 'administrative';
   // The Developer reads and acts on the creditors and the cases for the Director (questions 275 and 410).
   if (user.role === 'DEVELOPER' && DEVELOPER_READS.some((route) => path.startsWith(route)) && holdsDelegation(user, 'ADMINISTRATIVE')) return 'administrative';

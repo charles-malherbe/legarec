@@ -1086,7 +1086,7 @@ describe('account and help', () => {
     await userEvent.type(mobile, '0612345678');
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText('Profil enregistré.')).toBeVisible();
-    openAs('ad', '/equipe');
+    openAs('ad', '/rapports?onglet=collaborateurs');
     const row = (await screen.findByText('cl@legarec.fr')).closest('tr')!;
     expect(within(row).getByRole('link', { name: '06 12 34 56 78' })).toBeVisible();
   });
