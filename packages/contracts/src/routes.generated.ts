@@ -3264,6 +3264,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/cases/{id}/invoices/{invoiceId}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["CasesController_changeInvoiceState"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/cases/{id}/access-code": {
         parameters: {
             query?: never;
@@ -11047,13 +11063,14 @@ export interface operations {
                             statusLabel: string;
                             invoices: {
                                 number: string;
+                                reference: string;
                                 externalRef: string;
                                 /** Format: date */
                                 due: string;
                                 total: number;
                                 left: number;
                                 /** @enum {string} */
-                                state: "UNPAID" | "PARTIAL" | "DISPUTED" | "REMINDED" | "PLAN";
+                                state: "TO_PROCESS" | "IN_PROGRESS" | "SETTLED" | "PROMISE" | "PLAN" | "DUPLICATE_REQUEST";
                             }[];
                         }[];
                         payouts: {
@@ -11766,14 +11783,34 @@ export interface operations {
                             }[];
                         } | null;
                         invoices: {
+                            id: string;
                             number: string;
+                            reference: string;
                             /** Format: date */
                             issued: string;
                             /** Format: date */
                             due: string;
                             amount: number;
                             daysLate: number;
+                            /** @enum {string} */
+                            state: "TO_PROCESS" | "IN_PROGRESS" | "SETTLED" | "PROMISE" | "PLAN" | "DUPLICATE_REQUEST";
+                            figures: {
+                                principal: number;
+                                interest: number;
+                                fees: number;
+                                total: number;
+                                paid: number;
+                                left: number;
+                            };
                         }[];
+                        totals: {
+                            principal: number;
+                            interest: number;
+                            fees: number;
+                            total: number;
+                            paid: number;
+                            left: number;
+                        };
                         history: {
                             id: string;
                             title: string;
@@ -11947,6 +11984,23 @@ export interface operations {
         };
     };
     CasesController_addInvoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CasesController_changeInvoiceState: {
         parameters: {
             query?: never;
             header?: never;
@@ -13978,6 +14032,7 @@ export interface operations {
                         invoices: {
                             id: string;
                             number: string;
+                            reference: string;
                             dueOn: string;
                             amount: number;
                         }[];

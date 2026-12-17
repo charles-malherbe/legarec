@@ -206,6 +206,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     ],
     'POST /cases/:id/address/confirm': [{ sending: '0193a7f2-6c1e-7b3d-9f40-2b8e5d1c7a90' }],
     'POST /cases/:id/notes': [{ text: 'Rappeler après le 5 : le gérant attend le virement d’un client.' }],
+    'PUT /cases/:id/invoices/:invoiceId/state': [{ state: 'DUPLICATE_REQUEST' }, { state: 'TO_PROCESS' }],
     'POST /deposits/:id/accept': [{ expectedTotal: 1_250_000 }],
     'POST /deposits/:id/refuse': [{ reason: 'Créance déjà réglée selon le débiteur : justificatif demandé au créancier.' }],
     'POST /imports/creditors/:id': [new TextEncoder().encode('debiteur;siret\r\n')],

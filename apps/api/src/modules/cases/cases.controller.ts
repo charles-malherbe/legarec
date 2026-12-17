@@ -184,6 +184,22 @@ export class CasesController {
     return this.cases.addToCase(me(), id, body);
   }
 
+  /**
+   * The status of an invoice (17/12/2026): whoever acts on the case, as for a note; reversible (« Annuler » sends the one
+   * before), so nothing to confirm. The Director reads the cases of others without changing them.
+   */
+  @Put(':id/invoices/:invoiceId/state')
+  @WithCases()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  changeInvoiceState(
+    @Param('id') id: string,
+    @Param('invoiceId') invoiceId: string,
+    @Body({ schema: bodies['PUT /cases/:id/invoices/:invoiceId/state'] }) { state }: In<'PUT /cases/:id/invoices/:invoiceId/state'>,
+  ) {
+    return this.cases.changeInvoiceState(id, invoiceId, state);
+  }
+
   @Get(':id/access-code')
   @WithCases()
   @ApiOkResponse({ standardSchema: accessCodeResponse })

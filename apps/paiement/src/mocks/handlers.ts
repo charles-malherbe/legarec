@@ -77,8 +77,8 @@ const seed = (): Stored[] => [
         paid: 100000,
         balance: 532000,
         invoices: [
-          { id: 'i1', number: 'F-2026-0902', dueOn: '2026-10-31', amount: 312000 },
-          { id: 'i2', number: 'F-2026-0927', dueOn: '2026-11-07', amount: 312000 },
+          { id: 'i1', number: 'F-2026-0902', reference: 'LGR-7KQ2MZ9P', dueOn: '2026-10-31', amount: 312000 },
+          { id: 'i2', number: 'F-2026-0927', reference: 'LGR-H4TW8RXC', dueOn: '2026-11-07', amount: 312000 },
         ],
         payments: [{ id: 'p1', amount: 100000, date: '2026-11-14', method: 'TRANSFER', receiptId: 'q1', receiptFile: true }],
         next: { date: '2026-12-05', amount: 532000 },
@@ -96,7 +96,7 @@ const seed = (): Stored[] => [
         paid: 31333,
         statusLabel: 'Échéancier',
         statusTone: 'info',
-        invoices: [{ id: 'i3', number: 'M-5521', dueOn: '2026-09-15', amount: 90000 }],
+        invoices: [{ id: 'i3', number: 'M-5521', reference: 'LGR-N6VB3QJE', dueOn: '2026-09-15', amount: 90000 }],
         payments: [{ id: 'p2', amount: 31333, date: '2026-11-05', method: 'CHEQUE', receiptId: 'q2', receiptFile: true }],
         next: { date: '2026-12-05', amount: 31333 },
         plan: {
@@ -128,7 +128,7 @@ const seed = (): Stored[] => [
         isIndividual: true,
         principal: 84000,
         balance: 84000,
-        invoices: [{ id: 'i4', number: 'CH-118', dueOn: '2026-08-31', amount: 84000 }],
+        invoices: [{ id: 'i4', number: 'CH-118', reference: 'LGR-P9DS5GUA', dueOn: '2026-08-31', amount: 84000 }],
         statusLabel: 'Échéancier proposé',
         statusTone: 'info',
         // Proposed by the firm, waiting for « Signer l'échéancier » (question 449).

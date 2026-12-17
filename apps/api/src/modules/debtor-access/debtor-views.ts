@@ -146,7 +146,7 @@ export class DebtorViews {
       paid: ledger.payments.filter((payment) => payment.status !== 'BOUNCED').reduce((sum, payment) => sum + payment.amount, 0),
       invoices: ledger.invoices
         .filter((invoice) => invoice.principalLeft > 0)
-        .map((invoice) => ({ id: invoice.id, number: invoice.number, dueOn: invoice.dueOn, amount: invoice.principalLeft })),
+        .map((invoice) => ({ id: invoice.id, number: invoice.number, reference: invoice.reference, dueOn: invoice.dueOn, amount: invoice.principalLeft })),
       payments: ledger.payments
         .filter((payment) => payment.status !== 'BOUNCED')
         .map((payment) => ({

@@ -73,7 +73,7 @@ export class ShellController {
         id: `f:${item.id}`,
         kind: 'INVOICE',
         title: item.number,
-        sub: `${item.debtor} · ${item.creditor} · ${formatCents(Number(item.left), { decimals: 'always' })}`,
+        sub: `${item.reference} · ${item.debtor} · ${item.creditor} · ${formatCents(Number(item.left), { decimals: 'always' })}`,
         // The case opens on its invoices.
         href: `/debiteurs/${item.case_id}?onglet=factures`,
         initials: initialsOf(item.debtor),

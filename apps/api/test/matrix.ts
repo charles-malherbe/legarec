@@ -831,6 +831,19 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ text: 'Rappeler après le 5.' }),
     expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
   },
+  // The status of an invoice (17/12/2026): whoever acts on the case, as a note; the Director holds no case of nobody.
+  'PUT /staff/cases/:id/invoices/:invoiceId/state': {
+    path: async (test) => {
+      const { id, creditorId } = await newCase(test);
+      const { rows } = await test.database.admin.query<{ id: string }>(
+        "INSERT INTO case_invoices (case_id, creditor_id, number, issued_on, due_on, claimed_cents, principal_cents) VALUES ($1, $2, 'M-1', '2026-01-01', '2026-02-01', 1000, 1000) RETURNING id",
+        [id, creditorId],
+      );
+      return `/staff/cases/${id}/invoices/${rows[0]!.id}/state`;
+    },
+    body: () => ({ state: 'DUPLICATE_REQUEST' }),
+    expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
+  },
   // The Director and the manager, from a case they act on (question 138), and the Developer for the Director (question 410,
   // DEVELOPER_ACTS): the Director holds no case of nobody. The name shown is not the one known: refused once let in.
   'PUT /staff/cases/:id/debtor': {
@@ -1959,6 +1972,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'PUT /staff/cases/:id/creditor-requests/:requestId/cancel': 204,
   'PUT /staff/cases/:id/debtor': 409,
   'PUT /staff/cases/:id/debtor-details': 204,
+  'PUT /staff/cases/:id/invoices/:invoiceId/state': 204,
   'PUT /staff/cases/:id/payments/:paymentId': 204,
   'PUT /staff/emails/:id/archive': 204,
   'PUT /staff/emails/:id/category': 204,

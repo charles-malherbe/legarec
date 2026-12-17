@@ -8,6 +8,7 @@ import {
   addressConfirmation,
   caseCheck,
   caseNote,
+  invoiceStateChange,
   disputeLiftBody,
   debtorCorrection,
   debtorDetails,
@@ -401,6 +402,8 @@ export const REQUEST_BODIES = {
     // « Confirmer l'adresse » after a letter came back (lot 7): the letter shown, refused (409) once another one is to check.
     'POST /cases/:id/address/confirm': addressConfirmation,
     'POST /cases/:id/notes': caseNote,
+    // The status of an invoice (17/12/2026), from a case one acts on.
+    'PUT /cases/:id/invoices/:invoiceId/state': invoiceStateChange,
     'POST /deposits/:id/accept': depositAcceptance,
     'POST /deposits/:id/refuse': depositRefusal,
     'POST /imports/creditors/:id': fileBody,

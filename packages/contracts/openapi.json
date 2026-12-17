@@ -14850,6 +14850,9 @@
                                 "number": {
                                   "type": "string"
                                 },
+                                "reference": {
+                                  "type": "string"
+                                },
                                 "externalRef": {
                                   "type": "string"
                                 },
@@ -14871,16 +14874,18 @@
                                 "state": {
                                   "type": "string",
                                   "enum": [
-                                    "UNPAID",
-                                    "PARTIAL",
-                                    "DISPUTED",
-                                    "REMINDED",
-                                    "PLAN"
+                                    "TO_PROCESS",
+                                    "IN_PROGRESS",
+                                    "SETTLED",
+                                    "PROMISE",
+                                    "PLAN",
+                                    "DUPLICATE_REQUEST"
                                   ]
                                 }
                               },
                               "required": [
                                 "number",
+                                "reference",
                                 "externalRef",
                                 "due",
                                 "total",
@@ -17153,7 +17158,13 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "id": {
+                            "type": "string"
+                          },
                           "number": {
+                            "type": "string"
+                          },
+                          "reference": {
                             "type": "string"
                           },
                           "issued": {
@@ -17175,17 +17186,120 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "TO_PROCESS",
+                              "IN_PROGRESS",
+                              "SETTLED",
+                              "PROMISE",
+                              "PLAN",
+                              "DUPLICATE_REQUEST"
+                            ]
+                          },
+                          "figures": {
+                            "type": "object",
+                            "properties": {
+                              "principal": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "interest": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "fees": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "total": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "paid": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "left": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "principal",
+                              "interest",
+                              "fees",
+                              "total",
+                              "paid",
+                              "left"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
+                          "id",
                           "number",
+                          "reference",
                           "issued",
                           "due",
                           "amount",
-                          "daysLate"
+                          "daysLate",
+                          "state",
+                          "figures"
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "totals": {
+                      "type": "object",
+                      "properties": {
+                        "principal": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "interest": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "fees": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "paid": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "left": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "principal",
+                        "interest",
+                        "fees",
+                        "total",
+                        "paid",
+                        "left"
+                      ],
+                      "additionalProperties": false
                     },
                     "history": {
                       "type": "array",
@@ -17984,6 +18098,7 @@
                     "mainContact",
                     "aiSummary",
                     "invoices",
+                    "totals",
                     "history",
                     "correctable",
                     "addressCheck",
@@ -18042,6 +18157,31 @@
           "roles": [
             "DIRECTOR",
             "COLLECTION_MANAGER"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/invoices/{invoiceId}/state": {
+      "put": {
+        "operationId": "CasesController_changeInvoiceState",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       }
@@ -22622,6 +22762,9 @@
                           "number": {
                             "type": "string"
                           },
+                          "reference": {
+                            "type": "string"
+                          },
                           "dueOn": {
                             "type": "string"
                           },
@@ -22634,6 +22777,7 @@
                         "required": [
                           "id",
                           "number",
+                          "reference",
                           "dueOn",
                           "amount"
                         ],

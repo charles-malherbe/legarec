@@ -327,13 +327,14 @@ model Case {
   @@map("cases")
 }
 
+/// The status of the processing of an invoice (17/12/2026): set by the team, and by the database where it knows the fact.
 enum InvoiceState {
-  UNPAID
-  PARTIAL
-  DISPUTED
-  REMINDED
+  TO_PROCESS
+  IN_PROGRESS
+  SETTLED
+  PROMISE
   PLAN
-  PAID
+  DUPLICATE_REQUEST
 
   @@map("invoice_state")
 }
@@ -349,7 +350,9 @@ model CaseInvoice {
   claimedCents       Int          @map("claimed_cents")
   principalCents     Int          @map("principal_cents")
   principalPaidCents Int          @default(0) @map("principal_paid_cents")
-  state              InvoiceState @default(UNPAID)
+  state              InvoiceState @default(TO_PROCESS)
+  /// « LGR- » and eight characters (17/12/2026): drawn by the database, unique, never changed.
+  reference          String       @unique(map: "case_invoices_reference_key") @default(dbgenerated("app.new_invoice_reference()"))
   createdBy          String?      @map("created_by") @db.Uuid
   createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
 

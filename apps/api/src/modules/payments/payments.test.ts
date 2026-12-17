@@ -87,14 +87,40 @@ describe('a payment', () => {
     expect(after.interest).toBe(0);
     expect(after.fees).toBe(8000);
     expect(await rows('SELECT number, principal_paid_cents, state FROM case_invoices WHERE case_id = $1 ORDER BY number', [id])).toEqual([
-      { number: 'F-1', principal_paid_cents: 100_000, state: 'PAID' },
-      { number: 'F-2', principal_paid_cents: 20_000, state: 'PARTIAL' },
+      { number: 'F-1', principal_paid_cents: 100_000, state: 'SETTLED' },
+      { number: 'F-2', principal_paid_cents: 20_000, state: 'IN_PROGRESS' },
     ]);
     // In the history, which the creditor reads.
     expect(await rows('SELECT kind, visible_to_creditor FROM case_events WHERE case_id = $1', [id])).toContainEqual({
       kind: 'PAYMENT_RECORDED',
       visible_to_creditor: true,
     });
+  });
+
+  it('adds up on the case page: principal + interest + fees = total, total − paid = left, by invoice and for the case (17/12/2026)', async () => {
+    const id = await makeCase(test.s.officerA, [100_000, 50_000]);
+    const before = await detail('officerA', id);
+    const interest = before.interest;
+    expect(before.totals).toEqual({ principal: 150_000, interest, fees: 8000, total: 158_000 + interest, paid: 0, left: 158_000 + interest });
+    // Interest first, then the oldest principal, then a part of the second invoice.
+    await pay('officerA', id, cheque(interest + 120_000));
+    const after = await detail('officerA', id);
+    expect(after.totals).toEqual({ principal: 150_000, interest, fees: 8000, total: 158_000 + interest, paid: interest + 120_000, left: 38_000 });
+    // What is left is what the case owes, as the figures above it say.
+    expect(after.totals.left).toBe(after.principal + after.interest + after.fees);
+    const [first, second] = after.invoices;
+    expect(first).toMatchObject({ number: 'F-1', state: 'SETTLED', figures: { principal: 100_000, fees: 4000 } });
+    expect(second).toMatchObject({ number: 'F-2', state: 'IN_PROGRESS', figures: { principal: 50_000, paid: 20_000 + second!.figures.interest, fees: 4000 } });
+    // The interest paid goes to the invoices oldest first: each one has paid its own.
+    expect(first!.figures.paid).toBe(100_000 + first!.figures.interest);
+    expect(first!.figures.left).toBe(4000);
+    for (const key of ['principal', 'interest', 'fees', 'total', 'paid', 'left'] as const)
+      expect(after.invoices.reduce((sum, invoice) => sum + invoice.figures[key], 0)).toBe(after.totals[key]);
+    for (const invoice of after.invoices) {
+      expect(invoice.figures.total).toBe(invoice.figures.principal + invoice.figures.interest + invoice.figures.fees);
+      expect(invoice.figures.left).toBe(invoice.figures.total - invoice.figures.paid);
+      expect(invoice.reference).toMatch(/^LGR-[A-HJKMNP-Z2-9]{8}$/u);
+    }
   });
 
   it('never charges an individual interest before the formal notice, nor the 40 €', async () => {
@@ -118,7 +144,7 @@ describe('a payment', () => {
     const entries = await rows<{ amount_cents: number }>('SELECT amount_cents FROM payment_allocations WHERE case_id = $1', [id]);
     expect(entries.reduce((sum, entry) => sum + entry.amount_cents, 0)).toBe(0);
     expect(entries.filter((entry) => entry.amount_cents < 0)).toHaveLength(entries.length / 2);
-    expect(await rows('SELECT count(*)::int AS n FROM case_invoices WHERE case_id = $1 AND principal_paid_cents = 0 AND state = $2', [id, 'UNPAID'])).toEqual([
+    expect(await rows('SELECT count(*)::int AS n FROM case_invoices WHERE case_id = $1 AND principal_paid_cents = 0 AND state <> $2', [id, 'SETTLED'])).toEqual([
       { n: 2 },
     ]);
     // Once only.

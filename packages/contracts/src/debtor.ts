@@ -65,7 +65,8 @@ export const debtorCase = debtorCaseSummary.extend({
   interest: cents,
   indemnity: cents,
   paid: cents,
-  invoices: z.array(z.object({ id: z.string(), number: z.string(), dueOn: z.string(), amount: cents })),
+  /** `reference`: the Legarec reference of the invoice (17/12/2026), beside the number of the creditor. */
+  invoices: z.array(z.object({ id: z.string(), number: z.string(), reference: z.string(), dueOn: z.string(), amount: cents })),
   payments: z.array(
     z.object({
       id: z.string(),
