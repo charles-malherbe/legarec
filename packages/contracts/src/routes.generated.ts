@@ -13185,7 +13185,14 @@ export interface operations {
                         fileName: string;
                         fileSize: string;
                         source: string;
-                        block: string;
+                        zones: {
+                            name: string;
+                            label: string;
+                            max: number;
+                            singleLine: boolean;
+                            text: string;
+                        }[];
+                        fields: string[];
                         /** @enum {string} */
                         status: "PUBLISHED" | "IMPORTED" | "RESTORED" | "WAITING";
                         canImport: boolean;
@@ -13200,7 +13207,9 @@ export interface operations {
                                 label: string;
                                 detail: string;
                             }[];
-                            source: string;
+                            zones: {
+                                [key: string]: string;
+                            };
                         } | null;
                         versions: {
                             number: number;

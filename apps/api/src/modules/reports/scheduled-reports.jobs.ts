@@ -1,9 +1,11 @@
 import { exportFileName, reportsCsv, type REPORT_FREQUENCY_LABELS } from '@legarec/contracts';
+import { renderPage, Report } from '@legarec/documents';
+import { createElement } from 'react';
 import type { AutomaticMessage, EmailsService } from '../../emails/emails.service';
 import { allowedOutsideProduction, ProviderRefused, type Attachment, type ResendClient } from '../../emails/resend';
 import { ApiError } from '../../platform/errors/api-error';
 import { dayOf } from '../../platform/format';
-import { charteTemplate } from '../../platform/pdf/charte';
+import { charteAssets } from '../../platform/pdf/charte';
 import type { PdfRenderer } from '../../platform/pdf/pdf';
 import { GiveUp, TryLater } from '../../platform/queue/errors';
 import type { JobDefinition, Run } from '../../platform/queue/jobs';
@@ -59,7 +61,7 @@ export function scheduledReportJobs({
   devRecipients,
   simulate,
 }: ScheduledReportParts): Record<string, JobDefinition> {
-  const template = charteTemplate<ReturnType<typeof reportView>>(templates, 'report.hbs');
+  const assets = charteAssets(templates);
   return {
     'scheduled-report': {
       from: ['STAFF'],
@@ -101,7 +103,7 @@ export function scheduledReportJobs({
         try {
           document = {
             filename: `rapport-${until}.pdf`,
-            content: await pdf.render(template(reportView(read.data, period, null, until, null, dayOf(new Date())))),
+            content: await pdf.render(renderPage(createElement(Report, { data: reportView(read.data, period, null, until, null, dayOf(new Date())), assets }))),
           };
         } catch {
           throw new GiveUp('PDF_FAILED');

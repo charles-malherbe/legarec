@@ -117,8 +117,8 @@ export class TemplatesController {
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()
-  import(@Param('id') id: string, @Body({ schema: bodies['POST /templates/:id/import'] }) { source, fileName }: In<'POST /templates/:id/import'>) {
-    return this.templates.import(id, source, fileName);
+  import(@Param('id') id: string, @Body({ schema: bodies['POST /templates/:id/import'] }) body: In<'POST /templates/:id/import'>) {
+    return this.templates.import(id, body);
   }
 
   @Delete(':id/import')
@@ -158,16 +158,16 @@ export class TemplatesController {
   }
 
   /**
-   * The editor of the espace (14/12/2026): the text being written, checked as an import and rendered once accepted, nothing
-   * kept. By whoever imports templates, as what it prepares is an import.
+   * The editor of the espace (14/12/2026, zone by zone since 15/12/2026): the zones being written, checked as an import and
+   * rendered once accepted, nothing kept. By whoever imports templates, as what it prepares is an import.
    */
   @Post(':id/draft')
   @Edits()
   @HttpCode(200)
   @ApiOkResponse({ standardSchema: templateDraft })
-  async draft(@Param('id') id: string, @Body({ schema: bodies['POST /templates/:id/draft'] }) { source, sample, highlight }: In<'POST /templates/:id/draft'>) {
+  async draft(@Param('id') id: string, @Body({ schema: bodies['POST /templates/:id/draft'] }) { zones, sample, highlight }: In<'POST /templates/:id/draft'>) {
     await this.limits.take(DRAFTS, (currentActor() as StaffActor).userId);
-    return this.templates.draft(id, source, sample, highlight);
+    return this.templates.draft(id, zones, sample, highlight);
   }
 
   /** « Télécharger l’aperçu (PDF) »: written by the worker with an example of the preview, never a real case. */

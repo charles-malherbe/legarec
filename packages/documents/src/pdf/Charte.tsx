@@ -1,13 +1,22 @@
-{{!--
-  Charte des documents, reprise des modèles du cabinet (06/12/2026) : Poppins 400, 500 et 700, marine pour les titres et
-  les chiffres, ardoise pour les légendes, or seulement pour les filets, jamais pour un texte. Polices et logo inclus dans
-  la page (`brand`, `src/platform/pdf/charte.ts`) : le moteur PDF ne charge rien. Partiel commun à tous les PDF ; chaque
-  gabarit déclare sa page (`@page`) et ce qui lui est propre.
---}}
-<style>
-  @font-face { font-family: 'Poppins'; font-weight: 400; font-style: normal; src: url('{{{brand.poppins400}}}') format('woff2'); }
-  @font-face { font-family: 'Poppins'; font-weight: 500; font-style: normal; src: url('{{{brand.poppins500}}}') format('woff2'); }
-  @font-face { font-family: 'Poppins'; font-weight: 700; font-style: normal; src: url('{{{brand.poppins700}}}') format('woff'); }
+import type { ReactElement } from 'react';
+
+/** The logo of the media kit and the fonts of the charte, inside the page as data URLs: the PDF engine fetches nothing. */
+export interface CharteAssets {
+  logo: string;
+  poppins400: string;
+  poppins500: string;
+  poppins700: string;
+}
+
+/**
+ * Charte des documents, reprise des modèles du cabinet (06/12/2026) : Poppins 400, 500 et 700, marine pour les titres et les
+ * chiffres, ardoise pour les légendes, or seulement pour les filets, jamais pour un texte. Common to every PDF; each page
+ * declares its own `@page` and what is its own. Formerly the partial `charte.hbs` (15/12/2026, end of Handlebars).
+ */
+export const charteCss = (assets: CharteAssets) => `
+  @font-face { font-family: 'Poppins'; font-weight: 400; font-style: normal; src: url('${assets.poppins400}') format('woff2'); }
+  @font-face { font-family: 'Poppins'; font-weight: 500; font-style: normal; src: url('${assets.poppins500}') format('woff2'); }
+  @font-face { font-family: 'Poppins'; font-weight: 700; font-style: normal; src: url('${assets.poppins700}') format('woff'); }
   :root { --navy: #002B74; --ink: #16233B; --muted: #33435E; --slate: #5D7087; --gold: #FCBE03; --line: #E3E9F1; --panel: #F6F8FB; --head: #EEF2F8; --frame: #D5DCE8; }
   /* Exact positions of the glyphs, as the models ask: without it, small bold text prints with uneven spacing. */
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; text-rendering: geometricPrecision; }
@@ -76,4 +85,9 @@
   .ref { white-space: nowrap; }
   /* The last lines of a document, under a thin rule. */
   .foot { margin: 7mm 0 0; padding-top: 2.4mm; border-top: 0.26mm solid var(--line); }
-</style>
+`;
+
+/** The style of the charte, in the head of a page. The CSS is written here, never taken from data. */
+export function Charte({ assets }: { assets: CharteAssets }): ReactElement {
+  return <style dangerouslySetInnerHTML={{ __html: charteCss(assets) }} />;
+}

@@ -3,9 +3,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
 import { formatCents } from '@legarec/contracts';
+import { renderPage, Report } from '@legarec/documents';
+import { createElement } from 'react';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { charteAssets, charteTemplate } from '../../platform/pdf/charte';
+import { charteAssets } from '../../platform/pdf/charte';
 import { reportView } from './report-pdf';
 
 let test: TestApp;
@@ -181,14 +183,16 @@ describe('the PDF of the reports', () => {
     const brand = charteAssets(templates);
     const logo = readFileSync(fileURLToPath(new URL('../../../../../infra/media/marque/legarec-logo-horizontal-couleur.png', import.meta.url)));
     expect(brand.logo).toBe(`data:image/png;base64,${logo.toString('base64')}`);
-    const template = charteTemplate<ReturnType<typeof reportView>>(templates, 'report.hbs');
     const data = { scope: 'GLOBAL' as const, outcomes: [], promisesKept: null, team: [], unassigned: { month: 0, quarter: 0, year: 0 }, scheduled: [] };
     const year = { text: '2026', kpis: [{ label: 'Recouvré', value: '12 400 €', delta: '3 paiements', tone: 'good' as const }], bars: [] };
-    const html = template(
-      reportView({ ...data, periods: { month: year, quarter: year, year } }, 'year', null, '2026-12-06', {
-        paragraphs: ['Une année régulière.'],
-        by: 'Hugo Benali',
-        on: '2026-12-06',
+    const html = renderPage(
+      createElement(Report, {
+        assets: brand,
+        data: reportView({ ...data, periods: { month: year, quarter: year, year } }, 'year', null, '2026-12-06', {
+          paragraphs: ['Une année régulière.'],
+          by: 'Hugo Benali',
+          on: '2026-12-06',
+        }),
       }),
     );
     expect(html).not.toMatch(/https?:\/\//u);

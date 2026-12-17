@@ -10,6 +10,9 @@ export const checkLine = (check: { label: string }): number | null => {
   return found ? Number(found) : null;
 };
 
+/** The zone a check of a text template names (« HTML dans « Corps du courrier », ligne 3 »), by its label; null when none. */
+export const checkZone = (check: { label: string }): string | null => /« ([^»]+) »/u.exec(check.label)?.[1] ?? null;
+
 /** The file imported and waiting, its checks, and its text (14/12/2026): corrected in the editor of the espace, compared with the version in service. */
 export const templateImport = z.object({ fileName: z.string(), accepted: z.boolean(), checks: z.array(templateCheck), source: z.string() });
 export type TemplateImport = z.infer<typeof templateImport>;
@@ -50,6 +53,23 @@ export const BILLING_MODEL_OF: Record<'fac-frais' | 'fac-forfait' | 'dev-amiable
   'dev-amiable': 'QUOTE:amiable',
   'con-convention': 'CONTRACT:convention',
 };
+/** A zone of a template as the espace edits it (15/12/2026): its name in the file, its label, its limits and its text. */
+export const templateZone = z.object({
+  name: z.string(),
+  label: z.string(),
+  max: z.number().int(),
+  singleLine: z.boolean(),
+  text: z.string(),
+});
+export type TemplateZone = z.infer<typeof templateZone>;
+/** A version imported and waiting, its checks, and its zones: corrected in the editor of the espace, compared zone by zone. */
+export const templateZonesImport = z.object({
+  fileName: z.string(),
+  accepted: z.boolean(),
+  checks: z.array(templateCheck),
+  zones: z.record(z.string(), z.string()),
+});
+export type TemplateZonesImport = z.infer<typeof templateZonesImport>;
 export const templateDetail = templateSummary.extend({
   kind: templateKind,
   registered: z.boolean(),
@@ -59,15 +79,19 @@ export const templateDetail = templateSummary.extend({
   usedBy: z.string(),
   subject: z.string().nullable(),
   body: z.string(),
+  /** The `.txt` file of the version in service (`## zone` sections, question 465), and its name. */
   fileName: z.string(),
   fileSize: z.string(),
   source: z.string(),
-  block: z.string(),
+  /** The zones of the version in service, in the order of the template. */
+  zones: z.array(templateZone),
+  /** The fields this template may name, for « Insérer un champ de fusion ». */
+  fields: z.array(z.string()),
   status: templateStatus,
   canImport: z.boolean(),
   canValidate: z.boolean(),
   validator: z.string(),
-  pending: templateImport.nullable(),
+  pending: templateZonesImport.nullable(),
   versions: z.array(z.object({ number: z.number().int(), what: z.string(), who: z.string(), state: z.enum(['PUBLISHED', 'ARCHIVED']) })),
   samples: z.array(z.object({ id: z.string(), label: z.string(), values: z.record(z.string(), z.string()) })),
 });
@@ -81,7 +105,7 @@ export const templateCreated = z.object({ id: z.string() });
 export const templatePreviewAsked = z.object({ id: z.string() });
 
 /**
- * The preview of a template, rendered by the API with Handlebars as it leaves (13/12/2026): its version in service, the file
+ * The preview of a template, rendered by the API as it leaves (React since 15/12/2026): its version in service, the file
  * imported and waiting, or an earlier version; filled with an example of the preview and the values of the firm.
  * `highlight`: each value filled in is marked with its field (« Repérer les champs »).
  */
@@ -119,5 +143,7 @@ export type TemplateDraft = z.infer<typeof templateDraft>;
 /** 500 KB, as announced on the import screen. */
 export const TEMPLATE_MAX_BYTES = 500_000;
 
-/** Every template is downloaded as a Handlebars file, `.hbs` (14/12/2026); the `.html` and `.txt` kept before are still imported. */
+/** The transactional e-mails are downloaded as a Handlebars file, `.hbs` (14/12/2026). */
 export const TEMPLATE_FILE_TYPE = 'text/x-handlebars-template; charset=utf-8';
+/** The templates of Paramètres › Modèles are a text file of sections, `.txt` (15/12/2026, question 465). */
+export const TEMPLATE_TEXT_FILE_TYPE = 'text/plain; charset=utf-8';

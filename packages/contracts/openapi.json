@@ -20935,8 +20935,44 @@
                     "source": {
                       "type": "string"
                     },
-                    "block": {
-                      "type": "string"
+                    "zones": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "max": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "singleLine": {
+                            "type": "boolean"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "label",
+                          "max",
+                          "singleLine",
+                          "text"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     },
                     "status": {
                       "type": "string",
@@ -20994,15 +21030,18 @@
                             "additionalProperties": false
                           }
                         },
-                        "source": {
-                          "type": "string"
+                        "zones": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
                         }
                       },
                       "required": [
                         "fileName",
                         "accepted",
                         "checks",
-                        "source"
+                        "zones"
                       ],
                       "additionalProperties": false
                     },
@@ -21087,7 +21126,8 @@
                     "fileName",
                     "fileSize",
                     "source",
-                    "block",
+                    "zones",
+                    "fields",
                     "status",
                     "canImport",
                     "canValidate",

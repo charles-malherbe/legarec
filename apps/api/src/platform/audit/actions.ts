@@ -106,6 +106,10 @@ export const AUDIT_ACTIONS = {
   TEMPLATE_REMOVED: 'Modèle supprimé',
   TEMPLATE_HIDDEN: 'Modèle masqué',
   TEMPLATE_SHOWN: 'Modèle réaffiché',
+  // The end of Handlebars (15/12/2026): each version of before, once, by the worker.
+  TEMPLATE_CONVERTED: 'Version d’un modèle convertie en texte à champs',
+  TEMPLATE_LEGACY_ARCHIVED: 'Version d’un modèle archivée : conditions ou boucles, non convertible en texte',
+  BILLING_PDF_FROZEN: 'PDF d’un document de facturation émis avant le 15/12/2026 figé',
   REMINDER_SCENARIO_CREATED: 'Scénario de relance créé',
   REMINDER_SCENARIO_CHANGED: 'Scénario de relance modifié',
   REMINDER_SCENARIO_HIDDEN: 'Scénario de relance masqué',

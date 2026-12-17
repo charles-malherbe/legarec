@@ -2,18 +2,15 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { letterBlocks, letterLayout } from '../../letters/layout';
+import { renderRecovery, type RecoveryFacts } from '@legarec/documents';
 import { charteAssets } from './charte';
 
 const templates = fileURLToPath(new URL('../../../templates/pdf/', import.meta.url));
-/** Every template of a PDF, with the blocks and the partial of the charte, without their comments (`{{!-- … --}}`). */
-const sources = ['', 'letter', 'billing', 'charte'].flatMap((folder) =>
-  readdirSync(join(templates, folder))
-    .filter((file) => file.endsWith('.hbs'))
-    .map((file) => ({ file: join(folder, file), text: readFileSync(join(templates, folder, file), 'utf8').replace(/\{\{!--[\s\S]*?--\}\}/gu, '') })),
-);
-/** Every page of a PDF, laid out as the cabinet's models of documents (06/12/2026, lots 1 to 3). */
-const PAGES = readdirSync(templates).filter((file) => file.endsWith('.hbs'));
+/** Every page of a PDF, React pages of `packages/documents` since the end of Handlebars (15/12/2026); the charte has its own test. */
+const documents = fileURLToPath(new URL('../../../../../packages/documents/src/pdf/', import.meta.url));
+const pageSources = readdirSync(documents)
+  .filter((file) => file.endsWith('.tsx') && file !== 'Charte.tsx')
+  .map((file) => ({ file, text: readFileSync(join(documents, file), 'utf8') }));
 
 describe('the charte of the documents (models of the cabinet, 06/12/2026)', () => {
   it('embeds the logo of the media kit as it is, and Poppins 400, 500 and 700, its only fonts', () => {
@@ -33,8 +30,8 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
   });
 
   it('runs nothing and fetches nothing, never offers a card and never writes a value of the firm', () => {
-    for (const { file, text } of sources) {
-      expect(text, file).not.toMatch(/<script|https?:\/\/|url\((?!'\{\{\{brand\.)/iu);
+    for (const { file, text } of pageSources) {
+      expect(text, file).not.toMatch(/<script|https?:\/\/|url\((?!'\$\{(?:logo|assets\.\w+)\})/iu);
       expect(text, file).not.toMatch(/carte bancaire|par carte|\bCB\b/iu);
       // The address, the RCS, the bank and the contacts of the firm come from Paramètres › Cabinet.
       expect(text, file).not.toMatch(/Monge|FR76|RCS Paris|@legarec\.fr|01 87 88 02 98|CCBP/iu);
@@ -42,68 +39,82 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
   });
 
   it('never colours a text with the gold, kept for the rules', () => {
-    for (const { file, text } of sources) expect(text, file).not.toMatch(/(?<![-\w])color:\s*(?:#FCBE03|var\(--gold\))/iu);
+    for (const { file, text } of pageSources) expect(text, file).not.toMatch(/(?<![-\w])color:\s*(?:#FCBE03|var\(--gold\))/iu);
   });
 
   it('is the head of every page of a PDF, which carries the logo of the kit', () => {
-    expect(PAGES).toEqual(['case-statement.hbs', 'letter.hbs', 'payment-plan.hbs', 'plan-signed.hbs', 'receipt.hbs', 'report.hbs', 'rib.hbs', 'statement.hbs']);
-    for (const file of PAGES) {
-      const text = readFileSync(join(templates, file), 'utf8');
-      expect(text, file).toContain('{{> charte}}');
-      expect(text, file).toMatch(/<img class="logo[^"]*" src="\{\{\{brand\.logo\}\}\}"/u);
+    // No page of a PDF is written in Handlebars any more (15/12/2026).
+    expect(readdirSync(templates).filter((file) => file.endsWith('.hbs'))).toEqual([]);
+    // Each page holds the charte, and the logo of the kit, alone or beside the firm.
+    const parts = pageSources.find((item) => item.file === 'parts.tsx')!.text;
+    expect(parts).toContain('<Charte assets={assets} />');
+    expect(parts).toMatch(/<img className="logo" src=\{assets\.logo\}/u);
+    const pages = pageSources.filter((item) => item.file !== 'parts.tsx');
+    expect(pages.map((item) => item.file)).toEqual([
+      'BillingPage.tsx',
+      'CaseStatement.tsx',
+      'Letter.tsx',
+      'PaymentPlan.tsx',
+      'Receipt.tsx',
+      'Report.tsx',
+      'Rib.tsx',
+      'Statement.tsx',
+    ]);
+    for (const { file, text } of pages) {
+      expect(text, file).toMatch(/<PdfPage |<Charte assets=\{assets\} \/>/u);
+      expect(text, file).toMatch(/<IssuerHead |<img className="logo[^"]*" src=\{assets\.logo\}/u);
       expect(text, file).not.toMatch(/font-family:\s*(?:Arial|'Lora')/u);
     }
-    // An invoice, a quote or a contract (13/12/2026): its page holds the charte, its fixed header the logo of the kit.
-    expect(readFileSync(join(templates, 'billing', 'page.hbs'), 'utf8')).toContain('{{> charte}}');
-    expect(readFileSync(join(templates, 'billing', 'en_tete.hbs'), 'utf8')).toMatch(/<img class="logo" src="\{\{\{brand\.logo\}\}\}"/u);
   });
 
-  it('keeps the blocks a letter shares with the e-mails free of the logo, the fonts and the styles', () => {
-    for (const name of ['en_tete', 'mentions_recouvrement', 'signature']) {
-      const text = readFileSync(join(templates, 'letter', `${name}.hbs`), 'utf8');
-      // The signature of a letter draws one image only: that of the Directeur signataire (question 308), given by the API.
-      expect(text, name).not.toMatch(name === 'signature' ? /data:|<style|brand\./u : /data:|<img|<style|brand\./u);
-    }
-    // An e-mail quotes the mentions without the signature of a letter; a letter opens them with it.
-    const data = {
-      cabinet: {
-        nom: 'LEGAREC',
-        adresse: '18 rue de la Paix, 75002 Paris',
-        siren: '123 456 789',
-        titulaire: 'LEGAREC',
-        ordre_cheques: 'LEGAREC',
-        adresse_cheques: '18 rue de la Paix, 75002 Paris',
-      },
-      creancier: { nom: 'Matériaux Delta', adresse: '', siren: '' },
-      dossier: { reference: 'LGR-2026-04812' },
-      creance: { factures: [], principal: '48 200.00 €', interets: '0.00 €', indemnites: '40.00 €' },
-      paiement: { iban: 'FR76 3000 6000 0112 3456 7890 189', lien: 'paiement.legarec.fr' },
-    };
-    const email = letterBlocks(templates).compile('{{> mentions_recouvrement}}', { strict: true })(data);
-    const letter = letterLayout(templates).engine.compile('{{> mentions_recouvrement}}', { strict: true })(data);
+  /** A letter or an e-mail of the recovery, its mentions as they are printed. */
+  const facts = (more: Partial<RecoveryFacts> = {}): RecoveryFacts => ({
+    kind: 'LETTER',
+    zones: { objet: 'Mise en demeure', corps: 'Madame, Monsieur,' },
+    values: {
+      'cabinet.nom': 'LEGAREC',
+      'cabinet.adresse': '18 rue de la Paix, 75002 Paris',
+      'cabinet.siren': '123 456 789',
+      'cabinet.titulaire': 'LEGAREC',
+      'cabinet.ordre_cheques': 'LEGAREC',
+      'cabinet.adresse_cheques': '18 rue de la Paix, 75002 Paris',
+      'creancier.nom': 'Matériaux Delta',
+      'dossier.reference': 'LGR-2026-04812',
+      'creance.principal': '48 200.00 €',
+      'creance.interets': '0.00 €',
+      'creance.indemnites': '40.00 €',
+      'paiement.iban': 'FR76 3000 6000 0112 3456 7890 189',
+      'paiement.lien': 'paiement.legarec.fr',
+    },
+    mode: 'Courrier simple',
+    address: ['14 rue des Forges', '69007 Lyon'],
+    invoices: [],
+    reference: 'LGR-2026-04812',
+    ...more,
+  });
+  const assets = charteAssets(templates);
+
+  it('keeps the header and the mentions a letter shares with the e-mails, the e-mail without the signature nor the page', () => {
+    const email = renderRecovery(facts({ kind: 'EMAIL' }), assets).html;
+    const letter = renderRecovery(facts(), assets).html;
     expect(email).not.toContain('Service recouvrement');
+    expect(email).not.toMatch(/data:|<img|<style/u);
     expect(letter).toContain('Service recouvrement');
     expect(letter.indexOf('Service recouvrement')).toBeLessThan(letter.indexOf('Détail de la créance'));
-    // Without an image, as before; with that of the Directeur signataire (question 308), under « Pour le cabinet … ».
-    expect(letter).not.toContain('<img');
+    // Without an image, the logo alone; with that of the Directeur signataire (question 308), under « Pour le cabinet … ».
+    expect(letter).not.toContain('<img class="signed"');
     const image = 'data:image/png;base64,iVBORw0KGgo=';
-    const signed = letterLayout(templates).engine.compile('{{> mentions_recouvrement}}', { strict: true })({ ...data, signature: { image } });
-    expect(signed).toContain(`<img class="signed" src="${image}" alt="Signature">`);
+    const signed = renderRecovery(facts({ signature: image }), assets).html;
+    expect(signed).toContain(`<img class="signed" src="${image}" alt="Signature"/>`);
     expect(signed.indexOf('Pour le cabinet LEGAREC')).toBeLessThan(signed.indexOf('<img class="signed"'));
     expect(signed.indexOf('<img class="signed"')).toBeLessThan(signed.indexOf('Service recouvrement'));
     // Anything else than an image given by the API is never drawn.
     for (const forged of ['https://exemple.test/s.png', 'data:image/svg+xml;base64,PHN2Zz4=', 'data:image/png;base64,x" onerror="1'])
-      expect(letterLayout(templates).engine.compile('{{> mentions_recouvrement}}', { strict: true })({ ...data, signature: { image: forged } })).not.toContain(
-        '<img',
-      );
+      expect(renderRecovery(facts({ signature: forged }), assets).html).not.toContain('<img class="signed"');
   });
 
   it('numbers the pages from the second on, with the reference of the case, and lays the logo on the first', () => {
-    const html = letterLayout(templates).page({
-      content: '<p>Madame, Monsieur,</p>',
-      lettre: { objet: 'Mise en demeure' },
-      dossier: { reference: 'LGR-2026-04812"} *{' },
-    });
+    const { html } = renderRecovery(facts({ reference: 'LGR-2026-04812"} *{' }), assets);
     expect(html).toContain("content: 'Réf. LGR-2026-04812 (suite)'");
     expect(html).toContain("content: counter(page) ' / ' counter(pages)");
     expect(html).toMatch(/@page :first \{[^}]*margin-top: 13mm/u);

@@ -16,6 +16,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "3.1177.0",
     "@legarec/contracts": "workspace:*",
+    "@legarec/documents": "workspace:*",
     "@nestjs/common": "12.6.0",
     "@nestjs/core": "12.6.0",
     "@nestjs/platform-express": "12.6.0",
@@ -37,6 +38,8 @@
     "pino": "10.4.0",
     "playwright": "1.65.1",
     "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "read-excel-file": "9.3.20",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",

@@ -355,3 +355,18 @@ model CreditorReport {
   @@unique([creditorId, month])
   @@map("creditor_reports")
 }
+
+/// The PDF of a document of Facturation issued before 15/12/2026 (end of Handlebars), rendered once with the Handlebars of its
+/// issuance and kept in the storage of the documents: every reprint reads it (question 458). Written by the worker alone.
+model FrozenBillingPdf {
+  id                   String    @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  billingDocumentId    String?   @unique @map("billing_document_id") @db.Uuid
+  commercialDocumentId String?   @unique @map("commercial_document_id") @db.Uuid
+  storageKey           String?   @unique @map("storage_key")
+  sha256               String?
+  size                 Int?
+  frozenAt             DateTime? @map("frozen_at") @db.Timestamptz(3)
+  createdAt            DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  @@map("frozen_billing_pdfs")
+}

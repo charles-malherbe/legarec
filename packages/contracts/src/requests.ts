@@ -326,8 +326,17 @@ export const templateCreateBody = z.object({
 export const templateImportBody = z.object({ source: z.string().max(1_000_000), fileName: z.string().max(200) });
 /** The example of the preview a PDF is written with (`TEMPLATE_SAMPLES`): never a real case. */
 export const templatePreviewBody = z.object({ sample: z.string().min(1).max(20) });
-/** The text of the editor of the espace, checked and rendered without being kept (14/12/2026); beyond the size of a template, 413. */
-export const templateDraftBody = z.object({ source: z.string().max(1_000_000), sample: z.string().min(1).max(20), highlight: z.boolean() });
+/**
+ * The zones of a template of Paramètres › Modèles (15/12/2026): written in the editor of the espace (`zones`), or a `.txt`
+ * file of sections (`source`, read by `readTemplateFile`), never both; beyond the size of a template, 413.
+ */
+const zonesBody = z
+  .record(z.string().min(1).max(40), z.string().max(100_000))
+  .refine((zones) => Object.keys(zones).length <= 20, { message: 'Trop de parties' });
+export const templateZonesImportBody = z
+  .object({ fileName: z.string().max(200), zones: zonesBody.optional(), source: z.string().max(1_000_000).optional() })
+  .refine((body) => (body.zones === undefined) !== (body.source === undefined), { message: 'Les parties ou le fichier' });
+export const templateZonesDraftBody = z.object({ zones: zonesBody, sample: z.string().min(1).max(20), highlight: z.boolean() });
 export const transactionalEmailDraftBody = z.object({ source: z.string().max(1_000_000) });
 export const templateRestoreBody = z.object({ version: z.number().int().positive().max(100_000).optional() });
 export const templateSubmitBody = z.object({ acknowledged: z.boolean() });
@@ -488,10 +497,10 @@ export const REQUEST_BODIES = {
     'POST /reminder-scenarios': newReminderScenario,
     'PUT /reminder-scenarios/:id': changedReminderScenario,
     'PUT /reminder-scenarios/:id/visibility': reminderScenarioVisibility,
-    'POST /templates/:id/import': templateImportBody,
+    'POST /templates/:id/import': templateZonesImportBody,
     'POST /templates/:id/restore': templateRestoreBody,
     'POST /templates/:id/preview': templatePreviewBody,
-    'POST /templates/:id/draft': templateDraftBody,
+    'POST /templates/:id/draft': templateZonesDraftBody,
     'POST /templates/:id/submit': templateSubmitBody,
     'POST /templates/:id/review': templateReviewBody,
     // « E-mails transactionnels » changed by the firm (lot H3): the same bodies as a template.

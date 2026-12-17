@@ -13,7 +13,7 @@ import { keysIn } from '../vault/internal-keys';
 import type { Vault } from '../vault/vault';
 import { renderSms } from '../reminders/sms-reminder';
 import { drawPlanCode, planCodeText } from '../payments/plan-signatures.jobs';
-import { exampleData, servedTemplate, templateOfTask, TESTERS } from '../templates/template-test.jobs';
+import { exampleFacts, servedTemplate, templateOfTask, TESTERS } from '../templates/template-test.jobs';
 import { PLACEHOLDER } from '../../platform/pdf/pdf';
 import { internationalOf, nationalOf, SmsRefused, type JsonClient, type SmsApi } from './sms-api';
 import { REPORTS_AT_ONCE, replyToken, SmsPartnerClient } from './sms-partner';
@@ -211,10 +211,8 @@ export function smsJobs(parts: SmsParts): Record<string, JobDefinition> {
         if (served?.item.kind !== 'SMS') throw new GiveUp('NOT_AVAILABLE');
         if (!mine) throw new GiveUp('NO_MOBILE');
         const settings = await asApplication((tx) => SettingValues.read(tx));
-        const values: Record<string, string> = {};
-        for (const [group, fields] of Object.entries(exampleData(0, (field: string) => settings.text('firm', 'cabinet', field))))
-          for (const [field, value] of Object.entries(fields)) values[`${group}.${field}`] = String(value);
-        const text = renderSms(served.source, values);
+        const { values } = exampleFacts(0, (field: string) => settings.text('firm', 'cabinet', field));
+        const text = renderSms(served.zones, values);
         if (!text) throw new GiveUp('NOT_AVAILABLE');
         // A value of the firm, or a text of the template, still between brackets: nothing leaves with it.
         if (PLACEHOLDER.test(text)) throw new GiveUp('FIRM_INCOMPLETE');

@@ -1,8 +1,10 @@
 import { formatCents, formatSiren, monthlyReportName, PORTAL_STATUS_LABELS, type PortalStatus } from '@legarec/contracts';
+import { renderPage, Statement, type StatementData } from '@legarec/documents';
+import { createElement } from 'react';
 import type { Transaction } from '../../platform/database/database';
 import { conflict, notFound } from '../../platform/errors/api-error';
 import { dayOf } from '../../platform/format';
-import { charteTemplate } from '../../platform/pdf/charte';
+import { charteAssets } from '../../platform/pdf/charte';
 import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
 import type { RateLimit } from '../../platform/limits/rate-limits';
 import type { JobDefinition } from '../../platform/queue/jobs';
@@ -154,14 +156,14 @@ export async function readWrittenReport(tx: Transaction, creditor: string, from:
   };
 }
 
-/** The data of the template `statement.hbs`: the same lines as the CSV of the portal (question 197), after a remittance's own. */
+/** What the statement prints: the same lines as the CSV of the portal (question 197), after a remittance's own. */
 export function statementView(
   print: StatementPrint,
   firm: Firm,
   today: string,
   remittance: RemittancePrint | null = null,
   written: WrittenReport | null = null,
-) {
+): StatementData {
   const received = print.payments.filter((item) => !item.bounced).reduce((sum, item) => sum + item.amount, 0);
   return {
     firm: { ...firm, siren: formatSiren(firm.siren) },
@@ -257,7 +259,7 @@ export async function takeStatementPdf(tx: Transaction, id: string): Promise<{ b
 
 /** « Relevé » in PDF: written for whoever asked, with their rights read again, as the PDF of an invoice. */
 export const statementPdfJobs = (pdf: PdfRenderer, templates: string): Record<string, JobDefinition> => {
-  const template = charteTemplate<ReturnType<typeof statementView>>(templates, 'statement.hbs');
+  const assets = charteAssets(templates);
   return {
     'statement-pdf': {
       from: ['STAFF', 'CREDITOR'],
@@ -300,7 +302,9 @@ export const statementPdfJobs = (pdf: PdfRenderer, templates: string): Record<st
         try {
           await done({
             status: 'READY',
-            pdf: await pdf.render(template(statementView(facts.print, facts.firm, dayOf(new Date()), facts.remittance, written))),
+            pdf: await pdf.render(
+              renderPage(createElement(Statement, { data: statementView(facts.print, facts.firm, dayOf(new Date()), facts.remittance, written), assets })),
+            ),
           });
         } catch (error) {
           if (!(error instanceof FirmIncomplete)) throw error;
