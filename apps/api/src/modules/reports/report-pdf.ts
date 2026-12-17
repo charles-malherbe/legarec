@@ -1,11 +1,13 @@
 import { formatCents, type reportsData, type reportsPeriod } from '@legarec/contracts';
+import { renderPage, Report, type ReportData } from '@legarec/documents';
+import { createElement } from 'react';
 import type { z } from 'zod';
 import type { Transaction } from '../../platform/database/database';
 import { conflict, notFound } from '../../platform/errors/api-error';
 import { dayOf, startOfDay } from '../../platform/format';
 import type { RateLimit } from '../../platform/limits/rate-limits';
 import type { Outbox } from '../../platform/queue/outbox';
-import { charteTemplate } from '../../platform/pdf/charte';
+import { charteAssets } from '../../platform/pdf/charte';
 import type { PdfRenderer } from '../../platform/pdf/pdf';
 import type { JobDefinition } from '../../platform/queue/jobs';
 import { reportCommentOutput } from '../../ai/prompts/report-comment';
@@ -63,8 +65,15 @@ export interface ValidatedComment {
   on: string;
 }
 
-/** The data of the template `report.hbs`: the figures of the screen for one period, as the charte writes them. */
-export function reportView(data: Data, period: Period, creditor: string | null, today: string, comment: ValidatedComment | null = null, madeOn = today) {
+/** What the report prints: the figures of the screen for one period, as the charte writes them. */
+export function reportView(
+  data: Data,
+  period: Period,
+  creditor: string | null,
+  today: string,
+  comment: ValidatedComment | null = null,
+  madeOn = today,
+): ReportData {
   const current = data.periods[period];
   // The bars drawn in the page (11/12/2026): each amount against the largest one of the period, in whole percents.
   const largest = Math.max(0, ...current.bars.flatMap((item) => [item.entrusted, item.recovered]));
@@ -157,7 +166,7 @@ export async function validatedComment(tx: Transaction, creditor: string | null,
 
 /** Written for whoever asked, with their rights read again: the same cases as their screen, no more. */
 export const reportPdfJobs = (pdf: PdfRenderer, templates: string): Record<string, JobDefinition> => {
-  const template = charteTemplate<ReturnType<typeof reportView>>(templates, 'report.hbs');
+  const assets = charteAssets(templates);
   return {
     'report-pdf': {
       from: ['STAFF'],
@@ -185,7 +194,7 @@ export const reportPdfJobs = (pdf: PdfRenderer, templates: string): Record<strin
             }),
           );
         if ('gone' in read) await done({ status: 'FAILED', failure: 'NOT_AVAILABLE' });
-        else await done({ status: 'READY', pdf: await pdf.render(template(read.view)) });
+        else await done({ status: 'READY', pdf: await pdf.render(renderPage(createElement(Report, { data: read.view, assets }))) });
       },
     },
   };

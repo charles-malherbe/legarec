@@ -1,7 +1,9 @@
 import { bicText, ibanText } from '@legarec/contracts';
+import { renderPage, Rib, type RibData } from '@legarec/documents';
 import { createHash } from 'node:crypto';
+import { createElement } from 'react';
 import type { Transaction } from '../../platform/database/database';
-import { charteTemplate } from '../../platform/pdf/charte';
+import { charteAssets } from '../../platform/pdf/charte';
 import { PLACEHOLDER, type PdfRenderer } from '../../platform/pdf/pdf';
 
 /** What the RIB prints (question 273): the dedicated account of the firm, nothing of any case. */
@@ -27,15 +29,15 @@ export const ribSha = (values: RibValues) =>
     .update(JSON.stringify([values.name, values.holder, values.iban, values.bic]))
     .digest('hex');
 
-/** The data of the template `rib.hbs`. */
-export const ribView = (values: RibValues) => ({ name: values.name, holder: values.holder, iban: ibanText(values.iban), bic: bicText(values.bic) });
+/** What the RIB prints. */
+export const ribView = (values: RibValues): RibData => ({ name: values.name, holder: values.holder, iban: ibanText(values.iban), bic: bicText(values.bic) });
 
 /**
  * Every ten minutes (worker): the RIB of the values of the day, written once, the former one removed. Nothing while a value
  * is missing: the payment space then says that the RIB is not available.
  */
 export function ribWriter(pdf: PdfRenderer, templates: string) {
-  const template = charteTemplate<ReturnType<typeof ribView>>(templates, 'rib.hbs');
+  const assets = charteAssets(templates);
   return async (run: <T>(work: (tx: Transaction) => Promise<T>) => Promise<T>): Promise<boolean> => {
     const values = await run(async (tx) =>
       ribValues(await tx.setting.findMany({ where: { key: { in: Object.values(RIB_KEYS) } }, select: { key: true, value: true } })),
@@ -44,7 +46,7 @@ export function ribWriter(pdf: PdfRenderer, templates: string) {
     const sha = ribSha(values);
     if (await run((tx) => tx.firmRib.findUnique({ where: { valuesSha256: sha }, select: { valuesSha256: true } }))) return false;
     // Outside any transaction: Chromium may take a few seconds.
-    const bytes = await pdf.render(template(ribView(values)));
+    const bytes = await pdf.render(renderPage(createElement(Rib, { data: ribView(values), assets })));
     await run(async (tx) => {
       await tx.firmRib.deleteMany({ where: { valuesSha256: { not: sha } } });
       await tx.firmRib.createMany({ data: [{ valuesSha256: sha, pdf: new Uint8Array(bytes) }], skipDuplicates: true });

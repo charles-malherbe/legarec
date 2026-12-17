@@ -12,7 +12,12 @@ const sources = ['', 'letter', 'billing', 'charte'].flatMap((folder) =>
     .filter((file) => file.endsWith('.hbs'))
     .map((file) => ({ file: join(folder, file), text: readFileSync(join(templates, folder, file), 'utf8').replace(/\{\{!--[\s\S]*?--\}\}/gu, '') })),
 );
-/** Every page of a PDF, laid out as the cabinet's models of documents (06/12/2026, lots 1 to 3). */
+/** The fixed documents, React pages of `packages/documents` since the end of Handlebars (15/12/2026); the charte has its own test. */
+const documents = fileURLToPath(new URL('../../../../../packages/documents/src/pdf/', import.meta.url));
+const pageSources = readdirSync(documents)
+  .filter((file) => file.endsWith('.tsx') && file !== 'Charte.tsx')
+  .map((file) => ({ file, text: readFileSync(join(documents, file), 'utf8') }));
+/** Every page of a PDF still written in Handlebars: the letter, laid out as the cabinet's models of documents (06/12/2026). */
 const PAGES = readdirSync(templates).filter((file) => file.endsWith('.hbs'));
 
 describe('the charte of the documents (models of the cabinet, 06/12/2026)', () => {
@@ -33,7 +38,7 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
   });
 
   it('runs nothing and fetches nothing, never offers a card and never writes a value of the firm', () => {
-    for (const { file, text } of sources) {
+    for (const { file, text } of [...sources, ...pageSources]) {
       expect(text, file).not.toMatch(/<script|https?:\/\/|url\((?!'\{\{\{brand\.)/iu);
       expect(text, file).not.toMatch(/carte bancaire|par carte|\bCB\b/iu);
       // The address, the RCS, the bank and the contacts of the firm come from Paramètres › Cabinet.
@@ -42,15 +47,26 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
   });
 
   it('never colours a text with the gold, kept for the rules', () => {
-    for (const { file, text } of sources) expect(text, file).not.toMatch(/(?<![-\w])color:\s*(?:#FCBE03|var\(--gold\))/iu);
+    for (const { file, text } of [...sources, ...pageSources]) expect(text, file).not.toMatch(/(?<![-\w])color:\s*(?:#FCBE03|var\(--gold\))/iu);
   });
 
   it('is the head of every page of a PDF, which carries the logo of the kit', () => {
-    expect(PAGES).toEqual(['case-statement.hbs', 'letter.hbs', 'payment-plan.hbs', 'plan-signed.hbs', 'receipt.hbs', 'report.hbs', 'rib.hbs', 'statement.hbs']);
+    expect(PAGES).toEqual(['letter.hbs']);
     for (const file of PAGES) {
       const text = readFileSync(join(templates, file), 'utf8');
       expect(text, file).toContain('{{> charte}}');
       expect(text, file).toMatch(/<img class="logo[^"]*" src="\{\{\{brand\.logo\}\}\}"/u);
+      expect(text, file).not.toMatch(/font-family:\s*(?:Arial|'Lora')/u);
+    }
+    // The fixed documents (15/12/2026): each page holds the charte, and the logo of the kit, alone or beside the firm.
+    const parts = pageSources.find((item) => item.file === 'parts.tsx')!.text;
+    expect(parts).toContain('<Charte assets={assets} />');
+    expect(parts).toMatch(/<img className="logo" src=\{assets\.logo\}/u);
+    const pages = pageSources.filter((item) => item.file !== 'parts.tsx');
+    expect(pages.map((item) => item.file)).toEqual(['CaseStatement.tsx', 'PaymentPlan.tsx', 'Receipt.tsx', 'Report.tsx', 'Rib.tsx', 'Statement.tsx']);
+    for (const { file, text } of pages) {
+      expect(text, file).toContain('<PdfPage ');
+      expect(text, file).toMatch(/<IssuerHead |<img className="logo" src=\{assets\.logo\}/u);
       expect(text, file).not.toMatch(/font-family:\s*(?:Arial|'Lora')/u);
     }
     // An invoice, a quote or a contract (13/12/2026): its page holds the charte, its fixed header the logo of the kit.

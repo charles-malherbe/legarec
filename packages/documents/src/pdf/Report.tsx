@@ -1,0 +1,213 @@
+import type { ReactElement } from 'react';
+import type { CharteAssets } from './Charte';
+import { NUMBERED_PAGES, PdfPage } from './parts';
+
+/** What a report of Rapports prints (question 272): the figures of the screen for one period, as the charte writes them. */
+export interface ReportData {
+  kicker: string;
+  title: string;
+  span: string;
+  scope: string;
+  madeOn: string;
+  kpis: { label: string; value: string; delta: string; tone: string }[];
+  comment: { paragraphs: string[]; note: string } | null;
+  bars: { label: string; entrusted: string; recovered: string; rate: string; entrustedWidth: number; recoveredWidth: number }[];
+  barsTotal: { entrusted: string; recovered: string; rate: string } | null;
+  outcomes: { label: string; value: string; width: number }[];
+  teamTitle: string;
+  team: { name: string; cases: string; calls: string; promises: string; reminders: string; recovered: string; rate: string }[];
+  teamTotal: { cases: string; calls: string; promises: string; reminders: string; recovered: string } | null;
+}
+
+const CSS = `${NUMBERED_PAGES}
+  .meta td:first-child, .meta td:last-child { white-space: nowrap; }
+  body { counter-reset: part; }
+  h2::before { counter-increment: part; content: counter(part) '. '; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(40mm, 1fr)); gap: 3mm; margin: 0 0 2mm; break-inside: avoid; }
+  .kpi { padding: 3.4mm 2.6mm; background: var(--panel); border: 0.26mm solid var(--line); border-radius: 2.5mm; text-align: center; }
+  .kpi b { display: block; font-size: 14pt; line-height: 1.25; color: var(--navy); white-space: nowrap; }
+  .kpi .label { margin: 0.8mm 0 0; }
+  .kpi .delta { display: block; font-size: 7.5pt; line-height: 1.35; color: var(--slate); }
+  .box .small { margin-top: 1.6mm; }
+  /* A part stays whole with its title, as the tables before the charte. */
+  .part { break-inside: avoid; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6mm 6mm; }
+  .foot span { white-space: nowrap; }
+  /* The amounts drawn as bars (11/12/2026): entrusted in slate, recovered in navy, against the largest of the period. */
+  .kpi .delta.good { color: var(--navy); font-weight: 700; }
+  .kpi .delta.bad { color: var(--ink); font-weight: 700; }
+  .bar { display: block; height: 1.6mm; margin-top: 0.8mm; border-radius: 0.8mm; background: var(--line); }
+  .bar i { display: block; height: 100%; border-radius: 0.8mm; background: var(--navy); }
+  .bar.entrusted i { background: var(--slate); }
+  .graph { width: 34%; }
+  tr.total td { font-weight: 700; border-top: 0.35mm solid var(--navy); }
+  .empty { margin: 0; color: var(--slate); }
+`;
+
+/**
+ * Report of Rapports (question 272), laid out as the cabinet's model of report (06/12/2026): the logo and the kind of the
+ * report, the band of its period, its scope and its day, the key figures (the value first), then its parts, numbered by the
+ * page (« 1. Commentaire de la période »). Titles in Poppins Bold, as every PDF. Pages after the first are numbered.
+ */
+export function Report({ data, assets }: { data: ReportData; assets: CharteAssets }): ReactElement {
+  return (
+    <PdfPage title={data.title} assets={assets} css={CSS}>
+      <header className="doc-head">
+        <img className="logo" src={assets.logo} alt="LEGAREC, cabinet de recouvrement" />
+        <h1 className="kind">
+          {data.kicker}
+          <small>{data.title}</small>
+        </h1>
+      </header>
+      <table className="meta">
+        <tbody>
+          <tr>
+            <td>
+              <span className="label">Période</span>
+              <span className="value">{data.span}</span>
+            </td>
+            <td>
+              <span className="label">Périmètre</span>
+              <span className="value">{data.scope}</span>
+            </td>
+            <td>
+              <span className="label">Édité le</span>
+              <span className="value">{data.madeOn}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div className="kpis">
+        {data.kpis.map((kpi, index) => (
+          <div className="kpi" key={index}>
+            <b>{kpi.value}</b>
+            <span className="label">{kpi.label}</span>
+            <span className={`delta ${kpi.tone}`}>{kpi.delta}</span>
+          </div>
+        ))}
+      </div>
+      {data.comment ? (
+        <section className="part">
+          <h2>Commentaire de la période</h2>
+          <div className="box">
+            {data.comment.paragraphs.map((paragraph, index) => (
+              <p key={index}>{paragraph}</p>
+            ))}
+            <p className="small">{data.comment.note}</p>
+          </div>
+        </section>
+      ) : null}
+      <section className="part">
+        <h2>Créances confiées et montants recouvrés</h2>
+        {data.bars.length ? (
+          <table className="lines">
+            <thead>
+              <tr>
+                <th>Période</th>
+                <th className="graph">Confié / recouvré</th>
+                <th className="num">Confié</th>
+                <th className="num">Recouvré</th>
+                <th className="num">Taux</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.bars.map((bar, index) => (
+                <tr key={index}>
+                  <td>{bar.label}</td>
+                  <td className="graph">
+                    <span className="bar entrusted">
+                      <i style={{ width: `${bar.entrustedWidth}%` }}></i>
+                    </span>
+                    <span className="bar">
+                      <i style={{ width: `${bar.recoveredWidth}%` }}></i>
+                    </span>
+                  </td>
+                  <td className="num">{bar.entrusted}</td>
+                  <td className="num">{bar.recovered}</td>
+                  <td className="num">{bar.rate}</td>
+                </tr>
+              ))}
+              {data.barsTotal ? (
+                <tr className="total">
+                  <td>Total</td>
+                  <td></td>
+                  <td className="num">{data.barsTotal.entrusted}</td>
+                  <td className="num">{data.barsTotal.recovered}</td>
+                  <td className="num">{data.barsTotal.rate}</td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        ) : (
+          <p className="empty">Aucune créance confiée ni aucun paiement sur la période.</p>
+        )}
+      </section>
+      <section className="part">
+        <h2>Issue des dossiers clos</h2>
+        {data.outcomes.length ? (
+          <table className="lines">
+            <tbody>
+              {data.outcomes.map((outcome, index) => (
+                <tr key={index}>
+                  <td>{outcome.label}</td>
+                  <td className="graph">
+                    <span className="bar">
+                      <i style={{ width: `${outcome.width}%` }}></i>
+                    </span>
+                  </td>
+                  <td className="num">{outcome.value}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="empty">Aucun dossier clos sur ce périmètre.</p>
+        )}
+      </section>
+      <section className="part">
+        <h2>{data.teamTitle}</h2>
+        <table className="lines">
+          <thead>
+            <tr>
+              <th>Gestionnaire</th>
+              <th className="num">Dossiers</th>
+              <th className="num">Appels</th>
+              <th className="num">Promesses</th>
+              <th className="num">Relances</th>
+              <th className="num">Recouvré</th>
+              <th className="num">Taux</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.team.map((member, index) => (
+              <tr key={index}>
+                <td>{member.name}</td>
+                <td className="num">{member.cases}</td>
+                <td className="num">{member.calls}</td>
+                <td className="num">{member.promises}</td>
+                <td className="num">{member.reminders}</td>
+                <td className="num">{member.recovered}</td>
+                <td className="num">{member.rate}</td>
+              </tr>
+            ))}
+            {data.teamTotal ? (
+              <tr className="total">
+                <td>Équipe</td>
+                <td className="num">{data.teamTotal.cases}</td>
+                <td className="num">{data.teamTotal.calls}</td>
+                <td className="num">{data.teamTotal.promises}</td>
+                <td className="num">{data.teamTotal.reminders}</td>
+                <td className="num">{data.teamTotal.recovered}</td>
+                <td></td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
+      </section>
+      <div className="small foot">
+        <span>LEGAREC · Cabinet de recouvrement · Document interne au cabinet</span>
+        <span>Appels : fiches d’appel enregistrées. Dossiers et taux : à ce jour.</span>
+      </div>
+    </PdfPage>
+  );
+}

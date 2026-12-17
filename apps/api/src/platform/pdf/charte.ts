@@ -31,13 +31,3 @@ export function charteEngine(templates: string): typeof Handlebars {
   engine.registerHelper('vatOf', (value: unknown) => vatText(typeof value === 'string' ? value : ''));
   return engine;
 }
-
-/**
- * A template of `templates/pdf` at the charte, compiled once and strict: each page receives the logo and the fonts
- * (`brand`) with its data.
- */
-export function charteTemplate<T extends object>(templates: string, file: string): (data: T) => string {
-  const template = charteEngine(templates).compile(readFileSync(join(templates, file), 'utf8'), { strict: true });
-  const brand = charteAssets(templates);
-  return (data) => template({ ...data, brand });
-}
