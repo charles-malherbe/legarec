@@ -1,11 +1,14 @@
-import { formatDate, INVOICE_STATE_LABELS, invoiceState, type CaseDetail, type InvoiceFigures, type InvoiceState } from '@legarec/contracts';
-import { Bouton, Carte, Champ, Statut, Tableau, TicketMontants, useToast, type LigneTicket } from '@legarec/ui';
+import { formatDate, INVOICE_STATE_LABELS, type CaseDetail, type InvoiceFigures, type InvoiceState } from '@legarec/contracts';
+import { Bouton, Carte, ChoixPastille, FiltrePastilles, Pastille, Tableau, TicketMontants, useToast, type LigneTicket } from '@legarec/ui';
 import { useState, type ReactNode } from 'react';
 import { useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
 import { euros } from './amounts';
 import css from './CaseInvoices.module.css';
 import { INVOICE_STATE_OPTIONS, INVOICE_STATE_TONES } from './invoiceStates';
+
+/** The six statuses as coloured pills (17/12/2026), in the order the user gave them. */
+const STATE_PILLS = INVOICE_STATE_OPTIONS.map((option) => ({ ...option, tone: INVOICE_STATE_TONES[option.value] }));
 
 type Invoice = CaseDetail['invoices'][number];
 /** « Tous les statuts », then the six statuses (17/12/2026). */
@@ -53,13 +56,13 @@ export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: 
   return (
     <Carte title="Factures" padding="none">
       <div className={css.filter}>
-        <Champ
+        <FiltrePastilles
           label="Statut des factures"
-          type="select"
-          value={shown}
-          options={[{ value: ALL, label: 'Tous les statuts' }, ...INVOICE_STATE_OPTIONS]}
+          allLabel="Tous les statuts"
+          value={shown === ALL ? null : (shown as InvoiceState)}
+          options={STATE_PILLS}
           onChange={(value) => {
-            setShown(value);
+            setShown(value ?? ALL);
             setDetail(null);
           }}
         />
@@ -90,16 +93,14 @@ export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: 
             label: 'Statut',
             render: (row) =>
               data.canAct ? (
-                <Champ
+                <ChoixPastille
                   label={`Statut de la facture ${row.number}`}
-                  hideLabel
-                  type="select"
                   value={row.state}
-                  options={INVOICE_STATE_OPTIONS}
-                  onChange={(value) => void setState(row, invoiceState.parse(value))}
+                  options={STATE_PILLS}
+                  onChange={(value) => void setState(row, value)}
                 />
               ) : (
-                <Statut label={INVOICE_STATE_LABELS[row.state]} tone={INVOICE_STATE_TONES[row.state]} />
+                <Pastille label={INVOICE_STATE_LABELS[row.state]} tone={INVOICE_STATE_TONES[row.state]} />
               ),
           },
           // « Commentaires » (17/12/2026): the count of an invoice opens the tab, filtered on it; shown once one has some.
@@ -127,7 +128,7 @@ export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: 
             <span className={layout.inline}>
               <strong>Facture {opened.number}</strong>
               <span className={layout.muted}>{opened.reference}</span>
-              <Statut label={INVOICE_STATE_LABELS[opened.state]} tone={INVOICE_STATE_TONES[opened.state]} />
+              <Pastille label={INVOICE_STATE_LABELS[opened.state]} tone={INVOICE_STATE_TONES[opened.state]} />
             </span>
             <TicketMontants caption={`Montants de la facture ${opened.number}`} hideCaption lines={ticketLines(opened.figures)} />
           </>
