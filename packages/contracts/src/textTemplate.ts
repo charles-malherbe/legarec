@@ -93,7 +93,8 @@ export function checkTextTemplate(spec: TextTemplateSpec, zones: Zones): { accep
       // An opening without its closing, or the other way round: a field written wrong.
       const opened = (line.match(/\{\{/gu) ?? []).length;
       const closed = (line.match(/\}\}/gu) ?? []).length;
-      if (opened !== closed) fail(`Champ mal fermé ${where(index + 1)}`, 'Un champ s’écrit entre {{ et }}, sur une seule ligne');
+      // Three braces would read as a field between two stray ones.
+      if (opened !== closed || /\{\{\{|\}\}\}/u.test(line)) fail(`Champ mal fermé ${where(index + 1)}`, 'Un champ s’écrit entre {{ et }}, sur une seule ligne');
       for (const match of line.matchAll(FIELD)) {
         const code = match[1] ?? '';
         if (!CODE.test(code)) {
@@ -153,7 +154,10 @@ export const writeTemplateFile = (zones: Zones, spec: Pick<TextTemplateSpec, 'zo
 export function readTemplateFile(file: string): Zones | null {
   const zones: Zones = {};
   let current: string | null = null;
-  for (const line of file.replace(/^\uFEFF/u, '').replace(/\r\n?/gu, '\n').split('\n')) {
+  for (const line of file
+    .replace(/^\uFEFF/u, '')
+    .replace(/\r\n?/gu, '\n')
+    .split('\n')) {
     const head = /^##\s+([a-z0-9_-]+)\s*$/iu.exec(line);
     if (head) {
       current = head[1]!.toLowerCase();

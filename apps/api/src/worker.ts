@@ -445,7 +445,9 @@ async function main() {
       },
       // The PDFs of the documents of Facturation issued before 15/12/2026, frozen once (question 458); nothing once all are.
       [BILLING_FREEZE_JOB]: async () => {
-        const frozen = await freezeLegacyBilling({ pdf, templates: pdfTemplates, storage }, (work) => database.run({ kind: 'worker', job: BILLING_FREEZE_JOB }, work));
+        const frozen = await freezeLegacyBilling({ pdf, templates: pdfTemplates, storage }, (work) =>
+          database.run({ kind: 'worker', job: BILLING_FREEZE_JOB }, work),
+        );
         if (frozen) logger.info({ count: frozen }, 'billing pdfs frozen');
       },
       // The versions of Paramètres › Modèles written in Handlebars, converted into text or archived once (15/12/2026).

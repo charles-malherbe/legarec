@@ -330,7 +330,9 @@ export const templatePreviewBody = z.object({ sample: z.string().min(1).max(20) 
  * The zones of a template of Paramètres › Modèles (15/12/2026): written in the editor of the espace (`zones`), or a `.txt`
  * file of sections (`source`, read by `readTemplateFile`), never both; beyond the size of a template, 413.
  */
-const zonesBody = z.record(z.string().min(1).max(40), z.string().max(100_000)).refine((zones) => Object.keys(zones).length <= 20, { message: 'Trop de parties' });
+const zonesBody = z
+  .record(z.string().min(1).max(40), z.string().max(100_000))
+  .refine((zones) => Object.keys(zones).length <= 20, { message: 'Trop de parties' });
 export const templateZonesImportBody = z
   .object({ fileName: z.string().max(200), zones: zonesBody.optional(), source: z.string().max(1_000_000).optional() })
   .refine((body) => (body.zones === undefined) !== (body.source === undefined), { message: 'Les parties ou le fichier' });

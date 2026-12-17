@@ -47,8 +47,7 @@ const BODY_MAX = 12_000;
 /** The zones of a letter, an e-mail or an SMS, from its subject and its body; a reminder after the first letter names it. */
 const textZones = (kind: StoredTemplate['kind'], subject: string | null, body: string, isReminder: boolean): CatalogueZone[] => {
   const required = isReminder ? { required: FIRST_LETTER_FIELDS } : {};
-  if (kind === 'SMS')
-    return [{ name: 'texte', label: 'Texte du SMS', max: SMS_TEXT_MAX - SMS_STOP_NOTICE.length - 1, text: body, ...required }];
+  if (kind === 'SMS') return [{ name: 'texte', label: 'Texte du SMS', max: SMS_TEXT_MAX - SMS_STOP_NOTICE.length - 1, text: body, ...required }];
   const what = kind === 'LETTER' ? 'du courrier' : 'de l’e-mail';
   return [
     { name: 'objet', label: `Objet ${what}`, max: SUBJECT_MAX, singleLine: true, text: subject ?? '' },
@@ -109,10 +108,7 @@ const INVOICE_ZONES = (commission: boolean): CatalogueZone[] => [
     : []),
   DETAIL_ZONE('Détail'),
 ];
-const QUOTE_ZONES: CatalogueZone[] = [
-  { name: 'objet', label: 'Objet du devis', max: 500, text: '{{document.objet}}' },
-  DETAIL_ZONE('Détail de la prestation'),
-];
+const QUOTE_ZONES: CatalogueZone[] = [{ name: 'objet', label: 'Objet du devis', max: 500, text: '{{document.objet}}' }, DETAIL_ZONE('Détail de la prestation')];
 /** The articles of a contract, numbered by the page (« Article 1 – Objet »): their titles are fixed, their text the firm's. */
 export const CONTRACT_ARTICLES: readonly { name: string; title: string; text: string }[] = [
   {
@@ -135,7 +131,11 @@ export const CONTRACT_ARTICLES: readonly { name: string; title: string; text: st
     title: 'Échéanciers',
     text: 'Le cabinet peut accorder un échéancier {{contrat.echeancier}} ; au-delà, l’accord écrit du créancier est requis.',
   },
-  { name: 'article_duree', title: 'Durée', text: 'À compter du {{contrat.date_effet}}, pour {{contrat.duree}}, résiliable avec un préavis de {{contrat.preavis}}.' },
+  {
+    name: 'article_duree',
+    title: 'Durée',
+    text: 'À compter du {{contrat.date_effet}}, pour {{contrat.duree}}, résiliable avec un préavis de {{contrat.preavis}}.',
+  },
   {
     name: 'article_donnees',
     title: 'Données personnelles',
@@ -339,48 +339,15 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Legarec pour {{creancier.nom}} : {{creance.principal}} dus (dossier {{dossier.reference}}), courrier {{dossier.premier_courrier_reference}} du {{dossier.premier_courrier_date}}. Infos : {{paiement.lien}} ou 01 87 88 02 98.',
     { isReminder: true },
   ),
-  t(
-    'fac-com',
-    'Facture de commission mensuelle',
-    'Facture',
-    'INVOICE',
-    3,
-    '28/09/2026',
-    'Marie Dubreuil',
-    5,
-    'Facturation, émission mensuelle',
-    null,
-    '',
-    { zones: INVOICE_ZONES(true) },
-  ),
-  t(
-    'fac-frais',
-    'Refacturation de frais de procédure',
-    'Facture',
-    'INVOICE',
-    2,
-    '14/10/2026',
-    'Marie Dubreuil',
-    2,
-    'Facturation, frais avancés',
-    null,
-    '',
-    { zones: INVOICE_ZONES(false) },
-  ),
-  t(
-    'fac-forfait',
-    'Facture forfaitaire',
-    'Facture',
-    'INVOICE',
-    1,
-    '05/05/2026',
-    'Marie Dubreuil',
-    1,
-    'Facturation, prestations ponctuelles',
-    null,
-    '',
-    { zones: INVOICE_ZONES(false) },
-  ),
+  t('fac-com', 'Facture de commission mensuelle', 'Facture', 'INVOICE', 3, '28/09/2026', 'Marie Dubreuil', 5, 'Facturation, émission mensuelle', null, '', {
+    zones: INVOICE_ZONES(true),
+  }),
+  t('fac-frais', 'Refacturation de frais de procédure', 'Facture', 'INVOICE', 2, '14/10/2026', 'Marie Dubreuil', 2, 'Facturation, frais avancés', null, '', {
+    zones: INVOICE_ZONES(false),
+  }),
+  t('fac-forfait', 'Facture forfaitaire', 'Facture', 'INVOICE', 1, '05/05/2026', 'Marie Dubreuil', 1, 'Facturation, prestations ponctuelles', null, '', {
+    zones: INVOICE_ZONES(false),
+  }),
   t('dev-amiable', 'Devis recouvrement amiable', 'Devis', 'INVOICE', 2, '21/09/2026', 'Marie Dubreuil', 3, 'Facturation, prospects', null, '', {
     quote: true,
     zones: QUOTE_ZONES,

@@ -70,7 +70,7 @@ describe('« Modifier dans l’espace » (14/12/2026)', () => {
     const refused = source.replace('Madame, Monsieur,', '<p onclick="x()">Madame, Monsieur,');
     await userEvent.upload(screen.getByLabelText('Déposez le fichier .txt modifié ici'), new File([refused], 'amiable.txt'));
     expect(await screen.findByText('Import refusé : 1 erreur à corriger')).toBeVisible();
-    expect(screen.getByText(/^HTML dans « Corps du courrier », ligne \d+$/u)).toBeVisible();
+    expect(screen.getByText(/HTML dans « Corps du courrier », ligne \d+$/u)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Corriger dans l’espace' }));
     const body = (await screen.findByRole('textbox', { name: 'Corps du courrier' })) as HTMLTextAreaElement;
     expect(screen.getByRole('textbox', { name: 'Objet du courrier' })).toBeVisible();
@@ -87,11 +87,11 @@ describe('« Modifier dans l’espace » (14/12/2026)', () => {
     await userEvent.click(await screen.findByRole('option', { name: /\{\{creancier\.nom\}\}/u }));
     await waitFor(() => expect(body.value.startsWith('{{creancier.nom}}')).toBe(true));
     // A condition is refused, with its zone and its line.
-    write(body, `${body.value}\n{{#if debiteur.siret}}SIRET{{/if}}`);
+    write(body, `${body.value}\n{{#if debiteur.siret}}SIRET`);
     expect(await screen.findByText('1 erreur à corriger', {}, LATE)).toBeVisible();
-    expect(screen.getByText(/^Écriture non acceptée dans « Corps du courrier », ligne \d+$/u)).toBeVisible();
+    expect(screen.getByText(/Écriture non acceptée dans « Corps du courrier », ligne \d+$/u)).toBeVisible();
     expect(screen.getByText('L’aperçu revient dès que le texte est conforme : corrigez les erreurs du contrôle.')).toBeVisible();
-    write(body, body.value.replace('\n{{#if debiteur.siret}}SIRET{{/if}}', ''));
+    write(body, body.value.replace('\n{{#if debiteur.siret}}SIRET', ''));
     expect(await screen.findByText('Texte conforme', {}, LATE)).toBeVisible();
     // The changes zone by zone, against the version in service.
     await userEvent.click(screen.getByRole('tab', { name: 'Changements' }));

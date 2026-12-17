@@ -190,7 +190,9 @@ describe('the templates of Facturation in Paramètres › Modèles (texts since 
   });
 
   it('prints the version an invoice kept, never another, and the catalogue for one that kept none', () => {
-    const kept = text(render.invoice({ ...invoice, template: pinned('fac-com', { ...catalogueZones(catalogue('fac-com')), detail: 'Détail de la commission' }) }));
+    const kept = text(
+      render.invoice({ ...invoice, template: pinned('fac-com', { ...catalogueZones(catalogue('fac-com')), detail: 'Détail de la commission' }) }),
+    );
     expect(kept).toContain('Détail de la commission');
     expect(text(render.invoice(invoice))).not.toContain('Détail de la commission');
     // Each line printed by the page, each value as written.
@@ -210,7 +212,14 @@ describe('the templates of Facturation in Paramètres › Modèles (texts since 
       lines: [],
       terms: [{ id: 'rate', label: 'Taux de commission', value: '8 % HT' }],
     };
-    const credit: BillingPrint = { ...invoice, kind: 'CREDIT_NOTE', coversUntil: null, reason: 'Erreur', followUp: 'TRANSFER', corrected: { number: 'FA-2026-0012', issuedOn: '2026-11-15' } };
+    const credit: BillingPrint = {
+      ...invoice,
+      kind: 'CREDIT_NOTE',
+      coversUntil: null,
+      reason: 'Erreur',
+      followUp: 'TRANSFER',
+      corrected: { number: 'FA-2026-0012', issuedOn: '2026-11-15' },
+    };
     const manual: BillingPrint = { ...invoice, coversUntil: null, dueOn: '2026-12-15', settledOn: '2026-12-01', settledBy: 'CHEQUE' };
     const lined: BillingPrint = { ...invoice, lines: [{ label: 'Commission', detail: 'Sommes recouvrées : 1 000.00 €', net: 100, vat: 20, gross: 120 }] };
     for (const print of [invoice, credit, manual, lined]) {

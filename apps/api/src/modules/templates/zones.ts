@@ -17,7 +17,10 @@ export function convertLegacy(item: StoredTemplate, source: string): Zones | nul
   if (item.category === 'BILLING' || LOGIC.test(source)) return null;
   const words = source.replace(/\{\{!--[\s\S]*?--\}\}|\{\{![\s\S]*?\}\}/gu, '').replace(/\{\{>\s*[\w-]+\s*\}\}/gu, '');
   let text: string;
-  if (item.kind === 'SMS') text = decoded(words.replace(/<[^>]*>/gu, ' ')).replace(/\s+/gu, ' ').trim();
+  if (item.kind === 'SMS')
+    text = decoded(words.replace(/<[^>]*>/gu, ' '))
+      .replace(/\s+/gu, ' ')
+      .trim();
   else {
     const body = /<body[^>]*>([\s\S]*)<\/body>/iu.exec(words)?.[1] ?? words;
     text = decoded(

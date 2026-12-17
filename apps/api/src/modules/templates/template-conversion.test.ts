@@ -37,7 +37,12 @@ describe('the end of Handlebars for Paramètres › Modèles (15/12/2026)', () =
   {{> mentions_recouvrement}}
 </body></html>`;
     const id = await legacy('amiable', source, 'PUBLISHED', 2);
-    const sms = await legacy('sms', '{{creancier.nom}} : suite à notre courrier {{dossier.premier_courrier_reference}} du {{dossier.premier_courrier_date}}, réglez {{creance.total}}. {{paiement.lien}}', 'PUBLISHED', 2);
+    const sms = await legacy(
+      'sms',
+      '{{creancier.nom}} : suite à notre courrier {{dossier.premier_courrier_reference}} du {{dossier.premier_courrier_date}}, réglez {{creance.total}}. {{paiement.lien}}',
+      'PUBLISHED',
+      2,
+    );
     expect(await convert()).toEqual({ converted: 2, archived: 0 });
     const [row] = await rows<{ source: string; format: string; legacy_source: string; conversion: string; state: string }>(
       'SELECT source, format, legacy_source, conversion, state FROM template_versions WHERE id = $1',
@@ -49,7 +54,8 @@ describe('the end of Handlebars for Paramètres › Modèles (15/12/2026)', () =
     );
     expect(JSON.parse((await rows<{ source: string }>('SELECT source FROM template_versions WHERE id = $1', [sms]))[0]!.source)).toEqual({
       zones: {
-        texte: '{{creancier.nom}} : suite à notre courrier {{dossier.premier_courrier_reference}} du {{dossier.premier_courrier_date}}, réglez {{creance.total}}. {{paiement.lien}}',
+        texte:
+          '{{creancier.nom}} : suite à notre courrier {{dossier.premier_courrier_reference}} du {{dossier.premier_courrier_date}}, réglez {{creance.total}}. {{paiement.lien}}',
       },
     });
     // Shown in the espace as its zones, under the name of a text file.
@@ -77,7 +83,11 @@ describe('the end of Handlebars for Paramètres › Modèles (15/12/2026)', () =
     // The template is that of the catalogue again; the version archived cannot come back.
     const shown = templateDetail.parse((await test.call('GET', '/staff/templates/ferme', { as: 'officerA' })).body);
     expect(shown).toMatchObject({ version: 1, status: 'PUBLISHED' });
-    const restored = await test.call('POST', '/staff/templates/ferme/restore', { as: 'manager', body: { version: 2 }, headers: { 'idempotency-key': crypto.randomUUID() } });
+    const restored = await test.call('POST', '/staff/templates/ferme/restore', {
+      as: 'manager',
+      body: { version: 2 },
+      headers: { 'idempotency-key': crypto.randomUUID() },
+    });
     expect(restored).toMatchObject({ status: 409, body: { code: 'TEMPLATE_NOT_CONVERTIBLE' } });
     const told = await rows<{ user_id: string; kind: string }>("SELECT user_id, kind::text FROM notifications WHERE kind = 'TEMPLATES_ARCHIVED'");
     expect(told.map((row) => row.user_id).sort()).toEqual(

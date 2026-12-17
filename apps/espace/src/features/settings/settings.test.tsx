@@ -862,7 +862,9 @@ describe('templates', () => {
     expect(checkTextTemplate(specOf(letter), more('Votre code : {{debiteur.code_acces}}')).accepted).toBe(true);
     expect(labels({ ...good, objet: 'Code {{debiteur.code_acces}}' }).join()).toMatch(/ERROR Code d’accès non autorisé dans « Objet du courrier »/u);
     const email = item('relance-email-1');
-    expect(checkTextTemplate(specOf(email), { ...catalogueZones(email), corps: `${catalogueZones(email).corps}\n{{debiteur.code_acces}}` }).accepted).toBe(false);
+    expect(checkTextTemplate(specOf(email), { ...catalogueZones(email), corps: `${catalogueZones(email).corps}\n{{debiteur.code_acces}}` }).accepted).toBe(
+      false,
+    );
   });
   it('suggests the closest field', () => {
     const report = checkTextTemplate(specOf(letter), more('{{debiteur.raison_social}}'));

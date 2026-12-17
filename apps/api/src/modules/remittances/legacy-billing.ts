@@ -169,8 +169,7 @@ const PAGE = `<!doctype html>
 `;
 
 /** The catalogue's page a document of this template printed with before (`fac-*` share the invoice). */
-export const legacyCatalogueSource = (code: string) =>
-  code === 'dev-amiable' ? LEGACY_QUOTE : code === 'con-convention' ? LEGACY_CONTRACT : LEGACY_INVOICE;
+export const legacyCatalogueSource = (code: string) => (code === 'dev-amiable' ? LEGACY_QUOTE : code === 'con-convention' ? LEGACY_CONTRACT : LEGACY_INVOICE);
 
 /** The body of a full page: the source of a template was one. */
 const bodyOf = (html: string) => /<body[^>]*>([\s\S]*)<\/body>/iu.exec(html)?.[1] ?? html;

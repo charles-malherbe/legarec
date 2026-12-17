@@ -1,6 +1,6 @@
 import { templateCreated, templateDetail, templateDraft, templateRender, templatesData } from '@legarec/contracts';
 import { checkTextTemplate } from '@legarec/contracts';
-import { catalogueZones, specOf, TEMPLATE_CATALOGUE} from '@legarec/contracts/templateCatalogue';
+import { catalogueZones, specOf, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -294,16 +294,16 @@ describe('templates', () => {
     it('checks the words of an invoice at its import, its lines and mentions printed by Legarec, then previews the file waiting', async () => {
       const zones = catalogueZones(item('fac-forfait'));
       // A field of a line is printed by the table, never written in a zone.
-      expect((await call('director', 'POST', '/fac-forfait/import', { zones: { ...zones, detail: 'Détail : {{designation}}' }, fileName: 'f.txt' })).status).toBe(
-        204,
-      );
+      expect(
+        (await call('director', 'POST', '/fac-forfait/import', { zones: { ...zones, detail: 'Détail : {{designation}}' }, fileName: 'f.txt' })).status,
+      ).toBe(204);
       expect((await detail('director', 'fac-forfait')).pending).toMatchObject({
         accepted: false,
         checks: expect.arrayContaining([expect.objectContaining({ label: 'Champ inconnu dans « Titre du détail », ligne 1' })]),
       });
-      expect((await call('director', 'POST', '/fac-forfait/import', { zones: { ...zones, detail: 'Détail de la prestation' }, fileName: 'f.txt' })).status).toBe(
-        204,
-      );
+      expect(
+        (await call('director', 'POST', '/fac-forfait/import', { zones: { ...zones, detail: 'Détail de la prestation' }, fileName: 'f.txt' })).status,
+      ).toBe(204);
       expect((await render('officerA', 'fac-forfait', '?version=pending')).body?.html).toContain('<h2>Détail de la prestation</h2>');
       expect((await render('officerA', 'fac-forfait')).body?.html).not.toContain('<h2>Détail de la prestation</h2>');
       expect((await call('director', 'DELETE', '/fac-forfait/import')).status).toBe(204);

@@ -237,17 +237,7 @@ export function ZonesEditor<D extends DraftAnswer>({
 }
 
 /** « Changements »: each zone beside the same zone of the version in service; those unchanged are said so. */
-export function ZoneDifferences({
-  zones,
-  previous,
-  current,
-  version,
-}: {
-  zones: TemplateDetail['zones'];
-  previous: Zones;
-  current: Zones;
-  version: number;
-}) {
+export function ZoneDifferences({ zones, previous, current, version }: { zones: TemplateDetail['zones']; previous: Zones; current: Zones; version: number }) {
   const changed = zones.filter((zone) => (previous[zone.name] ?? '') !== (current[zone.name] ?? ''));
   if (changed.length === 0) return <Alerte tone="info" compact text={`Aucun changement par rapport à la version ${version} en service.`} />;
   return (

@@ -275,7 +275,9 @@ export const billingPdfJobs = (pdf: Pick<PdfRenderer, 'render'>, templates: stri
         let bytes: Buffer;
         try {
           // A document issued before 15/12/2026: its PDF frozen once, read again (question 458); since, React.
-          bytes = (await frozenBillingPdf({ pdf, templates, storage }, asApplication, printed, facts.firm)) ?? (await pdf.render(billingPage(engine, printed, facts.firm)));
+          bytes =
+            (await frozenBillingPdf({ pdf, templates, storage }, asApplication, printed, facts.firm)) ??
+            (await pdf.render(billingPage(engine, printed, facts.firm)));
         } catch (error) {
           if (!(error instanceof FirmIncomplete)) throw error;
           await done({ status: 'FAILED', failure: 'FIRM_INCOMPLETE' });

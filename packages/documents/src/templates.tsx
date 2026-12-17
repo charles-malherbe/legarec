@@ -30,7 +30,11 @@ export function filledZones(zones: Zones, values: Values): { paragraphs: Record<
 }
 
 /** A subject on one line: no header is ever injected through it. */
-const oneLine = (text: string) => text.replace(/[\r\n]+/gu, ' ').replace(/\s+/gu, ' ').trim();
+const oneLine = (text: string) =>
+  text
+    .replace(/[\r\n]+/gu, ' ')
+    .replace(/\s+/gu, ' ')
+    .trim();
 
 export interface RecoveryFacts {
   kind: 'LETTER' | 'EMAIL';
@@ -47,11 +51,7 @@ export interface RecoveryFacts {
 }
 
 /** A letter in the page of its PDF, an e-mail as it is sent: its subject, its page, and the fields without a value. */
-export function renderRecovery(
-  facts: RecoveryFacts,
-  assets: CharteAssets,
-  highlight = false,
-): { subject: string; html: string; missing: string[] } {
+export function renderRecovery(facts: RecoveryFacts, assets: CharteAssets, highlight = false): { subject: string; html: string; missing: string[] } {
   const values = highlight ? markedValues(facts.values) : facts.values;
   const subject = fill(facts.zones.objet ?? '', facts.values);
   const body = filledZones({ corps: facts.zones.corps ?? '' }, values);

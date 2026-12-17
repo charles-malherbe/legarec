@@ -50,7 +50,8 @@ async function freeze(parts: FreezeParts, asWorker: Run, frozen: string, html: s
   const bytes = await parts.pdf.render(html);
   const stored = await parts.storage.put(bytes);
   const [kept] = await asWorker(
-    (tx) => tx.$queryRaw<{ key: string | null }[]>`SELECT app.freeze_billing_pdf(${frozen}::uuid, ${stored.key}, ${stored.sha256}, ${stored.size}::integer) AS key`,
+    (tx) =>
+      tx.$queryRaw<{ key: string | null }[]>`SELECT app.freeze_billing_pdf(${frozen}::uuid, ${stored.key}, ${stored.sha256}, ${stored.size}::integer) AS key`,
   );
   if (!kept?.key || kept.key === stored.key) return bytes;
   return parts.storage.read(kept.key);
@@ -82,8 +83,11 @@ const AT_ONCE = 20;
 export async function freezeLegacyBilling(parts: FreezeParts, asWorker: Run): Promise<number> {
   const firm = firmOf(await asWorker((tx) => SettingValues.read(tx)));
   if (FIRM_FIELDS.some((field) => !firm[field].trim())) return 0;
-  const rows = await asWorker((tx) =>
-    tx.$queryRaw<{ id: string; billing_document_id: string | null; commercial_document_id: string | null }[]>`SELECT * FROM app.billing_to_freeze(${AT_ONCE}::integer)`,
+  const rows = await asWorker(
+    (tx) =>
+      tx.$queryRaw<
+        { id: string; billing_document_id: string | null; commercial_document_id: string | null }[]
+      >`SELECT * FROM app.billing_to_freeze(${AT_ONCE}::integer)`,
   );
   let frozen = 0;
   for (const row of rows) {
