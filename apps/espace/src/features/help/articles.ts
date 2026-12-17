@@ -2110,7 +2110,8 @@ export const ARTICLES: Article[] = [
               '« Aperçu » montre l’e-mail tel qu’il part, avec un dossier, des personnes et des montants fictifs et les valeurs de Paramètres › Cabinet, jamais les données d’un vrai dossier. Une valeur du cabinet encore entre crochets y reste entre crochets.',
               'Chaque e-mail se modifie comme un courrier, sauf les e-mails de sécurité (mot de passe, invitations, vérification d’adresse, double authentification, nouvel appareil, code de signature), marqués « Sécurité : texte du kit » : ils gardent le texte du kit d’e-mails validé.',
               '« Pas encore envoyé » marque un e-mail du kit que Legarec n’envoie pas encore.',
-              'Les relances par e-mail (niveaux 1 à 3) sont dans l’onglet « Recouvrement » (« Relance e-mail niveau 1 », « 2 » et « 3 ») : ce sont les seuls e-mails automatiques qui acceptent une réponse, reçue dans recouvrement@legarec.fr.',
+              'Depuis le 17/12/2026, les e-mails ont la présentation et les textes des modèles React Email fournis par le cabinet. « Rappel avant échéance », marqué « Modèle du cabinet », vient de ces modèles : il se voit avec sa démonstration, mais aucune règle ne l’envoie encore et il ne se télécharge ni ne s’importe.',
+              'Les relances par e-mail (niveaux 1 à 3) sont dans l’onglet « Recouvrement » (« Relance e-mail niveau 1 », « 2 » et « 3 ») : ce sont les seuls e-mails automatiques qui acceptent une réponse, reçue dans recouvrement@legarec.fr. Elles suivent les modèles du cabinet (objets « Relance de paiement : facture(s) en attente de règlement », « Deuxième rappel : dossier en voie de contentieux », « Dernier avis avant procédure judiciaire »), avec le bloc « Votre dossier en ligne » (lien vers l’espace débiteur, SIREN et code de paiement), et sans bouton « Payer » : règlement par virement ou par chèque.',
             ],
           },
           {
@@ -2131,7 +2132,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'roles-et-permissions'],
-    updated: '14/12/2026',
+    updated: '17/12/2026',
   },
   // Rapports
   {

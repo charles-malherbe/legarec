@@ -10,3 +10,5 @@ apps/api/templates
 apps/api/src/generated
 **/*.generated.ts
 packages/contracts/openapi.json
+# The React Email templates of the firm (17/12/2026), kept as the firm wrote them.
+packages/documents/src/emails/firm

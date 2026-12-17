@@ -61,7 +61,8 @@ const count = (html: string, part: string) => html.split(part).length - 1;
 
 /**
  * The kit as Legarec sent it before lot 2 (15/12/2026): its files rendered by Handlebars, exactly as its README describes,
- * with the additions copied beside it. It stays the reference the React templates are checked against.
+ * with the additions copied beside it. It stays the reference of what the 22 e-mails of the application and the additions say;
+ * the reminders say what the firm wrote (17/12/2026).
  */
 const reference = (() => {
   const engine = Handlebars.create();
@@ -78,18 +79,38 @@ const reference = (() => {
   };
 })();
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', zwnj: '\u200c' };
-/** What a reader sees of an e-mail: its body without its markup, a space for each block, the spaces collapsed. */
-const visibleText = (html: string) =>
+/** The characters a preheader is padded with, nothing a reader sees. */
+const PADDING = /[\u00a0\u200b-\u200f\u2060\ufeff]|\u034f/gu;
+const decoded = (html: string) =>
   html
-    .replace(/<head[\s\S]*?<\/head>/u, '')
-    .replace(/<!--[\s\S]*?-->/gu, '')
-    .replace(/<\/?(?:html|body|table|tbody|tr|td|div|p|h1|h2|ul|ol|li|br)\b[^>]*>/giu, ' ')
-    .replace(/<[^>]*>/gu, '')
     .replace(/&#x([0-9a-f]+);/giu, (_all, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)))
     .replace(/&#(\d+);/gu, (_all, code: string) => String.fromCodePoint(Number(code)))
-    .replace(/&([a-z]+);/giu, (all, name: string) => ENTITIES[name] ?? all)
+    .replace(/&([a-z]+);/giu, (all, name: string) => ENTITIES[name] ?? all);
+/** The hidden preheader: the first hidden block of the body, its padding of the clients left out. */
+const HIDDEN_BLOCK = /<div[^>]*display:\s*none[^>]*>[\s\S]*?<\/div>(?:\s*<\/div>)?/u;
+const preheaderOf = (html: string) =>
+  decoded((HIDDEN_BLOCK.exec(html.replace(/<head[\s\S]*?<\/head>/u, ''))?.[0] ?? '').replace(/<[^>]*>/gu, ''))
+    .replace(PADDING, ' ')
     .replace(/\s+/gu, ' ')
     .trim();
+/** What a reader sees of an e-mail: its body without its markup nor its hidden preheader, a space for each block, the spaces collapsed. */
+const visibleText = (html: string) =>
+  decoded(
+    html
+      .replace(/<head[\s\S]*?<\/head>/u, '')
+      .replace(/<!--[\s\S]*?-->/gu, '')
+      .replace(HIDDEN_BLOCK, '')
+      .replace(/<\/?(?:html|body|table|tbody|tr|td|div|p|h1|h2|ul|ol|li|br)\b[^>]*>/giu, ' ')
+      .replace(/<[^>]*>/gu, ''),
+  )
+    .replace(PADDING, ' ')
+    .replace(/\s+/gu, ' ')
+    .trim();
+
+/** The 22 e-mails of the application: the firm's templates (17/12/2026) say what the kit said, word for word. */
+const APPLICATION = AUTOMATIC_EMAILS.filter((name) => !REPLY_ACCEPTED.includes(name));
+/** The head the firm's `renderToEmail` adds for Outlook for Windows. */
+const MSO_HEAD = /<!--\[if mso\]><style type="text\/css">[^<]*<\/style><!\[endif\]--><\/head>/u;
 
 describe('kit', () => {
   it('copies every file of the kits without rewriting it', () => {
@@ -107,16 +128,44 @@ describe('kit', () => {
     expect(Object.keys(subjects).sort()).toEqual([...AUTOMATIC_EMAILS].sort());
     expect(Object.keys(SAMPLES).sort()).toEqual([...AUTOMATIC_EMAILS].sort());
   });
-  it.each(AUTOMATIC_EMAILS)('renders %s with React Email, saying what the kit says', async (name) => {
+  it.each(APPLICATION)('renders %s with the firm’s template, saying what the kit says', async (name) => {
     const { subject, html, text } = await renderer.renderAutomatic(name, SAMPLES[name]);
     const kitted = reference(name, SAMPLES[name]);
     expect(subject).toBe(kitted.subject);
+    expect(preheaderOf(html)).toBe(preheaderOf(kitted.html));
     expect(visibleText(html)).toBe(visibleText(kitted.html));
+    expect(html).toMatch(MSO_HEAD);
     // The text part says it too, without the hidden preheader.
     expect(text).toContain(`${config.firm_name} | SIREN`);
     expect(text).not.toMatch(/<|\{\{|undefined/u);
     expect(subject).not.toMatch(/\{\{|undefined/u);
     expect(html).not.toMatch(/\{\{|undefined|\[object/u);
+    await expect(`${subject}\n\n${html}`).toMatchFileSnapshot(`__snapshots__/${name}.html`);
+  });
+  it.each(REPLY_ACCEPTED)('renders %s as the firm wrote it, with the debtor space and no payment link', async (name) => {
+    const sample = SAMPLES[name] as { case: object };
+    const { subject, html, text } = await renderer.renderAutomatic(name, {
+      ...sample,
+      case: { ...sample.case, principal: '10 000.00 €', fees: '40.00 €', access_code: 'KXPM' },
+    });
+    expect(subject).not.toMatch(/\{\{|undefined|KXPM/u);
+    expect(html).not.toMatch(/\{\{|undefined|\[object/u);
+    expect(html).toMatch(MSO_HEAD);
+    // The firm's blocks: the summary, the means of payment of the settings, its legal reminder and the line of the case.
+    for (const said of ['RÉFÉRENCES DU DOSSIER', 'Récapitulatif', 'Indemnités forfaitaires de recouvrement', 'Total à régler', 'Moyens de paiement'])
+      expect(html).toContain(said);
+    for (const said of [`IBAN : ${config.iban}`, `BIC : ${config.bic}`, `À l'ordre de <strong>${config.cheque_payee}</strong>`, 'article L111-8'])
+      expect(decoded(html)).toContain(said);
+    expect(html).toContain('Vous pouvez répondre directement à ce message.');
+    // Legarec's block of the debtor space, after the means of payment: the portal, the SIREN, the code.
+    expect(visibleText(html)).toMatch(
+      /Moyens de paiement[\s\S]*VOTRE DOSSIER EN LIGNE Consultez votre dossier sur paiement\.legarec\.fr en vous identifiant avec votre SIREN et votre code de paiement : SIREN \S+ \S+ \S+ Code de paiement KXPM Accéder à mon dossier/u,
+    );
+    expect(html).toContain(`href="${config.portal_url}"`);
+    // Never a payment link: no « Payer » button, payment by cheque and transfer only.
+    expect(visibleText(html)).not.toMatch(/\bPayer\b|en ligne,/u);
+    expect(text).toContain('KXPM');
+    expect(text).toContain('Accéder à mon dossier');
     await expect(`${subject}\n\n${html}`).toMatchFileSnapshot(`__snapshots__/${name}.html`);
   });
   it.each(AUTOMATIC_EMAILS.filter((name) => !REPLY_ACCEPTED.includes(name)))('never passes the access code to %s', async (name) => {

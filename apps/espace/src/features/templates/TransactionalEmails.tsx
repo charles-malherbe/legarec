@@ -4,6 +4,7 @@ import {
   TRANSACTIONAL_EMAIL_GROUP_LABELS,
   TRANSACTIONAL_EMAIL_GROUPS,
   transactionalEmailPreview,
+  isSecurityEmail,
   transactionalEmailsData,
   type TransactionalEmail,
   type TransactionalEmailGroup,
@@ -109,7 +110,7 @@ export function TransactionalEmails({ onReminders }: { onReminders: () => void }
                     <span className={layout.inline}>
                       <span className={`${layout.strong} ${templates.wraps}`}>{item.name}</span>
                       {!item.sent && <Badge label="Pas encore envoyé" tone="neutral" />}
-                      {!item.editable && <Badge label="Sécurité : texte du kit" tone="neutral" />}
+                      {!item.editable && <Badge label={isSecurityEmail(item.id) ? 'Sécurité : texte du kit' : 'Modèle du cabinet'} tone="neutral" />}
                       {item.version > 1 && <Badge label={`Version ${item.version} du cabinet`} tone="success" />}
                       {STATES[item.status] && <Badge label={STATES[item.status]!.label} tone={STATES[item.status]!.tone} />}
                     </span>

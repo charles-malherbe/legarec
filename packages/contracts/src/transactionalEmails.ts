@@ -6,7 +6,7 @@ import { templateCheck, templateImport, templateStatus } from './templates';
  * its additions that Legarec sends on its own, read only (the kit is copied without rewriting). Each is listed once, by
  * whom it reaches; its preview is rendered by the API with the data of the demonstration, never those of a real case.
  * The reminders by e-mail (`reminder-1` to `reminder-3`) are not listed: they are « Relance e-mail niveau 1 » to « 3 » of
- * the tab « Recouvrement ».
+ * the tab « Recouvrement ». « Rappel avant échéance » (`reminder-0`, the firm's templates of 17/12/2026) is, sent by nothing yet.
  */
 
 /** The sender of every automatic e-mail, by Resend (decision of 13/12/2026: « Legarec », no longer « LEGAREC »). */
@@ -89,6 +89,16 @@ export const TRANSACTIONAL_EMAILS = [
     trigger: 'Juste après la signature de l’échéancier dans l’espace de paiement.',
     sent: true,
     attachment: 'L’échéancier signé (echeancier-signe.pdf)',
+  }),
+  entry({
+    id: 'reminder-0',
+    name: 'Rappel avant échéance',
+    group: 'DEBTOR',
+    to: 'Débiteur (entreprise)',
+    trigger:
+      'Modèle du cabinet (17/12/2026) : les factures d’un dossier avant leur échéance. Aucune règle ne l’envoie encore (question 466 ; proposition : 5 jours avant l’échéance, dans le scénario par défaut). Ni code d’accès ni lien de paiement.',
+    sent: false,
+    replies: 'À décider avec son envoi (question 466) : le modèle invite à répondre',
   }),
   entry({
     id: 'receipt',
@@ -314,8 +324,14 @@ export const SECURITY_EMAILS = [
   'plan-signature-code',
 ] as const satisfies readonly TransactionalEmailId[];
 export const isSecurityEmail = (id: string) => (SECURITY_EMAILS as readonly string[]).includes(id);
+/**
+ * The e-mails the firm wrote in React Email only (17/12/2026), with no Handlebars file in the kit: nothing to download, nothing
+ * to publish in their place until the templates become text zones (lot 4).
+ */
+export const FIRM_ONLY_EMAILS = ['reminder-0'] as const satisfies readonly TransactionalEmailId[];
+export const isFirmOnlyEmail = (id: string) => (FIRM_ONLY_EMAILS as readonly string[]).includes(id);
 /** Changed by the firm (request of the user, 13/12/2026, lot H3): every e-mail of the list but those of security. */
-export const isEditableEmail = (id: string) => TRANSACTIONAL_EMAIL_IDS.includes(id as TransactionalEmailId) && !isSecurityEmail(id);
+export const isEditableEmail = (id: string) => TRANSACTIONAL_EMAIL_IDS.includes(id as TransactionalEmailId) && !isSecurityEmail(id) && !isFirmOnlyEmail(id);
 /** The versions of an e-mail are kept with those of the templates, under `email:<name of the kit>`. */
 export const EMAIL_TEMPLATE_PREFIX = 'email:';
 export const emailTemplateCode = (id: string) => `${EMAIL_TEMPLATE_PREFIX}${id}`;

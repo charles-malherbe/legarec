@@ -1,5 +1,6 @@
 import {
   AUTOMATIC_SENDER,
+  isFirmOnlyEmail,
   REMINDER_EMAILS,
   SECURITY_EMAILS,
   TRANSACTIONAL_EMAILS,
@@ -91,7 +92,7 @@ describe('« E-mails transactionnels » of Paramètres › Modèles (13/12/2026)
   it('opens each e-mail to the firm but those of security, at the version of the kit', async () => {
     const items = await list('officerA');
     expect(items.filter((item) => !item.editable).map((item) => item.id)).toEqual(
-      TRANSACTIONAL_EMAILS.filter((item) => SECURITY_EMAILS.includes(item.id as never)).map((item) => item.id),
+      TRANSACTIONAL_EMAILS.filter((item) => SECURITY_EMAILS.includes(item.id as never) || isFirmOnlyEmail(item.id)).map((item) => item.id),
     );
     expect(items.every((item) => item.version === 1 && item.status === 'PUBLISHED')).toBe(true);
     const shown = await detail('officerA', 'case-closed');

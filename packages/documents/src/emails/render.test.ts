@@ -27,8 +27,9 @@ const config = emailConfig.parse({
 const closed = { case: { reference: 'LGR-2026-00142', closed_date: '07/12/2026' }, creditor: { name: 'Matériaux <Delta>' } };
 
 describe('the e-mails rendered by React Email', () => {
-  it('know the 25 e-mails of the kit, the message of a colleague and the six additions', () => {
-    expect(EMAIL_NAMES).toHaveLength(32);
+  it('know the 25 e-mails of the kit, the firm’s « Rappel avant échéance », the message of a colleague and the six additions', () => {
+    expect(EMAIL_NAMES).toHaveLength(33);
+    expect(EMAIL_NAMES).toContain('reminder-0');
     expect(AUTOMATIC_EMAILS.every((name) => EMAIL_NAMES.includes(name))).toBe(true);
     expect(EMAIL_NAMES).toContain('staff-message');
   });
@@ -37,6 +38,8 @@ describe('the e-mails rendered by React Email', () => {
     const { subject, html, text } = await renderEmail('case-closed', { ...closed, case: { ...closed.case, reference: 'A\r\nBcc: x@y.fr' } }, config);
     expect(subject).toBe('Dossier A Bcc: x@y.fr soldé');
     expect(html.startsWith('<!DOCTYPE html><html')).toBe(true);
+    // The firm's render: the style of Outlook for Windows, in a conditional comment of the head.
+    expect(html).toContain('<!--[if mso]>');
     expect(html).toContain('lang="fr"');
     expect(html).toContain('Matériaux &lt;Delta&gt;');
     expect(html).not.toMatch(/<!--(?! *\[if)/u);

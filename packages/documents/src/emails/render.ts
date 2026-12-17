@@ -1,12 +1,18 @@
-import { render, toPlainText } from '@react-email/render';
+import { toPlainText } from '@react-email/render';
 import type { EmailConfig } from '@legarec/contracts';
-import { CREDITOR_EMAILS } from './creditor';
-import { DEBTOR_EMAILS } from './debtor';
+import { ADDITION_EMAILS } from './additions';
+import { renderToEmail } from './firm/render';
+import { KIT_EMAILS } from './kit';
 import { REMINDER_EMAILS } from './reminders';
-import { STAFF_EMAILS } from './staff';
+// The firm's HTML attributes of the mail clients (`bgcolor`, `border`, `msoHide`), for whoever compiles these sources.
+import type {} from './firm/react-email-attributes';
 
-/** Every e-mail Legarec sends: the 25 of the kit `kits/emails-handlebars`, `staff-message` and the six additions outside it. */
-export const EMAILS = { ...REMINDER_EMAILS, ...DEBTOR_EMAILS, ...CREDITOR_EMAILS, ...STAFF_EMAILS };
+/**
+ * Every e-mail Legarec knows: the 22 of the application and the 4 reminders as the firm wrote them in React Email
+ * (17/12/2026, `firm/`), `staff-message` and the six additions on the firm's layout. `reminder-0` is a template only: no
+ * rule sends it yet (question 466).
+ */
+export const EMAILS = { ...REMINDER_EMAILS, ...KIT_EMAILS, ...ADDITION_EMAILS };
 export type EmailName = keyof typeof EMAILS;
 export const EMAIL_NAMES = Object.keys(EMAILS) as EmailName[];
 export const isEmailName = (name: string): name is EmailName => Object.hasOwn(EMAILS, name);
@@ -20,19 +26,20 @@ export interface RenderedEmail {
 
 /**
  * The comments React writes for itself (between two texts side by side, around a boundary of Suspense, where the html, the
- * head and the body begin): nothing a reader sees, nothing a client needs.
+ * head and the body begin): nothing a reader sees, nothing a client needs. The conditional comment of Outlook stays.
  */
 const markers = (html: string) => html.replace(/<!--(?: |\/?\$|html|head|body)-->/gu, '');
-/** The doctype of HTML5, as the kit writes it, in place of that of XHTML React Email gives. */
+/** The doctype of HTML5, as the kit wrote it and as the previews of the espace expect it, in place of that of XHTML React Email gives. */
 const doctype = (html: string) => html.replace(/^<!DOCTYPE[^>]*>/iu, '<!DOCTYPE html>');
 
 /**
- * An e-mail rendered by React Email: its data read by its schema (an error if they do not fit), its subject on one line,
- * its HTML and its text part. `config` is the firm's, from its settings (`emailConfigOf`).
+ * An e-mail: its data read by its schema (an error if they do not fit), its subject on one line, its HTML and its text part
+ * by the firm's `renderToEmail` (which adds the style of Outlook for Windows to the head). `config` is the firm's, from its
+ * settings (`emailConfigOf`).
  */
 export async function renderEmail(name: EmailName, data: unknown, config: EmailConfig): Promise<RenderedEmail> {
   const { subject, element } = EMAILS[name](data, config);
-  const [html, text] = await Promise.all([render(element), render(element, { plainText: true })]);
+  const { html, text } = await renderToEmail(element);
   return { subject, html: doctype(markers(html)), text };
 }
 
