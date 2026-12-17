@@ -14,7 +14,7 @@ export const MERGE_FIELDS = [
   { code: 'creance.total', label: 'Total dû', example: '49 448.40 €', group: 'Créance', scope: 'Recouvrement' },
   { code: 'creance.deja_paye', label: 'Déjà réglé', example: '0.00 €', group: 'Créance', scope: 'Recouvrement' },
   { code: 'creance.anciennete', label: 'Ancienneté de la plus vieille facture', example: '70 jours', group: 'Créance', scope: 'Recouvrement' },
-  { code: 'creance.factures', label: 'Liste des factures (boucle)', example: '3 factures', group: 'Créance', scope: 'Recouvrement' },
+  { code: 'creance.factures', label: 'Numéros des factures', example: 'F-2026-0712 et F-2026-0745', group: 'Créance', scope: 'Recouvrement' },
   { code: 'facture.numero', label: 'Dans la boucle : numéro de la facture', example: 'F-2026-0712', group: 'Créance', scope: 'Recouvrement' },
   { code: 'facture.date', label: 'Dans la boucle : date d’émission', example: '14/08/2026', group: 'Créance', scope: 'Recouvrement' },
   { code: 'facture.echeance', label: 'Dans la boucle : date d’échéance', example: '14/09/2026', group: 'Créance', scope: 'Recouvrement' },

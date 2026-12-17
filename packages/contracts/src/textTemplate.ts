@@ -85,7 +85,7 @@ export function checkTextTemplate(spec: TextTemplateSpec, zones: Zones): { accep
       fail(`« ${zone.label} » vide`, 'Écrivez le texte de cette partie');
       continue;
     }
-    if (/[�\0]/u.test(text)) fail(`Texte illisible dans « ${zone.label} »`, 'Enregistrez le fichier en UTF-8');
+    if (/[�\0\uE010-\uE012]/u.test(text)) fail(`Texte illisible dans « ${zone.label} »`, 'Enregistrez le fichier en UTF-8');
     if (zone.singleLine && /\n/u.test(text.trim())) fail(`« ${zone.label} » sur plusieurs lignes`, 'Écrivez-la sur une seule ligne');
     if ([...text].length > zone.max) fail(`« ${zone.label} » trop longue`, `${[...text].length} caractères pour ${zone.max} au plus`);
     text.split('\n').forEach((line, index) => {
