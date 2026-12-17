@@ -56,6 +56,10 @@ import {
   reportTemplateAsk,
   reportTemplateBody,
   templateExportOf,
+  compareKpis,
+  REPORT_SHEET_COLUMNS,
+  type ReportExtras,
+  type reportsPeriod,
   type ReportTemplate,
   type ReportTemplateBody,
   type reportTemplateSuggestion,
@@ -63,6 +67,7 @@ import {
 import { http, HttpResponse } from 'msw';
 import type { z } from 'zod';
 import { personalMobileOf } from './account';
+import dashboardData from '../dashboard.json';
 import { correctedStatus, creditNotesIssued, leftOnInvoice } from './creditNotes';
 import { firmText } from './settings';
 import { audit } from '../audit';
@@ -1012,28 +1017,68 @@ const templateOf = (session: Session, item: StoredTemplate): ReportTemplate => (
   updated: item.updated,
   editable: editsTemplate(session, item),
 });
+/**
+ * What a template adds (question 471), from the demonstration: the aged balance of the dashboard (« Non échu » with the
+ * first bracket, as the API counts it), the plans of Échéanciers as each one reads them, and the figures of the period
+ * before.
+ */
+const dashboardAging = dashboardData.aging;
+type ReportPlans = NonNullable<ReportExtras['plans']>;
+/** The plans of Échéanciers, given by its module (which reads the cases), as `readPlansWith`. */
+let reportPlansOf: (session: Session, creditor: string) => ReportPlans = () => [];
+export const reportPlansWith = (read: typeof reportPlansOf) => {
+  reportPlansOf = read;
+};
+function reportExtrasOf(session: Session, creditor: string, period: z.infer<typeof reportsPeriod>): ReportExtras {
+  const [notDue, first, second, third, older] = dashboardAging;
+  const brackets: [string, number][] = [
+    ['0 – 30 j', notDue!.amount + first!.amount],
+    ['31 – 60 j', second!.amount],
+    ['61 – 90 j', third!.amount],
+    ['Plus de 90 j', older!.amount],
+  ];
+  const total = brackets.reduce((sum, [, amount]) => sum + amount, 0);
+  const current = reportsOf(session).periods[period];
+  const previous = { ...current, kpis: current.kpis.map((item) => (item.cents === undefined ? item : { ...item, cents: Math.round(item.cents * 0.9) })) };
+  return {
+    aging: brackets.map(([label, amount]) => ({ label, amount, percent: total ? Math.round((amount / total) * 100) : 0 })),
+    plans: reportPlansOf(session, creditor),
+    comparison: compareKpis(current, previous, period === 'year' ? 'Année 2025' : period === 'quarter' ? '3e trimestre 2026' : 'Novembre 2026'),
+  };
+}
 /** What the simulated assistant proposes: the words of the sentence, the catalogue only. */
 function simulatedTemplate(sentence: string): TemplateProposal {
   const text = sentence.toLowerCase();
   const period = /trimest/u.test(text) ? 'quarter' : /annu|année/u.test(text) ? 'year' : 'month';
   const team = /gestionnaire|équipe|equipe|collaborat/u.test(text);
+  // Question 471: the aged balance, the plans that run and the comparison are blocks too.
+  const aged = /balance|âgé|anciennet/u.test(text);
+  const plans = /échéancier|echeancier/u.test(text);
+  const compared = /compar|précédent|precedent|évolution/u.test(text);
   return {
     outcome: 'SUGGESTED',
     template: {
       name: period === 'quarter' ? 'Rapport trimestriel' : period === 'year' ? 'Rapport annuel' : 'Rapport mensuel',
       period,
-      sections: ['KEY_FIGURES', 'AMOUNTS', 'OUTCOMES', ...(team ? (['TEAM'] as const) : [])],
+      sections: [
+        'KEY_FIGURES',
+        ...(compared ? (['COMPARISON'] as const) : []),
+        'AMOUNTS',
+        'OUTCOMES',
+        ...(team ? (['TEAM'] as const) : []),
+        ...(aged ? (['AGED_BALANCE'] as const) : []),
+        ...(plans ? (['PAYMENT_PLANS'] as const) : []),
+      ],
       sheets: [
         { sheet: 'KEY_FIGURES', columns: ['LABEL', 'VALUE', 'DETAIL'] },
         { sheet: 'AMOUNTS', columns: ['PERIOD', 'ENTRUSTED', 'RECOVERED', 'RATE'] },
         ...(team ? [{ sheet: 'TEAM' as const, columns: ['NAME', 'CASES', 'RECOVERED', 'RATE'] as ('NAME' | 'CASES' | 'RECOVERED' | 'RATE')[] }] : []),
+        ...(aged ? [{ sheet: 'AGED_BALANCE' as const, columns: [...REPORT_SHEET_COLUMNS.AGED_BALANCE] }] : []),
+        ...(plans ? [{ sheet: 'PAYMENT_PLANS' as const, columns: [...REPORT_SHEET_COLUMNS.PAYMENT_PLANS] }] : []),
+        ...(compared ? [{ sheet: 'COMPARISON' as const, columns: [...REPORT_SHEET_COLUMNS.COMPARISON] }] : []),
       ],
     },
-    unavailable: [
-      ...(/balance|âgé|age/u.test(text) ? (['AGED_BALANCE'] as const) : []),
-      ...(/échéancier|echeancier/u.test(text) ? (['PAYMENT_PLANS'] as const) : []),
-      ...(/liste des dossiers|détail des dossiers/u.test(text) ? (['CASE_LIST'] as const) : []),
-    ],
+    unavailable: [...(/liste des dossiers|détail des dossiers/u.test(text) ? (['CASE_LIST'] as const) : [])],
     decision: 'PENDING',
     made: `${today()} à 09:30`,
   };
@@ -1069,13 +1114,13 @@ export const steeringHandlers = [
   http.get(
     '/api/reports/export',
     guarded<Info>(staffWithCases, ({ request }, session) => {
-      const { period, template, format } = reportsExportQuery.parse(Object.fromEntries(new URL(request.url).searchParams));
+      const { creditor, period, template, format } = reportsExportQuery.parse(Object.fromEntries(new URL(request.url).searchParams));
       const chosen = template === undefined ? null : reportTemplates.find((item) => item.id === template);
       if (chosen === undefined) return notFound();
       audit(session, 'Export des rapports');
       if (!chosen) return exportResponse(reportsBlocks(reportsOf(session), period), 'rapports', request);
       // A template of the firm (17/12/2026): its sheets and columns, from the same figures.
-      const { bytes, type, name } = templateExportOf(reportsOf(session), period, chosen, todayInParis(), format);
+      const { bytes, type, name } = templateExportOf(reportsOf(session), period, chosen, todayInParis(), format, reportExtrasOf(session, creditor, period));
       return new HttpResponse(bytes, { headers: { 'content-type': type, 'content-disposition': `attachment; filename="${name}"` } });
     }),
   ),

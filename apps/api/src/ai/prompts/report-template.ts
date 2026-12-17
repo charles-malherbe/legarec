@@ -11,7 +11,7 @@ import {
 } from '@legarec/contracts';
 
 /** Versioned: a change of the text is a new version, kept in the journal of each proposal. */
-export const REPORT_TEMPLATE_VERSION = 'modele-rapport-v1';
+export const REPORT_TEMPLATE_VERSION = 'modele-rapport-v2';
 
 /** The catalogue, as the provider reads it: codes, labels, and what each part holds. Nothing of the firm. */
 const CATALOGUE = JSON.stringify(

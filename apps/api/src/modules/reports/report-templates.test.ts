@@ -31,7 +31,7 @@ const PROPOSAL = {
   period: 'month',
   sections: ['KEY_FIGURES', 'AMOUNTS', 'OUTCOMES'],
   sheets: [{ sheet: 'KEY_FIGURES', columns: ['LABEL', 'VALUE'] }],
-  unavailable: ['AGED_BALANCE', 'PAYMENT_PLANS'],
+  unavailable: ['CASE_LIST'],
 };
 let test: TestApp;
 let worker: MailWorker;
@@ -108,7 +108,7 @@ describe('a template of the reports', () => {
 
   it('holds only blocks of the catalogue, each once', async () => {
     for (const wrong of [
-      { ...TEMPLATE, sections: ['AGED_BALANCE'] },
+      { ...TEMPLATE, sections: ['CASE_LIST'] },
       { ...TEMPLATE, sections: ['TEAM', 'TEAM'] },
       { ...TEMPLATE, sections: [] },
       { ...TEMPLATE, sheets: [{ sheet: 'TEAM', columns: ['LABEL'] }] },
@@ -181,6 +181,121 @@ describe('a template of the reports', () => {
   });
 });
 
+/** Question 471: the aged balance of the dashboard, the plans that run, the comparison with the previous period. */
+describe('the blocks of question 471', () => {
+  const BLOCKS = {
+    name: 'Balance, échéanciers et comparaison',
+    period: 'month',
+    sections: ['AGED_BALANCE', 'PAYMENT_PLANS', 'COMPARISON'],
+    sheets: [
+      { sheet: 'AGED_BALANCE', columns: ['BRACKET', 'AMOUNT', 'SHARE'] },
+      { sheet: 'PAYMENT_PLANS', columns: ['DEBTOR', 'REFERENCE', 'TOTAL', 'PAID', 'REMAINING', 'NEXT_DUE', 'LATE'] },
+      { sheet: 'COMPARISON', columns: ['LABEL', 'CURRENT', 'PREVIOUS', 'DIFFERENCE', 'CHANGE'] },
+    ],
+  };
+  let number = 0;
+  /** A case of one invoice due `late` days ago, held by `officer`, with a plan of three installments that runs. */
+  const planned = async (officer: string, creditor: string, debtor: string, late: number, missed: boolean) => {
+    number += 1;
+    const [made] = await rows<{ id: string }>(
+      `WITH d AS (INSERT INTO debtors (kind, name) VALUES ('COMPANY', $1) RETURNING id)
+       INSERT INTO cases (reference, creditor_id, debtor_id, officer_id, status) SELECT $2, $3, d.id, $4, 'PLAN' FROM d RETURNING id`,
+      [debtor, `LGR-2026-${String(47100 + number)}`, creditor, officer],
+    );
+    await rows(
+      "INSERT INTO case_invoices (case_id, creditor_id, number, issued_on, due_on, claimed_cents, principal_cents) VALUES ($1, $2, 'F-1', current_date - $3::int - 30, current_date - $3::int, 90000, 90000)",
+      [made!.id, creditor, late],
+    );
+    const [plan] = await rows<{ id: string }>(
+      `INSERT INTO payment_plans (case_id, creditor_id, total_cents, months, method, first_due_on, status, threshold_months, owned_by_director, requested_by, created_at)
+       VALUES ($1, $2, 90000, 3, 'TRANSFER', current_date + 5, 'ACTIVE', 6, false, $3, now() - interval '40 days') RETURNING id`,
+      [made!.id, creditor, test.s.manager],
+    );
+    // The first installment is passed: missed, or not yet due.
+    for (const [index, days] of (missed ? [-10, 20, 50] : [5, 35, 65]).entries())
+      await rows(
+        'INSERT INTO installments (case_id, creditor_id, plan_id, number, due_on, amount_cents) VALUES ($1, $2, $3, $4, current_date + $5::int, 30000)',
+        [made!.id, creditor, plan!.id, index + 1, days],
+      );
+    return made!.id;
+  };
+  const book = async (as: string, creditor: string, template: string) => {
+    const file = await send(as, 'GET', `/reports/export?creditor=${creditor}&period=month&format=csv&template=${template}`);
+    expect(file.status, JSON.stringify(file.body)).toBe(200);
+    return Buffer.from(file.body as Uint8Array).toString('utf8');
+  };
+
+  it('are blocks of the PDF and of the Excel file, on the cases each one reads', async () => {
+    await planned(test.s.officerA, test.s.creditorA, 'Débiteur Alpha 471', 45, false);
+    await planned(test.s.officerB, test.s.creditorB, 'Débiteur Bravo 471', 120, true);
+    const id = await add('manager', BLOCKS);
+    // The Gestionnaire: his own plans only, whatever creditor he names.
+    const officer = await book('officerA', 'all', id);
+    expect(officer).toContain('Débiteur Alpha 471');
+    expect(officer).not.toContain('Débiteur Bravo 471');
+    expect(officer).toContain('Balance âgée');
+    expect(officer).toMatch(/Débiteur Alpha 471;LGR-2026-471\d{2};900,00;0;3;\d{2}\/\d{2}\/\d{4};Non/u);
+    expect(await book('officerA', test.s.creditorB, id)).not.toMatch(/Débiteur (Alpha|Bravo) 471/u);
+    expect(await book('officerB', 'all', id)).toMatch(/Débiteur Bravo 471;LGR-2026-471\d{2};900,00;0;3;\d{2}\/\d{2}\/\d{4};Oui/u);
+    // The manager reads both; one creditor named shows its plans only, never another's.
+    const manager = await book('manager', 'all', id);
+    expect(manager).toContain('Débiteur Alpha 471');
+    expect(manager).toContain('Débiteur Bravo 471');
+    const ofA = await book('manager', test.s.creditorA, id);
+    expect(ofA).toContain('Débiteur Alpha 471');
+    expect(ofA).not.toContain('Débiteur Bravo 471');
+    // A creditor reads no report at all.
+    expect((await test.call('GET', `/staff/reports/export?creditor=all&period=month&template=${id}`, { as: 'partnerA' })).status).toBe(403);
+    // The comparison: the figures of the period against the previous one, with the difference and the change.
+    expect(officer).toMatch(/Recouvré \(€\);[\d,]+;[\d,]+;-?[\d,]+;/u);
+    expect(officer).not.toContain('Taux de recouvrement');
+    // The PDF holds the three parts.
+    const pdf = await send('officerA', 'POST', '/reports/pdf', { creditor: 'all', period: 'month', template: id });
+    expect(pdf.status, JSON.stringify(pdf.body)).toBe(200);
+    await worker.run();
+    expect((await send('officerA', 'GET', `/reports/pdfs/${(pdf.body as { id: string }).id}/file`)).status).toBe(200);
+  });
+
+  it('read the aged balance as the dashboard does', async () => {
+    const id = await add('director', { ...BLOCKS, sections: ['AGED_BALANCE'], sheets: [BLOCKS.sheets[0]] });
+    const dashboard = (await send('manager', 'GET', `/dashboard?creditor=${test.s.creditorB}`)).body as { aging: { label: string; amount: number }[] };
+    const csv = await book('manager', test.s.creditorB, id);
+    const lines = csv.split(/\r?\n/u).filter((line) => /^(0|31|61|Plus)/u.test(line));
+    expect(lines.map((line) => line.split(';')[1])).toEqual(dashboard.aging.map((item) => (item.amount / 100).toFixed(2).replace('.', ',')));
+  });
+
+  it('print the plans and the comparison in the PDF', () => {
+    const month = { text: 'Décembre 2026 (au 17/12)', kpis: [], bars: [] };
+    const data = {
+      scope: 'GLOBAL' as const,
+      periods: { month, quarter: month, year: month },
+      outcomes: [],
+      promisesKept: null,
+      team: [],
+      unassigned: { month: 0, quarter: 0, year: 0 },
+      scheduled: [],
+    };
+    const view = reportView(
+      data,
+      'month',
+      null,
+      '2026-12-17',
+      null,
+      '2026-12-17',
+      { name: 'Suivi', sections: ['COMPARISON', 'PAYMENT_PLANS', 'AGED_BALANCE'] },
+      {
+        aging: [{ label: '0 – 30 j', amount: 150000, percent: 100 }],
+        plans: [{ debtor: 'Débiteur', reference: 'LGR-1', total: 90000, paid: 1, remaining: 2, nextDue: '2027-01-05', late: true }],
+        comparison: { previousText: 'Novembre 2026 (au 17/11)', rows: [{ label: 'Recouvré', kind: 'money', current: 120000, previous: 100000 }] },
+      },
+    );
+    expect(view.parts.map((part) => Object.entries(part).find(([, on]) => on)?.[0])).toEqual(['comparison', 'plans', 'agedBalance']);
+    expect(view.plans).toEqual([expect.objectContaining({ installments: '1 / 3', next: '05/01/2027', late: 'En retard' })]);
+    expect(view.comparison).toEqual([expect.objectContaining({ label: 'Recouvré', difference: expect.stringMatching(/^\+200/u), change: '+20 %' })]);
+    expect(view.comparisonSpan).toBe('Face à Novembre 2026, à la même date');
+  });
+});
+
 /** « Créer un modèle avec l’IA »: one sentence and the catalogue leave, nothing of the firm; nothing is saved without a click. */
 describe('a template proposed by the assistant', () => {
   it('sends the sentence, masked, and the catalogue only; shows the proposal to whoever asked', async () => {
@@ -199,7 +314,7 @@ describe('a template proposed by the assistant', () => {
     const shown = await proposal(id);
     expect(shown).toMatchObject({
       waiting: false,
-      last: { outcome: 'SUGGESTED', decision: 'PENDING', unavailable: ['AGED_BALANCE', 'PAYMENT_PLANS'], template: { name: PROPOSAL.name, period: 'month' } },
+      last: { outcome: 'SUGGESTED', decision: 'PENDING', unavailable: ['CASE_LIST'], template: { name: PROPOSAL.name, period: 'month' } },
     });
     // The sentence is gone; the journal keeps its length only.
     expect(await rows('SELECT 1 FROM report_template_asks')).toEqual([]);
@@ -207,7 +322,7 @@ describe('a template proposed by the assistant', () => {
       'SELECT id, input_summary, period, prompt_version FROM ai_report_comments WHERE ask_id = $1',
       [id],
     );
-    expect(line).toMatchObject({ period: 'month', prompt_version: 'modele-rapport-v1' });
+    expect(line).toMatchObject({ period: 'month', prompt_version: 'modele-rapport-v2' });
     expect(line!.input_summary).toMatch(/^Une phrase de \d+ caractères, \d+ caractères envoyés$/u);
     const journal = aiJournal.parse((await send('director', 'GET', '/ai/journal')).body);
     expect(journal.items.find((item) => item.id === line!.id)).toMatchObject({ feature: 'REPORT_TEMPLATE', caseReference: null });
@@ -224,7 +339,8 @@ describe('a template proposed by the assistant', () => {
 
   it('refuses an answer outside the catalogue, a name in its title, or what is not JSON', async () => {
     for (const [text, outcome] of [
-      [JSON.stringify({ ...PROPOSAL, sections: ['AGED_BALANCE'] }), 'FAILED'],
+      [JSON.stringify({ ...PROPOSAL, sections: ['CASE_LIST'] }), 'FAILED'],
+      [JSON.stringify({ ...PROPOSAL, unavailable: ['AGED_BALANCE'] }), 'FAILED'],
       [JSON.stringify({ ...PROPOSAL, sheets: [{ sheet: 'CASES', columns: ['NAME'] }] }), 'FAILED'],
       [JSON.stringify({ ...PROPOSAL, extra: 'x' }), 'FAILED'],
       [JSON.stringify({ ...PROPOSAL, name: 'Rapport de Remi Test' }), 'REFUSED_BY_GUARD'],

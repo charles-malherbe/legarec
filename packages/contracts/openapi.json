@@ -10988,7 +10988,7 @@
                           },
                           "sections": {
                             "minItems": 1,
-                            "maxItems": 5,
+                            "maxItems": 8,
                             "type": "array",
                             "items": {
                               "type": "string",
@@ -10997,13 +10997,16 @@
                                 "COMMENT",
                                 "AMOUNTS",
                                 "OUTCOMES",
-                                "TEAM"
+                                "TEAM",
+                                "AGED_BALANCE",
+                                "PAYMENT_PLANS",
+                                "COMPARISON"
                               ]
                             }
                           },
                           "sheets": {
                             "minItems": 1,
-                            "maxItems": 4,
+                            "maxItems": 7,
                             "type": "array",
                             "items": {
                               "oneOf": [
@@ -11120,6 +11123,99 @@
                                           "OVERDUE",
                                           "RECOVERED",
                                           "RATE"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "sheet",
+                                    "columns"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "sheet": {
+                                      "type": "string",
+                                      "enum": [
+                                        "AGED_BALANCE"
+                                      ]
+                                    },
+                                    "columns": {
+                                      "minItems": 1,
+                                      "maxItems": 3,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "BRACKET",
+                                          "AMOUNT",
+                                          "SHARE"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "sheet",
+                                    "columns"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "sheet": {
+                                      "type": "string",
+                                      "enum": [
+                                        "PAYMENT_PLANS"
+                                      ]
+                                    },
+                                    "columns": {
+                                      "minItems": 1,
+                                      "maxItems": 7,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "DEBTOR",
+                                          "REFERENCE",
+                                          "TOTAL",
+                                          "PAID",
+                                          "REMAINING",
+                                          "NEXT_DUE",
+                                          "LATE"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "sheet",
+                                    "columns"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "sheet": {
+                                      "type": "string",
+                                      "enum": [
+                                        "COMPARISON"
+                                      ]
+                                    },
+                                    "columns": {
+                                      "minItems": 1,
+                                      "maxItems": 5,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "LABEL",
+                                          "CURRENT",
+                                          "PREVIOUS",
+                                          "DIFFERENCE",
+                                          "CHANGE"
                                         ]
                                       }
                                     }
@@ -11362,7 +11458,7 @@
                             },
                             "sections": {
                               "minItems": 1,
-                              "maxItems": 5,
+                              "maxItems": 8,
                               "type": "array",
                               "items": {
                                 "type": "string",
@@ -11371,13 +11467,16 @@
                                   "COMMENT",
                                   "AMOUNTS",
                                   "OUTCOMES",
-                                  "TEAM"
+                                  "TEAM",
+                                  "AGED_BALANCE",
+                                  "PAYMENT_PLANS",
+                                  "COMPARISON"
                                 ]
                               }
                             },
                             "sheets": {
                               "minItems": 1,
-                              "maxItems": 4,
+                              "maxItems": 7,
                               "type": "array",
                               "items": {
                                 "oneOf": [
@@ -11503,6 +11602,99 @@
                                       "columns"
                                     ],
                                     "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "sheet": {
+                                        "type": "string",
+                                        "enum": [
+                                          "AGED_BALANCE"
+                                        ]
+                                      },
+                                      "columns": {
+                                        "minItems": 1,
+                                        "maxItems": 3,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "BRACKET",
+                                            "AMOUNT",
+                                            "SHARE"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "sheet",
+                                      "columns"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "sheet": {
+                                        "type": "string",
+                                        "enum": [
+                                          "PAYMENT_PLANS"
+                                        ]
+                                      },
+                                      "columns": {
+                                        "minItems": 1,
+                                        "maxItems": 7,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "DEBTOR",
+                                            "REFERENCE",
+                                            "TOTAL",
+                                            "PAID",
+                                            "REMAINING",
+                                            "NEXT_DUE",
+                                            "LATE"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "sheet",
+                                      "columns"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "sheet": {
+                                        "type": "string",
+                                        "enum": [
+                                          "COMPARISON"
+                                        ]
+                                      },
+                                      "columns": {
+                                        "minItems": 1,
+                                        "maxItems": 5,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "enum": [
+                                            "LABEL",
+                                            "CURRENT",
+                                            "PREVIOUS",
+                                            "DIFFERENCE",
+                                            "CHANGE"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "sheet",
+                                      "columns"
+                                    ],
+                                    "additionalProperties": false
                                   }
                                 ]
                               }
@@ -11521,10 +11713,7 @@
                           "items": {
                             "type": "string",
                             "enum": [
-                              "AGED_BALANCE",
-                              "CASE_LIST",
-                              "PAYMENT_PLANS",
-                              "COMPARISON"
+                              "CASE_LIST"
                             ]
                           }
                         },

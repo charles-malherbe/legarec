@@ -9,6 +9,7 @@ import { GiveUp, TryLater } from '../../platform/queue/errors';
 import type { JobDefinition, Run } from '../../platform/queue/jobs';
 import type { Vault } from '../vault/vault';
 import { reportView } from './report-pdf';
+import { extrasOf, readReportExtras } from './report-extras';
 import { readTemplate } from './report-templates';
 import { readReports, REPORT_RECIPIENT_ROLES } from './reports.service';
 
@@ -85,7 +86,9 @@ export function scheduledReportJobs({
           try {
             // Its template (17/12/2026), read with the rights of the recipient; the standard report without one.
             const template = settings.template_id ? await readTemplate(tx, settings.template_id) : null;
-            return { settings, me, template, data: await readReports(tx, 'all', until) };
+            const data = await readReports(tx, 'all', until);
+            const period = settings.frequency === 'QUARTERLY' ? 'quarter' : 'month';
+            return { settings, me, template, data, extras: await readReportExtras(tx, 'all', period, until, data, extrasOf(template)) };
           } catch (error) {
             // Refused by PostgreSQL: this person reads no figure any more.
             if (error instanceof ApiError) return null;
@@ -98,7 +101,9 @@ export function scheduledReportJobs({
         const attachment: Attachment = {
           filename: exportFileName('rapports', until),
           content: new TextEncoder().encode(
-            read.template ? toCsv(templateSheets(read.data, period, read.template).flatMap((sheet) => sheet.blocks)) : reportsCsv(read.data, period),
+            read.template
+              ? toCsv(templateSheets(read.data, period, read.template, read.extras).flatMap((sheet) => sheet.blocks))
+              : reportsCsv(read.data, period),
           ),
         };
         // The same figures, as the charte writes them: all the creditors the recipient reads, up to the day before.
@@ -106,7 +111,7 @@ export function scheduledReportJobs({
         try {
           document = {
             filename: `rapport-${until}.pdf`,
-            content: await pdf.render(template(reportView(read.data, period, null, until, null, dayOf(new Date()), read.template))),
+            content: await pdf.render(template(reportView(read.data, period, null, until, null, dayOf(new Date()), read.template, read.extras))),
           };
         } catch {
           throw new GiveUp('PDF_FAILED');

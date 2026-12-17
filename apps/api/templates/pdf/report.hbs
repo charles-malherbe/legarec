@@ -113,6 +113,55 @@
     </table>
   </section>
   {{/if}}
+  {{#if agedBalance}}
+  <section class="part">
+    <h2>Balance âgée</h2>
+    {{#if @root.agingAny}}
+    <table class="lines">
+      <thead><tr><th>Ancienneté</th><th class="graph">Part du reste dû</th><th class="num">Reste dû</th><th class="num">Part</th></tr></thead>
+      <tbody>
+        {{#each @root.aging}}<tr><td>{{label}}</td><td class="graph"><span class="bar"><i style="width: {{width}}%"></i></span></td><td class="num">{{amount}}</td><td class="num">{{share}}</td></tr>{{/each}}
+        <tr class="total"><td>Total</td><td></td><td class="num">{{@root.agingTotal}}</td><td></td></tr>
+      </tbody>
+    </table>
+    <p class="small">Reste dû des dossiers en cours à ce jour, selon l’échéance de la plus ancienne facture impayée, comme le tableau de bord.</p>
+    {{else}}
+    <p class="empty">Aucun reste dû sur un dossier en cours.</p>
+    {{/if}}
+  </section>
+  {{/if}}
+  {{#if plans}}
+  <section class="part">
+    <h2>Dossiers en échéancier</h2>
+    {{#if @root.plans.length}}
+    <table class="lines">
+      <thead><tr><th>Débiteur</th><th>Dossier</th><th class="num">Montant</th><th class="num">Échéances payées</th><th class="num">Prochaine échéance</th><th>Suivi</th></tr></thead>
+      <tbody>
+        {{#each @root.plans}}<tr><td>{{debtor}}</td><td>{{reference}}</td><td class="num">{{total}}</td><td class="num">{{installments}}</td><td class="num">{{next}}</td><td>{{late}}</td></tr>{{/each}}
+      </tbody>
+    </table>
+    {{#if @root.plansMore}}<p class="small">Et {{@root.plansMore}} autres échéanciers, dans l’export Excel.</p>{{/if}}
+    {{else}}
+    <p class="empty">Aucun échéancier en cours.</p>
+    {{/if}}
+  </section>
+  {{/if}}
+  {{#if comparison}}
+  <section class="part">
+    <h2>Comparaison avec la période précédente</h2>
+    {{#if @root.comparison.length}}
+    <table class="lines">
+      <thead><tr><th>Indicateur</th><th class="num">{{@root.periodText}}</th><th class="num">Période précédente</th><th class="num">Écart</th><th class="num">Évolution</th></tr></thead>
+      <tbody>
+        {{#each @root.comparison}}<tr><td>{{label}}</td><td class="num">{{current}}</td><td class="num">{{previous}}</td><td class="num">{{difference}}</td><td class="num">{{change}}</td></tr>{{/each}}
+      </tbody>
+    </table>
+    <p class="small">{{@root.comparisonSpan}}.</p>
+    {{else}}
+    <p class="empty">Aucun chiffre à comparer.</p>
+    {{/if}}
+  </section>
+  {{/if}}
   {{/each}}
   <div class="small foot">
     <span>LEGAREC · Cabinet de recouvrement · Document interne au cabinet</span>

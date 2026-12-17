@@ -29,6 +29,7 @@ import { REPORT_COMMENT_FEATURE } from '../../ai/report-comment.jobs';
 import { SettingValues } from '../settings/values';
 import { Outbox } from '../../platform/queue/outbox';
 import { askReportPdf, REPORT_PDFS, takeReportPdf } from './report-pdf';
+import { extrasOf, readReportExtras } from './report-extras';
 import { readTemplate } from './report-templates';
 import { ReportsService } from './reports.service';
 
@@ -68,7 +69,8 @@ export class ReportsController {
     const data = await this.reports.read(creditor);
     await this.audit.log({ action: 'REPORTS_EXPORTED', ...(creditor === 'all' ? {} : { entity: { type: 'creditor', id: creditor } }) });
     if (!chosen) return exportFile(reportsBlocks(data, period), 'rapports', dayOf(new Date()), format);
-    const { bytes, type, name } = templateExportOf(data, period, chosen, dayOf(new Date()), format);
+    const extras = await readReportExtras(this.database.tx, creditor, period, dayOf(new Date()), data, extrasOf(chosen));
+    const { bytes, type, name } = templateExportOf(data, period, chosen, dayOf(new Date()), format, extras);
     return new StreamableFile(Buffer.from(bytes), { type, disposition: `attachment; filename="${name}"`, length: bytes.byteLength });
   }
 

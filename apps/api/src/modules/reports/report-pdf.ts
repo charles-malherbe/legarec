@@ -1,4 +1,13 @@
-import { formatCents, STANDARD_SECTIONS, type ReportSection, type ReportTemplateBody, type reportsData, type reportsPeriod } from '@legarec/contracts';
+import {
+  changeOf,
+  formatCents,
+  STANDARD_SECTIONS,
+  type ReportExtras,
+  type ReportSection,
+  type ReportTemplateBody,
+  type reportsData,
+  type reportsPeriod,
+} from '@legarec/contracts';
 import type { z } from 'zod';
 import type { Transaction } from '../../platform/database/database';
 import { conflict, notFound } from '../../platform/errors/api-error';
@@ -9,6 +18,7 @@ import { charteTemplate } from '../../platform/pdf/charte';
 import type { PdfRenderer } from '../../platform/pdf/pdf';
 import type { JobDefinition } from '../../platform/queue/jobs';
 import { reportCommentOutput } from '../../ai/prompts/report-comment';
+import { extrasOf, readReportExtras } from './report-extras';
 import { readTemplate } from './report-templates';
 import { readReports } from './reports.service';
 
@@ -73,6 +83,7 @@ export function reportView(
   comment: ValidatedComment | null = null,
   madeOn = today,
   template: Pick<ReportTemplateBody, 'name' | 'sections'> | null = null,
+  extras: ReportExtras = {},
 ) {
   const current = data.periods[period];
   // The bars drawn in the page (11/12/2026): each amount against the largest one of the period, in whole percents.
@@ -94,6 +105,9 @@ export function reportView(
       amounts: section === 'AMOUNTS',
       outcomes: section === 'OUTCOMES',
       team: section === 'TEAM',
+      agedBalance: section === 'AGED_BALANCE',
+      plans: section === 'PAYMENT_PLANS',
+      comparison: section === 'COMPARISON',
     })),
     span: `Du ${inWords(startOf(period, today))} au ${inWords(today)}`,
     scope: `${creditor ?? 'Tous les créanciers'} · ${SCOPES[data.scope]}`,
@@ -153,8 +167,44 @@ export function reportView(
             recovered: cents(ofTeam('recovered')),
           }
         : null,
+    // Question 471: the aged balance of the dashboard, the plans that run, each key figure against the previous period.
+    aging: (extras.aging ?? []).map((item) => ({
+      label: item.label,
+      amount: cents(item.amount),
+      share: percent(item.percent),
+      width: Math.min(100, Math.max(0, Math.round(item.percent))),
+    })),
+    agingAny: (extras.aging ?? []).some((item) => item.amount > 0),
+    periodText: data.periods[period].text.replace(/\s*\(au [^)]*\)$/u, ''),
+    agingTotal: cents((extras.aging ?? []).reduce((sum, item) => sum + item.amount, 0)),
+    plans: (extras.plans ?? []).slice(0, PLANS_SHOWN).map((item) => ({
+      debtor: item.debtor,
+      reference: item.reference,
+      total: cents(item.total),
+      installments: `${item.paid.toLocaleString('fr-FR')} / ${(item.paid + item.remaining).toLocaleString('fr-FR')}`,
+      next: item.nextDue ? `${item.nextDue.slice(8, 10)}/${item.nextDue.slice(5, 7)}/${item.nextDue.slice(0, 4)}` : '—',
+      late: item.late ? 'En retard' : 'À jour',
+    })),
+    plansMore: Math.max(0, (extras.plans ?? []).length - PLANS_SHOWN),
+    comparisonSpan: extras.comparison ? `Face à ${extras.comparison.previousText.replace(/\s*\(au [^)]*\)$/u, '')}, à la même date` : '',
+    comparison: (extras.comparison?.rows ?? []).map((item) => {
+      const { difference, change } = changeOf(item);
+      const shown = (value: number | null, signed = false) =>
+        value === null
+          ? '—'
+          : `${signed && value > 0 ? '+' : ''}${item.kind === 'money' ? cents(value) : `${value.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} ${signed ? 'pt' : '%'}`}`;
+      return {
+        label: item.label,
+        current: shown(item.current),
+        previous: shown(item.previous),
+        difference: shown(difference, true),
+        change: change === null ? '—' : `${change > 0 ? '+' : ''}${change.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`,
+      };
+    }),
   };
 }
+/** The plans printed in the PDF; the Excel file has them all. */
+const PLANS_SHOWN = 200;
 
 /**
  * The comment that whoever asked the PDF applied for this creditor and this period, today (the figures are those of
@@ -195,9 +245,10 @@ export const reportPdfJobs = (pdf: PdfRenderer, templates: string): Record<strin
           if (row.templateId && !template) return { gone: true as const };
           const period = row.period as Period;
           const comment = !template || template.sections.includes('COMMENT') ? await validatedComment(tx, row.creditorId, period, today) : null;
-          return {
-            view: reportView(await readReports(tx, row.creditorId ?? 'all', today), period, creditor?.name ?? null, today, comment, today, template),
-          };
+          const data = await readReports(tx, row.creditorId ?? 'all', today);
+          // What the template adds (question 471), with the same rights.
+          const extras = await readReportExtras(tx, row.creditorId ?? 'all', period, today, data, extrasOf(template));
+          return { view: reportView(data, period, creditor?.name ?? null, today, comment, today, template, extras) };
         });
         if (!read) return;
         const done = (change: { status: 'READY'; pdf: Buffer } | { status: 'FAILED'; failure: string }) =>

@@ -1,6 +1,6 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { reportTemplateBody, reportTemplateProposal, templateExportOf, templateSheets } from './reportTemplates';
+import { compareKpis, REPORT_UNAVAILABLE, reportTemplateBody, reportTemplateProposal, templateExportOf, templateSheets } from './reportTemplates';
 import { toXlsxBook } from './xlsx';
 
 const DATA = {
@@ -27,7 +27,22 @@ describe('templates of the reports', () => {
     const template = { name: 'Mensuel', period: 'month', sections: ['KEY_FIGURES'], sheets: [{ sheet: 'AMOUNTS', columns: ['RATE', 'PERIOD'] }] };
     expect(reportTemplateBody.safeParse(template).success).toBe(true);
     expect(reportTemplateBody.safeParse({ ...template, sheets: [{ sheet: 'AMOUNTS', columns: ['NAME'] }] }).success).toBe(false);
-    expect(reportTemplateProposal.safeParse({ ...template, unavailable: ['AGED_BALANCE'] }).success).toBe(true);
+    expect(reportTemplateProposal.safeParse({ ...template, unavailable: ['CASE_LIST'] }).success).toBe(true);
+    // Question 471: the aged balance, the plans and the comparison are blocks, the list of the cases is not.
+    expect(REPORT_UNAVAILABLE).toEqual(['CASE_LIST']);
+    expect(reportTemplateProposal.safeParse({ ...template, unavailable: ['AGED_BALANCE'] }).success).toBe(false);
+    expect(
+      reportTemplateBody.safeParse({
+        ...template,
+        sections: ['AGED_BALANCE', 'PAYMENT_PLANS', 'COMPARISON'],
+        sheets: [
+          { sheet: 'AGED_BALANCE', columns: ['BRACKET', 'AMOUNT'] },
+          { sheet: 'PAYMENT_PLANS', columns: ['DEBTOR', 'LATE'] },
+          { sheet: 'COMPARISON', columns: ['LABEL', 'CHANGE'] },
+        ],
+      }).success,
+    ).toBe(true);
+    expect(reportTemplateBody.safeParse({ ...template, sheets: [{ sheet: 'PAYMENT_PLANS', columns: ['NAME'] }] }).success).toBe(false);
     expect(reportTemplateProposal.safeParse({ ...template, unavailable: [], note: 'x' }).success).toBe(false);
     expect(reportTemplateProposal.safeParse({ ...template, unavailable: ['FEES'] }).success).toBe(false);
   });
@@ -40,6 +55,47 @@ describe('templates of the reports', () => {
     });
     const csv = new TextDecoder().decode(templateExportOf(DATA, 'month', { sheets: [{ sheet: 'OUTCOMES', columns: ['SHARE'] }] }, '2026-12-17', 'csv').bytes);
     expect(csv).toContain('Part (%)\r\n60\r\n');
+  });
+
+  it('give the aged balance, the plans and the comparison the API reads (question 471)', () => {
+    const previous = {
+      ...DATA.periods.month,
+      text: 'Novembre 2026 (au 17/11)',
+      kpis: [{ label: 'Recouvré', value: '1 000 €', delta: '', tone: 'neutral' as const, cents: 100_000 }],
+    };
+    const current = {
+      ...DATA.periods.month,
+      kpis: [...DATA.periods.month.kpis, { label: 'Taux de recouvrement', value: '52 %', delta: '', tone: 'neutral' as const }],
+    };
+    const comparison = compareKpis(current, previous, previous.text);
+    // The rate is of all that was entrusted: it has no value « at the previous period ».
+    expect(comparison!.rows).toEqual([{ label: 'Recouvré', kind: 'money', current: 125_000, previous: 100_000 }]);
+    const sheets = templateSheets(
+      DATA,
+      'month',
+      {
+        sheets: [
+          { sheet: 'AGED_BALANCE', columns: ['BRACKET', 'AMOUNT', 'SHARE'] },
+          { sheet: 'PAYMENT_PLANS', columns: ['DEBTOR', 'REFERENCE', 'TOTAL', 'PAID', 'REMAINING', 'NEXT_DUE', 'LATE'] },
+          { sheet: 'COMPARISON', columns: ['LABEL', 'CURRENT', 'PREVIOUS', 'DIFFERENCE', 'CHANGE'] },
+        ],
+      },
+      {
+        aging: [{ label: '0 – 30 j', amount: 150_000, percent: 100 }],
+        plans: [{ debtor: 'SCI Les Tilleuls', reference: 'LGR-2026-1', total: 90_000, paid: 1, remaining: 2, nextDue: '2027-01-05', late: true }],
+        comparison,
+      },
+    );
+    expect(sheets.map((sheet) => sheet.blocks[0]!.title)).toEqual([
+      'Balance âgée · à ce jour',
+      'Dossiers en échéancier · à ce jour',
+      'Comparaison · Décembre 2026 (au 17/12) face à Novembre 2026 (au 17/11)',
+    ]);
+    expect(sheets.map((sheet) => sheet.blocks[0]!.rows)).toEqual([
+      [['0 – 30 j', '1500,00', 100]],
+      [['SCI Les Tilleuls', 'LGR-2026-1', '900,00', 1, 2, '05/01/2027', 'Oui']],
+      [['Recouvré (€)', '1250,00', '1000,00', '250,00', 25]],
+    ]);
   });
 
   it('write a workbook of several sheets, never twice the same name', () => {

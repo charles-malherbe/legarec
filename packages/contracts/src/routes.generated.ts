@@ -9516,7 +9516,7 @@ export interface operations {
                             name: string;
                             /** @enum {string} */
                             period: "month" | "quarter" | "year";
-                            sections: ("KEY_FIGURES" | "COMMENT" | "AMOUNTS" | "OUTCOMES" | "TEAM")[];
+                            sections: ("KEY_FIGURES" | "COMMENT" | "AMOUNTS" | "OUTCOMES" | "TEAM" | "AGED_BALANCE" | "PAYMENT_PLANS" | "COMPARISON")[];
                             sheets: ({
                                 /** @enum {string} */
                                 sheet: "KEY_FIGURES";
@@ -9533,6 +9533,18 @@ export interface operations {
                                 /** @enum {string} */
                                 sheet: "TEAM";
                                 columns: ("NAME" | "CASES" | "CALLS" | "PROMISES" | "PROMISED" | "KEPT" | "REMINDERS" | "OVERDUE" | "RECOVERED" | "RATE")[];
+                            } | {
+                                /** @enum {string} */
+                                sheet: "AGED_BALANCE";
+                                columns: ("BRACKET" | "AMOUNT" | "SHARE")[];
+                            } | {
+                                /** @enum {string} */
+                                sheet: "PAYMENT_PLANS";
+                                columns: ("DEBTOR" | "REFERENCE" | "TOTAL" | "PAID" | "REMAINING" | "NEXT_DUE" | "LATE")[];
+                            } | {
+                                /** @enum {string} */
+                                sheet: "COMPARISON";
+                                columns: ("LABEL" | "CURRENT" | "PREVIOUS" | "DIFFERENCE" | "CHANGE")[];
                             })[];
                             id: string;
                             updatedBy: string;
@@ -9678,7 +9690,7 @@ export interface operations {
                                 name: string;
                                 /** @enum {string} */
                                 period: "month" | "quarter" | "year";
-                                sections: ("KEY_FIGURES" | "COMMENT" | "AMOUNTS" | "OUTCOMES" | "TEAM")[];
+                                sections: ("KEY_FIGURES" | "COMMENT" | "AMOUNTS" | "OUTCOMES" | "TEAM" | "AGED_BALANCE" | "PAYMENT_PLANS" | "COMPARISON")[];
                                 sheets: ({
                                     /** @enum {string} */
                                     sheet: "KEY_FIGURES";
@@ -9695,9 +9707,21 @@ export interface operations {
                                     /** @enum {string} */
                                     sheet: "TEAM";
                                     columns: ("NAME" | "CASES" | "CALLS" | "PROMISES" | "PROMISED" | "KEPT" | "REMINDERS" | "OVERDUE" | "RECOVERED" | "RATE")[];
+                                } | {
+                                    /** @enum {string} */
+                                    sheet: "AGED_BALANCE";
+                                    columns: ("BRACKET" | "AMOUNT" | "SHARE")[];
+                                } | {
+                                    /** @enum {string} */
+                                    sheet: "PAYMENT_PLANS";
+                                    columns: ("DEBTOR" | "REFERENCE" | "TOTAL" | "PAID" | "REMAINING" | "NEXT_DUE" | "LATE")[];
+                                } | {
+                                    /** @enum {string} */
+                                    sheet: "COMPARISON";
+                                    columns: ("LABEL" | "CURRENT" | "PREVIOUS" | "DIFFERENCE" | "CHANGE")[];
                                 })[];
                             } | null;
-                            unavailable: ("AGED_BALANCE" | "CASE_LIST" | "PAYMENT_PLANS" | "COMPARISON")[];
+                            unavailable: "CASE_LIST"[];
                             /** @enum {string} */
                             decision: "PENDING" | "ACCEPTED" | "IGNORED";
                             made: string;

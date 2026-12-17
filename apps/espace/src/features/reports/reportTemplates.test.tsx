@@ -42,7 +42,9 @@ describe('the templates of the reports', () => {
     await userEvent.click(templates.getByRole('button', { name: /^Proposer un modèle/u }));
     await templates.findByText('Rapport trimestriel');
     expect(templates.getByText('Proposé par l’IA, à vérifier : relisez et modifiez le modèle avant de l’enregistrer.')).toBeTruthy();
-    expect(templates.getByText('Balance âgée')).toBeTruthy();
+    // Question 471: the aged balance is a part of the PDF and a sheet, no longer « Pas encore disponible ».
+    expect(templates.getByText(/Performance des gestionnaires, Balance âgée$/u)).toBeTruthy();
+    expect(templates.queryByText('Pas encore disponible')).toBeNull();
     // Nothing is saved by the proposal.
     expect(templates.queryAllByRole('button', { name: /^Modifier le modèle Rapport trimestriel/u })).toHaveLength(0);
     await userEvent.click(templates.getByRole('button', { name: 'Appliquer' }));
@@ -56,7 +58,7 @@ describe('the templates of the reports', () => {
     await templates.findByText('Équipe du trimestre');
     expect(auditEntries().some((entry) => entry.what === 'Modèle de rapport créé')).toBe(true);
     const sent = asked.find((body) => body.includes('Équipe du trimestre'));
-    expect(JSON.parse(sent!).sections).toEqual(['KEY_FIGURES', 'AMOUNTS', 'TEAM', 'OUTCOMES']);
+    expect(JSON.parse(sent!).sections).toEqual(['KEY_FIGURES', 'AMOUNTS', 'TEAM', 'OUTCOMES', 'AGED_BALANCE']);
   });
 
   it('shape « Générer le PDF » and « Exporter Excel » once chosen in « Modèle »', async () => {

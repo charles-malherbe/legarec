@@ -7,9 +7,10 @@ CREATE TABLE report_templates (
   id uuid PRIMARY KEY DEFAULT app.uuid_v7(),
   name text NOT NULL CHECK (length(name) BETWEEN 1 AND 80 AND name !~ '[\r\n]'),
   period text NOT NULL CHECK (period IN ('month', 'quarter', 'year')),
-  sections text[] NOT NULL CHECK (cardinality(sections) BETWEEN 1 AND 5
-    AND sections <@ ARRAY['KEY_FIGURES', 'COMMENT', 'AMOUNTS', 'OUTCOMES', 'TEAM']::text[]),
-  sheets jsonb NOT NULL CHECK (jsonb_typeof(sheets) = 'array' AND jsonb_array_length(sheets) BETWEEN 1 AND 4 AND octet_length(sheets::text) <= 4000),
+  -- Question 471: the aged balance, the plans that run and the comparison with the previous period too.
+  sections text[] NOT NULL CHECK (cardinality(sections) BETWEEN 1 AND 8
+    AND sections <@ ARRAY['KEY_FIGURES', 'COMMENT', 'AMOUNTS', 'OUTCOMES', 'TEAM', 'AGED_BALANCE', 'PAYMENT_PLANS', 'COMPARISON']::text[]),
+  sheets jsonb NOT NULL CHECK (jsonb_typeof(sheets) = 'array' AND jsonb_array_length(sheets) BETWEEN 1 AND 7 AND octet_length(sheets::text) <= 8000),
   created_by uuid NOT NULL DEFAULT app.user_id() REFERENCES users (id),
   created_at timestamptz(3) NOT NULL DEFAULT now(),
   updated_by uuid NOT NULL DEFAULT app.user_id() REFERENCES users (id),
