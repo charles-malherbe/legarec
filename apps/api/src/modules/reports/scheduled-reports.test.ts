@@ -56,6 +56,7 @@ describe('scheduled reports', () => {
       active: true,
       frequency: 'WEEKLY',
       recipients: [test.s.manager, test.s.officerA],
+      template: null,
     });
     const offered = manager.scheduledRecipients?.map((item) => item.id) ?? [];
     expect(offered).toEqual(expect.arrayContaining([test.s.director, test.s.manager, test.s.officerA, test.s.officerB]));
@@ -146,5 +147,24 @@ describe('scheduled reports', () => {
     expect(
       await rows("SELECT failure FROM outbox WHERE name = 'scheduled-report' AND actor_id = $1 AND payload ->> 'report' = $2", [test.s.officerB, id]),
     ).toEqual([{ failure: 'NOT_ALLOWED' }]);
+  });
+
+  it('take the template chosen for them (17/12/2026): its sheets in the CSV', async () => {
+    await rows('UPDATE scheduled_reports SET active = false');
+    const [template] = await rows<{ id: string }>(
+      `INSERT INTO report_templates (name, period, sections, sheets, created_by, updated_by)
+       VALUES ('Synthèse courte', 'month', ARRAY['KEY_FIGURES'], '[{"sheet":"OUTCOMES","columns":["SHARE","OUTCOME"]}]', $1, $1) RETURNING id`,
+      [test.s.director],
+    );
+    const id = await made({ title: 'Synthèse modèle', frequency: 'WEEKLY', recipients: [test.s.manager], template: template!.id });
+    await rows('UPDATE scheduled_reports SET last_run_on = $1 WHERE id = $2', ['2020-01-01', id]);
+    expect(await clock('2027-03-15T09:00:00+01:00')).toBe(1);
+    await worker.run();
+    const [sent] = worker.scheduledReports.splice(0);
+    const csv = new TextDecoder().decode(sent!.attachments[1]!.content);
+    expect(csv).toContain('Issue des dossiers clos · Mars 2027');
+    expect(csv).toContain('Part (%);Issue');
+    expect(csv).not.toContain('Performance des gestionnaires');
+    expect(Buffer.from(sent!.attachments[0]!.content).subarray(0, 5).toString('latin1')).toBe('%PDF-');
   });
 });

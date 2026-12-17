@@ -2160,6 +2160,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/report-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportTemplatesController_list"];
+        put?: never;
+        post: operations["ReportTemplatesController_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/report-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ReportTemplatesController_change"];
+        post?: never;
+        delete: operations["ReportTemplatesController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/report-templates/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReportTemplatesController_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/report-templates/ai/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportTemplatesController_suggestion"];
+        put: operations["ReportTemplatesController_decide"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/account/activity": {
         parameters: {
             query?: never;
@@ -6887,7 +6951,7 @@ export interface operations {
                             id: string;
                             at: string;
                             /** @enum {string} */
-                            feature: "CASE_SUMMARY" | "EMAIL_TRIAGE" | "EMAIL_DRAFT" | "SMS_DRAFT" | "CALL_SUMMARY" | "IMPORT_COLUMNS" | "REPORT_COMMENT" | "CREDITOR_REPORT";
+                            feature: "CASE_SUMMARY" | "EMAIL_TRIAGE" | "EMAIL_DRAFT" | "SMS_DRAFT" | "CALL_SUMMARY" | "IMPORT_COLUMNS" | "REPORT_COMMENT" | "CREDITOR_REPORT" | "REPORT_TEMPLATE";
                             caseReference: string | null;
                             input: string;
                             model: string | null;
@@ -9062,6 +9126,7 @@ export interface operations {
                             /** @enum {string} */
                             frequency?: "WEEKLY" | "MONTHLY" | "QUARTERLY";
                             recipients?: string[];
+                            template?: string | null;
                         }[];
                         scheduledRecipients?: {
                             id: string;
@@ -9424,6 +9489,248 @@ export interface operations {
             };
             /** @description INVALID : synthèse vide. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReportTemplatesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ai: boolean;
+                        templates: {
+                            name: string;
+                            /** @enum {string} */
+                            period: "month" | "quarter" | "year";
+                            sections: ("KEY_FIGURES" | "COMMENT" | "AMOUNTS" | "OUTCOMES" | "TEAM")[];
+                            sheets: ({
+                                /** @enum {string} */
+                                sheet: "KEY_FIGURES";
+                                columns: ("LABEL" | "VALUE" | "DETAIL")[];
+                            } | {
+                                /** @enum {string} */
+                                sheet: "AMOUNTS";
+                                columns: ("PERIOD" | "ENTRUSTED" | "RECOVERED" | "RATE")[];
+                            } | {
+                                /** @enum {string} */
+                                sheet: "OUTCOMES";
+                                columns: ("OUTCOME" | "SHARE")[];
+                            } | {
+                                /** @enum {string} */
+                                sheet: "TEAM";
+                                columns: ("NAME" | "CASES" | "CALLS" | "PROMISES" | "PROMISED" | "KEPT" | "REMINDERS" | "OVERDUE" | "RECOVERED" | "RATE")[];
+                            })[];
+                            id: string;
+                            updatedBy: string;
+                            updated: string;
+                            editable: boolean;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ReportTemplatesController_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                    };
+                };
+            };
+            /** @description TOO_MANY : trente modèles au plus. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReportTemplatesController_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReportTemplatesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description IN_USE : un rapport programmé l’utilise. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReportTemplatesController_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                    };
+                };
+            };
+            /** @description AI_OFF */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReportTemplatesController_suggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        waiting: boolean;
+                        last: {
+                            /** @enum {string} */
+                            outcome: "SUGGESTED" | "REFUSED_BY_GUARD" | "FAILED" | "OVER_BUDGET";
+                            template: {
+                                name: string;
+                                /** @enum {string} */
+                                period: "month" | "quarter" | "year";
+                                sections: ("KEY_FIGURES" | "COMMENT" | "AMOUNTS" | "OUTCOMES" | "TEAM")[];
+                                sheets: ({
+                                    /** @enum {string} */
+                                    sheet: "KEY_FIGURES";
+                                    columns: ("LABEL" | "VALUE" | "DETAIL")[];
+                                } | {
+                                    /** @enum {string} */
+                                    sheet: "AMOUNTS";
+                                    columns: ("PERIOD" | "ENTRUSTED" | "RECOVERED" | "RATE")[];
+                                } | {
+                                    /** @enum {string} */
+                                    sheet: "OUTCOMES";
+                                    columns: ("OUTCOME" | "SHARE")[];
+                                } | {
+                                    /** @enum {string} */
+                                    sheet: "TEAM";
+                                    columns: ("NAME" | "CASES" | "CALLS" | "PROMISES" | "PROMISED" | "KEPT" | "REMINDERS" | "OVERDUE" | "RECOVERED" | "RATE")[];
+                                })[];
+                            } | null;
+                            unavailable: ("AGED_BALANCE" | "CASE_LIST" | "PAYMENT_PLANS" | "COMPARISON")[];
+                            /** @enum {string} */
+                            decision: "PENDING" | "ACCEPTED" | "IGNORED";
+                            made: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReportTemplatesController_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,4 +1,4 @@
-import { formatCents, type reportsData, type reportsPeriod } from '@legarec/contracts';
+import { formatCents, STANDARD_SECTIONS, type ReportSection, type ReportTemplateBody, type reportsData, type reportsPeriod } from '@legarec/contracts';
 import type { z } from 'zod';
 import type { Transaction } from '../../platform/database/database';
 import { conflict, notFound } from '../../platform/errors/api-error';
@@ -9,6 +9,7 @@ import { charteTemplate } from '../../platform/pdf/charte';
 import type { PdfRenderer } from '../../platform/pdf/pdf';
 import type { JobDefinition } from '../../platform/queue/jobs';
 import { reportCommentOutput } from '../../ai/prompts/report-comment';
+import { readTemplate } from './report-templates';
 import { readReports } from './reports.service';
 
 type Data = z.infer<typeof reportsData>;
@@ -19,13 +20,13 @@ const PERIOD_TITLES: Record<Period, string> = { month: 'Rapport du mois', quarte
 const SCOPES: Record<Data['scope'], string> = { GLOBAL: 'tous les dossiers', TEAM: 'les dossiers de l’équipe', PERSONAL: 'vos dossiers' };
 
 /** « Générer le PDF » (question 272): asked by whoever reads the reports, for a period and a creditor, or all of theirs. */
-export async function askReportPdf(tx: Transaction, outbox: Outbox, creditor: string, period: Period): Promise<{ id: string }> {
+export async function askReportPdf(tx: Transaction, outbox: Outbox, creditor: string, period: Period, template: string | null = null): Promise<{ id: string }> {
   const only = creditor === 'all' ? null : creditor;
   // A creditor read by nobody here: not found, as the screen says nothing of it.
   if (only && !(await tx.creditor.findUnique({ where: { id: only }, select: { id: true } }))) throw notFound();
   const [me] = await tx.$queryRaw<{ id: string }[]>`SELECT app.user_id() AS id`;
   await tx.reportPdf.deleteMany({ where: { requestedBy: me!.id } });
-  const made = await tx.reportPdf.create({ data: { requestedBy: me!.id, creditorId: only, period }, select: { id: true } });
+  const made = await tx.reportPdf.create({ data: { requestedBy: me!.id, creditorId: only, period, templateId: template }, select: { id: true } });
   await outbox.add({ queue: 'pdf', name: 'report-pdf', payload: { request: made.id } });
   return made;
 }
@@ -64,7 +65,15 @@ export interface ValidatedComment {
 }
 
 /** The data of the template `report.hbs`: the figures of the screen for one period, as the charte writes them. */
-export function reportView(data: Data, period: Period, creditor: string | null, today: string, comment: ValidatedComment | null = null, madeOn = today) {
+export function reportView(
+  data: Data,
+  period: Period,
+  creditor: string | null,
+  today: string,
+  comment: ValidatedComment | null = null,
+  madeOn = today,
+  template: Pick<ReportTemplateBody, 'name' | 'sections'> | null = null,
+) {
   const current = data.periods[period];
   // The bars drawn in the page (11/12/2026): each amount against the largest one of the period, in whole percents.
   const largest = Math.max(0, ...current.bars.flatMap((item) => [item.entrusted, item.recovered]));
@@ -74,9 +83,18 @@ export function reportView(data: Data, period: Period, creditor: string | null, 
   const entrusted = current.bars.reduce((sum, item) => sum + item.entrusted, 0);
   const recovered = current.bars.reduce((sum, item) => sum + item.recovered, 0);
   const ofTeam = (key: 'calls' | 'promises' | 'reminders' | 'recovered') => data.team.reduce((sum, item) => sum + item.periods[period][key], 0);
+  // The parts of the template, in its order (17/12/2026); the standard report prints them all.
+  const sections: ReportSection[] = template?.sections ?? STANDARD_SECTIONS;
   return {
     kicker: KICKERS[period],
-    title: `${PERIOD_TITLES[period]} · ${current.text.replace(/\s*\(au [^)]*\)$/u, '')}`,
+    title: `${template?.name ?? PERIOD_TITLES[period]} · ${current.text.replace(/\s*\(au [^)]*\)$/u, '')}`,
+    parts: sections.map((section) => ({
+      keyFigures: section === 'KEY_FIGURES',
+      comment: section === 'COMMENT',
+      amounts: section === 'AMOUNTS',
+      outcomes: section === 'OUTCOMES',
+      team: section === 'TEAM',
+    })),
     span: `Du ${inWords(startOf(period, today))} au ${inWords(today)}`,
     scope: `${creditor ?? 'Tous les créanciers'} · ${SCOPES[data.scope]}`,
     madeOn: inWords(madeOn),
@@ -145,7 +163,7 @@ export function reportView(data: Data, period: Period, creditor: string | null, 
 export async function validatedComment(tx: Transaction, creditor: string | null, period: Period, today: string): Promise<ValidatedComment | null> {
   const [me] = await tx.$queryRaw<{ id: string }[]>`SELECT app.user_id() AS id`;
   const last = await tx.aiReportComment.findFirst({
-    where: { askedBy: me!.id, creditorId: creditor, period, outcome: 'SUGGESTED', createdAt: { gte: startOfDay(today) } },
+    where: { askedBy: me!.id, creditorId: creditor, period, reportId: null, askId: null, outcome: 'SUGGESTED', createdAt: { gte: startOfDay(today) } },
     orderBy: { createdAt: 'desc' },
     select: { output: true, decision: true, decidedBy: true, decidedAt: true },
   });
@@ -168,13 +186,18 @@ export const reportPdfJobs = (pdf: PdfRenderer, templates: string): Record<strin
         const asApplication = await authorize(async (tx) => (await tx.reportPdf.count({ where: { id } })) === 1);
         const today = dayOf(new Date());
         const read = await asAuthor(async (tx) => {
-          const row = await tx.reportPdf.findUnique({ where: { id }, select: { creditorId: true, period: true, status: true } });
+          const row = await tx.reportPdf.findUnique({ where: { id }, select: { creditorId: true, period: true, status: true, templateId: true } });
           if (!row || row.status !== 'PENDING') return null;
           const creditor = row.creditorId ? await tx.creditor.findUnique({ where: { id: row.creditorId }, select: { name: true } }) : null;
           if (row.creditorId && !creditor) return { gone: true as const };
+          // The template as it is now, read with the rights of whoever asked; removed meanwhile: no PDF.
+          const template = row.templateId ? await readTemplate(tx, row.templateId) : null;
+          if (row.templateId && !template) return { gone: true as const };
           const period = row.period as Period;
-          const comment = await validatedComment(tx, row.creditorId, period, today);
-          return { view: reportView(await readReports(tx, row.creditorId ?? 'all', today), period, creditor?.name ?? null, today, comment) };
+          const comment = !template || template.sections.includes('COMMENT') ? await validatedComment(tx, row.creditorId, period, today) : null;
+          return {
+            view: reportView(await readReports(tx, row.creditorId ?? 'all', today), period, creditor?.name ?? null, today, comment, today, template),
+          };
         });
         if (!read) return;
         const done = (change: { status: 'READY'; pdf: Buffer } | { status: 'FAILED'; failure: string }) =>

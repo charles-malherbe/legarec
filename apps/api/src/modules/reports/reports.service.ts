@@ -303,6 +303,7 @@ export class ReportsService {
           active: item.active,
           frequency: item.frequency,
           recipients,
+          template: item.templateId,
         };
       }),
       scheduledRecipients: members.map((item) => ({ id: item.id, name: `${item.firstName} ${item.lastName}`, role: ROLE_LABELS[item.role] })),

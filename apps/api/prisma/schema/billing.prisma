@@ -298,10 +298,42 @@ model ReportPdf {
   failure     String?
   pdf         Bytes?
   createdAt   DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+  /// The template of the report (17/12/2026); null for the standard report.
+  templateId  String?  @map("template_id") @db.Uuid
 
   @@index([requestedBy], map: "report_pdfs_requested_by")
   @@index([creditorId], map: "report_pdfs_creditor")
   @@map("report_pdfs")
+}
+
+/// A template of the reports (17/12/2026): parts of the PDF, sheets and columns of the Excel file, codes of the catalogue
+/// of `packages/contracts` (reportTemplates.ts). The firm's: read by whoever reads the reports, changed by its author, the
+/// Director or the manager; who changed it last set by PostgreSQL.
+model ReportTemplate {
+  id        String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  name      String
+  period    String
+  sections  String[]
+  sheets    Json
+  createdBy String   @default(dbgenerated("app.user_id()")) @map("created_by") @db.Uuid
+  createdAt DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+  updatedBy String   @default(dbgenerated("app.user_id()")) @map("updated_by") @db.Uuid
+  updatedAt DateTime @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz(3)
+
+  @@index([createdBy], map: "report_templates_created_by")
+  @@index([updatedBy], map: "report_templates_updated_by")
+  @@map("report_templates")
+}
+
+/// The sentence typed to ask the assistant for a template, until the worker read it (a day at most).
+model ReportTemplateAsk {
+  id        String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  askedBy   String   @default(dbgenerated("app.user_id()")) @map("asked_by") @db.Uuid
+  request   String
+  createdAt DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  @@index([askedBy], map: "report_template_asks_asked_by")
+  @@map("report_template_asks")
 }
 
 /// The comment of a report proposed by the assistant (06/12/2026), from aggregates only; applied by whoever asked, it goes
@@ -309,7 +341,8 @@ model ReportPdf {
 model AiReportComment {
   id            String     @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
   creditorId    String?    @map("creditor_id") @db.Uuid
-  period        String
+  /// Null for a proposal of a template that failed: no period was proposed.
+  period        String?
   askedBy       String     @map("asked_by") @db.Uuid
   outcome       AiOutcome
   inputSummary  String     @map("input_summary")
@@ -326,6 +359,8 @@ model AiReportComment {
   createdAt     DateTime   @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
   /// A proposal for a written report to a creditor (question 313); null for the comment of the reports.
   reportId      String?    @map("report_id") @db.Uuid
+  /// A proposal of a template of the reports (17/12/2026): the request it answers, removed since.
+  askId         String?    @map("ask_id") @db.Uuid
 
   @@index([askedBy, createdAt(sort: Desc)], map: "ai_report_comments_asked")
   @@index([createdAt], map: "ai_report_comments_month")

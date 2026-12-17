@@ -51,6 +51,14 @@ import {
   type TeamFigures,
   type teamData,
   writesCreditorReports,
+  REPORT_TEMPLATES_MAX,
+  reportPdfRequest,
+  reportTemplateAsk,
+  reportTemplateBody,
+  templateExportOf,
+  type ReportTemplate,
+  type ReportTemplateBody,
+  type reportTemplateSuggestion,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import type { z } from 'zod';
@@ -798,6 +806,8 @@ export const resetSteering = () => {
   scheduled = seedScheduled();
   reportComments.clear();
   creditorReports.clear();
+  reportTemplates = seedTemplates();
+  templateProposals.clear();
 };
 const CLIENTS = [
   ['md', 'Matériaux Delta', 'Matériaux Delta SAS', '401 228 975', '14 rue des Tanneurs, 69007 Lyon', 'Claire Besson, directrice financière'],
@@ -967,6 +977,68 @@ const writtenOf = (creditor: string, month: string): Written | null => {
 };
 const madeNow = () => `${todayInParis().split('-').reverse().join('/')} à 09:30`;
 
+/**
+ * Templates of the reports (17/12/2026): the firm's, one to start with; changed or removed by their author, the Director or
+ * the manager. The assistant is on here, and its proposal comes at once, drawn from the words of the sentence.
+ */
+type StoredTemplate = ReportTemplateBody & { id: string; createdBy: string; updatedBy: string; updated: string };
+const seedTemplates = (): StoredTemplate[] => [
+  {
+    id: '0193f2a0-7c00-7000-8000-000000000001',
+    name: 'Synthèse mensuelle de l’équipe',
+    period: 'month',
+    sections: ['KEY_FIGURES', 'TEAM', 'AMOUNTS'],
+    sheets: [
+      { sheet: 'KEY_FIGURES', columns: ['LABEL', 'VALUE'] },
+      { sheet: 'TEAM', columns: ['NAME', 'CASES', 'RECOVERED', 'RATE'] },
+    ],
+    createdBy: 'ad',
+    updatedBy: 'Marie Dubreuil',
+    updated: '15/12/2026',
+  },
+];
+let reportTemplates = seedTemplates();
+type TemplateProposal = NonNullable<z.infer<typeof reportTemplateSuggestion>['last']>;
+const templateProposals = new Map<string, { userId: string; last: TemplateProposal }>();
+const today = () => todayInParis().split('-').reverse().join('/');
+const editsTemplate = (session: Session, item: StoredTemplate) => steers(session) || item.createdBy === session.userId;
+const templateOf = (session: Session, item: StoredTemplate): ReportTemplate => ({
+  id: item.id,
+  name: item.name,
+  period: item.period,
+  sections: item.sections,
+  sheets: item.sheets,
+  updatedBy: item.updatedBy,
+  updated: item.updated,
+  editable: editsTemplate(session, item),
+});
+/** What the simulated assistant proposes: the words of the sentence, the catalogue only. */
+function simulatedTemplate(sentence: string): TemplateProposal {
+  const text = sentence.toLowerCase();
+  const period = /trimest/u.test(text) ? 'quarter' : /annu|année/u.test(text) ? 'year' : 'month';
+  const team = /gestionnaire|équipe|equipe|collaborat/u.test(text);
+  return {
+    outcome: 'SUGGESTED',
+    template: {
+      name: period === 'quarter' ? 'Rapport trimestriel' : period === 'year' ? 'Rapport annuel' : 'Rapport mensuel',
+      period,
+      sections: ['KEY_FIGURES', 'AMOUNTS', 'OUTCOMES', ...(team ? (['TEAM'] as const) : [])],
+      sheets: [
+        { sheet: 'KEY_FIGURES', columns: ['LABEL', 'VALUE', 'DETAIL'] },
+        { sheet: 'AMOUNTS', columns: ['PERIOD', 'ENTRUSTED', 'RECOVERED', 'RATE'] },
+        ...(team ? [{ sheet: 'TEAM' as const, columns: ['NAME', 'CASES', 'RECOVERED', 'RATE'] as ('NAME' | 'CASES' | 'RECOVERED' | 'RATE')[] }] : []),
+      ],
+    },
+    unavailable: [
+      ...(/balance|âgé|age/u.test(text) ? (['AGED_BALANCE'] as const) : []),
+      ...(/échéancier|echeancier/u.test(text) ? (['PAYMENT_PLANS'] as const) : []),
+      ...(/liste des dossiers|détail des dossiers/u.test(text) ? (['CASE_LIST'] as const) : []),
+    ],
+    decision: 'PENDING',
+    made: `${today()} à 09:30`,
+  };
+}
+
 /** Requests of a PDF of the reports, by colleague: one at most each, as in the API. */
 const reportPdfs = new Map<string, string>();
 let reportPdfCount = 0;
@@ -997,18 +1069,24 @@ export const steeringHandlers = [
   http.get(
     '/api/reports/export',
     guarded<Info>(staffWithCases, ({ request }, session) => {
-      const { period } = reportsExportQuery.parse(Object.fromEntries(new URL(request.url).searchParams));
+      const { period, template, format } = reportsExportQuery.parse(Object.fromEntries(new URL(request.url).searchParams));
+      const chosen = template === undefined ? null : reportTemplates.find((item) => item.id === template);
+      if (chosen === undefined) return notFound();
       audit(session, 'Export des rapports');
-      return exportResponse(reportsBlocks(reportsOf(session), period), 'rapports', request);
+      if (!chosen) return exportResponse(reportsBlocks(reportsOf(session), period), 'rapports', request);
+      // A template of the firm (17/12/2026): its sheets and columns, from the same figures.
+      const { bytes, type, name } = templateExportOf(reportsOf(session), period, chosen, todayInParis(), format);
+      return new HttpResponse(bytes, { headers: { 'content-type': type, 'content-disposition': `attachment; filename="${name}"` } });
     }),
   ),
   // « Générer le PDF » (question 272): written at once here; the API has the worker write it, read once.
   http.post(
     '/api/reports/pdf',
     guarded<Info>(staffWithCases, async ({ request }, session) => {
-      const parsed = reportPdfBody.safeParse(await request.json());
+      const parsed = reportPdfRequest.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       if (parsed.data.creditor !== 'all' && !MEMBER_CREDITORS.some((item) => item.id === parsed.data.creditor)) return notFound();
+      if (parsed.data.template !== undefined && !reportTemplates.some((item) => item.id === parsed.data.template)) return notFound();
       const id = `rapport-${(reportPdfCount += 1)}`;
       reportPdfs.set(session.userId, id);
       return HttpResponse.json({ id });
@@ -1125,6 +1203,77 @@ export const steeringHandlers = [
       return done();
     }),
   ),
+  http.get(
+    '/api/report-templates',
+    guarded(staffWithCases, (_info, session) => HttpResponse.json({ ai: true, templates: reportTemplates.map((item) => templateOf(session, item)) })),
+  ),
+  http.post(
+    '/api/report-templates',
+    guarded<Info>(staffWithCases, async ({ request }, session) => {
+      const parsed = reportTemplateBody.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      if (reportTemplates.length >= REPORT_TEMPLATES_MAX) return HttpResponse.json({ code: 'TOO_MANY' }, { status: 409 });
+      const id = crypto.randomUUID();
+      const name = `${session.firstName} ${session.lastName}`;
+      reportTemplates.push({ ...parsed.data, id, createdBy: session.userId, updatedBy: name, updated: today() });
+      audit(session, 'Modèle de rapport créé');
+      return HttpResponse.json({ id }, { status: 201 });
+    }),
+  ),
+  http.put(
+    '/api/report-templates/:id',
+    guarded<Info>(staffWithCases, async ({ request, params }, session) => {
+      const parsed = reportTemplateBody.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const item = reportTemplates.find((entry) => entry.id === params.id);
+      if (!item) return notFound();
+      if (!editsTemplate(session, item)) return forbidden();
+      Object.assign(item, parsed.data, { updatedBy: `${session.firstName} ${session.lastName}`, updated: today() });
+      audit(session, 'Modèle de rapport modifié');
+      return done();
+    }),
+  ),
+  http.delete(
+    '/api/report-templates/:id',
+    guarded<Info>(staffWithCases, ({ params }, session) => {
+      const index = reportTemplates.findIndex((entry) => entry.id === params.id);
+      if (index < 0) return notFound();
+      if (!editsTemplate(session, reportTemplates[index]!)) return forbidden();
+      if (scheduled.some((item) => item.template === params.id)) return HttpResponse.json({ code: 'IN_USE' }, { status: 409 });
+      reportTemplates.splice(index, 1);
+      audit(session, 'Modèle de rapport supprimé');
+      return done();
+    }),
+  ),
+  http.post(
+    '/api/report-templates/ai',
+    guarded<Info>(staffWithCases, async ({ request }, session) => {
+      const parsed = reportTemplateAsk.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const id = crypto.randomUUID();
+      templateProposals.set(id, { userId: session.userId, last: simulatedTemplate(parsed.data.request) });
+      return HttpResponse.json({ id });
+    }),
+  ),
+  http.get(
+    '/api/report-templates/ai/:id',
+    guarded<Info>(staffWithCases, ({ params }, session) => {
+      const found = templateProposals.get(String(params.id));
+      if (!found || found.userId !== session.userId) return notFound();
+      return HttpResponse.json({ waiting: false, last: found.last } satisfies z.infer<typeof reportTemplateSuggestion>);
+    }),
+  ),
+  http.put(
+    '/api/report-templates/ai/:id',
+    guarded<Info>(staffWithCases, async ({ request, params }, session) => {
+      const parsed = reportCommentDecision.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const found = templateProposals.get(String(params.id));
+      if (!found || found.userId !== session.userId) return notFound();
+      found.last.decision = parsed.data.decision;
+      return done();
+    }),
+  ),
   http.post(
     '/api/reports/scheduled',
     guarded<Info>(steers, async ({ request }) => {
@@ -1132,7 +1281,9 @@ export const steeringHandlers = [
       if (!parsed.success || !onlyTeam(parsed.data.recipients)) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       const id = `r${scheduled.length + 1}-${Date.now().toString(36)}`;
       const { title, frequency, recipients } = parsed.data;
-      scheduled.push({ id, title, frequency, recipients, active: true, meta: scheduledReportMeta(frequency, recipients.length) });
+      const template = parsed.data.template ?? null;
+      if (template !== null && !reportTemplates.some((item) => item.id === template)) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      scheduled.push({ id, title, frequency, recipients, template, active: true, meta: scheduledReportMeta(frequency, recipients.length) });
       return HttpResponse.json({ id }, { status: 201 });
     }),
   ),
@@ -1144,7 +1295,9 @@ export const steeringHandlers = [
       const item = scheduled.find((entry) => entry.id === params.id);
       if (!item) return notFound();
       const { title, frequency, recipients } = parsed.data;
-      Object.assign(item, { title, frequency, recipients, meta: scheduledReportMeta(frequency, recipients.length) });
+      const template = parsed.data.template ?? null;
+      if (template !== null && !reportTemplates.some((entry) => entry.id === template)) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      Object.assign(item, { title, frequency, recipients, template, meta: scheduledReportMeta(frequency, recipients.length) });
       return done();
     }),
   ),
