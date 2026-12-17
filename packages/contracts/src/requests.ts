@@ -298,6 +298,9 @@ export const invoiceSettlement = z.object({
 });
 
 export const memberRoleBody = z.object({ role: staffRole });
+/** « Changer mon rôle » (17/12/2026): a Director becomes manager, claims officer or Developer; never Director nor creditor. */
+export const OWN_ROLES = ['COLLECTION_MANAGER', 'CLAIMS_OFFICER', 'DEVELOPER'] as const;
+export const ownRoleBody = z.object({ role: z.enum(OWN_ROLES) });
 /** With the number of cases announced by the confirmation: refused when it has changed since. */
 export const disableMemberBody = z.object({ reason: line(500), cases: z.number().int().min(0).max(1_000_000) });
 /** `erase`: what the confirmation said, deleted for good (never used) or disabled then anonymized; `cases`: given back. */
@@ -367,6 +370,7 @@ export const REQUEST_BODIES = {
     'PUT /account/absence': absenceForm,
     'PUT /account/password': passwordForm,
     'PUT /account/unlock-code': unlockCodeBody,
+    'PUT /account/role': ownRoleBody,
     'PUT /account/notifications': accountPreferencesBody,
     'POST /account/two-factor/totp/verify': oneTimeCodeBody,
     'POST /account/two-factor/webauthn/verify': webauthnAnswer,

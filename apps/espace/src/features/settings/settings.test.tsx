@@ -997,6 +997,23 @@ describe('account and help', () => {
     expect((await call('dev', '/delegations/developer/technical', { active: true }, 'PUT')).status).toBe(403);
     expect((await call('cl', '/delegations/manager/administrative', { active: true }, 'PUT')).status).toBe(403);
   });
+  it('lets the Director alone change their own role, and says why it is refused (17/12/2026)', async () => {
+    openAs('ad', '/compte');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Profil' }));
+    const card = within((await screen.findByRole('heading', { name: 'Mon rôle' })).closest('section') ?? document.body);
+    await userEvent.click(card.getByRole('button', { name: 'Changer mon rôle' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText('Responsable du recouvrement')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Changer mon rôle' }));
+    expect(await screen.findByText(/déjà tenu : il n’y en a qu’un/)).toBeVisible();
+    expect((await call('cl', '/account/role', { role: 'CLAIMS_OFFICER' }, 'PUT')).status).toBe(403);
+    expect((await call('ad', '/account/role', { role: 'DEVELOPER' }, 'PUT')).status).toBe(409);
+    cleanup();
+    openAs('cl', '/compte');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Profil' }));
+    await screen.findByRole('heading', { name: 'Informations personnelles' });
+    expect(screen.queryByRole('heading', { name: 'Mon rôle' })).toBeNull();
+  });
   it('signs out the other sessions after confirmation', async () => {
     openAs('cl', '/compte');
     await userEvent.click(await screen.findByRole('tab', { name: 'Sécurité et connexion' }));
