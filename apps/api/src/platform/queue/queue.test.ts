@@ -762,7 +762,7 @@ describe('purge', () => {
     // The purge, the sweep of the files without a row, and the copy of the files of the hour (13/12/2026).
     expect(await valkey.zcard(`${prefix}:maintenance:repeat`)).toBe(3);
     await queue().add('purge', {});
-    await until(() => logged('purge done') === 35);
+    await until(() => logged('purge done') === 36);
   });
 
   it('is out of reach of the HTTP API', async () => {
