@@ -8,5 +8,6 @@ export { Rib, type RibData } from './pdf/Rib';
 export { Statement, type RemittanceData, type StatementData } from './pdf/Statement';
 export type { FirmLine } from './pdf/parts';
 export { BillingPage, type BillingBlocks, type BillingData, type BillingFamily, type BillingLine } from './pdf/BillingPage';
-export { Letter, RecoveryEmail, type ClaimInvoice, type LetterData, type RecoveryData } from './pdf/Letter';
+export { addressFits, Letter, letterTextSize, RecoveryEmail, type ClaimInvoice, type LetterData, type RecoveryData } from './pdf/Letter';
+export { addressSize, ENVELOPE, RECIPIENT_BOX } from './pdf/window';
 export { filledZones, renderBilling, renderRecovery, smsText, type BillingFacts, type RecoveryFacts, type Values } from './templates';

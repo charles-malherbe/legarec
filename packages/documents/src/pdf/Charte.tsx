@@ -21,7 +21,7 @@ export const charteCss = (assets: CharteAssets) => `
   /* Exact positions of the glyphs, as the models ask: without it, small bold text prints with uneven spacing. */
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; text-rendering: geometricPrecision; }
   html, body { margin: 0; padding: 0; }
-  body { font-family: 'Poppins', Arial, Helvetica, sans-serif; font-weight: 400; font-size: 9.5pt; line-height: 1.5; color: var(--ink); }
+  body { font-family: 'Poppins', Arial, Helvetica, sans-serif; font-weight: 400; font-size: 9pt; line-height: 1.5; color: var(--ink); }
   h1, h2, h3 { margin: 0; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; color: var(--navy); }
   b, strong { font-weight: 700; }
   p { margin: 0 0 2.5mm; }
@@ -32,11 +32,13 @@ export const charteCss = (assets: CharteAssets) => `
   .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .logo { display: block; height: auto; }
   .rule { width: 11.6mm; height: 1.1mm; border-radius: 0.55mm; background: var(--gold); }
-  /* Head of a document: the logo of the kit on the left, its kind on the right. */
+  /* Head of a document (charte of the models of the cabinet, 17/12/2026): the logo of the kit, 50 mm wide, and the return
+     address under it on the left, as in the sender window of a letter; its kind and what it is on the right. */
   .doc-head { display: flex; justify-content: space-between; align-items: center; gap: 10mm; margin-bottom: 4mm; }
-  .doc-head .logo { width: 58mm; }
-  .kind { text-align: right; font-weight: 700; font-size: 22pt; line-height: 1.1; letter-spacing: -0.02em; color: var(--navy); }
-  .kind small { display: block; margin-top: 1.4mm; font-weight: 400; font-size: 9.5pt; line-height: 1.35; letter-spacing: 0; color: var(--slate); }
+  .doc-head .logo { width: 50mm; }
+  .doc-head .return { margin: 1.4mm 0 0; font-weight: 500; font-size: 7pt; line-height: 1.25; color: var(--slate); white-space: nowrap; }
+  .kind { margin: 0; text-align: right; font-weight: 700; font-size: 22pt; line-height: 1.1; letter-spacing: -0.02em; color: var(--navy); }
+  .kind small { display: block; margin-top: 1.4mm; font-weight: 400; font-size: 9pt; line-height: 1.35; letter-spacing: 0; color: var(--slate); }
   /* A document without a model of its own (receipt, plan, statements, RIB): the firm beside the logo, the title under them. */
   .issuer { text-align: right; font-size: 8pt; line-height: 1.45; color: var(--slate); }
   .issuer strong { color: var(--navy); }

@@ -2046,6 +2046,10 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: 'Depuis le 17/12/2026, les documents suivent la charte des modèles du cabinet : marges de 18 mm, logo de 50 mm avec l’adresse de retour du cabinet dessous, nature du document en haut à droite (« Mise en demeure », « Facture », « Devis »…), titres de partie soulignés d’un filet or. Sur un courrier, le logo et l’adresse de retour tiennent dans la fenêtre expéditeur, le mode d’envoi et l’adresse du débiteur dans la fenêtre destinataire des enveloppes, rien d’autre n’y est imprimé ; l’adresse est écrite plus petite si elle est longue, et un courrier dont l’adresse ne tiendrait pas dans la fenêtre ne part pas (motif « l’adresse postale du débiteur est incomplète, ou trop longue pour la fenêtre de l’enveloppe »). Un courrier long (nombreuses factures) est écrit un peu plus petit pour tenir sur une page jusqu’à 10 factures environ ; au-delà, il continue sur une deuxième page. Les textes livrés avec Legarec de la mise en demeure et de la convention de recouvrement reprennent ceux des modèles du cabinet ; une version déjà publiée par le cabinet ne change pas.',
+          },
+          {
+            kind: 'p',
             text: 'L’« Historique des versions » permet de « Restaurer » une ancienne version, qui doit être soumise de nouveau. « M’envoyer un test » envoie un essai d’un modèle d’e-mail à votre adresse, avec les données de démonstration ; s’il ne peut pas partir (valeurs encore entre crochets dans le modèle ou dans Paramètres › Cabinet, service d’envoi pas encore configuré, trop de tests dans l’heure), le motif s’affiche. Pour un modèle de SMS, l’essai part à votre mobile personnel, renseigné dans [Mon compte](/compte), précédé de « Test : » ; sans ce numéro, le motif vous invite à le renseigner.',
           },
         ],
@@ -2131,7 +2135,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'roles-et-permissions'],
-    updated: '15/12/2026',
+    updated: '17/12/2026',
   },
   // Rapports
   {

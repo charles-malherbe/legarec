@@ -109,22 +109,25 @@ const INVOICE_ZONES = (commission: boolean): CatalogueZone[] => [
   DETAIL_ZONE('Détail'),
 ];
 const QUOTE_ZONES: CatalogueZone[] = [{ name: 'objet', label: 'Objet du devis', max: 500, text: '{{document.objet}}' }, DETAIL_ZONE('Détail de la prestation')];
-/** The articles of a contract, numbered by the page (« Article 1 – Objet »): their titles are fixed, their text the firm's. */
+/**
+ * The articles of a contract, numbered by the page (« Article 1 – Objet »): their titles are fixed, their text the firm's,
+ * in the words of the cabinet's model of convention (17/12/2026) where an article exists.
+ */
 export const CONTRACT_ARTICLES: readonly { name: string; title: string; text: string }[] = [
   {
     name: 'article_objet',
     title: 'Objet',
-    text: 'Le créancier confie au cabinet le recouvrement amiable de ses factures impayées, transmises par import ou depuis son espace en ligne.',
+    text: 'Le créancier confie à {{cabinet.nom}}, qui l’accepte, le recouvrement amiable de ses factures impayées, transmises par import ou depuis son espace en ligne, en son nom et pour son compte. {{cabinet.nom}} est autorisée à recevoir les paiements des débiteurs pour le compte du créancier.',
   },
   {
     name: 'article_remuneration',
     title: 'Rémunération',
-    text: 'Commission de {{commission.taux}} sur les sommes effectivement encaissées, et frais d’ouverture de {{contrat.frais_ouverture}} par dossier.',
+    text: 'La rémunération du cabinet est à la charge exclusive du créancier : honoraires de résultat de {{commission.taux}} des sommes effectivement encaissées, et frais fixes de {{contrat.frais_ouverture}} par dossier.',
   },
   {
     name: 'article_reversements',
     title: 'Reversements',
-    text: 'Les sommes encaissées sont reversées chaque mois, déduction faite de la commission, avec un relevé détaillé.',
+    text: 'Les fonds encaissés pour le compte du créancier sont déposés sur un compte bancaire exclusivement affecté à leur réception. Ils sont reversés chaque mois au créancier, déduction faite de la rémunération due, avec un relevé détaillé par dossier.',
   },
   {
     name: 'article_echeanciers',
@@ -134,12 +137,12 @@ export const CONTRACT_ARTICLES: readonly { name: string; title: string; text: st
   {
     name: 'article_duree',
     title: 'Durée',
-    text: 'À compter du {{contrat.date_effet}}, pour {{contrat.duree}}, résiliable avec un préavis de {{contrat.preavis}}.',
+    text: 'La présente convention prend effet le {{contrat.date_effet}} pour une durée de {{contrat.duree}}. Chaque partie peut la résilier par lettre recommandée avec avis de réception, moyennant un préavis de {{contrat.preavis}}.',
   },
   {
     name: 'article_donnees',
     title: 'Données personnelles',
-    text: 'Le cabinet traite les données des dossiers en sous-traitant du créancier (article 28 du RGPD), et en responsable du traitement pour sa comptabilité, sa sécurité, son personnel et sa téléphonie.',
+    text: 'Chaque partie respecte le règlement général sur la protection des données. Les données des débiteurs ne sont utilisées que pour le recouvrement des créances confiées. Le cabinet les traite en sous-traitant du créancier (article 28 du RGPD), et en responsable du traitement pour sa comptabilité, sa sécurité, son personnel et sa téléphonie.',
   },
 ];
 const CONTRACT_ZONES: CatalogueZone[] = [
@@ -244,7 +247,8 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     21,
     'Scénario standard, étape J+60, après accord du créancier',
     'Mise en demeure de payer – dossier {{dossier.reference}}',
-    `Madame, Monsieur,\n\n${FIRST}\n\nMalgré nos relances, les factures {{creance.factures}} émises par {{creancier.nom}} demeurent impayées.\n\nPar la présente, nous vous mettons en demeure de régler la somme de {{creance.total}} au plus tard le {{date.limite}}, soit :\n– principal : {{creance.principal}}\n– intérêts de retard : {{creance.interets}}\n– indemnités forfaitaires : {{creance.indemnites}}\n\nVous pouvez payer par virement ou par chèque. Les modalités sont indiquées sur {{paiement.lien}}.\n\nÀ défaut de règlement à cette date, {{creancier.nom}} pourra saisir la juridiction compétente.`,
+    // The words of the cabinet's model of formal notice (17/12/2026); the claim, the payment and the law are fixed blocks.
+    `Madame, Monsieur,\n\n${FIRST}\n\nLe cabinet {{cabinet.nom}}, qui exerce une activité de recouvrement amiable, est mandaté par la société {{creancier.nom}} au titre des factures {{creance.factures}}. Vous restez redevable envers elle de la somme de {{creance.total}}, détaillée ci-après.\n\nPar la présente, nous vous mettons en demeure de régler cette somme au plus tard le {{date.limite}}, auprès de notre cabinet, selon les modalités indiquées ci-après.\n\nSi vous avez déjà réglé cette somme, merci de nous adresser le justificatif. En cas de difficulté ou de contestation, contactez-nous au {{cabinet.telephone}} : un échéancier peut être étudié avec votre créancier.\n\nÀ défaut de règlement ou d’accord sur un échéancier dans ce délai, nous en informerons {{creancier.nom}}, qui pourra décider des suites à donner, y compris par la voie judiciaire.\n\nNous vous prions d’agréer, Madame, Monsieur, l’expression de nos salutations distinguées.`,
     { registered: true, isReminder: true },
   ),
   t(

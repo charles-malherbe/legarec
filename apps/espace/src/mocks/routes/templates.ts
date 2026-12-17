@@ -144,6 +144,7 @@ const rendered = (item: Stored, zones: Zones, index: number, highlight: boolean)
       address: (values['debiteur.adresse'] ?? '').split('\n'),
       invoices,
       reference: values['dossier.reference'] ?? '',
+      title: item.name,
     },
     ASSETS,
     highlight,
