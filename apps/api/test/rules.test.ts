@@ -146,6 +146,8 @@ describe('what a route receives', () => {
       'PUT /staff/cases/:id/coordinates/:coordinateId',
       // « Annuler la demande » and the « Annuler » of its toast (07/12/2026): nothing leaves, and the request comes back.
       'PUT /staff/cases/:id/creditor-requests/:requestId/cancel',
+      // The status of an invoice (17/12/2026): set again, the same; « Annuler » in its toast sets the former one back.
+      'PUT /staff/cases/:id/invoices/:invoiceId/state',
       'PUT /staff/credit-notes/drafts/:id',
       // The draft of a written report to a creditor (question 313): nothing leaves; its sending commits.
       'PUT /staff/creditor-reports',
