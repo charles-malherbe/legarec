@@ -1,57 +1,44 @@
 .root {
   display: inline-flex;
+}
+.body {
   align-items: center;
   gap: var(--sp-2h);
 }
+.labelWrapper {
+  padding: 0;
+}
 .label {
+  padding: 0;
   font-size: var(--fs-base);
   color: var(--text);
+  cursor: pointer;
 }
-.track {
-  box-sizing: border-box;
-  flex-shrink: 0;
-  width: 44px;
-  height: var(--control-xs);
-  border-radius: var(--r-full);
-  padding: 3px;
-  display: flex;
-  align-items: center;
-  background: var(--border-strong);
-  transition: background 0.15s;
-}
-/* On a phone the controls are 44 px high: the switch keeps its shape, and an invisible area of that height takes the touch. */
-.track {
+/* Off: the grey of Legarec; on: the marine (more specific than the rules of Mantine for its own colours). */
+.root .track.track {
+  --switch-bg: var(--border-strong);
+  border: 0;
   position: relative;
   min-height: 0;
+  overflow: visible;
 }
+.root input:checked + .track.track {
+  --switch-bg: var(--marine);
+}
+/* On a phone the controls are 44 px high: the switch keeps its shape, and an invisible area of that height takes the touch. */
 .track::before {
   content: '';
   position: absolute;
   inset: calc((100% - var(--target)) / 2) 0;
 }
-.track[data-on] {
-  background: var(--marine);
-  justify-content: flex-end;
-}
-.track[data-size='sm'] {
-  width: 36px;
-  height: 22px;
-}
-.track[data-locked] {
-  opacity: 0.6;
-}
-.knob {
-  width: 22px;
-  height: 22px;
-  border-radius: var(--r-full);
-  background: var(--white);
+.thumb {
+  background-color: var(--white);
   box-shadow: var(--shadow-knob);
-  display: flex;
+  color: var(--text-3);
   align-items: center;
   justify-content: center;
-  color: var(--text-3);
 }
-.track[data-size='sm'] .knob {
-  width: 16px;
-  height: 16px;
+.root[data-locked] .track {
+  opacity: 0.6;
+  cursor: not-allowed;
 }

@@ -34,22 +34,5 @@
   letter-spacing: 0.02em;
 }
 .presence {
-  position: absolute;
-  right: -1px;
-  bottom: -1px;
-  box-sizing: border-box;
-  width: var(--dot);
-  height: var(--dot);
-  border-radius: var(--r-full);
-  border: 2px solid var(--surface);
-  background: var(--text-3);
-}
-.presence[data-presence='call'] {
-  background: var(--danger);
-}
-.presence[data-presence='dispo'] {
-  background: var(--success);
-}
-.presence[data-presence='pause'] {
-  background: var(--warning);
+  border-color: var(--surface) !important;
 }

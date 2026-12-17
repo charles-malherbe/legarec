@@ -1,5 +1,6 @@
 import { Bouton } from './Bouton';
 import { Icone } from './Icone';
+import { Squelette } from './Squelette';
 import css from './EtatListe.module.css';
 
 export interface EtatListeProps {
@@ -36,12 +37,12 @@ export function EtatListe({ kind = 'empty', title, text, actionLabel, onAction, 
           <span className={css.hidden}>Chargement en cours…</span>
           {Array.from({ length: count }, (_, index) => (
             <div key={index} className={css.row}>
-              <span data-skeleton className={css.disc} />
+              <Squelette circle height={36} className={css.disc} />
               <span className={css.lines}>
-                <span data-skeleton style={{ height: 12, width: WIDTHS[index % 6] }} />
-                <span data-skeleton style={{ height: 10, width: WIDTHS[(index + 3) % 6] }} />
+                <Squelette height={12} width={WIDTHS[index % 6]} />
+                <Squelette height={10} width={WIDTHS[(index + 3) % 6]} />
               </span>
-              <span data-skeleton className={css.end} />
+              <Squelette className={css.end} />
             </div>
           ))}
         </div>
