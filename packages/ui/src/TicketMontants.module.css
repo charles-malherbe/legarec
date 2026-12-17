@@ -1,0 +1,50 @@
+/* An accounting ticket: labels left, signs in a narrow column, amounts right-aligned on tabular figures. */
+.ticket {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.caption {
+  caption-side: top;
+  text-align: start;
+  padding-block-end: var(--sp-1h);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.label {
+  width: 100%;
+  text-align: start;
+  font-weight: 400;
+  padding-block: var(--sp-0h);
+  padding-inline-end: var(--sp-2);
+  color: var(--text-2);
+}
+.sign {
+  width: 1.5ch;
+  text-align: center;
+  padding-inline: var(--sp-1);
+  padding-block: var(--sp-0h);
+  color: var(--text-2);
+}
+/* The amount never wraps: the thin space of the thousands and the space before « € » keep it whole. */
+.amount {
+  text-align: end;
+  white-space: nowrap;
+  padding-block: var(--sp-0h);
+  padding-inline-start: var(--sp-1);
+}
+tr[data-total] > * {
+  border-top: 1px solid var(--border-strong);
+  padding-block-start: var(--sp-1h);
+  font-weight: 700;
+  color: inherit;
+}
