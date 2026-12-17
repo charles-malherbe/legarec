@@ -158,6 +158,8 @@ export const AUDIT_ACTIONS = {
   EMAIL_CHECKS_SET_TO_SIMULATED: 'Vérification des e-mails (Hunter.io) repassée en simulée',
   MAINTENANCE_STARTED: 'Mode maintenance activé',
   MAINTENANCE_ENDED: 'Mode maintenance désactivé',
+  MAINTENANCE_SCHEDULED: 'Maintenance programmée',
+  MAINTENANCE_UNSCHEDULED: 'Maintenance programmée annulée',
   AI_SERVER_ENABLED: 'Assistant IA mis en service sur le serveur',
   AI_SERVER_DISABLED: 'Assistant IA coupé sur le serveur',
   SECRET_SAVED: 'Secret enregistré : {secret}',

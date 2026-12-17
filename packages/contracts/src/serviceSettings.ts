@@ -100,6 +100,11 @@ export const MAINTENANCE_SWITCH = {
   },
   off: { title: 'Rouvrir Legarec ?', body: 'Chacun retrouve l’accès à son espace dès maintenant.' },
 } as const;
+/** « Début programmé » (17/12/2026): Legarec closes by itself at that moment; confirmed, proved and audited the same way. */
+export const MAINTENANCE_SCHEDULE = {
+  title: 'Programmer la maintenance ?',
+  body: 'À la date et à l’heure choisies, seuls les Directeurs et les Développeurs garderont l’accès. Les autres collaborateurs et les créanciers sont prévenus par un bandeau avant le début ; les envois programmés continuent.',
+} as const;
 export const isMaintenanceSwitch = (section: string, field: string) => section === 'maintenance' && field === 'enabled';
 
 /** Whether a change of a technical field turns a service on for real. */

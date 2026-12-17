@@ -6,6 +6,15 @@ import { CONTACT_DAYS, DEFAULT_CONTACT_HOURS, hoursProblem } from './contactHour
 import { EMAIL_CHECKS_MONTHLY_DEFAULT, SERVICE_MODE_OPTIONS, serviceFieldProblem } from './serviceSettings';
 import { CENTS_SEPARATOR_OPTIONS } from './money';
 import { CREDITOR_NOTE, permissionsTable } from './permissions';
+import {
+  MAINTENANCE_FIELDS,
+  MAINTENANCE_MESSAGE_MAX,
+  MAINTENANCE_NOTICE_DEFAULT,
+  MAINTENANCE_NOTICE_OPTIONS,
+  maintenanceInstant,
+  maintenanceProblems,
+  maintenanceSettingsOf,
+} from './maintenance';
 
 /** Every setting, with its label, its possible values and its value until the firm changes it. Nothing here comes from a service. */
 
@@ -678,6 +687,8 @@ export const technicalGroups = (): SettingGroup[] => [
         ]),
       ]),
       // Mode maintenance (request of the user, 12/12/2026): read by the API at each request, outside production too.
+      // Scheduled (17/12/2026): the dates are picked in a calendar and stored as instants; the API computes the state from
+      // them at each request (`maintenanceState`), so that no task starts or ends it.
       section('maintenance', 'Maintenance', 'Fermer l’application pendant une intervention', 'alert', '', 'neutral', [
         block('maintenance', 'Mode maintenance', 'Les Directeurs et les Développeurs gardent l’accès pour intervenir.', [
           sw(
@@ -686,11 +697,40 @@ export const technicalGroups = (): SettingGroup[] => [
             'Activé : les autres collaborateurs, les créanciers et les débiteurs voient une page de maintenance. Les envois programmés continuent.',
             false,
           ),
-          // 13/12/2026: the page counts down to it; empty, no countdown.
+          text(
+            'startsAt',
+            'Début programmé',
+            'Legarec passe en maintenance de lui-même à cette date et à cette heure (heure de Paris), dans les 7 prochains jours. Vide : rien n’est programmé.',
+            '',
+          ),
+          // 13/12/2026: the page counts down to it; empty, no countdown. Picked in a calendar since 17/12/2026.
           text(
             'endsAt',
             'Retour prévu',
-            'Date et heure de retour, par exemple 13/12/2026 14:30 (heure de Paris) : la page de maintenance affiche un compte à rebours. Vide : pas de compte à rebours.',
+            'Date et heure de retour (heure de Paris) : la page de maintenance affiche un compte à rebours. Vide : pas de compte à rebours.',
+            '',
+          ),
+          sw(
+            'autoEnd',
+            'Fin automatique',
+            'Activé : Legarec rouvre de lui-même au retour prévu. Désactivé : il reste fermé jusqu’à ce que vous le rouvriez.',
+            true,
+          ),
+        ]),
+        block('notice', 'Information des utilisateurs', 'Ce que voient les collaborateurs et les créanciers avant et pendant la maintenance.', [
+          {
+            ...select(
+              'notice',
+              'Prévenir les utilisateurs',
+              'Un bandeau annonce la maintenance programmée dans l’espace et le portail des créanciers, ce délai avant le début.',
+              MAINTENANCE_NOTICE_OPTIONS,
+            ),
+            value: MAINTENANCE_NOTICE_DEFAULT,
+          },
+          text(
+            'message',
+            'Message affiché',
+            `Facultatif : une phrase sur la page de maintenance, ${MAINTENANCE_MESSAGE_MAX} caractères au plus, sans lien ni adresse.`,
             '',
           ),
         ]),
@@ -830,28 +870,8 @@ export function aiBudgetMicro(text: string): number | null {
   return found ? Number(found[1]) * 1_000_000 + Number((found[2] ?? '').padEnd(2, '0')) * 10_000 : null;
 }
 
-/**
- * « Retour prévu » of the maintenance (13/12/2026), « 13/12/2026 14:30 » in Paris time, as an instant; null when it is not
- * one. The same reading for the settings, the API and the maintenance page.
- */
-export function maintenanceEnd(text: string): Date | null {
-  const found = /^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{1,2})[:h](\d{2})$/u.exec(text.trim());
-  if (!found) return null;
-  const [day, month, year, hour, minute] = found.slice(1).map(Number) as [number, number, number, number, number];
-  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) return null;
-  const guess = Date.UTC(year, month - 1, day, hour, minute);
-  // The offset of Paris at that moment (one or two hours), read from the time zone data of the system.
-  const offset = (at: number) => {
-    const name =
-      new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', timeZoneName: 'longOffset' }).formatToParts(at).find((part) => part.type === 'timeZoneName')
-        ?.value ?? 'GMT+01:00';
-    const parts = /GMT([+-])(\d{2}):(\d{2})/u.exec(name);
-    return parts ? (parts[1] === '-' ? -1 : 1) * (Number(parts[2]) * 60 + Number(parts[3])) * 60_000 : 3_600_000;
-  };
-  const at = new Date(guess - offset(guess - offset(guess)));
-  // 31/02 does not exist: Date.UTC would have moved it to March.
-  return new Date(guess).getUTCDate() === day ? at : null;
-}
+/** « Retour prévu » of the maintenance (13/12/2026): see `maintenanceInstant`, which also reads an instant in ISO 8601. */
+export const maintenanceEnd = maintenanceInstant;
 
 /** What cannot be recorded, by field, with the sentence shown beside it. The same rules for the screen, the simulations and the API. */
 export function settingProblems(section: Pick<SettingDefinition, 'id' | 'blocks'>, changes: Record<string, string | boolean>): Record<string, string> {
@@ -874,8 +894,8 @@ export function settingProblems(section: Pick<SettingDefinition, 'id' | 'blocks'
     } else if (serviceFieldProblem(section.id, id, next) !== undefined) {
       const problem = serviceFieldProblem(section.id, id, next);
       if (problem) problems[id] = problem;
-    } else if (section.id === 'maintenance' && id === 'endsAt') {
-      if (next.trim() && !maintenanceEnd(next)) problems[id] = 'Saisissez une date et une heure, par exemple 13/12/2026 14:30.';
+    } else if (section.id === 'maintenance' && (MAINTENANCE_FIELDS as readonly string[]).includes(id)) {
+      // Dates, message (17/12/2026): checked together below, against what is shown.
     } else if (section.id === 'secrets' && id === 'instance') {
       if (next.trim() && !PBX_URL.test(next.trim())) problems[id] = 'Saisissez une adresse en https, par exemple https://votre-cabinet.3cx.fr.';
     } else if (field.kind === 'text' && !next.trim() && !MAY_BE_EMPTY.includes(id)) problems[id] = 'Ce champ ne peut pas être vide.';
@@ -886,6 +906,11 @@ export function settingProblems(section: Pick<SettingDefinition, 'id' | 'blocks'
     else if (section.id === 'cabinet' && id === 'hours' && (openingParts(next)?.opens ?? '') >= (openingParts(next)?.closes ?? '~'))
       problems[id] = 'L’heure de fermeture doit suivre l’heure d’ouverture.';
     else if (MAY_BE_EMPTY.includes(id) && !GOAL.test(next)) problems[id] = 'Saisissez un nombre entier.';
+  }
+  // Mode maintenance (17/12/2026): the dates are read together, the return after the start.
+  if (section.id === 'maintenance') {
+    const found = maintenanceProblems(maintenanceSettingsOf([...fields.values()]), changes);
+    for (const [id, problem] of Object.entries(found)) problems[id] ??= problem;
   }
   // A bucket goes with its region: one without the other leaves the files on the disk, which nobody would notice.
   if (section.id === 'stockage' && !problems.bucket && !problems.region) {

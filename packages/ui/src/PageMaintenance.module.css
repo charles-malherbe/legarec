@@ -68,3 +68,33 @@
   flex-wrap: wrap;
   gap: var(--sp-2);
 }
+/* « Message affiché » and the start of a scheduled maintenance (17/12/2026). */
+.message {
+  box-sizing: border-box;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-4);
+  border-left: 3px solid var(--marine);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  text-align: left;
+}
+.message p {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.messageLabel {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.since {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}

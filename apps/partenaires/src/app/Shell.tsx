@@ -12,6 +12,7 @@ import {
   useAffichageProfil,
   useConfirm,
   useIdle,
+  BandeauMaintenance,
 } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
@@ -99,6 +100,8 @@ export function Shell() {
       </EntetePublique>
       <AnnonceDePage section="Espace créancier" />
       <main id="contenu" className={css.main} tabIndex={-1}>
+        {/* « Prévenir les utilisateurs » (17/12/2026): a scheduled maintenance, announced by the API. */}
+        <BandeauMaintenance />
         <Outlet />
       </main>
       <PiedDePage helpHref="/aide" maxWidth="1320px" />

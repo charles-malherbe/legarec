@@ -8,11 +8,11 @@ import { axeViolations } from './testing';
 
 afterEach(() => vi.useRealTimers());
 
-const show = (endsAt: string | null, onRetry = vi.fn()) => {
+const show = (endsAt: string | null, onRetry = vi.fn(), more: { startsAt?: string; message?: string } = {}) => {
   render(
     <MemoryRouter>
       <MantineProvider>
-        <PageMaintenance endsAt={endsAt} onRetry={onRetry} />
+        <PageMaintenance endsAt={endsAt} onRetry={onRetry} {...more} />
       </MantineProvider>
     </MemoryRouter>,
   );
@@ -61,5 +61,22 @@ it('takes the focus on its title, offers « Mode malvoyant » and the dark mode,
   expect(within(display).getByRole('button', { name: 'Mode sombre' })).toBeVisible();
   // Nothing can be opened while it lasts: the brand leads nowhere.
   expect(within(screen.getByRole('banner')).queryByRole('link')).toBeNull();
+  expect(await axeViolations(document.body)).toEqual([]);
+});
+
+it('says the message of the firm as plain text, when the scheduled maintenance started, then the countdown (17/12/2026)', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+  vi.setSystemTime(new Date('2026-12-18T22:15:00Z'));
+  show('2026-12-19T05:00:00.000Z', vi.fn(), { startsAt: '2026-12-18T21:00:00.000Z', message: 'Mise à jour <b>annuelle</b> de la base.' });
+  const message = screen.getByText('Message du cabinet').parentElement!;
+  // Written as it is: never read as HTML.
+  expect(message).toHaveTextContent('Mise à jour <b>annuelle</b> de la base.');
+  expect(message.querySelector('b')).toBeNull();
+  expect(screen.getByText('Maintenance commencée aujourd’hui à 22 h 00.')).toBeVisible();
+  expect(screen.getByText('Retour prévu le 19/12/2026 vers 06 h 00')).toBeVisible();
+  expect(document.querySelector('ul')).toHaveTextContent('06heures45minutes00seconde');
+  // The message comes before the countdown.
+  expect(document.body.textContent?.indexOf('Message du cabinet')).toBeLessThan(document.body.textContent?.indexOf('Retour prévu') ?? 0);
+  vi.useRealTimers();
   expect(await axeViolations(document.body)).toEqual([]);
 });

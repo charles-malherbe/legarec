@@ -15,6 +15,7 @@ import {
 import { lockSession, signOut } from '@legarec/platform';
 import {
   AnnonceDePage,
+  BandeauMaintenance,
   useAffichageProfil,
   useIdle,
   SessionExpiry,
@@ -541,6 +542,8 @@ export function Shell() {
         />
         <AnnonceDePage section={[...trail].reverse().find((step) => step.href)?.label ?? trail.at(-1)?.label} />
         <main id="contenu" className={css.page} tabIndex={-1}>
+          {/* « Prévenir les utilisateurs » (17/12/2026): a scheduled maintenance, announced by the API. */}
+          <BandeauMaintenance />
           {/* The technical settings show their own refusal, with the wording of the mockup. */}
           {canOpen(pathname, user) || pathname.startsWith('/parametres/techniques') ? <Outlet /> : <AccessDenied />}
         </main>

@@ -31,6 +31,7 @@ export * from './transactionalEmails';
 export * from './scenarios';
 export * from './settings';
 export * from './settingsCatalogue';
+export * from './maintenance';
 export * from './serviceSettings';
 export * from './account';
 export * from './activity';

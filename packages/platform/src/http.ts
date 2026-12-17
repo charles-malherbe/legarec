@@ -55,10 +55,38 @@ export const underMaintenance = (): boolean => closed;
 /** « Retour prévu » (13/12/2026), an instant in ISO 8601 sent with the 503, or null: the page counts down to it. */
 let endsAt: string | null = null;
 export const maintenanceEndsAt = (): string | null => endsAt;
+/** When a scheduled maintenance started, and « Message affiché » (17/12/2026), sent with the 503; null otherwise. */
+let startsAt: string | null = null;
+let message: string | null = null;
+export const maintenanceStartsAt = (): string | null => startsAt;
+export const maintenanceMessage = (): string | null => message;
+/**
+ * A scheduled maintenance announced by the API during « Prévenir les utilisateurs » (17/12/2026), with each answer of a
+ * route; null when none is. The same object while it does not change, as `useSyncExternalStore` wants.
+ */
+export interface PlannedMaintenance {
+  startsAt: string;
+  endsAt: string | null;
+}
+let planned: PlannedMaintenance | null = null;
+export const plannedMaintenance = (): PlannedMaintenance | null => planned;
+function tellAll(): void {
+  for (const tell of closings) tell();
+}
 function setClosed(value: boolean): void {
   if (closed === value) return;
   closed = value;
-  for (const tell of closings) tell();
+  tellAll();
+}
+const instant = (value: unknown) => (typeof value === 'string' && !Number.isNaN(Date.parse(value)) ? value : null);
+/** Read on the answers of a route only (they carry the separator of the firm): an answer refused before says nothing of it. */
+function notePlannedMaintenance(response: Response): void {
+  if (!response.headers.get('x-cents-separator')) return;
+  const start = instant(response.headers.get('x-maintenance-starts'));
+  const end = instant(response.headers.get('x-maintenance-ends'));
+  if (start === (planned?.startsAt ?? null) && end === (planned?.endsAt ?? null)) return;
+  planned = start ? { startsAt: start, endsAt: end } : null;
+  tellAll();
 }
 const isMaintenance = (status: number, body: unknown) => status === 503 && (body as { code?: unknown } | undefined)?.code === 'MAINTENANCE';
 
@@ -80,11 +108,14 @@ function noteCentsSeparator(response: Response): void {
 
 async function read<T extends z.ZodType>(schema: T, response: Response, path: string): Promise<z.infer<T>> {
   noteCentsSeparator(response);
+  notePlannedMaintenance(response);
   const body: unknown = response.status === 204 ? undefined : await response.json().catch(() => undefined);
   const maintenance = isMaintenance(response.status, body);
   if (maintenance) {
-    const sent = (body as { endsAt?: unknown }).endsAt;
-    endsAt = typeof sent === 'string' && !Number.isNaN(Date.parse(sent)) ? sent : null;
+    const sent = body as { endsAt?: unknown; startsAt?: unknown; message?: unknown };
+    endsAt = instant(sent.endsAt);
+    startsAt = instant(sent.startsAt);
+    message = typeof sent.message === 'string' && sent.message.trim() ? sent.message.trim().slice(0, 300) : null;
   }
   setClosed(maintenance);
   if (response.ok) return schema.parse(body);

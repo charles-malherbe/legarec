@@ -24,6 +24,8 @@ import {
   type Session,
   type SettingsHub,
   settingProblems,
+  maintenanceSettingsOf,
+  maintenanceState,
   technicalGroups,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
@@ -38,6 +40,18 @@ const staff = (session: Session) => session.role !== 'CREDITOR';
 
 const seedGroups = () => ({ firm: asInMockup(firmGroups()), technical: asInMockup(technicalGroups()) });
 let groups = seedGroups();
+
+/**
+ * As the API (17/12/2026): a scheduled maintenance within « Prévenir les utilisateurs » is announced with the answers;
+ * here with the frame of the espace, which is read again every minute.
+ */
+export function plannedMaintenanceHeaders(): Record<string, string> {
+  const section = groups.technical.flatMap((group) => group.items).find((item) => item.id === 'maintenance');
+  const planned = section ? maintenanceState(maintenanceSettingsOf(section.blocks.flatMap((block) => block.fields))).planned : null;
+  return planned
+    ? { 'X-Cents-Separator': 'point', 'X-Maintenance-Starts': planned.startsAt, ...(planned.endsAt ? { 'X-Maintenance-Ends': planned.endsAt } : {}) }
+    : {};
+}
 const cabinetField = (field: string) =>
   groups.firm
     .flatMap((group) => group.items)
