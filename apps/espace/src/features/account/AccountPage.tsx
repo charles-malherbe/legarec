@@ -8,6 +8,7 @@ import {
   passwordForm,
   personName,
   profileForm,
+  OWN_ROLES,
   ROLE_LABELS,
   totpSetup,
   unlockCodeForm,
@@ -109,6 +110,57 @@ export function AccountPage() {
   );
 }
 
+/** « Changer mon rôle » (17/12/2026): what a Director may become, in their own name. */
+const OWN_ROLE_OPTIONS = OWN_ROLES.map((value) => ({ value, label: ROLE_LABELS[value] }));
+/** Why the API refused it, in the words of the firm. */
+const OWN_ROLE_REFUSALS: Record<string, string> = {
+  LAST_DIRECTOR: 'Vous êtes le seul Directeur actif : nommez d’abord un autre Directeur dans Paramètres › Comptes utilisateurs.',
+  ROLE_TAKEN: 'Le rôle de Responsable du recouvrement est déjà tenu : il n’y en a qu’un.',
+};
+
+/**
+ * « Mon rôle » (17/12/2026): the Director alone changes their own, after a confirmation and a proof of identity. Their cases
+ * go back to nobody and every session closes; only another Director can name them Director again.
+ */
+function OwnRole() {
+  const change = useChange();
+  const confirm = useConfirm();
+  const [role, setRole] = useState<(typeof OWN_ROLES)[number]>('COLLECTION_MANAGER');
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const ask = () =>
+    confirm({
+      title: `Devenir ${ROLE_LABELS[role]} ?`,
+      body: 'Vous perdez les droits du Directeur dès maintenant. Vos dossiers reviennent sans gestionnaire, toutes vos sessions sont fermées et vous vous reconnecterez avec ce rôle. Seul un autre Directeur pourra vous nommer de nouveau Directeur.',
+      confirmLabel: 'Changer mon rôle',
+      tone: 'danger',
+      details: [
+        { k: 'Rôle actuel', v: ROLE_LABELS.DIRECTOR },
+        { k: 'Nouveau rôle', v: ROLE_LABELS[role] },
+      ],
+      onConfirm: async () => {
+        setRefusal(null);
+        try {
+          await change('/account/role', { method: 'PUT', body: { role } });
+        } catch (error) {
+          const code = error instanceof ApiError && error.status === 409 ? (error.body as { code?: string } | undefined)?.code : undefined;
+          if (!code || !OWN_ROLE_REFUSALS[code]) throw error;
+          setRefusal(OWN_ROLE_REFUSALS[code]);
+        }
+      },
+    });
+  return (
+    <Carte title="Mon rôle" description="Réservé au Directeur. Jamais le dernier Directeur actif du cabinet.">
+      <div className={layout.stack}>
+        <ChampChoix label="Nouveau rôle" value={role} options={OWN_ROLE_OPTIONS} onChange={(value) => setRole(value as (typeof OWN_ROLES)[number])} />
+        {refusal && <Alerte tone="danger" compact text={refusal} />}
+        <div className={layout.end}>
+          <Bouton variant="danger-outline" label="Changer mon rôle" onPress={ask} />
+        </div>
+      </div>
+    </Carte>
+  );
+}
+
 /** Nobody changes their own name here (11/12/2026). */
 const STAFF_NAME = 'Pour une correction, adressez-vous au Directeur.';
 const DIRECTOR_NAME = 'Se corrige dans Paramètres › Comptes utilisateurs.';
@@ -184,6 +236,7 @@ function Profile({ data }: { data: AccountData }) {
       </div>
       <div className={layout.aside}>
         {user.role === 'DIRECTOR' && <Delegations />}
+        {user.role === 'DIRECTOR' && <OwnRole />}
         {user.role !== 'DEVELOPER' && (
           <Carte
             title="Absence et remplacement"

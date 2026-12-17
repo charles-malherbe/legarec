@@ -130,6 +130,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     ],
     'PUT /account/password': [{ current: 'motdepasse12', next: 'Nouveau-mot-2026' }],
     'PUT /account/unlock-code': [{ code: '2580' }],
+    'PUT /account/role': [{ role: 'COLLECTION_MANAGER' }],
     'POST /auth/unlock': [{ code: '1234' }],
     'PUT /account/notifications': [
       { dailySummary: true },

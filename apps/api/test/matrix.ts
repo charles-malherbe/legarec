@@ -654,6 +654,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'DELETE /staff/account/sessions': { expect: staffOf(204) },
   'PUT /staff/account/unlock-code': { body: () => ({ code: '2580' }), expect: staffOf(204) },
   'DELETE /staff/account/unlock-code': { expect: staffOf(204) },
+  // « Changer mon rôle » (17/12/2026): the Director alone; here they would leave the firm without a Director, or take the role of the manager.
+  'PUT /staff/account/role': { body: () => ({ role: 'COLLECTION_MANAGER' }), expect: staffOf(403, { director: 409 }) },
 
   'GET /staff/members': { expect: staffOf(200, { officerA: 403, officerB: 403 }) },
   'POST /staff/members': {
