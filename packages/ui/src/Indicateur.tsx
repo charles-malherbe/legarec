@@ -1,6 +1,7 @@
 import { UnstyledButton } from '@mantine/core';
 import { wholeEuros } from '@legarec/contracts';
 import { Chiffre } from './Chiffre';
+import { Squelette } from './Squelette';
 import { Progression, type ProgressionProps } from './Progression';
 import css from './Indicateur.module.css';
 import type { LayoutProps } from './types';
@@ -41,7 +42,7 @@ export function Indicateur({
     <>
       <span className={css.label}>{label}</span>
       {loading ? (
-        <span data-skeleton className={css.skeleton} />
+        <Squelette className={css.skeleton} />
       ) : (
         <span title={wholeEuros(value)} className={css.value} data-tone={tone} data-size={size}>
           <Chiffre value={wholeEuros(value)} />

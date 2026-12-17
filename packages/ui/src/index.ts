@@ -24,6 +24,7 @@ export * from './Alerte';
 export * from './Progression';
 export * from './Indicateur';
 export * from './EtatListe';
+export * from './Squelette';
 export * from './Pagination';
 export * from './PiedDePage';
 export * from './Tableau';

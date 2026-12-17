@@ -52,7 +52,7 @@ describe('ReglagesAffichage', () => {
     expect(choice('Taille du texte', '100 %')).toBeChecked();
     // The theme stays as chosen.
     expect(choice('Thème', 'Sombre')).toBeChecked();
-    expect(screen.getByRole('switch', { name: 'Mode malvoyant' })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('switch', { name: 'Mode malvoyant' })).not.toBeChecked();
     expect(screen.getByRole('button', { name: 'Réinitialiser' })).toBeDisabled();
   });
   it('changes each setting alone, without touching the others', async () => {
