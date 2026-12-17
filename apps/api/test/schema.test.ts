@@ -413,7 +413,7 @@ describe('rights of the roles inside', () => {
       'installments SELECT (amount_cents, case_id, creditor_id, due_on, id, number, plan_id)',
       'interest_rates SELECT (entered_by, id, kind, on_behalf_of_id, rate_bp, updated_at, valid_from)',
       'payment_allocations SELECT (amount_cents, case_id, component, created_at, creditor_id, id, invoice_id, payment_id, reverses_id)',
-      'payment_plans SELECT (accepted_at, case_id, created_at, creditor_id, document_id, first_due_on, id, method, months, on_behalf_of_id, owned_by_director, requested_by, status, threshold_months, total_cents, version)',
+      'payment_plans SELECT (accepted_at, cancel_reason, cancelled_by, case_id, created_at, creditor_id, defaulted_at, document_id, ended_at, first_due_on, id, method, months, on_behalf_of_id, owned_by_director, proposed_at, replaces_id, requested_by, status, threshold_months, total_cents, version)',
       'payments SELECT (amount_cents, bank, bounce_reason, bounced_at, case_id, cheque_number, created_at, creditor_id, deposited_on, id, label, method, on_behalf_of_id, received_on, recorded_by, settled_at, status, version)',
       'plan_approvals SELECT (case_id, creditor_id, decided_at, decided_by, decision, id, on_behalf_of_id, plan_id, reason, step)',
       'receipts SELECT (case_id, creditor_id, document_id, id, issued_at, number, payment_id)',
@@ -430,6 +430,7 @@ describe('rights of the roles inside', () => {
       // Watch of the BODACC: the notices of the debtors one reads, and what each case knows of them; lifted by its function.
       'case_insolvencies SELECT (case_id, created_at, creditor_id, lift_reason, lifted_at, lifted_by, notice_id)',
       'insolvency_notices SELECT (administrator, bodacc_id, court, family, id, judged_on, kind, nature, published_on, recorded_at, siren, url)',
+      'installment_notices SELECT (case_id, created_at, creditor_id, id, installment_id, kind, plan_id, sending_id)',
       // The BODACC of each company debtor and its score (17/12/2026), read by whoever reads a case of the debtor.
       'debtor_announcements SELECT (accounts_closed_on, administrator, bodacc_id, changes, court, debtor_id, family, id, kind, nature, published_on, recorded_at, registered_on, seller, summary, url)',
       'debtor_bodacc SELECT (announcements, checked_at, debtor_id, factors, level, score, siren)',
@@ -482,7 +483,7 @@ describe('rights of the roles inside', () => {
       'interest_rates SELECT (kind, rate_bp, valid_from)',
       'installments SELECT (amount_cents, case_id, creditor_id, due_on, id, number, plan_id)',
       'payment_allocations SELECT (amount_cents, case_id, component, creditor_id, id, invoice_id, payment_id, reverses_id)',
-      'payment_plans SELECT (accepted_at, case_id, creditor_id, document_id, first_due_on, id, method, months, status, total_cents, version)',
+      'payment_plans SELECT (accepted_at, case_id, created_at, creditor_id, defaulted_at, document_id, ended_at, first_due_on, id, method, months, proposed_at, replaces_id, status, total_cents, version)',
       'payment_plans UPDATE (document_id, document_sha256)',
       'payments SELECT (amount_cents, bounced_at, case_id, creditor_id, deposited_on, id, method, received_on, settled_at, status)',
       'plan_approvals SELECT (case_id, creditor_id, decided_at, decision, id, plan_id, step)',
@@ -522,7 +523,7 @@ describe('rights of the roles inside', () => {
       // The reminders it will send (lot Q).
       'planned_reminders SELECT (case_id, creditor_id, done_at, due_on, due_time, id, kind, title)',
       // What 3CX is told of a call: never its sheet.
-      'calls SELECT (case_id, creditor_id, direction, ended_at, id, outcome, taken_by, tcx_call_id, tcx_code)',
+      'calls SELECT (case_id, creditor_id, direction, ended_at, id, outcome, promise_on, qualified_at, taken_by, tcx_call_id, tcx_code)',
       // The recording of a call copied from 3CX, once (question 245).
       'call_recordings INSERT (archive_path, call_id, case_id, creditor_id, id, seconds, size_bytes, storage_key)',
       'call_recordings SELECT (call_id, id, size_bytes)',
@@ -561,6 +562,7 @@ describe('rights of the roles inside', () => {
       'creditor_requests SELECT (author_id, case_id, creditor_id, id, state)',
       'insolvency_notices INSERT (administrator, bodacc_id, court, family, judged_on, kind, nature, published_on, siren, url)',
       'insolvency_notices SELECT (administrator, bodacc_id, court, family, id, judged_on, kind, nature, published_on, recorded_at, siren, url)',
+      'installment_notices SELECT (case_id, created_at, creditor_id, id, installment_id, kind, plan_id, sending_id)',
       'insolvency_reads INSERT (day, matched, notices)',
       // The BODACC of each company debtor (17/12/2026): its announcements replaced at each reading, its score.
       'debtor_announcements DELETE (*)',
@@ -665,7 +667,7 @@ describe('rights of the roles inside', () => {
       'commission_lines UPDATE (billing_line_id)',
       'commission_switches INSERT (*)',
       'commission_switches SELECT (*)',
-      'installments SELECT (amount_cents, case_id, due_on, id, plan_id)',
+      'installments SELECT (amount_cents, case_id, due_on, id, number, plan_id)',
       // The presence of the colleagues read at 3CX (question 243), replaced at each reading.
       'extension_presence DELETE (*)',
       'extension_presence INSERT (extension, state)',
@@ -822,7 +824,7 @@ describe('rights of the roles inside', () => {
       'sendings SELECT (acknowledgment_id, case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, document_id, filing_proof_id, id, level, provider_ref, sent_at, simulated, status, template, undelivered_at, undelivered_reason)',
       'sendings UPDATE (failure, sent_at, status)',
       // A letter sent through MySendingBox outside the application, matched with a case (app.match_letter_import, 13/12/2026).
-      'sendings INSERT (case_id, channel, confirmed_at, created_at, creditor_id, delivered_at, provider_ref, sent_at, simulated, status, template, tracking_number)',
+      'sendings INSERT (case_id, channel, confirmed_at, contact_id, created_at, creditor_id, delivered_at, provider_ref, sent_at, simulated, status, template, tracking_number)',
       'letter_imports SELECT (case_id, delivered_at, id, postage, provider_ref, recipient_city, recipient_company, recipient_line, recipient_name, recipient_postal_code, sending_id, sent_at, simulated, status, tracking_number)',
       'letter_imports UPDATE (automatic, case_id, creditor_id, matched_at, matched_by, sending_id, status)',
       'service_accounts INSERT (created_by, id, name, scopes, token_hash)',
@@ -888,17 +890,21 @@ describe('rights of the roles inside', () => {
       // Money: written by its functions, which check again who acts and what it adds up to.
       'case_invoices SELECT (case_id, creditor_id, due_on, id, issued_on, number, principal_cents, principal_paid_cents, state)',
       'case_invoices UPDATE (principal_paid_cents, state)',
+      // The notices of the installments, once each (17/12/2026): written by their function alone.
+      'installment_notices INSERT (case_id, creditor_id, installment_id, kind, plan_id)',
+      'installment_notices SELECT (case_id, creditor_id, id, installment_id, kind, plan_id, sending_id)',
+      'installment_notices UPDATE (sending_id)',
       'installments INSERT (amount_cents, case_id, creditor_id, due_on, number, plan_id)',
       'interest_rates DELETE (*)',
       'interest_rates INSERT (entered_by, kind, on_behalf_of_id, rate_bp, valid_from)',
       'interest_rates SELECT (entered_by, kind, on_behalf_of_id, rate_bp, valid_from)',
       'interest_rates UPDATE (entered_by, on_behalf_of_id, rate_bp, updated_at)',
-      'mandates SELECT (amicable_rate_bp, creditor_id, defer_small_remittances, ends_on, fixed_indemnity, id, litigation_rate_bp, opening_fee_cents, reporting_day, scenario, starts_on)',
+      'mandates SELECT (amicable_rate_bp, creditor_id, defer_small_remittances, ends_on, fixed_indemnity, id, litigation_rate_bp, opening_fee_cents, plan_months_without_consent, reporting_day, scenario, starts_on)',
       'payment_allocations INSERT (amount_cents, case_id, component, creditor_id, invoice_id, payment_id, reverses_id)',
       'payment_allocations SELECT (amount_cents, case_id, component, creditor_id, id, invoice_id, payment_id, reverses_id)',
       'payment_plans INSERT (case_id, creditor_id, first_due_on, id, method, months, on_behalf_of_id, owned_by_director, requested_by, status, threshold_months, total_cents)',
-      'payment_plans SELECT (case_id, creditor_id, document_id, document_sha256, id, months, requested_by, status, total_cents, version)',
-      'payment_plans UPDATE (accepted_at, accepted_ip, status, version)',
+      'payment_plans SELECT (case_id, created_at, creditor_id, defaulted_at, document_id, document_sha256, ended_at, id, months, proposed_at, replaces_id, requested_by, status, total_cents, version)',
+      'payment_plans UPDATE (accepted_at, accepted_ip, cancel_reason, cancelled_by, defaulted_at, ended_at, replaces_id, status, version)',
       'payments INSERT (amount_cents, bank, case_id, cheque_number, creditor_id, deposited_on, id, label, method, on_behalf_of_id, received_on, recorded_by, settled_at, status)',
       'payments SELECT (amount_cents, bounced_at, case_id, cheque_number, creditor_id, id, method, received_on, settled_at, settled_in_litigation, status, version)',
       'payments UPDATE (bounce_reason, bounced_at, settled_at, status, version)',
@@ -995,8 +1001,8 @@ describe('rights of the roles inside', () => {
       'litigation_files SELECT (case_id)',
       'payment_allocations DELETE (*)',
       'payment_allocations SELECT (payment_id)',
-      'payment_plans SELECT (accepted_ip, case_id, document_id)',
-      'payment_plans UPDATE (accepted_ip)',
+      'payment_plans SELECT (accepted_ip, cancel_reason, case_id, document_id)',
+      'payment_plans UPDATE (accepted_ip, cancel_reason)',
       'payments DELETE (*)',
       'payments SELECT (bounce_reason, bounced_at, case_id, deposited_on, id, received_on, settled_at, status)',
       'payments UPDATE (bounce_reason)',
@@ -1424,6 +1430,10 @@ describe('rights on the functions', () => {
       (name) => [name, []] as [string, string[]],
     ),
     ['queue_plan_pdf', []],
+    // « Annuler le plan », « Modifier le plan » and the months of the mandate (17/12/2026); the follow-up by the worker alone.
+    ...['plan_threshold', 'cancel_plan', 'revise_plan'].map((name) => [name, ['staff']] as [string, string[]]),
+    ...['follow_plans', 'installment_notices_due', 'queue_installment_notice'].map((name) => [name, ['worker']] as [string, string[]]),
+    ...['open_plan', 'plan_coverage', 'plan_days', 'plan_proposed', 'forget_plan_reasons'].map((name) => [name, []] as [string, string[]]),
     ...['money_case', 'issue_receipt', 'follow_allocation', 'check_allocations', 'keep_receipt', 'keep_sending', 'check_cap_override'].map(
       (name) => [name, []] as [string, string[]],
     ),
@@ -1489,6 +1499,8 @@ describe('rights on the functions', () => {
       'tell_email_trouble',
       'ai_journal_export',
       'debtor_accept_plan debtor_file debtor_invoice_file queue_plan_pdf',
+      // The follow-up of the plans (17/12/2026).
+      'plan_threshold cancel_plan revise_plan follow_plans installment_notices_due queue_installment_notice open_plan plan_coverage plan_days plan_proposed forget_plan_reasons',
       // « Signer l'échéancier » (question 449).
       'mask_contact plan_code_contact debtor_proposed_plan debtor_plan_destinations debtor_plan_code debtor_check_plan_code debtor_sign_plan seal_plan_signature require_plan_seal keep_plan_signature forget_plan_signatures share_signed_plan',
       'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',

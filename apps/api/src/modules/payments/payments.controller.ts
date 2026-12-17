@@ -1,5 +1,15 @@
-import { administersOffice, interestRates, planSignatureProof, planSimulation, plansData, REQUEST_BODIES } from '@legarec/contracts';
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
+import {
+  administersOffice,
+  filterPlans,
+  interestRates,
+  planSignatureProof,
+  planSimulation,
+  plansBlocks,
+  plansData,
+  plansExportQuery,
+  REQUEST_BODIES,
+} from '@legarec/contracts';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
 import { ActsOnCases, Staff, StaffOrOfficeDelegate } from '../../platform/access/access';
@@ -7,6 +17,8 @@ import { Audit } from '../../platform/audit/audit';
 import { Database } from '../../platform/database/database';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
+import { exportFile } from '../../platform/http/csv';
+import { dayOf } from '../../platform/format';
 import type { StaffActor } from '../cases/cases.service';
 import { CasesService } from '../cases/cases.service';
 import { SendingsService } from '../reminders/sendings.service';
@@ -61,6 +73,7 @@ export class PlansController {
     @Inject(Plans) private readonly plans: Plans,
     @Inject(SendingsService) private readonly sendings: SendingsService,
     @Inject(PlanSignatureProofs) private readonly proofs: PlanSignatureProofs,
+    @Inject(Audit) private readonly audit: Audit,
   ) {}
 
   @Get()
@@ -68,6 +81,24 @@ export class PlansController {
   @ApiOkResponse({ standardSchema: plansData })
   list() {
     return this.plans.list(me());
+  }
+
+  /**
+   * « Exporter » (17/12/2026): the plans of the list with its filters, as an Excel file (or CSV), written in the audit log.
+   * The search stays in the body, never in the URL.
+   */
+  @Post('export')
+  @WithCases()
+  @HttpCode(200)
+  @ApiOkResponse({ description: 'Fichier Excel (ou CSV avec format=csv), sous un nom neutre.' })
+  async export(
+    @Body({ schema: bodies['POST /payment-plans/export'] }) { query }: In<'POST /payment-plans/export'>,
+    @Query({ schema: plansExportQuery }) filters: z.infer<typeof plansExportQuery>,
+  ) {
+    const today = dayOf(new Date());
+    const shown = filterPlans((await this.plans.list(me(), today)).plans, { ...filters, query }, today);
+    await this.audit.log({ action: 'PLANS_EXPORTED', params: { count: shown.length } });
+    return exportFile(plansBlocks(shown), 'echeanciers', today, filters.format);
   }
 
   @Get('simulation/:id')
@@ -84,6 +115,26 @@ export class PlansController {
   @ApiNoContentResponse()
   create(@Body({ schema: bodies['POST /payment-plans'] }) body: In<'POST /payment-plans'>) {
     return this.plans.create(body);
+  }
+
+  /** « Modifier le plan » (17/12/2026): a new version that replaces the open one, never beside it. */
+  @Post(':id/revision')
+  @WithCases()
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  revise(@Param('id') id: string, @Body({ schema: bodies['POST /payment-plans/:id/revision'] }) body: In<'POST /payment-plans/:id/revision'>) {
+    return this.plans.revise(id, body);
+  }
+
+  /** « Annuler le plan » (17/12/2026): whoever acts on the case, with a reason; PostgreSQL checks it again. */
+  @Post(':id/cancellation')
+  @WithCases()
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  cancel(@Param('id') id: string, @Body({ schema: bodies['POST /payment-plans/:id/cancellation'] }) body: In<'POST /payment-plans/:id/cancellation'>) {
+    return this.plans.cancel(id, body);
   }
 
   /** The manager only (question 86): PostgreSQL checks it again. */

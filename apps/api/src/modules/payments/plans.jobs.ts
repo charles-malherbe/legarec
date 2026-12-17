@@ -1,11 +1,14 @@
-import { formatCents } from '@legarec/contracts';
+import { contactHours, formatCents } from '@legarec/contracts';
 import { PaymentPlan, renderPage, SignedPlan } from '@legarec/documents';
 import { createElement } from 'react';
 import type { Transaction } from '../../platform/database/database';
 import { charteAssets } from '../../platform/pdf/charte';
 import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
 import { GiveUp, TryLater } from '../../platform/queue/errors';
-import type { JobDefinition } from '../../platform/queue/jobs';
+import type { JobDefinition, Run } from '../../platform/queue/jobs';
+import { dayOf, timeOf } from '../../platform/format';
+import { isInsolvent } from '../insolvency/insolvency';
+import { capOf, capPeriod, LAST_PROMISE, promisedUntil, suspensionOf } from '../reminders/contact-rules';
 import type { Storage } from '../../platform/storage/storage';
 import { SettingValues } from '../settings/values';
 import { certificateFingerprint } from './plan-seal';
@@ -234,3 +237,74 @@ export const planJobs = (storage: Storage, pdf: PdfRenderer, templates: string):
     },
   };
 };
+
+/** What the follow-up of the plans did in one run (17/12/2026). */
+export interface PlansFollowUp {
+  defaulted: number;
+  resumed: number;
+  done: number;
+  expired: number;
+  queued: number;
+  refused: number;
+}
+
+/**
+ * Each hour, by the worker (17/12/2026): what the plans become (`app.follow_plans`: in default past the tolerance, on track
+ * again once caught up, done once paid, expired when not signed), then the e-mails of the installments due now, through
+ * the line and the task of every reminder: never during a maintenance, never outside the hours of the firm (the next run
+ * takes them), never on a case suspended (collective procedure, dispute, litigation, promise of payment until its day),
+ * never before the first letter, within the cap of the debtor, once per installment.
+ */
+export async function followPlans(asWorker: Run, maintenanceOn: () => Promise<boolean>, now: () => Date = () => new Date()): Promise<PlansFollowUp> {
+  const [changed] = await asWorker(
+    (tx) => tx.$queryRaw<{ defaulted: number; resumed: number; done: number; expired: number }[]>`SELECT * FROM app.follow_plans()`,
+  );
+  const outcome: PlansFollowUp = { defaulted: 0, resumed: 0, done: 0, expired: 0, ...changed, queued: 0, refused: 0 };
+  if (await maintenanceOn()) return outcome;
+  const moment = now();
+  const today = dayOf(moment);
+  const rules = await asWorker(async (tx) => {
+    const settings = await SettingValues.read(tx);
+    const relances = (field: string) => settings.text('firm', 'relances', field);
+    if (contactHours(relances).outsideHours('EMAIL', today, timeOf(moment))) return null;
+    return { cap: capOf('EMAIL', relances).cap, period: capPeriod('EMAIL', today) };
+  });
+  if (!rules) return outcome;
+  const due = await asWorker(
+    (tx) => tx.$queryRaw<{ installment_id: string; case_id: string; kind: 'REMINDER' | 'MISSED' }[]>`
+    SELECT installment_id, case_id, kind FROM app.installment_notices_due()`,
+  );
+  for (const item of due) {
+    const refusal = await asWorker(async (tx) => {
+      const found = await tx.case.findFirst({
+        where: { id: item.case_id, closedOn: null, anonymizedAt: null },
+        select: {
+          status: true,
+          firstLetterReference: true,
+          firstLetterOn: true,
+          calls: LAST_PROMISE,
+          contacts: {
+            where: { kind: 'EMAIL', status: { not: 'INVALID' } },
+            select: { id: true },
+            orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+            take: 1,
+          },
+        },
+      });
+      if (!found) return 'CASE_CLOSED';
+      // Its own plan suspends nothing; a collective procedure, a dispute or a promise of payment until its day do.
+      const suspended = suspensionOf(found.status, 0, promisedUntil(found.calls, today), await isInsolvent(tx, item.case_id));
+      if (suspended) return suspended;
+      if (!found.firstLetterReference || !found.firstLetterOn) return 'NO_FIRST_LETTER';
+      const contact = found.contacts[0];
+      if (!contact) return 'NO_EMAIL';
+      const [from, to] = rules.period;
+      const [row] = await tx.$queryRaw<{ refusal: string | null }[]>`
+        SELECT app.queue_installment_notice(${item.installment_id}::uuid, ${item.kind}, ${contact.id}::uuid, ${rules.cap}::integer, ${from}::date, ${to}::date) AS refusal`;
+      return row?.refusal ?? null;
+    });
+    if (refusal) outcome.refused += 1;
+    else outcome.queued += 1;
+  }
+  return outcome;
+}

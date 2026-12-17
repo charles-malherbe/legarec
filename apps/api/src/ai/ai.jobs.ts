@@ -37,7 +37,7 @@ async function factsOf(tx: Transaction, id: string): Promise<{ facts: CaseFacts;
       debtor: { select: { kind: true, name: true } },
       contacts: { select: { value: true } },
       invoices: { select: { number: true, dueOn: true, principalCents: true, principalPaidCents: true } },
-      plans: { where: { status: 'ACTIVE' }, take: 1, select: { months: true, totalCents: true } },
+      plans: { where: { status: { in: ['ACTIVE', 'DEFAULT'] } }, take: 1, select: { months: true, totalCents: true } },
       events: { orderBy: { occurredAt: 'desc' }, take: 25, select: { kind: true, occurredAt: true, title: true, detail: true } },
       _count: { select: { events: true } },
     },

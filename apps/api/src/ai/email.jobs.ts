@@ -108,7 +108,7 @@ export async function debtOf(tx: Transaction, caseId: string): Promise<{ debt: D
       debtor: { select: { kind: true, name: true } },
       contacts: { select: { value: true } },
       invoices: { select: { number: true, principalCents: true, principalPaidCents: true } },
-      plans: { where: { status: 'ACTIVE' }, take: 1, select: { months: true, totalCents: true } },
+      plans: { where: { status: { in: ['ACTIVE', 'DEFAULT'] } }, take: 1, select: { months: true, totalCents: true } },
     },
   });
   if (!row) return null;

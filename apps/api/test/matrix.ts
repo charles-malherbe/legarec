@@ -235,6 +235,18 @@ const paymentPath = async (test: TestApp) => {
   );
   return `/staff/cases/${id}/payments/${rows[0]!.id}`;
 };
+/** A running plan of two installments on a case held by nobody that owes 100 € (17/12/2026). */
+const runningPlan = async (test: TestApp) => {
+  const { id, creditorId } = await owingCase(test);
+  const { rows } = await test.database.admin.query<{ id: string }>(
+    `WITH p AS (INSERT INTO payment_plans (case_id, creditor_id, total_cents, months, method, first_due_on, status, threshold_months, owned_by_director, requested_by)
+       VALUES ($1, $2, 10000, 2, 'TRANSFER', '2099-01-15', 'ACTIVE', 6, false, $3) RETURNING id)
+     INSERT INTO installments (case_id, creditor_id, plan_id, number, due_on, amount_cents)
+     SELECT $1, $2, p.id, n, ('2099-01-15'::date + (n - 1) * 31), 5000 FROM p, generate_series(1, 2) n RETURNING plan_id AS id`,
+    [id, creditorId, test.s.manager],
+  );
+  return rows[0]!.id;
+};
 /** A long plan asked on a case held by nobody, waiting for the manager. */
 const pendingPlan = async (test: TestApp) => {
   const { id, creditorId } = await owingCase(test);
@@ -1569,6 +1581,20 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ number: 1, amount: 5000 }),
     expect: withCases(404, { director: 403, manager: 409, managerAlone: 409 }),
   },
+  // « Exporter » of Échéanciers (17/12/2026): whoever reads plans, each their own.
+  'POST /staff/payment-plans/export': { path: () => '/staff/payment-plans/export?format=csv', body: () => ({ query: '' }), expect: withCases(200) },
+  // « Annuler le plan » and « Modifier le plan » (17/12/2026), of a running plan on a case held by nobody: whoever acts on it;
+  // the Director reads it only (403), the others do not see it (404).
+  'POST /staff/payment-plans/:id/cancellation': {
+    path: async (test) => `/staff/payment-plans/${await runningPlan(test)}/cancellation`,
+    body: () => ({ reason: 'Accord trouvé autrement', version: 1 }),
+    expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }),
+  },
+  'POST /staff/payment-plans/:id/revision': {
+    path: async (test) => `/staff/payment-plans/${await runningPlan(test)}/revision`,
+    body: () => ({ months: 2, method: 'CHEQUE', expected: 10000, version: 1 }),
+    expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }),
+  },
   // « Vérifier la signature » (question 449), of a plan on a case held by nobody: whoever reads it.
   'GET /staff/payment-plans/:id/signature': {
     path: async (test) => `/staff/payment-plans/${await signedPlan(test, (await owingCase(test)).id)}/signature`,
@@ -1984,6 +2010,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'GET /staff/litigation': 200,
   'GET /staff/payment-plans': 200,
   'GET /staff/payment-plans/simulation/:id': 200,
+  'POST /staff/payment-plans/export': 200,
   'GET /staff/reminders': 200,
   'GET /staff/reminders/targets': 200,
   'GET /staff/sendings/uncertain': 200,
@@ -2035,6 +2062,8 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/litigation/:id/stage': 204,
   'POST /staff/payment-plans': 204,
   'POST /staff/payment-plans/:id/reminder': 409,
+  'POST /staff/payment-plans/:id/cancellation': 204,
+  'POST /staff/payment-plans/:id/revision': 204,
   'POST /staff/reminders': 200,
   'POST /staff/sms/:id/ai-draft': 409,
   'POST /staff/sms/:id/link': 404,

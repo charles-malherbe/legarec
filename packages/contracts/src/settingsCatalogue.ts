@@ -1,4 +1,5 @@
 import { FIRM_IDENTITY_FIELDS, firmIdentity, openingParts } from './firm';
+import { PLAN_DAYS } from './collection';
 import type { SettingField, SettingsSection, SettingTable } from './settings';
 import { TCX_CODES } from './calls';
 import { CALL_OUTCOMES, checkedPhone } from './communication';
@@ -189,8 +190,35 @@ export const firmGroups = (): SettingGroup[] => [
           ),
           sw('r2', 'Remise ou abandon de créance', 'Toujours soumis à validation, quel que soit le montant', true, true),
           sw('r3', 'Passage en contentieux', 'Nécessite aussi l’accord écrit du créancier'),
-          select('duration', 'Durée maximale sans validation', 'Au-delà, l’échéancier part en validation', ['6 mois', '3 mois', '12 mois']),
+          // 17/12/2026: the months of the mandate of the creditor (« Échéancier sans accord ») decide for its cases.
+          select(
+            'duration',
+            'Durée maximale sans validation',
+            'Pour un dossier dont le créancier n’a pas de mandat en vigueur : au-delà, l’échéancier part en validation. Sinon, la durée « Échéancier sans accord » du mandat s’applique',
+            ['6 mois', '3 mois', '12 mois'],
+          ),
           select('notice', 'Délai minimum avant mise en demeure', 'Après la première échéance impayée', ['60 jours', '45 jours', '90 jours']),
+        ]),
+        // Follow-up of the plans (choices of the user of 17/12/2026), bounded by PLAN_DAYS and app.plan_days.
+        block('plans', 'Échéanciers', 'Suivi automatique des plans de paiement, chaque heure.', [
+          select(
+            PLAN_DAYS.tolerance.field,
+            'Tolérance avant défaut',
+            'Jours après une échéance impayée avant que l’échéancier passe « En défaut » ; les relances reprennent alors',
+            [...PLAN_DAYS.tolerance.options],
+          ),
+          select(
+            PLAN_DAYS.expiry.field,
+            'Expiration d’un échéancier non signé',
+            'Jours laissés au débiteur pour signer l’échéancier proposé ; ensuite il est « Expiré » et le gestionnaire est prévenu',
+            [...PLAN_DAYS.expiry.options],
+          ),
+          select(
+            PLAN_DAYS.reminder.field,
+            'Rappel avant échéance',
+            'Jours avant chaque échéance où le débiteur reçoit un rappel par e-mail ; une échéance impayée est signalée le lendemain',
+            [...PLAN_DAYS.reminder.options],
+          ),
         ]),
         block('goals', 'Objectifs', 'Facultatifs : vides, aucun ratio n’est affiché.', [
           text('monthly-goal', 'Encaissements par mois', 'En euros', ''),

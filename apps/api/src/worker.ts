@@ -35,7 +35,8 @@ import { ribWriter } from './modules/debtor-access/rib';
 import { reportPdfJobs } from './modules/reports/report-pdf';
 import { statementPdfJobs } from './modules/partners/statement-pdf';
 import { templateTestJobs } from './modules/templates/template-test.jobs';
-import { planJobs } from './modules/payments/plans.jobs';
+import { followPlans, planJobs } from './modules/payments/plans.jobs';
+import { maintenanceSettingsFrom, maintenanceState } from '@legarec/contracts';
 import { receiptJobs } from './modules/payments/receipts.jobs';
 import { resendEventJobs } from './modules/reminders/resend-events.jobs';
 import { letterEventJobs, sweepLetters, type LetterTracking } from './modules/reminders/letter-events.jobs';
@@ -464,6 +465,15 @@ async function main() {
     // No reminder stays queued for ever: abandoned or too old, it fails and the case says so.
     reminders: {
       'sendings-sweep': async () => void (await sweepSendings((work) => database.run({ kind: 'worker', job: 'sendings-sweep' }, work))),
+      // What the payment plans become, and the e-mails of their installments (17/12/2026); nothing leaves during a maintenance.
+      'plans-follow-up': async () => {
+        const maintenanceOn = async () => {
+          const [row] = await database.run({ kind: 'public' }, (tx) => tx.$queryRaw<{ state: unknown }[]>`SELECT app.maintenance_state() AS state`);
+          return maintenanceState(maintenanceSettingsFrom(row?.state), Date.now()).on;
+        };
+        const done = await followPlans((work) => database.run({ kind: 'worker', job: 'plans-follow-up' }, work), maintenanceOn);
+        if (done.defaulted + done.resumed + done.done + done.expired + done.queued > 0) logger.info({ ...done }, 'payment plans followed');
+      },
       // A webhook may be lost: the letters on their way are asked again.
       'letters-tracking': async () => void (await sweepLetters((work) => database.run({ kind: 'worker', job: 'letters-tracking' }, work), letterTracking)),
     },
@@ -563,6 +573,9 @@ async function main() {
       ),
       scheduleRepeated(connection, { queue: 'reminders', name: 'sendings-sweep', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
         logger.warn('sweep of the sendings not scheduled'),
+      ),
+      scheduleRepeated(connection, { queue: 'reminders', name: 'plans-follow-up', pattern: '7 * * * *', attempts: 1 }).catch(() =>
+        logger.warn('follow-up of the payment plans not scheduled'),
       ),
       scheduleRepeated(connection, { queue: 'reminders', name: 'letters-tracking', pattern: '20 */6 * * *', attempts: 1 }).catch(() =>
         logger.warn('tracking of the letters not scheduled'),

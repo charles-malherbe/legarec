@@ -79,7 +79,7 @@ export class ActivityController {
         FROM calls l WHERE l.taken_by = ${userId}::uuid AND l.outcome = 'PROMISE_TO_PAY' AND l.promise_cents IS NOT NULL AND l.promise_on IS NOT NULL
         UNION ALL
         SELECT pp.first_due_on, CASE WHEN pp.status IN ('ACTIVE', 'DONE') THEN true WHEN pp.status = 'DEFAULT' THEN false END
-        FROM payment_plans pp WHERE pp.requested_by = ${userId}::uuid AND pp.status NOT IN ('REFUSED', 'CANCELLED')
+        FROM payment_plans pp WHERE pp.requested_by = ${userId}::uuid AND pp.status NOT IN ('REFUSED', 'CANCELLED', 'EXPIRED')
       ), met AS (SELECT kept FROM promises WHERE kept IS NOT NULL AND due_on >= ${due}::date AND due_on < ${today}::date)
       SELECT jsonb_build_object(
         'role', app.staff_role(),
