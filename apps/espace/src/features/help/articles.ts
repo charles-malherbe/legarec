@@ -2032,9 +2032,9 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Paramètres › Modèles de documents](/parametres/modeles) et choisissez le modèle.',
-              '« Modifier dans l’espace », dans la carte « Fichier HBS du modèle », ouvre le fichier dans l’application : modifiez-le, « Insérer un champ de fusion » l’écrit à l’endroit du curseur, et le « Contrôle » se refait à chaque pause dans l’écriture, chaque erreur avec sa ligne (« Ligne 43 » y conduit). « Aperçu » montre le texte en cours avec le dossier d’exemple dès qu’il est conforme ; « Changements » montre les lignes retirées et ajoutées par rapport à la version en service. « Enregistrer et contrôler » l’importe, comme un fichier déposé ; « Annuler » demande confirmation si le texte a changé.',
-              'Ou bien « Télécharger le fichier HBS » (ou « Télécharger » dans la carte) : le modèle est un fichier Handlebars .hbs, nommé d’après le modèle et sa version, par exemple mise-en-demeure-v4.hbs. Modifiez-le dans votre éditeur, puis déposez-le dans la zone, ou « Choisir un fichier ».',
-              'Si l’import est refusé, chaque erreur dit sa cause et comment la corriger, avec sa ligne ; « Corriger dans l’espace » ouvre le fichier déposé à la première erreur. Un fichier conforme se compare à la version en service avec « Voir les changements ».',
+              '« Modifier dans l’espace », dans la carte « Texte du modèle », ouvre le texte dans l’application, partie par partie : « Objet du courrier » et « Corps du courrier » pour un courrier, « Objet de l’e-mail » et « Corps de l’e-mail » pour un e-mail, « Texte du SMS » pour un SMS. « Insérer un champ de fusion » l’écrit à l’endroit du curseur, dans la partie où il se trouve, et le « Contrôle » se refait à chaque pause dans l’écriture, chaque erreur avec sa partie et sa ligne (« Ligne 3 » y conduit). « Aperçu » montre le texte en cours avec le dossier d’exemple dès qu’il est conforme ; « Changements » montre, partie par partie, les lignes retirées et ajoutées par rapport à la version en service. « Enregistrer et contrôler » l’importe, comme un fichier déposé ; « Annuler » demande confirmation si le texte a changé.',
+              'Ou bien « Télécharger le fichier texte » (ou « Télécharger » dans la carte) : le modèle est un fichier texte .txt, nommé d’après le modèle et sa version, par exemple mise-en-demeure-v4.txt, où chaque partie commence par son titre « ## objet », « ## corps »… Modifiez le texte sous chaque titre, sans toucher aux titres, puis déposez le fichier dans la zone, ou « Choisir un fichier ». Un fichier sans titre « ## … » est refusé.',
+              'Si l’import est refusé, chaque erreur dit sa cause et comment la corriger, avec sa partie et sa ligne ; « Corriger dans l’espace » ouvre le texte déposé à la première erreur. Un texte conforme se compare à la version en service avec « Voir les changements ».',
               'Contrôlez l’aperçu avec un dossier réel (« Dossier utilisé pour l’aperçu ») et « Repérer les champs ». Si des alertes s’affichent, vérifiez-les et cochez « J’ai vérifié ces alertes et je les accepte ».',
               '« Soumettre pour validation ». Le modèle passe « En attente de validation ».',
               'Le Directeur, ou un délégué, le relit puis « Valider et publier » ou « Refuser ».',
@@ -2042,7 +2042,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Tous les modèles sont des fichiers Handlebars .hbs, SMS compris : un courrier, un e-mail, une facture ou un contrat y garde son texte HTML ; un SMS reste du texte brut, sans balise, avec ses champs entre accolades. La zone accepte encore les fichiers .html (.txt pour un SMS) téléchargés avant le 14/12/2026 : c’est le contenu qui est contrôlé, pas l’extension, et la version importée garde le nom du fichier déposé.',
+            text: 'Depuis le 15/12/2026, le cabinet écrit seulement le texte de ses modèles : du texte simple, ses champs entre accolades, une ligne vide entre deux paragraphes ; ni HTML, ni condition, ni boucle. La mise en page, le détail des factures, les lignes d’une facture et les mentions imposées sont ajoutés par Legarec. Les versions écrites avant cette date ont été reprises en texte ; celles qui contenaient une condition ou une boucle ont été archivées, le modèle reprenant le texte livré avec Legarec, et le Directeur en a reçu la liste par une notification. Une version archivée ainsi ne peut pas être restaurée.',
           },
           {
             kind: 'p',
@@ -2075,23 +2075,23 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Les champs s’écrivent entre deux accolades, par exemple {{debiteur.raison_sociale}}. La liste complète, avec les blocs imposés, est dans [Champs de fusion](/parametres/champs-de-fusion). « Télécharger la liste (.txt) », en haut de cette page, l’enregistre en fichier texte (champs, conditions et listes, blocs imposés), à garder à côté des fichiers des modèles. L’écran du modèle rappelle aussi ses mentions imposées.',
+            text: 'Les champs s’écrivent entre deux accolades, par exemple {{debiteur.raison_sociale}}. La liste complète est dans [Champs de fusion](/parametres/champs-de-fusion), avec la carte « Écriture des modèles ». « Télécharger la liste (.txt) », en haut de cette page, l’enregistre en fichier texte, à garder à côté des fichiers des modèles. « Insérer un champ de fusion » ne propose que les champs acceptés par le modèle : le code d’accès dans le corps d’un courrier seulement. L’écran du modèle rappelle aussi ses mentions imposées.',
           },
           {
             kind: 'p',
-            text: 'Les modèles de courriers, d’e-mails et de SMS sont lus par Handlebars, de l’aperçu à l’envoi : l’aperçu de la page du modèle est rendu par le serveur, tel qu’il partirait, avec la mise en page du courrier, le dossier d’exemple choisi et les valeurs du cabinet. Une condition ({{#if}}…{{else}}…{{/if}}, {{#unless}}) ou une liste ({{#each}}) s’y lit donc comme à l’envoi ; les exemples sont dans [Champs de fusion](/parametres/champs-de-fusion), carte « Conditions et listes ». Si une valeur du cabinet est encore entre crochets, l’aperçu le signale : rien ne partirait avec elle.',
+            text: 'L’aperçu de la page du modèle est rendu par le serveur, tel qu’il partirait, avec la mise en page du courrier, le dossier d’exemple choisi et les valeurs du cabinet. {{creance.factures}} y écrit les numéros des factures dans une phrase ; leur détail, facture par facture, est imprimé par Legarec dans « Détail de la créance ». Si une valeur du cabinet est encore entre crochets, l’aperçu le signale : rien ne partirait avec elle. À l’envoi, un champ sans valeur pour le dossier arrête l’envoi.',
           },
           {
             kind: 'p',
-            text: 'Un modèle de courrier ne porte que son texte et ses blocs : la page, le logo du kit média et la signature « Service recouvrement » sont ajoutés par l’application. Le bloc d’en-tête écrit le cabinet, le créancier, les références du dossier, le destinataire, le lieu, la date et l’objet ; le bloc des mentions écrit le détail de la créance, le paiement par virement ou par chèque (avec le QR code de virement dans un courrier) et le rappel légal. Dans un e-mail, ces blocs restent sans logo, sans signature et sans QR code. L’aperçu d’un modèle n’a pas de QR code non plus : ses montants sont des exemples.',
+            text: 'Un modèle de courrier ne porte que son texte : la page, le logo du kit média, l’en-tête, la signature « Service recouvrement » et les mentions sont ajoutés par l’application. L’en-tête écrit le cabinet, le créancier, les références du dossier, le destinataire, le lieu, la date et l’objet ; les mentions écrivent le détail de la créance, le paiement par virement ou par chèque (avec le QR code de virement dans un courrier) et le rappel légal. Dans un e-mail, l’en-tête et les mentions restent sans logo, sans signature et sans QR code. L’aperçu d’un modèle n’a pas de QR code non plus : ses montants sont des exemples.',
           },
           {
             kind: 'p',
-            text: 'Les factures, avoirs, devis et contrats sont imprimés depuis les modèles de l’onglet « Facturation », eux aussi lus par Handlebars : « Facture de commission mensuelle » pour les reversements, « Refacturation de frais de procédure » et « Facture forfaitaire » pour les factures saisies à la main, « Devis recouvrement amiable » pour tous les devis, « Convention de recouvrement amiable » pour tous les contrats ; un avoir s’imprime avec le modèle de la facture qu’il corrige. Le fichier porte l’objet, le détail, les totaux, les articles d’un contrat et les cadres de signature ; deux blocs restent fixes et sont exigés à l’import : {{> en_tete}} (logo, numéro et dates, émetteur et client) et, pour une facture ou un devis, {{> mentions_facture}} (règlement : échéance, escompte, pénalités de retard et indemnité forfaitaire de 40 € entre professionnels seulement ; motif d’un avoir ; conditions d’un devis). Les lignes se répètent avec {{#each lignes}}…{{/each}} : {{designation}}, {{detail}}, {{montant_ht}}, {{tva}} et {{montant_ttc}} ne s’écrivent qu’entre ces deux marques ; un autre champ du document s’y écrit avec @root, par exemple {{@root.client.nom}}. Un champ du recouvrement est refusé dans ces modèles. L’aperçu montre le document tel qu’il s’imprime, avec le dossier d’exemple choisi.',
+            text: 'Les factures, avoirs, devis et contrats sont imprimés depuis les modèles de l’onglet « Facturation » : « Facture de commission mensuelle » pour les reversements, « Refacturation de frais de procédure » et « Facture forfaitaire » pour les factures saisies à la main, « Devis recouvrement amiable » pour tous les devis, « Convention de recouvrement amiable » pour tous les contrats ; un avoir s’imprime avec le modèle de la facture qu’il corrige. Le cabinet en écrit les phrases : la phrase de la commission et le titre du détail d’une facture, l’objet et le titre du détail d’un devis, l’objet, le texte de chaque article et la clause du mandat d’un contrat. L’en-tête (logo, numéro et dates, émetteur et client), le tableau des lignes, les totaux, le règlement (échéance, escompte, pénalités de retard et indemnité forfaitaire de 40 € entre professionnels seulement ; motif d’un avoir ; conditions d’un devis), les titres des articles et les cadres de signature sont imprimés par Legarec. Un champ du recouvrement est refusé dans ces modèles. L’aperçu montre le document tel qu’il s’imprime, avec le dossier d’exemple choisi.',
           },
           {
             kind: 'p',
-            text: 'Un document émis garde la version du modèle en service le jour de son émission : une nouvelle version publiée ne change pas une facture, un avoir, un devis ou un contrat déjà émis, dont le PDF retéléchargé reste identique. Les documents émis avant le 14/12/2026 gardent la mise en page de Legarec.',
+            text: 'Un document émis garde la version du modèle en service le jour de son émission : une nouvelle version publiée ne change pas une facture, un avoir, un devis ou un contrat déjà émis, dont le PDF retéléchargé reste identique. Les documents émis avant le 15/12/2026 gardent leur PDF d’origine : il a été enregistré une fois, et chaque nouveau téléchargement rend exactement le même fichier.',
           },
         ],
       },
@@ -2131,7 +2131,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'roles-et-permissions'],
-    updated: '14/12/2026',
+    updated: '15/12/2026',
   },
   // Rapports
   {

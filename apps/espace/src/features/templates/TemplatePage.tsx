@@ -1,6 +1,6 @@
 import {
   AUTOMATIC_SENDER,
-  checkLine,
+  fieldsOf,
   fullName,
   measureSms,
   MERGE_FIELDS,
@@ -9,10 +9,11 @@ import {
   templatePreviewAsked,
   templateRender,
   templatesData,
-  TEMPLATE_FILE_TYPE,
+  TEMPLATE_TEXT_FILE_TYPE,
   withCentsMark,
   type TemplateDetail,
   type TemplateRender,
+  type Zones,
 } from '@legarec/contracts';
 import { download as downloadFile, saveFile } from '@legarec/platform';
 import {
@@ -24,7 +25,6 @@ import {
   Champ,
   ChampChoix,
   DepotFichiers,
-  Differences,
   EtatListe,
   Interrupteur,
   PageHeader,
@@ -38,7 +38,8 @@ import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { soon } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
-import { ChecksList, partsOf, TemplateEditor, type Insertable } from './TemplateEditor';
+import { ChecksList } from './TemplateEditor';
+import { checkPlace, ZoneDifferences, ZonesEditor, type ZoneField, type ZoneStart } from './ZonesEditor';
 import css from './Templates.module.css';
 
 /** Why the API refused « M’envoyer un test », in place of the usual failure of the confirmation. */
@@ -101,27 +102,22 @@ const MANDATORY = {
 };
 const family = (item: TemplateDetail) =>
   item.kind === 'SMS' ? 'sms' : item.kind === 'CONTRACT' ? 'contract' : item.category === 'COLLECTION' ? 'collection' : ('billing' as const);
-/** The blocks a file must hold: an invoice or a quote its header and its mentions, a contract its header (13/12/2026). */
-const blocksOf = (item: TemplateDetail) => (item.category === 'BILLING' ? [...new Set(['en_tete', item.block])] : [item.block]);
+/** What the API answers to a file it cannot read as a template. */
+const FILE_REFUSALS: Partial<Record<string, string>> = {
+  NOT_A_TEMPLATE_FILE: 'Ce fichier ne contient aucune section « ## … » : téléchargez le fichier du modèle et gardez ses titres de section.',
+  FILE_TOO_LARGE: 'Le fichier dépasse 500 Ko.',
+};
 /**
- * What « Insérer un champ de fusion » offers (14/12/2026): the fields the checks accept in this template, those of the other
- * family set apart (a letter reads nothing of an invoice, an invoice nothing of the recovery); a list, its loop; an item of
- * a list, its name alone, to write in the loop.
+ * What « Insérer un champ de fusion » offers (15/12/2026): the fields the checks accept in this template, as the API lists
+ * them (a letter reads nothing of an invoice, an invoice nothing of the recovery; the access code in a letter alone).
  */
-const insertables = (item: TemplateDetail): Insertable[] =>
-  MERGE_FIELDS.filter((field) => field.scope !== (item.category === 'BILLING' ? 'Recouvrement' : 'Facturation'))
-    .filter((field) => field.code !== 'debiteur.code_acces' || item.kind === 'LETTER')
-    .map((field) => {
-      const list = 'list' in field ? field.list : null;
-      const loop = field.code === 'lignes';
-      return {
-        value: field.code,
-        label: `${field.label} · {{${field.code}}}`,
-        hint: list ? `Dans {{#each ${list}}} … {{/each}}` : field.group,
-        text: loop ? '{{#each lignes}}\n{{/each}}' : `{{${field.code}}}`,
-        rooted: !list && !loop,
-      };
-    });
+const insertables = (item: TemplateDetail): ZoneField[] =>
+  item.fields.map((code) => {
+    const field = MERGE_FIELDS.find((entry) => entry.code === code);
+    return { value: code, label: `${field?.label ?? code} · {{${code}}}`, ...(field ? { hint: field.group } : {}) };
+  });
+/** The zones of the version in service, by name. */
+const zonesOf = (item: TemplateDetail): Zones => Object.fromEntries(item.zones.map((zone) => [zone.name, zone.text]));
 
 export function TemplatePage() {
   const { id = '' } = useParams();
@@ -153,39 +149,38 @@ function Template({ item }: { item: TemplateDetail }) {
   const [highlight, setHighlight] = useState(true);
   const [acknowledged, setAcknowledged] = useState(false);
   const [fileError, setFileError] = useState('');
-  const [lastImport, setLastImport] = useState<{ fileName: string; source: string } | null>(null);
-  /** « Modifier dans l’espace »: open, with the line to show first. */
-  const [editing, setEditing] = useState<{ start: { line: number; parts: string[] } | null } | null>(null);
+  const [lastImport, setLastImport] = useState<{ fileName: string; source?: string; zones?: Zones } | null>(null);
+  /** « Modifier dans l’espace »: open, with the zone and the line to show first. */
+  const [editing, setEditing] = useState<{ start: ZoneStart | null } | null>(null);
   const sample = item.samples.find((entry) => entry.id === sampleId) ?? item.samples[0];
   const values = sample?.values ?? {};
   const kind = family(item);
   const path = `/templates/${item.id}`;
-  // Every template, the SMS included, is a Handlebars file (14/12/2026); the files kept before still come back in.
-  const accepted = item.kind === 'SMS' ? '.hbs,.txt' : '.hbs,.html';
-  // The fields of the file in service, those of its lines included, and of its subject.
-  const used = [...new Set([...`${item.subject ?? ''} ${item.source}`.matchAll(/\{\{\s*([\w.]+)\s*\}\}/gu)].map((match) => match[1] ?? ''))].filter(
-    (code) => code !== 'else',
-  );
+  // Every template is a text file of sections « ## zone » (15/12/2026, end of Handlebars).
+  const accepted = '.txt';
+  const current = zonesOf(item);
+  // The fields of the zones in service.
+  const used = [...new Set(Object.values(current).flatMap((text) => fieldsOf(text)))];
   const warnings = item.pending?.checks.filter((check) => check.level === 'WARNING') ?? [];
   const errors = item.pending?.checks.filter((check) => check.level === 'ERROR') ?? [];
   const status = STATUS[item.status](item.version);
-  const download = () => saveFile(new Blob([item.source], { type: TEMPLATE_FILE_TYPE }), item.fileName);
+  const download = () => saveFile(new Blob([item.source], { type: TEMPLATE_TEXT_FILE_TYPE }), item.fileName);
   const editable = item.canImport && item.status !== 'WAITING';
   /** From the file waiting when there is one (a refused one to correct), else from the version in service. */
-  const edit = (line: number | null = null, parts: string[] = []) => setEditing({ start: line === null ? null : { line, parts } });
-  const saveEdited = async (source: string) => {
-    const body = { fileName: item.fileName.replace(/-v\d+\.hbs$/u, `-v${item.version + 1}.hbs`), source };
+  const edit = (start: ZoneStart | null = null) => setEditing({ start });
+  const saveEdited = async (zones: Zones) => {
+    const body = { fileName: item.fileName.replace(/-v\d+\.txt$/u, `-v${item.version + 1}.txt`), zones };
     setFileError('');
     setAcknowledged(false);
     await change(`${path}/import`, { body });
     setLastImport(body);
     setEditing(null);
   };
-  const compare = (pending: string) =>
+  const compare = (pending: Zones) =>
     openWindow({
       id: `modele-changements-${item.id}`,
       title: `${item.name} : changements par rapport à la version ${item.version}`,
-      content: <Differences label={`Changements par rapport à la version ${item.version} en service`} previous={item.source} current={pending} />,
+      content: <ZoneDifferences zones={item.zones} previous={current} current={pending} version={item.version} />,
     });
   const previewTools = (
     <span className={layout.inline}>
@@ -208,8 +203,9 @@ function Template({ item }: { item: TemplateDetail }) {
       const body = { fileName: file.name, source: await file.text() };
       await change(`${path}/import`, { body });
       setLastImport(body);
-    } catch {
-      setFileError('Le fichier n’a pas pu être contrôlé. Réessayez.');
+    } catch (error) {
+      const code = error instanceof ApiError ? (error.body as { code?: string } | undefined)?.code : undefined;
+      setFileError((code && FILE_REFUSALS[code]) ?? 'Le fichier n’a pas pu être contrôlé. Réessayez.');
     }
   };
   const cancelImport = async () => {
@@ -323,7 +319,7 @@ function Template({ item }: { item: TemplateDetail }) {
         status={status}
         actions={[
           { label: 'Liste des champs de fusion', href: '/parametres/champs-de-fusion' },
-          { label: 'Télécharger le fichier HBS', primary: true, onPress: download },
+          { label: 'Télécharger le fichier texte', primary: true, onPress: download },
         ]}
       />
       {item.status === 'WAITING' && (
@@ -341,14 +337,15 @@ function Template({ item }: { item: TemplateDetail }) {
         </Alerte>
       )}
       {editing ? (
-        <TemplateEditor
+        <ZonesEditor
           name={item.name}
-          initial={item.pending?.source ?? item.source}
-          current={item.source}
+          zones={item.zones}
+          initial={item.pending?.zones ?? current}
+          current={current}
           currentVersion={item.version}
           fields={insertables(item)}
           draftKey={[path, sampleId, highlight]}
-          draft={(source) => api(templateDraft, `${path}/draft`, { method: 'POST', body: { source, sample: sampleId, highlight } })}
+          draft={(zones) => api(templateDraft, `${path}/draft`, { method: 'POST', body: { zones, sample: sampleId, highlight } })}
           preview={(answer) =>
             answer?.render ? (
               <RenduModele item={item} data={answer.render} sampleId={sampleId} highlight={highlight} title="Aperçu du texte en cours" />
@@ -388,12 +385,12 @@ function Template({ item }: { item: TemplateDetail }) {
               </div>
             </Carte>
             <Carte
-              title="Fichier HBS du modèle"
-              description="Modifiez le fichier dans l’espace, contrôlé à mesure que vous écrivez ; ou téléchargez-le, modifiez-le dans votre éditeur, puis importez la nouvelle version. Les champs de fusion s’écrivent {{debiteur.raison_sociale}}."
+              title="Texte du modèle"
+              description="Le cabinet écrit le texte, partie par partie ; la mise en page, les listes et les mentions imposées sont ajoutées par Legarec. Modifiez le texte dans l’espace, contrôlé à mesure que vous écrivez ; ou téléchargez le fichier texte, modifiez-le sans toucher aux titres « ## … », puis importez-le. Les champs de fusion s’écrivent {{debiteur.raison_sociale}}."
             >
               <div className={layout.stack}>
                 <div className={css.file}>
-                  <Badge label="HBS" tone="marine" />
+                  <Badge label="TXT" tone="marine" />
                   <span className={`${layout.text} ${layout.grow}`}>
                     <span className={layout.strong}>{item.fileName}</span>
                     <span className={layout.hint}>
@@ -406,8 +403,8 @@ function Template({ item }: { item: TemplateDetail }) {
                 {/* Sent at once, never listed: what the API finds in it is shown under the zone. */}
                 {item.canImport && item.status !== 'WAITING' && (!item.pending || errors.length > 0) && (
                   <DepotFichiers
-                    label={`Déposez le fichier .hbs ${item.pending ? 'corrigé' : 'modifié'} ici`}
-                    hint="HBS en UTF-8, 500 Ko maximum, sans script ni ressource externe"
+                    label={`Déposez le fichier .txt ${item.pending ? 'corrigé' : 'modifié'} ici`}
+                    hint="Texte en UTF-8, 500 Ko maximum, une section « ## … » par partie, sans HTML"
                     accept={accepted}
                     maxMb={0.5}
                     files={[]}
@@ -422,12 +419,22 @@ function Template({ item }: { item: TemplateDetail }) {
                         {errors.length > 0
                           ? `Import refusé : ${errors.length} erreur${errors.length > 1 ? 's' : ''} à corriger`
                           : warnings.length > 0
-                            ? 'Fichier conforme, alertes à valider'
-                            : 'Fichier conforme, prêt à être soumis'}
+                            ? 'Texte conforme, alertes à valider'
+                            : 'Texte conforme, prêt à être soumis'}
                       </span>
                       <span className={layout.hint}>{item.pending.fileName}</span>
                     </div>
-                    <ChecksList checks={item.pending.checks} onLine={editable ? edit : undefined} />
+                    <ChecksList
+                      checks={item.pending.checks}
+                      onLine={
+                        editable
+                          ? (line) => {
+                              const check = item.pending?.checks.find((entry) => entry.label.endsWith(`ligne ${line}`));
+                              edit(check ? checkPlace(item.zones, check) : null);
+                            }
+                          : undefined
+                      }
+                    />
                     {warnings.length > 0 && errors.length === 0 && item.status !== 'WAITING' && (
                       <Case label="J’ai vérifié ces alertes et je les accepte" checked={acknowledged} onToggle={setAcknowledged} />
                     )}
@@ -445,12 +452,12 @@ function Template({ item }: { item: TemplateDetail }) {
                         icon="edit"
                         label={errors.length > 0 ? 'Corriger dans l’espace' : 'Modifier dans l’espace'}
                         onPress={() => {
-                          const first = errors.find((check) => checkLine(check) !== null);
-                          edit(first ? checkLine(first) : null, first ? partsOf(first) : []);
+                          const first = errors.map((check) => checkPlace(item.zones, check)).find((place) => place !== null);
+                          edit(first ?? null);
                         }}
                       />
                     )}
-                    {item.pending && <Bouton variant="secondary" size="sm" label="Voir les changements" onPress={() => compare(item.pending!.source)} />}
+                    {item.pending && <Bouton variant="secondary" size="sm" label="Voir les changements" onPress={() => compare(item.pending!.zones)} />}
                     <Bouton variant="secondary" size="sm" label="Annuler l’import" onPress={() => void cancelImport()} />
                   </div>
                 )}
@@ -467,11 +474,7 @@ function Template({ item }: { item: TemplateDetail }) {
             </Carte>
             <Carte
               title="Mentions imposées"
-              description={`${kind === 'sms' ? 'Ajoutées à chaque SMS ; elles comptent dans la longueur du message.' : kind === 'collection' ? 'Ajoutées automatiquement en bas de chaque courrier envoyé pour le compte d’un créancier. Modifiables uniquement par le Directeur.' : 'Ajoutées automatiquement à chaque facture et devis. Modifiables uniquement par le Directeur.'} ${blocksOf(item).length > 1 ? 'Blocs à placer dans le fichier' : 'Bloc à placer dans le fichier'} : ${blocksOf(
-                item,
-              )
-                .map((code) => `{{> ${code}}}`)
-                .join(' et ')}`}
+              description={`${kind === 'sms' ? 'Ajoutées à chaque SMS ; elles comptent dans la longueur du message.' : kind === 'collection' ? 'Ajoutées automatiquement en bas de chaque courrier envoyé pour le compte d’un créancier. Modifiables uniquement par le Directeur.' : 'Ajoutées automatiquement à chaque facture et devis. Modifiables uniquement par le Directeur.'} Le texte du modèle ne les contient pas : Legarec les place.`}
               footer="Textes validés par le cabinet."
             >
               <ul className={layout.body}>
@@ -574,7 +577,7 @@ export function TemplateReadOnly({ item }: { item: TemplateDetail }) {
 }
 
 /**
- * The preview of a template as it leaves (13/12/2026): rendered by the API with Handlebars, the version asked filled with the
+ * The preview of a template as it leaves (13/12/2026): rendered by the API (React since 15/12/2026), the version asked filled with the
  * example chosen. A letter, an e-mail, an invoice, a quote or a contract in a frame without any right (no script, form or
  * navigation, nothing loaded from outside); a text message as its words, each value with its field.
  */

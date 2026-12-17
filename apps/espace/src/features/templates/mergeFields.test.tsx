@@ -1,10 +1,9 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MANDATORY_BLOCKS, MERGE_FIELDS } from '@legarec/contracts';
+import { mergeFieldsText, WRITTEN_FIELDS } from './mergeFieldsText';
 import { axeViolations } from '../../../../../packages/ui/src/testing';
 import { mockApi, openAs } from '../../testing';
-import { mergeFieldsText } from './mergeFieldsText';
 
 mockApi();
 let saved: { name: string; type: string; text: Promise<string> }[] = [];
@@ -20,13 +19,14 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('Champs de fusion as a text file (14/12/2026)', () => {
-  it('holds every field, every form and every block, one per paragraph, with Windows line ends', () => {
+  it('holds every field the firm writes and how a template is written, one per paragraph, with Windows line ends', () => {
     const text = mergeFieldsText();
     expect(text.startsWith('Legarec · Champs de fusion des modèles\r\n')).toBe(true);
-    for (const field of MERGE_FIELDS) expect(text).toContain(`\r\n{{${field.code}}}\r\n    ${field.label}\r\n`);
-    for (const block of MANDATORY_BLOCKS) expect(text).toContain(`{{> ${block.code}}}`);
-    expect(text).toContain('== Conditions et listes ==');
-    expect(text).toContain('{{#each creance.factures}}…{{/each}}');
+    for (const field of WRITTEN_FIELDS) expect(text).toContain(`\r\n{{${field.code}}}\r\n    ${field.label}\r\n`);
+    // No condition, no loop, no block since the end of Handlebars (15/12/2026); a list is printed by Legarec.
+    expect(text).toContain('== Écriture des modèles ==');
+    expect(text).not.toMatch(/\{\{[#>/]/u);
+    expect(text).not.toContain('{{lignes}}');
     expect(text.replace(/\r\n/gu, '')).not.toContain('\n');
   });
 

@@ -1,20 +1,20 @@
-import { MANDATORY_BLOCKS, MERGE_FIELDS, withCentsMark } from '@legarec/contracts';
+import { withCentsMark } from '@legarec/contracts';
 import { saveFile } from '@legarec/platform';
 import { Carte, EtatListe, PageHeader, Tableau, Toolbar } from '@legarec/ui';
 import { useState } from 'react';
 import layout from '@legarec/ui/layout.module.css';
 import { matches } from '../../shared/listState';
-import { LOGIC, mergeFieldsText } from './mergeFieldsText';
+import { mergeFieldsText, WRITING_RULES, WRITTEN_FIELDS } from './mergeFieldsText';
 
 export function MergeFieldsPage() {
   const [query, setQuery] = useState('');
-  const rows = MERGE_FIELDS.filter((item) => matches(query, item.code, item.label, item.group));
+  const rows = WRITTEN_FIELDS.filter((item) => matches(query, item.code, item.label, item.group));
   const groups = [...new Set(rows.map((item) => item.group))];
   return (
     <>
       <PageHeader
         title="Champs de fusion"
-        description="À écrire entre deux accolades dans les fichiers des modèles, par exemple {{debiteur.raison_sociale}}"
+        description="À écrire entre deux accolades dans le texte des modèles, par exemple {{debiteur.raison_sociale}}"
         actions={[
           {
             label: 'Télécharger la liste (.txt)',
@@ -48,37 +48,12 @@ export function MergeFieldsPage() {
           />
         </Carte>
       ))}
-      <Carte
-        title="Conditions et listes"
-        description="Les modèles sont lus par Handlebars, de l’aperçu à l’envoi. En plus des champs, ces trois formes sont acceptées ; toute autre est refusée à l’import."
-        padding="none"
-      >
-        <Tableau
-          caption="Conditions et listes"
-          hideCaption
-          bordered={false}
-          rows={[...LOGIC]}
-          rowId={(row) => row.code}
-          columns={[
-            { key: 'code', label: 'Forme', render: (row) => <code>{row.code}</code> },
-            { key: 'usage', label: 'Effet', render: (row) => row.usage },
-            { key: 'example', label: 'Exemple', render: (row) => <code>{row.example}</code> },
-          ]}
-        />
-      </Carte>
-      <Carte title="Blocs imposés" padding="none">
-        <Tableau
-          caption="Blocs imposés"
-          hideCaption
-          bordered={false}
-          rows={[...MANDATORY_BLOCKS]}
-          rowId={(row) => row.code}
-          columns={[
-            { key: 'code', label: 'Bloc', render: (row) => <code>{`{{> ${row.code}}}`}</code> },
-            { key: 'usedIn', label: 'Obligatoire dans', render: (row) => row.usedIn },
-            { key: 'content', label: 'Contenu', render: (row) => row.content },
-          ]}
-        />
+      <Carte title="Écriture des modèles">
+        <ul className={layout.body}>
+          {WRITING_RULES.map((rule) => (
+            <li key={rule}>{rule}</li>
+          ))}
+        </ul>
       </Carte>
     </>
   );

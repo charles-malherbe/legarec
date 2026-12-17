@@ -62,24 +62,42 @@ describe('« Modifier dans l’espace » (14/12/2026)', () => {
     expect(screen.getByRole('button', { name: 'Soumettre pour validation' })).toBeEnabled();
   });
 
-  it('opens a refused file at its first error, and asks before leaving what is not saved', async () => {
-    openAs('cl', '/parametres/modeles/amiable');
+  it('edits a template zone by zone, opens a refused file at its first error, and asks before leaving what is not saved (15/12/2026)', async () => {
+    const { container } = openAs('cl', '/parametres/modeles/amiable');
     expect(await screen.findByRole('heading', { level: 1 })).toBeVisible();
     const source = ((await (await call('cl', '/templates/amiable')).json()) as { source: string }).source;
-    const refused = source.replace('<p>', '<p onclick="x()">');
-    await userEvent.upload(screen.getByLabelText('Déposez le fichier .hbs modifié ici'), new File([refused], 'amiable.hbs'));
+    // Markup in the body of the letter: refused, the zone and the line named.
+    const refused = source.replace('Madame, Monsieur,', '<p onclick="x()">Madame, Monsieur,');
+    await userEvent.upload(screen.getByLabelText('Déposez le fichier .txt modifié ici'), new File([refused], 'amiable.txt'));
     expect(await screen.findByText('Import refusé : 1 erreur à corriger')).toBeVisible();
-    expect(screen.getByText(/^L’attribut onclick n’est pas permis/u)).toBeVisible();
+    expect(screen.getByText(/^HTML dans « Corps du courrier », ligne \d+$/u)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Corriger dans l’espace' }));
-    const field = editor((await screen.findByRole('heading', { level: 1 })).textContent ?? '');
-    expect(field.value).toBe(refused);
-    await waitFor(() => expect(field).toHaveFocus());
-    expect(refused.slice(0, field.selectionStart).split('\n')).toHaveLength(lineOf(refused, 'onclick'));
-    expect(refused.slice(field.selectionStart, field.selectionEnd)).toBe('onclick');
-    // Long lines folded on demand.
-    await userEvent.click(screen.getByRole('switch', { name: 'Retour à la ligne' }));
-    expect(field).toHaveAttribute('wrap', 'soft');
-    write(field, source.replace('<p>', '<p>Écrit dans l’espace. '));
+    const body = (await screen.findByRole('textbox', { name: 'Corps du courrier' })) as HTMLTextAreaElement;
+    expect(screen.getByRole('textbox', { name: 'Objet du courrier' })).toBeVisible();
+    expect(body.value).toContain('<p onclick="x()">');
+    await waitFor(() => expect(body).toHaveFocus());
+    expect(body.value.slice(0, body.selectionStart).split('\n')).toHaveLength(lineOf(body.value, '<p onclick'));
+    // Corrected: checked as one writes, then a field inserted where the cursor is.
+    write(body, body.value.replace('<p onclick="x()">', ''));
+    expect(await screen.findByText('Texte conforme', {}, LATE)).toBeVisible();
+    body.setSelectionRange(0, 0);
+    fireEvent.focus(body);
+    await userEvent.click(screen.getByRole('combobox', { name: /^Insérer un champ de fusion/u }));
+    await userEvent.keyboard('creancier.nom');
+    await userEvent.click(await screen.findByRole('option', { name: /\{\{creancier\.nom\}\}/u }));
+    await waitFor(() => expect(body.value.startsWith('{{creancier.nom}}')).toBe(true));
+    // A condition is refused, with its zone and its line.
+    write(body, `${body.value}\n{{#if debiteur.siret}}SIRET{{/if}}`);
+    expect(await screen.findByText('1 erreur à corriger', {}, LATE)).toBeVisible();
+    expect(screen.getByText(/^Écriture non acceptée dans « Corps du courrier », ligne \d+$/u)).toBeVisible();
+    expect(screen.getByText('L’aperçu revient dès que le texte est conforme : corrigez les erreurs du contrôle.')).toBeVisible();
+    write(body, body.value.replace('\n{{#if debiteur.siret}}SIRET{{/if}}', ''));
+    expect(await screen.findByText('Texte conforme', {}, LATE)).toBeVisible();
+    // The changes zone by zone, against the version in service.
+    await userEvent.click(screen.getByRole('tab', { name: 'Changements' }));
+    expect(screen.getByRole('region', { name: '« Corps du courrier » : changements par rapport à la version 6' })).toBeVisible();
+    expect(screen.queryByRole('region', { name: /« Objet du courrier »/u })).toBeNull();
+    expect(await axeViolations(container.querySelector<HTMLElement>('main') ?? container)).toEqual([]);
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     const dialog = within(await screen.findByRole('alertdialog'));
     expect(dialog.getByText('Abandonner les modifications ?')).toBeVisible();
@@ -92,7 +110,7 @@ describe('« Modifier dans l’espace » (14/12/2026)', () => {
     expect(await screen.findByRole('heading', { name: 'Décision sur un échéancier', level: 1 })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Modifier dans l’espace' })).toBeNull();
     expect((await call('hb', '/transactional-emails/payment-plan-decision/draft', { source: 'x' })).status).toBe(403);
-    expect((await call('hb', '/templates/rappel/draft', { source: 'x', sample: 'bp', highlight: false })).status).toBe(403);
+    expect((await call('hb', '/templates/rappel/draft', { zones: { corps: 'x' }, sample: 'bp', highlight: false })).status).toBe(403);
     expect((await call('cl', '/transactional-emails/staff-password-reset/draft', { source: 'x' })).status).toBe(409);
   });
 });
