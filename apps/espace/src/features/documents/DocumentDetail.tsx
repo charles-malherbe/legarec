@@ -1,6 +1,8 @@
 import {
   DOCUMENT_CATEGORIES,
   DOCUMENT_SENDING_REFUSALS,
+  DOCUMENT_TRASH_DAYS,
+  DOCUMENT_TRASH_REFUSALS,
   documentHistory,
   documentSendingRefusal,
   formatDate,
@@ -104,6 +106,19 @@ export function DocumentDetail({ item, onBack, ref, under }: Props) {
         toast({ message: 'Document envoyé.' });
       },
     });
+  // « Mettre à la corbeille » (17/12/2026): out of every list at once, restored from « Corbeille » for 30 days.
+  const trash = () =>
+    confirm({
+      title: 'Mettre ce document à la corbeille ?',
+      body: `Il disparaît des listes et du dossier. Vous pouvez le restaurer depuis « Corbeille » pendant ${DOCUMENT_TRASH_DAYS} jours ; il est ensuite effacé définitivement.`,
+      confirmLabel: 'Mettre à la corbeille',
+      tone: 'danger',
+      details: [{ k: 'Document', v: item.name }, ...(item.caseId ? [{ k: 'Dossier', v: `${item.debtor} · ${item.creditor}` }] : [])],
+      onConfirm: async () => {
+        await change(`/documents/${item.id}/trash`);
+        toast({ message: 'Document mis à la corbeille.', undo: () => void change(`/documents/${item.id}/restore`) });
+      },
+    });
   return (
     <aside ref={ref} aria-label="Aperçu du document" className={`${layout.card} ${css.aside}`} data-wide={wide || undefined} data-under={under || undefined}>
       <div className={css.back}>
@@ -201,7 +216,9 @@ export function DocumentDetail({ item, onBack, ref, under }: Props) {
             />
           )}
           <HistoryButton key={item.id} id={item.id} />
+          {item.trash === 'ALLOWED' && <Bouton variant="danger-outline" icon="trash" label="Mettre à la corbeille" onPress={trash} />}
         </div>
+        {item.trash && item.trash !== 'ALLOWED' && <p className={css.why}>Ne peut pas aller à la corbeille : {DOCUMENT_TRASH_REFUSALS[item.trash]}.</p>}
         {refusal?.id === item.id && <Alerte tone="danger" compact text={`Le document n’est pas parti : ${refusal.text}.`} />}
       </div>
     </aside>

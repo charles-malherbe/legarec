@@ -4,6 +4,7 @@ import {
   documentList,
   documentSort,
   documentState,
+  handlesAsManager,
   shellData,
   type DocumentCategory,
   type DocumentSort,
@@ -23,6 +24,7 @@ import { CategoryNav } from './CategoryNav';
 import { DocumentDetail } from './DocumentDetail';
 import { DocumentList, GroupActions } from './DocumentList';
 import { ImportPanel } from './ImportPanel';
+import { TrashList } from './TrashList';
 import css from './Documents.module.css';
 
 const STATES = [{ value: 'all', label: 'Tous les statuts' }, ...documentState.options.map((value) => ({ value, label: DOCUMENT_STATES[value] }))];
@@ -32,7 +34,11 @@ export function DocumentsPage() {
   const scope = useCreditorScope();
   const client = useQueryClient();
   /** Group actions on the list: the Director's alone (06/12/2026). */
-  const groups = useCurrentUser().role === 'DIRECTOR';
+  const user = useCurrentUser();
+  const groups = user.role === 'DIRECTOR';
+  /** « Corbeille » (17/12/2026): the Director, the manager, the Developer for the Director, as the API. */
+  const trashes = user.role === 'DIRECTOR' || handlesAsManager(user);
+  const [trashOpen, setTrashOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [search] = useDebouncedValue(query, 250);
   const [category, setCategory] = useState<DocumentCategory | 'all'>('all');
@@ -119,60 +125,79 @@ export function DocumentsPage() {
       />
       <div className={css.grid3}>
         <div className={layout.stack}>
-          <CategoryNav value={category} counts={data?.counts} onChange={setCategory} />
+          <CategoryNav
+            value={category}
+            counts={data?.counts}
+            onChange={(value) => {
+              setTrashOpen(false);
+              setCategory(value);
+            }}
+            trash={trashes ? { open: trashOpen, onOpen: () => setTrashOpen(true) } : undefined}
+          />
           <ImportPanel onImported={() => client.invalidateQueries()} />
         </div>
-        <section ref={list} aria-label="Liste des documents" className={layout.card}>
-          <div style={{ padding: 'var(--sp-3) var(--sp-4)' }}>
-            <Toolbar
-              label="Filtrer les documents"
-              placeholder="Nom, débiteur, n° de facture…"
-              query={query}
-              onQuery={setQuery}
-              scope={{
-                name: shell?.creditors.find((item) => item.id === scope.id)?.name ?? 'Tous les créanciers',
-                onReset: scope.id === 'all' ? undefined : () => scope.setId('all'),
-              }}
-              filters={[
-                { label: 'Statut', value: status, options: STATES, onChange: (value) => setStatus(value === 'all' ? 'all' : documentState.parse(value)) },
-                { label: 'Trier par', value: sort, options: SORTS, onChange: (value) => setSort(documentSort.parse(value)) },
-              ]}
-              views={[
-                { label: 'Liste', selected: view === 'list', pick: () => setView('list') },
-                { label: 'Vignettes', selected: view === 'grid', pick: () => setView('grid') },
-              ]}
-            />
-          </div>
-          <DocumentList
-            items={items}
-            view={view}
-            state={state}
-            current={current}
-            onPick={pick}
-            selection={groups ? { selected: chosen, onChange: setChosen } : undefined}
-          />
-          <GroupActions picked={picked} onChosen={setChosen} />
-          {!state && data && (
-            <Pagination
-              total={data.found}
-              page={data.page}
-              size={size}
-              unit="documents"
-              label="Pagination des documents"
-              onPage={(value) => {
-                setPage(value);
-                setChosen([]);
-              }}
-              onSize={setSize}
-            />
-          )}
-        </section>
-        {current ? (
-          <DocumentDetail ref={detail} item={current} onBack={back} />
+        {trashOpen ? (
+          <TrashList />
         ) : (
-          <div className={layout.card}>
-            <EtatListe kind={isPending ? 'loading' : 'empty'} title="Aucun document sélectionné" text="Choisissez un document pour voir son aperçu." compact />
-          </div>
+          <>
+            <section ref={list} aria-label="Liste des documents" className={layout.card}>
+              <div style={{ padding: 'var(--sp-3) var(--sp-4)' }}>
+                <Toolbar
+                  label="Filtrer les documents"
+                  placeholder="Nom, débiteur, n° de facture…"
+                  query={query}
+                  onQuery={setQuery}
+                  scope={{
+                    name: shell?.creditors.find((item) => item.id === scope.id)?.name ?? 'Tous les créanciers',
+                    onReset: scope.id === 'all' ? undefined : () => scope.setId('all'),
+                  }}
+                  filters={[
+                    { label: 'Statut', value: status, options: STATES, onChange: (value) => setStatus(value === 'all' ? 'all' : documentState.parse(value)) },
+                    { label: 'Trier par', value: sort, options: SORTS, onChange: (value) => setSort(documentSort.parse(value)) },
+                  ]}
+                  views={[
+                    { label: 'Liste', selected: view === 'list', pick: () => setView('list') },
+                    { label: 'Vignettes', selected: view === 'grid', pick: () => setView('grid') },
+                  ]}
+                />
+              </div>
+              <DocumentList
+                items={items}
+                view={view}
+                state={state}
+                current={current}
+                onPick={pick}
+                selection={groups ? { selected: chosen, onChange: setChosen } : undefined}
+              />
+              <GroupActions picked={picked} onChosen={setChosen} />
+              {!state && data && (
+                <Pagination
+                  total={data.found}
+                  page={data.page}
+                  size={size}
+                  unit="documents"
+                  label="Pagination des documents"
+                  onPage={(value) => {
+                    setPage(value);
+                    setChosen([]);
+                  }}
+                  onSize={setSize}
+                />
+              )}
+            </section>
+            {current ? (
+              <DocumentDetail ref={detail} item={current} onBack={back} />
+            ) : (
+              <div className={layout.card}>
+                <EtatListe
+                  kind={isPending ? 'loading' : 'empty'}
+                  title="Aucun document sélectionné"
+                  text="Choisissez un document pour voir son aperçu."
+                  compact
+                />
+              </div>
+            )}
+          </>
         )}
       </div>
     </>

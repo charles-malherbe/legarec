@@ -90,6 +90,8 @@ export const AUDIT_ACTIONS = {
   DOCUMENT_TO_FILE: 'Document importé, à classer',
   DOCUMENT_FILED: 'Document à classer rattaché à un dossier',
   DOCUMENT_SHARED: 'Document partagé au créancier',
+  DOCUMENT_TRASHED: 'Document mis à la corbeille',
+  DOCUMENT_RESTORED: 'Document restauré de la corbeille',
   DOCUMENT_DOWNLOADED: 'Document téléchargé hors de ses dossiers',
   SENDING_PROOF_READ: 'Preuve d’envoi consultée ou téléchargée',
   SEALED_LETTER_READ: 'Original d’un courrier avec code d’accès consulté',

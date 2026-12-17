@@ -60,6 +60,11 @@ export const documentItem = z.object({
   visibleToDebtor: z.boolean(),
   /** When the antivirus answered; null while it has not. */
   scannedOn: z.iso.date().nullable(),
+  /**
+   * « Mettre à la corbeille » (17/12/2026): ALLOWED, or why it stays; null when this person never trashes (a claims
+   * officer, the Director on a case of another).
+   */
+  trash: z.union([z.literal('ALLOWED'), z.enum(['NOT_SCANNED', 'COMMUNICATED', 'KEPT_AS_PROOF'])]).nullable(),
 });
 export type DocumentItem = z.infer<typeof documentItem>;
 export const documentSort = z.enum(['date', 'name']);
@@ -425,3 +430,33 @@ export const letterSchedule = (total: number, months: number, today: string) => 
   const dates = planDates(months, today);
   return splitPlan(total, months).map((amount, index) => ({ date: dates[index]!, amount }));
 };
+
+/** « Corbeille » of Documents (17/12/2026): a document stays there 30 days, then is erased for good. */
+export const DOCUMENT_TRASH_DAYS = 30;
+export const documentTrashRefusal = z.enum(['NOT_SCANNED', 'COMMUNICATED', 'KEPT_AS_PROOF']);
+export type DocumentTrashRefusal = z.infer<typeof documentTrashRefusal>;
+/** Why a document cannot go to the trash, as the button says it. */
+export const DOCUMENT_TRASH_REFUSALS: Record<DocumentTrashRefusal, string> = {
+  NOT_SCANNED: 'l’analyse antivirus du document n’est pas terminée',
+  COMMUNICATED: 'le document a été communiqué au créancier ou au débiteur',
+  KEPT_AS_PROOF: 'le document sert de preuve (envoi, quittance, échéancier, message ou comptabilité) : il est conservé',
+};
+export const trashedDocument = z.object({
+  id: z.string(),
+  category: documentCategory,
+  name: z.string(),
+  title: z.string(),
+  kind: z.enum(['PDF', 'DOCX', 'PNG', 'JPEG']),
+  size: z.string(),
+  debtor: z.string(),
+  creditor: z.string(),
+  caseId: z.string().nullable(),
+  /** Put in the trash on that day, by that colleague. */
+  trashedOn: z.iso.date(),
+  trashedBy: z.string(),
+  /** Erased for good on that day, at night. */
+  erasedOn: z.iso.date(),
+});
+export type TrashedDocument = z.infer<typeof trashedDocument>;
+export const documentTrash = z.object({ items: z.array(trashedDocument) });
+export type DocumentTrash = z.infer<typeof documentTrash>;

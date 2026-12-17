@@ -105,7 +105,7 @@ describe('functions that see more than their caller', () => {
   it('belong to a role without login, with a fixed search path', async () => {
     const wrong = await rows(`
       SELECT p.proname, r.rolname, p.proconfig FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace JOIN pg_roles r ON r.oid = p.proowner
-      WHERE n.nspname IN ('app', 'public') AND p.prosecdef AND ((r.rolname <> 'legarec_definer' AND NOT (r.rolname = 'legarec_forgetter' AND p.proname IN ('forget_case', 'forget_debtor', 'forget_remittances', 'forget_lone_invoices', 'forget_bounced_payments', 'forget_accounting_documents', 'forget_waiting_files', 'forget_case_story', 'forget_old_history', 'forget_imported_letter'))) OR r.rolcanlogin OR p.proconfig IS DISTINCT FROM ARRAY['search_path=pg_catalog, public, pg_temp'])`);
+      WHERE n.nspname IN ('app', 'public') AND p.prosecdef AND ((r.rolname <> 'legarec_definer' AND NOT (r.rolname = 'legarec_forgetter' AND p.proname IN ('forget_case', 'forget_debtor', 'forget_remittances', 'forget_lone_invoices', 'forget_bounced_payments', 'forget_accounting_documents', 'forget_trash', 'forget_waiting_files', 'forget_case_story', 'forget_old_history', 'forget_imported_letter'))) OR r.rolcanlogin OR p.proconfig IS DISTINCT FROM ARRAY['search_path=pg_catalog, public, pg_temp'])`);
     expect(wrong).toEqual([]);
   });
 });
@@ -325,7 +325,7 @@ describe('rights of the roles inside', () => {
       'notifications SELECT (action, actor_id, case_count, case_id, created_at, creditor_id, id, kind, plan_decision, plan_id, read_at, sending_id, target_id, ticket_id, user_id)',
       // Documents: received in one's own name, never scanned nor filed by hand.
       'documents INSERT (author_id, case_id, category, contains_access_code, creditor_id, id, invoice_id, kind, original_name, scan_status, sha256, size_bytes, source, storage_key, title, visible_to_debtor)',
-      'documents SELECT (author_id, case_id, category, contains_access_code, created_at, creditor_id, filed_at, filed_by, id, invoice_id, kind, original_name, purged_at, retention_class, scan_status, scanned_at, sha256, shared_by, shared_with_creditor_at, size_bytes, source, storage_key, title, uploaded_by_creditor, uploaded_by_debtor, visible_to_debtor)',
+      'documents SELECT (author_id, case_id, category, contains_access_code, created_at, creditor_id, filed_at, filed_by, id, invoice_id, kind, original_name, purged_at, retention_class, scan_status, scanned_at, sha256, shared_by, shared_with_creditor_at, size_bytes, source, storage_key, title, trashed_at, trashed_by, uploaded_by_creditor, uploaded_by_debtor, visible_to_debtor)',
       'documents UPDATE (category, title)',
       // Letters sent through MySendingBox outside the application (13/12/2026): read by an import in one's own name, ignored or
       // taken back by hand; matched by app.match_letter_import only.
@@ -744,8 +744,12 @@ describe('rights of the roles inside', () => {
       'template_versions UPDATE (number, on_behalf_of_id, published_at, review_reason, reviewed_by, state, submitted_by, updated_at)',
       // Documents: shared by its function.
       'documents INSERT (category, id, kind, original_name, sha256, size_bytes, source, storage_key, title, uploaded_by_creditor, uploaded_by_debtor)',
-      'documents SELECT (author_id, case_id, category, contains_access_code, created_at, creditor_id, id, invoice_id, kind, original_name, purged_at, scan_status, shared_with_creditor_at, source, storage_key, uploaded_by_creditor, uploaded_by_debtor, visible_to_debtor)',
-      'documents UPDATE (case_id, creditor_id, filed_at, filed_by, shared_by, shared_with_creditor_at)',
+      'documents SELECT (author_id, case_id, category, contains_access_code, created_at, creditor_id, id, invoice_id, kind, original_name, purged_at, retention_class, scan_status, shared_with_creditor_at, size_bytes, source, storage_key, title, trashed_at, trashed_by, uploaded_by_creditor, uploaded_by_debtor, visible_to_debtor)',
+      'documents UPDATE (case_id, creditor_id, filed_at, filed_by, shared_by, shared_with_creditor_at, trashed_at, trashed_by)',
+      // « Corbeille » (17/12/2026): whether a document is a proof (app.trash_refusal).
+      'creditor_request_attachments SELECT (document_id)',
+      'plan_signatures SELECT (document_id, signed_document_id)',
+      'portal_message_attachments SELECT (document_id)',
       'debtor_links SELECT (case_id, debtor_id, expires_at, id, revoked_at, token_hash, uses)',
       'ai_import_columns SELECT (asked_by, cost_micro, created_at, decided_by, decision, id, input_summary, input_tokens, model, outcome, output_tokens, prompt_version)',
       'ai_suggestions SELECT (asked_by, case_id, cost_micro, created_at, decided_by, decision, feature, id, input_summary, input_tokens, model, outcome, output, output_tokens, prompt_version)',
@@ -763,7 +767,7 @@ describe('rights of the roles inside', () => {
       'call_recordings SELECT (storage_key)',
       // Counted for the caps of a debtor, whatever the creditor (app.sent_contacts); who asked, to be told of a failure;
       // an uncertain e-mail decided by a person (app.settle_sending).
-      'sendings SELECT (case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, id, level, provider_ref, sent_at, simulated, status, template, undelivered_at, undelivered_reason)',
+      'sendings SELECT (acknowledgment_id, case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, document_id, filing_proof_id, id, level, provider_ref, sent_at, simulated, status, template, undelivered_at, undelivered_reason)',
       'sendings UPDATE (failure, sent_at, status)',
       // A letter sent through MySendingBox outside the application, matched with a case (app.match_letter_import, 13/12/2026).
       'sendings INSERT (case_id, channel, confirmed_at, created_at, creditor_id, delivered_at, provider_ref, sent_at, simulated, status, template, tracking_number)',
@@ -922,7 +926,7 @@ describe('rights of the roles inside', () => {
       'debtor_sessions SELECT (debtor_id)',
       'debtors SELECT (anonymized_at, id, name)',
       'debtors UPDATE (anonymized_at, legal_form_checked_at, legal_form_code, legal_form_source, name, siren)',
-      'documents SELECT (case_id, created_at, id, purged_at, retention_class, source, uploaded_by_creditor, uploaded_by_debtor)',
+      'documents SELECT (case_id, created_at, id, purged_at, retention_class, source, trashed_at, uploaded_by_creditor, uploaded_by_debtor)',
       'documents UPDATE (original_name, purged_at, shared_by, shared_with_creditor_at, title, visible_to_debtor)',
       'gdpr_requests SELECT (debtor_id)',
       'gdpr_requests UPDATE (origin)',
@@ -1052,7 +1056,7 @@ describe('rights on the functions', () => {
     ['purge_sign_ins', ['retention']],
     ['anonymize_accounts', ['retention']],
     ['anonymize_case', ['retention']],
-    ...['purge_remittances', 'purge_invoices', 'purge_payments', 'purge_accounting_documents', 'purge_waiting_files', 'purge_old_history'].map(
+    ...['purge_remittances', 'purge_invoices', 'purge_payments', 'purge_accounting_documents', 'purge_trash', 'purge_waiting_files', 'purge_old_history'].map(
       (name) => [name, ['retention']] as [string, string[]],
     ),
     // Owned by the forgetter, called by the functions of the definer only, or by its own.
@@ -1063,6 +1067,7 @@ describe('rights on the functions', () => {
       'forget_lone_invoices',
       'forget_bounced_payments',
       'forget_accounting_documents',
+      'forget_trash',
       'forget_waiting_files',
       'forget_case_story',
       'forget_old_history',
@@ -1174,6 +1179,10 @@ describe('rights on the functions', () => {
     // Called by the functions of the money, and its triggers.
     ['share_document', ['staff']],
     ['file_document', ['staff']],
+    // « Corbeille » (17/12/2026): who may, why not, put in and taken out; emptied every night by the retention.
+    ...['may_trash', 'trash_reader', 'trash_refusal', 'trash_document', 'restore_document', 'trashed_documents'].map(
+      (name) => [name, ['staff']] as [string, string[]],
+    ),
     ...['import_template', 'cancel_template', 'submit_template', 'review_template', 'add_template', 'remove_template', 'hide_template'].map(
       (name) => [name, ['staff']] as [string, string[]],
     ),
@@ -1367,7 +1376,7 @@ describe('rights on the functions', () => {
       'uuid_v7 setting user_id creditor_id debtor_id only_identifiers audit_params',
       // Questions 396, 430 and 431 (11/12/2026).
       'call_transcript writes_creditor_reports queue_written_report_notices',
-      'save_interest_rate remove_interest_rate decide_plan follow_allocation check_allocations record_payment change_payment change_debtor_details confirm_debtor_address address_changed taken_invoice_numbers ask_plan money_case issue_receipt keep_receipt share_document file_document sealed_letter',
+      'save_interest_rate remove_interest_rate decide_plan follow_allocation check_allocations record_payment change_payment change_debtor_details confirm_debtor_address address_changed taken_invoice_numbers ask_plan money_case issue_receipt keep_receipt share_document file_document sealed_letter may_trash trash_reader trash_refusal trash_document restore_document trashed_documents purge_trash forget_trash',
       'import_template cancel_template submit_template review_template add_template remove_template hide_template template_editor',
       'debtor_sign_in resume_debtor_session close_debtor_session debtor_access_alert forget_debtor_access set_code_hmac',
       'own_access_code debtor_upload debtor_message note_debtor_visit read_portal_messages staff_message creditor_decide_plan creditor_upload creditor_deposit staff_deposit',

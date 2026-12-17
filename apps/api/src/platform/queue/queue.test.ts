@@ -726,6 +726,7 @@ describe('purge', () => {
       cases: 0,
       'insolvency-notices': 0,
       'insolvency-reads': 0,
+      trash: 0,
       remittances: 0,
       invoices: 0,
       payments: 0,

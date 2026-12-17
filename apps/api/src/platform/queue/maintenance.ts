@@ -87,6 +87,8 @@ const STEPS: readonly [kind: string, remove: (tx: Transaction) => Promise<number
   // The pieces of accounting, 10 years after the end of their year (question 175), after the cases: only those of an
   // anonymized case go. Batches of remittances with what they hold, invoices that no remittance holds, bounced payments,
   // then the files still kept for accounting; their files go with the next step.
+  // « Corbeille » (17/12/2026): the documents 30 days in the trash; their files go with the next step.
+  ['trash', async (tx) => counted(await tx.$queryRaw`SELECT app.purge_trash() AS removed`)],
   ['remittances', async (tx) => counted(await tx.$queryRaw`SELECT app.purge_remittances() AS removed`)],
   ['invoices', async (tx) => counted(await tx.$queryRaw`SELECT app.purge_invoices() AS removed`)],
   ['payments', async (tx) => counted(await tx.$queryRaw`SELECT app.purge_payments() AS removed`)],
