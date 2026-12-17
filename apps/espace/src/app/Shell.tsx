@@ -139,7 +139,7 @@ const PAGES: [string, string][] = [
   ['/facturation/reversements', 'Reversements'],
   ['/facturation', 'Facturation'],
   ['/equipe', 'Équipe'],
-  ['/rapports', 'Statistiques'],
+  ['/rapports', 'Rapports'],
   ['/appels', 'Appels'],
   ['/e-mails', 'E-mails'],
   ['/sms', 'SMS'],
@@ -156,7 +156,7 @@ const GROUP_LABEL = { DEBTOR: 'Débiteurs', CREDITOR: 'Créanciers', INVOICE: 'F
 /** The mark of each result in the search: its colour, or its icon (13/12/2026). */
 const HIT_KIND = { DEBTOR: 'debtor', CREDITOR: 'creditor', INVOICE: 'invoice' } as const;
 const TRAILS: [string, { label: string; href?: string }[]][] = [
-  ['/rapports', [{ label: 'Pilotage' }, { label: 'Statistiques' }]],
+  ['/rapports', [{ label: 'Pilotage' }, { label: 'Rapports' }]],
   ['/notifications', [{ label: 'Compte' }, { label: 'Notifications' }]],
   ['/equipe', [{ label: 'Pilotage' }, { label: 'Équipe' }]],
   ['/facturation/reversements', [{ label: 'Pilotage' }, { label: 'Facturation', href: '/facturation' }, { label: 'Reversements' }]],
@@ -325,13 +325,13 @@ export function Shell() {
       label: 'Pilotage',
       items: [
         { href: '/', label: 'Tableau de bord', icon: 'home' },
-        // « Performance » is a section of « Statistiques » (« Rapports » until 14/12/2026); the Developer, who reads no report,
+        // « Performance » is a section of « Rapports » (« Statistiques » from 14 to 17/12/2026); the Developer, who reads no report,
         // keeps « Équipe ».
         user.role === 'DEVELOPER'
           ? { href: '/equipe', label: 'Équipe', icon: 'team', count: counts?.teamOnline, countTone: 'muted', countLabel: 'gestionnaires en ligne' }
           : {
               href: '/rapports',
-              label: 'Statistiques',
+              label: 'Rapports',
               icon: 'chart',
               ...(user.role === 'CLAIMS_OFFICER' ? {} : { count: counts?.teamOnline, countTone: 'muted' as const, countLabel: 'gestionnaires en ligne' }),
             },

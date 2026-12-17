@@ -27,17 +27,17 @@ it('computes billing totals in cents and VAT numbers', () => {
   expect(vatNumber('401 228 975')).toMatch(/^FR\d{2} 401 228 975$/);
 });
 
-describe('« Statistiques » (« Rapports » until 14/12/2026) with the section « Performance » (13/12/2026)', () => {
+describe('« Rapports » (« Statistiques » from 14 to 17/12/2026) with the section « Performance » (13/12/2026)', () => {
   const nav = () => screen.getByRole('navigation', { name: 'Navigation principale' });
   it('shows the two sections to the Director, « Équipe » in the address, under the same title', async () => {
     const { container } = openAs('ad', '/rapports');
     const sections = await screen.findByRole('tablist', { name: 'Sections des statistiques' });
     expect(within(sections).getByRole('tab', { name: 'Recouvrement' })).toHaveAttribute('aria-selected', 'true');
     expect(within(nav()).queryByRole('link', { name: /^Équipe/ })).toBeNull();
-    expect(within(nav()).getByRole('link', { name: /^Statistiques/ })).toHaveAttribute('href', '/rapports');
+    expect(within(nav()).getByRole('link', { name: /^Rapports/ })).toHaveAttribute('href', '/rapports');
     await userEvent.click(within(sections).getByRole('tab', { name: 'Performance' }));
     expect(await screen.findByRole('heading', { name: 'Gestionnaires' })).toBeVisible();
-    expect(screen.getByRole('heading', { level: 1, name: 'Statistiques' })).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1, name: 'Rapports' })).toBeVisible();
     expect(within(screen.getByRole('tablist', { name: 'Sections des statistiques' })).getByRole('tab', { name: 'Performance' })).toHaveAttribute(
       'aria-selected',
       'true',
@@ -47,7 +47,7 @@ describe('« Statistiques » (« Rapports » until 14/12/2026) with the section 
   it('leads the old address /equipe to the section « Équipe »', async () => {
     openAs('cl', '/equipe');
     expect(await screen.findByRole('heading', { name: 'Gestionnaires' })).toBeVisible();
-    expect(screen.getByRole('heading', { level: 1, name: 'Statistiques' })).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1, name: 'Rapports' })).toBeVisible();
     expect(within(screen.getByRole('tablist', { name: 'Sections des statistiques' })).getByRole('tab', { name: 'Performance' })).toHaveAttribute(
       'aria-selected',
       'true',
@@ -64,7 +64,7 @@ describe('« Statistiques » (« Rapports » until 14/12/2026) with the section 
     openAs('dev', '/equipe');
     expect(await screen.findByRole('heading', { level: 1, name: 'Équipe' })).toBeVisible();
     expect(within(nav()).getByRole('link', { name: /^Équipe/ })).toHaveAttribute('href', '/equipe');
-    expect(within(nav()).queryByRole('link', { name: /^Statistiques/ })).toBeNull();
+    expect(within(nav()).queryByRole('link', { name: /^Rapports/ })).toBeNull();
     expect(screen.queryByRole('tablist', { name: 'Sections des statistiques' })).toBeNull();
   });
 });

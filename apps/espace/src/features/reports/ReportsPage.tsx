@@ -65,7 +65,7 @@ const AMOUNTS = [
 const short = (cents: number) =>
   Math.abs(cents) >= 1_000_000 ? `${Math.round(cents / 100_000).toLocaleString('fr-FR')}\u00a0k€` : formatCents(cents, { decimals: 'never' });
 
-/** The two sections of « Statistiques » (13/12/2026: the page « Équipe » merged into it; renamed 14/12/2026), in `?onglet=`. */
+/** The two sections of « Rapports » (13/12/2026: the page « Équipe » merged into it; « Statistiques » from 14 to 17/12/2026), in `?onglet=`. */
 const SECTION_SLUGS = { recovery: 'recouvrement', team: 'equipe' } as const;
 const SECTIONS = [
   ['recovery', 'Recouvrement'],
@@ -121,7 +121,7 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
   return (
     <>
       <PageHeader
-        title="Statistiques"
+        title="Rapports"
         loading={isPending}
         description={current ? `${current.text} · ${portfolio}` : ' '}
         statsLabel="Indicateurs de la période"
@@ -202,12 +202,12 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
               </Carte>
             </aside>
           </div>
-          <ReportComment creditor={scope.id} period={period} />
-          {/* Question 313: the Director writes the report of a month to the creditor picked. */}
-          {writesCreditorReports(user) && scope.id !== 'all' && <CreditorReport key={scope.id} creditor={scope.id} creditorName={creditorName} />}
+          {/* The words of the period beside the reports that leave by e-mail (17/12/2026); the managers' results under them. */}
           <div className={layout.columns}>
             <div className={layout.wide}>
-              <TeamPerformance data={data} period={period} description={current?.text ?? ''} />
+              <ReportComment creditor={scope.id} period={period} />
+              {/* Question 313: the Director writes the report of a month to the creditor picked. */}
+              {writesCreditorReports(user) && scope.id !== 'all' && <CreditorReport key={scope.id} creditor={scope.id} creditorName={creditorName} />}
             </div>
             {data.scheduledRecipients && (
               <aside className={layout.aside} aria-label="Rapports programmés">
@@ -255,6 +255,7 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
               </aside>
             )}
           </div>
+          <TeamPerformance data={data} period={period} description={current?.text ?? ''} />
         </>
       )}
     </>
