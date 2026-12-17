@@ -21,7 +21,7 @@ describe('the activity of a collaborator (11/12/2026)', () => {
     expect((await call('ad', '/members/ad/activity')).status).toBe(404);
   });
   it('shows on the sheet of a collaborator', async () => {
-    openAs('cl', '/equipe');
+    openAs('cl', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo BENALI' }));
     const sheet = within(await screen.findByRole('region', { name: 'Compte de Hugo BENALI' }));
     expect(await sheet.findByRole('heading', { name: 'Activité des six derniers mois' })).toBeVisible();
