@@ -288,7 +288,7 @@ describe('templates', () => {
       expect(quote.body?.html).toContain('Valable jusqu’au');
       const contract = await render('officerA', 'con-convention');
       expect(contract.body?.html).toMatch(/Objet<\/b> : Convention de recouvrement amiable entre/u);
-      expect(contract.body?.html).toContain('frais d’ouverture de 15 € HT par dossier');
+      expect(contract.body?.html).toContain('frais fixes de 15 € HT par dossier');
     });
 
     it('checks the words of an invoice at its import, its lines and mentions printed by Legarec, then previews the file waiting', async () => {
