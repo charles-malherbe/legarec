@@ -1,6 +1,6 @@
-import { formatCents, parseCents, sirenGroups, withCentsMark } from '@legarec/contracts';
-import { customTemplate, sourceOf, TEMPLATE_CATALOGUE, TEMPLATE_SAMPLES, type StoredTemplate } from '@legarec/contracts/templateCatalogue';
-import { nestedValues } from '@legarec/contracts/templateRender';
+import { sirenGroups, type Zones } from '@legarec/contracts';
+import { customTemplate, sampleClaim, TEMPLATE_CATALOGUE, type StoredTemplate } from '@legarec/contracts/templateCatalogue';
+import type { ClaimInvoice } from '@legarec/documents';
 import { AUTOMATIC_SENDER, type AutomaticMessage } from '../../emails/emails.service';
 import { allowedOutsideProduction, ProviderRefused, type ResendClient } from '../../emails/resend';
 import { postalOf } from '../../letters/postal';
@@ -11,15 +11,16 @@ import type { JobDefinition, Run } from '../../platform/queue/jobs';
 import { SettingValues } from '../settings/values';
 import type { Vault } from '../vault/vault';
 import type { TemplateEngine } from './engine';
+import { servedZones } from './zones';
 
 /** The roles that test a template, as they import it: PostgreSQL is asked again when the task runs. */
 export const TESTERS = ['DIRECTOR', 'COLLECTION_MANAGER'];
 
-/** A template of the catalogue or one the firm added and kept, and the source of its version in service. */
+/** A template of the catalogue or one the firm added and kept, and the zones of its version in service. */
 export async function servedTemplate(
   tx: Transaction,
   id: string,
-): Promise<{ item: StoredTemplate; source: string; task: { catalogue: number } | { custom: string } } | null> {
+): Promise<{ item: StoredTemplate; zones: Zones; task: { catalogue: number } | { custom: string } } | null> {
   const index = TEMPLATE_CATALOGUE.findIndex((entry) => entry.id === id);
   let item = TEMPLATE_CATALOGUE[index];
   let task: { catalogue: number } | { custom: string } = { catalogue: index };
@@ -29,8 +30,8 @@ export async function servedTemplate(
     item = customTemplate({ code: row.code, name: row.name, kind: row.kind as 'LETTER' | 'EMAIL' | 'SMS', date: '' });
     task = { custom: row.id };
   }
-  const published = await tx.templateVersion.findFirst({ where: { templateCode: item.id, state: 'PUBLISHED' }, select: { source: true } });
-  return { item, source: published?.source ?? sourceOf(item), task };
+  const published = await tx.templateVersion.findFirst({ where: { templateCode: item.id, state: 'PUBLISHED' }, select: { source: true, format: true } });
+  return { item, zones: servedZones(item, published), task };
 }
 
 /** A task carries identifiers only: the place of a template in the catalogue, or the row of one the firm added. */
@@ -41,59 +42,33 @@ export async function templateOfTask(tx: Transaction, payload: Record<string, un
   return row?.code ?? null;
 }
 
-/** The values of an example of the preview (the first by default), as the template reads them (`{{debiteur.contact}}`). */
-function sampleData(index = 0): Record<string, Record<string, string>> {
-  // The amounts of the example written as the firm writes them (« Séparateur des centimes », 14/12/2026).
-  const values = Object.entries(TEMPLATE_SAMPLES[index]?.values ?? {}).map(([code, value]) => [code, withCentsMark(value)]);
-  return nestedValues(Object.fromEntries(values));
-}
-
-/**
- * The invoices of an example as a letter reads them in a loop (« Détail de la créance »), and as their numbers in a sentence:
- * the principal of the example shared between them, the dates of the example.
- */
-function sampleInvoices(sample: Record<string, Record<string, string>>) {
-  const text = sample.creance?.factures ?? '';
-  const numbers = text.split(/\s*(?:,|\set\s)\s*/u).filter(Boolean);
-  // Read with the point or the comma before the cents.
-  const principal = parseCents(sample.creance?.principal ?? '') ?? 0;
-  const share = Math.floor(principal / Math.max(numbers.length, 1));
-  const items = numbers.map((numero, index) => ({
-    facture: {
-      numero,
-      date: sample.facture?.date ?? '',
-      echeance: sample.facture?.echeance ?? '',
-      montant: formatCents(index === 0 ? principal - share * (numbers.length - 1) : share, { decimals: 'always' }),
-    },
-  }));
-  return Object.defineProperty(items, 'toString', { value: () => text, enumerable: false });
-}
-
 /** A field of the firm the letters may do without (the bank, the BIC): left out while between brackets. */
 const typed = (value: string) => (PLACEHOLDER.test(value) ? '' : value);
 
-/** An example of the preview with the values of the firm, as Paramètres gives them: what a test or a preview shows. */
-export function exampleData(index: number, firm: (field: string) => string) {
-  const sample = sampleData(index);
+/**
+ * An example of the preview with the values of the firm, as Paramètres gives them: what a test or a preview shows. The
+ * fields as written (`cabinet.nom`), the values of the firm the fixed parts read besides, and the invoices of its claim.
+ */
+export function exampleFacts(index: number, firm: (field: string) => string): { values: Record<string, string>; invoices: ClaimInvoice[] } {
+  const { values, invoices } = sampleClaim(index);
   return {
-    ...sample,
-    creance: { ...sample.creance, factures: sampleInvoices(sample) },
-    cabinet: {
-      ...sample.cabinet,
-      nom: firm('name'),
-      adresse: firm('address'),
-      telephone: firm('phone'),
-      email: firm('email'),
-      siren: sirenGroups(firm('siren')),
-      tva: firm('vat'),
-      titulaire: firm('holder'),
-      ordre_cheques: firm('chequePayee'),
-      adresse_cheques: firm('chequeAddress'),
-      ville: postalOf(firm('address'))?.city ?? '',
-      banque: typed(firm('bankName')),
-      bic: typed(firm('bic')),
+    values: {
+      ...values,
+      'cabinet.nom': firm('name'),
+      'cabinet.adresse': firm('address'),
+      'cabinet.telephone': firm('phone'),
+      'cabinet.email': firm('email'),
+      'cabinet.siren': sirenGroups(firm('siren')),
+      'cabinet.tva': firm('vat'),
+      'cabinet.titulaire': firm('holder'),
+      'cabinet.ordre_cheques': firm('chequePayee'),
+      'cabinet.adresse_cheques': firm('chequeAddress'),
+      'cabinet.ville': postalOf(firm('address'))?.city ?? '',
+      'cabinet.banque': typed(firm('bankName')),
+      'cabinet.bic': typed(firm('bic')),
+      'paiement.iban': firm('iban'),
     },
-    paiement: { ...sample.paiement, iban: firm('iban') },
+    invoices,
   };
 }
 
@@ -145,22 +120,16 @@ export function templateTestJobs({
         if (!served || served.item.kind !== 'EMAIL') throw new GiveUp('NOT_AVAILABLE');
         if (!me) throw new GiveUp('AUTHOR_GONE');
         const settings = await asApplication((tx) => SettingValues.read(tx));
-        const data = exampleData(0, (field: string) => settings.text('firm', 'cabinet', field));
-        const sample = sampleData();
-        let subject: string;
-        let html: string;
-        try {
-          ({ subject, html } = engine.document({
-            kind: 'EMAIL',
-            source: served.source,
-            subject: served.item.subject ?? served.item.name,
-            data,
-            address: (sample.debiteur?.adresse ?? '').split('\n'),
-            reference: sample.dossier?.reference ?? '',
-          }));
-        } catch {
-          throw new GiveUp('UNREADABLE_MESSAGE');
-        }
+        const { values, invoices } = exampleFacts(0, (field: string) => settings.text('firm', 'cabinet', field));
+        const { subject, html, missing } = engine.document({
+          kind: 'EMAIL',
+          zones: served.zones,
+          values,
+          mode: 'E-mail',
+          address: (values['debiteur.adresse'] ?? '').split('\n'),
+          invoices,
+        });
+        if (missing.length > 0) throw new GiveUp('UNREADABLE_MESSAGE');
         // A value of the firm, or a text of the template, still between brackets: nothing leaves with it.
         if (PLACEHOLDER.test(subject) || PLACEHOLDER.test(html)) throw new GiveUp('FIRM_INCOMPLETE');
         const [stored] = await asWorker(

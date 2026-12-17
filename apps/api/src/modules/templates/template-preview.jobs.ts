@@ -7,12 +7,12 @@ import { samplePrint } from '../remittances/billing-fields';
 import { billingPage, firmOf } from '../remittances/billing-pdf.jobs';
 import { SettingValues } from '../settings/values';
 import type { TemplateEngine } from './engine';
-import { exampleData, servedTemplate } from './template-test.jobs';
+import { exampleFacts, servedTemplate } from './template-test.jobs';
 
 /**
  * « Télécharger l’aperçu (PDF) » of a template: its version in service, filled with an example of the preview and the values
- * of the firm, written by Chromium as a letter is (layout `letter.hbs`, signature and charte), an e-mail as it is, an invoice,
- * a quote or a contract as its PDF (`billing/page.hbs`).
+ * of the firm, written by Chromium as a letter is (`Letter`, signature and charte), an e-mail as it is, an invoice, a quote
+ * or a contract as its PDF (`BillingPage`).
  * Nothing of a real case. The row of the request says when it is written, or why it is not.
  */
 export const templatePreviewJobs = (pdf: PdfRenderer, engine: TemplateEngine, storage: Pick<Storage, 'serverOnly'>): Record<string, JobDefinition> => {
@@ -47,7 +47,7 @@ export const templatePreviewJobs = (pdf: PdfRenderer, engine: TemplateEngine, st
           // An invoice, a quote or a contract (13/12/2026): the example as an issued document, printed as one.
           let page: string;
           try {
-            page = billingPage(engine, samplePrint(served.item, row.sample), firmOf(settings), { source: served.source });
+            page = billingPage(engine, samplePrint(served.item, row.sample), firmOf(settings), { code: served.item.id, zones: served.zones });
           } catch {
             await done({ status: 'FAILED', failure: 'UNREADABLE_MESSAGE' });
             return;
@@ -61,26 +61,20 @@ export const templatePreviewJobs = (pdf: PdfRenderer, engine: TemplateEngine, st
           return;
         }
         const email = served.item.kind === 'EMAIL';
-        // A letter is signed as it would leave: with the image of the Directeur signataire, if there is one (question 308).
-        const data = {
-          ...exampleData(row.sample, (field) => settings.text('firm', 'cabinet', field)),
-          ...(email ? {} : { signature: { image: await signatureImage(asApplication, storage) } }),
-        };
-        let html: string;
-        try {
-          // The engine of the preview of the espace (13/12/2026): what is shown there is what Chromium writes here.
-          ({ html } = engine.document({
-            kind: email ? 'EMAIL' : 'LETTER',
-            source: served.source,
-            subject: served.item.subject ?? served.item.name,
-            data,
-            address: (TEMPLATE_SAMPLES[row.sample]!.values['debiteur.adresse'] ?? '').split('\n'),
-            reference: TEMPLATE_SAMPLES[row.sample]!.values['dossier.reference'] ?? '',
-          }));
-        } catch {
-          await done({ status: 'FAILED', failure: 'UNREADABLE_MESSAGE' });
-          return;
-        }
+        const { values, invoices } = exampleFacts(row.sample, (field) => settings.text('firm', 'cabinet', field));
+        // The engine of the preview of the espace: what is shown there is what Chromium writes here. A letter is signed as it
+        // would leave: with the image of the Directeur signataire, if there is one (question 308).
+        const signature = email ? '' : await signatureImage(asApplication, storage);
+        const { html } = engine.document({
+          kind: email ? 'EMAIL' : 'LETTER',
+          zones: served.zones,
+          values,
+          mode: email ? 'E-mail' : 'Courrier simple',
+          address: (values['debiteur.adresse'] ?? '').split('\n'),
+          invoices,
+          reference: values['dossier.reference'] ?? '',
+          ...(signature ? { signature } : {}),
+        });
         try {
           await done({ status: 'READY', pdf: await pdf.render(html) });
         } catch (error) {

@@ -11,6 +11,7 @@
   "dependencies": {
     "@fullcalendar/react": "7.1.5",
     "@legarec/contracts": "workspace:*",
+    "@legarec/documents": "workspace:*",
     "@legarec/platform": "workspace:*",
     "@legarec/tokens": "workspace:*",
     "@legarec/ui": "workspace:*",

@@ -1,22 +1,39 @@
 import { sirenText, vatText, withCentsMark } from '@legarec/contracts';
-import { BILLING_SAMPLE_LINES, sourceOf, TEMPLATE_CATALOGUE, TEMPLATE_SAMPLES, type StoredTemplate } from '@legarec/contracts/templateCatalogue';
-import type { BillingFacts } from '../templates/engine';
+import type { Zones } from '@legarec/contracts';
+import {
+  BILLING_SAMPLE_LINES,
+  catalogueZones,
+  TEMPLATE_CATALOGUE,
+  TEMPLATE_SAMPLES,
+  zonesOfStored,
+  type StoredTemplate,
+} from '@legarec/contracts/templateCatalogue';
+import type { BillingBlocks, BillingFamily, BillingLine } from '@legarec/documents';
 import type { BillingPrint, billingView } from './billing-pdf.jobs';
 import type { CommercialPrint, commercialView } from './commercial-pdf';
 
-/** The version of a template an issued document kept (`app.billing_print`, `app.commercial_print`). */
+/**
+ * The version of a template an issued document kept (`app.billing_print`, `app.commercial_print`): its code, its source,
+ * and how it is written: `text`, the zones of the firm (15/12/2026); `hbs`, a page of Handlebars of before, which the
+ * document never prints again but from the PDF frozen once (`frozen_billing_pdfs`, question 458).
+ */
 export interface PinnedTemplate {
   code: string;
   source: string;
+  format: 'hbs' | 'text';
 }
 
+/** The page of Facturation a template prints in. */
+export const familyOf = (code: string): BillingFamily => (code === 'dev-amiable' ? 'QUOTE' : code === 'con-convention' ? 'CONTRACT' : 'INVOICE');
+
 /**
- * The source a document prints with: the version it kept at its issuance, else the catalogue's (a document issued before
- * 14/12/2026, or while the catalogue was in service): a new publication never changes a PDF downloaded again.
+ * The zones a document prints with: the version it kept at its issuance, else the catalogue's (a document issued while the
+ * catalogue was in service): a new publication never changes a PDF downloaded again.
  */
-export function printedSource(pinned: PinnedTemplate | null, catalogue: string): string {
-  if (pinned) return pinned.source;
-  return sourceOf(TEMPLATE_CATALOGUE.find((item) => item.id === catalogue)!);
+export function printedZones(pinned: PinnedTemplate | null, catalogue: string): { code: string; zones: Zones } {
+  const kept = pinned?.format === 'text' ? zonesOfStored(pinned.source) : null;
+  if (pinned && kept) return { code: pinned.code, zones: kept };
+  return { code: catalogue, zones: catalogueZones(TEMPLATE_CATALOGUE.find((item) => item.id === catalogue)!) };
 }
 
 /** The rate the lines were taxed at, as they add up (« 20 % »): never a rate typed here. */
@@ -25,59 +42,57 @@ export const vatRate = (net: number, vat: number) => (net > 0 ? `${(Math.round((
 type InvoiceView = ReturnType<typeof billingView>;
 type OfferView = ReturnType<typeof commercialView>;
 
+/** What an invoice, a credit note, a quote or a contract prints: its fields, its lines, and what the fixed parts read. */
+export interface BillingFields {
+  values: Record<string, string>;
+  lines: BillingLine[];
+  bloc: BillingBlocks;
+}
+
 /**
  * The fields of Facturation (`mergeFields.ts`, in French) for what an invoice, a credit note, a quote or a contract prints
- * (in English): the values already written (`13 547.25 €`, `05/12/2026`), the lines as the list `lignes`; and what the fixed
- * blocks read besides (`bloc`): the kind of document, the address in lines, the notes, the conditions, the identity.
+ * (in English): the values already written (`13 547.25 €`, `05/12/2026`), the lines; and what the fixed parts read besides
+ * (`bloc`): the kind of document, the address in lines, the notes, the conditions, the identity.
  */
-export function billingFields(view: InvoiceView | OfferView): Omit<BillingFacts, 'source'> {
+export function billingFields(view: InvoiceView | OfferView): BillingFields {
   const offer = 'quote' in view;
   const contract = offer && !view.quote;
   const credit = !offer && view.credit;
   const totals = view.totals;
   // The firm kept at the issuance, completed by that of the day: every value as typed in Paramètres › Cabinet.
   const firm: Record<string, string | undefined> = view.firm;
-  const data = {
-    cabinet: {
-      nom: firm.name ?? '',
-      adresse: firm.address ?? '',
-      telephone: firm.phone ?? '',
-      email: firm.email ?? '',
-      siren: sirenText(firm.siren),
-      tva: vatText(firm.vat),
-    },
-    document: {
-      numero: view.document.number,
-      date: view.document.issuedOn,
-      // The due day of an invoice typed by hand, the end of the validity of a quote.
-      echeance: offer ? view.document.validUntil : view.dueOn,
-      periode: !offer && view.coversUntil ? `jusqu’au ${view.coversUntil}` : '',
-      objet: offer ? view.topic : '',
-      facture_corrigee: !offer && view.corrected ? `${view.corrected.number} du ${view.corrected.issuedOn}` : '',
-      total_ht: totals?.net ?? '',
-      taux_tva: totals?.vatRate ?? '',
-      tva: totals?.vat ?? '',
-      total_ttc: totals?.gross ?? '',
-    },
-    client: {
-      nom: view.client.legalName,
-      adresse: view.client.address.join(', '),
-      siren: sirenText(view.client.siren),
-      tva: vatText(view.client.vatNumber),
-      contact: offer ? view.client.signer : '',
-    },
-    commission: { taux: offer ? view.terms.rate : '' },
-    contrat: {
-      frais_ouverture: offer ? view.terms.fee : '',
-      echeancier: offer ? view.terms.plan : '',
-      date_effet: offer ? view.terms.start : '',
-      duree: offer ? view.terms.term : '',
-      preavis: offer ? view.terms.notice : '',
-    },
-    lignes: view.lines.map((line) => ({ designation: line.label, detail: line.detail, montant_ht: line.net, tva: line.vat, montant_ttc: line.gross })),
-  };
   return {
-    data,
+    values: {
+      'cabinet.nom': firm.name ?? '',
+      'cabinet.adresse': firm.address ?? '',
+      'cabinet.telephone': firm.phone ?? '',
+      'cabinet.email': firm.email ?? '',
+      'cabinet.siren': sirenText(firm.siren),
+      'cabinet.tva': vatText(firm.vat),
+      'document.numero': view.document.number,
+      'document.date': view.document.issuedOn,
+      // The due day of an invoice typed by hand, the end of the validity of a quote.
+      'document.echeance': offer ? view.document.validUntil : view.dueOn,
+      'document.periode': !offer && view.coversUntil ? `jusqu’au ${view.coversUntil}` : '',
+      'document.objet': offer ? view.topic : '',
+      'document.facture_corrigee': !offer && view.corrected ? `${view.corrected.number} du ${view.corrected.issuedOn}` : '',
+      'document.total_ht': totals?.net ?? '',
+      'document.taux_tva': totals?.vatRate ?? '',
+      'document.tva': totals?.vat ?? '',
+      'document.total_ttc': totals?.gross ?? '',
+      'client.nom': view.client.legalName,
+      'client.adresse': view.client.address.join(', '),
+      'client.siren': sirenText(view.client.siren),
+      'client.tva': vatText(view.client.vatNumber),
+      'client.contact': offer ? view.client.signer : '',
+      'commission.taux': offer ? view.terms.rate : '',
+      'contrat.frais_ouverture': offer ? view.terms.fee : '',
+      'contrat.echeancier': offer ? view.terms.plan : '',
+      'contrat.date_effet': offer ? view.terms.start : '',
+      'contrat.duree': offer ? view.terms.term : '',
+      'contrat.preavis': offer ? view.terms.notice : '',
+    },
+    lines: view.lines.map((line) => ({ designation: line.label, detail: line.detail, montant_ht: line.net, tva: line.vat, montant_ttc: line.gross })),
     bloc: {
       titre: view.document.title,
       numero: view.document.number,

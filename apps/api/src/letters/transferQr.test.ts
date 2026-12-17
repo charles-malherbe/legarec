@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { letterLayout } from './layout';
+import { renderRecovery } from '@legarec/documents';
+import { charteAssets } from '../platform/pdf/charte';
 import { qrCodeSvg, transferQrSvg } from './transferQr';
 
 const templates = fileURLToPath(new URL('../../templates/pdf/', import.meta.url));
@@ -9,24 +10,36 @@ const templates = fileURLToPath(new URL('../../templates/pdf/', import.meta.url)
 const FIRM = { holder: 'LEGAREC – compte dédié', iban: 'FR76 3000 1007 9412 3456 7890 185', bic: 'BDFEFRPP', cents: 1_864_000, reference: 'LGR-2026-04812' };
 /** What a banking app reads in the QR code of FIRM: the account, the amount asked and the reference of the case, nothing else. */
 const EPC = ['BCD', '002', '1', 'SCT', 'BDFEFRPP', 'LEGAREC – compte dédié', 'FR7630001007941234567890185', 'EUR18640.00', '', '', 'LGR-2026-04812'].join('\n');
-/** The block of the mentions of a letter, with `qr` in its payment box, as the letter preparer gives it. */
+/** A letter with `qr` in the payment box of its mentions, as the letter preparer gives it; its text as read (React escapes the quotes). */
 const mentions = (qr: string) =>
-  letterLayout(templates).engine.compile('{{> mentions_recouvrement}}', { strict: true })({
-    cabinet: {
-      nom: 'LEGAREC',
-      adresse: '18 rue de la Paix, 75002 Paris',
-      siren: '123 456 789',
-      titulaire: 'LEGAREC – compte dédié',
-      ordre_cheques: 'LEGAREC',
-      adresse_cheques: '18 rue de la Paix, 75002 Paris',
-      banque: '',
-      bic: 'BDFEFRPP',
+  renderRecovery(
+    {
+      kind: 'LETTER',
+      zones: { objet: 'Relance', corps: 'Madame, Monsieur,' },
+      values: {
+        'cabinet.nom': 'LEGAREC',
+        'cabinet.adresse': '18 rue de la Paix, 75002 Paris',
+        'cabinet.siren': '123 456 789',
+        'cabinet.titulaire': 'LEGAREC – compte dédié',
+        'cabinet.ordre_cheques': 'LEGAREC',
+        'cabinet.adresse_cheques': '18 rue de la Paix, 75002 Paris',
+        'cabinet.bic': 'BDFEFRPP',
+        'creancier.nom': 'Matériaux Delta',
+        'dossier.reference': 'LGR-2026-04812',
+        'creance.principal': '18 600.00 €',
+        'creance.interets': '0.00 €',
+        'creance.indemnites': '40.00 €',
+        'paiement.iban': 'FR76 3000 1007 9412 3456 7890 185',
+        'paiement.lien': 'paiement.legarec.fr',
+      },
+      mode: 'Courrier simple',
+      address: [],
+      invoices: [],
+      reference: 'LGR-2026-04812',
+      qr,
     },
-    creancier: { nom: 'Matériaux Delta', adresse: '', siren: '' },
-    dossier: { reference: 'LGR-2026-04812' },
-    creance: { factures: [], principal: '18 600.00 €', interets: '0.00 €', indemnites: '40.00 €' },
-    paiement: { iban: 'FR76 3000 1007 9412 3456 7890 185', lien: 'paiement.legarec.fr', qr },
-  });
+    charteAssets(templates),
+  ).html.replace(/&#x27;/gu, "'");
 
 describe('the transfer QR code of a letter (07/12/2026)', () => {
   it('draws the dedicated account, the amount asked and the reference of the case, as a banking app reads them', async () => {
@@ -39,7 +52,7 @@ describe('the transfer QR code of a letter (07/12/2026)', () => {
   it('is printed in the payment box, beside the transfer details', async () => {
     const html = mentions(await transferQrSvg(FIRM));
     const box = html.slice(html.indexOf('<div class="box payment">'));
-    expect(box).toMatch(/^<div class="box payment">\s*<div class="qr" role="img" aria-label="QR code de virement"><svg /u);
+    expect(box).toMatch(/^<div class="box payment"><div class="qr" role="img" aria-label="QR code de virement"><svg /u);
     expect(box).toContain(`<div class="qr" role="img" aria-label="QR code de virement">${await qrCodeSvg(EPC)}</div>`);
     expect(box).toContain(
       "Ou scannez le code ci-contre avec l'application de votre banque : bénéficiaire, IBAN, montant et référence sont déjà remplis. Vérifiez-les avant de valider.",

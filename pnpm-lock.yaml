@@ -381,6 +381,9 @@ importers:
       '@legarec/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@legarec/documents':
+        specifier: workspace:*
+        version: link:../../packages/documents
       '@legarec/platform':
         specifier: workspace:*
         version: link:../../packages/platform

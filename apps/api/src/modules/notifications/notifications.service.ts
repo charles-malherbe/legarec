@@ -1,4 +1,5 @@
 import { ROLE_LABELS, type NotificationItem, type Role } from '@legarec/contracts';
+import { TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import { Inject, Injectable } from '@nestjs/common';
 import { Database } from '../../platform/database/database';
 import { ago, capitalized, daysAgo, timeOf } from '../../platform/format';
@@ -26,6 +27,14 @@ const TEAM = { href: '/equipe', cta: 'Ouvrir l’équipe' };
 @Injectable()
 export class NotificationsService {
   constructor(@Inject(Database) private readonly database: Database) {}
+
+  /** The names of the templates the conversion of 15/12/2026 archived, read by whoever reads the templates. */
+  private async archivedTemplates(): Promise<string[]> {
+    const { tx } = this.database;
+    const codes = (await tx.$queryRaw<{ code: string }[]>`SELECT code FROM app.archived_template_codes() AS code`).map((row) => row.code);
+    const custom = await tx.customTemplate.findMany({ where: { code: { in: codes } }, select: { code: true, name: true } });
+    return codes.map((code) => `« ${TEMPLATE_CATALOGUE.find((item) => item.id === code)?.name ?? custom.find((row) => row.code === code)?.name ?? code} »`);
+  }
 
   async list(shown = SHOWN): Promise<NotificationItem[]> {
     const person = { select: { id: true, firstName: true, lastName: true, role: true } } as const;
@@ -55,6 +64,7 @@ export class NotificationsService {
     const unread = await some(null, shown);
     const found = [...unread, ...(await some({ not: null }, shown - unread.length))].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
     const now = new Date();
+    const archived = found.some((item) => item.kind === 'TEMPLATES_ARCHIVED') ? await this.archivedTemplates() : [];
     return found.map(({ id, userId, kind, action, createdAt, readAt, actor, target, ticket, caseCount, case: about, planDecision, sendingId }) => {
       const day = daysAgo(createdAt, now);
       const self = target?.id === userId;
@@ -187,6 +197,14 @@ export class NotificationsService {
                   href: '/debiteurs',
                   cta: 'Voir les dossiers',
                 };
+          // The end of Handlebars (15/12/2026): the versions with a condition or a loop, archived; the catalogue in service again.
+          case 'TEMPLATES_ARCHIVED':
+            return {
+              text: `Modèles : ${archived.length > 1 ? 'ces versions contenaient' : 'cette version contenait'} des conditions ou des boucles et ${archived.length > 1 ? 'ont été archivées' : 'a été archivée'} lors du passage au texte à champs (${archived.join(', ') || `${caseCount ?? 0} modèle${(caseCount ?? 0) > 1 ? 's' : ''}`}). La version du catalogue est de nouveau en service : réécrivez vos modifications dans Paramètres › Modèles.`,
+              meta: 'Modèles',
+              href: '/parametres/modeles',
+              cta: 'Ouvrir les modèles',
+            };
           case 'EMAIL_CHECKS_EXHAUSTED':
             return {
               text: 'Vérification des e-mails : Hunter.io dit que les crédits du mois sont épuisés. Plus aucune adresse ne lui est envoyée avant le mois prochain.',

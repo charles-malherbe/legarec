@@ -1,5 +1,6 @@
 import { firmGroups } from '@legarec/contracts';
-import { checkTemplate } from '@legarec/contracts/templateCheck';
+import { checkTextTemplate } from '@legarec/contracts';
+import { catalogueZones, specOf, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -823,117 +824,74 @@ describe('GDPR registry', () => {
 });
 
 describe('templates', () => {
-  const letter = { kind: 'LETTER', category: 'COLLECTION', isReminder: true, block: 'mentions_recouvrement' } as const;
-  const good = '<p>{{debiteur.raison_sociale}} {{dossier.premier_courrier_reference}} {{dossier.premier_courrier_date}}</p>{{> mentions_recouvrement}}';
-  const labels = (source: string, template: Parameters<typeof checkTemplate>[0] = letter) =>
-    checkTemplate(template, source).checks.map((item) => `${item.level} ${item.label}`);
-  /** Refused by the grammar of the HTML, under the name of what was found (14/12/2026): the grammar itself is unchanged. */
-  const HTML =
-    /ERROR (?:Script, formulaire ou ressource externe|Attribut non autorisé|Attribut répété|Style non autorisé|Couleur illisible|Balise mal écrite|Champ mal placé|Commentaire HTML), ligne \d+/u;
-  it('accepts a compliant file', () => expect(checkTemplate(letter, good).accepted).toBe(true));
+  const item = (id: string) => TEMPLATE_CATALOGUE.find((entry) => entry.id === id)!;
+  const letter = item('demeure');
+  /** The zones of the catalogue, the letter followed by some more words: what the checks accept. */
+  const good = { ...catalogueZones(letter), corps: `${catalogueZones(letter).corps}\n\nNous restons à votre disposition.` };
+  const labels = (zones: Record<string, string>, template = letter) =>
+    checkTextTemplate(specOf(template), zones).checks.map((check) => `${check.level} ${check.label}`);
+  const more = (extra: string) => ({ ...good, corps: `${good.corps}\n${extra}` });
+  const line = good.corps.split('\n').length + 1;
+  it('accepts the words of the catalogue, and those the firm adds', () => {
+    for (const entry of TEMPLATE_CATALOGUE) expect(checkTextTemplate(specOf(entry), catalogueZones(entry)).accepted, entry.id).toBe(true);
+    expect(checkTextTemplate(specOf(letter), good).accepted).toBe(true);
+  });
+  // Text only since the end of Handlebars (15/12/2026): neither HTML, nor condition, nor loop; the zone and the line named.
   it.each([
-    ['{{debiteur.raison_social}}', /ERROR Champ inconnu, ligne 1/],
-    ['{{{debiteur.adresse}}}', /ERROR Champ non protégé/],
-    ['{{> inconnu}}', /ERROR Bloc inconnu/],
-    ['<script>alert(1)</script>', /ERROR Script, formulaire ou ressource externe/],
-    ['<p onclick="x()">', HTML],
-    ['<img src="https://exemple.fr/pixel.png">', HTML],
-    ['<style>@import "x.css"</style>', HTML],
-    ['{{~{debiteur.iban}~}}', /ERROR Champ/],
-    ['{{&debiteur.adresse}}', /ERROR Champ non protégé/],
-    ['{{#each creance.factures a="{"}}{{~{this}~}}{{/each}}', /ERROR/],
-    ['{{#each creance.factures as |x|}}{{x}}{{/each}}', /ERROR/],
-    ['{{lookup debiteur "iban"}}', /ERROR Champ inconnu/],
-    ['{{@root.config}}', /ERROR Champ inconnu/],
-    ['{{#> layout}}x{{/layout}}', /ERROR Instruction interdite/],
-    ['{{{{raw}}}}<script></script>{{{{/raw}}}}', /ERROR/],
-    ['<svg/onload=alert(1)>', HTML],
-    ['<img alt="a"onerror=alert(1)>', HTML],
-    ['<a href="java&#115;cript:alert(1)">x</a>', HTML],
-    ['<a href="javascript:alert(1)">x</a>', HTML],
-    ['<meta content="0;url=https://exemple.fr" http-equiv="refresh">', HTML],
-    ['<image href="https://exemple.fr/a.png">', HTML],
-    ['<td background="https://exemple.fr/a.png">', HTML],
-    ['<video poster="https://exemple.fr/a.png">', HTML],
-    ['<p style="background:image-set(\'a.png\' 1x)">', HTML],
-    ['<p style="background:u\\72l(https://exemple.fr)">', HTML],
-    ['<p style="background:url(file:///etc/passwd)">', HTML],
-    ['<p style="{{debiteur.adresse}}">', HTML],
-    ['<!-- caché -->', HTML],
-    ['<a href="https://evil.{{#unless cabinet.nom}}legarec.{{/unless}}fr/pay">x</a>', HTML],
-    ['<img src="cid:x" title="a{{#unless cabinet.nom}}"{{/unless}} class=" onerror=alert(1) x="><p title="b">', HTML],
-    ['<style>p { background: u {{~! x ~}} rl(https://exemple.fr) }</style>', /ERROR/],
-    ['<style>p { color{{! x }}: #222222 }</style>', HTML],
-    ['<a href="{{paiement.lien}}.evil.fr">x</a>', HTML],
-    ['<a href="https://legarec.fr" href="https://legarec.fr">x</a>', HTML],
-    ['<p style="color:#fff">x</p>', HTML],
-    ['<p style="color:#eeeeee;background-color:#ffffff">x</p>', HTML],
-    ['<p style="margin-left:-9999px">x</p>', HTML],
-    ['<p style="display:var(--x)">x</p>', HTML],
-    ['<p style="font:0/0 a">x</p>', HTML],
-    ['<p style="font-size:1px">x</p>', HTML],
-    ['<p style="font-size:60">x</p>', HTML],
-    ['<p style="max-height:0">x</p>', HTML],
-    ['<p style="line-height:0">x</p>', HTML],
-    ['<style>@media print { p { color: #222222 } }</style>', HTML],
+    ['{{debiteur.raison_social}}', `ERROR Champ inconnu dans « Corps du courrier », ligne ${line}`],
+    ['<p onclick="x()">', `ERROR HTML dans « Corps du courrier », ligne ${line}`],
+    ['<script>alert(1)</script>', `ERROR HTML dans « Corps du courrier », ligne ${line}`],
+    ['{{#if debiteur.siret}}SIRET{{/if}}', `ERROR Écriture non acceptée dans « Corps du courrier », ligne ${line}`],
+    ['{{#each creance.factures}}{{facture.numero}}{{/each}}', `ERROR Écriture non acceptée dans « Corps du courrier », ligne ${line}`],
+    ['{{@root.cabinet.nom}}', `ERROR Écriture non acceptée dans « Corps du courrier », ligne ${line}`],
+    ['{{{debiteur.adresse}}}', `ERROR Champ mal fermé dans « Corps du courrier », ligne ${line}`],
+    ['{{> mentions_recouvrement}}', `ERROR Écriture non acceptée dans « Corps du courrier », ligne ${line}`],
+    ['{{debiteur.adresse', `ERROR Champ mal fermé dans « Corps du courrier », ligne ${line}`],
   ])('refuses %s', (extra, expected) => {
-    expect(checkTemplate(letter, good + extra).accepted).toBe(false);
-    expect(labels(good + extra).join('\n')).toMatch(expected);
+    expect(checkTextTemplate(specOf(letter), more(extra)).accepted).toBe(false);
+    expect(labels(more(extra))).toContain(expected);
   });
-  it.each([
-    '{{!-- {{> mentions_recouvrement}} --}}',
-    '{{#unless cabinet.nom}}{{> mentions_recouvrement}}{{/unless}}',
-    '<!-- {{> mentions_recouvrement}} -->',
-    '<div style="display:none">{{> mentions_recouvrement}}</div>',
-    '<title>{{> mentions_recouvrement}}</title>',
-    '<table><colgroup>{{> mentions_recouvrement}}</colgroup></table>',
-    '<div style="color:#fff">{{> mentions_recouvrement}}</div>',
-    '<div style="margin-left:-9999px">{{> mentions_recouvrement}}</div>',
-  ])('refuses a hidden mandatory block: %s', (hidden) => {
-    expect(checkTemplate(letter, good.replace('{{> mentions_recouvrement}}', hidden)).accepted).toBe(false);
+  it('requires the first letter in a reminder, a subject on one line, and every zone written', () => {
+    const without = { ...good, corps: good.corps.replace(/\{\{dossier\.premier_courrier_\w+\}\}/gu, '') };
+    expect(labels(without)).toContain('ERROR Champ obligatoire absent de « Corps du courrier »');
+    expect(labels({ ...good, objet: 'Mise en demeure\nde payer' })).toContain('ERROR « Objet du courrier » sur plusieurs lignes');
+    expect(labels({ ...good, objet: ' ' })).toContain('ERROR « Objet du courrier » vide');
+    expect(labels({ ...good, autre: 'x' })).toContain('ERROR Partie inconnue');
   });
-  it('refuses a first letter recalled only under a condition', () => {
-    const conditional = good.replace(/\{\{(dossier\.premier_courrier_\w+)\}\}/g, '{{#if $1}}{{$1}}{{/if}}');
-    expect(labels(conditional)).toContain('ERROR Rappel du premier courrier absent');
-  });
-  it('keeps the access code out of e-mails and SMS', () => {
-    expect(checkTemplate(letter, `${good}{{debiteur.code_acces}}`).accepted).toBe(true);
-    expect(labels(`${good}{{debiteur.code_acces}}`, { ...letter, kind: 'EMAIL' }).join()).toMatch(/ERROR Code d’accès interdit/);
-    expect(checkTemplate({ ...letter, kind: 'SMS', isReminder: false, block: 'mention_sms' }, '{{debiteur.code_acces}} {{> mention_sms}}').accepted).toBe(
+  it('keeps the access code in the body of a letter alone', () => {
+    expect(checkTextTemplate(specOf(letter), more('Votre code : {{debiteur.code_acces}}')).accepted).toBe(true);
+    expect(labels({ ...good, objet: 'Code {{debiteur.code_acces}}' }).join()).toMatch(/ERROR Code d’accès non autorisé dans « Objet du courrier »/u);
+    const email = item('relance-email-1');
+    expect(checkTextTemplate(specOf(email), { ...catalogueZones(email), corps: `${catalogueZones(email).corps}\n{{debiteur.code_acces}}` }).accepted).toBe(
       false,
     );
   });
-  it('accepts ordinary letters, logos and the link to the portal', () => {
-    const page = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>@page { margin: 20mm; } p { margin: 0 0 12px; color: #222222; } .note { font-size: 9pt; background-color: #f4f4f4; } h1 { color: #ffffff; background-color: #002b74; }</style></head><body>{{> en_tete}}<img src="https://media.legarec.fr/marque/logo.png" alt="Legarec"><a href="{{paiement.lien}}">Votre espace</a><table><tr><td style="width:100px">x</td></tr></table>${good}</body></html>`;
-    expect(checkTemplate(letter, page)).toMatchObject({ accepted: true });
-  });
-  it('detects bailiff-like plurals and split words', () => {
-    expect(labels(`${good}<p>Commandements de payer, com&shy;mandement</p>`).join()).toMatch(/WARNING Termes/);
-  });
   it('suggests the closest field', () => {
-    expect(checkTemplate(letter, `${good}{{debiteur.raison_social}}`).checks[0]?.detail).toContain('vouliez-vous dire {{debiteur.raison_sociale}} ?');
+    const report = checkTextTemplate(specOf(letter), more('{{debiteur.raison_social}}'));
+    expect(report.checks[0]?.detail).toContain('vouliez-vous dire {{debiteur.raison_sociale}} ?');
   });
-  it('requires the mandatory block and the first letter', () => {
-    expect(labels('<p>Bonjour</p>')).toEqual(expect.arrayContaining(['ERROR Bloc imposé absent', 'ERROR Rappel du premier courrier absent']));
-  });
-  it('warns about bailiff-like terms and 70-character SMS', () => {
-    expect(labels(`${good}<p>Sommation avant saisie</p>`).join()).toMatch(/WARNING Termes proches/);
-    const sms = { kind: 'SMS', category: 'COLLECTION', isReminder: false, block: 'mention_sms' } as const;
-    expect(labels('Prêt à payer {{> mention_sms}}', sms).join()).toMatch(/WARNING SMS limité à 70 caractères/);
+  it('warns about the words of a procedure and the 70-character SMS', () => {
+    expect(labels(more('Sommation avant saisie')).join()).toMatch(/WARNING Vocabulaire de procédure/u);
+    const sms = item('sms');
+    expect(labels({ texte: `${catalogueZones(sms).texte} Prêt à payer ✓` }, sms).join()).toMatch(/WARNING SMS limité à 70 caractères/u);
   });
   it('imports, acknowledges the warnings, submits, then publishes by delegation', async () => {
     openAs('cl', '/parametres/modeles/demeure');
     await screen.findByRole('heading', { name: 'Mise en demeure', level: 1 });
-    // A Handlebars file, downloaded and imported as `.hbs`; the `.html` kept before still comes in (14/12/2026).
-    expect(screen.getByRole('heading', { name: 'Fichier HBS du modèle' })).toBeVisible();
-    expect(screen.getByText('mise-en-demeure-v4.hbs')).toBeVisible();
-    const zone = screen.getByLabelText('Déposez le fichier .hbs modifié ici');
-    expect(zone).toHaveAttribute('accept', '.hbs,.html');
-    await userEvent.upload(zone, new File([`${good}<p>Sommation</p>`], 'mise-en-demeure-v5.hbs', { type: 'text/x-handlebars-template' }));
-    expect(await screen.findByText('mise-en-demeure-v5.hbs')).toBeVisible();
+    // A text file of sections « ## zone » (15/12/2026), downloaded and imported as `.txt`.
+    expect(screen.getByRole('heading', { name: 'Texte du modèle' })).toBeVisible();
+    expect(screen.getByText('mise-en-demeure-v4.txt')).toBeVisible();
+    const zone = screen.getByLabelText('Déposez le fichier .txt modifié ici');
+    expect(zone).toHaveAttribute('accept', '.txt');
+    const source = ((await (await call('cl', '/templates/demeure')).json()) as { source: string }).source;
+    // A file without its sections is no template.
+    await userEvent.upload(zone, new File(['Bonjour'], 'mise-en-demeure-v5.txt', { type: 'text/plain' }));
+    expect(await screen.findByText(/Ce fichier ne contient aucune section « ## … »/u)).toBeVisible();
+    await userEvent.upload(zone, new File([`${source.trimEnd()}\n\nSommation`], 'mise-en-demeure-v5.txt', { type: 'text/plain' }));
+    expect(await screen.findByText('mise-en-demeure-v5.txt')).toBeVisible();
     const submit = await screen.findByRole('button', { name: 'Soumettre pour validation' });
     expect(submit).toBeDisabled();
-    // Rendered by the API with Handlebars (13/12/2026), in a frame without any right.
+    // Rendered by the API with the components of the documents (15/12/2026), in a frame without any right.
     const frame = await screen.findByTitle('Aperçu du fichier importé');
     expect(frame).toHaveAttribute('sandbox', '');
     expect(frame.getAttribute('srcdoc')).toContain('Sommation');
@@ -1024,7 +982,7 @@ describe('templates', () => {
     openAs('hb', '/parametres/modeles/demeure');
     await screen.findByRole('heading', { name: 'Mise en demeure', level: 1 });
     expect(screen.queryByRole('button', { name: 'Choisir un fichier' })).toBeNull();
-    expect((await call('hb', '/templates/demeure/import', { source: good, fileName: 'a.html' })).status).toBe(403);
+    expect((await call('hb', '/templates/demeure/import', { zones: good, fileName: 'a.txt' })).status).toBe(403);
     expect((await call('dev', '/templates/demeure/review', { approved: true })).status).toBe(403);
   });
 });

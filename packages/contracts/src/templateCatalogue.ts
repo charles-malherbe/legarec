@@ -1,12 +1,25 @@
 import { MERGE_FIELDS } from './mergeFields';
-import { formatCents } from './money';
+import { formatCents, parseCents, withCentsMark } from './money';
+import { fieldsOf, readTemplateFile, SMS_TEXT_MAX, writeTemplateFile, type TextTemplateSpec, type ZoneSpec, type Zones } from './textTemplate';
 import type { TemplateDetail } from './templates';
 
 /**
  * The templates of the firm, with the texts validated in the mock-up: the first version of each, which the API serves until
  * a new one is published. `version`, `date`, `author` and `uses` are those of the demonstration, shown by the simulations only.
+ *
+ * Since 15/12/2026 (end of Handlebars), a template is a « texte à champs »: named zones of plain text with {{fields}}, no
+ * HTML, no condition, no loop (`textTemplate.ts`). The layout, the lists (the invoices of a claim, the lines of an invoice)
+ * and whatever depends on the data are the React components of `@legarec/documents`; the firm writes the words.
  */
 const FIRST = 'Ce courrier fait suite à notre premier courrier {{dossier.premier_courrier_reference}} du {{dossier.premier_courrier_date}}.';
+/** The reminders after the first letter name it: its reference and its day (question 213). */
+export const FIRST_LETTER_FIELDS = ['dossier.premier_courrier_reference', 'dossier.premier_courrier_date'] as const;
+/** The mention every text message ends with, added by Legarec: it counts in its length. */
+export const SMS_STOP_NOTICE = 'STOP : répondez STOP';
+/** A zone of the catalogue with its text of the first version. */
+export interface CatalogueZone extends ZoneSpec {
+  text: string;
+}
 export type StoredTemplate = Omit<
   TemplateDetail,
   | 'canImport'
@@ -17,16 +30,30 @@ export type StoredTemplate = Omit<
   | 'versions'
   | 'fileName'
   | 'fileSize'
-  | 'block'
   | 'status'
   | 'pending'
   | 'custom'
   | 'hidden'
   | 'whileHidden'
+  | 'zones'
+  | 'fields'
 > & {
   isReminder: boolean;
-  /** The file of an invoice, a quote or a contract, written as a whole page; the others are built from their text. */
-  file?: string;
+  /** Its zones and their first text: an object and a body for a letter or an e-mail, a text for an SMS, the words of a document. */
+  zones: CatalogueZone[];
+};
+const SUBJECT_MAX = 200;
+const BODY_MAX = 12_000;
+/** The zones of a letter, an e-mail or an SMS, from its subject and its body; a reminder after the first letter names it. */
+const textZones = (kind: StoredTemplate['kind'], subject: string | null, body: string, isReminder: boolean): CatalogueZone[] => {
+  const required = isReminder ? { required: FIRST_LETTER_FIELDS } : {};
+  if (kind === 'SMS') return [{ name: 'texte', label: 'Texte du SMS', max: SMS_TEXT_MAX - SMS_STOP_NOTICE.length - 1, text: body, ...required }];
+  const what = kind === 'LETTER' ? 'du courrier' : 'de l’e-mail';
+  return [
+    { name: 'objet', label: `Objet ${what}`, max: SUBJECT_MAX, singleLine: true, text: subject ?? '' },
+    // The access code is written in a letter alone (question 112): never in an e-mail, an SMS, nor a subject.
+    { name: 'corps', label: `Corps ${what}`, max: BODY_MAX, text: body, ...required, ...(kind === 'LETTER' ? { accessCode: true } : {}) },
+  ];
 };
 const t = (
   id: string,
@@ -58,85 +85,73 @@ const t = (
   quote: false,
   isReminder: false,
   ...more,
+  zones: more.zones ?? textZones(kind, subject, body, more.isReminder ?? false),
 });
 
 /**
- * The documents of Facturation (13/12/2026), written from the pages that printed them until then (`billing.hbs`,
- * `commercial.hbs`): the header (logo, number and days, issuer and client) and the mentions are fixed blocks; the subject,
- * the lines, the totals, the articles and the signatures are the firm's. The three invoices share one page: a credit note
- * prints with the template of the invoice it corrects.
+ * The documents of Facturation (13/12/2026): their header (logo, number and days, issuer and client), their lines and
+ * totals, their mentions and their signatures are fixed parts of `BillingPage`; the firm writes their words (15/12/2026):
+ * the sentence of a commission, the title of the detail, the object of a quote, the articles of a contract.
  */
-const page = (body: string) => `<!doctype html>\n<html lang="fr">\n<body>\n${body}</body>\n</html>\n`;
-const LINES = `  <table class="lines">
-    <thead>
-      <tr><th>Désignation</th><th class="num">Montant HT</th><th class="num">TVA</th><th class="num">Montant TTC</th></tr>
-    </thead>
-    <tbody>
-      {{#each lignes}}<tr><td>{{designation}}{{#if detail}}<br><small>{{detail}}</small>{{/if}}</td><td class="num">{{montant_ht}}</td><td class="num">{{tva}}</td><td class="num">{{montant_ttc}}</td></tr>{{/each}}
-    </tbody>
-  </table>
-`;
-const totals = (grand: string) => `  <div class="totals">
-    <table>
-      <tr><td>Total HT</td><td>{{document.total_ht}}</td></tr>
-      <tr><td>TVA {{document.taux_tva}}</td><td>{{document.tva}}</td></tr>
-    </table>
-    <div class="grand"><span>${grand}</span><span>{{document.total_ttc}}</span></div>
-  </div>
-`;
-const signatures = (client: string) => `  <div class="sign">
-    <div class="slot">
-      <p class="label">Pour {{cabinet.nom}}</p>
-      <p class="label">Date et signature</p>
-    </div>
-    <div class="slot">
-      <p class="label">${client}</p>
-      {{#if client.contact}}<p>{{client.contact}}</p>{{/if}}
-      <p class="label">Date et signature</p>
-    </div>
-  </div>
-`;
-const INVOICE = page(`  {{> en_tete}}
-  {{#if document.periode}}<div class="box"><p>Commission sur les sommes encaissées pour votre compte {{document.periode}}.</p></div>{{/if}}
-  <h2>Détail</h2>
-${LINES}${totals('{{#if document.facture_corrigee}}Total de l’avoir TTC{{else}}Net à payer TTC{{/if}}')}  {{> mentions_facture}}
-`);
-const QUOTE = page(`  {{> en_tete}}
-  <div class="box"><p><b>Objet</b> : {{document.objet}}</p></div>
-  <h2>Détail de la prestation</h2>
-${LINES}${totals('Total TTC')}  {{> mentions_facture}}
-${signatures('Bon pour accord, pour le client')}`);
-const ARTICLES: [string, string][] = [
-  ['Objet', 'Le créancier confie au cabinet le recouvrement amiable de ses factures impayées, transmises par import ou depuis son espace en ligne.'],
-  [
-    'Rémunération',
-    'Commission de {{commission.taux}} sur les sommes effectivement encaissées, et frais d’ouverture de {{contrat.frais_ouverture}} par dossier.',
-  ],
-  ['Reversements', 'Les sommes encaissées sont reversées chaque mois, déduction faite de la commission, avec un relevé détaillé.'],
-  ['Échéanciers', 'Le cabinet peut accorder un échéancier {{contrat.echeancier}} ; au-delà, l’accord écrit du créancier est requis.'],
-  ['Durée', 'À compter du {{contrat.date_effet}}, pour {{contrat.duree}}, résiliable avec un préavis de {{contrat.preavis}}.'],
-  [
-    'Données personnelles',
-    'Le cabinet traite les données des dossiers en sous-traitant du créancier (article 28 du RGPD), et en responsable du traitement pour sa comptabilité, sa sécurité, son personnel et sa téléphonie.',
-  ],
+const DETAIL_ZONE = (text: string): CatalogueZone => ({ name: 'detail', label: 'Titre du détail', max: 120, singleLine: true, text });
+/** An invoice: the title of its lines, and for a commission the sentence of its period (printed when it covers one). */
+const INVOICE_ZONES = (commission: boolean): CatalogueZone[] => [
+  ...(commission
+    ? [
+        {
+          name: 'commission',
+          label: 'Phrase de la commission',
+          max: 1_000,
+          text: 'Commission sur les sommes encaissées pour votre compte {{document.periode}}.',
+        },
+      ]
+    : []),
+  DETAIL_ZONE('Détail'),
 ];
-const CONTRACT = page(`  {{> en_tete}}
-  <div class="box"><p><b>Objet</b> : {{document.objet}} entre {{cabinet.nom}} et {{client.nom}}</p></div>
-  <div class="articles">
-${ARTICLES.map(([title, text]) => `    <h3>${title}</h3>\n    <p>${text}</p>\n`).join('')}  </div>
-  <p>Le cabinet agit au nom et pour le compte du créancier, dans le respect des articles R124-1 et suivants du Code des procédures civiles d’exécution. Les fonds encaissés sont reversés sur un compte dédié.</p>
-${signatures('Pour le créancier')}`);
-/** The words of a page, as the screen shows its text. */
-const wordsOf = (html: string) =>
-  html
-    .replace(/\{\{[#/>][^}]*\}\}|\{\{else\}\}/gu, '')
-    .replace(/<\/(?:p|h2|h3|tr|div)>/gu, '\n')
-    .replace(/<[^>]+>/gu, ' ')
-    .replace(/[ \t]+/gu, ' ')
-    .replace(/\s*\n\s*/gu, '\n')
-    .trim();
-const billing = (file: string) => ({ file, body: wordsOf(file) });
-
+const QUOTE_ZONES: CatalogueZone[] = [{ name: 'objet', label: 'Objet du devis', max: 500, text: '{{document.objet}}' }, DETAIL_ZONE('Détail de la prestation')];
+/** The articles of a contract, numbered by the page (« Article 1 – Objet »): their titles are fixed, their text the firm's. */
+export const CONTRACT_ARTICLES: readonly { name: string; title: string; text: string }[] = [
+  {
+    name: 'article_objet',
+    title: 'Objet',
+    text: 'Le créancier confie au cabinet le recouvrement amiable de ses factures impayées, transmises par import ou depuis son espace en ligne.',
+  },
+  {
+    name: 'article_remuneration',
+    title: 'Rémunération',
+    text: 'Commission de {{commission.taux}} sur les sommes effectivement encaissées, et frais d’ouverture de {{contrat.frais_ouverture}} par dossier.',
+  },
+  {
+    name: 'article_reversements',
+    title: 'Reversements',
+    text: 'Les sommes encaissées sont reversées chaque mois, déduction faite de la commission, avec un relevé détaillé.',
+  },
+  {
+    name: 'article_echeanciers',
+    title: 'Échéanciers',
+    text: 'Le cabinet peut accorder un échéancier {{contrat.echeancier}} ; au-delà, l’accord écrit du créancier est requis.',
+  },
+  {
+    name: 'article_duree',
+    title: 'Durée',
+    text: 'À compter du {{contrat.date_effet}}, pour {{contrat.duree}}, résiliable avec un préavis de {{contrat.preavis}}.',
+  },
+  {
+    name: 'article_donnees',
+    title: 'Données personnelles',
+    text: 'Le cabinet traite les données des dossiers en sous-traitant du créancier (article 28 du RGPD), et en responsable du traitement pour sa comptabilité, sa sécurité, son personnel et sa téléphonie.',
+  },
+];
+const CONTRACT_ZONES: CatalogueZone[] = [
+  { name: 'objet', label: 'Objet du contrat', max: 500, text: '{{document.objet}} entre {{cabinet.nom}} et {{client.nom}}' },
+  ...CONTRACT_ARTICLES.map(({ name, title, text }, index) => ({ name, label: `Article ${index + 1} – ${title}`, max: 4_000, text })),
+  {
+    name: 'mandat',
+    label: 'Clause du mandat',
+    max: 4_000,
+    text: 'Le cabinet agit au nom et pour le compte du créancier, dans le respect des articles R124-1 et suivants du Code des procédures civiles d’exécution. Les fonds encaissés sont reversés sur un compte dédié.',
+  },
+];
 /** The lines of the example of an invoice and of a quote, in cents: the API prints them as an issued document would be. */
 export const BILLING_SAMPLE_LINES = {
   invoice: [
@@ -324,51 +339,18 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Legarec pour {{creancier.nom}} : {{creance.principal}} dus (dossier {{dossier.reference}}), courrier {{dossier.premier_courrier_reference}} du {{dossier.premier_courrier_date}}. Infos : {{paiement.lien}} ou 01 87 88 02 98.',
     { isReminder: true },
   ),
-  t(
-    'fac-com',
-    'Facture de commission mensuelle',
-    'Facture',
-    'INVOICE',
-    3,
-    '28/09/2026',
-    'Marie Dubreuil',
-    5,
-    'Facturation, émission mensuelle',
-    null,
-    '',
-    billing(INVOICE),
-  ),
-  t(
-    'fac-frais',
-    'Refacturation de frais de procédure',
-    'Facture',
-    'INVOICE',
-    2,
-    '14/10/2026',
-    'Marie Dubreuil',
-    2,
-    'Facturation, frais avancés',
-    null,
-    '',
-    billing(INVOICE),
-  ),
-  t(
-    'fac-forfait',
-    'Facture forfaitaire',
-    'Facture',
-    'INVOICE',
-    1,
-    '05/05/2026',
-    'Marie Dubreuil',
-    1,
-    'Facturation, prestations ponctuelles',
-    null,
-    '',
-    billing(INVOICE),
-  ),
+  t('fac-com', 'Facture de commission mensuelle', 'Facture', 'INVOICE', 3, '28/09/2026', 'Marie Dubreuil', 5, 'Facturation, émission mensuelle', null, '', {
+    zones: INVOICE_ZONES(true),
+  }),
+  t('fac-frais', 'Refacturation de frais de procédure', 'Facture', 'INVOICE', 2, '14/10/2026', 'Marie Dubreuil', 2, 'Facturation, frais avancés', null, '', {
+    zones: INVOICE_ZONES(false),
+  }),
+  t('fac-forfait', 'Facture forfaitaire', 'Facture', 'INVOICE', 1, '05/05/2026', 'Marie Dubreuil', 1, 'Facturation, prestations ponctuelles', null, '', {
+    zones: INVOICE_ZONES(false),
+  }),
   t('dev-amiable', 'Devis recouvrement amiable', 'Devis', 'INVOICE', 2, '21/09/2026', 'Marie Dubreuil', 3, 'Facturation, prospects', null, '', {
     quote: true,
-    ...billing(QUOTE),
+    zones: QUOTE_ZONES,
   }),
   t(
     'con-convention',
@@ -382,7 +364,7 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Facturation, contrats (signés sur papier)',
     null,
     '',
-    billing(CONTRACT),
+    { zones: CONTRACT_ZONES },
   ),
 ];
 const example = Object.fromEntries(MERGE_FIELDS.map((item) => [item.code, item.example as string]));
@@ -427,21 +409,52 @@ export const TEMPLATE_SAMPLES: TemplateDetail['samples'] = [
     },
   },
 ];
-const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-export const blockOf = (item: StoredTemplate) =>
-  item.kind === 'SMS' ? 'mention_sms' : item.category === 'COLLECTION' ? 'mentions_recouvrement' : item.kind === 'CONTRACT' ? 'en_tete' : 'mentions_facture';
 /**
- * « Télécharger l’aperçu (PDF) »: a template whose blocks the API holds: a letter, an e-mail of the collection, an invoice, a
- * quote or a contract (13/12/2026). Not a text message (its mention « STOP » comes with the SMS account, lot R).
+ * The fields a template may name (15/12/2026): those of its family and of the firm, never those of a list (a list is printed
+ * by Legarec: the invoices of a claim, the lines of an invoice). `creance.factures` reads their numbers in a sentence.
+ */
+const LIST_ONLY = new Set(['lignes', 'facture.numero', 'facture.date', 'facture.echeance', 'facture.montant']);
+export const TEXT_FIELDS: Readonly<Record<StoredTemplate['category'], readonly string[]>> = {
+  COLLECTION: MERGE_FIELDS.filter((item) => item.scope !== 'Facturation' && !('list' in item) && !LIST_ONLY.has(item.code)).map((item) => item.code),
+  BILLING: MERGE_FIELDS.filter((item) => item.scope !== 'Recouvrement' && !('list' in item) && !LIST_ONLY.has(item.code)).map((item) => item.code),
+};
+/** The field of the access code: in the body of a letter alone (`accessCode` of its zone). */
+export const ACCESS_CODE_FIELD = 'debiteur.code_acces';
+/** What `checkTextTemplate` checks a version of this template against. */
+export const specOf = (item: Pick<StoredTemplate, 'kind' | 'category' | 'zones'>): TextTemplateSpec => ({
+  zones: item.zones.map(({ text: _text, ...zone }) => zone),
+  fields: TEXT_FIELDS[item.category],
+  accessCodeFields: item.category === 'COLLECTION' ? [ACCESS_CODE_FIELD] : [],
+  sms: item.kind === 'SMS',
+  collection: item.category === 'COLLECTION',
+});
+/** The zones of the first version, as the catalogue writes them. */
+export const catalogueZones = (item: Pick<StoredTemplate, 'zones'>): Zones => Object.fromEntries(item.zones.map((zone) => [zone.name, zone.text]));
+/** A version as `template_versions.source` keeps it once written in text (`format = 'text'`): `{"zones":{…}}`. */
+export const storedSource = (zones: Zones) => JSON.stringify({ zones });
+/** The zones of a stored version, or null when it holds none (a JSON object of strings under `zones`). */
+export function zonesOfStored(source: string): Zones | null {
+  try {
+    const parsed: unknown = JSON.parse(source);
+    const zones = (parsed as { zones?: unknown } | null)?.zones;
+    if (!zones || typeof zones !== 'object' || Array.isArray(zones)) return null;
+    const entries = Object.entries(zones);
+    return entries.every(([, value]) => typeof value === 'string') ? (Object.fromEntries(entries) as Zones) : null;
+  } catch {
+    return null;
+  }
+}
+/** The file of a version, `.txt` of `## zone` sections (question 465), downloaded and imported again. */
+export const templateFile = (item: Pick<StoredTemplate, 'zones'>, zones: Zones) => writeTemplateFile(zones, { zones: item.zones });
+/** A file read back, its sections lower-cased: null when it is no file of a template. */
+export const zonesOfFile = (file: string): Zones | null => readTemplateFile(file);
+/** The fields named in a version, its zones in order. */
+export const fieldsOfZones = (zones: Zones) => [...new Set(Object.values(zones).flatMap((text) => fieldsOf(text)))];
+/**
+ * « Télécharger l’aperçu (PDF) »: a letter, an e-mail of the collection, an invoice, a quote or a contract (13/12/2026). Not
+ * a text message (its mention « STOP » comes with the SMS account, lot R).
  */
 export const previewable = (item: StoredTemplate) => item.kind !== 'SMS';
-export const sourceOf = (item: StoredTemplate) => {
-  // The catalogue is written in Handlebars (13/12/2026): the file downloaded, the text and what leaves are the same.
-  if (item.file) return item.file;
-  if (item.kind === 'SMS') return `${item.body} {{> mention_sms}}\n`;
-  const paragraphs = item.body.split(/\n\s*\n/).map((text) => `  <p>${escape(text).replace(/\n/g, '<br>')}</p>`);
-  return `<!doctype html>\n<html lang="fr">\n<body>\n  {{> en_tete}}\n${paragraphs.join('\n')}\n  {{> ${blockOf(item)}}}\n</body>\n</html>\n`;
-};
 export const slug = (name: string) =>
   name
     .toLowerCase()
@@ -449,3 +462,31 @@ export const slug = (name: string) =>
     .replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
+
+/** An invoice of a claim as a letter prints it (« Détail de la créance »), every value already written. */
+export interface SampleInvoice {
+  numero: string;
+  date: string;
+  echeance: string;
+  montant: string;
+}
+
+/**
+ * An example of the preview as the API and the simulations read it: its values, the amounts written as the firm writes them
+ * (« Séparateur des centimes », 14/12/2026), and the invoices of its claim: the numbers of the example, the principal shared
+ * between them, the dates of the example.
+ */
+export function sampleClaim(index = 0): { values: Record<string, string>; invoices: SampleInvoice[] } {
+  const values = Object.fromEntries(Object.entries(TEMPLATE_SAMPLES[index]?.values ?? {}).map(([code, value]) => [code, withCentsMark(value)]));
+  const numbers = (values['creance.factures'] ?? '').split(/\s*(?:,|\set\s)\s*/u).filter(Boolean);
+  // Read with the point or the comma before the cents.
+  const principal = parseCents(values['creance.principal'] ?? '') ?? 0;
+  const share = Math.floor(principal / Math.max(numbers.length, 1));
+  const invoices = numbers.map((numero, position) => ({
+    numero,
+    date: values['facture.date'] ?? '',
+    echeance: values['facture.echeance'] ?? '',
+    montant: formatCents(position === 0 ? principal - share * (numbers.length - 1) : share, { decimals: 'always' }),
+  }));
+  return { values, invoices };
+}
