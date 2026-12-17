@@ -3856,6 +3856,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/documents/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DocumentsController_trashed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/documents/{id}/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DocumentsController_trash"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/documents/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DocumentsController_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/documents/{id}/send": {
         parameters: {
             query?: never;
@@ -12853,6 +12901,7 @@ export interface operations {
                             visibleToDebtor: boolean;
                             /** Format: date */
                             scannedOn: string | null;
+                            trash: ("ALLOWED" | ("NOT_SCANNED" | "COMMUNICATED" | "KEPT_AS_PROOF")) | null;
                         }[];
                         found: number;
                         page: number;
@@ -12934,6 +12983,78 @@ export interface operations {
         };
     };
     DocumentsController_share: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DocumentsController_trashed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            /** @enum {string} */
+                            category: "REMINDER_LETTER" | "FORMAL_NOTICE" | "PAYMENT_PLAN" | "INVOICE" | "EVIDENCE" | "COURT" | "REMITTANCE" | "RECEIPT";
+                            name: string;
+                            title: string;
+                            /** @enum {string} */
+                            kind: "PDF" | "DOCX" | "PNG" | "JPEG";
+                            size: string;
+                            debtor: string;
+                            creditor: string;
+                            caseId: string | null;
+                            /** Format: date */
+                            trashedOn: string;
+                            trashedBy: string;
+                            /** Format: date */
+                            erasedOn: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    DocumentsController_trash: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DocumentsController_restore: {
         parameters: {
             query?: never;
             header?: never;

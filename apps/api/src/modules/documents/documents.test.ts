@@ -1,4 +1,4 @@
-import { documentCases, documentHistory, documentList, importedDocument } from '@legarec/contracts';
+import { documentCases, documentHistory, documentList, documentTrash, importedDocument } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -663,5 +663,71 @@ describe('« Documents à classer » for the Developer acting for the Director (
     expect(await asDeveloper('ADMINISTRATIVE', (tx) => tx.$executeRaw`SELECT app.file_document(${id}::uuid, ${ofDirector}::uuid)`)).toBe('LG409');
     expect(await rows('SELECT case_id FROM documents WHERE id = $1', [id])).toEqual([{ case_id: null }]);
     expect(await rows("SELECT 1 FROM audit_log WHERE action = 'DOCUMENT_FILED' AND entity_id = $1", [id])).toEqual([]);
+  });
+});
+
+describe('« Corbeille » (17/12/2026)', () => {
+  const put = (as: string, id: string, what: 'trash' | 'restore') =>
+    test.call('POST', `/staff/documents/${id}/${what}`, { as, headers: { 'idempotency-key': randomUUID() } });
+  const trashed = async (as: string) => {
+    const answer = await test.call('GET', '/staff/documents/trash', { as });
+    expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+    return documentTrash.parse(answer.body).items;
+  };
+
+  it('takes a document out of every list, gives it back, then erases it after 30 days', async () => {
+    const id = await makeCase(test.s.officerA, 'CH-2026-5151');
+    const { id: document } = await imported('officerA', PDF('(CH-2026-5151) '));
+    // Not while ClamAV reads it.
+    expect(await put('manager', document, 'trash')).toMatchObject({ status: 409, body: { code: 'NOT_SCANNED' } });
+    await worker.run();
+    // A claims officer never empties a list; the manager acts on the cases of the officers.
+    expect((await list('officerA')).items.find((item) => item.id === document)).toMatchObject({ trash: null });
+    expect((await list('manager')).items.find((item) => item.id === document)).toMatchObject({ trash: 'ALLOWED' });
+    expect((await put('officerA', document, 'trash')).status).toBe(403);
+    expect((await put('manager', document, 'trash')).status).toBe(204);
+    // Out of every list, the officer's too, and out of reach of the team; in « Corbeille » of whoever may restore it.
+    expect((await list('manager')).items.map((item) => item.id)).not.toContain(document);
+    expect((await list('officerA')).items.map((item) => item.id)).not.toContain(document);
+    expect((await test.call('GET', `/staff/documents/${document}/file`, { as: 'officerA' })).status).toBe(404);
+    expect(await trashed('officerA')).toEqual([]);
+    const [shown] = (await trashed('manager')).filter((item) => item.id === document);
+    expect(shown).toMatchObject({ caseId: id, debtor: 'Paul Meunier', creditor: 'Crédit Horizon' });
+    expect(await rows("SELECT title FROM case_events WHERE case_id = $1 AND kind = 'DOCUMENT_TRASHED'", [id])).toEqual([
+      { title: 'Document mis à la corbeille' },
+    ]);
+    expect(await rows("SELECT 1 FROM audit_log WHERE action = 'DOCUMENT_TRASHED' AND entity_id = $1", [document])).toHaveLength(1);
+    // The team cannot write it by hand.
+    const manager = { kind: 'staff', userId: test.s.manager, role: 'COLLECTION_MANAGER', delegations: [] } as const;
+    await expect(
+      test.app.get(Database).run(manager, (tx) => tx.$executeRaw`UPDATE documents SET trashed_at = NULL WHERE id = ${document}::uuid`),
+    ).rejects.toThrow(/permission denied/u);
+    // « Annuler » or « Restaurer »: back where it was, once.
+    expect((await put('manager', document, 'restore')).status).toBe(204);
+    expect((await put('manager', document, 'restore')).status).toBe(404);
+    expect((await list('officerA')).items.map((item) => item.id)).toContain(document);
+    expect(await rows("SELECT 1 FROM case_events WHERE case_id = $1 AND kind = 'DOCUMENT_RESTORED'", [id])).toHaveLength(1);
+    // 30 days in the trash: erased by the night, its file with the documents erased.
+    expect((await put('manager', document, 'trash')).status).toBe(204);
+    await rows("UPDATE documents SET trashed_at = now() - interval '29 days' WHERE id = $1", [document]);
+    await rows('SELECT app.purge_trash()');
+    expect(await rows('SELECT purged_at IS NULL AS kept FROM documents WHERE id = $1', [document])).toEqual([{ kept: true }]);
+    await rows("UPDATE documents SET trashed_at = now() - interval '31 days' WHERE id = $1", [document]);
+    await rows('SELECT app.purge_trash()');
+    expect(await rows('SELECT purged_at IS NOT NULL AS erased, original_name FROM documents WHERE id = $1', [document])).toEqual([
+      { erased: true, original_name: 'piece-supprimee' },
+    ]);
+    expect((await trashed('manager')).map((item) => item.id)).not.toContain(document);
+  });
+
+  it('keeps what the creditor saw, and the Director acts on their own cases only', async () => {
+    await makeCase(test.s.officerA, 'CH-2026-5252');
+    const { id: document } = await imported('officerA', PDF('(CH-2026-5252) '));
+    await worker.run();
+    expect((await list('director')).items.find((item) => item.id === document)).toMatchObject({ trash: null });
+    expect((await put('director', document, 'trash')).status).toBe(403);
+    expect((await share('manager', document)).status).toBe(204);
+    expect((await list('manager')).items.find((item) => item.id === document)).toMatchObject({ trash: 'COMMUNICATED' });
+    expect(await put('manager', document, 'trash')).toMatchObject({ status: 409, body: { code: 'COMMUNICATED' } });
   });
 });

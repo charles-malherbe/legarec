@@ -1,4 +1,13 @@
-import { documentCases, documentHistory, documentImportQuery, documentList, documentSearchQuery, importedDocument, REQUEST_BODIES } from '@legarec/contracts';
+import {
+  documentCases,
+  documentHistory,
+  documentTrash,
+  documentImportQuery,
+  documentList,
+  documentSearchQuery,
+  importedDocument,
+  REQUEST_BODIES,
+} from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, StreamableFile } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { ActsOnCases, Staff } from '../../platform/access/access';
@@ -78,6 +87,34 @@ export class DocumentsController {
   @ApiNoContentResponse()
   share(@Param('id') id: string) {
     return this.documents.share(id);
+  }
+
+  /** « Corbeille » (17/12/2026): what this person may restore, with the day each document is erased. */
+  @Get('trash')
+  @WithCases()
+  @ApiOkResponse({ standardSchema: documentTrash })
+  trashed() {
+    return this.documents.trashed();
+  }
+
+  /** « Mettre à la corbeille »: 409 with the reason when the document stays (a proof, communicated, being scanned). */
+  @Post(':id/trash')
+  @WithCases()
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  trash(@Param('id') id: string) {
+    return this.documents.trash(id);
+  }
+
+  /** « Restaurer », or « Annuler » of the toast: back where it was. */
+  @Post(':id/restore')
+  @WithCases()
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  restore(@Param('id') id: string) {
+    return this.documents.restore(id);
   }
 
   /** Posted to the debtor as a plain letter (question 210); refused with the reason (409) when a rule forbids it. */

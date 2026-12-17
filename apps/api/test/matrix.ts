@@ -1549,6 +1549,17 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: (test) => documentPath(test, '/share'),
     expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
   },
+  // « Corbeille » (17/12/2026): the Director, the manager and the Developer for the Director, on what they act on; the
+  // Director acts on none of the cases of nobody. A document not in the trash is not restored: 404 for everyone.
+  'GET /staff/documents/trash': { expect: withCases(200) },
+  'POST /staff/documents/:id/trash': {
+    path: (test) => documentPath(test, '/trash'),
+    expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
+  },
+  'POST /staff/documents/:id/restore': {
+    path: (test) => documentPath(test, '/restore'),
+    expect: only({ director: 404, manager: 404, managerAlone: 404, officerA: 404, officerB: 404, liar: 404 }),
+  },
   // « Rattacher à un dossier »: a document to file is seen by the manager, the Developer for the Director (question 410,
   // DEVELOPER_ACTS) and its author alone (here the manager); it joins a case held by nobody, on which they act.
   'POST /staff/documents/:id/cases': {
@@ -1879,6 +1890,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'GET /staff/documents/:id/history': 200,
   'GET /staff/documents/:id/proof': 404,
   'GET /staff/documents/compose': 200,
+  'GET /staff/documents/trash': 200,
   'GET /staff/emails': 200,
   'GET /staff/emails/:id/forward-recipients': 200,
   'GET /staff/litigation': 200,
@@ -1914,8 +1926,10 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/cases/reminders/preview': 200,
   'POST /staff/documents/:id/attach': 204,
   'POST /staff/documents/:id/cases': 200,
+  'POST /staff/documents/:id/restore': 404,
   'POST /staff/documents/:id/send': 409,
   'POST /staff/documents/:id/share': 204,
+  'POST /staff/documents/:id/trash': 204,
   'POST /staff/documents/compose': 409,
   'POST /staff/documents/compose/draft': 404,
   'POST /staff/documents/import': 200,
