@@ -314,6 +314,7 @@ model Case {
   documents Document[]
   portalMessages PortalMessage[]
   creditorRequests CreditorRequest[]
+  comments         CaseComment[]
   plannedReminders PlannedReminder[]
   sendings         Sending[]
   sealedLetters    SealedLetter[]
@@ -359,6 +360,7 @@ model CaseInvoice {
   case Case @relation(fields: [caseId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
 
   allocations PaymentAllocation[]
+  comments    CaseComment[]
 
   @@unique([caseId, number])
   @@unique([id, caseId], map: "case_invoices_id_case")
@@ -981,4 +983,26 @@ model CallCampaign {
   onBehalfOfId   String?   @default(dbgenerated("app.on_behalf_of()")) @map("on_behalf_of_id") @db.Uuid
 
   @@map("call_campaigns")
+}
+
+/// « Commentaires » of a case (17/12/2026): internal to the team, on the debtor (no invoice) or on one invoice of the case.
+model CaseComment {
+  id           String    @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  caseId       String    @map("case_id") @db.Uuid
+  creditorId   String    @map("creditor_id") @db.Uuid
+  invoiceId    String?   @map("invoice_id") @db.Uuid
+  text         String
+  authorId     String    @default(dbgenerated("app.user_id()")) @map("author_id") @db.Uuid
+  onBehalfOfId String?   @default(dbgenerated("app.on_behalf_of()")) @map("on_behalf_of_id") @db.Uuid
+  createdAt    DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+  editedAt     DateTime? @map("edited_at") @db.Timestamptz(3)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  case       Case         @relation(fields: [caseId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
+  invoice    CaseInvoice? @relation(fields: [invoiceId, caseId], references: [id, caseId], onDelete: NoAction, onUpdate: NoAction)
+  author     User         @relation("caseCommentAuthor", fields: [authorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  onBehalfOf User?        @relation("caseCommentOnBehalfOf", fields: [onBehalfOfId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([caseId, createdAt(sort: Desc)], map: "case_comments_case")
+  @@map("case_comments")
 }

@@ -321,6 +321,10 @@ describe('rights of the roles inside', () => {
       'mandates INSERT (amends_id, amicable_rate_bp, contract_rate_bp, created_at, created_by, creditor_id, defer_small_remittances, discount_max_bp, ends_on, fixed_indemnity, id, interest_mode, litigation_needs_consent, litigation_rate_bp, opening_fee_cents, plan_months_without_consent, reporting_day, scenario, scenario_id, starts_on)',
       'mandates SELECT (amends_id, amicable_rate_bp, contract_rate_bp, created_at, created_by, creditor_id, defer_small_remittances, discount_max_bp, ends_on, fixed_indemnity, id, interest_mode, litigation_needs_consent, litigation_rate_bp, opening_fee_cents, plan_months_without_consent, reporting_day, scenario, scenario_id, starts_on)',
       'mandates UPDATE (ends_on)',
+      // « Commentaires » (17/12/2026): written in one's own name, changed and deleted (marked) by their author (policies).
+      'case_comments INSERT (case_id, creditor_id, invoice_id, text)',
+      'case_comments SELECT (author_id, case_id, created_at, creditor_id, deleted_at, edited_at, id, invoice_id, on_behalf_of_id, text)',
+      'case_comments UPDATE (deleted_at, edited_at, text)',
       'case_contact_events SELECT (actor_id, actor_label, case_id, contact_id, creditor_id, id, occurred_at, what)',
       'case_contacts INSERT (case_id, created_at, created_by, creditor_id, id, is_primary, kind, label, source, status, value, value_normalized)',
       'case_contacts SELECT (case_id, created_at, created_by, creditor_id, email_check, email_check_score, email_checked_at, id, invalidated_at, is_primary, kind, label, replaced_by_id, source, status, value, value_normalized)',
@@ -969,6 +973,8 @@ describe('rights of the roles inside', () => {
       // The requests to the creditor and their attachments, with the case (07/12/2026).
       'creditor_request_attachments DELETE (*)',
       'creditor_request_attachments SELECT (case_id)',
+      'case_comments DELETE (*)',
+      'case_comments SELECT (case_id)',
       'creditor_requests DELETE (*)',
       'creditor_requests SELECT (case_id)',
       'credit_note_drafts DELETE (*)',
@@ -1159,6 +1165,8 @@ describe('rights on the functions', () => {
     ['unmatch_letter_import', ['staff']],
     ['forget_imported_letter', ['forgetter']],
     ['forget_letter_imports', []],
+    // « Commentaires » (17/12/2026): the trigger of the anonymization, nobody.
+    ['forget_case_comments', []],
     // The names and streets compared by app.match_letter_import (14/12/2026): called by it only.
     ['name_words', []],
     ['street_key', []],
@@ -1523,6 +1531,8 @@ describe('rights on the functions', () => {
       // Comptabilité (17/12/2026): the commission invoiced apart from the switch-over, and the bank read.
       'settled_day commission_switch one_commission_regime commission_switch_state set_commission_switch prepare_commissions cents_text commission_label commission_draft_lines commission_overview issue_commission reconcile_transfer',
       'bank_overview bank_candidates bank_match bank_unmatch bank_set_scope bank_pending bank_applied bank_not_applied bank_auto_match bank_apply_auto bank_insert bank_import bank_connect bank_disconnect bank_connections_to_follow bank_connection_update tell_bank_consent dedicated_iban gocardless_keys purge_accounting_lines',
+      // « Commentaires » of a case (17/12/2026).
+      'forget_case_comments',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
       "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' ORDER BY 1",

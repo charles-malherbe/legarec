@@ -20,6 +20,7 @@ import {
 import { litigationOutcome, litigationStage, newReminder } from './collection';
 import { creditNoteDraftBody, creditNoteIssue } from './creditNotes';
 import { bankConnectBody, bankDisconnectBody, bankFileBody, bankMatchBody, bankVersionBody, commissionIssue, commissionSwitchBody } from './accounting';
+import { caseCommentBody, caseCommentChange, caseCommentDeletion } from './caseComments';
 import { creditorRequestBody, creditorRequestCancel, portalRequestAnswer } from './creditorRequests';
 import {
   callCampaignArchive,
@@ -404,6 +405,10 @@ export const REQUEST_BODIES = {
     // « Confirmer l'adresse » after a letter came back (lot 7): the letter shown, refused (409) once another one is to check.
     'POST /cases/:id/address/confirm': addressConfirmation,
     'POST /cases/:id/notes': caseNote,
+    // « Commentaires » (17/12/2026): internal, on the debtor or one invoice; changed and deleted by their author alone.
+    'POST /cases/:id/comments': caseCommentBody,
+    'PUT /cases/:id/comments/:commentId': caseCommentChange,
+    'PUT /cases/:id/comments/:commentId/deleted': caseCommentDeletion,
     'POST /deposits/:id/accept': depositAcceptance,
     'POST /deposits/:id/refuse': depositRefusal,
     'POST /imports/creditors/:id': fileBody,
