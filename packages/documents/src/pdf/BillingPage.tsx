@@ -3,7 +3,7 @@ import { withoutMarks } from '@legarec/contracts/templateRender';
 import { Fragment, type ReactElement } from 'react';
 import { Charte, type CharteAssets } from './Charte';
 import { Lines, Paragraphs } from './Letter';
-import { NUMBERED_PAGES } from './parts';
+import { DocHead, NUMBERED_PAGES } from './parts';
 
 /** What the fixed parts of an invoice, a credit note, a quote or a contract read besides the merge fields. */
 export interface BillingBlocks {
@@ -61,6 +61,13 @@ const CSS = `${NUMBERED_PAGES}
   .identity { margin: 6mm 0 0; padding-top: 2.4mm; border-top: 0.26mm solid var(--line); }
 `;
 
+/** What the document is, under its kind, as the models of the cabinet (17/12/2026); none for a credit note. */
+const SUBTITLES: Record<BillingFamily, (bloc: BillingBlocks) => string> = {
+  INVOICE: (bloc) => (bloc.avoir ? '' : 'Prestation de services'),
+  QUOTE: () => 'Proposition chiffrée',
+  CONTRACT: () => 'Recouvrement amiable de créances',
+};
+
 /**
  * En-tête d'une facture, d'un avoir, d'un devis ou d'un contrat (bloc imposé, 13/12/2026), mis en page comme les modèles du
  * cabinet (06/12/2026) : le logo du kit média et la nature du document, la bande du numéro et des dates (facture corrigée
@@ -72,10 +79,7 @@ function BillingHead({ data, assets }: { data: BillingData; assets: CharteAssets
   const { bloc } = data;
   return (
     <>
-      <header className="doc-head">
-        <img className="logo" src={assets.logo} alt="Logo du cabinet" />
-        <div className="kind">{bloc.titre}</div>
-      </header>
+      <DocHead assets={assets} kind={bloc.titre} subtitle={SUBTITLES[data.family](bloc)} sender={`${v('cabinet.nom')} · ${v('cabinet.adresse')}`} />
       <table className="meta">
         <tbody>
           <tr>

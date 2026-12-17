@@ -118,7 +118,9 @@ describe('the documents of Facturation at the charte of the cabinet (models of 0
 
   it('prints a quote with its validity, its detail, its conditions and « Bon pour accord » after the box of the firm', () => {
     const printed = text(render.offer(offer));
-    expect(printed).toMatch(/Devis N° de devis DE-2026-0004 Date d’émission 01\/12\/2026 Valable jusqu’au 31\/12\/2026/u);
+    expect(printed).toMatch(
+      /^LEGAREC · 10 rue de la Paix, 75002 Paris Devis Proposition chiffrée N° de devis DE-2026-0004 Date d’émission 01\/12\/2026 Valable jusqu’au 31\/12\/2026/u,
+    );
     expect(printed).toContain('Objet : Recouvrement amiable');
     expect(printed).toMatch(/Détail de la prestation .* Total TTC 600\.00/u);
     expect(printed).toMatch(/Conditions Devis valable 30 jours, jusqu’au 31\/12\/2026\. Bon pour accord : retour du devis daté et signé\./u);
@@ -147,11 +149,13 @@ describe('the documents of Facturation at the charte of the cabinet (models of 0
     expect(html).toContain("content: 'Article ' counter(article) ' – ';");
     expect(html).toContain('<h3>Objet</h3>');
     const printed = text(html);
-    expect(printed).toMatch(/Contrat N° de contrat CT-2026-0002 Date d’émission 01\/12\/2026 Cabinet LEGAREC/u);
+    expect(printed).toMatch(
+      /^LEGAREC · 10 rue de la Paix, 75002 Paris Contrat Recouvrement amiable de créances N° de contrat CT-2026-0002 Date d’émission 01\/12\/2026 Cabinet LEGAREC/u,
+    );
     expect(printed).toContain('Créancier Imprimerie SAS');
     expect(printed).toContain('Objet : Convention de recouvrement amiable entre LEGAREC et Imprimerie SAS');
     expect(printed).toMatch(
-      /Rémunération Commission de 8 % HT sur les sommes effectivement encaissées, et frais d’ouverture de 15 € HT .* Données personnelles Le cabinet traite/u,
+      /Rémunération La rémunération du cabinet est à la charge exclusive du créancier : honoraires de résultat de 8 % HT des sommes effectivement encaissées, et frais fixes de 15 € HT par dossier\. .* Données personnelles Chaque partie respecte le règlement général sur la protection des données\./u,
     );
     expect(printed).toContain('Contrat signé le 03/12/2026.');
     expect(printed).toMatch(/Pour LEGAREC Date et signature Pour le créancier Jeanne Martin Date et signature/u);
@@ -222,16 +226,33 @@ describe('the templates of Facturation in Paramètres › Modèles (texts since 
     };
     const manual: BillingPrint = { ...invoice, coversUntil: null, dueOn: '2026-12-15', settledOn: '2026-12-01', settledBy: 'CHEQUE' };
     const lined: BillingPrint = { ...invoice, lines: [{ label: 'Commission', detail: 'Sommes recouvrées : 1 000.00 €', net: 100, vat: 20, gross: 120 }] };
+    // What the charte of the models of the cabinet adds since 17/12/2026: the return address under the logo, and what the
+    // document is under its kind.
+    const withoutCharte = (printed: string) =>
+      printed
+        .replace(/^LEGAREC · 10 rue de la Paix, 75002 Paris /u, '')
+        .replace(/^(Facture|Devis|Contrat) (Prestation de services|Proposition chiffrée|Recouvrement amiable de créances) /u, '$1 ');
     for (const print of [invoice, credit, manual, lined]) {
       const legacy = legacyBillingPage(legacyCatalogueSource('fac-com'), billingFields(billingView(print, FIRM)), engine.assets);
-      expect(text(render.invoice(print)), print.number).toBe(text(legacy));
+      expect(withoutCharte(text(render.invoice(print))), print.number).toBe(text(legacy));
     }
+    // The words of the articles of the convention as they were written in Handlebars, before those of the cabinet's model.
+    const before: Record<string, string> = {
+      article_objet: 'Le créancier confie au cabinet le recouvrement amiable de ses factures impayées, transmises par import ou depuis son espace en ligne.',
+      article_remuneration:
+        'Commission de {{commission.taux}} sur les sommes effectivement encaissées, et frais d’ouverture de {{contrat.frais_ouverture}} par dossier.',
+      article_reversements: 'Les sommes encaissées sont reversées chaque mois, déduction faite de la commission, avec un relevé détaillé.',
+      article_duree: 'À compter du {{contrat.date_effet}}, pour {{contrat.duree}}, résiliable avec un préavis de {{contrat.preavis}}.',
+      article_donnees:
+        'Le cabinet traite les données des dossiers en sous-traitant du créancier (article 28 du RGPD), et en responsable du traitement pour sa comptabilité, sa sécurité, son personnel et sa téléphonie.',
+    };
     for (const [read, code] of [
       [offer, 'dev-amiable'],
       [contract, 'con-convention'],
     ] as const) {
       const legacy = legacyBillingPage(legacyCatalogueSource(code), billingFields(commercialView(read, FIRM)), engine.assets);
-      expect(text(render.offer(read)), code).toBe(text(legacy));
+      const zones = { ...catalogueZones(TEMPLATE_CATALOGUE.find((item) => item.id === code)!), ...(code === 'con-convention' ? before : {}) };
+      expect(withoutCharte(text(billingPage(engine, { offer: read }, FIRM, { code, zones }))), code).toBe(text(legacy));
     }
   });
 

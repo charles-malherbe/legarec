@@ -179,7 +179,7 @@ export const SENDING_REFUSALS: Record<SendingRefusal, string> = {
   CONTACT_CAP: 'le plafond de contacts de ce débiteur est atteint',
   OUTSIDE_HOURS: 'l’envoi est hors des plages autorisées',
   NO_EMAIL: 'le dossier n’a aucune adresse e-mail utilisable',
-  NO_ADDRESS: 'l’adresse postale du débiteur est incomplète',
+  NO_ADDRESS: 'l’adresse postale du débiteur est incomplète, ou trop longue pour la fenêtre de l’enveloppe',
   INDIVIDUAL: 'les relances par e-mail ne s’adressent pas à un particulier',
   NOT_SETTLED: 'le dossier n’est pas soldé',
   NO_PLAN_PROPOSED: 'aucun échéancier n’attend l’accord du débiteur',

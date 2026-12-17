@@ -10,14 +10,18 @@ export interface FirmLine {
   siren: string;
 }
 
-/** A4, its margins, and the number of each page after the first (« 2 / 3 »). */
+/**
+ * A4, its margins (charte of the models of the cabinet, 17/12/2026: 18 mm on the sides and at the bottom, 9 mm at the top of
+ * the first page and 14 mm of the next ones), and the number of each page after the first (« 2 / 3 »).
+ */
 export const NUMBERED_PAGES = `
   @page {
     size: A4;
-    margin: 16mm 16mm 20mm;
+    margin: 14mm 18mm 18mm;
     @bottom-right { content: counter(page) ' / ' counter(pages); font-family: 'Poppins', Arial, sans-serif; font-weight: 500; font-size: 7.5pt; color: #5D7087; }
   }
   @page :first {
+    margin-top: 9mm;
     @bottom-right { content: none; }
   }`;
 
@@ -51,6 +55,25 @@ export function IssuerHead({ firm, assets }: { firm: FirmLine; assets: CharteAss
         <br />
         SIREN {sirenText(firm.siren)}
       </div>
+    </header>
+  );
+}
+
+/**
+ * The head of a document of the firm with a model of its own (invoice, quote, contract, report): the logo of the kit and the
+ * return address under it (Paramètres › Cabinet), then its kind and what it is on the right.
+ */
+export function DocHead({ assets, kind, subtitle, sender }: { assets: CharteAssets; kind: ReactNode; subtitle?: ReactNode; sender?: string }): ReactElement {
+  return (
+    <header className="doc-head">
+      <div>
+        <img className="logo" src={assets.logo} alt="Logo du cabinet" />
+        {sender && <p className="return">{sender}</p>}
+      </div>
+      <h1 className="kind">
+        {kind}
+        {subtitle && <small>{subtitle}</small>}
+      </h1>
     </header>
   );
 }

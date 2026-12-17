@@ -1,10 +1,12 @@
 import type { ReactElement } from 'react';
 import type { CharteAssets } from './Charte';
-import { NUMBERED_PAGES, PdfPage } from './parts';
+import { DocHead, NUMBERED_PAGES, PdfPage } from './parts';
 
 /** What a report of Rapports prints (question 272): the figures of the screen for one period, as the charte writes them. */
 export interface ReportData {
   kicker: string;
+  /** The return address under the logo (« LEGAREC · 42 rue … »), from Paramètres › Cabinet; none, the logo alone. */
+  sender?: string;
   title: string;
   span: string;
   scope: string;
@@ -52,13 +54,7 @@ const CSS = `${NUMBERED_PAGES}
 export function Report({ data, assets }: { data: ReportData; assets: CharteAssets }): ReactElement {
   return (
     <PdfPage title={data.title} assets={assets} css={CSS}>
-      <header className="doc-head">
-        <img className="logo" src={assets.logo} alt="LEGAREC, cabinet de recouvrement" />
-        <h1 className="kind">
-          {data.kicker}
-          <small>{data.title}</small>
-        </h1>
-      </header>
+      <DocHead assets={assets} kind={data.kicker} subtitle={data.title} {...(data.sender ? { sender: data.sender } : {})} />
       <table className="meta">
         <tbody>
           <tr>

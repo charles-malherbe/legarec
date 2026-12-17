@@ -62,7 +62,7 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
     ]);
     for (const { file, text } of pages) {
       expect(text, file).toMatch(/<PdfPage |<Charte assets=\{assets\} \/>/u);
-      expect(text, file).toMatch(/<IssuerHead |<img className="logo[^"]*" src=\{assets\.logo\}/u);
+      expect(text, file).toMatch(/<IssuerHead |<DocHead |<img className="logo[^"]*" src=\{assets\.logo\}/u);
       expect(text, file).not.toMatch(/font-family:\s*(?:Arial|'Lora')/u);
     }
   });
@@ -117,7 +117,8 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
     const { html } = renderRecovery(facts({ reference: 'LGR-2026-04812"} *{' }), assets);
     expect(html).toContain("content: 'Réf. LGR-2026-04812 (suite)'");
     expect(html).toContain("content: counter(page) ' / ' counter(pages)");
-    expect(html).toMatch(/@page :first \{[^}]*margin-top: 13mm/u);
+    // The first page at the places of the window envelope (17/12/2026): no margin at its top, the blocks placed from its corner.
+    expect(html).toMatch(/@page :first \{[^}]*margin: 0 0 8mm/u);
     expect(html).toContain('<img class="logo letter-logo" src="data:image/png;base64,');
     expect(html).toContain("font-weight: 700; font-style: normal; src: url('data:font/woff;base64,");
     expect(html).not.toContain('{{');
