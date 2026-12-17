@@ -28,7 +28,11 @@ ALTER TABLE payment_plans
 CREATE UNIQUE INDEX payment_plans_replaced_once ON payment_plans (replaces_id) WHERE replaces_id IS NOT NULL;
 
 -- Those that wait for their debtor at this migration have their days from now: none expires at the deployment.
+-- Every plan waiting for its debtor, whatever its case: the owner reads them past their policies for this one line
+-- (the policies are forced on it, and it would see none; 20261217195900_invoices_rewritten_whole).
+ALTER TABLE payment_plans NO FORCE ROW LEVEL SECURITY;
 UPDATE payment_plans SET proposed_at = now() WHERE status = 'WAITING_DEBTOR';
+ALTER TABLE payment_plans FORCE ROW LEVEL SECURITY;
 
 -- A plan in default still holds its case: the next one replaces it (« Modifier le plan »), it is never asked beside it.
 DROP INDEX payment_plans_one_open;
