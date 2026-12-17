@@ -114,7 +114,7 @@ export function CreditorRequest({ data, onClose }: { data: CaseDetail; onClose: 
               <Alerte
                 tone="info"
                 compact
-                text="L’accord formel sur un échéancier de plus de 6 mois se donne dans l’espace créancier, une fois l’échéancier proposé depuis Échéanciers."
+                text="L’accord formel sur un échéancier plus long que la durée « Échéancier sans accord » de son mandat se donne dans l’espace créancier, une fois l’échéancier proposé depuis Échéanciers."
               />
             )}
           </>

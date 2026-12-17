@@ -15,6 +15,14 @@ import {
   newReminder,
   type ContactChannel,
   type LitigationCase,
+  filterPlans,
+  plansBlocks,
+  plansExportQuery,
+  planCancellationBody,
+  planRevisionBody,
+  splitPlan,
+  planDates,
+  todayInParis,
   type PaymentPlan,
   type Reminder,
   type ReminderType,
@@ -23,7 +31,7 @@ import {
 import { http, HttpResponse } from 'msw';
 import type { z } from 'zod';
 import { audit } from '../audit';
-import { done, forbidden, guarded, notFound, readsCases } from '../http';
+import { done, exportResponse, forbidden, guarded, notFound, readsCases } from '../http';
 import { actsOn, OFFICERS, readable, readPlansWith, remindInstallment } from './cases';
 import { contactCap, relancesText } from './settings';
 import { reportPlansWith } from './steering';
@@ -137,7 +145,10 @@ const monthly = (start: string, count: number) =>
     date.setUTCMonth(date.getUTCMonth() + index);
     return date.toISOString().slice(0, 10);
   });
-const plans: (Omit<PaymentPlan, 'canAct'> & { officerId: string })[] = [
+/** What the list adds to a stored plan (17/12/2026): its version, who holds it, and its life. */
+type StoredPlan = Omit<PaymentPlan, 'canAct' | 'version' | 'officer' | 'replacesOn' | 'expiresOn' | 'endedOn' | 'cancelReason'> &
+  Partial<Pick<PaymentPlan, 'version' | 'replacesOn' | 'expiresOn' | 'endedOn' | 'cancelReason'>> & { officerId: string };
+const seedPlans = (): StoredPlan[] => [
   {
     id: 'p1',
     caseId: 'tilleuls',
@@ -218,7 +229,66 @@ const plans: (Omit<PaymentPlan, 'canAct'> & { officerId: string })[] = [
     installments: series(240, monthly('2026-05-01', 12), 7),
     officerId: 'sm',
   },
+  // Hors maquette (17/12/2026): a plan proposed and not yet signed, then plans ended, for « Signature attendue » and « Clos ».
+  {
+    id: 'p7',
+    caseId: 'helio',
+    debtor: 'Groupe Hélio',
+    identifier: 'SIRET 319 935 185 00011',
+    creditorId: 'mt',
+    creditor: 'Médiatel',
+    total: 3675000,
+    state: 'WAITING_DEBTOR',
+    method: 'TRANSFER',
+    installments: series(6125, monthly('2027-01-05', 6), 0),
+    officerId: 'hb',
+    expiresOn: '2026-12-29',
+  },
+  {
+    id: 'p8',
+    caseId: 'castel',
+    debtor: 'Imprimerie Castel',
+    identifier: 'SIRET 571 049 741 00069',
+    creditorId: 'tl',
+    creditor: 'TransAlp Leasing',
+    total: 540000,
+    state: 'DONE',
+    method: 'CHEQUE',
+    installments: series(1800, monthly('2026-07-10', 3), 3),
+    officerId: 'hb',
+    endedOn: '2026-09-12',
+  },
+  {
+    id: 'p9',
+    caseId: 'valmont',
+    debtor: 'Garage Valmont',
+    identifier: 'SIRET 193 786 571 00094',
+    creditorId: 'tl',
+    creditor: 'TransAlp Leasing',
+    total: 2390000,
+    state: 'CANCELLED',
+    method: 'TRANSFER',
+    installments: series(3984, monthly('2026-06-15', 6), 2, 1),
+    officerId: 'cl',
+    endedOn: '2026-11-18',
+    cancelReason: 'Passage en contentieux',
+  },
 ];
+let plans = seedPlans();
+/** The days of Paramètres › Règles et validations (17/12/2026), as the API reads them. */
+const PLAN_DAYS_DEMO = { tolerance: 8, expiry: 15, reminder: 3 };
+const shownPlan = ({ officerId, ...plan }: StoredPlan, session: Session): PaymentPlan => ({
+  version: 1,
+  replacesOn: null,
+  expiresOn: null,
+  endedOn: null,
+  cancelReason: null,
+  ...plan,
+  officerId,
+  officer: OFFICERS[officerId]?.name ?? null,
+  canAct: acts(session, officerId),
+});
+const OPEN = ['ON_TRACK', 'DEFAULT', 'PENDING_MANAGER', 'WAITING_CREDITOR', 'WAITING_DEBTOR'];
 /** Accepted by its debtor: « À jour » or « En défaut », both active for the API (it never writes a default). */
 const running = (plan: { state: PaymentPlan['state'] }) => plan.state === 'ON_TRACK' || plan.state === 'DEFAULT';
 // A plan on track suspends the reminders of its case, as the API (question 303, 07/12/2026): in default, it suspends nothing.
@@ -226,6 +296,8 @@ readPlansWith((caseId) => plans.some((plan) => plan.caseId === caseId && plan.st
 const seedRequests = () => [
   {
     id: 'q1',
+    kind: 'MANAGER' as 'MANAGER' | 'DEBTOR',
+    caseId: 'demo',
     debtor: 'Bâtiplus SAS',
     creditor: 'Matériaux Delta',
     plan: '29 600 € en 8 mensualités de 3 700 € à partir du 15/12',
@@ -237,17 +309,22 @@ const seedRequests = () => [
   },
   {
     id: 'q2',
+    // Asked from the payment space (17/12/2026): answered by proposing a plan, the message stays in E-mails.
+    kind: 'DEBTOR' as 'MANAGER' | 'DEBTOR',
+    caseId: 'durand',
     debtor: 'Fromagerie Durand',
     creditor: 'Énergies Rhône',
     plan: '5 320 € en 3 mensualités de 1 774 €',
     origin: 'Demandé par le débiteur depuis son espace · 21/11 10:51',
-    flag: 'Demande débiteur',
+    flag: 'Demande du débiteur',
     tone: 'info',
     decision: null as string | null,
     version: 1,
   },
   {
     id: 'q3',
+    kind: 'MANAGER' as 'MANAGER' | 'DEBTOR',
+    caseId: 'valmont',
     debtor: 'Garage Valmont',
     creditor: 'TransAlp Leasing',
     plan: '23 900 € en 12 mensualités de 1 992 €',
@@ -459,6 +536,7 @@ export const resetCollection = () => {
   planned.clear();
   reminders = seedReminders();
   requests = seedRequests();
+  plans = seedPlans();
   interestRates = [];
   litigation = seedLitigation();
 };
@@ -612,20 +690,24 @@ export const collectionHandlers = [
       const manager = session.role === 'COLLECTION_MANAGER';
       const { role } = session;
       return HttpResponse.json({
-        plans: visible.map(({ officerId, ...plan }) => ({ ...plan, canAct: acts(session, officerId) })),
-        requests: role === 'CLAIMS_OFFICER' ? [] : requests,
+        plans: visible.map((plan) => shownPlan(plan, session)),
+        // The Responsable decides the plans beyond the mandate; whoever acts on its case answers a debtor's request.
+        requests: requests
+          .filter((item) => item.kind === 'DEBTOR' || role !== 'CLAIMS_OFFICER')
+          .map((item) => ({ ...item, canAct: item.kind === 'DEBTOR' ? actsOn(session, item.caseId) : manager })),
         canValidate: manager,
         thresholdMonths: 6,
+        days: PLAN_DAYS_DEMO,
         stats:
           role === 'CLAIMS_OFFICER'
             ? { active: visible.length, remaining: 1840000, nextMonth: 740000, nextMonthCount: 2, honored: 88, defaults: 0 }
             : { active: 38, remaining: 31248000, nextMonth: 4260000, nextMonthCount: 51, honored: 91, defaults: 4 },
         simulation:
           role === 'DIRECTOR'
-            ? { caseId: 'lagarde', debtor: 'Hôtel Lagarde', creditor: 'Énergies Rhône', balance: 1190000, ownedByDirector: true }
+            ? { caseId: 'lagarde', debtor: 'Hôtel Lagarde', creditor: 'Énergies Rhône', balance: 1190000, ownedByDirector: true, thresholdMonths: 6 }
             : manager
-              ? { caseId: 'demo', debtor: 'Bâtiplus SAS', creditor: 'Matériaux Delta', balance: 2960000, ownedByDirector: false }
-              : { caseId: 'helio', debtor: 'Groupe Hélio', creditor: 'Médiatel', balance: 3675000, ownedByDirector: false },
+              ? { caseId: 'demo', debtor: 'Bâtiplus SAS', creditor: 'Matériaux Delta', balance: 2960000, ownedByDirector: false, thresholdMonths: 6 }
+              : { caseId: 'helio', debtor: 'Groupe Hélio', creditor: 'Médiatel', balance: 3675000, ownedByDirector: false, thresholdMonths: 6 },
       });
     }),
   ),
@@ -661,7 +743,14 @@ export const collectionHandlers = [
       if (!actsOn(session, item.id)) return forbidden();
       const plan = plans.find((entry) => entry.caseId === item.id);
       const balance = plan ? plan.installments.filter((entry) => entry.state !== 'PAID').reduce((sum, entry) => sum + entry.amount, 0) : item.amount;
-      return HttpResponse.json({ caseId: item.id, debtor: item.name, creditor: item.creditor, balance, ownedByDirector: item.officerId === 'ad' });
+      return HttpResponse.json({
+        caseId: item.id,
+        debtor: item.name,
+        creditor: item.creditor,
+        balance,
+        ownedByDirector: item.officerId === 'ad',
+        thresholdMonths: 6,
+      });
     }),
   ),
   http.post(
@@ -684,6 +773,71 @@ export const collectionHandlers = [
         return done();
       },
     ),
+  ),
+  // « Exporter » of Échéanciers (17/12/2026): the plans of the list with its filters, the search in the body.
+  http.post(
+    '/api/payment-plans/export',
+    guarded<Info>(readsCases, async ({ request }, session) => {
+      const { query } = (await request.json()) as { query: string };
+      const filters = plansExportQuery.parse(Object.fromEntries(new URL(request.url).searchParams));
+      const shown = filterPlans(
+        plans.filter((plan) => reads(session, plan.officerId)).map((plan) => shownPlan(plan, session)),
+        { ...filters, query },
+        todayInParis(),
+      );
+      audit(session, `Export des échéanciers : ${shown.length} plans`);
+      return exportResponse(plansBlocks(shown), 'echeanciers', request);
+    }),
+  ),
+  // « Annuler le plan » (17/12/2026): an open plan of a case one acts on, at the version shown, with a reason.
+  http.post(
+    '/api/payment-plans/:id/cancellation',
+    guarded<Info>(readsCases, async ({ params, request }, session) => {
+      const plan = plans.find((item) => item.id === params.id && reads(session, item.officerId));
+      if (!plan) return notFound();
+      if (!acts(session, plan.officerId)) return forbidden();
+      const body = planCancellationBody.safeParse(await request.json());
+      if (!body.success) return HttpResponse.json({ code: 'VALIDATION' }, { status: 422 });
+      if (!OPEN.includes(plan.state) || (plan.version ?? 1) !== body.data.version) return conflict('CHANGED');
+      Object.assign(plan, { state: 'CANCELLED', endedOn: todayInParis(), cancelReason: body.data.reason, version: (plan.version ?? 1) + 1 });
+      audit(session, `Échéancier de ${plan.installments.length} mois annulé`);
+      return done();
+    }),
+  ),
+  // « Modifier le plan » (17/12/2026): a new version replaces the open plan, which is cancelled; signed again.
+  http.post(
+    '/api/payment-plans/:id/revision',
+    guarded<Info>(readsCases, async ({ params, request }, session) => {
+      const plan = plans.find((item) => item.id === params.id && reads(session, item.officerId));
+      if (!plan) return notFound();
+      if (!acts(session, plan.officerId)) return forbidden();
+      const body = planRevisionBody.safeParse(await request.json());
+      if (!body.success) return HttpResponse.json({ code: 'VALIDATION' }, { status: 422 });
+      if (!OPEN.includes(plan.state) || (plan.version ?? 1) !== body.data.version) return conflict('CHANGED');
+      const balance = plan.installments.filter((entry) => entry.state !== 'PAID').reduce((sum, entry) => sum + entry.amount, 0);
+      if (balance !== body.data.expected) return conflict('CHANGED');
+      const today = todayInParis();
+      const amounts = splitPlan(balance, body.data.months);
+      const dates = planDates(body.data.months, today);
+      Object.assign(plan, { state: 'CANCELLED', endedOn: today, cancelReason: 'Remplacé par une nouvelle version', version: (plan.version ?? 1) + 1 });
+      plans.push({
+        id: `${plan.id}-v${plan.version}`,
+        caseId: plan.caseId,
+        debtor: plan.debtor,
+        identifier: plan.identifier,
+        creditorId: plan.creditorId,
+        creditor: plan.creditor,
+        total: balance,
+        state: body.data.months > 6 ? 'PENDING_MANAGER' : 'WAITING_DEBTOR',
+        method: body.data.method,
+        installments: amounts.map((amount, index) => ({ number: index + 1, date: dates[index] ?? today, amount, state: 'UPCOMING' })),
+        officerId: plan.officerId,
+        replacesOn: today,
+        expiresOn: body.data.months > 6 ? null : new Date(Date.parse(`${today}T12:00:00Z`) + 15 * 86_400_000).toISOString().slice(0, 10),
+      });
+      audit(session, `Échéancier modifié : nouvelle version en ${body.data.months} mensualités`);
+      return done();
+    }),
   ),
   // Rates of each semester (question 75): read by the team, typed by the Director or the manager on their behalf.
   http.get(

@@ -71,6 +71,7 @@ const base = (
   ...item,
   // Counted when the queue is read, as the API (`creditorFacts`): the space of a creditor may close in between.
   creditorAccounts: 0,
+  planMonths: 6,
   coordinateHistory: [],
   invoices: [{ number: `F-${item.reference.slice(4)}`, due: '2026-10-12', amount: item.amount }],
   note: '',

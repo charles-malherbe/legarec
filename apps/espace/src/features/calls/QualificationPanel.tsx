@@ -474,9 +474,9 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
             <span>
               {months} mensualités de {formatCents(plan)} pour {formatCents(target.amount)}
             </span>
-            <span className={Number(months) > 6 ? layout.danger : layout.success}>
-              {Number(months) > 6
-                ? 'Plus de 6 mois : validation d’un responsable puis accord du créancier.'
+            <span className={Number(months) > target.planMonths ? layout.danger : layout.success}>
+              {Number(months) > target.planMonths
+                ? `Plus de ${target.planMonths} mois : validation d’un responsable puis accord du créancier.`
                 : 'Dans la limite autorisée : envoi direct au débiteur.'}
             </span>
           </div>
