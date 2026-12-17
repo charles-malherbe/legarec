@@ -13465,7 +13465,7 @@ export interface operations {
                     "application/json": {
                         items: {
                             /** @enum {string} */
-                            id: "installment-reminder" | "debtor-new-message" | "case-closed" | "plan-signature-code" | "plan-signed" | "receipt" | "cheque-bounced" | "installment-missed" | "payment-plan-decision" | "debtor-request-received" | "creditor-invitation" | "creditor-password-reset" | "creditor-request" | "creditor-request-contact" | "creditor-report-available" | "remittance-invoice" | "creditor-new-activity" | "import-report" | "payment-plan-approval-request" | "staff-invitation" | "staff-password-reset" | "staff-new-device" | "staff-2fa-enabled" | "delegation-changed" | "scheduled-report" | "ops-alert" | "staff-message" | "notifications-digest" | "email-verification";
+                            id: "installment-reminder" | "debtor-new-message" | "case-closed" | "plan-signature-code" | "plan-signed" | "reminder-0" | "receipt" | "cheque-bounced" | "installment-missed" | "payment-plan-decision" | "debtor-request-received" | "creditor-invitation" | "creditor-password-reset" | "creditor-request" | "creditor-request-contact" | "creditor-report-available" | "remittance-invoice" | "creditor-new-activity" | "import-report" | "payment-plan-approval-request" | "staff-invitation" | "staff-password-reset" | "staff-new-device" | "staff-2fa-enabled" | "delegation-changed" | "scheduled-report" | "ops-alert" | "staff-message" | "notifications-digest" | "email-verification";
                             name: string;
                             /** @enum {string} */
                             group: "DEBTOR" | "CREDITOR" | "STAFF" | "SEVERAL";
@@ -13524,7 +13524,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        id: "installment-reminder" | "debtor-new-message" | "case-closed" | "plan-signature-code" | "plan-signed" | "receipt" | "cheque-bounced" | "installment-missed" | "payment-plan-decision" | "debtor-request-received" | "creditor-invitation" | "creditor-password-reset" | "creditor-request" | "creditor-request-contact" | "creditor-report-available" | "remittance-invoice" | "creditor-new-activity" | "import-report" | "payment-plan-approval-request" | "staff-invitation" | "staff-password-reset" | "staff-new-device" | "staff-2fa-enabled" | "delegation-changed" | "scheduled-report" | "ops-alert" | "staff-message" | "notifications-digest" | "email-verification";
+                        id: "installment-reminder" | "debtor-new-message" | "case-closed" | "plan-signature-code" | "plan-signed" | "reminder-0" | "receipt" | "cheque-bounced" | "installment-missed" | "payment-plan-decision" | "debtor-request-received" | "creditor-invitation" | "creditor-password-reset" | "creditor-request" | "creditor-request-contact" | "creditor-report-available" | "remittance-invoice" | "creditor-new-activity" | "import-report" | "payment-plan-approval-request" | "staff-invitation" | "staff-password-reset" | "staff-new-device" | "staff-2fa-enabled" | "delegation-changed" | "scheduled-report" | "ops-alert" | "staff-message" | "notifications-digest" | "email-verification";
                         name: string;
                         /** @enum {string} */
                         group: "DEBTOR" | "CREDITOR" | "STAFF" | "SEVERAL";
