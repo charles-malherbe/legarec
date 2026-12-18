@@ -24,5 +24,6 @@ it('writes the values as asked', () => {
     <Repartition label="Montants par statut" data={[{ name: 'Soldé', value: 1200, color: 'var(--success)' }]} valueFormatter={(value) => `${value} €`} />,
   );
   expect(screen.getByRole('img', { name: 'Montants par statut : Soldé 1200 €' })).toBeInTheDocument();
-  expect(screen.getByText('1200 €')).toBeVisible();
+  // The figure, then its unit written smaller (Chiffre).
+  expect(screen.getByText('1200').closest('strong')).toHaveTextContent('1200 €');
 });
