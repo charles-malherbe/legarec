@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openExternal, toTelHref } from './index';
 
 it('builds international tel links', () => {
@@ -28,4 +28,38 @@ it('computes the French VAT number of a SIREN', async () => {
   expect(vatNumberOf('130 025 265')).toBe('FR07130025265');
   expect(vatNumberOf('552120222')).toBe('FR27552120222');
   expect(vatNumberOf('12345')).toBe('');
+});
+
+describe('the sector of a company, read from its main activity (18/12/2026)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const companyOf = async (activity: string | null) => {
+    const { findCompany } = await import('./publicData');
+    const found = { siren: '552100554', nom_complet: 'EXEMPLE', activite_principale: activity, siege: { siret: '55210055400013' } };
+    vi.stubGlobal('fetch', () => Promise.resolve(Response.json({ results: [found] })));
+    return findCompany('552100554');
+  };
+
+  it.each([
+    ['NAF rév. 2', '46.73A', 'Commerce de gros (commerce interentreprises) de bois et de matériaux de construction'],
+    ['NAF 2025, a class split in several', '46.83G', 'Commerce de gros de bois et matériaux de construction'],
+    ['NAF 2025, a class left whole', '46.82Y', 'Commerce de gros de minerais et de métaux'],
+  ])('%s: %s has its official title', async (_nomenclature, activity, sector) => {
+    expect(await companyOf(activity)).toMatchObject({ activity, sector });
+  });
+
+  it.each(['99.99Z', '99.99Y', '46.73', 'constructor'])('the unknown code %s is kept, without a title', async (activity) => {
+    expect(await companyOf(activity)).toMatchObject({ activity, sector: '' });
+  });
+
+  it('a company without an activity has neither', async () => {
+    expect(await companyOf(null)).toMatchObject({ activity: '', sector: '' });
+  });
+
+  it('every code of both nomenclatures finds the title of its own', async () => {
+    const { NAF_SUBCLASSES } = await import('./naf');
+    const { NAF_2025_SUBCLASSES } = await import('./naf2025');
+    const titles = [...Object.entries(NAF_SUBCLASSES), ...Object.entries(NAF_2025_SUBCLASSES)];
+    expect(new Set(titles.map(([activity]) => activity)).size).toBe(732 + 747);
+    for (const [activity, sector] of titles) expect(await companyOf(activity)).toMatchObject({ activity, sector });
+  });
 });
