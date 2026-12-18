@@ -661,7 +661,14 @@ describe('rights of the roles inside', () => {
       'bank_imports UPDATE (duplicates, transactions)',
       'bank_transactions INSERT (*)',
       'bank_transactions SELECT (*)',
-      'bank_transactions UPDATE (apply_after, auto_tried_at, case_id, creditor_id, decided_at, decided_by, failure, match_kind, match_mode, on_behalf_of_id, payment_id, status, version)',
+      'bank_transactions UPDATE (apply_after, auto_tried_at, case_id, creditor_id, decided_at, decided_by, failure, invoice_ids, match_kind, match_mode, match_rule, on_behalf_of_id, payment_id, rules_tried_at, status, version)',
+      // Pointage sur les factures (18/12/2026): the journal of each pointing, and the payers learned.
+      'bank_match_events DELETE (*)',
+      'bank_match_events INSERT (*)',
+      'bank_match_events SELECT (*)',
+      'bank_payers DELETE (*)',
+      'bank_payers INSERT (*)',
+      'bank_payers SELECT (*)',
       'commission_drafts DELETE (*)',
       'commission_drafts INSERT (*)',
       'commission_drafts SELECT (*)',
@@ -1547,6 +1554,8 @@ describe('rights on the functions', () => {
       // Comptabilité (17/12/2026): the commission invoiced apart from the switch-over, and the bank read.
       'settled_day commission_switch one_commission_regime commission_switch_state set_commission_switch prepare_commissions cents_text commission_label commission_draft_lines commission_overview issue_commission reconcile_transfer',
       'bank_overview bank_candidates bank_match bank_unmatch bank_set_scope bank_pending bank_applied bank_not_applied bank_auto_match bank_apply_auto bank_insert bank_import bank_connect bank_disconnect bank_connections_to_follow bank_connection_update tell_bank_consent dedicated_iban gocardless_keys purge_accounting_lines',
+      // Pointage des virements sur les factures (18/12/2026).
+      'norm_ref bank_event bank_rule_inputs bank_rules_to_try bank_rule_match bank_match_invoices bank_reject bank_list bank_unpaid_invoices bank_reconciliation tell_bank_failure purge_bank_match_events',
       // « Commentaires » of a case (17/12/2026).
       'forget_case_comments',
       // Statuses and references of the invoices (17/12/2026).
