@@ -23,8 +23,7 @@
   letter-spacing: 0.0468em;
   fill: var(--brand-ardoise);
 }
-.shield,
-.rule {
+.shield {
   fill: var(--brand-marine);
 }
 .arrows {
@@ -40,9 +39,7 @@
   display: inline;
 }
 :global(:root[data-theme='dark']) .name,
-:global([data-dark]) .name,
-:global(:root[data-theme='dark']) .rule,
-:global([data-dark]) .rule {
+:global([data-dark]) .name {
   fill: var(--brand-blanc);
 }
 :global(:root[data-theme='dark']) .slogan,
