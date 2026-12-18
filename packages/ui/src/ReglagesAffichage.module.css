@@ -67,6 +67,28 @@
   margin: 0;
   accent-color: var(--marine);
 }
+/* « Mode malvoyant » (17/12/2026): two big buttons, drawn as « Densité des tableaux » of Mon compte. */
+.group[data-size='md'] .options {
+  gap: var(--sp-3);
+}
+.group[data-size='md'] .option {
+  gap: var(--sp-2);
+  min-height: var(--control-md);
+  padding: 0 var(--sp-4);
+  border-color: var(--border);
+  border-radius: var(--r-md);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  color: var(--text);
+}
+.group[data-size='md'] .option[data-checked] {
+  border-color: var(--marine);
+  color: var(--marine-text);
+  box-shadow: none;
+}
+.group[data-size='md'] legend {
+  font-size: var(--fs-sm);
+}
 .option:has(input:focus-visible) {
   outline: 2px solid var(--marine);
   outline-offset: 2px;

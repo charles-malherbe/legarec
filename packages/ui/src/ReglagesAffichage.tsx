@@ -2,7 +2,6 @@ import { LOW_VISION_PRESET, LOW_VISION_THEME, presetChanges, STANDARD_DISPLAY, T
 import { useId } from 'react';
 import type { Affichage } from './affichage';
 import { Case } from './Case';
-import { Interrupteur } from './Interrupteur';
 import css from './ReglagesAffichage.module.css';
 
 export interface ReglagesAffichageProps {
@@ -56,11 +55,16 @@ export function ReglagesAffichage({ value, onChange, layout = 'panel' }: Reglage
   return (
     <div className={css.root} data-layout={layout}>
       <div className={css.preset}>
-        <Interrupteur
-          checked={display.lowVision}
+        {/* Two buttons, « Activé » and « Désactivé », like « Densité des tableaux » (17/12/2026), rather than a switch. */}
+        <Choix
+          size="md"
           label="Mode malvoyant"
-          labelPosition="end"
-          onToggle={(on) => onChange(on ? { theme: LOW_VISION_THEME, display: LOW_VISION_PRESET } : { theme, display: STANDARD_DISPLAY })}
+          value={display.lowVision ? 'on' : 'off'}
+          options={[
+            ['on', 'Activé'],
+            ['off', 'Désactivé'],
+          ]}
+          onChange={(on) => onChange(on === 'on' ? { theme: LOW_VISION_THEME, display: LOW_VISION_PRESET } : { theme, display: STANDARD_DISPLAY })}
         />
         <span className={css.hint} aria-live="polite">
           {display.lowVision
@@ -102,7 +106,7 @@ export function ReglagesAffichage({ value, onChange, layout = 'panel' }: Reglage
         disabled={isStandard(display)}
         onClick={(event) => {
           // Disabled once done: the focus goes back to « Mode malvoyant » rather than out of the settings.
-          event.currentTarget.closest(`.${css.root}`)?.querySelector<HTMLElement>('[role="switch"]')?.focus();
+          event.currentTarget.closest(`.${css.root}`)?.querySelector<HTMLElement>(`.${css.preset} input[type="radio"]`)?.focus();
           onChange({ theme, display: STANDARD_DISPLAY });
         }}
       >
@@ -112,10 +116,22 @@ export function ReglagesAffichage({ value, onChange, layout = 'panel' }: Reglage
   );
 }
 
-function Choix<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (value: T) => void }) {
+function Choix<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  size,
+}: {
+  label: string;
+  value: T;
+  options: [T, string][];
+  onChange: (value: T) => void;
+  size?: 'md';
+}) {
   const name = useId();
   return (
-    <fieldset className={css.group}>
+    <fieldset className={css.group} data-size={size}>
       <legend>{label}</legend>
       <div className={css.options}>
         {options.map(([id, text]) => (

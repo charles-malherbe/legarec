@@ -365,7 +365,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Dans l’espace, « Mode malvoyant » est dans le menu du compte, ouvert en cliquant sur votre avatar en haut à droite : un clic l’active ou le retire. Sur les pages publiques, le bouton « Mode malvoyant » (un œil) est en haut de l’écran, et la lune y règle le mode sombre.',
               'Le menu du compte (le rond à vos initiales) choisit le thème clair, sombre ou système ; tous les autres réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences).',
-              'Tous les réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences) : « Mode malvoyant » et « Thème » en tête, le reste sous « Réglages détaillés », qui s’ouvre d’un clic (et de lui-même quand vous avez réglé un affichage à vous). Chaque changement s’applique tout de suite.',
+              'Tous les réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences) : « Mode malvoyant » (deux boutons, « Activé » et « Désactivé », comme « Densité des tableaux ») et « Thème » en tête, le reste sous « Réglages détaillés », qui s’ouvre d’un clic (et de lui-même quand vous avez réglé un affichage à vous). Chaque changement s’applique tout de suite.',
             ],
           },
           {
