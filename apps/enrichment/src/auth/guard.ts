@@ -1,0 +1,60 @@
+import { Inject, Injectable, SetMetadata, type CanActivate, type ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import type { Request } from 'express';
+import { isIP, type BlockList } from 'node:net';
+import { forbidden, tooMany, unauthorized } from '../http/errors';
+import { ApiKeys, type ApiKey } from './api-keys';
+import { RateLimiter } from './rate-limit';
+
+const PUBLIC = Symbol('public');
+const ADMIN = Symbol('admin');
+/** No key asked: the health check of Docker. Still behind the network filter. */
+export const Public = () => SetMetadata(PUBLIC, true);
+/** An admin key only (removal from the opt-out list). */
+export const AdminOnly = () => SetMetadata(ADMIN, true);
+
+export const NETWORKS = Symbol('NETWORKS');
+
+export type KeyedRequest = Request & { apiKey?: ApiKey };
+
+/** The key of the request, set by the guard; a route without @Public() never runs without one. */
+export function keyOf(request: KeyedRequest): ApiKey {
+  if (!request.apiKey) throw unauthorized();
+  return request.apiKey;
+}
+
+function inList(list: BlockList, address: string): boolean {
+  const plain = address.startsWith('::ffff:') && isIP(address.slice(7)) === 4 ? address.slice(7) : address;
+  const family = isIP(plain);
+  return family !== 0 && list.check(plain, family === 6 ? 'ipv6' : 'ipv4');
+}
+
+/**
+ * Every route, in this order: the caller's network (second barrier behind the proxy), then the key (401 when absent, unknown
+ * or revoked), then the admin flag (403), then the rate of the key (429).
+ */
+@Injectable()
+export class KeyGuard implements CanActivate {
+  constructor(
+    @Inject(Reflector) private readonly reflector: Reflector,
+    @Inject(ApiKeys) private readonly keys: ApiKeys,
+    @Inject(RateLimiter) private readonly limiter: RateLimiter,
+    @Inject(NETWORKS) private readonly allowed: BlockList | null,
+  ) {}
+
+  canActivate(context: ExecutionContext): boolean {
+    const request = context.switchToHttp().getRequest<KeyedRequest>();
+    if (this.allowed && !inList(this.allowed, request.ip ?? '')) throw forbidden();
+    const targets = [context.getHandler(), context.getClass()];
+    if (this.reflector.getAllAndOverride<boolean>(PUBLIC, targets)) return true;
+    const header = request.headers.authorization ?? '';
+    const match = /^Bearer (\S+)$/u.exec(header);
+    const key = match?.[1] ? this.keys.verify(match[1]) : null;
+    if (!key) throw unauthorized();
+    if (this.reflector.getAllAndOverride<boolean>(ADMIN, targets) && !key.admin) throw forbidden();
+    const wait = this.limiter.take(key.id, key.ratePerMinute);
+    if (wait > 0) throw tooMany(wait);
+    request.apiKey = key;
+    return true;
+  }
+}

@@ -1,0 +1,114 @@
+# Service d'enrichissement (`apps/enrichment`)
+
+Complète une fiche contact ou entreprise (nom, domaine, SIREN ou SIRET) avec ce qui lui manque : informations de la société, e-mail professionnel, téléphone. Chaque valeur est vérifiée à sa source et rendue avec sa provenance. Il sert les clients internes du cabinet (CRM, n8n, équipe) sous `https://api.legarec.fr/v1/…`, à côté de l'API de l'application, qu'il ne touche pas.
+
+Service séparé (décision du 18/12/2026) : son propre conteneur, son propre fichier SQLite, aucun accès à la base des dossiers. Un crawler de sites non fiables et un vérificateur SMTP ne tournent pas dans le processus qui détient les dossiers.
+
+## Avancement
+
+| Lot | Contenu | État |
+|---|---|---|
+| 1 | Socle : configuration, clés d'API, limites de débit, liste d'opposition, logs sans données personnelles, protection SSRF, `/health` | fait |
+| 2 | Modèle de données et orchestrateur (statuts, confiance, fusion sans écrasement, résultat partiel) | à venir |
+| 3 | Registre (API Recherche d'entreprises), SIREN/SIRET, NAF rév. 2 et NAF 2025 | à venir |
+| 4 | TVA intracommunautaire et VIES | à venir |
+| 5 | Site officiel (robots.txt, mentions légales, JSON-LD, liens `tel:` et `mailto:`) | à venir |
+| 6 | Téléphones | à venir |
+| 7 | E-mail nominatif (formats, MX, SMTP simulé, catch-all) | à venir |
+| 8 | Jobs, CSV, webhook signé | à venir |
+| 9 | CLI d'enrichissement, connecteur CRM | à venir |
+| 10 | Déploiement (Compose, Caddy, sauvegardes, smoke test) | à venir, avec accord |
+| 11 | Activation du SMTP réel (HELO, A, PTR, SPF, listes noires) | à venir, avec accord |
+
+## Développement
+
+Node 26 et pnpm, depuis la racine du dépôt :
+
+```bash
+pnpm install
+pnpm exec vitest run --project enrichment     # tests, sans aucun accès réseau
+pnpm --filter @legarec/enrichment typecheck
+pnpm --filter @legarec/enrichment build
+```
+
+Les tests bloquent tout accès réseau hors de la boucle locale (`test/setup.ts`) : une requête HTTP, une résolution DNS ou une connexion SMTP oubliée échoue au lieu de partir. Aucune connexion SMTP réelle n'a lieu en développement ni en test.
+
+## Configuration
+
+Variables listées dans [`env.example`](env.example). En production, le fichier `/etc/legarec/enrichment.env` du serveur, hors du dépôt. Une valeur invalide arrête le service au démarrage ; le message nomme la variable, jamais sa valeur.
+
+`ENRICHMENT_HASH_KEY` (32 caractères au moins, tirés au hasard) protège la liste d'opposition et les clés d'API : la changer rend la liste inopérante et invalide toutes les clés. Elle se garde avec les sauvegardes.
+
+## Clés d'API
+
+Une clé par client interne (CRM, n8n, équipe), créée en ligne de commande, affichée une seule fois, conservée sous forme d'empreinte HMAC uniquement. Chaque clé a sa limite de débit (requêtes par minute) ; une clé administratrice peut, seule, retirer une entrée de la liste d'opposition.
+
+```bash
+node dist/cli.js keys create --name n8n --rate 120 --webhook https://n8n.legarec.fr
+node dist/cli.js keys create --name administration --admin
+node dist/cli.js keys list
+node dist/cli.js keys revoke n8n
+```
+
+En production, ces commandes se lancent dans le conteneur du service (procédure au lot 10).
+
+Appel : en-tête `Authorization: Bearer lgr_…`. Sans clé, avec une clé inconnue ou révoquée : 401. Clé non administratrice sur une route réservée : 403. Débit dépassé : 429 avec `Retry-After`.
+
+## Liste d'opposition
+
+E-mails, domaines et SIREN dont le titulaire refuse le traitement. Seules leurs empreintes HMAC sont conservées, jamais les valeurs.
+
+- Consultée avant tout traitement : aucune requête, sonde SMTP comprise, vers un domaine ou une entreprise opposés.
+- Consultée de nouveau avant de répondre : un e-mail trouvé qui figure dans la liste n'est jamais renvoyé.
+- Un e-mail est refusé par sa propre entrée ou par celle de son domaine ; un SIRET, par le SIREN qu'il contient.
+
+```bash
+curl -X POST https://api.legarec.fr/v1/optout -H "Authorization: Bearer $CLE" -H 'Content-Type: application/json' \
+  -d '{"type":"email","value":"prenom.nom@exemple.fr"}'          # 204, qu'elle y soit déjà ou non
+curl -X DELETE https://api.legarec.fr/v1/optout -H "Authorization: Bearer $CLE_ADMIN" -H 'Content-Type: application/json' \
+  -d '{"type":"domain","value":"exemple.fr"}'                     # 204, 404 si absente, 403 sans clé admin
+```
+
+La valeur voyage dans le corps de la requête, jamais dans l'URL : elle n'atteint aucun journal d'accès.
+
+## Journaux
+
+Le journal n'écrit qu'une liste fermée de champs techniques (route déclarée, statut, durée, identifiant de la clé, type d'erreur) et rejette toute valeur qui n'a pas la forme d'un mot technique. Ni l'URL demandée, ni le corps, ni le message d'une erreur n'y entrent : un e-mail, un nom, un téléphone ou un domaine ne peut pas y apparaître, même par erreur. Un test le vérifie.
+
+## Requêtes sortantes (protection SSRF)
+
+Toute requête sortante (crawl, redirections, registres, webhooks) passe par `safeFetch` :
+
+- http et https seulement, ports 80 et 443, aucun identifiant dans l'URL ;
+- toutes les adresses du nom doivent être publiques : une seule adresse privée, locale ou réservée (IPv4 ou IPv6, formes mappées, NAT64, 6to4 et Teredo comprises) suffit à refuser ;
+- la connexion part vers l'adresse vérifiée, sans nouvelle résolution du nom, et l'adresse réellement jointe par le socket est contrôlée à son tour ;
+- chaque redirection est vérifiée de la même façon, cinq au plus, aucune pour un webhook ;
+- temps et taille de réponse bornés, pas de compression acceptée.
+
+## Données conservées
+
+Liste fermée, toutes les durées sont réglables :
+
+| Donnée | Durée |
+|---|---|
+| Clés d'API (empreintes) | jusqu'à révocation, puis la ligne reste pour mémoire |
+| Liste d'opposition (empreintes) | jusqu'au retrait par une clé administratrice |
+| Jobs et leurs résultats | `ENRICHMENT_JOBS_RETENTION_DAYS` (30 jours par défaut) |
+| Cache des vérifications (registre, VIES, MX, SMTP) | `ENRICHMENT_CACHE_RETENTION_DAYS` (30 jours par défaut) |
+| Format d'e-mail validé par domaine (jamais d'adresse) | tant qu'il sert |
+
+Aucune base de contacts n'est constituée.
+
+## Obligations RGPD de Legarec (à faire valider par le DPO ou un juriste)
+
+Legarec est responsable du traitement. Usage B2B uniquement.
+
+- **Base légale** : intérêt légitime, avec une mise en balance des intérêts écrite (finalité, nécessité, attentes raisonnables des personnes, garanties : liste d'opposition, minimisation, durées courtes).
+- **Information des personnes** : au plus tard un mois après la collecte, ou dès le premier contact (article 14 du RGPD), avec la source des données et le moyen de s'opposer.
+- **Droit d'opposition** : la liste d'opposition et ses endpoints ; toute demande reçue y est ajoutée sans délai.
+- **Registre des traitements** : ajouter ce traitement (finalité, catégories de données, sources, destinataires, durées, mesures de sécurité).
+- **Durées de conservation** : celles du tableau ci-dessus, à confirmer.
+- **Sous-traitants** : contrat (article 28) avec l'hébergeur et chaque fournisseur tiers activé.
+- **Hébergement** : le serveur actuel est chez OVH à Beauharnois (Canada), hors de l'UE (question 520 de `QUESTIONS.md`).
+- **Analyse d'impact (AIPD)** : à envisager (collecte à grande échelle, croisement de sources, personnes non informées au moment de la collecte).
+- **Entreprises individuelles** : le nom d'un entrepreneur individuel est une donnée personnelle ; le registre signale celles qui refusent la diffusion commerciale (`statut_diffusion`, `opposition_diffusion_commerciale`), que le service respectera au lot 3.
