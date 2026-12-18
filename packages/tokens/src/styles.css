@@ -8,12 +8,99 @@
   --font-brand: Roboto, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
   /* Ink of the sign-in and lock screens (DECISIONS.md, 17/12/2026), not in the mockup. */
   --encre: #16233b;
+  /* Sign-in and lock screens (18/12/2026): the navy of the logo lights the ink from the top left, the gold of the
+     emblem marks the icons; one family with the logo instead of a flat grey-blue. */
+  --encre-glow: rgba(0, 43, 116, 0.75);
+  --encre-glow-2: rgba(252, 190, 3, 0.07);
+  --or-veil: rgba(252, 190, 3, 0.12);
+  --or-veil-border: rgba(252, 190, 3, 0.3);
   /* Colours of the logo set again in text (DECISIONS.md, 18/12/2026): those of the media kit, the same in dark mode. */
   --brand-marine: #002b74;
   --brand-or: #fcbe03;
   --brand-ardoise: #5d7087;
   --brand-blanc: #ffffff;
   --brand-slogan-negatif: #c7d3e6;
+}
+/* Palette harmonised with the logo (request of the user, 18/12/2026; DECISIONS.md): the tones of the mockup were generic
+   (emerald, amber, rose, sky); they now share the logo's navy, gold and slate. Each text colour keeps 4.5:1 or more on
+   its background and on the page, each solid background 5:1 or more under white text, in both modes. */
+:root {
+  --surface-2: #f5f7fa;
+  --surface-3: #f1f4f9;
+  --success-bg: #eaf6ef;
+  --success-border: #b7dfc6;
+  --success: #2e8b57;
+  --success-strong: #3fa46a;
+  --success-fg: #1e6b43;
+  --solid-success: #1e6b43;
+  --success-ring: rgba(63, 164, 106, 0.55);
+  --success-ring-0: rgba(63, 164, 106, 0);
+  --warning-bg: #fff6d6;
+  --warning-border: #f2d58a;
+  --warning: #b37708;
+  --warning-fg: #7a4e05;
+  --solid-warning: #7a4e05;
+  --danger-bg: #fceeec;
+  --danger-border: #f3c5bf;
+  --danger: #c8382b;
+  --danger-fg: #a52a1f;
+  --solid-danger: #a52a1f;
+  --danger-dark: #6b1a13;
+  --danger-on-dark: #f6a9a0;
+  --info-bg: #edf3fb;
+  --info-border: #c3d5ee;
+  --info: #2f6db5;
+  --info-fg: #1f5596;
+  --solid-info: #1f5596;
+  --violet-bg: #f4f2fc;
+  --violet-border: #d9d2f3;
+  --violet: #6e50c8;
+  --violet-fg: #5b3fb0;
+  --solid-violet: #5b3fb0;
+  --teal-bg: #e3f4f2;
+  --teal: #1f8a80;
+  --teal-fg: #14605a;
+  --solid-teal: #14605a;
+}
+:root[data-theme='dark'] {
+  /* A deeper ink than the page, so that the two sides of the sign-in stay apart. */
+  --encre: #0a1426;
+  --encre-glow: rgba(0, 43, 116, 0.6);
+  --marine: #2f5fbd;
+  --marine-hover: #2a55aa;
+  --bleu-pale: #1a2848;
+  --gris-clair: #0b1220;
+  --surface: #111b2e;
+  --surface-2: #0b1220;
+  --surface-3: #18243a;
+  --border: #263450;
+  --border-strong: #6b7c99;
+  --surface-dark: #060d1c;
+  --surface-dark-2: #13203c;
+  --border-dark: #26395e;
+  --success-bg: #0e2a1e;
+  --success-border: #1e5a3c;
+  --success: #3fa46a;
+  --success-fg: #7dd3a5;
+  --warning-bg: #2e240a;
+  --warning-border: #6b5310;
+  --warning: #e0a820;
+  --warning-fg: #f5ce6b;
+  --danger-bg: #33130f;
+  --danger-border: #7a2a20;
+  --danger: #cc3d30;
+  --danger-fg: #f6a9a0;
+  --info-bg: #0e2340;
+  --info-border: #234a7a;
+  --info: #4c8bd6;
+  --info-fg: #9cc3f0;
+  --violet-bg: #221a44;
+  --violet-border: #44358a;
+  --violet: #8c74e0;
+  --violet-fg: #c3b5f5;
+  --teal-bg: #0b2b28;
+  --teal: #2fa89a;
+  --teal-fg: #7ed9cf;
 }
 /* Sizes of the text and the controls in rem instead of the px of the mockup (DECISIONS.md, 28/11/2026): the size chosen
    in the browser counts, 16 px giving the mockup. No text under 12 px: --fs-2xs, 11 px in the mockup, is 12 px. The
@@ -96,14 +183,14 @@ figcaption {
   --text-3: var(--text-2);
   --ardoise: var(--text-2);
   --border: var(--border-strong);
-  --success-fg: #065f46;
+  --success-fg: #05503b;
   --warning-fg: #7a3e06;
   --danger-fg: #9f1239;
-  --info-fg: #075985;
+  --info-fg: #064a70;
   --violet-fg: #5b21b6;
   --teal-fg: #134e4a;
-  --solid-info: #075985;
-  --solid-success: #065f46;
+  --solid-info: #064a70;
+  --solid-success: #05503b;
   --solid-warning: #7a3e06;
   --solid-danger: #9f1239;
   --on-dark-muted: var(--on-dark-2);
