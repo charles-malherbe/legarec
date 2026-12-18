@@ -243,7 +243,7 @@ describe('the texts of the library', () => {
     renderUi(
       <Sidebar
         active="/"
-        groups={[{ id: 'pil', label: 'Pilotage', items: [{ href: '/', label: 'Tableau de bord', icon: 'home' }] }]}
+        groups={[{ id: 'pil', label: 'Pilotage', items: [{ href: '/', label: 'Tableau de bord', icon: 'dashboard' }] }]}
         footer={[]}
         creditors={[
           { id: 'all', name: 'Tous les créanciers', initials: '∗', count: 248 },

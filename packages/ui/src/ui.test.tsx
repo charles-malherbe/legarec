@@ -469,7 +469,7 @@ describe('Sidebar', () => {
         </button>
         <Sidebar
           groups={[
-            { id: 'pil', label: 'Pilotage', items: [{ href: '/', label: 'Tableau de bord', icon: 'home' }] },
+            { id: 'pil', label: 'Pilotage', items: [{ href: '/', label: 'Tableau de bord', icon: 'dashboard' }] },
             {
               id: 'rec',
               label: 'Recouvrement',
@@ -479,7 +479,7 @@ describe('Sidebar', () => {
               ],
             },
           ]}
-          footer={[{ href: '/parametres', label: 'Paramètres', icon: 'settings' }]}
+          footer={[{ href: '/parametres', label: 'Paramètres', icon: 'sliders' }]}
           creditors={creditors(3)}
           creditorId="all"
           creditorsHref="/creanciers"

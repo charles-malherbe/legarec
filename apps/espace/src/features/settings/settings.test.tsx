@@ -937,14 +937,21 @@ describe('templates', () => {
     // Its name is free again.
     expect((await call('cl', '/templates', { name: 'Relance après appel', kind: 'SMS' })).status).toBe(200);
   });
-  it('shows a template in read only, with the merge fields of an example (05/12/2026)', async () => {
+  it('shows a template in read only, with the merge fields of an example, in a window (05/12/2026, 18/12/2026)', async () => {
     openAs('hb', '/parametres/modeles');
     const show = await screen.findByRole('button', { name: 'Afficher : Relance amiable' });
     await userEvent.click(show);
-    expect(show).toHaveAttribute('aria-expanded', 'true');
-    const preview = await screen.findByRole('region', { name: 'Aperçu en lecture seule' });
+    const window = await screen.findByRole('dialog', { name: 'Aperçu : Relance amiable' });
+    const preview = within(window).getByRole('region', { name: 'Aperçu en lecture seule' });
     expect(await within(preview).findByText(/Lecture seule, avec les valeurs d’exemple/)).toBeVisible();
     expect(within(preview).queryByText(/\{creance\.principal\}/)).toBeNull();
+    // A letter is always an A4 page: laid out at 794 × 1123 px, then scaled to the window.
+    const page = await within(preview).findByTitle('Aperçu de « Relance amiable »');
+    expect(page).toHaveAttribute('width', '794');
+    expect(page).toHaveAttribute('height', '1123');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(show).toHaveFocus());
   });
   it('hides any template, the mandatory ones too, lists it under « Masqués », and no longer offers it (question 290)', async () => {
     openAs('ad', '/parametres/modeles');
