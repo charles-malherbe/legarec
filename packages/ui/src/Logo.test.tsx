@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Logo } from './Logo';
 
 describe('Logo (set again from the media kit, 18/12/2026)', () => {
-  it('draws the emblem, the rule, the name and the slogan as text, named once for screen readers', () => {
+  it('draws the emblem, the name and the slogan as text, without the rule of the kit, named once for screen readers', () => {
     const { container, getByRole } = render(<Logo height={36} />);
     const svg = getByRole('img', { name: 'Legarec, cabinet de recouvrement' });
     expect(svg.tagName).toBe('svg');
@@ -11,7 +11,7 @@ describe('Logo (set again from the media kit, 18/12/2026)', () => {
     expect(svg.getAttribute('width')).toBe('113');
     expect([...container.querySelectorAll('text')].map((text) => text.textContent)).toEqual(['LEGAREC', 'CABINET DE RECOUVREMENT']);
     expect(container.querySelectorAll('path')).toHaveLength(3);
-    expect(container.querySelector('rect')).not.toBeNull();
+    expect(container.querySelector('rect')).toBeNull();
     expect(container.querySelector('img')).toBeNull();
   });
   it('is hidden from screen readers when what holds it already names the firm', () => {
