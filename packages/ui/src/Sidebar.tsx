@@ -154,7 +154,7 @@ export function Sidebar({
           <Icone icon="menu" size={18} />
         </button>
         <Link to="/" className={css.brand}>
-          <Logo height={28} label="Legarec, retour au tableau de bord" />
+          <Logo height={22} label="Legarec, retour au tableau de bord" />
         </Link>
         <span className={css.mobileScope}>{companyName(current?.name)}</span>
       </section>
@@ -165,7 +165,7 @@ export function Sidebar({
             {/* The logo of the kit, as the file (17/12/2026); folded, the shield alone. */}
             {expanded ? (
               <>
-                <Logo height={40} />
+                <Logo height={30} />
                 <span className={css.hidden}>, retour au tableau de bord</span>
               </>
             ) : (

@@ -17,9 +17,7 @@
   /* Colours of the logo set again in text (DECISIONS.md, 18/12/2026): those of the media kit, the same in dark mode. */
   --brand-marine: #002b74;
   --brand-or: #fcbe03;
-  --brand-ardoise: #5d7087;
   --brand-blanc: #ffffff;
-  --brand-slogan-negatif: #c7d3e6;
 }
 /* Palette harmonised with the logo (request of the user, 18/12/2026; DECISIONS.md): the tones of the mockup were generic
    (emerald, amber, rose, sky); they now share the logo's navy, gold and slate. Each text colour keeps 4.5:1 or more on
