@@ -380,6 +380,16 @@ export class CallsService {
     // « Demander l'avis du créancier » (07/12/2026): the accounts of each creditor's space, as app.ask_creditor counts them.
     const creditorIds = [...new Set(cases.map((row) => row.creditorId))];
     const accounts = new Map(await Promise.all(creditorIds.map(async (id) => [id, await creditorAccountsOf(tx, id)] as const)));
+    // The months of a plan without consent, as app.ask_plan reads them (17/12/2026).
+    const thresholds = new Map(
+      cases.length
+        ? (
+            await tx.$queryRaw<
+              { id: string; months: number | null }[]
+            >`SELECT id::text, app.plan_threshold(id) AS months FROM unnest(${cases.map((row) => row.id)}::uuid[]) id`
+          ).map((row) => [row.id, row.months ?? 6] as const)
+        : [],
+    );
     const byId = new Map(cases.map((row) => [row.id, row]));
     const proposals = await this.proposals(
       cases.map((row) => row.id),
@@ -431,6 +441,7 @@ export class CallsService {
           creditor: found.creditor.name,
           creditorId: found.creditorId,
           creditorAccounts: accounts.get(found.creditorId) ?? 0,
+          planMonths: thresholds.get(found.id) ?? 6,
           contact: found.contactName ?? 'Aucun interlocuteur',
           role: found.contactTitle ?? '',
           amount: open.reduce((sum, invoice) => sum + invoice.principalCents - invoice.principalPaidCents, 0),

@@ -40,6 +40,8 @@ import {
   Tableau,
   TexteIdentifiants,
   TicketMontants,
+  Pastille,
+  ChoixPastille,
   Toolbar,
   Tuile,
   useConfirm,
@@ -221,6 +223,27 @@ export function LibraryPage() {
           />
         </div>
       </Carte>
+      <Carte title="Pastille" description="Un statut en pastille colorée, une couleur par type (statuts des factures)">
+        <div className={layout.stack}>
+          <p className={layout.inline}>
+            <Pastille label="À traiter" tone="warning" />
+            <Pastille label="En cours de traitement" tone="info" />
+            <Pastille label="Facture réglée" tone="success" />
+            <Pastille label="Promesse de paiement" tone="violet" />
+            <Pastille label="Échéancier" tone="teal" />
+            <Pastille label="Demande de duplicata" tone="neutral" />
+          </p>
+          <ChoixPastille
+            label="Statut de la facture F-2026-0712"
+            value="PROMISE"
+            options={[
+              { value: 'TO_PROCESS', label: 'À traiter', tone: 'warning' },
+              { value: 'PROMISE', label: 'Promesse de paiement', tone: 'violet' },
+            ]}
+            onChange={() => undefined}
+          />
+        </div>
+      </Carte>
       <Carte title="MenuActions" description="Les actions qui ne tiennent pas à côté des principales, dans un menu">
         <MenuActions label="Plus d’actions" items={[{ label: 'Envoyer une relance' }, { label: 'Envoyer un lien de paiement' }]} />
       </Carte>
@@ -306,6 +329,14 @@ export function LibraryPage() {
       <Alerte tone="success" text="Un message de réussite." />
       <Alerte tone="warning" text="Un avertissement." />
       <Alerte tone="danger" title="Erreur" text="Un message d’erreur." />
+      <Alerte
+        tone="info"
+        title="Aucune date de bascule"
+        text="La commission est retenue sur chaque reversement, comme aujourd’hui. Le Directeur fixe la date à partir de laquelle elle est facturée chaque mois."
+        actionLabel="Paramètres › Facturation"
+        actionHref="/parametres/facturation"
+      />
+      <Alerte tone="neutral" compact text="Une information courte, en version compacte." />
       <Carte title="Droit" description="Une marque, puis les mots du droit et sa précision : il se lit sans la couleur">
         <div className={layout.inline}>
           <Droit access="yes" label="Oui" />

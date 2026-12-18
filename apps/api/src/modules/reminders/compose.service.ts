@@ -287,7 +287,7 @@ export class ComposeService {
         debtorAddress: true,
         debtorPostalCode: true,
         debtorCity: true,
-        _count: { select: { plans: { where: { status: 'ACTIVE' } } } },
+        _count: { select: { plans: { where: { status: { in: ['ACTIVE', 'DEFAULT'] } } } } },
         calls: LAST_PROMISE,
       },
     });

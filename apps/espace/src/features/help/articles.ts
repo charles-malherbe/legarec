@@ -365,7 +365,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Dans l’espace, « Mode malvoyant » est dans le menu du compte, ouvert en cliquant sur votre avatar en haut à droite : un clic l’active ou le retire. Sur les pages publiques, le bouton « Mode malvoyant » (un œil) est en haut de l’écran, et la lune y règle le mode sombre.',
               'Le menu du compte (le rond à vos initiales) choisit le thème clair, sombre ou système ; tous les autres réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences).',
-              'Tous les réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences) : « Mode malvoyant » et « Thème » en tête, le reste sous « Réglages détaillés », qui s’ouvre d’un clic (et de lui-même quand vous avez réglé un affichage à vous). Chaque changement s’applique tout de suite.',
+              'Tous les réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences) : « Mode malvoyant » (deux boutons, « Activé » et « Désactivé », comme « Densité des tableaux ») et « Thème » en tête, le reste sous « Réglages détaillés », qui s’ouvre d’un clic (et de lui-même quand vous avez réglé un affichage à vous). Chaque changement s’applique tout de suite.',
             ],
           },
           {
@@ -563,7 +563,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté, Score BODACC (Faible, Moyen, Élevé, Critique, ou « Non applicable ou non lu ») et Gestionnaire affinent la liste ; la colonne « Score BODACC » donne la note sur 100 et son niveau, « Non applicable » pour un particulier. « Exporter » télécharge la liste filtrée, en classeur Excel (.xlsx).',
+            text: 'En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté, Score BODACC (Faible, Moyen, Élevé, Critique, ou « Non applicable ou non lu ») et Gestionnaire affinent la liste ; la colonne « Score BODACC » donne la note sur 100 et son niveau, « Non applicable » pour un particulier. La prochaine action ne figure pas dans la liste : elle est sur la fiche du débiteur. « Exporter » télécharge la liste filtrée, en classeur Excel (.xlsx).',
           },
         ],
       },
@@ -575,7 +575,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Vue d’ensemble : synthèse, contact principal (nom et fonction s’ils sont connus, sinon « Contact principal non renseigné » ; adresse sur deux lignes, rue puis code postal et ville), mandat, scénario de relance, et les 5 dernières actions de l’historique (« Voir tout l’historique » ouvre l’onglet « Historique », page par page, 25 actions par page).',
-              'Factures (17/12/2026) : chaque facture du dossier, avec son « N° facture » (celui du créancier), sa « Réf. facture » (la référence Legarec, « LGR- » suivi de 8 lettres et chiffres, unique et jamais modifiée, que la recherche en haut de page retrouve), son échéance et son retard, « Total à payer », « Reste à payer » et son statut (sur un téléphone, une fiche par facture). « Statut des factures » n’affiche que les factures d’un statut. « Détail » ouvre le ticket de ses montants : Montant principal + Intérêts + Frais = Total à payer, puis − Total payé = Reste à payer quand un paiement lui a été imputé ; sous le tableau, le même ticket pour toutes les factures du dossier.',
+              'Factures (17/12/2026) : chaque facture du dossier, avec son « N° facture » (celui du créancier), sa « Réf. facture » (la référence Legarec, « LGR- » suivi de 8 lettres et chiffres, unique et jamais modifiée, que la recherche en haut de page retrouve), son échéance et son retard, « Total à payer », « Reste à payer » et son statut (sur un téléphone, une fiche par facture). Chaque statut a sa couleur, en pastille ; un clic sur la pastille d’une facture ouvre la liste des statuts. Les pastilles « Statut des factures », au-dessus du tableau, n’affichent que les factures d’un statut (« Tous les statuts » les montre toutes). « Détail » ouvre le ticket de ses montants : Montant principal + Intérêts + Frais = Total à payer, puis − Total payé = Reste à payer quand un paiement lui a été imputé ; sous le tableau, le même ticket pour toutes les factures du dossier.',
               'Historique : toutes les actions, avec leur auteur. Quand le débiteur se connecte à l’espace de paiement avec son code d’accès, la ligne « Espace consulté le … » (date et heure) s’y ajoute, au plus une fois par jour ; le créancier ne la voit pas.',
               'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, « Lire la transcription » sur un appel résumé par l’assistant IA, pour le Directeur, le Responsable du recouvrement et le Développeur avec la délégation administrative (pour le compte du Directeur, jamais sur le dossier d’un Directeur), chaque écoute et chaque lecture au journal d’audit) et messages de l’espace débiteur, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès. « Envois automatiques » ne garde que ce qui est parti par Resend (e-mails), SMS Partner (SMS) ou MySendingBox (courriers), le nom du service sur chaque ligne ; « Preuves d’envoi » liste les fichiers qui prouvent un envoi ([Suivre un courrier](/aide/envoyer-une-relance#suivi-courrier)).',
               'Documents : les courriers, pièces et quittances du dossier, par catégorie. Un clic sur un document l’ouvre sous la liste : aperçu, statut, « Télécharger », « Partager au créancier », « Envoyer » et « Historique », comme dans [Documents](/documents) ; « Retour à la liste » le referme.',
@@ -707,7 +707,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Niveaux : « Faible » de 0 à 24, « Moyen » de 25 à 49, « Élevé » de 50 à 74, « Critique » de 75 à 100. La carte « BODACC » détaille chaque facteur (constat et points sur son maximum) et liste les annonces trouvées, de la plus récente à la plus ancienne : date de publication, type, jugement ou description, tribunal, mandataire judiciaire quand le jugement le nomme, et « Voir l’avis ». Une annonce annulée au BODACC ne compte plus. Le score BODACC ne remplace pas le score de risque du dossier, qui suit ses propres règles. Le créancier ne voit pas le score BODACC.',
+            text: 'Niveaux : « Faible » de 0 à 24, « Moyen » de 25 à 49, « Élevé » de 50 à 74, « Critique » de 75 à 100. La carte « BODACC » montre le score en jauge, de la couleur de son niveau (vert, orange ou rouge), puis les facteurs qui comptent en barres, du plus lourd au plus léger ; elle détaille chaque facteur (constat et points sur son maximum) et liste les annonces trouvées, de la plus récente à la plus ancienne : date de publication, type, jugement ou description, tribunal, mandataire judiciaire quand le jugement le nomme, et « Voir l’avis ». Une annonce annulée au BODACC ne compte plus. Le score BODACC ne remplace pas le score de risque du dossier, qui suit ses propres règles. Le créancier ne voit pas le score BODACC.',
           },
           {
             kind: 'note',
@@ -1260,7 +1260,12 @@ export const ARTICLES: Article[] = [
                 'Gestionnaire de créances, Responsable du recouvrement, Directeur sur ses dossiers, Développeur avec la délégation administrative (pour le compte du Directeur)',
               ],
               ['Valider un échéancier au-delà de la durée maximale', 'Responsable du recouvrement (le Directeur sur ses dossiers), puis le créancier'],
+              [
+                'Modifier ou annuler un échéancier',
+                'Celui qui agit sur le dossier : Gestionnaire sur les siens, Responsable, Directeur sur ses dossiers (lecture seule sur les autres), Développeur avec la délégation administrative',
+              ],
               ['Demander un échéancier', 'Le débiteur, depuis son espace de paiement'],
+              ['Suivre l’échéancier', 'Le créancier, en lecture seule, dans le détail du dossier de son espace'],
             ],
           },
           {
@@ -1279,7 +1284,7 @@ export const ARTICLES: Article[] = [
               'Ouvrez la fiche du débiteur depuis [Débiteurs](/debiteurs) ou la recherche, puis cliquez sur « Proposer un échéancier ».',
               'La page [Échéanciers](/echeanciers) s’ouvre sur « Simuler un échéancier ». Choisissez le nombre de mensualités (de 2 à 24) : la mensualité et la date de la dernière échéance se calculent.',
               'Choisissez le mode de paiement : virement ou chèque.',
-              'Envoyez. Dans la durée maximale (6 mois par défaut), le plan part directement au débiteur. Au-delà, il part en validation chez le Responsable du recouvrement (sauf sur un dossier du Directeur), puis chez le créancier, puis chez le débiteur.',
+              'Envoyez. Dans la durée maximale, le plan part directement au débiteur. Au-delà, il part en validation chez le Responsable du recouvrement (sauf sur un dossier du Directeur), puis chez le créancier, puis chez le débiteur. La durée maximale est celle de « Échéancier sans accord » du mandat du créancier ; sans mandat en vigueur, celle de Paramètres (6 mois par défaut). Le simulateur l’indique.',
               'Le débiteur reçoit le plan par e-mail avec un lien vers son espace, où il le signe (« Signer l’échéancier ») avec un code à usage unique reçu par SMS ou par e-mail. Les relances automatiques sont suspendues tant qu’il est respecté.',
             ],
           },
@@ -1289,7 +1294,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
-            text: 'La durée maximale sans validation se règle dans [Paramètres › Règles et validations](/parametres/regles) : 3, 6 ou 12 mois.',
+            text: 'La durée maximale sans validation se règle dans le mandat de chaque créancier (« Échéancier sans accord ») ; pour un créancier sans mandat en vigueur, dans [Paramètres › Règles et validations](/parametres/regles) : 3, 6 ou 12 mois. La même page règle, bloc « Échéanciers », la tolérance avant défaut (8 jours par défaut), l’expiration d’un échéancier non signé (15 jours par défaut) et le rappel avant échéance (3 jours par défaut).',
           },
         ],
       },
@@ -1299,11 +1304,11 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Depuis son espace de paiement, le débiteur peut demander un paiement en 2, 3 ou 6 mois. Sa demande apparaît dans [Échéanciers](/echeanciers), carte « Demandes à valider », et les relances sont suspendues jusqu’à la décision.',
+            text: 'Depuis son espace de paiement, le débiteur peut demander un paiement en 2, 3 ou 6 mois. Sa demande apparaît dans [Échéanciers](/echeanciers), carte « Demandes à valider », marquée « Demande du débiteur » ; son message reste dans E-mails. « Proposer un échéancier » ouvre le simulateur sur son dossier : la demande quitte la carte dès qu’un échéancier y est proposé.',
           },
           {
             kind: 'p',
-            text: '« Valider » propose le plan au débiteur, qui le signe dans son espace de paiement (« Signer l’échéancier »). « Refuser » demande un motif : le gestionnaire est prévenu et les relances reprennent selon le scénario du créancier.',
+            text: 'Pour un plan au-delà de la durée maximale, « Valider » le propose au débiteur, qui le signe dans son espace de paiement (« Signer l’échéancier »). « Refuser » demande un motif : le gestionnaire est prévenu et les relances reprennent selon le scénario du créancier.',
           },
         ],
       },
@@ -1315,11 +1320,27 @@ export const ARTICLES: Article[] = [
             kind: 'table',
             head: ['État', 'Signification'],
             rows: [
-              ['À jour', 'Les échéances sont payées à leur date'],
-              ['En défaut', 'Dès une échéance impayée'],
+              ['À jour', 'Les échéances sont payées, ou une échéance impayée est encore dans la tolérance'],
+              ['En défaut', 'Une échéance reste impayée au-delà de la tolérance (8 jours par défaut) : les relances reprennent'],
+              ['Validation Responsable', 'Le plan dépasse la durée maximale et attend la validation du Responsable'],
               ['Accord créancier', 'Le plan attend l’accord du créancier'],
               ['Accord débiteur', 'Le plan est proposé, pas encore signé par le débiteur'],
+              ['Terminé', 'Toutes les échéances sont payées'],
+              ['Annulé', 'Annulé avec un motif, ou remplacé par une nouvelle version'],
+              ['Expiré', 'Proposé et pas signé dans le délai (15 jours par défaut)'],
             ],
+          },
+          {
+            kind: 'p',
+            text: 'Les onglets : « Tous », « À jour », « En défaut », « À valider » (validation du Responsable ou accord du créancier), « Signature attendue » (proposés, pas encore signés) et « Clos » (terminés, annulés ou expirés depuis un an). Les filtres « Mode de paiement », « Gestionnaire » (sauf pour un gestionnaire) et « Échéance » (« Échéance impayée », « Dans les 7 jours », « Ce mois-ci », « Le mois prochain ») s’ajoutent à la recherche ; « Exporter » télécharge la liste affichée en fichier Excel.',
+          },
+          {
+            kind: 'p',
+            text: 'Chaque heure, l’application suit les plans : un plan avec une échéance impayée au-delà de la tolérance passe « En défaut » (historique « Échéancier en défaut ») et les relances reprennent ; rattrapé, il redevient « À jour » (« Échéancier de nouveau à jour ») ; payé en entier, il passe « Terminé » (« Échéancier terminé ») ; proposé et pas signé dans le délai, il passe « Expiré » (« Échéancier expiré ») : le gestionnaire du dossier (à défaut, le Responsable) est prévenu et les relances reprennent. Le créancier voit ces lignes dans son espace.',
+          },
+          {
+            kind: 'p',
+            text: 'Rappels automatiques : pour un plan « À jour », un e-mail rappelle chaque échéance quelques jours avant sa date (3 jours par défaut), puis, si elle n’est pas payée, un e-mail « échéance impayée » part le lendemain de sa date avec la fin de la tolérance. Une seule fois par échéance, à l’adresse principale du dossier, aux heures d’envoi, jamais pendant une maintenance, sur un dossier en litige ou au contentieux, ni avant le premier courrier postal, et dans le plafond de contacts du débiteur.',
           },
           {
             kind: 'p',
@@ -1327,7 +1348,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Chaque échéance apparaît dans l’[agenda des relances](/relances). « Envoyer un rappel » envoie un e-mail à l’adresse principale du dossier avec le lien de l’espace débiteur. « Modifier le plan » permet de le reprendre.',
+            text: 'Chaque échéance apparaît dans l’[agenda des relances](/relances). « Envoyer un rappel » envoie un e-mail à l’adresse principale du dossier avec le lien de l’espace débiteur. « Modifier le plan » ouvre « Modifier l’échéancier » : « Remplacer le plan » annule le plan en cours et le remplace par la nouvelle version, à valider et à signer de nouveau (« Remplace l’échéancier du … »). « Annuler le plan » demande un motif et une confirmation : le plan passe « Annulé », l’historique note « Échéancier annulé » et les relances reprennent. Le Directeur voit les plans des dossiers qui ne lui sont pas attribués sans ces boutons.',
           },
           {
             kind: 'p',
@@ -1371,7 +1392,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['enregistrer-un-paiement', 'espace-debiteur', 'roles-et-permissions'],
-    updated: '14/12/2026',
+    updated: '17/12/2026',
   },
   {
     slug: 'enregistrer-un-paiement',
@@ -2911,14 +2932,15 @@ export const ARTICLES: Article[] = [
               'Indemnité forfaitaire de 40 € par facture : uniquement sur les créances entre professionnels (entrepreneur individuel compris), jamais pour un particulier.',
               'Intérêts de retard : entre professionnels, au taux du contrat du créancier, sinon au taux choisi ici, dès le lendemain de l’échéance ; pour un particulier, au taux légal et seulement à partir de sa mise en demeure.',
               'Validations : échéancier au-delà de la durée maximale, remise ou abandon de créance (toujours), passage en contentieux.',
-              'Durée maximale sans validation (3, 6 ou 12 mois) et délai minimum avant mise en demeure.',
+              'Durée maximale sans validation (3, 6 ou 12 mois), pour un créancier sans mandat en vigueur (sinon « Échéancier sans accord » de son mandat), et délai minimum avant mise en demeure.',
+              'Échéanciers : « Tolérance avant défaut » (8 jours par défaut), « Expiration d’un échéancier non signé » (15 jours) et « Rappel avant échéance » (3 jours), suivis chaque heure.',
             ],
           },
         ],
       },
     ],
     related: ['parametres-techniques', 'assistant-ia', 'parametrer-un-scenario'],
-    updated: '14/12/2026',
+    updated: '17/12/2026',
   },
   {
     slug: 'parametres-techniques',

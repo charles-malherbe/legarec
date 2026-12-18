@@ -51,7 +51,17 @@ export const TRANSACTIONAL_EMAILS = [
     name: 'Rappel d’échéance',
     group: 'DEBTOR',
     to: 'Adresse principale du dossier',
-    trigger: 'Échéanciers › « Envoyer le rappel » (ou « Envoyer les rappels » pour une sélection) : la prochaine échéance d’un échéancier en cours.',
+    trigger:
+      'Automatique (17/12/2026) : quelques jours avant chaque échéance d’un échéancier en cours (Paramètres › Règles et validations, « Rappel avant échéance », 3 jours par défaut), une fois par échéance. Aussi Échéanciers › « Envoyer le rappel » (ou « Envoyer les rappels » pour une sélection) : la prochaine échéance.',
+    sent: true,
+  }),
+  entry({
+    id: 'installment-missed',
+    name: 'Échéance manquée',
+    group: 'DEBTOR',
+    to: 'Adresse principale du dossier',
+    trigger:
+      'Automatique (17/12/2026) : le lendemain d’une échéance impayée d’un échéancier en cours, une fois par échéance, avec la date limite de la tolérance avant défaut (Paramètres › Règles et validations).',
     sent: true,
   }),
   entry({
@@ -114,14 +124,6 @@ export const TRANSACTIONAL_EMAILS = [
     group: 'DEBTOR',
     to: 'Débiteur',
     trigger: 'Prévu par le kit quand un chèque revient impayé.',
-    sent: false,
-  }),
-  entry({
-    id: 'installment-missed',
-    name: 'Échéance manquée',
-    group: 'DEBTOR',
-    to: 'Débiteur',
-    trigger: 'Prévu par le kit quand une échéance n’est pas réglée à sa date.',
     sent: false,
   }),
   entry({

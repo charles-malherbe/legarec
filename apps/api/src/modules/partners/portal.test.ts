@@ -62,6 +62,22 @@ describe('the portal of the creditors', () => {
     expect(portalDashboard.parse((await call('partnerA', 'GET', '/partner/portal/dashboard')).body).approvals).toContainEqual(
       expect.objectContaining({ id: request.id, status: 'ACCEPTED' }),
     );
+    // The creditor follows the plan of its case, read only (17/12/2026): its state, then each installment once it runs.
+    expect(portalCase.parse((await call('partnerA', 'GET', `/partner/portal/cases/${caseId}`)).body).plan).toMatchObject({
+      state: 'WAITING_DEBTOR',
+      total: balance,
+      method: 'TRANSFER',
+    });
+    await rows("UPDATE payment_plans SET status = 'ACTIVE' WHERE id = $1", [request.id]);
+    const followed = portalCase.parse((await call('partnerA', 'GET', `/partner/portal/cases/${caseId}`)).body).plan!;
+    expect(followed.state).toBe('ON_TRACK');
+    expect(followed.installments).toHaveLength(8);
+    await rows("UPDATE payment_plans SET status = 'DEFAULT' WHERE id = $1", [request.id]);
+    expect(portalCase.parse((await call('partnerA', 'GET', `/partner/portal/cases/${caseId}`)).body).plan?.state).toBe('DEFAULT');
+    // Never that of another creditor.
+    expect((await call('partnerB', 'GET', `/partner/portal/cases/${caseId}`)).status).toBe(404);
+    expect(portalCase.parse((await call('partnerB', 'GET', `/partner/portal/cases/${test.s.cases.ofB}`)).body).plan).toBeNull();
+    await rows("UPDATE payment_plans SET status = 'CANCELLED' WHERE id = $1", [request.id]);
   });
 
   it('gives its rate of recovery as a number too, the one its gauge draws (13/12/2026)', async () => {

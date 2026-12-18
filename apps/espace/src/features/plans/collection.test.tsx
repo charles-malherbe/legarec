@@ -72,15 +72,18 @@ describe('payment plans', () => {
     expect((await call('ad', '/payment-plans/requests/q1', { decision: 'APPROVED', version: 1 }, 'PUT')).status).toBe(403);
     expect((await call('hb', '/payment-plans/requests/q1', { decision: 'APPROVED', version: 1 }, 'PUT')).status).toBe(403);
     openAs('ad', '/echeanciers');
-    expect(await screen.findAllByText('En attente du Responsable')).toHaveLength(3);
+    // The two plans beyond the mandate; the debtor's request waits for whoever holds its case (17/12/2026).
+    expect(await screen.findAllByText('En attente du Responsable')).toHaveLength(2);
+    expect(screen.getByText('En attente du gestionnaire')).toBeVisible();
     expect(screen.queryByRole('button', { name: /^Valider/ })).toBeNull();
   });
   it('lets the delegated Developer act on the plans for the Director, but not validate them (question 410, 13/12/2026)', async () => {
     openAs('dev', '/echeanciers');
     expect(await screen.findByText('Pour le compte du Directeur')).toBeVisible();
     // The validation of a long plan stays the Responsable's (question 86).
-    expect(await screen.findAllByText('En attente du Responsable')).toHaveLength(3);
+    expect(await screen.findAllByText('En attente du Responsable')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: /^Valider/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Proposer un échéancier à Fromagerie Durand' })).toBeVisible();
     expect((await call('dev', '/payment-plans/requests/q1', { decision: 'APPROVED', version: 1 }, 'PUT')).status).toBe(403);
     // The actions of a plan, as the manager has them.
     expect(await screen.findByRole('button', { name: 'Modifier le plan' })).toBeVisible();
@@ -92,6 +95,73 @@ describe('payment plans', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Proposer au débiteur' }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Envoyer au débiteur' }));
     expect(await screen.findByText(/Échéancier proposé à .+, en attente de signature\./)).toBeVisible();
+  });
+});
+
+describe('the follow-up of the plans (17/12/2026)', () => {
+  it('has its tabs in the address, « Signature attendue » and « Clos » among them', async () => {
+    openAs('cl', '/echeanciers?onglet=clos');
+    const tabs = await screen.findByRole('tablist', { name: 'État des plans' });
+    expect(
+      within(tabs)
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent?.replace(/\d+/gu, '').trim()),
+    ).toEqual(['Tous', 'À jour', 'En défaut', 'À valider', 'Signature attendue', 'Clos']);
+    const table = await screen.findByRole('table', { name: 'Plans de paiement' });
+    expect(within(table).getByText('Annulé')).toBeVisible();
+    expect(within(table).queryByText('À jour')).toBeNull();
+    await userEvent.click(within(tabs).getByRole('tab', { name: /Signature attendue/ }));
+    expect(await within(table).findByText('Accord débiteur')).toBeVisible();
+    expect(within(table).getByText('Groupe Hélio')).toBeVisible();
+    // An ended plan says why, and offers no action.
+    await userEvent.click(within(tabs).getByRole('tab', { name: /Clos/ }));
+    await userEvent.click(await within(table).findByRole('button', { name: /Garage Valmont/ }));
+    expect(await screen.findByText('Motif : Passage en contentieux')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Annuler le plan' })).toBeNull();
+  });
+  it('says the tolerance before a default, and filters by officer and by installment', async () => {
+    openAs('cl', '/echeanciers');
+    expect(await screen.findByText('Après 8 jours de tolérance')).toBeVisible();
+    await userEvent.selectOptions(screen.getByLabelText('Gestionnaire'), 'Hugo Benali');
+    const table = screen.getByRole('table', { name: 'Plans de paiement' });
+    expect(await within(table).findByText('Groupe Hélio')).toBeVisible();
+    expect(within(table).queryByText('SCI Les Tilleuls')).toBeNull();
+    await userEvent.selectOptions(screen.getByLabelText('Gestionnaire'), 'Tous les gestionnaires');
+    await userEvent.selectOptions(screen.getByLabelText('Échéance'), 'Échéance impayée');
+    expect(await within(table).findByText('Nordis Logistique')).toBeVisible();
+    expect(within(table).queryByText('SCI Les Tilleuls')).toBeNull();
+  });
+  it('cancels a plan with a reason, after its summary', async () => {
+    openAs('cl', '/echeanciers');
+    await userEvent.click(await screen.findByRole('button', { name: 'Annuler le plan' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText('SCI Les Tilleuls')).toBeVisible();
+    expect(dialog.getByRole('button', { name: 'Annuler le plan' })).toBeDisabled();
+    await userEvent.type(dialog.getByLabelText('Motif de l’annulation'), 'Paiement intégral reçu');
+    await userEvent.click(dialog.getByRole('button', { name: 'Annuler le plan' }));
+    expect(await screen.findByText('Échéancier de SCI Les Tilleuls annulé, les relances reprennent.')).toBeVisible();
+    // The version shown has changed: a second cancellation is refused.
+    expect((await call('cl', '/payment-plans/p1/cancellation', { reason: 'Encore', version: 1 })).status).toBe(409);
+  });
+  it('replaces a running plan by a new version from « Modifier le plan »', async () => {
+    openAs('cl', '/echeanciers?onglet=en-defaut');
+    await userEvent.click(await screen.findByRole('button', { name: /Nordis Logistique/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifier le plan' }));
+    expect(await screen.findByText('Modifier l’échéancier')).toBeVisible();
+    await userEvent.click(await screen.findByRole('button', { name: 'Remplacer le plan' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText(/L’échéancier en cours est annulé et remplacé/)).toBeVisible();
+    expect(dialog.getByText('Plan remplacé')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Remplacer le plan' }));
+    expect(await screen.findByText(/remplacé par la nouvelle version\./)).toBeVisible();
+  });
+  it('leaves the Director without action on a plan of someone else, and lets him export the list', async () => {
+    openAs('ad', '/echeanciers');
+    expect(await screen.findByRole('button', { name: 'Exporter' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Annuler le plan' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Modifier le plan' })).toBeNull();
+    expect((await call('ad', '/payment-plans/p1/cancellation', { reason: 'Erreur', version: 1 })).status).toBe(403);
+    expect((await call('hb', '/payment-plans/p1/revision', { months: 3, method: 'CHEQUE', expected: 703_400, version: 1 })).status).toBe(404);
   });
 });
 

@@ -4032,6 +4032,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/payment-plans/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PlansController_export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/payment-plans/simulation/{id}": {
         parameters: {
             query?: never;
@@ -4042,6 +4058,38 @@ export interface paths {
         get: operations["PlansController_simulation"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/payment-plans/{id}/revision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PlansController_revise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/payment-plans/{id}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PlansController_cancel"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13407,6 +13455,7 @@ export interface operations {
                             creditor: string;
                             creditorId: string;
                             creditorAccounts: number;
+                            planMonths: number;
                             contact: string;
                             role: string;
                             amount: number;
@@ -13825,7 +13874,7 @@ export interface operations {
                             creditor: string;
                             total: number;
                             /** @enum {string} */
-                            state: "ON_TRACK" | "DEFAULT" | "WAITING_CREDITOR" | "WAITING_DEBTOR";
+                            state: "ON_TRACK" | "DEFAULT" | "PENDING_MANAGER" | "WAITING_CREDITOR" | "WAITING_DEBTOR" | "DONE" | "CANCELLED" | "EXPIRED";
                             /** @enum {string} */
                             method: "CHEQUE" | "TRANSFER";
                             installments: {
@@ -13844,9 +13893,22 @@ export interface operations {
                                 channel: "SMS" | "EMAIL";
                                 signedDocumentId: string | null;
                             } | null;
+                            version: number;
+                            officerId: string | null;
+                            officer: string | null;
+                            /** Format: date */
+                            replacesOn: string | null;
+                            /** Format: date */
+                            expiresOn: string | null;
+                            /** Format: date */
+                            endedOn: string | null;
+                            cancelReason: string | null;
                         }[];
                         requests: {
                             id: string;
+                            /** @enum {string} */
+                            kind: "MANAGER" | "DEBTOR";
+                            caseId: string;
                             debtor: string;
                             creditor: string;
                             plan: string;
@@ -13857,9 +13919,15 @@ export interface operations {
                             /** @enum {string|null} */
                             decision: "APPROVED" | "REFUSED" | null;
                             version: number;
+                            canAct: boolean;
                         }[];
                         canValidate: boolean;
                         thresholdMonths: number;
+                        days: {
+                            tolerance: number;
+                            expiry: number;
+                            reminder: number;
+                        };
                         stats: {
                             active: number;
                             remaining: number;
@@ -13874,6 +13942,7 @@ export interface operations {
                             creditor: string;
                             balance: number;
                             ownedByDirector: boolean;
+                            thresholdMonths: number;
                         } | null;
                     };
                 };
@@ -13890,6 +13959,24 @@ export interface operations {
         requestBody?: never;
         responses: {
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlansController_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fichier Excel (ou CSV avec format=csv), sous un nom neutre. */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13917,8 +14004,43 @@ export interface operations {
                         creditor: string;
                         balance: number;
                         ownedByDirector: boolean;
+                        thresholdMonths: number;
                     };
                 };
+            };
+        };
+    };
+    PlansController_revise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlansController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -14795,7 +14917,7 @@ export interface operations {
                     "application/json": {
                         items: {
                             /** @enum {string} */
-                            id: "installment-reminder" | "debtor-new-message" | "case-closed" | "plan-signature-code" | "plan-signed" | "reminder-0" | "receipt" | "cheque-bounced" | "installment-missed" | "payment-plan-decision" | "debtor-request-received" | "creditor-invitation" | "creditor-password-reset" | "creditor-request" | "creditor-request-contact" | "creditor-report-available" | "remittance-invoice" | "creditor-new-activity" | "import-report" | "payment-plan-approval-request" | "staff-invitation" | "staff-password-reset" | "staff-new-device" | "staff-2fa-enabled" | "delegation-changed" | "scheduled-report" | "ops-alert" | "staff-message" | "notifications-digest" | "email-verification";
+                            id: "installment-reminder" | "installment-missed" | "debtor-new-message" | "case-closed" | "plan-signature-code" | "plan-signed" | "reminder-0" | "receipt" | "cheque-bounced" | "payment-plan-decision" | "debtor-request-received" | "creditor-invitation" | "creditor-password-reset" | "creditor-request" | "creditor-request-contact" | "creditor-report-available" | "remittance-invoice" | "creditor-new-activity" | "import-report" | "payment-plan-approval-request" | "staff-invitation" | "staff-password-reset" | "staff-new-device" | "staff-2fa-enabled" | "delegation-changed" | "scheduled-report" | "ops-alert" | "staff-message" | "notifications-digest" | "email-verification";
                             name: string;
                             /** @enum {string} */
                             group: "DEBTOR" | "CREDITOR" | "STAFF" | "SEVERAL";
@@ -14854,7 +14976,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        id: "installment-reminder" | "debtor-new-message" | "case-closed" | "plan-signature-code" | "plan-signed" | "reminder-0" | "receipt" | "cheque-bounced" | "installment-missed" | "payment-plan-decision" | "debtor-request-received" | "creditor-invitation" | "creditor-password-reset" | "creditor-request" | "creditor-request-contact" | "creditor-report-available" | "remittance-invoice" | "creditor-new-activity" | "import-report" | "payment-plan-approval-request" | "staff-invitation" | "staff-password-reset" | "staff-new-device" | "staff-2fa-enabled" | "delegation-changed" | "scheduled-report" | "ops-alert" | "staff-message" | "notifications-digest" | "email-verification";
+                        id: "installment-reminder" | "installment-missed" | "debtor-new-message" | "case-closed" | "plan-signature-code" | "plan-signed" | "reminder-0" | "receipt" | "cheque-bounced" | "payment-plan-decision" | "debtor-request-received" | "creditor-invitation" | "creditor-password-reset" | "creditor-request" | "creditor-request-contact" | "creditor-report-available" | "remittance-invoice" | "creditor-new-activity" | "import-report" | "payment-plan-approval-request" | "staff-invitation" | "staff-password-reset" | "staff-new-device" | "staff-2fa-enabled" | "delegation-changed" | "scheduled-report" | "ops-alert" | "staff-message" | "notifications-digest" | "email-verification";
                         name: string;
                         /** @enum {string} */
                         group: "DEBTOR" | "CREDITOR" | "STAFF" | "SEVERAL";
@@ -15960,6 +16082,21 @@ export interface operations {
                                 signer: string;
                                 document: string | null;
                             } | null;
+                            plan: {
+                                /** @enum {string} */
+                                state: "WAITING_CREDITOR" | "WAITING_DEBTOR" | "ON_TRACK" | "DEFAULT" | "DONE";
+                                total: number;
+                                /** @enum {string} */
+                                method: "CHEQUE" | "TRANSFER";
+                                installments: {
+                                    number: number;
+                                    /** Format: date */
+                                    date: string;
+                                    amount: number;
+                                    /** @enum {string} */
+                                    state: "PAID" | "MISSED" | "UPCOMING";
+                                }[];
+                            } | null;
                         }[];
                         counts: {
                             [key: string]: number;
@@ -16015,6 +16152,21 @@ export interface operations {
                             signedAt: string;
                             signer: string;
                             document: string | null;
+                        } | null;
+                        plan: {
+                            /** @enum {string} */
+                            state: "WAITING_CREDITOR" | "WAITING_DEBTOR" | "ON_TRACK" | "DEFAULT" | "DONE";
+                            total: number;
+                            /** @enum {string} */
+                            method: "CHEQUE" | "TRANSFER";
+                            installments: {
+                                number: number;
+                                /** Format: date */
+                                date: string;
+                                amount: number;
+                                /** @enum {string} */
+                                state: "PAID" | "MISSED" | "UPCOMING";
+                            }[];
                         } | null;
                     };
                 };

@@ -162,6 +162,20 @@ it('shows on its case the collective procedure of the debtor, with the day to de
   await userEvent.click(screen.getByRole('button', { name: /^Bâtiplus SAS/ }));
   expect(detail.queryByText('Le débiteur fait l’objet d’une procédure collective')).toBeNull();
 });
+it('follows the plan of its case, read only, each installment with its state (17/12/2026)', async () => {
+  openAs('cb', '/dossiers');
+  await userEvent.click(await screen.findByRole('button', { name: /^SCI Les Tilleuls/ }));
+  const detail = within(screen.getByRole('complementary', { name: 'Détail du dossier' }));
+  expect(detail.getByRole('heading', { name: 'Échéancier' })).toBeVisible();
+  expect(detail.getByText('À jour')).toBeVisible();
+  const table = within(detail.getByRole('table', { name: 'Échéances du plan' }));
+  expect(table.getAllByText('Payée')).toHaveLength(2);
+  expect(table.getAllByText('À venir')).toHaveLength(2);
+  expect(detail.queryByRole('button', { name: /Annuler|Modifier/ })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: /^Bâtiplus SAS/ }));
+  expect(detail.queryByRole('heading', { name: 'Échéancier' })).toBeNull();
+});
+
 it('shows on its case the plan its debtor signed online, and gives the signed PDF (question 450)', async () => {
   const saved: string[] = [];
   const click = HTMLAnchorElement.prototype.click;

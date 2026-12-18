@@ -126,6 +126,8 @@ describe('what a route receives', () => {
       // « Destinataire » of a new message: a reading, its text in the body (07/12/2026).
       'POST /staff/emails/recipients',
       'POST /staff/notifications/read',
+      // The list of the payment plans in Excel (17/12/2026): its search in the body, nothing leaves.
+      'POST /staff/payment-plans/export',
       // The statement of a creditor in PDF, for oneself alone and read once: asked again, it replaces the former one.
       'POST /staff/remittances/statements',
       // The reports in PDF, for oneself alone and read once, likewise (question 272).

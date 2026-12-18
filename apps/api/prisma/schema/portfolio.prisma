@@ -616,7 +616,8 @@ model Sending {
   failure       String?
   /// Reason of a justified override of the contact cap (question 214).
   capOverrideReason String? @map("cap_override_reason")
-  createdBy     String         @default(dbgenerated("app.user_id()")) @map("created_by") @db.Uuid
+  /// Null for the automatic e-mails of an installment, written by the worker (17/12/2026).
+  createdBy     String?        @default(dbgenerated("app.user_id()")) @map("created_by") @db.Uuid
   onBehalfOfId  String?        @default(dbgenerated("app.on_behalf_of()")) @map("on_behalf_of_id") @db.Uuid
   createdAt     DateTime       @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
   sentAt        DateTime?      @map("sent_at") @db.Timestamptz(3)

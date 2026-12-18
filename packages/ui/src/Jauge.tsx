@@ -16,10 +16,14 @@ export interface JaugeProps {
   children: ReactNode;
   /** Width of the gauge in px, which follows the size of the text. @default 56 */
   size?: number;
+  /** The colour of the arc, from the tones of the theme: a level (risk) rather than a goal. @default marine */
+  tone?: 'success' | 'warning' | 'danger';
 }
 
+const FILLED = { success: 'var(--solid-success)', warning: 'var(--solid-warning)', danger: 'var(--solid-danger)' } as const;
+
 /** A rate or a goal as a gauge (Mantine GaugeChart), its figure written beside it (13/12/2026). */
-export function Jauge({ value, max = 100, target, label, children, size = 56 }: JaugeProps) {
+export function Jauge({ value, max = 100, target, label, children, size = 56, tone }: JaugeProps) {
   return (
     <div className={css.jauge}>
       {/* An image that says its figure: the meter of Mantine would say the value cut at the end of its arc. */}
@@ -34,7 +38,7 @@ export function Jauge({ value, max = 100, target, label, children, size = 56 }: 
           label={null}
           roundCaps
           trackColor="var(--data-1)"
-          filledColor="var(--marine-text)"
+          filledColor={tone ? FILLED[tone] : 'var(--marine-text)'}
           targetColor="var(--or)"
           targetSize={3}
         />

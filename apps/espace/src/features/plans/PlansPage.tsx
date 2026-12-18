@@ -4,7 +4,12 @@ import {
   fullName,
   formatDate,
   monthText,
+  ENDED_PLAN_STATES,
+  filterPlans,
+  OPEN_PLAN_STATES,
+  PLAN_DUE_FILTERS,
   PLAN_STATE_LABELS,
+  PLAN_TABS,
   planApprovals,
   planDates,
   todayInParis,
@@ -13,7 +18,9 @@ import {
   planSimulation,
   splitPlan,
   type PaymentPlan,
+  type PlanDueFilter,
   type PlanSimulation,
+  type PlanTab,
   type SendingOutcome,
 } from '@legarec/contracts';
 import {
@@ -39,11 +46,12 @@ import { useSearchParams } from 'react-router';
 import type { z } from 'zod';
 import { useCreditorScope } from '../../app/creditorScope';
 import { useApi, useChange } from '../../app/data';
+import { useExport } from '../../app/exportFile';
 import { useCurrentUser } from '../../app/session';
 import layout from '@legarec/ui/layout.module.css';
 import { counted, eachOf, namesOf } from '../../shared/groupAction';
 import { pageOf } from '../../shared/paging';
-import { listState, matches } from '../../shared/listState';
+import { listState } from '../../shared/listState';
 import { refusalOf } from '../cases/ReminderForm';
 import { withSkipped } from '../documents/ComposePage';
 
@@ -58,15 +66,21 @@ const VIEWS = [
 const debtorName = (item: Pick<PaymentPlan, 'debtor' | 'identifier'>) => (item.identifier === 'Particulier' ? fullName(item.debtor) : companyName(item.debtor));
 
 type Data = z.infer<typeof plansData>;
-const TONE: Record<PaymentPlan['state'], Tone> = { ON_TRACK: 'success', DEFAULT: 'danger', WAITING_CREDITOR: 'info', WAITING_DEBTOR: 'info' };
+const TONE: Record<PaymentPlan['state'], Tone> = {
+  ON_TRACK: 'success',
+  DEFAULT: 'danger',
+  PENDING_MANAGER: 'warning',
+  WAITING_CREDITOR: 'info',
+  WAITING_DEBTOR: 'info',
+  DONE: 'neutral',
+  CANCELLED: 'neutral',
+  EXPIRED: 'warning',
+};
 const METHOD = { CHEQUE: 'Chèque', TRANSFER: 'Virement' } as const;
-const FILTERS = [
-  ['all', 'Tous', () => true],
-  ['ok', 'À jour', (plan: PaymentPlan) => plan.state === 'ON_TRACK'],
-  // In default from the first installment missed (question 145): « Retard / défaut » of the mockup becomes « En défaut ».
-  ['late', 'En défaut', (plan: PaymentPlan) => plan.state === 'DEFAULT'],
-  ['wait', 'À valider', (plan: PaymentPlan) => plan.state === 'WAITING_CREDITOR'],
-] as const;
+/** The tabs in the address (`?onglet=`), so that a link (a notification) opens one. */
+const TAB_SLUGS: Record<PlanTab, string> = { all: 'tous', ok: 'a-jour', late: 'en-defaut', wait: 'a-valider', signature: 'signature', ended: 'clos' };
+const tabOf = (slug: string | null): PlanTab => (Object.entries(TAB_SLUGS).find(([, value]) => value === slug)?.[0] as PlanTab | undefined) ?? 'all';
+const isOpen = (plan: PaymentPlan) => OPEN_PLAN_STATES.includes(plan.state);
 const paid = (plan: PaymentPlan) => plan.installments.filter((item) => item.state === 'PAID').length;
 const missed = (plan: PaymentPlan) => plan.installments.filter((item) => item.state === 'MISSED').length;
 const next = (plan: PaymentPlan) => plan.installments.find((item) => item.state === 'UPCOMING');
@@ -77,16 +91,20 @@ export function PlansPage() {
   const confirm = useConfirm();
   const toast = useToast();
   const { data, isPending, error, refetch } = useApi(plansData, '/payment-plans');
+  const { exporting, exportFile } = useExport();
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>('all');
-  const [method, setMethod] = useState('all');
+  const [method, setMethod] = useState<'all' | 'TRANSFER' | 'CHEQUE'>('all');
+  /** Filters « Gestionnaire » and « Échéance » (17/12/2026). */
+  const [officer, setOfficer] = useState('all');
+  const [due, setDue] = useState<PlanDueFilter>('all');
   const [view, setView] = useState<(typeof VIEWS)[number][0]>('list');
   const [selected, setSelected] = useState<string | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
   /** Why the API refused the reminder of a plan (409): said under the buttons of that plan, until the next sending. */
   const [refusal, setRefusal] = useState<{ id: string; text: string } | null>(null);
   /** Group actions on the list: the Director's alone (06/12/2026). */
-  const groups = useCurrentUser().role === 'DIRECTOR';
+  const role = useCurrentUser().role;
+  const groups = role === 'DIRECTOR';
   const detail = useRef<HTMLElement>(null);
   // Under the table when the page is narrow: the detail of the plan picked is brought into view.
   const pick = (id: string) => {
@@ -95,16 +113,39 @@ export function PlansPage() {
     if (box && box.top > window.innerHeight) detail.current?.scrollIntoView({ block: 'start' });
   };
   const [params, setParams] = useSearchParams();
+  const filter = tabOf(params.get('onglet'));
+  const setFilter = (tab: PlanTab) =>
+    setParams(
+      (before) => {
+        const after = new URLSearchParams(before);
+        if (tab === 'all') after.delete('onglet');
+        else after.set('onglet', TAB_SLUGS[tab]);
+        return after;
+      },
+      { replace: true },
+    );
   const [simulate, setSimulate] = useState<string | null>(params.get('dossier'));
+  /** « Modifier le plan » of a plan still open: the simulator writes a new version that replaces it (17/12/2026). */
+  const [revising, setRevising] = useState<PaymentPlan | null>(null);
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
+  const today = todayInParis();
+  const filters = { tab: filter, method, officer, due, creditor: scope.id, query };
   const scoped = (data?.plans ?? []).filter((plan) => scope.id === 'all' || plan.creditorId === scope.id);
-  const test = FILTERS.find(([id]) => id === filter)?.[2] ?? (() => true);
-  const rows = scoped.filter(
-    (plan) => test(plan) && (method === 'all' || plan.method === method) && matches(query, plan.debtor, plan.identifier, plan.creditor, plan.id),
-  );
+  const rows = filterPlans(data?.plans ?? [], filters, today);
   const current = data?.plans.find((plan) => plan.id === selected) ?? rows[0];
-  const pending = data?.requests.filter((item) => !item.decision).length ?? 0;
+  /** « À valider »: the plans beyond the months of the mandate, for the Responsable; the debtors' requests apart. */
+  const pending = data?.requests.filter((item) => item.kind === 'MANAGER' && !item.decision).length ?? 0;
+  const waiting = data?.requests.filter((item) => !item.decision).length ?? 0;
+  /** The officers of the plans read, for the filter « Gestionnaire »: an officer reads only theirs. */
+  const officers = [
+    ...new Map((data?.plans ?? []).flatMap((plan) => (plan.officerId && plan.officer ? [[plan.officerId, plan.officer] as const] : []))).entries(),
+  ].sort((a, b) => a[1].localeCompare(b[1], 'fr'));
+  const exportParams = new URLSearchParams({ tab: filter, method, officer, due, creditor: scope.id });
+  const openSimulator = (caseId: string | null, plan: PaymentPlan | null = null) => {
+    setRevising(plan);
+    setSimulate(caseId);
+  };
   const paged = pageOf(rows, page, size);
   const state = listState({
     pending: isPending,
@@ -146,7 +187,7 @@ export function PlansPage() {
   };
   /** Question 221: by e-mail only, for the next installment, as it was shown; the API refuses one that has changed. */
   /** A plan whose next installment may be recalled: acted on, with one to come, not waiting for an answer. */
-  const remindable = (plan: PaymentPlan) => plan.canAct && Boolean(next(plan)) && plan.state !== 'WAITING_DEBTOR' && plan.state !== 'WAITING_CREDITOR';
+  const remindable = (plan: PaymentPlan) => plan.canAct && Boolean(next(plan)) && (plan.state === 'ON_TRACK' || plan.state === 'DEFAULT');
   const picked = scoped.filter((plan) => chosen.includes(plan.id) && remindable(plan));
   /** A sending: always confirmed, whatever the number (06/12/2026). */
   const remindMany = () =>
@@ -213,6 +254,26 @@ export function PlansPage() {
         toast({ message: `Rappel de l’échéance envoyé à ${debtorName(plan)} par e-mail.` });
       },
     });
+  /** « Annuler le plan » (17/12/2026): a reason, kept with the plan and in its history; the reminders resume. */
+  const cancel = (plan: PaymentPlan) =>
+    confirm({
+      tone: 'danger',
+      title: `Annuler l’échéancier de ${debtorName(plan)} ?`,
+      body: 'Le plan est clos et les échéances restantes ne sont plus attendues. Les relances reprennent selon le scénario du créancier ; le créancier voit l’annulation dans son espace.',
+      confirmLabel: 'Annuler le plan',
+      reasonLabel: 'Motif de l’annulation',
+      reasonPlaceholder: 'Ex. : paiement intégral reçu autrement, accord rompu par le débiteur…',
+      details: [
+        { k: 'Débiteur', v: debtorName(plan) },
+        { k: 'Créancier', v: companyName(plan.creditor) },
+        { k: 'Plan', v: `${formatCents(plan.total)} en ${plan.installments.length} mensualités · ${paid(plan)} payée${paid(plan) > 1 ? 's' : ''}` },
+        { k: 'État', v: PLAN_STATE_LABELS[plan.state] },
+      ],
+      onConfirm: async (reason) => {
+        await change(`/payment-plans/${plan.id}/cancellation`, { body: { reason, version: plan.version } });
+        toast({ message: `Échéancier de ${debtorName(plan)} annulé, les relances reprennent.` });
+      },
+    });
   const s = data?.stats;
   return (
     <>
@@ -231,11 +292,17 @@ export function PlansPage() {
             sub: s ? `${s.nextMonthCount} ${s.nextMonthCount > 1 ? 'échéances' : 'échéance'}` : ' ',
           },
           { label: 'Échéances honorées', value: s ? `${s.honored} %` : '', sub: 'sur les échéances échues' },
-          { label: 'Plans en défaut', value: String(s?.defaults ?? ''), sub: 'Dès 1 échéance impayée', tone: 'danger' },
+          {
+            label: 'Plans en défaut',
+            value: String(s?.defaults ?? ''),
+            sub: data ? `Après ${counted(data.days.tolerance, 'jour')} de tolérance` : ' ',
+            tone: 'danger',
+          },
           { label: 'À valider', value: String(pending), sub: 'par un responsable', tone: 'warning' },
         ]}
         actions={[
           { label: 'Voir dans l’agenda', href: '/relances' },
+          { label: 'Exporter', loading: exporting, onPress: () => void exportFile(`/payment-plans/export?${exportParams}`, { query }) },
           ...(data?.simulation
             ? [
                 {
@@ -243,7 +310,7 @@ export function PlansPage() {
                   primary: !simulate,
                   kbd: 'N',
                   expanded: !!simulate,
-                  onPress: () => setSimulate(simulate ? null : (data?.simulation?.caseId ?? null)),
+                  onPress: () => openSimulator(simulate ? null : (data?.simulation?.caseId ?? null)),
                 },
               ]
             : []),
@@ -255,7 +322,12 @@ export function PlansPage() {
         placeholder="Débiteur, SIRET, n° de plan…"
         query={query}
         onQuery={setQuery}
-        tabs={FILTERS.map(([id, label, check]) => ({ label, count: scoped.filter(check).length, selected: id === filter, pick: () => setFilter(id) }))}
+        tabs={PLAN_TABS.map(([id, label]) => ({
+          label,
+          count: filterPlans(data?.plans ?? [], { ...filters, query: '', method: 'all', officer: 'all', due: 'all' }, today, id).length,
+          selected: id === filter,
+          pick: () => setFilter(id),
+        }))}
         scope={{
           name: scope.id === 'all' ? 'Tous les créanciers' : (scoped[0]?.creditor ?? 'Créancier'),
           onReset: scope.id === 'all' ? undefined : () => scope.setId('all'),
@@ -269,7 +341,27 @@ export function PlansPage() {
               { value: 'TRANSFER', label: 'Virement' },
               { value: 'CHEQUE', label: 'Chèque' },
             ],
-            onChange: setMethod,
+            onChange: (value) => setMethod(value as typeof method),
+          },
+          ...(role !== 'CLAIMS_OFFICER'
+            ? [
+                {
+                  label: 'Gestionnaire',
+                  value: officer,
+                  options: [
+                    { value: 'all', label: 'Tous les gestionnaires' },
+                    ...officers.map(([id, name]) => ({ value: id, label: name })),
+                    { value: 'none', label: 'Sans gestionnaire' },
+                  ],
+                  onChange: setOfficer,
+                },
+              ]
+            : []),
+          {
+            label: 'Échéance',
+            value: due,
+            options: PLAN_DUE_FILTERS.map(([value, label]) => ({ value, label })),
+            onChange: (value: string) => setDue(value as PlanDueFilter),
           },
         ]}
         views={VIEWS.map(([id, label]) => ({ label, selected: view === id, pick: () => setView(id) }))}
@@ -277,8 +369,8 @@ export function PlansPage() {
       {data && data.requests.length > 0 && (
         <Carte
           title="Demandes à valider"
-          description={`Échéanciers au-delà de ${data.thresholdMonths} mois ou demandés par le débiteur depuis son espace`}
-          badge={`${pending} en attente`}
+          description="Échéanciers au-delà de la durée « Échéancier sans accord » du mandat, ou demandés par le débiteur depuis son espace"
+          badge={`${waiting} en attente`}
           badgeTone="warning"
           padding="none"
         >
@@ -293,7 +385,18 @@ export function PlansPage() {
                   <span className={layout.hint}>{request.origin}</span>
                 </span>
                 <Badge label={request.flag} tone={request.tone} />
-                {request.decision ? (
+                {request.kind === 'DEBTOR' ? (
+                  request.canAct ? (
+                    <Bouton
+                      size="sm"
+                      label="Proposer un échéancier"
+                      ariaLabel={`Proposer un échéancier à ${companyName(request.debtor)}`}
+                      onPress={() => openSimulator(request.caseId)}
+                    />
+                  ) : (
+                    <span className={layout.muted}>En attente du gestionnaire</span>
+                  )
+                ) : request.decision ? (
                   <span role="status" className={request.decision === 'APPROVED' ? layout.success : layout.danger}>
                     {request.decision === 'APPROVED' ? 'Validé · plan proposé au débiteur' : 'Refusé · le gestionnaire est prévenu'}
                   </span>
@@ -398,12 +501,14 @@ export function PlansPage() {
                       key: 'next',
                       label: 'Prochaine échéance',
                       value: (row) =>
-                        row.state === 'DEFAULT'
-                          ? { text: '—', sub: `${missed(row)} impayées` }
-                          : {
-                              text: next(row) ? formatDate(next(row)!.date) : '—',
-                              sub: next(row) ? formatCents(next(row)!.amount, { decimals: 'never' }) : undefined,
-                            },
+                        ENDED_PLAN_STATES.includes(row.state)
+                          ? { text: '—', sub: row.endedOn ? `Clos le ${formatDate(row.endedOn)}` : undefined }
+                          : row.state === 'DEFAULT'
+                            ? { text: '—', sub: `${missed(row)} impayées` }
+                            : {
+                                text: next(row) ? formatDate(next(row)!.date) : '—',
+                                sub: next(row) ? formatCents(next(row)!.amount, { decimals: 'never' }) : undefined,
+                              },
                     },
                     { key: 'method', label: 'Mode', value: (row) => METHOD[row.method] },
                     { key: 'state', label: 'État', render: (row) => <Badge label={PLAN_STATE_LABELS[row.state]} tone={TONE[row.state]} /> },
@@ -454,20 +559,22 @@ export function PlansPage() {
                     </li>
                   ))}
                 </ol>
+                <PlanFacts plan={current} />
                 {current.signature && <SignatureLine key={current.id} planId={current.id} signature={current.signature} />}
-                {current.canAct && (
+                {current.canAct && isOpen(current) && (
                   <div className={layout.inline}>
-                    <Bouton variant="secondary" label="Modifier le plan" onPress={() => setSimulate(current.caseId)} />
+                    <Bouton variant="secondary" label="Modifier le plan" onPress={() => openSimulator(current.caseId, current)} />
                     <Bouton
                       variant="secondary"
                       label="Envoyer un rappel"
-                      disabled={!next(current) || current.state === 'WAITING_DEBTOR' || current.state === 'WAITING_CREDITOR'}
+                      disabled={!remindable(current)}
                       title={next(current) ? undefined : 'Aucune échéance à venir'}
                       onPress={() => {
                         const due = next(current);
                         if (due) remind(current, due);
                       }}
                     />
+                    <Bouton variant="danger-outline" label="Annuler le plan" onPress={() => cancel(current)} />
                   </div>
                 )}
                 {refusal?.id === current.id && <Alerte tone="danger" compact text={`Le rappel n’est pas parti : ${refusal.text}.`} />}
@@ -476,11 +583,12 @@ export function PlansPage() {
           )}
           {simulate && data && (
             <CaseSimulator
-              key={simulate}
+              key={`${simulate}:${revising?.id ?? ''}`}
               caseId={simulate}
-              threshold={data.thresholdMonths}
+              revising={revising}
               onDone={() => {
                 setSimulate(null);
+                setRevising(null);
                 setParams({}, { replace: true });
               }}
             />
@@ -488,6 +596,28 @@ export function PlansPage() {
         </aside>
       </div>
     </>
+  );
+}
+
+/** What a plan says of its life (17/12/2026): the version it replaced, its expiry before signature, its end. */
+function PlanFacts({ plan }: { plan: PaymentPlan }) {
+  const lines = [
+    plan.officer ? `Gestionnaire : ${plan.officer}` : 'Sans gestionnaire',
+    plan.replacesOn ? `Remplace l’échéancier du ${formatDate(plan.replacesOn)}` : null,
+    plan.state === 'WAITING_DEBTOR' && plan.expiresOn ? `Expire le ${formatDate(plan.expiresOn)} s’il n’est pas signé` : null,
+    plan.endedOn
+      ? `${{ DONE: 'Terminé', CANCELLED: 'Annulé', EXPIRED: 'Expiré sans signature' }[plan.state as 'DONE' | 'CANCELLED' | 'EXPIRED'] ?? 'Clos'} le ${formatDate(plan.endedOn)}`
+      : null,
+    plan.cancelReason ? `Motif : ${plan.cancelReason}` : null,
+  ].filter((line): line is string => line !== null);
+  return (
+    <ul className={layout.hint} style={{ margin: 0, paddingLeft: 0, listStyle: 'none' }}>
+      {lines.map((line) => (
+        <li key={line} style={{ overflowWrap: 'anywhere' }}>
+          {line}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -555,7 +685,7 @@ function SignatureProof({ planId }: { planId: string }) {
   );
 }
 
-function CaseSimulator({ caseId, threshold, onDone }: { caseId: string; threshold: number; onDone: () => void }) {
+function CaseSimulator({ caseId, revising, onDone }: { caseId: string; revising: PaymentPlan | null; onDone: () => void }) {
   const { data, error, refetch } = useApi(planSimulation, `/payment-plans/simulation/${encodeURIComponent(caseId)}`);
   if (!data)
     return (
@@ -573,27 +703,42 @@ function CaseSimulator({ caseId, threshold, onDone }: { caseId: string; threshol
         )}
       </Carte>
     );
-  return <Simulator simulation={data} threshold={threshold} onDone={onDone} />;
+  return <Simulator simulation={data} revising={revising} onDone={onDone} />;
 }
 
-function Simulator({ simulation, threshold, onDone }: { simulation: PlanSimulation; threshold: number; onDone: () => void }) {
+/**
+ * The simulator of a case. With `revising`, « Modifier le plan » (17/12/2026): the new plan replaces the open one in the
+ * same step, which is cancelled; its approvals and its signature are asked again.
+ */
+function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulation; revising: PaymentPlan | null; onDone: () => void }) {
+  // The months of the mandate of the creditor without its consent, else those of Paramètres (17/12/2026).
+  const threshold = simulation.thresholdMonths;
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
-  const [months, setMonths] = useState(4);
-  const [method, setMethod] = useState<'TRANSFER' | 'CHEQUE'>('TRANSFER');
+  const [months, setMonths] = useState(revising?.installments.length ?? 4);
+  const [method, setMethod] = useState<'TRANSFER' | 'CHEQUE'>(revising?.method ?? 'TRANSFER');
   const amounts = splitPlan(simulation.balance, months);
   const approvals = planApprovals(months, threshold, simulation.ownedByDirector);
   const last = `${planDates(months, todayInParis()).at(-1) ?? ''}T00:00:00Z`;
   const needs = approvals.length > 0;
   const submit = () =>
     confirm({
-      title: needs ? `Demander l’accord de ${companyName(simulation.creditor)} ?` : `Proposer cet échéancier à ${companyName(simulation.debtor)} ?`,
-      body: needs
-        ? `Le plan dépasse ${threshold} mois : ${approvals.includes('COLLECTION_MANAGER') ? 'il part en validation chez le Responsable du recouvrement, puis' : 'il part'} chez le créancier, puis chez le débiteur.`
-        : 'Le débiteur reçoit le plan par e-mail avec un lien pour le signer dans son espace.',
-      confirmLabel: needs ? 'Envoyer la demande' : 'Envoyer au débiteur',
+      title: revising
+        ? `Remplacer l’échéancier de ${companyName(simulation.debtor)} ?`
+        : needs
+          ? `Demander l’accord de ${companyName(simulation.creditor)} ?`
+          : `Proposer cet échéancier à ${companyName(simulation.debtor)} ?`,
+      body: `${revising ? 'L’échéancier en cours est annulé et remplacé par celui-ci, à signer de nouveau par le débiteur. ' : ''}${
+        needs
+          ? `Le plan dépasse ${threshold} mois : ${approvals.includes('COLLECTION_MANAGER') ? 'il part en validation chez le Responsable du recouvrement, puis' : 'il part'} chez le créancier, puis chez le débiteur.`
+          : 'Le débiteur reçoit le plan par e-mail avec un lien pour le signer dans son espace.'
+      }`,
+      confirmLabel: revising ? 'Remplacer le plan' : needs ? 'Envoyer la demande' : 'Envoyer au débiteur',
       details: [
+        ...(revising
+          ? [{ k: 'Plan remplacé', v: `${formatCents(revising.total)} en ${revising.installments.length} mensualités · ${PLAN_STATE_LABELS[revising.state]}` }]
+          : []),
         { k: 'Débiteur', v: companyName(simulation.debtor) },
         { k: 'Créancier', v: companyName(simulation.creditor) },
         { k: 'Montant', v: formatCents(simulation.balance) },
@@ -601,17 +746,21 @@ function Simulator({ simulation, threshold, onDone }: { simulation: PlanSimulati
         { k: 'Mode de paiement', v: METHOD[method] },
       ],
       onConfirm: async () => {
-        await change('/payment-plans', { body: { caseId: simulation.caseId, months, method, expected: simulation.balance } });
+        if (revising)
+          await change(`/payment-plans/${revising.id}/revision`, { body: { months, method, expected: simulation.balance, version: revising.version } });
+        else await change('/payment-plans', { body: { caseId: simulation.caseId, months, method, expected: simulation.balance } });
         toast({
-          message: needs
-            ? `Demande d’accord envoyée à ${companyName(simulation.creditor)}.`
-            : `Échéancier proposé à ${companyName(simulation.debtor)}, en attente de signature.`,
+          message: revising
+            ? `Échéancier de ${companyName(simulation.debtor)} remplacé par la nouvelle version.`
+            : needs
+              ? `Demande d’accord envoyée à ${companyName(simulation.creditor)}.`
+              : `Échéancier proposé à ${companyName(simulation.debtor)}, en attente de signature.`,
         });
         onDone();
       },
     });
   return (
-    <Carte title="Simuler un échéancier">
+    <Carte title={revising ? 'Modifier l’échéancier' : 'Simuler un échéancier'}>
       <div className={layout.stack}>
         <div className={layout.text}>
           <span className={layout.muted}>
@@ -672,7 +821,7 @@ function Simulator({ simulation, threshold, onDone }: { simulation: PlanSimulati
           ]}
           onChange={(value) => setMethod(value as 'TRANSFER' | 'CHEQUE')}
         />
-        <Bouton size="lg" full label={needs ? 'Demander l’accord du créancier' : 'Proposer au débiteur'} onPress={submit} />
+        <Bouton size="lg" full label={revising ? 'Remplacer le plan' : needs ? 'Demander l’accord du créancier' : 'Proposer au débiteur'} onPress={submit} />
       </div>
     </Carte>
   );

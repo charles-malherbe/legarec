@@ -20790,6 +20790,12 @@
                             "minimum": 0,
                             "maximum": 9007199254740991
                           },
+                          "planMonths": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "exclusiveMinimum": true,
+                            "maximum": 9007199254740991
+                          },
                           "contact": {
                             "type": "string"
                           },
@@ -21069,6 +21075,7 @@
                           "creditor",
                           "creditorId",
                           "creditorAccounts",
+                          "planMonths",
                           "contact",
                           "role",
                           "amount",
@@ -21779,8 +21786,12 @@
                             "enum": [
                               "ON_TRACK",
                               "DEFAULT",
+                              "PENDING_MANAGER",
                               "WAITING_CREDITOR",
-                              "WAITING_DEBTOR"
+                              "WAITING_DEBTOR",
+                              "DONE",
+                              "CANCELLED",
+                              "EXPIRED"
                             ]
                           },
                           "method": {
@@ -21860,6 +21871,41 @@
                               "signedDocumentId"
                             ],
                             "additionalProperties": false
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "officerId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "officer": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "replacesOn": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "expiresOn": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "endedOn": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "cancelReason": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -21873,7 +21919,14 @@
                           "state",
                           "method",
                           "installments",
-                          "canAct"
+                          "canAct",
+                          "version",
+                          "officerId",
+                          "officer",
+                          "replacesOn",
+                          "expiresOn",
+                          "endedOn",
+                          "cancelReason"
                         ],
                         "additionalProperties": false
                       }
@@ -21884,6 +21937,16 @@
                         "type": "object",
                         "properties": {
                           "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "MANAGER",
+                              "DEBTOR"
+                            ]
+                          },
+                          "caseId": {
                             "type": "string"
                           },
                           "debtor": {
@@ -21921,10 +21984,15 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "canAct": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
                           "id",
+                          "kind",
+                          "caseId",
                           "debtor",
                           "creditor",
                           "plan",
@@ -21932,7 +22000,8 @@
                           "flag",
                           "tone",
                           "decision",
-                          "version"
+                          "version",
+                          "canAct"
                         ],
                         "additionalProperties": false
                       }
@@ -21944,6 +22013,32 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "days": {
+                      "type": "object",
+                      "properties": {
+                        "tolerance": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "expiry": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "reminder": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "tolerance",
+                        "expiry",
+                        "reminder"
+                      ],
+                      "additionalProperties": false
                     },
                     "stats": {
                       "type": "object",
@@ -22007,6 +22102,11 @@
                         },
                         "ownedByDirector": {
                           "type": "boolean"
+                        },
+                        "thresholdMonths": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
@@ -22014,7 +22114,8 @@
                         "debtor",
                         "creditor",
                         "balance",
-                        "ownedByDirector"
+                        "ownedByDirector",
+                        "thresholdMonths"
                       ],
                       "additionalProperties": false
                     }
@@ -22024,6 +22125,7 @@
                     "requests",
                     "canValidate",
                     "thresholdMonths",
+                    "days",
                     "stats",
                     "simulation"
                   ],
@@ -22072,6 +22174,31 @@
         }
       }
     },
+    "/staff/payment-plans/export": {
+      "post": {
+        "operationId": "PlansController_export",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Fichier Excel (ou CSV avec format=csv), sous un nom neutre."
+          }
+        },
+        "tags": [
+          "payment-plans"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
     "/staff/payment-plans/simulation/{id}": {
       "get": {
         "operationId": "PlansController_simulation",
@@ -22100,6 +22227,11 @@
                     },
                     "ownedByDirector": {
                       "type": "boolean"
+                    },
+                    "thresholdMonths": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -22107,12 +22239,63 @@
                     "debtor",
                     "creditor",
                     "balance",
-                    "ownedByDirector"
+                    "ownedByDirector",
+                    "thresholdMonths"
                   ],
                   "additionalProperties": false
                 }
               }
             }
+          }
+        },
+        "tags": [
+          "payment-plans"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/payment-plans/{id}/revision": {
+      "post": {
+        "operationId": "PlansController_revise",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "payment-plans"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/payment-plans/{id}/cancellation": {
+      "post": {
+        "operationId": "PlansController_cancel",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
           }
         },
         "tags": [
@@ -24034,6 +24217,7 @@
                             "type": "string",
                             "enum": [
                               "installment-reminder",
+                              "installment-missed",
                               "debtor-new-message",
                               "case-closed",
                               "plan-signature-code",
@@ -24041,7 +24225,6 @@
                               "reminder-0",
                               "receipt",
                               "cheque-bounced",
-                              "installment-missed",
                               "payment-plan-decision",
                               "debtor-request-received",
                               "creditor-invitation",
@@ -24207,6 +24390,7 @@
                       "type": "string",
                       "enum": [
                         "installment-reminder",
+                        "installment-missed",
                         "debtor-new-message",
                         "case-closed",
                         "plan-signature-code",
@@ -24214,7 +24398,6 @@
                         "reminder-0",
                         "receipt",
                         "cheque-bounced",
-                        "installment-missed",
                         "payment-plan-decision",
                         "debtor-request-received",
                         "creditor-invitation",
@@ -26684,6 +26867,79 @@
                               "document"
                             ],
                             "additionalProperties": false
+                          },
+                          "plan": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "WAITING_CREDITOR",
+                                  "WAITING_DEBTOR",
+                                  "ON_TRACK",
+                                  "DEFAULT",
+                                  "DONE"
+                                ]
+                              },
+                              "total": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "method": {
+                                "type": "string",
+                                "enum": [
+                                  "CHEQUE",
+                                  "TRANSFER"
+                                ]
+                              },
+                              "installments": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "number": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "date": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    "amount": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "state": {
+                                      "type": "string",
+                                      "enum": [
+                                        "PAID",
+                                        "MISSED",
+                                        "UPCOMING"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "number",
+                                    "date",
+                                    "amount",
+                                    "state"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "state",
+                              "total",
+                              "method",
+                              "installments"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -26698,7 +26954,8 @@
                           "last",
                           "steps",
                           "insolvency",
-                          "signedPlan"
+                          "signedPlan",
+                          "plan"
                         ],
                         "additionalProperties": false
                       }
@@ -26888,6 +27145,79 @@
                         "document"
                       ],
                       "additionalProperties": false
+                    },
+                    "plan": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "WAITING_CREDITOR",
+                            "WAITING_DEBTOR",
+                            "ON_TRACK",
+                            "DEFAULT",
+                            "DONE"
+                          ]
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "method": {
+                          "type": "string",
+                          "enum": [
+                            "CHEQUE",
+                            "TRANSFER"
+                          ]
+                        },
+                        "installments": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "number": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "date": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "amount": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "PAID",
+                                  "MISSED",
+                                  "UPCOMING"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "number",
+                              "date",
+                              "amount",
+                              "state"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "total",
+                        "method",
+                        "installments"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -26902,7 +27232,8 @@
                     "last",
                     "steps",
                     "insolvency",
-                    "signedPlan"
+                    "signedPlan",
+                    "plan"
                   ],
                   "additionalProperties": false
                 }

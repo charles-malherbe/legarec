@@ -39,10 +39,16 @@ describe('the statuses of the invoices (17/12/2026)', () => {
     openAs('cl', '/debiteurs/demo?onglet=factures');
     const table = await screen.findByRole('table', { name: 'Factures du dossier' });
     expect(within(table).getAllByRole('row')).toHaveLength(4);
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Statut des factures' }), 'IN_PROGRESS');
+    // A filter of coloured pills, one pressed at a time (17/12/2026).
+    const filter = screen.getByRole('group', { name: 'Statut des factures' });
+    expect(within(filter).getByRole('button', { name: 'Tous les statuts' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(within(filter).getByRole('button', { name: 'En cours de traitement' }));
+    expect(within(filter).getByRole('button', { name: 'En cours de traitement' })).toHaveAttribute('aria-pressed', 'true');
     expect(within(screen.getByRole('table', { name: 'Factures du dossier' })).getAllByRole('row')).toHaveLength(2);
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Statut des factures' }), 'SETTLED');
+    await userEvent.click(within(filter).getByRole('button', { name: 'Facture réglée' }));
     expect(await screen.findByText('Aucune facture avec ce statut')).toBeVisible();
+    await userEvent.click(within(filter).getByRole('button', { name: 'Tous les statuts' }));
+    expect(within(screen.getByRole('table', { name: 'Factures du dossier' })).getAllByRole('row')).toHaveLength(4);
   });
 
   it('is read only for the Director on the case of someone else, and refused by the simulation as by the API', async () => {

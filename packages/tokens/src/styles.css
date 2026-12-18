@@ -6,6 +6,8 @@
   --font-title: Roboto, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
   --font-text: Roboto, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
   --font-brand: Roboto, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  /* Ink of the sign-in and lock screens (DECISIONS.md, 17/12/2026), not in the mockup. */
+  --encre: #16233b;
 }
 /* Sizes of the text and the controls in rem instead of the px of the mockup (DECISIONS.md, 28/11/2026): the size chosen
    in the browser counts, 16 px giving the mockup. No text under 12 px: --fs-2xs, 11 px in the mockup, is 12 px. The

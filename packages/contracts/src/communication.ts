@@ -37,6 +37,8 @@ export const callTarget = z.object({
   creditorId: z.string(),
   /** The active accounts of the creditor's space, told of « Demander l'avis du créancier » (07/12/2026): 0, nobody to ask. */
   creditorAccounts: z.number().int().nonnegative(),
+  /** « Échéancier sans accord » of the mandate of the case (17/12/2026), else of Paramètres: beyond, the plan goes for approval. */
+  planMonths: z.number().int().positive(),
   contact: z.string(),
   role: z.string(),
   amount: cents,

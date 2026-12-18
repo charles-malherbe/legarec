@@ -83,11 +83,24 @@ const file = (
   steps: steps.map(([title, date]) => ({ title, date })),
   insolvency: null,
   signedPlan: null,
+  plan: null,
 });
 // A plan its debtor signed online (question 450), its signed PDF shared with the creditor (document o5).
+// Its installments followed read only (17/12/2026): two paid, two to come.
 const withSignedPlan = (item: Owned<PortalCase>): Owned<PortalCase> => ({
   ...item,
   signedPlan: { signedAt: '2026-10-03T12:32:05.000Z', signer: 'Hélène Garnier', document: 'o5' },
+  plan: {
+    state: 'ON_TRACK',
+    total: 1407000,
+    method: 'TRANSFER',
+    installments: [
+      { number: 1, date: '2026-10-05', amount: 351700, state: 'PAID' },
+      { number: 2, date: '2026-11-05', amount: 351700, state: 'PAID' },
+      { number: 3, date: '2026-12-05', amount: 351700, state: 'UPCOMING' },
+      { number: 4, date: '2027-01-05', amount: 351900, state: 'UPCOMING' },
+    ],
+  },
 });
 // A collective procedure of the debtor told to the case (question 346), on one case of the demonstration.
 const withInsolvency = (item: Owned<PortalCase>): Owned<PortalCase> => ({

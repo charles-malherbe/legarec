@@ -8,6 +8,7 @@ import { reportsQuery, teamQuery, type reportsData, type teamData } from './stee
 import { formatDateTime } from './format';
 import { toXlsx, XLSX_TYPE } from './xlsx';
 import { AI_DECISION_LABELS, AI_FEATURE_LABELS, AI_OUTCOME_LABELS, type AiJournalEntry } from './settings';
+import { PLAN_STATE_LABELS, plansQuery, type PaymentPlan } from './collection';
 
 /**
  * CSV files of the lists of the team (tableau de bord, Débiteurs, Rapports, Équipe): built here from the answer of the list
@@ -51,7 +52,7 @@ export function toCsv(blocks: Block[]): string {
 }
 
 /** Neutral names: the list and the day, never a name, a number or a code. */
-export type ExportList = 'tableau-de-bord' | 'debiteurs' | 'echanges' | 'courriers' | 'rapports' | 'equipe' | 'journal-ia';
+export type ExportList = 'tableau-de-bord' | 'debiteurs' | 'echanges' | 'courriers' | 'rapports' | 'equipe' | 'journal-ia' | 'echeanciers';
 /** The format of an export (13/12/2026): Excel by default, the CSV for whoever asks for it. */
 export const exportFormat = z.enum(['xlsx', 'csv']).catch('xlsx').default('xlsx');
 export type ExportFormat = z.infer<typeof exportFormat>;
@@ -66,6 +67,7 @@ const SHEETS: Record<ExportList, string> = {
   rapports: 'Rapports',
   equipe: 'Équipe',
   'journal-ia': 'Journal de l’IA',
+  echeanciers: 'Échéanciers',
 };
 /** The file of an export, in its format: the bytes, their type and a neutral name. */
 export function exportOf(blocks: Block[], list: ExportList, day: string, format: ExportFormat): { bytes: Uint8Array; type: string; name: string } {
@@ -89,6 +91,48 @@ export const casesExportQuery = caseSearchQuery.extend({ format: exportFormat })
 export const caseExchangesExportQuery = caseExchangesQuery.omit({ page: true, size: true }).extend({ format: exportFormat });
 export const teamExportQuery = teamQuery.extend({ format: exportFormat });
 export const aiJournalExportQuery = z.object({ format: exportFormat });
+/** « Exporter » of Échéanciers (17/12/2026): the filters of the list. */
+/** The filters of Échéanciers in the URL; the search typed goes in the body. */
+export const plansExportQuery = plansQuery.omit({ query: true }).extend({ format: exportFormat });
+
+/** The plans of Échéanciers as the list shows them (17/12/2026): one line each, the next installment and what is unpaid. */
+export function plansBlocks(plans: readonly PaymentPlan[]): Block[] {
+  return [
+    {
+      header: [
+        'Débiteur',
+        'Identifiant',
+        'Créancier',
+        'Gestionnaire',
+        'Montant (€)',
+        'Mode',
+        'État',
+        'Échéances payées',
+        'Échéances',
+        'Impayées',
+        'Prochaine échéance',
+        'Montant de la prochaine (€)',
+      ],
+      rows: plans.map((plan) => {
+        const next = plan.installments.find((row) => row.state !== 'PAID');
+        return [
+          plan.debtor,
+          plan.identifier,
+          plan.creditor,
+          plan.officer ?? 'Sans gestionnaire',
+          csvAmount(plan.total),
+          plan.method === 'CHEQUE' ? 'Chèque' : 'Virement',
+          PLAN_STATE_LABELS[plan.state],
+          plan.installments.filter((row) => row.state === 'PAID').length,
+          plan.installments.length,
+          plan.installments.filter((row) => row.state === 'MISSED').length,
+          next ? csvDay(next.date) : '',
+          next ? csvAmount(next.amount) : '',
+        ];
+      }),
+    },
+  ];
+}
 
 const DASHBOARD_PERIODS: Record<z.infer<typeof dashboardPeriod>, string> = { week: 'cette semaine', month: 'ce mois', year: 'cette année' };
 export function dashboardBlocks(data: Dashboard, period: z.infer<typeof dashboardPeriod>): Block[] {

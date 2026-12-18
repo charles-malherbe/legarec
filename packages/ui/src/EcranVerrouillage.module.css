@@ -13,7 +13,8 @@
   justify-content: center;
   gap: var(--sp-6);
   padding: var(--sp-10) var(--sp-6);
-  background: var(--app-icon-bg);
+  /* « Encre » (17/12/2026), like the sign-in screens. */
+  background: var(--encre);
   color: var(--text);
 }
 /* On navy (data-dark), the media kit in negative, the time in white. */

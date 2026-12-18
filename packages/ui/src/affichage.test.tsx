@@ -31,7 +31,10 @@ beforeEach(() => {
 describe('ReglagesAffichage', () => {
   it('applies the preset of « Mode malvoyant » in one click, counts what changed since, and resets', async () => {
     renderUi(<Page start={{ theme: 'dark', display: STANDARD_DISPLAY }} />);
-    await userEvent.click(screen.getByRole('switch', { name: 'Mode malvoyant' }));
+    // Two buttons, « Activé » and « Désactivé » (17/12/2026), like « Densité des tableaux ».
+    const lowVision = (name: string) => within(screen.getByRole('group', { name: 'Mode malvoyant' })).getByRole('radio', { name });
+    expect(lowVision('Désactivé')).toBeChecked();
+    await userEvent.click(lowVision('Activé'));
     // The list of the user, 13/12/2026: Clair, 110 %, Renforcé, Standard, Très lisible, the three markers, Persistants, Réduites.
     const choice = (group: string, name: string) => within(screen.getByRole('group', { name: group })).getByRole('radio', { name });
     expect(choice('Thème', 'Clair')).toBeChecked();
@@ -52,7 +55,7 @@ describe('ReglagesAffichage', () => {
     expect(choice('Taille du texte', '100 %')).toBeChecked();
     // The theme stays as chosen.
     expect(choice('Thème', 'Sombre')).toBeChecked();
-    expect(screen.getByRole('switch', { name: 'Mode malvoyant' })).not.toBeChecked();
+    expect(lowVision('Désactivé')).toBeChecked();
     expect(screen.getByRole('button', { name: 'Réinitialiser' })).toBeDisabled();
   });
   it('changes each setting alone, without touching the others', async () => {

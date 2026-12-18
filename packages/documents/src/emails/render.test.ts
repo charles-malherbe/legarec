@@ -54,4 +54,11 @@ describe('the e-mails rendered by React Email', () => {
     const { html } = await renderEmail('case-closed', { ...closed, case: { ...closed.case, access_code: 'KXPM' } }, config);
     expect(html).not.toContain('KXPM');
   });
+
+  it('write the SIREN in groups « 512 384 920 », in the footer as for the debtor (17/12/2026)', async () => {
+    const grouped = { ...config, firm_siren: '512384920' };
+    const { html, text } = await renderEmail('case-closed', closed, grouped);
+    expect(text).toContain('SIREN 512 384 920');
+    expect(html).not.toContain('512384920');
+  });
 });
