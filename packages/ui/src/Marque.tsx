@@ -14,7 +14,7 @@ export interface MarqueProps {
 export function Marque({ subtitle, size = 'md' }: MarqueProps) {
   return (
     <span className={css.root} data-size={size}>
-      <Logo height={size === 'lg' ? 52 : 36} />
+      <Logo height={size === 'lg' ? 40 : 28} />
       {subtitle && <span className={css.portal}>{subtitle}</span>}
     </span>
   );
