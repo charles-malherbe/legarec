@@ -1765,9 +1765,40 @@ export const ARTICLES: Article[] = [
           },
         ],
       },
+      {
+        id: 'pointage',
+        title: 'Pointer les virements sur les factures',
+        blocks: [
+          {
+            kind: 'p',
+            text: '« Pointage des virements » se règle dans [Paramètres techniques › Banque](/parametres/techniques/banque) : « Désactivé » par défaut, « Propositions » (chaque crédit est proposé, un collaborateur valide), ou « Automatique ». « Écart toléré » (5.00 € par défaut) borne les frais et arrondis acceptés dans une proposition. « Propositions » accepte aussi un relevé CSV, en secours de la lecture par la banque.',
+          },
+          {
+            kind: 'table',
+            head: ['Cas', 'Ce qui se passe'],
+            rows: [
+              [
+                'Numéro de facture dans le libellé (casse, espaces et tirets ignorés) et montant égal au reste dû',
+                'Sûr. En « Automatique », pointé par l’application si un virement « À rapprocher » l’attend dans le dossier, appliqué dix minutes plus tard ; sinon proposé, marqué sûr.',
+              ],
+              [
+                'Montant exact, émetteur reconnu (compte déjà validé pour ce débiteur, ou nom très proche) et une seule facture possible',
+                'Même chose que ci-dessus.',
+              ],
+              ['Plusieurs factures du même débiteur, paiement partiel, petit écart', 'Proposé, à valider ou rejeter.'],
+              ['Plusieurs factures possibles', 'Jamais pointé seul : chacune est proposée, un collaborateur choisit.'],
+              ['Rien de tout cela', 'Non identifié : « Associer à un autre dossier ».'],
+            ],
+          },
+          {
+            kind: 'note',
+            text: 'Les propositions par facture n’ont pas encore leur écran : « Associer » reste le geste de tous les jours. Associer un crédit retient le compte de l’émetteur pour ce débiteur (sous une empreinte) ; « Annuler » l’oublie. Chaque pointage est noté : qui, quand, quelle règle. La facture n’est marquée réglée que lorsque son reste dû tombe à zéro ; le paiement s’impute toujours selon la règle légale (intérêts, puis la facture la plus ancienne). Les Directeurs sont prévenus, par notification et par e-mail, quand la lecture de la banque échoue ou que l’accord doit être redonné.',
+          },
+        ],
+      },
     ],
     related: ['valider-les-reversements', 'enregistrer-un-paiement', 'factures-et-avoirs'],
-    updated: '17/12/2026',
+    updated: '18/12/2026',
   },
   // Canaux
   {

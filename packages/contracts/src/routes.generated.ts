@@ -3072,6 +3072,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/accounting/bank/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AccountingController_transactions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/accounting/bank/invoices/unpaid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AccountingController_unpaid"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/accounting/bank/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AccountingController_proposals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/accounting/bank/transactions/{id}/proposals/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountingController_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/accounting/bank/transactions/{id}/proposals/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountingController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/accounting/bank/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AccountingController_sync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/accounting/bank/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AccountingController_exportReconciliation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/services-status": {
         parameters: {
             query?: never;
@@ -11772,6 +11884,252 @@ export interface operations {
         requestBody?: never;
         responses: {
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountingController_transactions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            /** Format: date */
+                            bookedOn: string;
+                            amount: number;
+                            counterparty: string;
+                            text: string;
+                            /** @enum {string} */
+                            source: "FEED" | "FILE";
+                            /** @enum {string} */
+                            status: "TO_MATCH" | "PENDING" | "MATCHED" | "OUT_OF_SCOPE";
+                            version: number;
+                            failure: string | null;
+                            /** @enum {string|null} */
+                            kind: "AUTO" | "MANUAL" | null;
+                            /** @enum {string|null} */
+                            mode: "RECONCILE" | "RECORD" | null;
+                            /** @enum {string|null} */
+                            rule: "INVOICE_NUMBER" | "KNOWN_PAYER" | "CASE_REFERENCE" | "PROPOSAL" | "MANUAL" | null;
+                            invoiceIds: string[];
+                            applyAfter: string | null;
+                            decidedAt: string | null;
+                            decidedBy: string | null;
+                            caseId: string | null;
+                            reference: string | null;
+                            debtor: string | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AccountingController_unpaid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            caseId: string;
+                            caseReference: string;
+                            number: string;
+                            reference: string;
+                            debtor: string;
+                            creditor: string;
+                            /** Format: date */
+                            issuedOn: string;
+                            /** Format: date */
+                            dueOn: string;
+                            principal: number;
+                            left: number;
+                            daysLate: number;
+                        }[];
+                        left: number;
+                    };
+                };
+            };
+        };
+    };
+    AccountingController_proposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        matching: "OFF" | "PROPOSALS" | "AUTO";
+                        tolerance: number;
+                        credits: {
+                            id: string;
+                            /** Format: date */
+                            bookedOn: string;
+                            amount: number;
+                            counterparty: string;
+                            text: string;
+                            version: number;
+                            /** @enum {string} */
+                            status: "PROPOSED" | "UNIDENTIFIED";
+                            proposals: {
+                                caseId: string;
+                                caseReference: string;
+                                debtor: string;
+                                creditor: string;
+                                invoices: {
+                                    id: string;
+                                    number: string;
+                                    reference: string;
+                                    /** Format: date */
+                                    dueOn: string;
+                                    left: number;
+                                }[];
+                                /** @enum {string} */
+                                rule: "INVOICE_NUMBER" | "KNOWN_PAYER" | "CASE_REFERENCE" | "PROPOSAL" | "MANUAL";
+                                /** @enum {string} */
+                                reason: "EXACT" | "SEVERAL_INVOICES" | "GAP" | "PARTIAL";
+                                gap: number;
+                                sure: boolean;
+                                /** @enum {string} */
+                                mode: "RECONCILE" | "RECORD";
+                                canAct: boolean;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AccountingController_accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        applyAfter: string;
+                    };
+                };
+            };
+            /** @description CHANGED, BANK_MATCHING_OFF */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountingController_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CHANGED, BANK_MATCHING_OFF */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountingController_sync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        queued: boolean;
+                    };
+                };
+            };
+            /** @description BANK_MATCHING_OFF */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountingController_exportReconciliation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fichier CSV (ou Excel avec format=xlsx), sous un nom neutre. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description BANK_MATCHING_OFF */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

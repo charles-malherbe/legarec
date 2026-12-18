@@ -10,7 +10,9 @@ import { GiveUp, TryLater } from '../../platform/queue/errors';
 import type { Check, JobDefinition, Run } from '../../platform/queue/jobs';
 import type { Ledgers } from '../payments/ledger';
 import type { Vault } from '../vault/vault';
+import { readBankMatching } from '../settings/services';
 import { BankFeedError, type BankFeed, type FeedKeys, type FeedLine } from './bank-feed';
+import { decide, groupInputs, type RuleInputRow } from './rules';
 
 /**
  * Comptabilité (17/12/2026), the worker side: the commission drafts of each month, the dedicated account read through
@@ -40,6 +42,8 @@ export const CONSENT_DAYS = 90;
 export const READ_EVERY_HOURS = 6;
 /** Read again a little before the last reading: a line may be booked a few days after it happened. */
 const OVERLAP_DAYS = 5;
+/** « Synchroniser maintenant »: not again within half an hour (GoCardless allows a few readings a day). */
+export const READ_NOW_AFTER_MINUTES = 30;
 
 /** The keyed digest of an IBAN, as the worker computes it: two credits from one account are recognised, the IBAN never kept. */
 export const ibanDigester = (config: Pick<Config, 'VAULT_MASTER_KEY'>) => {
@@ -151,6 +155,19 @@ export const accountingJobs = (parts: AccountingParts): Record<string, JobDefini
     },
   },
   /**
+   * « Synchroniser maintenant » (18/12/2026): the account read at once, outside the six hours, by the same code as the clock;
+   * the author still manages the accounting. Repeatable: reading twice adds nothing (each line once).
+   */
+  'bank-read-now': {
+    from: ['STAFF'],
+    repeatable: true,
+    run: async ({ authorize }) => {
+      await authorize(mayManageAccounting);
+      const done = await syncBank(parts, new Date(), { now: true });
+      if (done.added || done.matched || done.applied) parts.logger.info(done, 'bank synchronised');
+    },
+  },
+  /**
    * « Associer », a minute later (« Annuler » until then): the payment of the case reconciled, or a transfer recorded and
    * reconciled, in the name of who associated, through the same code as « Rapprocher (virement) » of the case: the receipt
    * follows. Once: a second run would record a second transfer.
@@ -211,28 +228,62 @@ interface Followed {
  * expired, consent withdrawn after « Déconnecter »), then the sure credits associated, and those whose ten minutes are
  * over applied. A provider that fails stops nothing else: it is tried again at the next turn.
  */
-export async function syncBank(parts: AccountingParts, now = new Date()): Promise<{ added: number; matched: number; applied: number }> {
+export async function syncBank(
+  parts: AccountingParts,
+  now = new Date(),
+  options: { now?: boolean } = {},
+): Promise<{ added: number; matched: number; applied: number }> {
   let added = 0;
   const today = dayOf(now);
   const followed = await parts.asWorker((tx) => tx.$queryRaw<Followed[]>`SELECT * FROM app.bank_connections_to_follow()`);
   for (const connection of followed) {
     try {
-      added += await follow(parts, connection, today, now);
+      added += await follow(parts, connection, today, now, options.now === true);
     } catch (error) {
       if (!(error instanceof BankFeedError || error instanceof GiveUp || error instanceof TryLater)) throw error;
       const code = error instanceof BankFeedError ? `BANK_${error.code}` : error.code;
+      // A constant message and a code: never a line, a name nor an IBAN.
       parts.logger.warn({ kind: 'bank', code }, 'bank feed not read');
       // The consent is no longer given: the connection ends, the Director connects again.
       const ended = error instanceof BankFeedError && error.code === 'CONSENT' && connection.status === 'ACTIVE';
+      // The Directors are told once, until a reading succeeds again (`app.tell_bank_failure`), by notification and e-mail.
+      await parts.asWorker((tx) => tx.$queryRaw`SELECT app.tell_bank_failure(${connection.id}::uuid, ${code}) AS told`);
       await parts.asWorker((tx) => update(tx, connection.id, ended ? { status: 'EXPIRED', failure: code } : { failure: code }));
     }
   }
   const [matched] = await parts.asWorker((tx) => tx.$queryRaw<{ count: number }[]>`SELECT app.bank_auto_match() AS count`);
+  const ruled = await pointByRules(parts);
   const [applied] = await parts.asWorker((tx) => tx.$queryRaw<{ count: number }[]>`SELECT app.bank_apply_auto() AS count`);
-  return { added, matched: matched?.count ?? 0, applied: applied?.count ?? 0 };
+  return { added, matched: (matched?.count ?? 0) + ruled, applied: applied?.count ?? 0 };
 }
 
-async function follow(parts: AccountingParts, connection: Followed, today: string, now: Date): Promise<number> {
+/**
+ * « Pointage des virements » in « Automatique » (18/12/2026): each credit never tried, through the rules (`rules.ts`); a
+ * sure one (one invoice only) whose transfer « À rapprocher » waits on the case is associated by the application and
+ * reconciled ten minutes later, as `app.bank_auto_match`. Anything else is left to the proposals of the page. Returns how
+ * many were associated.
+ */
+export async function pointByRules(parts: Pick<AccountingParts, 'asWorker'>): Promise<number> {
+  const setup = await parts.asWorker((tx) => readBankMatching(tx));
+  if (setup.mode !== 'AUTO') return 0;
+  const [taken] = await parts.asWorker((tx) => tx.$queryRaw<{ ids: string[] }[]>`SELECT app.bank_rules_to_try() AS ids`);
+  const ids = taken?.ids ?? [];
+  if (!ids.length) return 0;
+  const rows = await parts.asWorker((tx) => tx.$queryRaw<RuleInputRow[]>`SELECT * FROM app.bank_rule_inputs(${ids}::uuid[])`);
+  let pointed = 0;
+  for (const { credit, invoices } of groupInputs(rows).values()) {
+    const decision = decide(credit, invoices, setup.tolerance);
+    if (decision.kind !== 'AUTO' || !decision.announced) continue;
+    const [row] = await parts.asWorker(
+      (tx) =>
+        tx.$queryRaw<{ done: boolean }[]>`SELECT app.bank_rule_match(${credit.id}::uuid, ${decision.caseId}::uuid, ${decision.invoiceIds}::uuid[], ${decision.rule}) AS done`,
+    );
+    if (row?.done === true) pointed += 1;
+  }
+  return pointed;
+}
+
+async function follow(parts: AccountingParts, connection: Followed, today: string, now: Date, readNow = false): Promise<number> {
   const feed = feedOf(parts, connection.provider);
   // « Déconnecter »: the consent withdrawn at the provider, then forgotten here.
   if (connection.status === 'REVOKED') {
@@ -277,12 +328,15 @@ async function follow(parts: AccountingParts, connection: Followed, today: strin
   if (connection.status !== 'ACTIVE' || !connection.account_ref) return 0;
   const until = connection.consent_until ? connection.consent_until.toISOString().slice(0, 10) : null;
   if (until && until < today) {
+    // To give again: the Directors are told (the notice ten days before may have been missed).
+    await parts.asWorker((tx) => tx.$queryRaw`SELECT app.tell_bank_failure(${connection.id}::uuid, 'BANK_CONSENT') AS told`);
     await parts.asWorker((tx) => update(tx, connection.id, { status: 'EXPIRED', failure: null }));
     return 0;
   }
   // Ten days before its end, the Directors are told once: they renew the consent.
   await parts.asWorker((tx) => tx.$queryRaw`SELECT app.tell_bank_consent(${connection.id}::uuid) AS told`);
-  if (connection.last_synced_at && now.getTime() - connection.last_synced_at.getTime() < READ_EVERY_HOURS * 3_600_000) return 0;
+  const wait = readNow ? READ_NOW_AFTER_MINUTES * 60_000 : READ_EVERY_HOURS * 3_600_000;
+  if (connection.last_synced_at && now.getTime() - connection.last_synced_at.getTime() < wait) return 0;
   const from = connection.last_synced_at ? addDays(dayOf(connection.last_synced_at), -OVERLAP_DAYS) : addDays(today, -CONSENT_DAYS);
   const lines = await feed.transactions(keys, connection.account_ref, from);
   const rows = rowsOf(lines, parts.ibanDigest);

@@ -1,5 +1,5 @@
 # Reverse proxy of production, after kits/caddy/Caddyfile.exemple. No secret here: the values that depend on the server
-# come from /etc/legarec/caddy.env (ACME_EMAIL, AUTHORIZED_IPS). Without AUTHORIZED_IPS, nobody is authorised. S3_REGION
+# come from /etc/legarec/caddy.env (ACME_EMAIL, AUTHORIZED_IPS, BANK_AUTHORIZED_IPS). Without AUTHORIZED_IPS, nobody is authorised. S3_REGION
 # is no longer read here since the bucket legarec-media went (11/12/2026).
 {
 	email {$ACME_EMAIL}
@@ -156,6 +156,14 @@ api.legarec.fr {
 	# Service accounts (n8n) reach the API from inside.
 	@service path /service /service/*
 	respond @service 404
+	# Comptabilité (the dedicated account, its credits and their pointing), 18/12/2026: only from the addresses of
+	# BANK_AUTHORIZED_IPS (/etc/legarec/caddy.env, the firm's or its VPN's). Not set: open as before, the API still asking
+	# for a session of the team. A browser reaches the API itself, so the address seen is that of the colleague.
+	@accounting_outside {
+		path /staff/accounting /staff/accounting/*
+		not remote_ip {$BANK_AUTHORIZED_IPS:0.0.0.0/0 ::/0}
+	}
+	respond @accounting_outside 403
 	# The largest attachment the screens accept is 25 MB.
 	request_body {
 		max_size 28MB

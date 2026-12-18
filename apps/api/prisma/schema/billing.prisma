@@ -513,7 +513,45 @@ model BankTransaction {
   failure         String?
   version         Int       @default(1)
   createdAt       DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+  // Pointage sur les factures (migration 20261218100000_bank_invoice_matching): the rule that led to the case, the invoices
+  // named, and when the rules were tried by the worker.
+  matchRule       String?   @map("match_rule")
+  invoiceIds      String[]  @map("invoice_ids") @db.Uuid
+  rulesTriedAt    DateTime? @map("rules_tried_at") @db.Timestamptz(3)
 
   @@index([bookedOn(sort: Desc), id(sort: Desc)], map: "bank_transactions_booked")
   @@map("bank_transactions")
+}
+
+// The journal of each pointing (who, when, which rule): append-only, written by the `app.bank_*` functions only.
+model BankMatchEvent {
+  id            String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  transactionId String   @map("transaction_id") @db.Uuid
+  caseId        String?  @map("case_id") @db.Uuid
+  creditorId    String?  @map("creditor_id") @db.Uuid
+  invoiceIds    String[] @map("invoice_ids") @db.Uuid
+  rule          String
+  action        String
+  amountCents   BigInt   @map("amount_cents")
+  actorId       String?  @map("actor_id") @db.Uuid
+  onBehalfOfId  String?  @map("on_behalf_of_id") @db.Uuid
+  createdAt     DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+
+  @@index([transactionId, createdAt], map: "bank_match_events_transaction")
+  @@map("bank_match_events")
+}
+
+// The keyed digest of an IBAN known to pay for a debtor, learned at each validation (never the IBAN).
+model BankPayer {
+  id                 String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  counterpartyDigest Bytes    @map("counterparty_digest")
+  debtorId           String   @map("debtor_id") @db.Uuid
+  learnedFrom        String   @map("learned_from") @db.Uuid
+  learnedBy          String   @map("learned_by") @db.Uuid
+  onBehalfOfId       String?  @map("on_behalf_of_id") @db.Uuid
+  createdAt          DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([counterpartyDigest, debtorId], map: "bank_payers_once")
+  @@index([learnedFrom], map: "bank_payers_learned")
+  @@map("bank_payers")
 }
