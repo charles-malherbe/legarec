@@ -11,8 +11,8 @@
   font-family: Poppins, var(--font-brand);
   font-weight: 700;
   font-kerning: normal;
-  /* Glyph advances at the drawn size, not rounded to whole pixels: at 36 px high the slogan is under 5 px, and rounding
-     broke its spacing (letters glued, words split) and pushed it past the edge. */
+  /* Glyph advances at the drawn size, not rounded to whole pixels: small sizes rounding
+     breaks the spacing of the letters and pushes them past the edge. */
   text-rendering: geometricPrecision;
   text-transform: uppercase;
 }
@@ -20,11 +20,6 @@
   font-size: 269.23px;
   letter-spacing: 0.1017em;
   fill: var(--brand-marine);
-}
-.slogan {
-  font-size: 88.32px;
-  letter-spacing: 0.0468em;
-  fill: var(--brand-ardoise);
 }
 .shield {
   fill: var(--brand-marine);
@@ -44,10 +39,6 @@
 :global(:root[data-theme='dark']) .name,
 :global([data-dark]) .name {
   fill: var(--brand-blanc);
-}
-:global(:root[data-theme='dark']) .slogan,
-:global([data-dark]) .slogan {
-  fill: var(--brand-slogan-negatif);
 }
 /* Forced colours: the kit's colours stay, the name readable. */
 @media (forced-colors: active) {
