@@ -725,7 +725,8 @@ describe('what the API answers before the telephony', () => {
     // The issues as a ring, each share written in its legend (13/12/2026); a single manager: nothing to compare.
     const issues = within(screen.getByRole('complementary', { name: 'Issue des dossiers' }));
     expect(issues.getByRole('img', { name: /^Issue des dossiers clos : Recouvré intégralement 100\s%$/u })).toBeInTheDocument();
-    expect(issues.getByText(/^100\s%$/u)).toBeVisible();
+    // The figure, then its unit written smaller (Chiffre).
+    expect(issues.getByText(/^100$/u)).toHaveTextContent(/^100\s%$/u);
     expect(screen.queryByRole('img', { name: /^Recouvré par gestionnaire/u })).toBeNull();
     expect(await axeViolations(container)).toEqual([]);
   });
@@ -787,7 +788,7 @@ describe('what the API answers before the telephony', () => {
     });
     expect(within(chart).getByText('Confié')).toBeVisible();
     expect(within(chart).getByText('Oct.')).toBeVisible();
-    expect(within(chart).getByText(/^9\s000\s€$/u)).toBeVisible();
+    expect(within(chart).getByText(/^9\s000$/u)).toHaveTextContent(/^9\s000\s€$/u);
     await userEvent.click(await screen.findByText('Voir les données'));
     const table = within(screen.getByRole('table', { name: 'Créances confiées et montants recouvrés' }));
     const row = within(table.getByText('Oct.').closest('tr')!);
