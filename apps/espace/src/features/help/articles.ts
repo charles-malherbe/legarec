@@ -49,12 +49,12 @@ export const CATEGORIES = [
     id: 'payments',
     label: 'Échéanciers et paiements',
     text: 'Plans de paiement, encaissement, rapprochement, quittances',
-    icon: 'card',
+    icon: 'cheque',
     tone: 'success-bg|success-fg',
   },
   { id: 'billing', label: 'Facturation', text: 'Factures, avoirs, devis, contrats et lots de reversements', icon: 'invoice', tone: 'success-bg|success-fg' },
   { id: 'channels', label: 'Appels, e-mails et SMS', text: 'File d’appels 3CX, boîte de réception, conversations SMS', icon: 'sms', tone: 'teal-bg|teal-fg' },
-  { id: 'litigation', label: 'Contentieux', text: 'Mise en demeure, injonction de payer, accord du créancier', icon: 'scale', tone: 'danger-bg|danger-fg' },
+  { id: 'litigation', label: 'Contentieux', text: 'Mise en demeure, injonction de payer, accord du créancier', icon: 'gavel', tone: 'danger-bg|danger-fg' },
   { id: 'documents', label: 'Documents et modèles', text: 'Rédiger un courrier, classer, modèles et champs de fusion', icon: 'file', tone: 'surface-3|text-2' },
   {
     id: 'reports',
@@ -70,7 +70,7 @@ export const CATEGORIES = [
     icon: 'shield',
     tone: 'violet-bg|violet-fg',
   },
-  { id: 'settings', label: 'Paramètres', text: 'Cabinet, relances, techniques, RGPD, assistant IA', icon: 'settings', tone: 'surface-3|text-2' },
+  { id: 'settings', label: 'Paramètres', text: 'Cabinet, relances, techniques, RGPD, assistant IA', icon: 'sliders', tone: 'surface-3|text-2' },
   { id: 'portals', label: 'Espaces créancier et débiteur', text: 'partenaires.legarec.fr et paiement.legarec.fr', icon: 'external', tone: 'teal-bg|teal-fg' },
 ] as const;
 export type CategoryId = (typeof CATEGORIES)[number]['id'];

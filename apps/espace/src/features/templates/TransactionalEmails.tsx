@@ -18,7 +18,7 @@ import { useCurrentUser } from '../../app/session';
 import css from '../settings/Settings.module.css';
 import templates from './Templates.module.css';
 
-const ICONS: Record<TransactionalEmailGroup, IconName> = { DEBTOR: 'users', CREDITOR: 'building', STAFF: 'team', SEVERAL: 'mail' };
+const ICONS: Record<TransactionalEmailGroup, IconName> = { DEBTOR: 'user', CREDITOR: 'building', STAFF: 'users', SEVERAL: 'mail' };
 const counted = (count: number) => `${count} e-mail${count > 1 ? 's' : ''}`;
 /** Where the next version of an e-mail stands, beside its name (lot H3). */
 const STATES: Partial<Record<TransactionalEmail['status'], { label: string; tone: 'warning' | 'info' }>> = {

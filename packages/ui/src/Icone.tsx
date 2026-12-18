@@ -10,7 +10,10 @@ export interface IconeProps {
   layout?: CSSProperties;
 }
 
-export function Icone({ icon, size = 18, stroke = 2, color = 'currentColor', label, layout }: IconeProps) {
+// The stroke follows the size, so that a small icon stays legible and a large one does not look heavy.
+export const strokeFor = (size: number) => (size <= 14 ? 2.25 : size >= 20 ? 1.75 : 2);
+
+export function Icone({ icon, size = 18, stroke = strokeFor(size), color = 'currentColor', label, layout }: IconeProps) {
   return (
     <svg
       width={size}

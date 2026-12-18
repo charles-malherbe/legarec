@@ -24,7 +24,7 @@ export interface TuileProps extends LayoutProps {
 export function Tuile({
   title,
   description,
-  icon = 'settings',
+  icon = 'sliders',
   status,
   statusTone = 'success',
   badge,
