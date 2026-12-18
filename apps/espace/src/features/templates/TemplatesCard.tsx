@@ -1,5 +1,5 @@
 import { administersOffice, CUSTOM_TEMPLATE_CHANNELS, CUSTOM_TEMPLATE_KINDS, templateCreated, templateDetail, templatesData } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, Onglets, useConfirm, usePages, useToast, type Tone } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, FenetreModale, Onglets, useConfirm, usePages, useToast, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { z } from 'zod';
@@ -141,16 +141,7 @@ export function TemplatesCard() {
                 </span>
               </span>
               <span className={layout.inline}>
-                <Bouton
-                  variant="secondary"
-                  size="sm"
-                  icon="eye"
-                  label="Afficher"
-                  ariaLabel={`Afficher : ${item.name}`}
-                  expanded={shown === item.id}
-                  controls={`apercu-${item.id}`}
-                  onPress={() => setShown(shown === item.id ? null : item.id)}
-                />
+                <Bouton variant="secondary" size="sm" icon="eye" label="Afficher" ariaLabel={`Afficher : ${item.name}`} onPress={() => setShown(item.id)} />
                 <Bouton
                   variant="secondary"
                   size="sm"
@@ -180,7 +171,14 @@ export function TemplatesCard() {
                   />
                 )}
               </span>
-              {shown === item.id && <Apercu id={item.id} />}
+              <FenetreModale
+                open={shown === item.id}
+                title={`Aperçu : ${item.name}`}
+                size={item.channel === 'SMS' ? 'compact' : 'page'}
+                onClose={() => setShown(null)}
+              >
+                <Apercu id={item.id} />
+              </FenetreModale>
             </li>
           ))}
         </ul>
@@ -190,11 +188,14 @@ export function TemplatesCard() {
   );
 }
 
-/** « Afficher »: the template in read only, with the merge fields of an example, never a real case. */
+/**
+ * « Afficher »: the template in read only, with the merge fields of an example, never a real case, in a window over the list
+ * (18/12/2026): a letter, a registered letter, an invoice, a quote or a contract as an A4 page; an e-mail or an SMS as it leaves.
+ */
 function Apercu({ id }: { id: string }) {
   const { data, error, refetch } = useApi(templateDetail, `/templates/${encodeURIComponent(id)}`);
   return (
-    <section id={`apercu-${id}`} aria-label="Aperçu en lecture seule" className={`${layout.stack} ${templates.apercu}`}>
+    <section aria-label="Aperçu en lecture seule" className={`${layout.stack} ${templates.apercu}`}>
       {data ? (
         <>
           <span className={layout.hint}>Lecture seule, avec les valeurs d’exemple de « {data.samples[0]?.label ?? 'l’aperçu'} ».</span>

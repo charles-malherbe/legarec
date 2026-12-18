@@ -327,11 +327,11 @@ export function Shell() {
       id: 'pil',
       label: 'Pilotage',
       items: [
-        { href: '/', label: 'Tableau de bord', icon: 'home' },
+        { href: '/', label: 'Tableau de bord', icon: 'dashboard' },
         // « Performance » is a section of « Rapports » (« Statistiques » from 14 to 17/12/2026); the Developer, who reads no report,
         // keeps « Équipe ».
         user.role === 'DEVELOPER'
-          ? { href: '/equipe', label: 'Équipe', icon: 'team', count: counts?.teamOnline, countTone: 'muted', countLabel: 'gestionnaires en ligne' }
+          ? { href: '/equipe', label: 'Équipe', icon: 'users', count: counts?.teamOnline, countTone: 'muted', countLabel: 'gestionnaires en ligne' }
           : {
               href: '/rapports',
               label: 'Rapports',
@@ -340,7 +340,7 @@ export function Shell() {
             },
         { href: '/facturation', label: 'Facturation', icon: 'invoice' },
         // Comptabilité (17/12/2026): the commission invoiced each month, and the dedicated account; the rights of Facturation.
-        { href: '/comptabilite', label: 'Comptabilité', icon: 'euro' },
+        { href: '/comptabilite', label: 'Comptabilité', icon: 'bank' },
       ],
     },
     {
@@ -360,7 +360,7 @@ export function Shell() {
         {
           href: '/contentieux',
           label: 'Contentieux',
-          icon: 'scale',
+          icon: 'gavel',
           count: counts?.litigationUrgent,
           countTone: 'rose',
           countLabel: 'accords de créancier attendus',
@@ -382,7 +382,7 @@ export function Shell() {
       items: [
         { href: '/documents', label: 'Tous les documents', icon: 'file' },
         { href: '/documents/rediger', label: 'Rédiger un courrier', icon: 'newdoc' },
-        { href: '/documents/courriers', label: 'Suivi des courriers', icon: 'send' },
+        { href: '/documents/courriers', label: 'Suivi des courriers', icon: 'lrar' },
       ],
     },
   ];
@@ -452,7 +452,7 @@ export function Shell() {
       <Sidebar
         active={active}
         groups={groups}
-        footer={[{ href: '/parametres', label: 'Paramètres', icon: 'settings' }]}
+        footer={[{ href: '/parametres', label: 'Paramètres', icon: 'sliders' }]}
         creditors={shell?.creditors ?? []}
         creditorId={scope.id}
         creditorsHref="/creanciers"

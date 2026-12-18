@@ -29,7 +29,7 @@ import css from './Roles.module.css';
 
 /** The order of the mockup (Développeur, Directeur, Responsable, Gestionnaire), then the creditor, in its own space. */
 const ROLES: readonly Role[] = [...PERMISSION_ROLES, 'CREDITOR'];
-const ICONS: Record<Role, IconName> = { DEVELOPER: 'code', DIRECTOR: 'shield', COLLECTION_MANAGER: 'team', CLAIMS_OFFICER: 'user', CREDITOR: 'building' };
+const ICONS: Record<Role, IconName> = { DEVELOPER: 'code', DIRECTOR: 'shield', COLLECTION_MANAGER: 'users', CLAIMS_OFFICER: 'user', CREDITOR: 'building' };
 const KINDS: readonly Delegation[] = ['TECHNICAL', 'ADMINISTRATIVE'];
 const LEGEND_ORDER: readonly PermissionAccess[] = ['yes', 'limited', 'delegated', 'no'];
 /** The holders of a delegation in the order its sentence names them: « Au Responsable du recouvrement et au Développeur ». */
