@@ -5,6 +5,7 @@ import type { RateLimiter } from '../src/auth/rate-limit';
 import { createApp } from '../src/app';
 import { readConfig } from '../src/config/config';
 import { Digests } from '../src/crypto/digest';
+import type { Source } from '../src/enrich/source';
 import { createLogger } from '../src/logging/logger';
 import { OptOutList } from '../src/optout/optout';
 import { openDatabase, type Database } from '../src/storage/database';
@@ -22,7 +23,7 @@ export interface TestService {
   close: () => Promise<void>;
 }
 
-export async function startService(env: Record<string, string> = {}, limiter?: RateLimiter): Promise<TestService> {
+export async function startService(env: Record<string, string> = {}, limiter?: RateLimiter, stages: readonly (readonly Source[])[] = []): Promise<TestService> {
   const config = readConfig({ ENRICHMENT_HASH_KEY: TEST_HASH_KEY, ENRICHMENT_DATABASE: ':memory:', NODE_ENV: 'test', ...env });
   const logs: string[] = [];
   const logger = createLogger('debug', new Writable({ write: (chunk, _encoding, done) => (logs.push(String(chunk)), done()) }) as never);
@@ -30,7 +31,16 @@ export async function startService(env: Record<string, string> = {}, limiter?: R
   const digests = new Digests(config.ENRICHMENT_HASH_KEY);
   const keys = new ApiKeys(db, digests, config.ENRICHMENT_DEFAULT_RATE_PER_MINUTE);
   const optOut = new OptOutList(db, digests);
-  const app: INestApplication = await createApp({ logger, keys, optOut, allowed: config.allowed, trusted: config.trusted, limiter });
+  const app: INestApplication = await createApp({
+    logger,
+    keys,
+    optOut,
+    stages,
+    syncTimeoutMs: config.ENRICHMENT_SYNC_TIMEOUT_MS,
+    allowed: config.allowed,
+    trusted: config.trusted,
+    limiter,
+  });
   await app.listen(0, '127.0.0.1');
   const address = app.getHttpServer().address() as { port: number };
   return {

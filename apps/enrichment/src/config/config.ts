@@ -49,6 +49,8 @@ const schema = z.object({
   ENRICHMENT_ALLOWED_NETWORKS: networks,
   /** The proxies whose `X-Forwarded-For` is believed (the Docker network of Caddy). Empty: the address of the socket. */
   ENRICHMENT_TRUSTED_PROXIES: networks,
+  /** The most time `POST /v1/enrich` takes; past it, what was found is answered, the rest said incomplete. */
+  ENRICHMENT_SYNC_TIMEOUT_MS: z.coerce.number().int().min(100).max(120_000).default(15_000),
   /** Days a job and its results are kept, then purged. */
   ENRICHMENT_JOBS_RETENTION_DAYS: positive(30, 3650),
   /** Days a verification (register, VIES, MX, SMTP) is reused before being asked again. */

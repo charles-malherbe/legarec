@@ -9,7 +9,7 @@ Service séparé (décision du 18/12/2026) : son propre conteneur, son propre fi
 | Lot | Contenu | État |
 |---|---|---|
 | 1 | Socle : configuration, clés d'API, limites de débit, liste d'opposition, logs sans données personnelles, protection SSRF, `/health` | fait |
-| 2 | Modèle de données et orchestrateur (statuts, confiance, fusion sans écrasement, résultat partiel) | à venir |
+| 2 | Modèle de données et orchestrateur (statuts, confiance, fusion sans écrasement, résultat partiel) | fait |
 | 3 | Registre (API Recherche d'entreprises), SIREN/SIRET, NAF rév. 2 et NAF 2025 | à venir |
 | 4 | TVA intracommunautaire et VIES | à venir |
 | 5 | Site officiel (robots.txt, mentions légales, JSON-LD, liens `tel:` et `mailto:`) | à venir |
@@ -54,12 +54,59 @@ En production, ces commandes se lancent dans le conteneur du service (procédure
 
 Appel : en-tête `Authorization: Bearer lgr_…`. Sans clé, avec une clé inconnue ou révoquée : 401. Clé non administratrice sur une route réservée : 403. Débit dépassé : 429 avec `Retry-After`.
 
+## Enrichir une fiche
+
+`POST /v1/enrich`, une fiche à la fois, en synchrone :
+
+```bash
+curl -X POST https://api.legarec.fr/v1/enrich -H "Authorization: Bearer $CLE" -H 'Content-Type: application/json' \
+  -d '{"record":{"company":"Exemple SA","postalCode":"75008","phone":"01 23 45 67 89"},"options":{"overwrite":false}}'
+```
+
+**Entrée** (`record`) : `firstName`, `lastName`, `company`, `website` (site ou domaine), `siren`, `siret`, `email`, `phone`, `postalCode`, `city`, `country` (deux lettres, `FR` par défaut). Tous optionnels, une cellule vide vaut absence, mais il faut au moins une entreprise, un site, un SIREN, un SIRET, un e-mail ou un téléphone lisible : sinon 422. Un champ inconnu est refusé (422).
+
+**Options** : `overwrite` (faux par défaut) ; `timeoutMs`, qui raccourcit le délai sans jamais dépasser `ENRICHMENT_SYNC_TIMEOUT_MS` (15 secondes par défaut).
+
+**Réponse** : `complete` et `fields`. Chaque champ porte `value`, `status`, `confidence`, `source`, `sourceUrl`, `method`, `checkedAt` et `retryable`. Ne figurent que les champs fournis et ceux qu'une source active sait remplir. À la fin du délai, la réponse reste un 200 avec ce qui a été trouvé : `complete` est faux, et les champs que les sources n'ont pas fini de chercher sont `INCOMPLETE`.
+
+### Statuts
+
+| Code | Sens | `value` |
+|---|---|---|
+| `VERIFIED` | vérifié : confirmé à sa source | la valeur |
+| `PROBABLE` | probable : trouvé, pas entièrement confirmé | la valeur |
+| `AMBIGUOUS` | ambigu : plusieurs valeurs possibles, dans `candidates`, aucune choisie | la valeur fournie, ou `null` |
+| `CONFLICT` | conflit : la source dit autre chose, dans `found` avec sa provenance | la valeur fournie, gardée |
+| `INVALID` | invalide : valeur fournie mal formée, ou démentie par sa source | la valeur fournie, gardée |
+| `UNVERIFIED` | non vérifié : rien ne confirme ni ne dément la valeur fournie | la valeur fournie |
+| `UNKNOWN` | inconnu : la source n'a pas répondu ou n'a pas pu trancher | la valeur fournie, ou `null` |
+| `INCOMPLETE` | non terminé : le délai est passé avant la fin de la recherche | la valeur fournie, ou `null` |
+| `NOT_FOUND` | introuvable : cherché, pas trouvé | `null` |
+| `OPTED_OUT` | exclu par opposition | `null` |
+
+`retryable` vrai : redemander plus tard peut en dire davantage.
+
+Une valeur fournie n'est jamais remplacée. Avec `overwrite`, elle l'est seulement si une valeur unique a été trouvée ; l'ancienne est rendue dans `replaced`. Deux écritures d'une même valeur (« 01.23.45.67.89 » et « +33 1 23 45 67 89 ») ne font pas un conflit : celle de l'appelant est gardée.
+
+### Confiance
+
+De 0 à 1, calculée ainsi :
+
+1. Chaque source donne une confiance à ce qu'elle trouve, selon sa méthode (le barème de chaque source est écrit avec son lot).
+2. Les sources indépendantes qui disent la même valeur s'additionnent : `1 − Π(1 − c)`. Une source qui se répète compte une fois.
+3. `VERIFIED` exige une méthode qui fait autorité et une confiance d'au moins 0,9. Sans elle, la confiance est plafonnée à 0,89, quel que soit le nombre de sources.
+4. En dessous de 0,5, la valeur est écartée.
+5. Deux valeurs de même rang à moins de 0,15 l'une de l'autre sont `AMBIGUOUS`. Une valeur vérifiée l'emporte sur une valeur probable.
+6. `confidence` est `null` quand rien n'a été établi sur la valeur rendue (conflit, ambiguïté, valeur non vérifiée).
+
 ## Liste d'opposition
 
 E-mails, domaines et SIREN dont le titulaire refuse le traitement. Seules leurs empreintes HMAC sont conservées, jamais les valeurs.
 
 - Consultée avant tout traitement : aucune requête, sonde SMTP comprise, vers un domaine ou une entreprise opposés.
 - Consultée de nouveau avant de répondre : un e-mail trouvé qui figure dans la liste n'est jamais renvoyé.
+- Une fiche refusée arrête tout : aucune source n'est appelée, aucune valeur n'est renvoyée (`OPTED_OUT`), même si le refus n'est découvert qu'en route (le registre donne le SIREN d'un nom) ou ajouté pendant le traitement. Un e-mail seulement trouvé est retenu seul.
+- Refuser un domaine refuse aussi ses sous-domaines (`boutique.exemple.fr` pour `exemple.fr`).
 - Un e-mail est refusé par sa propre entrée ou par celle de son domaine ; un SIRET, par le SIREN qu'il contient.
 
 ```bash

@@ -8,6 +8,12 @@ export interface Subject {
   siren?: string | null | undefined;
 }
 
+/** « shop.exemple.fr » belongs to « exemple.fr »: refusing a domain refuses what is under it. Never up to the bare « fr ». */
+function withParents(domain: string | null): string[] {
+  const labels = domain?.split('.') ?? [];
+  return labels.slice(0, -1).map((_label, index) => labels.slice(index).join('.'));
+}
+
 /**
  * The opt-out list: e-mails, domains and SIREN whose holders refused to be processed. Only their HMAC digests are kept, never
  * the values. It is read before anything leaves for a record (no request, no SMTP probe towards a refused domain or
@@ -54,7 +60,7 @@ export class OptOutList {
     const domains = [subject.domain ? normalizeDomain(subject.domain) : null, email ? email.slice(email.lastIndexOf('@') + 1) : null];
     const refused = new Set<OptOutKind>();
     if (this.has('email', email)) refused.add('email');
-    if (domains.some((domain) => this.has('domain', domain))) refused.add('domain');
+    if (domains.some((domain) => withParents(domain).some((name) => this.has('domain', name)))) refused.add('domain');
     if (subject.siren && this.has('siren', normalizeSiren(subject.siren))) refused.add('siren');
     return [...refused];
   }

@@ -14,6 +14,9 @@ const app = await createApp({
   logger,
   keys: new ApiKeys(db, digests, config.ENRICHMENT_DEFAULT_RATE_PER_MINUTE),
   optOut: new OptOutList(db, digests),
+  // The sources come one lot at a time (README, « Avancement »).
+  stages: [],
+  syncTimeoutMs: config.ENRICHMENT_SYNC_TIMEOUT_MS,
   allowed: config.allowed,
   trusted: config.trusted,
 });

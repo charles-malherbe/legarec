@@ -26,6 +26,7 @@ const ALLOWED = new Set([
   'count',
   'removed',
   'reason',
+  'source',
 ]);
 /** Words, paths of our own code, numbers: nothing with an « @ », a space, a « + » or a dot followed by a word. */
 const TECHNICAL = /^[A-Za-z0-9_:/*-]{0,120}$/u;
