@@ -26,7 +26,7 @@
    its background and on the page, each solid background 5:1 or more under white text, in both modes. */
 :root {
   --surface-2: #f5f7fa;
-  --surface-3: #edf1f7;
+  --surface-3: #f1f4f9;
   --success-bg: #eaf6ef;
   --success-border: #b7dfc6;
   --success: #2e8b57;
@@ -183,14 +183,14 @@ figcaption {
   --text-3: var(--text-2);
   --ardoise: var(--text-2);
   --border: var(--border-strong);
-  --success-fg: #065f46;
+  --success-fg: #05503b;
   --warning-fg: #7a3e06;
   --danger-fg: #9f1239;
-  --info-fg: #075985;
+  --info-fg: #064a70;
   --violet-fg: #5b21b6;
   --teal-fg: #134e4a;
-  --solid-info: #075985;
-  --solid-success: #065f46;
+  --solid-info: #064a70;
+  --solid-success: #05503b;
   --solid-warning: #7a3e06;
   --solid-danger: #9f1239;
   --on-dark-muted: var(--on-dark-2);
