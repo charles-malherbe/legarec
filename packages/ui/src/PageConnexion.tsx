@@ -74,7 +74,7 @@ export function PageConnexion({ children, help = true }: { children: ReactNode; 
         </div>
         <div className={css.pills}>
           <span>
-            <Icone icon="lock" size={12} />
+            <Icone icon="lock" size={12} color="var(--or)" />
             Données hébergées en France
           </span>
           <span>Conforme RGPD</span>

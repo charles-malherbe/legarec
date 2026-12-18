@@ -8,6 +8,12 @@
   --font-brand: Roboto, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
   /* Ink of the sign-in and lock screens (DECISIONS.md, 17/12/2026), not in the mockup. */
   --encre: #16233b;
+  /* Sign-in and lock screens (18/12/2026): the navy of the logo lights the ink from the top left, the gold of the
+     emblem marks the icons; one family with the logo instead of a flat grey-blue. */
+  --encre-glow: rgba(0, 43, 116, 0.75);
+  --encre-glow-2: rgba(252, 190, 3, 0.07);
+  --or-veil: rgba(252, 190, 3, 0.12);
+  --or-veil-border: rgba(252, 190, 3, 0.3);
   /* Colours of the logo set again in text (DECISIONS.md, 18/12/2026): those of the media kit, the same in dark mode. */
   --brand-marine: #002b74;
   --brand-or: #fcbe03;
@@ -57,6 +63,9 @@
   --solid-teal: #14605a;
 }
 :root[data-theme='dark'] {
+  /* A deeper ink than the page, so that the two sides of the sign-in stay apart. */
+  --encre: #0a1426;
+  --encre-glow: rgba(0, 43, 116, 0.6);
   --marine: #3466c8;
   --marine-hover: #2d5bb5;
   --bleu-pale: #1a2848;

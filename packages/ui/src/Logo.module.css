@@ -11,6 +11,9 @@
   font-family: Poppins, var(--font-brand);
   font-weight: 700;
   font-kerning: normal;
+  /* Glyph advances at the drawn size, not rounded to whole pixels: at 36 px high the slogan is under 5 px, and rounding
+     broke its spacing (letters glued, words split) and pushed it past the edge. */
+  text-rendering: geometricPrecision;
   text-transform: uppercase;
 }
 .name {

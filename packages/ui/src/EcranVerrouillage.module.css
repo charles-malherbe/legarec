@@ -13,8 +13,10 @@
   justify-content: center;
   gap: var(--sp-6);
   padding: var(--sp-10) var(--sp-6);
-  /* « Encre » (17/12/2026), like the sign-in screens. */
-  background: var(--encre);
+  /* « Encre » (17/12/2026), lit like the sign-in screens (18/12/2026). */
+  background:
+    radial-gradient(120% 70% at 0% 0%, var(--encre-glow) 0%, transparent 65%), radial-gradient(80% 50% at 100% 100%, var(--encre-glow-2) 0%, transparent 70%),
+    var(--encre);
   color: var(--text);
 }
 /* On navy (data-dark), the media kit in negative, the time in white. */
