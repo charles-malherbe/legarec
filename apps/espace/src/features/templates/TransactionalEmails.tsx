@@ -9,7 +9,7 @@ import {
   type TransactionalEmail,
   type TransactionalEmailGroup,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, EtatListe, Icone, type IconName } from '@legarec/ui';
+import { Alerte, Badge, Bouton, EtatListe, FenetreModale, Icone, type IconName } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { ApiError } from '../../app/api';
@@ -118,16 +118,7 @@ export function TransactionalEmails({ onReminders }: { onReminders: () => void }
                     {item.from !== AUTOMATIC_SENDER && <span className={layout.hint}>De : {item.from}</span>}
                     <span className={layout.hint}>Objet : {item.subject}</span>
                   </span>
-                  <Bouton
-                    variant="secondary"
-                    size="sm"
-                    icon="eye"
-                    label="Aperçu"
-                    ariaLabel={`Aperçu : ${item.name}`}
-                    expanded={shown === item.id}
-                    controls={`apercu-e-mail-${item.id}`}
-                    onPress={() => setShown(shown === item.id ? null : item.id)}
-                  />
+                  <Bouton variant="secondary" size="sm" icon="eye" label="Aperçu" ariaLabel={`Aperçu : ${item.name}`} onPress={() => setShown(item.id)} />
                   {item.editable && (
                     <Bouton
                       variant="secondary"
@@ -138,7 +129,9 @@ export function TransactionalEmails({ onReminders }: { onReminders: () => void }
                       href={`/parametres/modeles/e-mails/${item.id}`}
                     />
                   )}
-                  {shown === item.id && <Apercu item={item} />}
+                  <FenetreModale open={shown === item.id} title={`Aperçu : ${item.name}`} onClose={() => setShown(null)}>
+                    <Apercu item={item} />
+                  </FenetreModale>
                 </li>
               ))}
             </ul>

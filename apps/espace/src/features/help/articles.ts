@@ -2211,7 +2211,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'modeles-de-documents'],
-    updated: '17/12/2026',
+    updated: '18/12/2026',
   },
   {
     slug: 'modeles-de-documents',
@@ -2262,7 +2262,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              '« Afficher » déplie sous la ligne le modèle en lecture seule, rempli avec des valeurs d’exemple.',
+              '« Afficher » ouvre le modèle dans une fenêtre, en lecture seule, rempli avec des valeurs d’exemple : un courrier, une LRAR, une facture, un devis ou un contrat sous la forme d’une page A4, un e-mail ou un SMS tel qu’il part. Dans l’onglet « E-mails transactionnels », « Aperçu » ouvre aussi une fenêtre. Échap ou « Fermer » la referme.',
               '« Modifier » ouvre la page du modèle : import, validation et versions.',
               '« Masquer » : le modèle reste dans la liste avec le badge « Masqué » et dans l’onglet « Masqués », mais il n’est plus proposé à l’envoi ni à la génération ([Rédiger un courrier](/documents/rediger), [Facturation](/facturation)). Les relances automatiques et les scénarios continuent de l’utiliser, et les reversements la facture de commission mensuelle. « Annuler » dans le message, ou « Réafficher » plus tard.',
               '« Supprimer », sur un modèle ajouté par le cabinet (« + Ajouter un modèle ») seulement, demande une confirmation. Le modèle disparaît de la liste et ne peut plus être réaffiché ; ses versions, l’historique et les documents déjà générés restent intacts, une version en attente de validation est annulée, et son nom peut être repris par un nouveau modèle.',
