@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { csvAmount, csvDay, type Block } from './exports';
 import { ID_MAX } from './limits';
 import { cents } from './money';
 
@@ -190,11 +191,13 @@ export const bankMatchBody = z.object({
   mode: matchMode,
   expectedAmount: z.number().int().min(1).max(100_000_000_000),
   version: z.number().int().min(1).max(1_000_000),
+  /** The invoices of the case it pays, when the colleague names them (18/12/2026); optional: the screens of 17/12 do not. */
+  invoiceIds: z.array(id).min(1).max(20).optional(),
 });
 export const bankVersionBody = z.object({ version: z.number().int().min(1).max(1_000_000) });
 export const bankMatched = z.object({ applyAfter: z.string() });
 export const bankImported = z.object({ added: z.number().int(), duplicates: z.number().int() });
-/** A statement: CAMT.053 (XML) or OFX, 5 Mo at most. */
+/** A statement: CAMT.053 (XML), OFX or CSV (18/12/2026), 5 Mo at most. */
 export const BANK_FILE_MAX_BYTES = 5 * 1024 * 1024;
 export const bankFileBody = z.custom<Uint8Array>((value) => value instanceof Uint8Array && value.byteLength > 0 && value.byteLength <= BANK_FILE_MAX_BYTES, {
   error: 'Ce relevé est vide ou dépasse 5 Mo.',
@@ -216,3 +219,193 @@ export const BANK_INSTITUTIONS = [
 /** The reference of a case as a debtor types it in a transfer: LGR-2026-00012. */
 export const CASE_REFERENCE = /\bLGR-\d{4}-\d{5}\b/giu;
 export const referencesIn = (text: string): string[] => [...new Set([...text.matchAll(CASE_REFERENCE)].map((found) => found[0].toUpperCase()))];
+
+// ---------------------------------------------------------------- Pointing on the invoices (18/12/2026)
+
+/**
+ * Pointage des virements sur les factures (request of the user, 18/12/2026, DECISIONS.md), behind « Pointage des virements »
+ * of Paramètres techniques › Banque: « Désactivé » (the routes below answer 409 BANK_MATCHING_OFF), « Propositions » (lists,
+ * proposals, CSV import, export), « Automatique » (besides, the sure credits pointed by the application where a transfer
+ * « À rapprocher » waits).
+ */
+export const bankMatchingMode = z.enum(['OFF', 'PROPOSALS', 'AUTO']);
+export type BankMatchingMode = z.infer<typeof bankMatchingMode>;
+export const BANK_MATCHING_OPTIONS = ['Désactivé', 'Propositions', 'Automatique'] as const;
+export const bankMatchingOf = (value: unknown): BankMatchingMode =>
+  value === 'Automatique' ? 'AUTO' : value === 'Propositions' ? 'PROPOSALS' : 'OFF';
+/** « Écart toléré » until the firm changes it: 5,00 €, proposed only, never pointed by itself. */
+export const BANK_TOLERANCE_DEFAULT = '5,00';
+/** The most it may be: a gap beyond is no fee nor rounding. */
+export const BANK_TOLERANCE_MAX_EUROS = 100;
+
+/** The rule that led a credit to its case, in the order they are tried. */
+export const bankRule = z.enum(['INVOICE_NUMBER', 'KNOWN_PAYER', 'CASE_REFERENCE', 'PROPOSAL', 'MANUAL']);
+export type BankRule = z.infer<typeof bankRule>;
+export const BANK_RULE_LABELS: Record<BankRule, string> = {
+  INVOICE_NUMBER: 'Numéro de facture dans le libellé',
+  KNOWN_PAYER: 'Payeur reconnu et montant exact',
+  CASE_REFERENCE: 'Référence du dossier dans le libellé',
+  PROPOSAL: 'Proposition validée',
+  MANUAL: 'Pointage manuel',
+};
+/** Why a proposal is only a proposal. */
+export const proposalReason = z.enum(['EXACT', 'SEVERAL_INVOICES', 'GAP', 'PARTIAL']);
+export type ProposalReason = z.infer<typeof proposalReason>;
+export const PROPOSAL_REASON_LABELS: Record<ProposalReason, string> = {
+  EXACT: 'Montant exact, plusieurs factures possibles',
+  SEVERAL_INVOICES: 'Couvre plusieurs factures du même débiteur',
+  GAP: 'Petit écart (frais, arrondi)',
+  PARTIAL: 'Paiement partiel',
+};
+export const invoiceProposal = z.object({
+  caseId: z.string(),
+  caseReference: z.string(),
+  debtor: z.string(),
+  creditor: z.string(),
+  invoices: z.array(z.object({ id: z.string(), number: z.string(), reference: z.string(), dueOn: day, left: cents })),
+  rule: bankRule,
+  reason: proposalReason,
+  /** Credit minus what is left of the invoices: positive, more was paid. */
+  gap: z.number().int(),
+  /** A sure credit (rules 1 or 2) that the application cannot point alone: no transfer « À rapprocher » waits. */
+  sure: z.boolean(),
+  mode: matchMode,
+  canAct: z.boolean(),
+});
+export type InvoiceProposal = z.infer<typeof invoiceProposal>;
+export const bankProposals = z.object({
+  matching: bankMatchingMode,
+  /** « Écart toléré », in cents. */
+  tolerance: cents,
+  credits: z.array(
+    z.object({
+      id: z.string(),
+      bookedOn: day,
+      amount: cents,
+      counterparty: z.string(),
+      text: z.string(),
+      version: z.number().int(),
+      status: z.enum(['PROPOSED', 'UNIDENTIFIED']),
+      proposals: z.array(invoiceProposal),
+    }),
+  ),
+});
+export type BankProposals = z.infer<typeof bankProposals>;
+
+/** « Virements » by status (500 at most), newest first; the period in days of Paris. */
+export const bankListQuery = z.object({
+  status: bankStatus.optional(),
+  from: day.optional(),
+  to: day.optional(),
+  size: z.coerce.number().int().min(1).max(500).catch(200).default(200),
+});
+export const bankListItem = z.object({
+  id: z.string(),
+  bookedOn: day,
+  amount: cents,
+  counterparty: z.string(),
+  text: z.string(),
+  source: z.enum(['FEED', 'FILE']),
+  status: bankStatus,
+  version: z.number().int(),
+  failure: z.string().nullable(),
+  kind: z.enum(['AUTO', 'MANUAL']).nullable(),
+  mode: matchMode.nullable(),
+  rule: bankRule.nullable(),
+  invoiceIds: z.array(z.string()),
+  applyAfter: z.string().nullable(),
+  decidedAt: z.string().nullable(),
+  decidedBy: z.string().nullable(),
+  caseId: z.string().nullable(),
+  reference: z.string().nullable(),
+  debtor: z.string().nullable(),
+});
+export type BankListItem = z.infer<typeof bankListItem>;
+export const bankList = z.object({ items: z.array(bankListItem) });
+
+/** « Factures impayées »: what is left of each, and how many days late (Paris). */
+export const unpaidInvoice = z.object({
+  id: z.string(),
+  caseId: z.string(),
+  caseReference: z.string(),
+  number: z.string(),
+  reference: z.string(),
+  debtor: z.string(),
+  creditor: z.string(),
+  issuedOn: day,
+  dueOn: day,
+  principal: cents,
+  left: cents,
+  daysLate: z.number().int(),
+});
+export type UnpaidInvoice = z.infer<typeof unpaidInvoice>;
+export const bankUnpaidInvoices = z.object({ items: z.array(unpaidInvoice), left: cents });
+
+/** « Valider » a proposal: the case and invoices it showed, the rule, how, and the amount and version shown. */
+export const bankAcceptBody = z.object({
+  caseId: id,
+  invoiceIds: z.array(id).min(1).max(20),
+  rule: z.enum(['INVOICE_NUMBER', 'KNOWN_PAYER', 'CASE_REFERENCE', 'PROPOSAL']),
+  mode: matchMode,
+  expectedAmount: z.number().int().min(1).max(100_000_000_000),
+  version: z.number().int().min(1).max(1_000_000),
+});
+/** « Rejeter » a proposal: that case is never proposed again for this credit. */
+export const bankRejectBody = z.object({ caseId: id, version: z.number().int().min(1).max(1_000_000) });
+/** « Synchroniser maintenant »: nothing in the body. */
+export const bankSyncBody = z.object({}).strict();
+export const bankSynced = z.object({ queued: z.boolean() });
+
+/** « Exporter le rapprochement » for the accountant: a period of 400 days at most, CSV by default. */
+export const bankExportQuery = z.object({
+  from: day,
+  to: day,
+  format: z.enum(['xlsx', 'csv']).catch('csv').default('csv'),
+});
+export interface ReconciliationRow {
+  bookedOn: string;
+  amount: number;
+  counterparty: string;
+  text: string;
+  status: BankStatus;
+  rule: BankRule | null;
+  kind: 'AUTO' | 'MANUAL' | null;
+  caseReference: string | null;
+  debtor: string | null;
+  creditor: string | null;
+  invoices: string | null;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  lastAction: string | null;
+}
+const LAST_ACTION_LABELS: Record<string, string> = {
+  AUTO_MATCHED: 'Pointé par l’application',
+  MATCHED: 'Pointé par un collaborateur',
+  REJECTED: 'Proposition rejetée',
+  UNDONE: 'Pointage annulé',
+  APPLIED: 'Rapproché',
+  NOT_APPLIED: 'Non appliqué',
+};
+/** One line per operation of the period, oldest first: what the accountant reads beside the statement. */
+export function reconciliationBlocks(rows: readonly ReconciliationRow[], dayOfMoment: (iso: string) => string): Block[] {
+  return [
+    {
+      header: ['Date', 'Montant', 'Émetteur', 'Libellé', 'Statut', 'Règle', 'Dossier', 'Débiteur', 'Créancier', 'Factures', 'Dernière action', 'Par', 'Le'],
+      rows: rows.map((row) => [
+        csvDay(row.bookedOn),
+        csvAmount(row.amount),
+        row.counterparty,
+        row.text,
+        BANK_STATUS_LABELS[row.status],
+        row.rule ? (row.kind === 'AUTO' && row.rule !== 'MANUAL' ? `${BANK_RULE_LABELS[row.rule]} (automatique)` : BANK_RULE_LABELS[row.rule]) : '',
+        row.caseReference ?? '',
+        row.debtor ?? '',
+        row.creditor ?? '',
+        row.invoices ?? '',
+        row.lastAction ? (LAST_ACTION_LABELS[row.lastAction] ?? '') : '',
+        row.lastAction ? (row.decidedBy ?? 'Application') : '',
+        row.decidedAt ? dayOfMoment(row.decidedAt) : '',
+      ]),
+    },
+  ];
+}

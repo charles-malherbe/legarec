@@ -21,6 +21,10 @@ export const SERVICE_SETTINGS = {
   BODACC_ENABLED: 'technical.bodacc.enabled',
   // The dedicated account read through GoCardless Bank Account Data (17/12/2026): « Simulé » until it is changed.
   BANK_ENV: 'technical.banque.mode',
+  // The pointing of the credits on the invoices (request of the user, 18/12/2026): « Désactivé » until it is changed; the
+  // gap still proposed as « petit écart », 5,00 € until it is changed.
+  BANK_MATCHING: 'technical.banque.pointage',
+  BANK_TOLERANCE: 'technical.banque.ecart',
   API_PUBLIC_URL: 'technical.secrets.url',
   AI_ENABLED: 'technical.assistant.enabled',
   AI_PROVIDER: 'technical.assistant.provider',
@@ -92,6 +96,12 @@ export const SERVICE_MODES: Record<string, { label: string; on: string; off: str
     off: 'Couper la lecture du BODACC pour les débiteurs ?',
     body: 'Le SIREN des entreprises débitrices, seul, part vers l’API ouverte du BODACC (DILA) à l’ouverture d’un dossier, chaque semaine tant qu’un dossier est en cours, et sur « Actualiser ». Coupée, aucune annonce n’est lue pour un débiteur et aucun score n’est calculé ; la veille quotidienne des procédures collectives continue.',
   },
+  'banque.pointage': {
+    label: 'Pointage automatique des virements',
+    on: 'Passer le pointage des virements en automatique ?',
+    off: 'Repasser le pointage des virements en propositions ?',
+    body: 'Un virement qui nomme une seule facture, ou qui vient d’un payeur reconnu pour le montant exact d’une seule facture, sera pointé par l’application quand un virement « À rapprocher » du même montant attend sur le dossier, après dix minutes pendant lesquelles il peut être annulé. Jamais quand plusieurs factures restent possibles.',
+  },
   'banque.mode': {
     label: 'Lecture de la banque (GoCardless)',
     on: 'Passer la lecture de la banque en production ?',
@@ -126,7 +136,7 @@ export const isMaintenanceSwitch = (section: string, field: string) => section =
 
 /** Whether a change of a technical field turns a service on for real. */
 export const isServiceMode = (section: string, field: string) => Object.hasOwn(SERVICE_MODES, `${section}.${field}`);
-export const turnsOn = (value: string | boolean) => value === true || value === 'Production';
+export const turnsOn = (value: string | boolean) => value === true || value === 'Production' || value === 'Automatique';
 
 const MODEL = /^[\w.:/-]{1,120}$/u;
 /** An address in https: a host, a port, a path; nothing after it. */
@@ -170,6 +180,8 @@ export function serviceFieldProblem(section: string, field: string, value: strin
       return !text || BUCKET.test(text) ? null : 'Lettres minuscules, chiffres et tirets, de 3 à 63 caractères.';
     case 'verification.monthly':
       return /^\d{1,6}$/u.test(text) && Number(text) <= EMAIL_CHECKS_MONTHLY_MAX ? null : 'Saisissez un nombre entier de vérifications, par exemple 100.';
+    case 'banque.ecart':
+      return !text || priceOf(text, 100) !== null ? null : 'Saisissez un montant en euros, par exemple 5,00 (100 € au plus).';
     case 'stockage.region':
       return !text || REGION.test(text) ? null : 'Lettres minuscules, chiffres et tirets, par exemple eu-west-par.';
     default:

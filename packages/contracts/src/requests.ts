@@ -20,7 +20,18 @@ import {
 } from './cases';
 import { litigationOutcome, litigationStage, newReminder, planCancellationBody, planRevisionBody } from './collection';
 import { creditNoteDraftBody, creditNoteIssue } from './creditNotes';
-import { bankConnectBody, bankDisconnectBody, bankFileBody, bankMatchBody, bankVersionBody, commissionIssue, commissionSwitchBody } from './accounting';
+import {
+  bankAcceptBody,
+  bankConnectBody,
+  bankDisconnectBody,
+  bankFileBody,
+  bankMatchBody,
+  bankRejectBody,
+  bankSyncBody,
+  bankVersionBody,
+  commissionIssue,
+  commissionSwitchBody,
+} from './accounting';
 import { caseCommentBody, caseCommentChange, caseCommentDeletion } from './caseComments';
 import { creditorRequestBody, creditorRequestCancel, portalRequestAnswer } from './creditorRequests';
 import {
@@ -494,6 +505,9 @@ export const REQUEST_BODIES = {
     'POST /accounting/bank/transactions/:id/undo': bankVersionBody,
     'POST /accounting/bank/transactions/:id/out-of-scope': bankVersionBody,
     'POST /accounting/bank/transactions/:id/restore': bankVersionBody,
+    'POST /accounting/bank/transactions/:id/proposals/accept': bankAcceptBody,
+    'POST /accounting/bank/transactions/:id/proposals/reject': bankRejectBody,
+    'POST /accounting/bank/sync': bankSyncBody,
     'POST /credit-notes': creditNoteIssue,
     'POST /remittances/statements': staffStatementBody,
     'POST /credit-notes/drafts': creditNoteDraftBody,
