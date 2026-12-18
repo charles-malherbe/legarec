@@ -605,6 +605,7 @@ const MAY_BE_EMPTY = [
   'POST /templates/:id/restore',
   'POST /transactional-emails/:id/restore',
   'POST /account/two-factor/webauthn/verify',
+  'POST /accounting/bank/sync',
 ];
 /** Answers of the browser, fields of a setting, terms of a contract: their content is checked further by the API. */
 const OPEN = ['POST /account/two-factor/webauthn/verify', 'PUT /settings/:scope/:id'];

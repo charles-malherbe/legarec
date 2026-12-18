@@ -353,7 +353,8 @@ export const bankAcceptBody = z.object({
 /** « Rejeter » a proposal: that case is never proposed again for this credit. */
 export const bankRejectBody = z.object({ caseId: id, version: z.number().int().min(1).max(1_000_000) });
 /** « Synchroniser maintenant »: nothing in the body. */
-export const bankSyncBody = z.object({}).strict();
+/** « Synchroniser maintenant »: nothing to say; a field the API does not know is dropped, as everywhere. */
+export const bankSyncBody = z.object({});
 export const bankSynced = z.object({ queued: z.boolean() });
 
 /** « Exporter le rapprochement » for the accountant: a period of 400 days at most, CSV by default. */
