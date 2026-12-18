@@ -1,13 +1,19 @@
 import { z } from 'zod';
+import { isSiren, isSiret } from './siren';
 import { normalizeDomain, normalizeEmail, normalizeSiren } from '../optout/normalize';
 
 /** Everything an enrichment may answer about. A closed list: a source declares which of these it can provide. */
 export const FIELDS = [
   'siren',
   'siret',
+  'headOfficeSiret',
+  'company',
   'legalName',
   'nafCode',
   'nafLabel',
+  'nafRevision',
+  'naf2025Code',
+  'naf2025Label',
   'headcountRange',
   'createdOn',
   'address',
@@ -91,26 +97,30 @@ const folded = (value: string) =>
 
 /** What the caller already holds, by field of the answer. */
 export function givenValues(record: RecordInput): Partial<Record<FieldName, string>> {
-  const given = { siren: record.siren, siret: record.siret, domain: record.website, email: record.email, phone: record.phone };
+  const given = { siren: record.siren, siret: record.siret, company: record.company, domain: record.website, email: record.email, phone: record.phone };
   return Object.fromEntries(Object.entries(given).filter(([, value]) => value !== undefined));
 }
 
-/** False when the value cannot be what its field says, whatever a source may answer. */
-export function isWellFormed(field: FieldName, value: string): boolean {
+/** Why the value cannot be what its field says, whatever a source may answer; null when it can. */
+export function malformation(field: FieldName, value: string): 'format' | 'checksum' | null {
   switch (field) {
-    case 'siren':
-      return /^\d{9}$/u.test(value.replace(/[\s.]/gu, ''));
-    case 'siret':
-      return normalizeSiret(value) !== null;
+    case 'siren': {
+      const digits = value.replace(/[\s.]/gu, '');
+      return !/^\d{9}$/u.test(digits) ? 'format' : isSiren(digits) ? null : 'checksum';
+    }
+    case 'siret': {
+      const digits = normalizeSiret(value);
+      return digits === null ? 'format' : isSiret(digits) ? null : 'checksum';
+    }
     case 'domain':
-      return normalizeDomain(value) !== null;
+      return normalizeDomain(value) === null ? 'format' : null;
     case 'email':
     case 'genericEmail':
-      return normalizeEmail(value) !== null;
+      return normalizeEmail(value) === null ? 'format' : null;
     case 'phone':
-      return phoneKey(value).length >= 6;
+      return phoneKey(value).length < 6 ? 'format' : null;
     default:
-      return true;
+      return null;
   }
 }
 
@@ -120,6 +130,7 @@ export function comparisonKey(field: FieldName, value: FieldValue): string {
   switch (field) {
     case 'siren':
     case 'siret':
+    case 'headOfficeSiret':
     case 'vatNumber':
       return value.replace(/[\s.]/gu, '').toUpperCase();
     case 'domain':

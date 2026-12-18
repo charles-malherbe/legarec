@@ -29,6 +29,12 @@ const MIGRATIONS: string[] = [
      created_by TEXT NOT NULL,
      PRIMARY KEY (kind, digest)
    ) WITHOUT ROWID;`,
+  `CREATE TABLE cache (
+     digest TEXT PRIMARY KEY,
+     value TEXT NOT NULL,
+     checked_at TEXT NOT NULL
+   ) WITHOUT ROWID;
+   CREATE INDEX cache_checked_at ON cache(checked_at);`,
 ];
 
 export type Database = DatabaseSync;

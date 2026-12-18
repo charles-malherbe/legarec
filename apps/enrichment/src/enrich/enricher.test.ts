@@ -40,7 +40,7 @@ describe('Enricher', () => {
     expect(seen).toEqual(['552100554']);
     expect(fields.siren).toMatchObject({ value: '552100554', status: 'VERIFIED', source: 'registry' });
     expect(fields.vatNumber).toMatchObject({ value: 'FR12552100554', source: 'vies' });
-    expect(Object.keys(fields).sort()).toEqual(['legalName', 'siren', 'vatNumber']);
+    expect(Object.keys(fields).sort()).toEqual(['company', 'legalName', 'siren', 'vatNumber']);
   });
 
   it('gives the sources a given value in its plain form, unless it is malformed', async () => {

@@ -10,7 +10,7 @@ Service séparé (décision du 18/12/2026) : son propre conteneur, son propre fi
 |---|---|---|
 | 1 | Socle : configuration, clés d'API, limites de débit, liste d'opposition, logs sans données personnelles, protection SSRF, `/health` | fait |
 | 2 | Modèle de données et orchestrateur (statuts, confiance, fusion sans écrasement, résultat partiel) | fait |
-| 3 | Registre (API Recherche d'entreprises), SIREN/SIRET, NAF rév. 2 et NAF 2025 | à venir |
+| 3 | Registre (API Recherche d'entreprises), SIREN/SIRET, NAF rév. 2 et NAF 2025 | fait |
 | 4 | TVA intracommunautaire et VIES | à venir |
 | 5 | Site officiel (robots.txt, mentions légales, JSON-LD, liens `tel:` et `mailto:`) | à venir |
 | 6 | Téléphones | à venir |
@@ -29,6 +29,7 @@ pnpm install
 pnpm exec vitest run --project enrichment     # tests, sans aucun accès réseau
 pnpm --filter @legarec/enrichment typecheck
 pnpm --filter @legarec/enrichment build
+pnpm --filter @legarec/enrichment test:integration   # à la main : interroge les vrais services publics
 ```
 
 Les tests bloquent tout accès réseau hors de la boucle locale (`test/setup.ts`) : une requête HTTP, une résolution DNS ou une connexion SMTP oubliée échoue au lieu de partir. Aucune connexion SMTP réelle n'a lieu en développement ni en test.
@@ -67,7 +68,7 @@ curl -X POST https://api.legarec.fr/v1/enrich -H "Authorization: Bearer $CLE" -H
 
 **Options** : `overwrite` (faux par défaut) ; `timeoutMs`, qui raccourcit le délai sans jamais dépasser `ENRICHMENT_SYNC_TIMEOUT_MS` (15 secondes par défaut).
 
-**Réponse** : `complete` et `fields`. Chaque champ porte `value`, `status`, `confidence`, `source`, `sourceUrl`, `method`, `checkedAt` et `retryable`. Ne figurent que les champs fournis et ceux qu'une source active sait remplir. À la fin du délai, la réponse reste un 200 avec ce qui a été trouvé : `complete` est faux, et les champs que les sources n'ont pas fini de chercher sont `INCOMPLETE`.
+**Réponse** : `complete` et `fields`, et `refusedBy` quand la fiche est refusée (`OPT_OUT_LIST` : notre liste ; `REGISTER` : une opposition inscrite au registre). Chaque champ porte `value`, `status`, `confidence`, `source`, `sourceUrl`, `method`, `checkedAt` et `retryable`. Ne figurent que les champs fournis et ceux qu'une source active sait remplir. À la fin du délai, la réponse reste un 200 avec ce qui a été trouvé : `complete` est faux, et les champs que les sources n'ont pas fini de chercher sont `INCOMPLETE`.
 
 ### Statuts
 
@@ -98,6 +99,32 @@ De 0 à 1, calculée ainsi :
 4. En dessous de 0,5, la valeur est écartée.
 5. Deux valeurs de même rang à moins de 0,15 l'une de l'autre sont `AMBIGUOUS`. Une valeur vérifiée l'emporte sur une valeur probable.
 6. `confidence` est `null` quand rien n'a été établi sur la valeur rendue (conflit, ambiguïté, valeur non vérifiée).
+
+## Sources
+
+### Registre (`registry`)
+
+API Recherche d'entreprises (`recherche-entreprises.api.gouv.fr`), documentation lue le 18/12/2026 : sans clé, 7 requêtes par seconde et par adresse IP au plus, puis 429 avec `Retry-After`. Le service en envoie 5 par seconde (`ENRICHMENT_REGISTRY_RATE_PER_SECOND`), car l'application interroge la même API depuis le même serveur ; il respecte `Retry-After` et garde les réponses en cache. Pour la France seulement.
+
+**Champs remplis** : `siren`, `siret`, `headOfficeSiret`, `company`, `legalName`, `nafCode`, `nafLabel`, `nafRevision`, `naf2025Code`, `naf2025Label`, `headcountRange`, `createdOn`, `address`, `administrativeStatus` (`ACTIVE`, `CLOSED`, `ESTABLISHMENT_CLOSED`), `managers` (nom et qualité, sans date de naissance ni nationalité, commissaires aux comptes exclus).
+
+- **Clé des numéros** : un SIREN ou un SIRET dont la clé est fausse est `INVALID` (`checksum`) et n'est jamais demandé. Les établissements de La Poste suivent leur propre règle (somme des chiffres multiple de 5).
+- **SIRET** : s'il est fourni et juste, il est gardé, et `address` est la sienne ; sinon, c'est celui du siège. `headOfficeSiret` est toujours celui du siège.
+- **Numéro absent du registre** : `UNKNOWN`, pas `INVALID`, car l'API ne montre pas les entreprises non diffusibles.
+- **Nom et SIREN qui ne concordent pas** : `company` est `CONFLICT` avec le nom du registre, le SIREN reste `PROBABLE`, et rien d'autre de cette entreprise n'est rempli (candidats seulement).
+- **NAF** : Sirene passe de la NAF rév. 2 à la NAF 2025 le 1ᵉʳ janvier 2027. D'ici là l'API donne les deux ; ensuite, le champ principal change de nomenclature et le second disparaît. Le service lit la nomenclature dans le code lui-même (dernière lettre), sans dépendre de la date : `nafCode` est le code en vigueur, `nafRevision` dit lequel, `naf2025Code` est toujours le code NAF 2025.
+
+**Barème du registre.** Par numéro : 0,99. Par nom, accents, casse, ordre des mots et forme commerciale (SAS, SARL…) ignorés ; une enseigne compte moins qu'une raison sociale ; « SCI » compte comme un mot.
+
+| Nom | Même code postal ou ville | Lieu non fourni ou masqué | Autre lieu |
+|---|---|---|---|
+| identique | 0,92, vérifié | 0,75 | candidat |
+| très proche (0,85 et plus) | 0,75 | 0,55 | candidat |
+| proche (0,6 et plus) | candidat | candidat | écarté |
+
+Une entreprise cessée perd 0,2. Deux entreprises à moins de 0,15 : `AMBIGUOUS`, cinq candidats au plus dans `siren`.
+
+**Opposition inscrite au registre** : une entreprise peut y refuser la prospection commerciale (article R. 123-320 du Code de commerce) ou demander une diffusion partielle. Avec `ENRICHMENT_PURPOSE=prospecting` (par défaut), elle n'est pas traitée du tout (`refusedBy: REGISTER`). Avec `other`, si la finalité n'est pas la prospection, ce refus ne s'applique pas. Le choix dépend de la finalité écrite au registre des traitements (question 521). Notre liste d'opposition vaut dans les deux cas.
 
 ## Liste d'opposition
 
@@ -158,4 +185,4 @@ Legarec est responsable du traitement. Usage B2B uniquement.
 - **Sous-traitants** : contrat (article 28) avec l'hébergeur et chaque fournisseur tiers activé.
 - **Hébergement** : le serveur actuel est chez OVH à Beauharnois (Canada), hors de l'UE (question 520 de `QUESTIONS.md`).
 - **Analyse d'impact (AIPD)** : à envisager (collecte à grande échelle, croisement de sources, personnes non informées au moment de la collecte).
-- **Entreprises individuelles** : le nom d'un entrepreneur individuel est une donnée personnelle ; le registre signale celles qui refusent la diffusion commerciale (`statut_diffusion`, `opposition_diffusion_commerciale`), que le service respectera au lot 3.
+- **Entreprises individuelles** : le nom d'un entrepreneur individuel est une donnée personnelle ; le registre signale celles qui refusent la diffusion commerciale (`statut_diffusion`, `opposition_diffusion_commerciale`), que le service respecte quand la finalité est la prospection (voir « Registre »).

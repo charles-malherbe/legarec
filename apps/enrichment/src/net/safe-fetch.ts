@@ -36,6 +36,7 @@ export interface Hop {
   body: Buffer | undefined;
   timeoutMs: number;
   maxBytes: number;
+  signal: AbortSignal | undefined;
 }
 export interface HopAnswer {
   status: number;
@@ -52,6 +53,8 @@ export interface SafeFetchOptions {
   body?: Buffer | string;
   /** Total time of one hop, connection included. */
   timeoutMs?: number;
+  /** Gives up the request at once. */
+  signal?: AbortSignal;
   /** The most bytes of a body read; past it, ResponseTooLarge, or a cut body with `truncate`. */
   maxBytes?: number;
   truncate?: boolean;
@@ -123,6 +126,7 @@ export const nodeTransport: Transport = (hop) =>
         // A literal address is not a server name.
         servername: isIP(hop.url.hostname.replace(/^\[|\]$/gu, '')) ? undefined : hop.url.hostname,
         timeout: hop.timeoutMs,
+        signal: hop.signal,
       },
       (response) => {
         const chunks: Buffer[] = [];
@@ -170,6 +174,7 @@ export async function safeFetch(input: string | URL, options: SafeFetchOptions =
   const maxRedirects = options.maxRedirects ?? 5;
   const transport = options.transport ?? nodeTransport;
   for (let hops = 0; ; hops += 1) {
+    options.signal?.throwIfAborted();
     const address = await vetUrl(url, options);
     const headers = { 'Accept-Encoding': 'identity', ...options.headers };
     const answer = await transport({
@@ -180,6 +185,7 @@ export async function safeFetch(input: string | URL, options: SafeFetchOptions =
       body,
       timeoutMs: options.timeoutMs ?? 10_000,
       maxBytes: options.maxBytes ?? 2 * 1024 * 1024,
+      signal: options.signal,
     });
     if (answer.truncated && !options.truncate) throw new ResponseTooLarge();
     const location = answer.headers.location;

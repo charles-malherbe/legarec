@@ -6,10 +6,12 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "build": "vite build",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
     "start": "node dist/main.js",
     "cli": "node dist/cli.js"
   },
   "dependencies": {
+    "@legarec/platform": "workspace:*",
     "@nestjs/common": "12.6.0",
     "@nestjs/core": "12.6.0",
     "@nestjs/platform-express": "12.6.0",

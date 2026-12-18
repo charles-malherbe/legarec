@@ -51,6 +51,16 @@ const schema = z.object({
   ENRICHMENT_TRUSTED_PROXIES: networks,
   /** The most time `POST /v1/enrich` takes; past it, what was found is answered, the rest said incomplete. */
   ENRICHMENT_SYNC_TIMEOUT_MS: z.coerce.number().int().min(100).max(120_000).default(15_000),
+  /**
+   * What the answers are for. `prospecting`, the strict one by default: a company whose opposition to prospecting is recorded
+   * in the public register is not processed at all. `other` (debt recovery, supplier file…): that opposition does not apply.
+   * Our own opt-out list applies in both cases.
+   */
+  ENRICHMENT_PURPOSE: z.enum(['prospecting', 'other']).default('prospecting'),
+  /** Requests per second to the API Recherche d'entreprises, which accepts 7 per address: the application asks it too. */
+  ENRICHMENT_REGISTRY_RATE_PER_SECOND: z.coerce.number().int().min(1).max(7).default(5),
+  /** The page that says who is asking, sent in the User-Agent of every request. */
+  ENRICHMENT_CONTACT_URL: z.url({ protocol: /^https$/u }).default('https://legarec.fr'),
   /** Days a job and its results are kept, then purged. */
   ENRICHMENT_JOBS_RETENTION_DAYS: positive(30, 3650),
   /** Days a verification (register, VIES, MX, SMTP) is reused before being asked again. */

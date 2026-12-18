@@ -22,6 +22,8 @@ export interface SourceContext {
   known(field: FieldName): FieldValue | null;
   /** To ask before any request towards a domain or a company the orchestrator has not seen yet (a redirect, a candidate). */
   refuses(subject: Subject): boolean;
+  /** The public register records that this company refuses: the record stops there, as if it were on the opt-out list. */
+  refuse(): void;
   report(field: FieldName, report: Report): void;
   /** The given value is wrong: the register does not know it, the mail server refuses it. */
   refute(field: FieldName, reason: { method: string; sourceUrl?: string; checkedAt?: string }): void;

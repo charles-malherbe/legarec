@@ -1,13 +1,17 @@
 import type { AppLogger } from '../logging/logger';
-import { comparisonKey, FIELDS, givenValues, isWellFormed, type FieldName, type FieldValue, type RecordInput } from '../model/fields';
+import { comparisonKey, FIELDS, givenValues, malformation, type FieldName, type FieldValue, type RecordInput } from '../model/fields';
 import type { FieldResult, Provenance } from '../model/result';
 import { OPTED_OUT, settle, type Evidence, type Finding } from '../model/settle';
 import type { OptOutList, Subject } from '../optout/optout';
 import type { Source, SourceContext } from './source';
 
+export type Refusal = 'OPT_OUT_LIST' | 'REGISTER';
+
 export interface Enrichment {
   /** False when the time ran out before every source had finished: the fields concerned are retryable. */
   complete: boolean;
+  /** Why nothing is returned: our own opt-out list, or an opposition recorded in the public register. */
+  refusedBy?: Refusal;
   fields: Partial<Record<FieldName, FieldResult>>;
 }
 export interface EnrichOptions {
@@ -16,9 +20,6 @@ export interface EnrichOptions {
   /** The caller left. */
   signal?: AbortSignal;
 }
-
-/** Why a run stopped before its end. */
-type Stop = 'timeout' | 'refused';
 
 /**
  * Runs the sources over one record, stage after stage (the sources of a stage run together), and settles each field.
@@ -37,8 +38,8 @@ export class Enricher {
 
   async enrich(record: RecordInput, options: EnrichOptions): Promise<Enrichment> {
     const run = new Run(record, options, this.optOut, this.now);
-    const timer = setTimeout(() => run.stop('timeout'), options.timeoutMs);
-    const leave = () => run.stop('timeout');
+    const timer = setTimeout(() => run.stop(), options.timeoutMs);
+    const leave = () => run.stop();
     options.signal?.addEventListener('abort', leave, { once: true });
     if (options.signal?.aborted) leave();
     try {
@@ -79,7 +80,7 @@ class Run {
   private readonly refutations = new Map<FieldName, Provenance>();
   private readonly unknowns = new Map<FieldName, { retryable: boolean }>();
   private readonly finished = new Set<Source>();
-  private refused = false;
+  private refusedBy: Refusal | null = null;
   private closed = false;
 
   constructor(
@@ -89,12 +90,19 @@ class Run {
     private readonly now: () => Date,
   ) {
     this.given = givenValues(record);
-    for (const [field, value] of Object.entries(this.given) as [FieldName, string][])
-      if (!isWellFormed(field, value)) this.refutations.set(field, { source: 'input', sourceUrl: null, method: 'format', checkedAt: this.now().toISOString() });
+    for (const [field, value] of Object.entries(this.given) as [FieldName, string][]) {
+      const method = malformation(field, value);
+      if (method) this.refutations.set(field, { source: 'input', sourceUrl: null, method, checkedAt: this.now().toISOString() });
+    }
   }
 
-  stop(why: Stop): void {
-    if (why === 'refused') this.refused = true;
+  /** The time ran out, or the caller left. */
+  stop(): void {
+    this.controller.abort();
+  }
+
+  private refuse(by: Refusal): void {
+    this.refusedBy ??= by;
     this.controller.abort();
   }
 
@@ -113,8 +121,8 @@ class Run {
 
   /** Reads the list again, with everything known by now. True, and the run stops, when the record is refused. */
   checkRefusal(): boolean {
-    if (!this.refused && this.subjects().some((subject) => this.optOut.refusals(subject).length > 0)) this.stop('refused');
-    return this.refused;
+    if (!this.refusedBy && this.subjects().some((subject) => this.optOut.refusals(subject).length > 0)) this.refuse('OPT_OUT_LIST');
+    return this.refusedBy !== null;
   }
 
   /** Whom the record is about. A found e-mail is not here: refused, it is withheld alone. Nor a candidate: it may be someone else. */
@@ -137,6 +145,9 @@ class Run {
       signal: this.signal,
       known: (field) => this.known(field),
       refuses: (subject) => this.optOut.refusals(subject).length > 0,
+      refuse: () => {
+        if (open()) this.refuse('REGISTER');
+      },
       report: (field, { value, method, confidence, verifies = false, candidate = false, label, sourceUrl, checkedAt }) => {
         owned(field);
         if (!open()) return;
@@ -171,8 +182,8 @@ class Run {
 
   private known(field: FieldName): FieldValue | null {
     const given = this.given[field];
-    // A phone number keeps its writing: only its own source can read its country.
-    if (given !== undefined && !this.refutations.has(field)) return field === 'phone' ? given : comparisonKey(field, given);
+    // A phone number and a name keep their writing: only their own source can read them.
+    if (given !== undefined && !this.refutations.has(field)) return field === 'phone' || field === 'company' ? given : comparisonKey(field, given);
     const settled = settle(field, null, this.evidence(field, []), false);
     return settled.status === 'VERIFIED' || settled.status === 'PROBABLE' ? settled.value : null;
   }
@@ -194,7 +205,8 @@ class Run {
 
   answer(sources: readonly Source[]): Enrichment {
     const asked = FIELDS.filter((field) => this.given[field] !== undefined || sources.some((source) => source.provides.includes(field)));
-    if (this.checkRefusal()) return { complete: true, fields: Object.fromEntries(asked.map((field) => [field, OPTED_OUT])) };
+    if (this.checkRefusal())
+      return { complete: true, refusedBy: this.refusedBy ?? undefined, fields: Object.fromEntries(asked.map((field) => [field, OPTED_OUT])) };
     return {
       complete: sources.every((source) => this.finished.has(source)),
       fields: Object.fromEntries(
@@ -210,6 +222,7 @@ function subjectOf({ field, value }: Pick<Finding, 'field' | 'value'>): Subject 
   switch (field) {
     case 'siren':
     case 'siret':
+    case 'headOfficeSiret':
       return { siren: value };
     case 'domain':
       return { domain: value };
