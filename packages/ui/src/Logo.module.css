@@ -1,16 +1,55 @@
-/* Files of the media kit, untouched, only drawn smaller (DECISIONS.md, 14/12/2026 and 17/12/2026). */
+/* The logo set again from the media kit (DECISIONS.md, 18/12/2026): the emblem's paths untouched, the two lines in
+   Poppins Bold with the kit's sizes, tracking and metric kerning. Colours of the brand, never those of the theme. */
 .root {
   display: inline-block;
   flex-shrink: 0;
   max-width: 100%;
-  background: url('./marque/legarec-logo-horizontal-couleur.svg') left center / contain no-repeat;
+  height: auto;
+  overflow: visible;
 }
-/* The kit: colour on a light background, negative on navy (a surface marked data-dark) or in dark mode. */
-:global(:root[data-theme='dark']) .root,
-:global([data-dark]) .root {
-  background-image: url('./marque/legarec-logo-horizontal-negatif.svg');
+.root text {
+  font-family: Poppins, var(--font-brand);
+  font-weight: 700;
+  font-kerning: normal;
+  text-transform: uppercase;
 }
-/* Forced colours drop the backgrounds: the name stays readable. */
+.name {
+  font-size: 269.23px;
+  letter-spacing: 0.1017em;
+  fill: var(--brand-marine);
+}
+.slogan {
+  font-size: 88.32px;
+  letter-spacing: 0.0468em;
+  fill: var(--brand-ardoise);
+}
+.shield,
+.rule {
+  fill: var(--brand-marine);
+}
+.arrows {
+  fill: var(--brand-or);
+}
+.outline {
+  display: none;
+  fill: var(--brand-blanc);
+}
+/* Negative of the kit: on navy (a surface marked data-dark) or in dark mode. */
+:global(:root[data-theme='dark']) .outline,
+:global([data-dark]) .outline {
+  display: inline;
+}
+:global(:root[data-theme='dark']) .name,
+:global([data-dark]) .name,
+:global(:root[data-theme='dark']) .rule,
+:global([data-dark]) .rule {
+  fill: var(--brand-blanc);
+}
+:global(:root[data-theme='dark']) .slogan,
+:global([data-dark]) .slogan {
+  fill: var(--brand-slogan-negatif);
+}
+/* Forced colours: the kit's colours stay, the name readable. */
 @media (forced-colors: active) {
   .root {
     forced-color-adjust: none;
