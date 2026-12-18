@@ -1,10 +1,15 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { creditorIdentity } from '@legarec/contracts';
+import { PUBLIC_DATA } from '@legarec/platform';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { COMPANY } from '../../mocks/publicData';
 import { resetAccounts } from '../../mocks/routes/account';
 import { resetCreditors } from '../../mocks/routes/creditors';
 import { call, mockApi, openAs } from '../../testing';
+import { NAF_SUBCLASSES } from '../../../../../packages/platform/src/naf';
+import { NAF_2025_SUBCLASSES } from '../../../../../packages/platform/src/naf2025';
 import { linkedIdentifiers, wholeText } from '../../../../../packages/ui/src/testing';
 
 /** Example IBAN of the international standard, not a real account. */
@@ -138,6 +143,19 @@ describe('a creditor', () => {
     expect(screen.getByLabelText(/^Titulaire/)).toHaveValue('BATIPLUS');
     expect(screen.getByLabelText(/^Date d’effet/)).not.toHaveValue('');
     expect(screen.getByText(/champs? à compléter/)).toBeVisible();
+  });
+
+  it('takes the sector of a company the register gives in NAF 2025, its longest title included (18/12/2026)', async () => {
+    server.use(http.get(PUBLIC_DATA.companies, () => HttpResponse.json({ results: [{ ...COMPANY, activite_principale: '95.40Y' }] })));
+    openAs('ad', '/creanciers/nouveau');
+    await type('SIREN', '512384920');
+    await press('Chercher dans le répertoire Sirene');
+    await userEvent.click(await screen.findByRole('button', { name: 'Reprendre les informations de Batiplus' }));
+    expect(screen.getByLabelText(/^Secteur/)).toHaveValue(NAF_2025_SUBCLASSES['95.40Y']);
+    await press('Créer le créancier');
+    expect(screen.queryByText(/caractères/)).toBeNull();
+    const { sector } = creditorIdentity.shape;
+    for (const title of [...Object.values(NAF_SUBCLASSES), ...Object.values(NAF_2025_SUBCLASSES)]) expect(sector.parse(title)).toBe(title);
   });
 
   it('whose SIREN is taken says so, and keeps what was typed', async () => {

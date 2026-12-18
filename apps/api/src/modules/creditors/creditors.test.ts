@@ -127,6 +127,15 @@ describe('a creditor', () => {
     expect(await rows('SELECT siret FROM creditors WHERE id = $1', [id])).toEqual([{ siret: null }]);
   });
 
+  it('keeps the longest official title of the NAF 2025 as its sector, 152 characters (18/12/2026)', async () => {
+    const sector =
+      'Activités de service d’intermédiation pour la réparation et l’entretien d’ordinateurs, de biens personnels et domestiques et d’automobiles et motocycles';
+    expect(sector).toHaveLength(152);
+    const id = await create({ siren: siren(), identity: { ...identity, sector } });
+    expect((await file(id)).identity.sector).toBe(sector);
+    expect((await call('director', 'POST', '', { ...body(), identity: { ...identity, sector: 'x'.repeat(201) } })).status).toBe(422);
+  });
+
   it('is never managed by a Developer nor by a disabled account', async () => {
     for (const managerId of [test.s.developer, test.s.partnerA])
       expect((await call('director', 'POST', '', { ...body(), identity: { ...identity, managerId } })).status).toBe(422);
