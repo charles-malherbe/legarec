@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Bouton } from './Bouton';
+import { Icone } from './Icone';
 import { Champ, type ChampProps } from './Champ';
 import css from './PageConnexion.module.css';
 
@@ -32,7 +33,7 @@ export function ReglesMotDePasse({ rules }: { rules: [label: string, kept: boole
       {rules.map(([label, ok]) => (
         <li key={label} data-ok={ok || undefined}>
           <span aria-hidden className={css.mark}>
-            {ok ? '✓' : '·'}
+            <Icone icon={ok ? 'check' : 'minus'} size={12} />
           </span>
           {label}
           <span hidden>{ok ? ' : respectée' : ''}</span>
