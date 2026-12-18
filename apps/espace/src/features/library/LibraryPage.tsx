@@ -329,6 +329,14 @@ export function LibraryPage() {
       <Alerte tone="success" text="Un message de réussite." />
       <Alerte tone="warning" text="Un avertissement." />
       <Alerte tone="danger" title="Erreur" text="Un message d’erreur." />
+      <Alerte
+        tone="info"
+        title="Aucune date de bascule"
+        text="La commission est retenue sur chaque reversement, comme aujourd’hui. Le Directeur fixe la date à partir de laquelle elle est facturée chaque mois."
+        actionLabel="Paramètres › Facturation"
+        actionHref="/parametres/facturation"
+      />
+      <Alerte tone="neutral" compact text="Une information courte, en version compacte." />
       <Carte title="Droit" description="Une marque, puis les mots du droit et sa précision : il se lit sans la couleur">
         <div className={layout.inline}>
           <Droit access="yes" label="Oui" />

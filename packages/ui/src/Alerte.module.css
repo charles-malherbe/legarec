@@ -1,12 +1,24 @@
+/* A box of information (17/12/2026): a calm surface, a band of its colour on the left, the icon in a round of its tone. */
 .root {
-  padding: var(--sp-3) var(--sp-3h);
+  position: relative;
+  overflow: hidden;
+  padding: var(--sp-3h) var(--sp-4) var(--sp-3h) calc(var(--sp-4) + var(--sp-1));
   border-radius: var(--r-md);
   border: 1px solid var(--t-border);
-  background: var(--t-bg);
+  background: var(--surface);
   color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+.root::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--sp-1);
+  background: var(--t-solid);
 }
 .root[data-compact] {
-  padding: var(--sp-2h) var(--sp-3);
+  padding: var(--sp-2h) var(--sp-3) var(--sp-2h) calc(var(--sp-3) + var(--sp-1));
+  box-shadow: none;
 }
 .wrapper {
   display: flex;
@@ -14,13 +26,31 @@
   align-items: flex-start;
 }
 .icon {
-  color: var(--t-fg);
+  flex: none;
   display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-sm);
+  height: var(--control-sm);
+  border-radius: var(--r-full);
+  background: var(--t-bg);
+  color: var(--t-fg);
+}
+.root[data-compact] .body {
+  min-height: 0;
+}
+.root[data-compact] .icon {
+  width: auto;
+  height: auto;
+  background: transparent;
   margin-top: 1px;
 }
 .body {
   flex: 1;
   min-width: 0;
+  /* At least the height of the round icon: a message of one line sits in its middle. */
+  min-height: var(--control-sm);
+  justify-content: center;
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
@@ -36,10 +66,11 @@
 .title {
   font-size: var(--fs-base);
   font-weight: 600;
-  color: var(--t-fg);
+  line-height: 1.4;
+  color: var(--text);
 }
 .action {
-  margin-top: var(--sp-1);
+  margin-top: var(--sp-1h);
 }
 /* « Masquer le message » or « Fermer »: the close button of Mantine, as a small ghost button of Legarec. */
 .close {
