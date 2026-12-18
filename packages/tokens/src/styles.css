@@ -66,8 +66,8 @@
   /* A deeper ink than the page, so that the two sides of the sign-in stay apart. */
   --encre: #0a1426;
   --encre-glow: rgba(0, 43, 116, 0.6);
-  --marine: #3466c8;
-  --marine-hover: #2d5bb5;
+  --marine: #2f5fbd;
+  --marine-hover: #2a55aa;
   --bleu-pale: #1a2848;
   --gris-clair: #0b1220;
   --surface: #111b2e;
@@ -88,7 +88,7 @@
   --warning-fg: #f5ce6b;
   --danger-bg: #33130f;
   --danger-border: #7a2a20;
-  --danger: #e0594b;
+  --danger: #cc3d30;
   --danger-fg: #f6a9a0;
   --info-bg: #0e2340;
   --info-border: #234a7a;
