@@ -92,6 +92,7 @@ model Document {
   attachedTo PortalMessageAttachment[]
   answerOf   CreditorRequestAttachment[]
   sealedLetters SealedLetter[]
+  creditorFiles CreditorFile[]
 
   @@unique([id, caseId], map: "documents_id_case_id_key")
   @@index([caseId, createdAt(sort: Desc)], map: "documents_case")
@@ -321,4 +322,28 @@ model SealedLetter {
 
   @@index([caseId], map: "sealed_letters_case")
   @@map("sealed_letters")
+}
+
+/// « Dossier remis au créancier » (question 485, 18/12/2026): the PDF of a case prepared for its creditor, with the internal
+/// comments chosen one by one, none by default (migration 20261218200000_creditor_files).
+model CreditorFile {
+  id             String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  caseId         String   @map("case_id") @db.Uuid
+  creditorId     String   @map("creditor_id") @db.Uuid
+  requestedBy    String   @default(dbgenerated("app.user_id()")) @map("requested_by") @db.Uuid
+  onBehalfOfId   String?  @default(dbgenerated("app.on_behalf_of()")) @map("on_behalf_of_id") @db.Uuid
+  commentIds     String[] @default([]) @map("comment_ids") @db.Uuid
+  commentsDigest String   @map("comments_digest")
+  status         String   @default(dbgenerated("'PENDING'::text"))
+  failure        String?
+  documentId     String?  @unique @map("document_id") @db.Uuid
+  createdAt      DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  case       Case      @relation(fields: [caseId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
+  document   Document? @relation(fields: [documentId, caseId], references: [id, caseId], onDelete: NoAction, onUpdate: NoAction)
+  requester  User      @relation("creditorFileRequester", fields: [requestedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  onBehalfOf User?     @relation("creditorFileOnBehalfOf", fields: [onBehalfOfId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([caseId], map: "creditor_files_case")
+  @@map("creditor_files")
 }

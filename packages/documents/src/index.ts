@@ -1,6 +1,7 @@
 export { renderPage } from './page';
 export { Charte, charteCss, type CharteAssets } from './pdf/Charte';
 export { CaseStatement, type CaseStatementData } from './pdf/CaseStatement';
+export { CreditorFile, type CreditorFileData } from './pdf/CreditorFile';
 export { PaymentPlan, SignedPlan, type PaymentPlanData, type PlanSignatureFacts, type SignedPlanData } from './pdf/PaymentPlan';
 export { Receipt, type ReceiptData } from './pdf/Receipt';
 export { Report, type ReportData, type ReportPart } from './pdf/Report';

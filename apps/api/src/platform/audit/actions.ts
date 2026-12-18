@@ -152,6 +152,8 @@ export const AUDIT_ACTIONS = {
   CASE_COMMENT_CHANGED: 'Commentaire interne modifié',
   CASE_COMMENT_DELETED: 'Commentaire interne supprimé',
   CASE_COMMENT_RESTORED: 'Commentaire interne rétabli',
+  // « Dossier remis au créancier » (question 485): how many comments, never which nor their text.
+  CREDITOR_FILE_ASKED: 'Dossier pour le créancier préparé : {count} commentaires internes inclus',
   INVOICE_STATE_CHANGED: 'Statut d’une facture modifié',
   INSOLVENCY_SUSPENSION_LIFTED: 'Suspension pour procédure collective levée : {count} avis du BODACC',
   INSOLVENCY_SUSPENSION_RESTORED: 'Suspension pour procédure collective rétablie : {count} avis du BODACC',

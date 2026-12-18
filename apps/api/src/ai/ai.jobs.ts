@@ -24,7 +24,7 @@ export function aiSettings(values: SettingValues, feature: string): { on: boolea
 /** The details of these events are made by the application (amounts, dates, channels); the others are free text: title only. */
 const DETAILED = /^(PLAN|PAYMENT|REMINDER|RECEIPT)_/u;
 /** Lines of the history kept from the AI. */
-const NOT_FOR_AI = { kind: { not: 'CASE_COMMENT' } };
+const NOT_FOR_AI = { kind: { notIn: ['CASE_COMMENT', 'CREDITOR_FILE_ASKED'] } };
 
 async function factsOf(tx: Transaction, id: string): Promise<{ facts: CaseFacts; creditorId: string; events: number; known: string[] } | null> {
   const row = await tx.case.findFirst({
