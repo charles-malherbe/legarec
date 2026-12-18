@@ -569,6 +569,26 @@ export const technicalGroups = (): SettingGroup[] => [
             ),
           ],
         ),
+        // Pointage des virements sur les factures (request of the user, 18/12/2026).
+        block(
+          'pointage',
+          'Pointage des virements sur les factures',
+          'Chaque crédit du compte dédié est comparé aux factures impayées : numéro de facture dans le libellé, payeur reconnu, montant. Jamais de pointage automatique s’il reste plusieurs factures possibles.',
+          [
+            select(
+              'pointage',
+              'Pointage des virements',
+              'Désactivé : rien de nouveau, Comptabilité › Banque reste comme avant. Propositions : les virements sont comparés aux factures et proposés, à valider ou rejeter ; import CSV et export du rapprochement. Automatique : en plus, un virement sûr (une seule facture possible) est pointé par l’application quand un virement « À rapprocher » du même montant attend sur le dossier.',
+              ['Désactivé', 'Propositions', 'Automatique'],
+            ),
+            text(
+              'ecart',
+              'Écart toléré',
+              'Un virement qui s’écarte d’au plus ce montant de ce qui reste dû (frais bancaires, arrondi) est proposé, jamais pointé seul. En euros, 100 € au plus.',
+              '5,00',
+            ),
+          ],
+        ),
       ]),
       // Hunter.io (request of the user, 13/12/2026): the e-mail addresses of the debtors checked before they are written to.
       // A mode like the others, « Simulée » until it is changed; the key in Secrets et clés (HUNTER_API_KEY).

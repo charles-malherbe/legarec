@@ -226,6 +226,8 @@ export class GoCardlessFeed implements BankFeed {
 export class SimulatedBankFeed implements BankFeed {
   readonly lines: FeedLine[] = [];
   readonly revoked: string[] = [];
+  /** Set by a test: the next readings fail as the provider would (consent withdrawn, provider down). */
+  failure: BankFeedError['code'] | null = null;
   private count = 0;
 
   connect(_keys: FeedKeys, input: { redirect: string }) {
@@ -243,6 +245,7 @@ export class SimulatedBankFeed implements BankFeed {
   }
 
   transactions(_keys: FeedKeys, _accountRef: string, from: string) {
+    if (this.failure) return Promise.reject(new BankFeedError(this.failure));
     return Promise.resolve(this.lines.filter((item) => item.bookedOn >= from));
   }
 

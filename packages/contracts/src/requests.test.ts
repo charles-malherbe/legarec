@@ -321,6 +321,18 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /accounting/bank/transactions/:id/undo': [{ version: 2 }],
     'POST /accounting/bank/transactions/:id/out-of-scope': [{ version: 1 }],
     'POST /accounting/bank/transactions/:id/restore': [{ version: 2 }],
+    'POST /accounting/bank/transactions/:id/proposals/accept': [
+      {
+        caseId: '0193b7a4-6f1c-7c3e-9a1b-2f5d8e9c0a11',
+        invoiceIds: ['0193b7a4-6f1c-7c3e-9a1b-2f5d8e9c0a12'],
+        rule: 'INVOICE_NUMBER',
+        mode: 'RECORD',
+        expectedAmount: 124050,
+        version: 1,
+      },
+    ],
+    'POST /accounting/bank/transactions/:id/proposals/reject': [{ caseId: '0193b7a4-6f1c-7c3e-9a1b-2f5d8e9c0a11', version: 1 }],
+    'POST /accounting/bank/sync': [{}],
     'POST /credit-notes': [
       {
         invoiceId: 'fa-0116',
@@ -593,6 +605,7 @@ const MAY_BE_EMPTY = [
   'POST /templates/:id/restore',
   'POST /transactional-emails/:id/restore',
   'POST /account/two-factor/webauthn/verify',
+  'POST /accounting/bank/sync',
 ];
 /** Answers of the browser, fields of a setting, terms of a contract: their content is checked further by the API. */
 const OPEN = ['POST /account/two-factor/webauthn/verify', 'PUT /settings/:scope/:id'];
