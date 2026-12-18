@@ -110,6 +110,17 @@ LANGUAGE sql IMMUTABLE PARALLEL SAFE SET search_path = pg_catalog AS $$
   SELECT upper(regexp_replace(coalesce(value, ''), '[^0-9A-Za-z]', '', 'g'))
 $$;
 
+-- What is left of the principal of an invoice before the transfers « À rapprocher » not yet met on the account: such a
+-- transfer is allocated as soon as it is announced, and the credit that brings it must still find the invoice it pays.
+CREATE FUNCTION app.invoice_left_before_transfers(target uuid) RETURNS bigint
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
+  SELECT (i.principal_cents - i.principal_paid_cents)::bigint + coalesce((
+    SELECT sum(a.amount_cents) FROM public.payment_allocations a JOIN public.payments p ON p.id = a.payment_id
+    WHERE a.invoice_id = i.id AND a.component = 'PRINCIPAL' AND a.reverses_id IS NULL AND p.method = 'TRANSFER' AND p.status = 'TO_RECONCILE'
+      AND NOT EXISTS (SELECT 1 FROM public.bank_transactions r WHERE r.payment_id = p.id)), 0)
+  FROM public.case_invoices i WHERE i.id = target
+$$;
+
 -- One line of the journal, from the credit as it is now (its case, invoices, rule), by whoever acts (null: the application).
 CREATE FUNCTION app.bank_event(target uuid, wanted text) RETURNS void
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
@@ -144,12 +155,14 @@ BEGIN
       ARRAY(SELECT DISTINCT upper(m[1]) FROM regexp_matches(t.remittance_text, '(LGR-\d{4}-\d{5})', 'gi') AS m) AS refs
     FROM public.bank_transactions t WHERE t.id = ANY (targets[1:200]) AND t.status = 'TO_MATCH' AND t.amount_cents > 0
   ), open_invoices AS (
-    SELECT i.id, i.case_id, i.creditor_id, c.debtor_id, c.reference AS case_reference, i.number, i.reference, i.due_on,
-      (i.principal_cents - i.principal_paid_cents)::bigint AS left_cents, c.officer_id, coalesce(c.deposited_name, x.name) AS name,
-      app.norm_ref(i.number) AS norm_number, app.norm_ref(i.reference) AS norm_reference
-    FROM public.case_invoices i JOIN public.cases c ON c.id = i.case_id JOIN public.debtors x ON x.id = c.debtor_id
-    WHERE i.principal_paid_cents < i.principal_cents AND c.anonymized_at IS NULL AND c.status NOT IN ('LOST', 'SETTLED')
-      AND CASE WHEN by_worker THEN true ELSE app.can_read_case(c.officer_id) END
+    SELECT v.* FROM (
+      SELECT i.id, i.case_id, i.creditor_id, c.debtor_id, c.reference AS case_reference, i.number, i.reference, i.due_on,
+        app.invoice_left_before_transfers(i.id) AS left_cents, c.officer_id, coalesce(c.deposited_name, x.name) AS name,
+        app.norm_ref(i.number) AS norm_number, app.norm_ref(i.reference) AS norm_reference
+      FROM public.case_invoices i JOIN public.cases c ON c.id = i.case_id JOIN public.debtors x ON x.id = c.debtor_id
+      -- A case settled by a transfer announced still waits for it: only a case lost, or anonymized, is never proposed.
+      WHERE c.anonymized_at IS NULL AND c.status <> 'LOST' AND CASE WHEN by_worker THEN true ELSE app.can_read_case(c.officer_id) END
+    ) v WHERE v.left_cents > 0
   ), payers AS (
     SELECT k.id AS tx, p.debtor_id FROM credits k JOIN public.bank_payers p ON p.counterparty_digest = k.counterparty_digest
     UNION
@@ -193,7 +206,9 @@ BEGIN
     PERFORM app.refuse('42501');
   END IF;
   WITH picked AS (
+    -- The last 90 days only: « Automatique » turned on later never points what is long past.
     SELECT t.id FROM public.bank_transactions t WHERE t.status = 'TO_MATCH' AND t.amount_cents > 0 AND t.rules_tried_at IS NULL
+      AND t.booked_on >= (now() AT TIME ZONE 'Europe/Paris')::date - 90
     ORDER BY t.booked_on, t.id LIMIT 200 FOR UPDATE SKIP LOCKED
   ), marked AS (
     UPDATE public.bank_transactions t SET rules_tried_at = now() FROM picked WHERE t.id = picked.id RETURNING t.id
@@ -224,13 +239,13 @@ BEGIN
     RETURN false;
   END IF;
   SELECT c.id, c.creditor_id INTO found_case FROM public.cases c
-  WHERE c.id = chosen AND c.anonymized_at IS NULL AND c.status NOT IN ('LOST', 'SETTLED') AND app.case_writable(c.id);
+  WHERE c.id = chosen AND c.anonymized_at IS NULL AND c.status <> 'LOST' AND app.case_writable(c.id);
   IF NOT FOUND THEN
     RETURN false;
   END IF;
-  -- The invoice is of the case, and the amount is exactly what is left of it.
+  -- The invoice is of the case, and the amount is exactly what is left of it (before the transfers announced).
   IF NOT EXISTS (SELECT 1 FROM public.case_invoices i WHERE i.id = invoices[1] AND i.case_id = chosen
-      AND i.principal_cents - i.principal_paid_cents = line.amount_cents) THEN
+      AND app.invoice_left_before_transfers(i.id) = line.amount_cents) THEN
     RETURN false;
   END IF;
   awaited := ARRAY(SELECT p.id FROM public.payments p WHERE p.case_id = chosen AND p.method = 'TRANSFER' AND p.status = 'TO_RECONCILE'
@@ -577,8 +592,28 @@ BEGIN
   IF NOT FOUND OR before IS NOT NULL OR code = 'BANK_LIMIT' THEN
     RETURN false;
   END IF;
+  -- `target_id` names an account (a foreign key to `users`, required): the Director, never the connection.
   INSERT INTO public.notifications (user_id, kind, actor_id, target_id)
-  SELECT u.id, 'BANK_FEED_FAILED'::public.notification_kind, u.id, target FROM public.users u WHERE u.role = 'DIRECTOR' AND u.status = 'ACTIVE';
+  SELECT u.id, 'BANK_FEED_FAILED'::public.notification_kind, u.id, u.id FROM public.users u WHERE u.role = 'DIRECTOR' AND u.status = 'ACTIVE';
+  RETURN true;
+END
+$$;
+
+-- As in 20261217170000_accounting, without the connection as `target_id` (a foreign key to `users`): the notice ten days
+-- before the end of the consent failed there, and the reading of the account with it.
+CREATE OR REPLACE FUNCTION app.tell_bank_consent(target uuid) RETURNS boolean
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
+BEGIN
+  IF app.actor_kind() IS DISTINCT FROM 'SYSTEM' THEN
+    PERFORM app.refuse('42501');
+  END IF;
+  UPDATE public.bank_connections b SET renewal_told_at = now()
+  WHERE b.id = target AND b.status = 'ACTIVE' AND b.renewal_told_at IS NULL AND b.consent_until <= (now() AT TIME ZONE 'Europe/Paris')::date + 10;
+  IF NOT FOUND THEN
+    RETURN false;
+  END IF;
+  INSERT INTO public.notifications (user_id, kind, actor_id, target_id)
+  SELECT u.id, 'BANK_CONSENT_ENDING'::public.notification_kind, u.id, u.id FROM public.users u WHERE u.role = 'DIRECTOR' AND u.status = 'ACTIVE';
   RETURN true;
 END
 $$;
@@ -660,7 +695,7 @@ BEGIN
 END
 $$;
 
-REVOKE ALL ON FUNCTION app.norm_ref(text), app.bank_event(uuid, text), app.bank_rule_inputs(uuid[]), app.bank_rules_to_try(),
+REVOKE ALL ON FUNCTION app.norm_ref(text), app.invoice_left_before_transfers(uuid), app.bank_event(uuid, text), app.bank_rule_inputs(uuid[]), app.bank_rules_to_try(),
   app.bank_rule_match(uuid, uuid, uuid[], text), app.bank_match_invoices(uuid, uuid, text, bigint, integer, uuid[], text), app.bank_reject(uuid, uuid, integer),
   app.bank_list(text, date, date, integer), app.bank_unpaid_invoices(integer), app.bank_reconciliation(date, date), app.tell_bank_failure(uuid, text),
   app.purge_bank_match_events() FROM PUBLIC;

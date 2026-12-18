@@ -1,36 +1,50 @@
 import { createHash } from 'node:crypto';
 import {
   bankData,
+  bankExportQuery,
   bankImported,
+  bankList,
+  bankListQuery,
   bankMatched,
+  bankProposals,
+  bankSynced,
+  bankUnpaidInvoices,
+  reconciliationBlocks,
   commissionData,
   commissionIssued,
   commissionSwitch,
   commissionTotals,
   REQUEST_BODIES,
   type BankData,
+  type BankListItem,
+  type BankProposals,
   type BankTransaction,
+  type ReconciliationRow,
+  type UnpaidInvoice,
   type CommissionData,
   type CommissionDraft,
   type CommissionSwitch,
 } from '@legarec/contracts';
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
-import { ApiConflictResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query } from '@nestjs/common';
+import { ApiAcceptedResponse, ApiConflictResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
 import { StaffOrDelegate } from '../../platform/access/access';
+import { Audit } from '../../platform/audit/audit';
 import { RequiresProof } from '../../platform/access/proof';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { Database } from '../../platform/database/database';
 import { ApiError, conflict, forbidden, invalid } from '../../platform/errors/api-error';
 import { dayOf } from '../../platform/format';
+import { exportFile } from '../../platform/http/csv';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import { Outbox } from '../../platform/queue/outbox';
 import { firmToIssue } from '../remittances/firm';
-import { readServices } from '../settings/services';
+import { readBankMatching, readServices } from '../settings/services';
 import { SettingValues } from '../settings/values';
 import { ibanDigester } from './accounting.jobs';
 import { ofDedicatedAccount, readStatement, StatementError } from './bank-files';
 import { proposalsByTransaction, type Candidate } from './matching';
+import { decide, groupInputs, type RuleInputRow } from './rules';
 
 const bodies = REQUEST_BODIES.staff;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
@@ -74,8 +88,16 @@ export class AccountingController {
     @Inject(Database) private readonly database: Database,
     @Inject(Outbox) private readonly outbox: Outbox,
     @Inject(CONFIG) private readonly config: Config,
+    @Inject(Audit) private readonly audit: Audit,
   ) {
     this.ibanDigest = ibanDigester(config);
+  }
+
+  /** « Pointage des virements » of Paramètres techniques › Banque (18/12/2026): « Désactivé », nothing new answers. */
+  private async matching() {
+    const setup = await readBankMatching(this.database.tx);
+    if (setup.mode === 'OFF') throw conflict('BANK_MATCHING_OFF');
+    return setup;
   }
 
   /** Who acts first, as PostgreSQL knows it: a delegation claimed and not held learns nothing. */
@@ -251,6 +273,8 @@ export class AccountingController {
       if (error instanceof StatementError) throw new ApiError(422, error.code === 'TOO_MANY' ? 'STATEMENT_TOO_LONG' : 'STATEMENT_UNREADABLE');
       throw error;
     }
+    // The CSV comes with the pointing on the invoices (18/12/2026): refused while it is off, as before.
+    if (statement.format === 'CSV' && (await readBankMatching(this.database.tx)).mode === 'OFF') throw new ApiError(422, 'STATEMENT_UNREADABLE');
     const values = await SettingValues.read(this.database.tx);
     if (!ofDedicatedAccount(statement, values.text('firm', 'cabinet', 'iban'))) throw conflict('STATEMENT_OTHER_ACCOUNT');
     const rows = statement.lines.map((line) => ({
@@ -280,10 +304,13 @@ export class AccountingController {
     @Param('id') id: string,
     @Body({ schema: bodies['POST /accounting/bank/transactions/:id/match'] }) body: In<'POST /accounting/bank/transactions/:id/match'>,
   ) {
-    if (!UUID.test(id) || !UUID.test(body.caseId)) throw conflict('CHANGED');
+    if (!UUID.test(id) || !UUID.test(body.caseId) || body.invoiceIds?.some((item) => !UUID.test(item))) throw conflict('CHANGED');
     const { tx } = this.database;
+    // The invoices named by hand come with the pointing on the invoices (18/12/2026).
+    if (body.invoiceIds) await this.matching();
     const [row] = await tx.$queryRaw<{ after: Date }[]>`
-      SELECT app.bank_match(${id}::uuid, ${body.caseId}::uuid, ${body.mode}, ${body.expectedAmount}::bigint, ${body.version}::integer) AS after`;
+      SELECT app.bank_match_invoices(${id}::uuid, ${body.caseId}::uuid, ${body.mode}, ${body.expectedAmount}::bigint, ${body.version}::integer,
+        ${body.invoiceIds ?? null}::uuid[], 'MANUAL') AS after`;
     await this.outbox.add({ queue: 'maintenance', name: 'bank-apply', payload: { transaction: id }, runAt: row!.after });
     return { applyAfter: row!.after.toISOString() };
   }
@@ -325,5 +352,137 @@ export class AccountingController {
   ) {
     if (!UUID.test(id)) throw conflict('CHANGED');
     await this.database.tx.$executeRaw`SELECT app.bank_set_scope(${id}::uuid, false, ${body.version}::integer)`;
+  }
+
+  // ---------------------------------------------------------------- Pointing on the invoices (18/12/2026)
+
+  /** « Virements » by status, newest first: their pointing, its rule and its invoices. */
+  @Get('bank/transactions')
+  @ApiOkResponse({ standardSchema: bankList })
+  async transactions(@Query({ schema: bankListQuery }) query: z.infer<typeof bankListQuery>): Promise<{ items: BankListItem[] }> {
+    await this.matching();
+    const [row] = await this.database.tx.$queryRaw<{ data: BankListItem[] }[]>`
+      SELECT app.bank_list(${query.status ?? null}, ${query.from ?? null}::date, ${query.to ?? null}::date, ${query.size}::integer) AS data`;
+    return { items: row!.data.map((item) => ({ ...item, invoiceIds: item.invoiceIds ?? [] })) };
+  }
+
+  /** « Factures impayées »: what is left of each, and its days late (Paris). */
+  @Get('bank/invoices/unpaid')
+  @ApiOkResponse({ standardSchema: bankUnpaidInvoices })
+  async unpaid(): Promise<{ items: UnpaidInvoice[]; left: number }> {
+    await this.matching();
+    const [row] = await this.database.tx.$queryRaw<{ data: UnpaidInvoice[] }[]>`SELECT app.bank_unpaid_invoices(2000) AS data`;
+    const items = row!.data.map((item) => ({ ...item, principal: Number(item.principal), left: Number(item.left) }));
+    return { items, left: items.reduce((sum, item) => sum + item.left, 0) };
+  }
+
+  /**
+   * « Propositions »: each credit to associate (the 200 most recent), through the rules (`rules.ts`), with the cases and
+   * invoices the person reads. A sure credit the application cannot point alone comes first, marked « sûr ».
+   */
+  @Get('bank/proposals')
+  @ApiOkResponse({ standardSchema: bankProposals })
+  async proposals(): Promise<BankProposals> {
+    const setup = await this.matching();
+    const { tx } = this.database;
+    const [listed] = await tx.$queryRaw<{ data: BankListItem[] }[]>`SELECT app.bank_list('TO_MATCH', NULL::date, NULL::date, 200) AS data`;
+    const credits = listed!.data.filter((item) => item.amount > 0);
+    const rows = credits.length
+      ? await tx.$queryRaw<RuleInputRow[]>`SELECT * FROM app.bank_rule_inputs(${credits.map((item) => item.id)}::uuid[])`
+      : [];
+    const grouped = groupInputs(rows);
+    return {
+      matching: setup.mode,
+      tolerance: setup.tolerance,
+      credits: credits.map((item) => {
+        const decision = decide({ id: item.id, amount: item.amount, text: item.text, counterparty: item.counterparty }, grouped.get(item.id)?.invoices ?? [], setup.tolerance);
+        const proposals = decision.kind === 'AUTO' ? [decision.proposal] : decision.kind === 'PROPOSED' ? decision.proposals : [];
+        return {
+          id: item.id,
+          bookedOn: item.bookedOn,
+          amount: item.amount,
+          counterparty: item.counterparty,
+          text: item.text,
+          version: item.version,
+          status: proposals.length ? ('PROPOSED' as const) : ('UNIDENTIFIED' as const),
+          proposals,
+        };
+      }),
+    };
+  }
+
+  /**
+   * « Valider » a proposal: as « Associer », with the rule that led there and the invoices it showed; the IBAN of the payer
+   * learned for the debtor. Applied a minute later, in the name of who validated; « Annuler » until then.
+   */
+  @Post('bank/transactions/:id/proposals/accept')
+  @Commits()
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: bankMatched })
+  @ApiConflictResponse({ description: 'CHANGED, BANK_MATCHING_OFF' })
+  async accept(
+    @Param('id') id: string,
+    @Body({ schema: bodies['POST /accounting/bank/transactions/:id/proposals/accept'] }) body: In<'POST /accounting/bank/transactions/:id/proposals/accept'>,
+  ) {
+    await this.matching();
+    if (!UUID.test(id) || !UUID.test(body.caseId) || body.invoiceIds.some((item) => !UUID.test(item))) throw conflict('CHANGED');
+    const [row] = await this.database.tx.$queryRaw<{ after: Date }[]>`
+      SELECT app.bank_match_invoices(${id}::uuid, ${body.caseId}::uuid, ${body.mode}, ${body.expectedAmount}::bigint, ${body.version}::integer,
+        ${body.invoiceIds}::uuid[], ${body.rule}) AS after`;
+    await this.outbox.add({ queue: 'maintenance', name: 'bank-apply', payload: { transaction: id }, runAt: row!.after });
+    return { applyAfter: row!.after.toISOString() };
+  }
+
+  /** « Rejeter » a proposal: that case is never proposed again for this credit, which stays to associate. */
+  @Post('bank/transactions/:id/proposals/reject')
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  @ApiConflictResponse({ description: 'CHANGED, BANK_MATCHING_OFF' })
+  async reject(
+    @Param('id') id: string,
+    @Body({ schema: bodies['POST /accounting/bank/transactions/:id/proposals/reject'] }) body: In<'POST /accounting/bank/transactions/:id/proposals/reject'>,
+  ) {
+    await this.matching();
+    if (!UUID.test(id) || !UUID.test(body.caseId)) throw conflict('CHANGED');
+    await this.database.tx.$executeRaw`SELECT app.bank_reject(${id}::uuid, ${body.caseId}::uuid, ${body.version}::integer)`;
+  }
+
+  /**
+   * « Synchroniser maintenant »: the worker reads the account at once (not again within half an hour), then points by the
+   * rules. Never in the request: the bank is called by the worker alone.
+   */
+  @Post('bank/sync')
+  @Commits()
+  @HttpCode(202)
+  @ApiAcceptedResponse({ standardSchema: bankSynced })
+  @ApiConflictResponse({ description: 'BANK_MATCHING_OFF' })
+  async sync(@Body({ schema: bodies['POST /accounting/bank/sync'] }) _body: In<'POST /accounting/bank/sync'>) {
+    await this.matching();
+    await this.allowed();
+    // One reading at a time, whoever asks: a second click within the five minutes queues nothing more.
+    const slot = createHash('sha256').update(`bank-read-now:${Math.floor(Date.now() / 300_000)}`).digest('hex');
+    const key = `bank-read:${slot.slice(0, 8)}-${slot.slice(8, 12)}-${slot.slice(12, 16)}-${slot.slice(16, 20)}-${slot.slice(20, 32)}`;
+    const queued = await this.outbox.add({ queue: 'maintenance', name: 'bank-read-now', payload: {}, dedupeKey: key });
+    return { queued };
+  }
+
+  /**
+   * « Exporter le rapprochement » for the accountant: each operation of the period, its pointing, its rule and its last word
+   * (who, when). CSV by default (Excel on demand), under a neutral name; written in the audit log.
+   */
+  @Get('bank/export')
+  @ApiOkResponse({ description: 'Fichier CSV (ou Excel avec format=xlsx), sous un nom neutre.' })
+  @ApiConflictResponse({ description: 'BANK_MATCHING_OFF' })
+  async exportReconciliation(@Query({ schema: bankExportQuery }) query: z.infer<typeof bankExportQuery>) {
+    await this.matching();
+    if (query.to < query.from) throw invalid({ fields: ['to'] });
+    const [row] = await this.database.tx.$queryRaw<{ data: ReconciliationRow[] }[]>`
+      SELECT app.bank_reconciliation(${query.from}::date, ${query.to}::date) AS data`;
+    const rows = row!.data.map((item) => ({ ...item, amount: Number(item.amount) }));
+    await this.audit.log({ action: 'BANK_RECONCILIATION_EXPORTED', params: { count: Math.min(rows.length, 99_999) } });
+    const parisDay = (iso: string) => dayOf(new Date(iso));
+    const csvDay = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
+    return exportFile(reconciliationBlocks(rows, (iso) => csvDay(parisDay(iso))), 'rapprochement', dayOf(new Date()), query.format);
   }
 }

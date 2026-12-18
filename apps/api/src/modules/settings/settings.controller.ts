@@ -56,6 +56,7 @@ const SERVICE_MODE_ACTIONS: Record<string, readonly [AuditAction, AuditAction]> 
   'telephonie.mode': ['TELEPHONY_SET_TO_PRODUCTION', 'TELEPHONY_SET_TO_SIMULATED'],
   'verification.mode': ['EMAIL_CHECKS_SET_TO_PRODUCTION', 'EMAIL_CHECKS_SET_TO_SIMULATED'],
   'banque.mode': ['BANK_FEED_SET_TO_PRODUCTION', 'BANK_FEED_SET_TO_SIMULATED'],
+  'banque.pointage': ['BANK_MATCHING_SET_TO_AUTO', 'BANK_MATCHING_SET_TO_MANUAL'],
   'assistant.enabled': ['AI_SERVER_ENABLED', 'AI_SERVER_DISABLED'],
 };
 const body = REQUEST_BODIES.staff['PUT /settings/:scope/:id'];

@@ -24,8 +24,11 @@ RESET ROLE;
 REVOKE CREATE ON SCHEMA app FROM legarec_definer;
 
 -- app.purge_accounting_lines as in 20261217170000_accounting (copy its body), then:
+-- app.tell_bank_consent is kept as redefined here: the version of 20261217170000_accounting wrote the connection in
+-- notifications.target_id (a foreign key to users) and failed the reading of the account ten days before the consent ends.
 DROP FUNCTION app.purge_bank_match_events();
 DROP FUNCTION app.bank_event(uuid, text);
+DROP FUNCTION app.invoice_left_before_transfers(uuid);
 DROP FUNCTION app.norm_ref(text);
 
 DELETE FROM notifications WHERE kind::text = 'BANK_FEED_FAILED';
