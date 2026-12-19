@@ -67,7 +67,7 @@ export function Jauge({ value, max = 100, target, label, children, size = 56, to
               rootTabIndex={-1}
               {...arc}
               innerRadius={inner - 2}
-             
+
               data={[{ v: 1 }]}
               startAngle={goal + GOAL_WIDTH / 2}
               endAngle={goal - GOAL_WIDTH / 2}
