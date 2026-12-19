@@ -3,7 +3,7 @@ import { Digests } from '../src/crypto/digest';
 import { OptOutList } from '../src/optout/optout';
 import { openDatabase } from '../src/storage/database';
 import { MailDns, type DnsClient } from '../src/verify/dns';
-import { DailyProbes } from '../src/verify/limits';
+import { DailyProbes, Semaphore } from '../src/verify/limits';
 import { DisposableDomains, isRole, suggestDomain } from '../src/verify/lists';
 import { similarity } from '../src/verify/similarity';
 import { ForbiddenCommand, probeHost } from '../src/verify/smtp';
@@ -308,6 +308,27 @@ describe('several addresses of one domain (for the sources)', () => {
       { address: 'jean@exemple.fr', verdict: 'unknown', retryable: true },
       { address: 'paul@exemple.fr', verdict: 'unknown', retryable: false },
     ]);
+  });
+});
+
+describe('limits', () => {
+  it('never lets more tasks run than its size, even when one ends as another arrives', async () => {
+    const semaphore = new Semaphore(1);
+    let running = 0;
+    let most = 0;
+    const task = async () => {
+      running += 1;
+      most = Math.max(most, running);
+      await Promise.resolve();
+      running -= 1;
+    };
+    const first = semaphore.run(task);
+    const second = semaphore.run(task);
+    // Called while the first ends and before the second, woken up, resumes.
+    await first;
+    const third = semaphore.run(task);
+    await Promise.all([second, third]);
+    expect(most).toBe(1);
   });
 });
 
