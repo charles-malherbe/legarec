@@ -13681,6 +13681,10 @@ export interface operations {
                             id: string;
                             number: string;
                         }[];
+                        colleagues: {
+                            id: string;
+                            name: string;
+                        }[];
                         items: {
                             id: string;
                             invoiceId: string | null;
