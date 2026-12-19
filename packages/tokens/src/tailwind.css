@@ -20,6 +20,12 @@
   input[type='radio'] {
     margin: 3px 3px 0 5px;
   }
+  /* The lists keep their numbers, bullets and indent too: those drawn without any say so in their own CSS. */
+  ol,
+  ul {
+    list-style: revert;
+    padding: revert;
+  }
 }
 
 /* The components of the library, the only place where Tailwind classes are written. */
