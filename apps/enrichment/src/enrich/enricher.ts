@@ -144,6 +144,7 @@ class Run {
       record: this.record,
       signal: this.signal,
       known: (field) => this.known(field),
+      trust: (field) => this.trust(field),
       refuses: (subject) => this.optOut.refusals(subject).length > 0,
       refuse: () => {
         if (open()) this.refuse('REGISTER');
@@ -186,6 +187,12 @@ class Run {
     if (given !== undefined && !this.refutations.has(field)) return field === 'phone' || field === 'company' ? given : comparisonKey(field, given);
     const settled = settle(field, null, this.evidence(field, []), false);
     return settled.status === 'VERIFIED' || settled.status === 'PROBABLE' ? settled.value : null;
+  }
+
+  private trust(field: FieldName): number | null {
+    if (this.known(field) === null) return null;
+    const given = this.refutations.has(field) ? null : (this.given[field] ?? null);
+    return settle(field, given, this.evidence(field, []), false).confidence ?? 1;
   }
 
   private evidence(field: FieldName, sources: readonly Source[]): Evidence {

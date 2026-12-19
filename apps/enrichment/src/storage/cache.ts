@@ -15,14 +15,15 @@ export class Cache {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  private oldest(): string {
-    return new Date(this.now().getTime() - this.days * DAY).toISOString();
+  private oldest(days = this.days): string {
+    return new Date(this.now().getTime() - Math.min(days, this.days) * DAY).toISOString();
   }
 
-  get(kind: string, question: string): { value: unknown; checkedAt: string } | null {
+  /** `days`: a shorter life than the retention, for an answer that may soon change. */
+  get(kind: string, question: string, days?: number): { value: unknown; checkedAt: string } | null {
     const row = this.db
       .prepare('SELECT value, checked_at FROM cache WHERE digest = ? AND checked_at > ?')
-      .get(this.digests.of(`cache:${kind}`, question), this.oldest()) as { value: string; checked_at: string } | undefined;
+      .get(this.digests.of(`cache:${kind}`, question), this.oldest(days)) as { value: string; checked_at: string } | undefined;
     return row ? { value: JSON.parse(row.value) as unknown, checkedAt: row.checked_at } : null;
   }
 

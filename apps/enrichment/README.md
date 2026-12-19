@@ -11,7 +11,7 @@ Service séparé (décision du 18/12/2026) : son propre conteneur, son propre fi
 | 1 | Socle : configuration, clés d'API, limites de débit, liste d'opposition, logs sans données personnelles, protection SSRF, `/health` | fait |
 | 2 | Modèle de données et orchestrateur (statuts, confiance, fusion sans écrasement, résultat partiel) | fait |
 | 3 | Registre (API Recherche d'entreprises), SIREN/SIRET, NAF rév. 2 et NAF 2025 | fait |
-| 4 | TVA intracommunautaire et VIES | à venir |
+| 4 | TVA intracommunautaire et VIES | fait |
 | 5 | Site officiel (robots.txt, mentions légales, JSON-LD, liens `tel:` et `mailto:`) | à venir |
 | 6 | Téléphones | à venir |
 | 7 | E-mail nominatif (formats, MX, SMTP simulé, catch-all) | à venir |
@@ -125,6 +125,25 @@ API Recherche d'entreprises (`recherche-entreprises.api.gouv.fr`), documentation
 Une entreprise cessée perd 0,2. Deux entreprises à moins de 0,15 : `AMBIGUOUS`, cinq candidats au plus dans `siren`.
 
 **Opposition inscrite au registre** : une entreprise peut y refuser la prospection commerciale (article R. 123-320 du Code de commerce) ou demander une diffusion partielle. Avec `ENRICHMENT_PURPOSE=prospecting` (par défaut), elle n'est pas traitée du tout (`refusedBy: REGISTER`). Avec `other`, si la finalité n'est pas la prospection, ce refus ne s'applique pas. Le choix dépend de la finalité écrite au registre des traitements (question 521). Notre liste d'opposition vaut dans les deux cas.
+
+### TVA intracommunautaire (`vies`)
+
+Après le registre, pour une entreprise française dont le SIREN est connu et qui n'a pas cessé. Remplit `vatNumber`.
+
+Le numéro est calculé (FR, clé de deux chiffres, SIREN ; clé = (12 + 3 × (SIREN mod 97)) mod 97), puis contrôlé auprès de VIES, par son service REST (contrat et réponses réelles relus le 19/12/2026). Il n'est rendu que si VIES le dit actif :
+
+| VIES | `vatNumber` |
+|---|---|
+| actif | le numéro, `VERIFIED`, jamais plus sûr que le SIREN dont il vient (`PROBABLE` si le SIREN l'est) |
+| inactif ou absent | `null`, `NOT_FOUND` |
+| indisponible, saturé, réponse inattendue | `null`, `UNKNOWN`, `retryable` |
+| trop lent pour le délai | `null`, `INCOMPLETE`, `retryable` |
+
+- VIES répond souvent en plusieurs secondes, parfois jamais. La demande continue après la réponse à l'appelant (25 secondes au plus) et son résultat entre en cache : le nouvel essai est immédiat.
+- Saturation (`MS_MAX_CONCURRENT_REQ`, `GLOBAL_MAX_CONCURRENT_REQ`) : deux nouveaux essais, après 1 puis 3 secondes. Blocage : plus aucune demande pendant une heure.
+- Cache : un numéro actif, la durée du cache ; un numéro inactif, un jour.
+- Le nom et l'adresse que renvoie VIES ne sont ni lus ni gardés.
+- **Conditions d'utilisation de VIES** : elles réservent le service à la vérification des clients d'une opération intracommunautaire et interdisent toute autre extraction (question 527). `ENRICHMENT_VIES_ENABLED=false` coupe la source ; `vatNumber` disparaît alors des réponses.
 
 ## Liste d'opposition
 

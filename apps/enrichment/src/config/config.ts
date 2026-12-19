@@ -59,6 +59,11 @@ const schema = z.object({
   ENRICHMENT_PURPOSE: z.enum(['prospecting', 'other']).default('prospecting'),
   /** Requests per second to the API Recherche d'entreprises, which accepts 7 per address: the application asks it too. */
   ENRICHMENT_REGISTRY_RATE_PER_SECOND: z.coerce.number().int().min(1).max(7).default(5),
+  /** Asks VIES, the European service, whether the French VAT number of a company is active. Its terms of use: question 527. */
+  ENRICHMENT_VIES_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
   /** The page that says who is asking, sent in the User-Agent of every request. */
   ENRICHMENT_CONTACT_URL: z.url({ protocol: /^https$/u }).default('https://legarec.fr'),
   /** Days a job and its results are kept, then purged. */
