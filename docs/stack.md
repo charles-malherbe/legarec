@@ -2,7 +2,7 @@
 
 ## Interface (apps/espace, apps/partenaires, apps/paiement)
 - **React 19.2+** (exigé par Mantine 9) et **Vite**.
-- **Mantine 9.8** : `@mantine/core`, `@mantine/hooks`, `@mantine/form`, `@mantine/dates`, `@mantine/notifications`, `@mantine/modals`, `@mantine/dropzone`, `@mantine/charts`.
+- **Mantine 9.9** : `@mantine/core`, `@mantine/hooks`, `@mantine/form`, `@mantine/dates`, `@mantine/notifications`, `@mantine/modals`, `@mantine/dropzone`, `@mantine/charts`.
   - Thème (`createTheme`) construit à partir de `packages/tokens/tokens.css` : palette marine en 10 nuances comme couleur principale, or en accent, Roboto (interface, titres et écrans de marque, décision du 27/11/2026), rayons, espacements, tailles. `cssVariablesResolver` pour exposer les mêmes variables CSS.
   - Styles : CSS modules + `postcss-preset-mantine`. **Pas de Tailwind.**
   - Formulaires : `@mantine/form` + Zod. Depuis Mantine 9, `zodResolver` n'est plus exporté par `@mantine/form` : utiliser un résolveur Zod séparé.

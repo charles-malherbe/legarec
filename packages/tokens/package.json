@@ -11,7 +11,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@mantine/core": "9.8.2"
+    "@mantine/core": "9.9.1"
   },
   "sideEffects": [
     "**/*.css"

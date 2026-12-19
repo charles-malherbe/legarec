@@ -17,8 +17,12 @@ export interface ChampNombreProps extends LayoutProps {
   /**
    * `amount`: euros, two decimals at most, the decimal mark chosen by the firm (`centsMark`, a point by default).
    * `number`: a rate, a count of days or months, a quantity: the comma of fr-FR.
+   * `digits`: a number that names something (a cheque, an extension of 3CX, 19/12/2026): digits only, no grouping, no
+   * decimal, no sign, the leading zeros kept, `maxLength` digits at most.
    */
-  kind?: 'amount' | 'number';
+  kind?: 'amount' | 'number' | 'digits';
+  /** Digits at most, for `digits`. */
+  maxLength?: number;
   min?: number;
   max?: number;
   step?: number;
@@ -58,7 +62,8 @@ export function ChampNombre(props: ChampNombreProps) {
   const id = props.fieldId ?? auto;
   const { label, help, error, kind = 'number', size = 'md' } = props;
   const mark = kind === 'amount' ? centsMark() : ',';
-  const allowDecimal = props.allowDecimal ?? kind === 'amount';
+  const digits = kind === 'digits';
+  const allowDecimal = !digits && (props.allowDecimal ?? kind === 'amount');
   const describedBy = describedByOf(id, help, error);
   return (
     <CadreChamp
@@ -76,9 +81,9 @@ export function ChampNombre(props: ChampNombreProps) {
         <NumberInput
           id={id}
           unstyled
-          value={numericText(props.value)}
+          value={digits ? props.value.replace(/\D/gu, '') : numericText(props.value)}
           valueIsNumericString
-          onChange={(next) => props.onChange(next === '' ? '' : String(next).replace('.', mark))}
+          onChange={(next) => props.onChange(next === '' ? '' : digits ? String(next) : String(next).replace('.', mark))}
           onBlur={() => {
             // An amount with cents keeps both once typed: « 1250.5 » becomes « 1250.50 ». Given even when unchanged: Mantine
             // has just trimmed the trailing zero of « 1250.50 », and the last value given wins.

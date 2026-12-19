@@ -2,7 +2,6 @@ import { PhoneInput, type PhoneInputCountryData } from '@mantine/core';
 import { formatPhone, phoneCountries, phoneE164 } from '@legarec/contracts';
 import { useId, useMemo } from 'react';
 import { CadreChamp, describedByOf } from './CadreChamp';
-import { Champ } from './Champ';
 import css from './Champ.module.css';
 import phone from './ChampTelephone.module.css';
 import type { LayoutProps } from './types';
@@ -36,6 +35,15 @@ export const countryName = (country: Pick<PhoneInputCountryData, 'iso2' | 'name'
     return country.name;
   }
 };
+/**
+ * The flag of a country (19/12/2026, « avec drapeau PhoneInput Mantine »): the 3:2 drawings of `country-flag-icons` (MIT),
+ * one file per country in `drapeaux/`, loaded when shown. Mantine writes only the code without it. Decorative: the name of
+ * the button says the country.
+ */
+export const flagUrl = (iso2: string) => new URL(`./drapeaux/${iso2.toLowerCase()}.svg`, import.meta.url).href;
+function Drapeau({ iso2 }: { iso2: string | undefined }) {
+  return iso2 ? <img className={phone.flag} src={flagUrl(iso2)} alt="" aria-hidden="true" draggable={false} /> : null;
+}
 /** France first, then its French-speaking neighbours: the debtors of the firm, most of the time. */
 const PREFERRED = ['fr', 'be', 'ch', 'lu', 'mc'];
 const collator = new Intl.Collator('fr');
@@ -76,31 +84,6 @@ export function ChampTelephone(props: ChampTelephoneProps) {
     if (order) return order.split(' ');
     return phoneCountries().sort((first, second) => collator.compare(countryName({ iso2: first, name: first }), countryName({ iso2: second, name: second })));
   }, [order]);
-  // France alone: no country to pick, a plain phone field, written as the firm writes it (« 06 12 34 56 78 »).
-  if (props.countries?.length === 1 && props.countries[0] === 'fr')
-    return (
-      <Champ
-        label={label}
-        type="tel"
-        value={props.value}
-        onChange={props.onChange}
-        onBlur={() => {
-          props.onChange(formatPhone(props.value) ?? props.value);
-          props.onBlur?.();
-        }}
-        help={help}
-        error={error}
-        required={props.required}
-        optional={props.optional}
-        disabled={props.disabled}
-        readOnly={props.readOnly}
-        hideLabel={props.hideLabel}
-        autoFocus={props.autoFocus}
-        autocomplete="tel"
-        fieldId={id}
-        layout={props.layout}
-      />
-    );
   return (
     <CadreChamp
       id={id}
@@ -126,9 +109,13 @@ export function ChampTelephone(props: ChampTelephoneProps) {
           preferredCountries={props.countries ? undefined : PREFERRED}
           // The name of the country button holds what it shows, its code, outside parentheses (axe drops them; WCAG 2.5.3): « France, FR, +33 ».
           getCountryLabel={(country) => `${countryName(country)}, ${country.iso2.toUpperCase()}, +${country.dialCode}`}
+          renderFlag={(country) => <Drapeau iso2={country?.iso2} />}
           renderCountryOption={(country) => (
             <span className={phone.option}>
-              <span>{countryName(country)}</span>
+              <span className={phone.name}>
+                <Drapeau iso2={country.iso2} />
+                {countryName(country)}
+              </span>
               <span className={phone.dial}>+{country.dialCode}</span>
             </span>
           )}
@@ -144,7 +131,9 @@ export function ChampTelephone(props: ChampTelephoneProps) {
           aria-label={props.hideLabel ? label : undefined}
           error={error ? true : undefined}
           comboboxProps={{
-            withinPortal: false,
+            // Out of the card, which hides what overflows it, and above a confirmation (as `ChampChoix`).
+            withinPortal: true,
+            zIndex: 450,
             transitionProps: { duration: 0 },
             classNames: {
               dropdown: `${css.dropdown} ${phone.dropdown}`,

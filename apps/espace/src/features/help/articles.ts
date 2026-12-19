@@ -344,7 +344,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'qualifier-un-appel'],
-    updated: '13/12/2026',
+    updated: '19/12/2026',
   },
   // Affichage
   {
@@ -445,7 +445,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Champ de téléphone : le pays se choisit à gauche du numéro, la France d’abord ; la liste se cherche en français (« Belgique », « Irlande ») ou par indicatif. Tapez le numéro comme vous le dites, « 06 12 34 56 78 » : il s’affiche avec son indicatif, « +33 6 12 34 56 78 », et il est enregistré comme le cabinet l’écrit, « 06 12 34 56 78 ». Taper « + » puis l’indicatif change aussi de pays. Là où seul un numéro de France est accepté (coordonnées d’un débiteur, interlocuteur d’un créancier, téléphone du service), la liste ne propose que la France.',
+              'Champ de téléphone : le pays se choisit à gauche du numéro, à son drapeau, la France d’abord (chaque pays de la liste a aussi le sien) ; la liste se cherche en français (« Belgique », « Irlande ») ou par indicatif. Tapez le numéro comme vous le dites, « 06 12 34 56 78 » : il s’affiche avec son indicatif, « +33 6 12 34 56 78 », et il est enregistré comme le cabinet l’écrit, « 06 12 34 56 78 ». Taper « + » puis l’indicatif change aussi de pays. Là où seul un numéro de France est accepté (coordonnées d’un débiteur, interlocuteur d’un créancier, téléphone du service), la liste ne propose que la France, son drapeau et son indicatif restant affichés. Un numéro de chèque ou de poste 3CX ne prend que des chiffres, sans espace, les zéros du début gardés.',
               'Champ de montant, de taux ou de nombre : les milliers se séparent pendant la frappe (« 1 250.50 »), le point ou la virgule sont acceptés pour les décimales, et les flèches haut et bas du clavier ajoutent ou retirent une unité. Rien de ce que vous tapez n’est corrigé en silence : un montant hors limites est signalé sous le champ.',
               'SIREN, SIRET, IBAN et code postal se tapent dans leur format : les espaces s’ajoutent seules (« 512 384 920 00027 », « FR76 3000 6000 0112 3456 7890 189 »), seuls les chiffres (et les lettres de l’IBAN) sont acceptés, et un numéro collé, avec ou sans espaces, remplit le champ.',
               'Code reçu ou affiché (double authentification, code de verrouillage, code de signature, code d’accès du débiteur) : une case par chiffre, ou par lettre ; chaque caractère passe à la case suivante, Retour arrière revient en arrière, les flèches gauche et droite passent d’une case à l’autre, et un code collé (« 123 456 ») remplit toutes les cases.',

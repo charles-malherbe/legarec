@@ -1,6 +1,6 @@
 import { formatCents, importDone, importReport, newClaim, parseCents, uploadedFile, type ImportReport } from '@legarec/contracts';
-import { saveFile, upload } from '@legarec/platform';
-import { Alerte, Badge, Bouton, Champ, ChampNombre, ChampTelephone, DepotFichiers, Onglets, useConfirm, useToast } from '@legarec/ui';
+import { upload } from '@legarec/platform';
+import { Alerte, Badge, Bouton, BoutonTelechargement, Champ, ChampNombre, ChampTelephone, DepotFichiers, Onglets, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import css from '../app/Portal.module.css';
 import { useChange } from '../app/data';
@@ -210,12 +210,12 @@ function Batch() {
         onChange={(next) => void analyse(next)}
       />
       <div>
-        <Bouton
+        <BoutonTelechargement
           variant="link"
           size="sm"
-          icon="download"
           label="Télécharger le modèle"
-          onPress={() => saveFile(new Blob(['﻿', TEMPLATE], { type: 'text/csv;charset=utf-8' }), 'modele-depot-creances.csv')}
+          data={() => new Blob(['\ufeff', TEMPLATE], { type: 'text/csv;charset=utf-8' })}
+          fileName="modele-depot-creances.csv"
         />
       </div>
       {busy && (

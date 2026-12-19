@@ -10,6 +10,7 @@ export * from './Matrice';
 export * from './Avatar';
 export * from './BandeauMaintenance';
 export * from './Bouton';
+export * from './BoutonTelechargement';
 export * from './Champ';
 export * from './ChampDateHeure';
 export * from './ChampMotDePasse';

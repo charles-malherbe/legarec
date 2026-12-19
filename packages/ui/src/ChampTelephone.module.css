@@ -52,3 +52,17 @@
   margin: var(--sp-1) 0;
   background: var(--border);
 }
+/* The flag, 3:2, the height of a line of small text; a thin edge keeps a white flag visible on white. */
+.flag {
+  display: block;
+  width: calc(var(--fs-sm) * 1.5);
+  height: var(--fs-sm);
+  border-radius: var(--r-xs);
+  box-shadow: 0 0 0 1px var(--border);
+  object-fit: cover;
+}
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}

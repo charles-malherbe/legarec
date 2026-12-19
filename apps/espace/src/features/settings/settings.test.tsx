@@ -750,7 +750,7 @@ describe('GDPR registry', () => {
     openAs('cl', '/parametres/rgpd');
     expect((await screen.findAllByText('5 ans après clôture')).length).toBe(2);
     expect(screen.queryByRole('textbox', { name: 'Dossiers soldés' })).toBeNull();
-    expect(screen.getByRole('switch', { name: /Anonymisation automatique/ })).toHaveAttribute('data-locked', 'true');
+    expect(screen.getByRole('switch', { name: /Anonymisation automatique/ })).toHaveAttribute('aria-disabled', 'true');
     await call('cl', '/settings/firm/rgpd?version=0', { settled: '1 an', g2: false }, 'PUT');
     const { blocks } = (await (await call('cl', '/settings/firm/rgpd')).json()) as { blocks: { fields: { id: string; value: string; checked: boolean }[] }[] };
     const fields = blocks.flatMap((item) => item.fields);

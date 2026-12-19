@@ -12,8 +12,7 @@ import {
   type PortalCase,
   type PortalStatus,
 } from '@legarec/contracts';
-import { saveFile } from '@legarec/platform';
-import { Alerte, Badge, Bouton, EtatListe, Identifiant, Tableau, usePages, type Tone } from '@legarec/ui';
+import { Alerte, Badge, Bouton, BoutonTelechargement, EtatListe, Identifiant, Tableau, type Tone, usePages } from '@legarec/ui';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import css from '../app/Portal.module.css';
@@ -129,11 +128,12 @@ export function CasesPage() {
           <h1>Mes dossiers</h1>
           <p>Vous ne voyez que les dossiers de {companyName(user.creditor.name)}.</p>
         </div>
-        <Bouton
+        <BoutonTelechargement
           variant="secondary"
           label="Exporter (CSV)"
           disabled={items.length === 0}
-          onPress={() => saveFile(new Blob(['﻿', toCsv(items)], { type: 'text/csv;charset=utf-8' }), 'dossiers.csv')}
+          data={() => new Blob(['\ufeff', toCsv(items)], { type: 'text/csv;charset=utf-8' })}
+          fileName="dossiers.csv"
         />
       </div>
       {!data ? (
