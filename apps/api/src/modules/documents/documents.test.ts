@@ -598,7 +598,7 @@ describe('« Documents à classer » for the Developer, in his own name (questio
   it('drops one of no case, sees those of the others as the manager, and files them in a case of an officer or of the manager', async () => {
     const ofOfficer = await makeCase(test.s.officerA, 'RD-2026-0001');
     const ofManager = await makeCase(test.s.manager, 'RD-2026-0002');
-    await makeCase(test.s.director, 'RD-2026-0003');
+    const ofDirector = await makeCase(test.s.director, 'RD-2026-0003');
     // His own, to be filed: in his name, for nobody else.
     const mine = await imported('developer', PDF());
     expect(mine.status).toBe('TO_FILE');
@@ -606,10 +606,11 @@ describe('« Documents à classer » for the Developer, in his own name (questio
     expect(
       await rows("SELECT actor_id, on_behalf_of_id, entity_id AS id FROM audit_log WHERE action = 'DOCUMENT_TO_FILE' AND entity_id = $1", [mine.id]),
     ).toEqual([his(mine.id)]);
-    // That of an officer, as the manager sees it; the open cases he acts on are offered, never one of a Director.
+    // That of an officer, as the manager sees it; the open cases he acts on are offered, a Director's too (19/12/2026,
+    // « sans limite »).
     const theirs = await imported('officerA', PDF());
     expect((await list('developer')).items.map((item) => item.id)).toEqual(expect.arrayContaining([mine.id, theirs.id]));
-    expect(new Set((await cases('developer', theirs.id, 'RD-2026')) as string[])).toEqual(new Set([ofOfficer, ofManager]));
+    expect(new Set((await cases('developer', theirs.id, 'RD-2026')) as string[])).toEqual(new Set([ofOfficer, ofManager, ofDirector]));
     expect(await attach('developer', theirs.id, ofOfficer)).toBe(204);
     expect(await attach('developer', mine.id, ofManager)).toBe(204);
     for (const [id, caseId] of [
@@ -631,18 +632,22 @@ describe('« Documents à classer » for the Developer, in his own name (questio
     expect(history.map((entry) => [entry.title, entry.actor, entry.onBehalfOf])).toContainEqual(['Document rattaché au dossier', 'Devon Test', null]);
   });
 
-  it('needs no delegation, not even once the manager’s is withdrawn, and never files in a case of a Director, by the API and by PostgreSQL', async () => {
+  it('needs no delegation, not even once the manager’s is withdrawn, and files in a case of a Director too, by the API and by PostgreSQL (19/12/2026, « sans limite »)', async () => {
     const ofOfficer = await makeCase(test.s.officerA, 'RE-2026-0001');
     const ofDirector = await makeCase(test.s.director, 'RE-2026-0002');
     const { id } = await imported('officerA', PDF());
     // PostgreSQL shows him the document of another to file, as to the Director.
     expect(await asDeveloper((tx) => tx.document.count({ where: { id } }))).toBe(1);
-    // A case of a Director: read, never offered nor filed in (403), and PostgreSQL refuses it.
-    expect(await cases('developerAlone', id, 'RE-2026')).toEqual([ofOfficer]);
-    expect(await attach('developerAlone', id, ofDirector)).toBe(403);
-    expect(await asDeveloper((tx) => tx.$executeRaw`SELECT app.file_document(${id}::uuid, ${ofDirector}::uuid)`)).toBe('LG409');
-    expect(await rows('SELECT case_id FROM documents WHERE id = $1', [id])).toEqual([{ case_id: null }]);
-    expect(await rows("SELECT 1 FROM audit_log WHERE action = 'DOCUMENT_FILED' AND entity_id = $1", [id])).toEqual([]);
+    // A case of a Director: offered and filed in, by the API and by PostgreSQL.
+    expect(new Set((await cases('developerAlone', id, 'RE-2026')) as string[])).toEqual(new Set([ofOfficer, ofDirector]));
+    const byApi = await imported('officerA', PDF());
+    const byDatabase = await imported('officerA', PDF());
+    expect(await attach('developerAlone', byApi.id, ofDirector)).toBe(204);
+    expect(await asDeveloper((tx) => tx.$executeRaw`SELECT app.file_document(${byDatabase.id}::uuid, ${ofDirector}::uuid)`)).toBe(1);
+    expect(await rows('SELECT case_id, filed_by FROM documents WHERE id = ANY($1::uuid[])', [[byApi.id, byDatabase.id]])).toEqual([
+      { case_id: ofDirector, filed_by: test.s.developer },
+      { case_id: ofDirector, filed_by: test.s.developer },
+    ]);
     // The manager's delegation withdrawn: nothing changes for him.
     const [withdrawn] = await rows<{ granted_by: string }>(
       "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND withdrawn_at IS NULL RETURNING granted_by",

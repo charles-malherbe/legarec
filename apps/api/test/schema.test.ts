@@ -1259,6 +1259,8 @@ describe('rights on the functions', () => {
     ),
     // Triggers.
     ['open_delegations', []],
+    // What is told to the Directors, copied to the Developers (19/12/2026, « sans limite »).
+    ['copy_to_developers', []],
     // « prénom.nom » drawn when an account of the team is created, forgotten when it is anonymized (19/12/2026).
     ['login_part', []],
     ['free_login', []],
@@ -1506,7 +1508,7 @@ describe('rights on the functions', () => {
       'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings maintenance maintenance_end maintenance_state cents_separator',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys record_ovh_mailbox close_found_requests',
       'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms mask_received_text debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document link_email_creditor queue_director_alerts portal_notice_sms lift_sms_stop forward_recipients',
-      'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations require_for_developer plain_name keep_account_history keep_catalogue_scenarios',
+      'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations copy_to_developers require_for_developer plain_name keep_account_history keep_catalogue_scenarios',
       'uuid_v7 setting user_id creditor_id debtor_id only_identifiers audit_params',
       // Questions 396, 430 and 431 (11/12/2026).
       'call_transcript writes_creditor_reports queue_written_report_notices',

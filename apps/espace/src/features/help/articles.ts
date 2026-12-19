@@ -156,7 +156,7 @@ export const ARTICLES: Article[] = [
               ['Directeur', 'Tableau de bord (chiffres globaux), Rapports, Facturation'],
               [
                 'Développeur',
-                'Paramètres techniques et support des comptes ; aucun dossier, sauf avec la délégation administrative, qui lui ouvre ceux du Responsable (jamais ceux d’un Directeur)',
+                'Tous les droits du Directeur, plus les Paramètres techniques et le support des comptes ; tous les dossiers, lus et traités en son nom, ceux d’un Directeur compris (19/12/2026)',
               ],
             ],
           },
@@ -577,7 +577,7 @@ export const ARTICLES: Article[] = [
               'Vue d’ensemble : synthèse, contact principal (nom et fonction s’ils sont connus, sinon « Contact principal non renseigné » ; adresse sur deux lignes, rue puis code postal et ville), mandat, scénario de relance, et les 5 dernières actions de l’historique (« Voir tout l’historique » ouvre l’onglet « Historique », page par page, 25 actions par page).',
               'Factures (17/12/2026) : chaque facture du dossier, avec son « N° facture » (celui du créancier), sa « Réf. facture » (la référence Legarec, « LGR- » suivi de 8 lettres et chiffres, unique et jamais modifiée, que la recherche en haut de page retrouve), son échéance et son retard, « Total à payer », « Reste à payer » et son statut (sur un téléphone, une fiche par facture). Chaque statut a sa couleur, en pastille ; un clic sur la pastille d’une facture ouvre la liste des statuts. Les pastilles « Statut des factures », au-dessus du tableau, n’affichent que les factures d’un statut (« Tous les statuts » les montre toutes). « Détail » ouvre le ticket de ses montants : Montant principal + Intérêts + Frais = Total à payer, puis − Total payé = Reste à payer quand un paiement lui a été imputé ; sous le tableau, le même ticket pour toutes les factures du dossier.',
               'Historique : toutes les actions, avec leur auteur. Quand le débiteur se connecte à l’espace de paiement avec son code d’accès, la ligne « Espace consulté le … » (date et heure) s’y ajoute, au plus une fois par jour ; le créancier ne la voit pas.',
-              'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, « Lire la transcription » sur un appel résumé par l’assistant IA, pour le Directeur, le Responsable du recouvrement et le Développeur (jamais sur le dossier d’un Directeur), chaque écoute et chaque lecture au journal d’audit) et messages de l’espace débiteur, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès. « Envois automatiques » ne garde que ce qui est parti par Resend (e-mails), SMS Partner (SMS) ou MySendingBox (courriers), le nom du service sur chaque ligne ; « Preuves d’envoi » liste les fichiers qui prouvent un envoi ([Suivre un courrier](/aide/envoyer-une-relance#suivi-courrier)).',
+              'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, « Lire la transcription » sur un appel résumé par l’assistant IA, pour le Directeur, le Responsable du recouvrement et le Développeur, chaque écoute et chaque lecture au journal d’audit) et messages de l’espace débiteur, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès. « Envois automatiques » ne garde que ce qui est parti par Resend (e-mails), SMS Partner (SMS) ou MySendingBox (courriers), le nom du service sur chaque ligne ; « Preuves d’envoi » liste les fichiers qui prouvent un envoi ([Suivre un courrier](/aide/envoyer-une-relance#suivi-courrier)).',
               'Documents : les courriers, pièces et quittances du dossier, par catégorie. Un clic sur un document l’ouvre sous la liste : aperçu, statut, « Télécharger », « Partager au créancier », « Envoyer » et « Historique », comme dans [Documents](/documents) ; « Retour à la liste » le referme.',
               'Déposer des fichiers dans un dossier : au-dessus des documents d’un dossier ouvert sur lequel vous agissez, glissez des PDF ou des images dans « Déposez des fichiers dans ce dossier » (10 Mo au plus par fichier, plusieurs à la fois), ou utilisez « Choisir des fichiers », puis « Déposer ». La confirmation récapitule le dossier, chaque fichier et sa taille. Chaque fichier affiche ensuite son état : « Envoi en cours… », « Déposé », ou « Refusé » avec la raison ; la liste se met à jour. Un fichier déposé va dans ce dossier seulement, même s’il cite la facture d’un autre dossier : dans « Factures du créancier » s’il cite une seule facture du dossier (le débiteur la télécharge alors dans son espace, une fois le fichier analysé par l’antivirus), sinon dans « Justificatifs et preuves ». Le Directeur, en lecture seule sur le dossier d’un autre collaborateur, ne voit pas cette zone, et un dossier réglé ou irrécouvrable n’en a pas.',
               'Commentaires : les commentaires internes de l’équipe, sur le débiteur ou sur une facture du dossier ([détail](/aide/statuts-dossier#commentaires)).',
@@ -1292,7 +1292,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Rédiger un courrier](/documents/rediger) (menu Documents, ou « Créer › Courrier »).',
-              'Choisissez le modèle et le mode d’envoi : un débiteur (« Rechercher un débiteur » le trouve par son nom, son créancier, la référence du dossier ou un numéro de facture ; six sont montrés à la fois), ou envoi groupé (filtré par créancier et ancienneté ; le Responsable du recouvrement, ou le Développeur, jamais sur les dossiers d’un Directeur).',
+              'Choisissez le modèle et le mode d’envoi : un débiteur (« Rechercher un débiteur » le trouve par son nom, son créancier, la référence du dossier ou un numéro de facture ; six sont montrés à la fois), ou envoi groupé (filtré par créancier et ancienneté ; le Responsable du recouvrement, ou le Développeur, sur tous les dossiers).',
               'Le document se remplit avec les données du dossier ; « Surligner les champs remplis automatiquement » aide à relire.',
               'Options selon le modèle : moyens de paiement, indemnité forfaitaire de 40 € par facture (professionnels seulement), délai de paiement accordé.',
               '« Générer le PDF » pour télécharger sans envoyer, ou « Générer et envoyer » (lettre recommandée comprise). « Enregistrer le brouillon » garde votre travail.',
@@ -1352,7 +1352,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
-            text: 'Le Développeur propose, modifie et rappelle les échéanciers des dossiers qu’il traite comme le Responsable (dossiers sans gestionnaire, des gestionnaires et du Responsable), jamais ceux d’un Directeur. Il agit en son nom (19/12/2026) : l’historique du dossier et le journal d’audit gardent son nom. Au-delà de la durée maximale, son plan part en validation chez le Responsable du recouvrement, seul à le valider.',
+            text: 'Le Développeur propose, modifie et rappelle les échéanciers de tous les dossiers, ceux d’un Directeur compris. Il agit en son nom (19/12/2026) : l’historique du dossier et le journal d’audit gardent son nom. Au-delà de la durée maximale, son plan part en validation chez le Responsable du recouvrement, seul à le valider.',
           },
         ],
       },
@@ -1500,7 +1500,7 @@ export const ARTICLES: Article[] = [
           { kind: 'note', text: 'Seuls le chèque et le virement sont acceptés : ni carte, ni prélèvement.' },
           {
             kind: 'p',
-            text: '« Enregistrer un paiement » s’affiche à qui agit sur le dossier : son gestionnaire, le Responsable du recouvrement, le Directeur sur ses dossiers, et le Développeur sur les dossiers qu’il traite comme le Responsable, jamais ceux d’un Directeur. Le Développeur enregistre, encaisse, rapproche ou déclare impayé un paiement pour le compte du Directeur : le bandeau « Pour le compte du Directeur » s’affiche, et l’historique du dossier comme le journal d’audit gardent les deux noms. Les comptes bancaires des créanciers restent hors de sa délégation.',
+            text: '« Enregistrer un paiement » s’affiche à qui agit sur le dossier : son gestionnaire, le Responsable du recouvrement, le Directeur sur ses dossiers, et le Développeur sur tous les dossiers. Le Développeur enregistre, encaisse, rapproche ou déclare impayé un paiement pour le compte du Directeur : le bandeau « Pour le compte du Directeur » s’affiche, et l’historique du dossier comme le journal d’audit gardent les deux noms. Les comptes bancaires des créanciers restent hors de sa délégation.',
           },
         ],
       },
@@ -1533,7 +1533,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['proposer-un-echeancier', 'releve-de-reversement', 'comptabilite'],
-    updated: '17/12/2026',
+    updated: '19/12/2026',
   },
   {
     slug: 'lien-de-paiement',
@@ -1930,7 +1930,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Quand un débiteur appelle votre poste 3CX depuis un numéro connu, la fenêtre « Appel entrant » s’ouvre en 5 secondes au plus, sur la page de l’espace où vous êtes : son nom, son dossier et le dernier échange. « Décrocher » (D) ouvre sa fiche ; « Refuser » (X) ferme la fenêtre, qui ne revient pas pour cet appel. Elle ne s’ouvre que pour un dossier que vous pouvez lire, et seulement quand la page est affichée à l’écran ; pour le Développeur, jamais pour le dossier d’un Directeur, et l’appel décroché est noté pour le compte du Directeur.',
+            text: 'Quand un débiteur appelle votre poste 3CX depuis un numéro connu, la fenêtre « Appel entrant » s’ouvre en 5 secondes au plus, sur la page de l’espace où vous êtes : son nom, son dossier et le dernier échange. « Décrocher » (D) ouvre sa fiche ; « Refuser » (X) ferme la fenêtre, qui ne revient pas pour cet appel. Elle ne s’ouvre que pour un dossier que vous pouvez lire, et seulement quand la page est affichée à l’écran ; pour le Développeur, sur tous les dossiers, l’appel décroché étant noté en son nom.',
           },
           { kind: 'note', text: SOON },
         ],
@@ -2287,7 +2287,7 @@ export const ARTICLES: Article[] = [
               'Le détail dit aussi quand le document a été ajouté, le résultat de l’antivirus et avec qui il est partagé (créancier, débiteur). Il ne propose que ce qui est possible : « Partager au créancier » et « Envoyer » demandent un document analysé, rattaché à un dossier sur lequel vous agissez et sans code d’accès du débiteur (« Envoyer » : un PDF) ; sinon une phrase dit pourquoi. Sur le dossier d’un autre, le Directeur lit en « Lecture seule ». « Agrandir l’aperçu » le montre sur toute la largeur de la page, « Réduire l’aperçu » le remet à sa place.',
               'Directeur : un courrier de relance parti avec le code d’accès du débiteur garde son original, chiffré. « Original avec code », dans le détail du document, le télécharge après une confirmation ; chaque consultation est inscrite au journal d’audit et dans l’historique du document. La copie classée au dossier n’a jamais le code.',
               '« Importer des fichiers » : déposez vos fichiers. Un fichier qui porte le numéro d’une facture de vos dossiers ouverts va au dossier, en catégorie Facture ; s’il ne nomme qu’une seule facture, le débiteur la télécharge dans son espace (« Factures concernées »), une fois analysé et jamais s’il porte le code d’accès. Un fichier non rattaché reste « À classer » jusqu’à ce que vous le rattachiez à un dossier. Pour ranger un fichier dans un dossier précis, déposez-le dans l’onglet « Documents » de ce dossier ([La fiche d’un dossier](/aide/statuts-dossier#fiche)).',
-              '« Rattacher à un dossier », dans le détail d’un fichier à classer : cherchez le dossier par débiteur, SIRET, référence ou n° de facture, parmi les dossiers ouverts sur lesquels vous agissez, puis « Rattacher » et confirmez. Le document rejoint le dossier ; l’historique du dossier (« Document rattaché au dossier »), celui du document (« Rattaché au dossier ») et le journal d’audit le notent. Un fichier à classer n’est vu que par qui l’a importé, par le Responsable du recouvrement et par le Développeur (qui le rattache aux dossiers qu’il traite, jamais à celui d’un Directeur) ; un fichier bloqué par l’antivirus ne se rattache pas.',
+              '« Rattacher à un dossier », dans le détail d’un fichier à classer : cherchez le dossier par débiteur, SIRET, référence ou n° de facture, parmi les dossiers ouverts sur lesquels vous agissez, puis « Rattacher » et confirmez. Le document rejoint le dossier ; l’historique du dossier (« Document rattaché au dossier »), celui du document (« Rattaché au dossier ») et le journal d’audit le notent. Un fichier à classer n’est vu que par qui l’a importé, par le Responsable du recouvrement et par le Développeur (qui le rattache à tous les dossiers) ; un fichier bloqué par l’antivirus ne se rattache pas.',
               '« Mettre à la corbeille », dans le détail d’un document (et dans les actions groupées du Directeur) : réservé au Directeur sur ses dossiers, au Responsable du recouvrement et au Développeur. Après confirmation, le document disparaît des listes, du dossier et des espaces créancier et débiteur ; « Annuler » le remet aussitôt. Une preuve reste toujours : courrier ou LRAR envoyé, accusé de réception, original avec code, quittance, échéancier, pièce d’un message ou d’une réponse au créancier, document comptable ; un document partagé au créancier ou visible du débiteur aussi, et un fichier en cours d’analyse attend son résultat. Le détail dit alors pourquoi.',
               '« Corbeille », sous les catégories : les documents mis à la corbeille sur les dossiers où vous agissez, avec qui les y a mis, quand, et le jour où ils seront effacés. « Restaurer » remet un document à sa place, pendant 30 jours ; ensuite il est effacé définitivement, la nuit, avec son fichier. L’historique du dossier et le journal d’audit notent chaque mise à la corbeille et chaque restauration.',
               'Un dossier préparé pour le créancier (« dossier-creancier-… », [La fiche d’un dossier](/aide/statuts-dossier#dossier-creancier)) indique dans son détail le nombre de commentaires internes inclus ; il se partage au créancier, mais ne s’envoie jamais au débiteur.',
@@ -2487,7 +2487,7 @@ export const ARTICLES: Article[] = [
               'Gestionnaire : ses priorités du jour, ses dossiers, et « Démarrer ma session d’appels ».',
               'Responsable : son équipe, les dossiers sans gestionnaire et les dépôts à valider.',
               'Directeur : chiffres globaux (encours, recouvré, taux), par période (cette semaine, ce mois, l’année en cours) et par créancier ; le « Recouvré » de chaque créancier court depuis son premier mandat, comme son taux. Les montants des chiffres clés sont arrondis à l’euro, sans centimes.',
-              'Développeur : administration technique, avec tous les droits du Directeur (19/12/2026) ; il lit tous les dossiers et agit sur ceux sans gestionnaire, des gestionnaires et du Responsable, jamais sur ceux d’un Directeur.',
+              'Développeur : administration technique, avec tous les droits du Directeur (19/12/2026) ; il lit et traite tous les dossiers, ceux d’un Directeur compris, et reçoit les notifications et alertes adressées aux Directeurs ; ses actions de support ne leur sont plus signalées.',
             ],
           },
           {
@@ -2833,7 +2833,7 @@ export const ARTICLES: Article[] = [
               ['Gestionnaire de créances', 'Ses dossiers'],
               [
                 'Développeur',
-                'Aucun dossier, sauf avec la délégation administrative : dossiers sans gestionnaire, des gestionnaires et du Responsable, lus et traités comme le Responsable, jamais ceux d’un Directeur ; Paramètres techniques (modifiés avec la délégation technique), support des comptes',
+                'Tous les droits du Directeur, en son nom (19/12/2026) : tous les dossiers, lus et traités, ceux d’un Directeur compris ; Paramètres techniques ; support des comptes ; ce qui est adressé aux Directeurs lui est aussi adressé',
               ],
               ['Créancier', 'Ses propres dossiers, dans partenaires.legarec.fr'],
             ],
@@ -2978,7 +2978,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'La carte s’affiche à qui agit sur le dossier : son gestionnaire, le Responsable du recouvrement, le Directeur sur ses dossiers, et le Développeur sur les dossiers qu’il traite comme le Responsable, jamais ceux d’un Directeur. Le Développeur enregistre la demande pour le compte du Directeur : le bandeau « Pour le compte du Directeur » s’affiche, et l’historique du dossier comme le journal d’audit gardent les deux noms.',
+            text: 'La carte s’affiche à qui agit sur le dossier : son gestionnaire, le Responsable du recouvrement, le Directeur sur ses dossiers, et le Développeur sur tous les dossiers. Le Développeur enregistre la demande pour le compte du Directeur : le bandeau « Pour le compte du Directeur » s’affiche, et l’historique du dossier comme le journal d’audit gardent les deux noms.',
           },
         ],
       },

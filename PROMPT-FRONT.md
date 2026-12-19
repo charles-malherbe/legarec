@@ -74,10 +74,10 @@ Développeur, Directeur, Responsable du recouvrement, Gestionnaire de créances,
 - Gestionnaire de créances (un ou plusieurs) : ses dossiers uniquement ; tableau de bord personnel.
 - Développeur (un ou plusieurs depuis le 07/12/2026) : administration technique et, depuis le 19/12/2026
   (décision de l'utilisateur, « développeur > directeur », option « Tous les droits »), tous les droits du Directeur,
-  en son nom et sans délégation : lecture de tous les dossiers, actions sur ceux sans gestionnaire, des gestionnaires
-  et du Responsable (jamais ceux d'un Directeur), comptes bancaires des créanciers, effacement RGPD, signature,
-  délégation du Responsable, comptes des Directeurs, rapports, imports. Les alertes adressées aux Directeurs ne lui
-  sont pas envoyées ; ses actions de support restent signalées aux Directeurs.
+  en son nom et sans délégation : lecture de tous les dossiers et actions sur tous, ceux d'un Directeur compris,
+  comptes bancaires des créanciers, effacement RGPD, signature, délégation du Responsable, comptes des Directeurs,
+  rapports, imports. Depuis le 19/12/2026 (« sans limite ») : ce qui est adressé aux Directeurs (notifications,
+  alertes par e-mail) lui est aussi adressé ; ses actions de support ne sont plus signalées aux Directeurs.
 - Créancier : portail partenaires, ses dossiers uniquement.
 - Rôles uniques : l'API refuse d'attribuer Directeur, Responsable du recouvrement ou Développeur à une deuxième
   personne ; pour changer de titulaire, retirer d'abord le rôle à l'actuel.

@@ -299,13 +299,14 @@ describe('a STOP lifted by the Developer for the Director (question 410)', () =>
     }
   });
 
-  it('never on a case of a Director, nor for a number of no case', async () => {
+  it('on a case of a Director too (19/12/2026, « sans limite »), never for a number of no case', async () => {
     const mine = await stopped(test.s.officerA, '0699001313');
-    // A case of a Director: read as the Director reads it (19/12/2026), but not his to lift; PostgreSQL refuses it.
+    // A case of a Director: his to lift as well, by the API and by PostgreSQL.
     const theirs = await stopped(test.s.director, '0699001414');
-    expect((await list('developer')).threads.find((item) => item.id === theirs.id)).toMatchObject({ canLift: false });
-    expect((await lift('developer', theirs.id)).status).toBe(403);
-    expect(await asDeveloper(theirs.id)).toBe('42501');
+    const also = await stopped(test.s.director, '0699001616');
+    expect((await list('developer')).threads.find((item) => item.id === theirs.id)).toMatchObject({ canLift: true });
+    expect((await lift('developer', theirs.id)).status).toBe(204);
+    expect(await asDeveloper(also.id)).not.toBe('42501');
     // A number of no case stays the manager's (question 410 leaves it out).
     await arrive('+33699001515', 'STOP');
     expect(await read()).toBe(1);
@@ -313,8 +314,15 @@ describe('a STOP lifted by the Developer for the Director (question 410)', () =>
     expect((await lift('developer', lone)).status).toBe(404);
     expect(await asDeveloper(lone)).toBe('42501');
     expect(
-      await rows('SELECT phone, lifted_at FROM phone_opt_outs WHERE phone = ANY($1::text[]) ORDER BY phone', [[mine.phone, theirs.phone, '0699001515']]),
-    ).toEqual([mine.phone, theirs.phone, '0699001515'].map((phone) => ({ phone, lifted_at: null })));
+      await rows('SELECT phone, lifted_at IS NOT NULL AS lifted FROM phone_opt_outs WHERE phone = ANY($1::text[]) ORDER BY phone', [
+        [mine.phone, theirs.phone, '0699001515', also.phone],
+      ]),
+    ).toEqual([
+      { phone: mine.phone, lifted: false },
+      { phone: theirs.phone, lifted: true },
+      { phone: '0699001515', lifted: false },
+      { phone: also.phone, lifted: true },
+    ]);
   });
 });
 

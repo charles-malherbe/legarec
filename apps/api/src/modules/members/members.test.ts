@@ -346,8 +346,11 @@ describe('invitation link handed over in person', () => {
     const second = (await draw('manager', invited.id)).body as { url: string };
     expect(second.url).not.toBe(url);
     expect(await openLinks(invited.id)).toHaveLength(1);
-    // Drawn by someone else: the Director is told.
-    expect(await told(invited.id)).toEqual([{ user_id: s.director, action: 'INVITATION_LINK', actor_id: s.manager }]);
+    // Drawn by someone else: the Director is told, and the Developer with him (19/12/2026, « sans limite »).
+    expect(await told(invited.id)).toEqual([
+      { user_id: s.director, action: 'INVITATION_LINK', actor_id: s.manager },
+      { user_id: s.developer, action: 'INVITATION_LINK', actor_id: s.manager },
+    ]);
   });
 
   it('only for an account still invited, by those who administer the team', async () => {
@@ -799,8 +802,13 @@ describe('support', () => {
     expect((await support(as, id, action)).status).toBe(may ? 204 : refusal);
     const notices = (await told(id)).slice(before);
     const actorId = { director: test.s.director, manager: test.s.manager, developer: test.s.developer }[as as 'director'];
-    // Told to the Director, in the application, whenever someone else does it.
-    expect(notices).toEqual(may && as !== 'director' ? [{ user_id: test.s.director, action: ACTIONS[action as keyof typeof ACTIONS], actor_id: actorId }] : []);
+    // Told to the Director, in the application, whenever someone else does it, and copied to the Developer; what the
+    // Developer does is told to nobody (19/12/2026, « sans limite »).
+    expect(notices.sort((a, b) => a.user_id.localeCompare(b.user_id))).toEqual(
+      may && as === 'manager'
+        ? [test.s.director, test.s.developer].sort().map((user_id) => ({ user_id, action: ACTIONS[action as keyof typeof ACTIONS], actor_id: actorId }))
+        : [],
+    );
     const noted = await rows<{ on_behalf_of_id: string | null }>(
       "SELECT on_behalf_of_id FROM audit_log WHERE entity_id = $1 AND actor_id = $2 AND occurred_at > now() - interval '5 seconds' ORDER BY occurred_at DESC, id DESC LIMIT 1",
       [id, actorId ?? randomUUID()],
@@ -871,24 +879,33 @@ describe('support', () => {
     const { id } = await newAccount(test);
     await prepare(id);
     const key = randomUUID();
-    await Promise.all([1, 2, 3].map(() => call('developer', 'POST', `/${id}/unlock`, undefined, key)));
-    expect(await told(id)).toHaveLength(1);
+    await Promise.all([1, 2, 3].map(() => call('manager', 'POST', `/${id}/unlock`, undefined, key)));
+    // Once to the Director, once to the Developer (19/12/2026, « sans limite »).
+    expect(await told(id)).toHaveLength(2);
     expect(await audited('ACCOUNT_UNLOCKED', id)).toHaveLength(1);
     expect((await test.call('POST', `/staff/members/${id}/unlock`, { as: 'developer' })).status).toBe(400);
   });
 
-  it('reads as a sentence to the Director, whose own account is named as such', async () => {
+  it('reads as a sentence to the Director and to the Developer, whose own account is named as such', async () => {
     const { id } = await newAccount(test);
     await prepare(id);
+    await prepare(test.s.developer);
+    await support('manager', id, 'unlock');
+    await support('manager', test.s.developer, 'reset-link');
+    // What the Developer does is told to nobody (19/12/2026, « sans limite »).
     await prepare(test.s.director);
-    await support('developer', id, 'unlock');
     await support('developer', test.s.director, 'reset-2fa');
-    const read = z.array(notificationItem).parse((await test.call('GET', '/staff/notifications', { as: 'director' })).body);
-    expect(read.map((item) => item.text)).toEqual([
-      'Devon Test (Développeur) a réinitialisé la double authentification de votre compte',
-      'Devon Test (Développeur) a débloqué le compte de Nora Test',
+    const read = async (as: As) => z.array(notificationItem).parse((await test.call('GET', '/staff/notifications', { as })).body);
+    const director = await read('director');
+    expect(director.map((item) => item.text)).toEqual([
+      'Remi Test (Responsable du recouvrement) a envoyé un lien de réinitialisation à Devon Test',
+      'Remi Test (Responsable du recouvrement) a débloqué le compte de Nora Test',
     ]);
-    expect(read[0]).toMatchObject({ kind: 'SYSTEM', unread: true, day: 'TODAY', meta: 'Support des comptes', cta: 'Voir le journal' });
+    expect(director[0]).toMatchObject({ kind: 'SYSTEM', unread: true, day: 'TODAY', meta: 'Support des comptes', cta: 'Voir le journal' });
+    expect((await read('developer')).map((item) => item.text)).toEqual([
+      'Remi Test (Responsable du recouvrement) a envoyé un lien de réinitialisation à votre adresse',
+      'Remi Test (Responsable du recouvrement) a débloqué le compte de Nora Test',
+    ]);
     expect((await test.call('GET', '/staff/notifications', { as: 'manager' })).body).toEqual([]);
   });
 });

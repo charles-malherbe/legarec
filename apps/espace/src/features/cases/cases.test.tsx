@@ -105,19 +105,18 @@ describe('the payments of the Developer, in his own name (19/12/2026)', () => {
     await confirmWith('Confirmer');
     expect(await screen.findByText('Paiement définitif, quittance générée.')).toBeVisible();
   });
-  it('offers them on a case of the manager too, without any delegation, never on a case of a Director', async () => {
+  it('offers them on a case of the manager too, without any delegation, and on a case of a Director', async () => {
     const first = openAs('dev', '/debiteurs/demo');
     expect(await screen.findByRole('button', { name: 'Enregistrer un paiement' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Proposer un échéancier' })).toBeVisible();
     expect(screen.queryByText('Pour le compte du Directeur')).toBeNull();
     first.unmount();
-    // A case of a Director: read, without any action; the simulation answers as the API.
-    openAs('dev', '/debiteurs/lagarde');
-    expect(await screen.findByText('Lecture seule')).toBeVisible();
-    expect(screen.queryByRole('heading', { name: 'Accès réservé' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Enregistrer un paiement' })).toBeNull();
-    expect((await call('dev', '/cases/lagarde/payments', cheque)).status).toBe(403);
-    expect((await call('dev', '/payment-plans', { caseId: 'lagarde', months: 3, method: 'TRANSFER', expected: 1190000 })).status).toBe(403);
+    // A case of a Director too (19/12/2026, « sans limite »); the simulation answers as the API.
+    const second = openAs('dev', '/debiteurs/lagarde');
+    expect(await screen.findByRole('button', { name: 'Enregistrer un paiement' })).toBeVisible();
+    expect(screen.queryByText('Lecture seule')).toBeNull();
+    second.unmount();
+    expect((await call('dev', '/cases/lagarde/payments', cheque)).status).not.toBe(403);
     // Every delegation withdrawn, he still acts on the others.
     state.delegations = [];
     try {
@@ -150,8 +149,8 @@ describe('the rest of the Developer, in his own name (19/12/2026)', () => {
         history.find((entry) => entry.title === title),
         title,
       ).toMatchObject({ actor: 'Nora Petit', onBehalfOf: null });
-    // Never on a case of a Director.
-    expect((await call('dev', '/cases/lagarde/debtor-details', details, 'PUT')).status).toBe(403);
+    // On a case of a Director too (19/12/2026, « sans limite »).
+    expect((await call('dev', '/cases/lagarde/debtor-details', details, 'PUT')).status).not.toBe(403);
   });
 
   it('reads the reminders, the litigation and the uncertain sendings, and settles these, without any delegation', async () => {
@@ -689,11 +688,10 @@ describe('case file', () => {
     await confirmWith('Enregistrer la demande');
     expect(await screen.findByText(/registre des données personnelles/)).toBeVisible();
     first.unmount();
-    // Never on a case of a Director: read only, without the card.
+    // On a case of a Director too (19/12/2026, « sans limite »).
     openAs('dev', '/debiteurs/lagarde');
-    expect(await screen.findByText('Lecture seule')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Enregistrer une demande RGPD' })).toBeNull();
-    expect((await call('dev', '/gdpr/requests', { caseId: 'lagarde', kind: 'ACCESS', origin: 'Courrier' })).status).toBe(403);
+    expect(await screen.findByRole('button', { name: 'Enregistrer une demande RGPD' })).toBeVisible();
+    expect(screen.queryByText('Lecture seule')).toBeNull();
     // Every delegation withdrawn, he still records it on the others.
     state.delegations = [];
     try {

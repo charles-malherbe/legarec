@@ -116,8 +116,6 @@ describe('history of a case: who writes', () => {
     ['manager', 'ofDirector'],
     ['officerA', 'ofB'],
     ['officerA', 'unassigned'],
-    // The Developer reads it, but acts on no case of a Director (19/12/2026).
-    ['developer', 'ofDirector'],
     ['partnerA', 'ofB'],
     ['partnerB', 'ofA'],
     ['forged', 'ofA'],
@@ -233,12 +231,9 @@ describe('the Developer and the cases (19/12/2026, « développeur > directeur �
     expect(await as('developer', (tx) => tx.creditor.count())).toBe(await as('director', (tx) => tx.creditor.count()));
   });
 
-  it('acts in his own name on the cases of nobody, of the manager and of the officers, never on a case of a Director', async () => {
-    for (const key of ['ofA', 'ofB', 'unassigned'] as const)
+  it('acts in his own name on the cases of nobody, of the manager, of the officers and of a Director (19/12/2026, « sans limite »)', async () => {
+    for (const key of ['ofA', 'ofB', 'unassigned', 'ofDirector'] as const)
       await as('developer', (tx) => tx.$executeRaw`SELECT app.add_case_event(${s.cases[key]}::uuid, ${marker()}, 'Essai', NULL, 'neutral'::event_tone, false)`);
-    await expect(
-      as('developer', (tx) => tx.$executeRaw`SELECT app.add_case_event(${s.cases.ofDirector}::uuid, ${marker()}, 'Essai', NULL, 'neutral'::event_tone, false)`),
-    ).rejects.toThrow(/case not found/u);
     expect(await rows("SELECT DISTINCT on_behalf_of_id FROM case_events WHERE actor_id = $1 AND title = 'Essai'", [s.developer])).toEqual([
       { on_behalf_of_id: null },
     ]);

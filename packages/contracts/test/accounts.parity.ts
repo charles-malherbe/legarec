@@ -1134,7 +1134,7 @@ export const ACCOUNT_PARITY: Parity[] = [
     answer: code('NOT_FOUND'),
   },
   // The debtor, corrected by the Director and the manager (question 138), and the Developer (19/12/2026):
-  // the name shown must be the one known; never on a case of a Director.
+  // the name shown must be the one known.
   {
     as: 'officer',
     request: 'PUT /cases/{caseOfManager}/debtor',
@@ -1147,26 +1147,19 @@ export const ACCOUNT_PARITY: Parity[] = [
     body: { kind: 'COMPANY', name: 'Nouveau nom', seen: 'Autre nom' },
     ...CHANGED,
   })),
+  // The Developer on a case of a Director too (19/12/2026, « sans limite »): let in, stopped further on.
   {
     as: 'developer',
     request: 'PUT /cases/{caseOfDirector}/debtor',
     body: { kind: 'COMPANY', name: 'Nouveau nom', seen: 'Autre nom' },
-    status: 403,
-    answer: code('FORBIDDEN'),
+    ...CHANGED,
   },
-  {
-    as: 'developer',
-    request: 'PUT /cases/{caseOfDirector}/debtor-details',
-    body: { siret: '', address: '1 rue de la Paix', postalCode: '75002', city: 'Paris', contactName: '', contactTitle: '' },
-    status: 403,
-    answer: code('FORBIDDEN'),
-  },
-  { as: 'developer', request: 'POST /cases/{caseOfDirector}/address/confirm', body: { sending: UNKNOWN }, status: 403, answer: code('FORBIDDEN') },
+  { as: 'developer', request: 'POST /cases/{caseOfDirector}/address/confirm', body: { sending: UNKNOWN }, ...CHANGED },
   { as: 'manager', request: 'GET /cases/{caseOfManager}/access-code', status: 200, answer: accessCodeResponse },
   { as: 'director', request: 'GET /cases/{caseOfManager}/access-code', status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: 'GET /cases/{caseOfDirector}/access-code', status: 404, answer: code('NOT_FOUND') },
   { as: 'developer', request: 'GET /cases/{caseOfManager}/access-code', status: 200, answer: accessCodeResponse },
-  { as: 'developer', request: 'GET /cases/{caseOfDirector}/access-code', status: 403, answer: code('FORBIDDEN') },
+  { as: 'developer', request: 'GET /cases/{caseOfDirector}/access-code', status: 200, answer: accessCodeResponse },
   { as: 'manager', request: 'POST /cases/{caseOfManager}/access-code/regenerate', body: { version: 1 }, status: 204 },
   { as: 'manager', request: 'POST /cases/{caseOfManager}/access-code/regenerate', body: { version: 1 }, ...CHANGED },
   { as: 'director', request: 'POST /cases/{caseOfManager}/access-code/regenerate', body: { version: 1 }, status: 403, answer: code('FORBIDDEN') },
@@ -1230,23 +1223,15 @@ export const ACCOUNT_PARITY: Parity[] = [
     status: 422,
     answer: refused('INVALID'),
   },
-  // The Developer, in his own name on the cases he acts on (19/12/2026), never on a case of a Director (question
-  // 410, 13/12/2026).
+  // The Developer, in his own name on every case, a Director's too (19/12/2026, « sans limite »).
   { as: 'developer', request: 'GET /payment-plans/simulation/{caseOfManager}', status: 200, answer: planSimulation },
-  { as: 'developer', request: 'GET /payment-plans/simulation/{caseOfDirector}', status: 403, answer: code('FORBIDDEN') },
-  {
-    as: 'developer',
-    request: 'POST /payment-plans',
-    body: { caseId: '{caseOfDirector}', months: 3, method: 'TRANSFER', expected: 100 },
-    status: 403,
-    answer: code('FORBIDDEN'),
-  },
+  { as: 'developer', request: 'GET /payment-plans/simulation/{caseOfDirector}', status: 200, answer: planSimulation },
   {
     as: 'developer',
     request: 'POST /cases/{caseOfDirector}/payments',
-    body: { method: 'TRANSFER', amount: 100, receivedOn: '2026-11-02', label: 'VIR', reconciled: false },
-    status: 403,
-    answer: code('FORBIDDEN'),
+    body: { method: 'CHEQUE', amount: 100, chequeNumber: '12', bank: 'B', receivedOn: '2026-11-02', depositedOn: null },
+    status: 422,
+    answer: refused('INVALID'),
   },
   {
     as: 'developer',

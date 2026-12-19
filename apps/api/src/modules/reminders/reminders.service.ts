@@ -158,8 +158,6 @@ export class RemindersService {
       where: {
         closedOn: null,
         ...(actor.role === 'DIRECTOR' ? { officerId: actor.userId } : {}),
-        // The Developer acts on every case but those of a Director (19/12/2026).
-        ...(actor.role === 'DEVELOPER' ? { NOT: { officer: { role: 'DIRECTOR' } } } : {}),
       },
       orderBy: { reference: 'asc' },
       take: 2000,

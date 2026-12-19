@@ -37,9 +37,10 @@ const delegated = (detail?: string, text = 'Par délégation') => right('delegat
 const no = (detail?: string) => right('no', 'Non', detail);
 /**
  * The Developer has every right of the Director (19/12/2026, « développeur > directeur », option « Tous les droits »):
- * his column is the Director's, but on the cases, where the Director acts on his own and the Developer on the others.
+ * his column is the Director's, but on the cases, where the Director acts on his own and the Developer on all of them
+ * (« sans limite », 19/12/2026).
  */
-const developerOf = (director: Permission): Permission => (director.access === 'limited' && director.text === OWN ? limited(DEVELOPER_CASES) : director);
+const developerOf = (director: Permission): Permission => (director.access === 'limited' && director.text === OWN ? yes(DEVELOPER_CASES) : director);
 const row = (action: string, [director, manager, officer]: [Permission, Permission, Permission], detail?: string): PermissionRow => ({
   action,
   ...(detail ? { detail } : {}),
@@ -49,8 +50,8 @@ const row = (action: string, [director, manager, officer]: [Permission, Permissi
 /** The cases of the Responsable du recouvrement: his own, those of the officers and those without officer. */
 const TEAM = 'Équipe et sans gestionnaire';
 const OWN = 'Ses dossiers';
-/** The cases the Developer acts on in his own name (19/12/2026): never those of a Director. */
-const DEVELOPER_CASES = 'Sans gestionnaire, du Responsable et des gestionnaires';
+/** The cases the Developer acts on in his own name (19/12/2026): all of them, a Director's too (« sans limite »). */
+const DEVELOPER_CASES = 'Tous';
 
 export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
   {

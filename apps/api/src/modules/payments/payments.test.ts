@@ -508,19 +508,23 @@ describe('the Developer, in his own name (19/12/2026)', () => {
     expect(JSON.stringify((await call('developer', 'GET', '/notifications')).body)).toContain('a validé l’échéancier');
   });
 
-  it('is refused on a case of a Director', async () => {
-    // He reads a case of a Director (19/12/2026), but acts on none; PostgreSQL refuses it too.
+  it('acts on a case of a Director too, by the API and by PostgreSQL (19/12/2026, « sans limite »)', async () => {
     const theirs = await makeCase(test.s.director, [100_000], 'INDIVIDUAL');
     await pay('director', theirs, cheque(1000));
-    const [received] = await paymentsOf(theirs);
-    await pay('developer', theirs, cheque(1000), 403);
-    expect(await set('developer', theirs, received!.id, 'CASHED')).toBe(403);
-    expect((await call('developer', 'POST', '/payment-plans', { caseId: theirs, months: 3, method: 'TRANSFER', expected: 99_000 })).status).toBe(403);
-    await expect(asDeveloper((tx) => tx.$queryRaw`SELECT app.change_payment(${theirs}::uuid, ${received!.id}::uuid, 'CASHED', '', 1)`)).rejects.toThrow(
-      /42501/u,
+    await pay('developer', theirs, cheque(1000));
+    const [received, recorded] = await paymentsOf(theirs);
+    expect(await set('developer', theirs, received!.id, 'CASHED')).toBe(204);
+    await asDeveloper(
+      async (tx) => tx.$executeRaw`SELECT app.change_payment(${theirs}::uuid, ${recorded!.id}::uuid, 'CASHED', '', ${await versionOf(recorded!.id)})`,
     );
-    expect(await paymentsOf(theirs)).toEqual([{ id: received!.id, status: 'RECEIVED' }]);
-    expect(await rows('SELECT 1 FROM payment_plans WHERE case_id = $1', [theirs])).toEqual([]);
+    expect(await paymentsOf(theirs)).toEqual([
+      { id: received!.id, status: 'CASHED' },
+      { id: recorded!.id, status: 'CASHED' },
+    ]);
+    expect((await call('developer', 'POST', '/payment-plans', { caseId: theirs, months: 3, method: 'TRANSFER', expected: 98_000 })).status).toBe(204);
+    expect(await rows('SELECT requested_by, on_behalf_of_id FROM payment_plans WHERE case_id = $1', [theirs])).toEqual([
+      { requested_by: test.s.developer, on_behalf_of_id: null },
+    ]);
   });
 });
 

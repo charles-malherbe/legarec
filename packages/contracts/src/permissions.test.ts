@@ -92,11 +92,12 @@ describe('Rôles et permissions (13/12/2026)', () => {
     expect(scope(canReadCase, 'CLAIMS_OFFICER', BOTH)).toEqual(['own']);
     expect(scope(canActOnCase, 'CLAIMS_OFFICER', BOTH)).toEqual(['own']);
     expect([read.rights.CLAIMS_OFFICER.text, act.rights.CLAIMS_OFFICER.text]).toEqual(['Ses dossiers', 'Ses dossiers']);
-    // The Developer, with the rights of the Director (19/12/2026): every case read, acted on but a Director's, with no delegation.
+    // The Developer, with the rights of the Director (19/12/2026): every case read and acted on, a Director's too (« sans
+    // limite »), with no delegation.
     expect(scope(canReadCase, 'DEVELOPER', [])).toEqual(['officer', 'manager', 'unassigned', 'director']);
-    expect(scope(canActOnCase, 'DEVELOPER', [])).toEqual(['officer', 'manager', 'unassigned']);
+    expect(scope(canActOnCase, 'DEVELOPER', [])).toEqual(['officer', 'manager', 'unassigned', 'director']);
     expect(read.rights.DEVELOPER).toEqual(read.rights.DIRECTOR);
-    expect(act.rights.DEVELOPER).toMatchObject({ access: 'limited', text: 'Sans gestionnaire, du Responsable et des gestionnaires' });
+    expect(act.rights.DEVELOPER).toMatchObject({ access: 'yes', text: 'Tous' });
   });
 
   it('agree with the rules of the settings, the office, the billing and the reports to the creditor', () => {

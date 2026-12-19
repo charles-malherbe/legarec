@@ -40,8 +40,8 @@ import { reportPlansWith } from './steering';
 type Info = { request: Request; params: Record<string, unknown> };
 /**
  * The reminders, the litigation, the uncertain sendings and the plans follow the rule of the cases themselves, as the API
- * does (`app.can_read_case`, `app.can_act_on_case`): the Developer under the administrative delegation reads and acts on
- * those of the manager's reach for the Director, never on a case of a Director (question 410, 13/12/2026).
+ * does (`app.can_read_case`, `app.can_act_on_case`): the Developer reads and acts on every case, a Director's
+ * included (19/12/2026).
  */
 const ownedBy = (officerId: string | null) => ({ officerId, officerRole: officerId ? (OFFICERS[officerId]?.role ?? 'CLAIMS_OFFICER') : null });
 const reads = (session: Session, officerId: string | null) => canReadCase(session, ownedBy(officerId));

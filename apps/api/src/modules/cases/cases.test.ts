@@ -343,16 +343,22 @@ describe('who reads what', () => {
       expect((await call(as, 'GET', `/${id}`)).status, `${as} ${id}`).toBe(status);
   });
 
-  it("lets the Developer act in his own name on a case of an officer, never on a Director's, which he reads (19/12/2026)", async () => {
+  it("lets the Developer act in his own name on a case of an officer, and on a Director's too (19/12/2026, « sans limite »)", async () => {
     expect((await detail('developer', test.s.cases.ofB)).canAct).toBe(true);
     expect((await call('developer', 'POST', `/${test.s.cases.ofB}/notes`, { text: 'Essai du Développeur' })).status).toBe(204);
     expect((await call('developerAlone', 'POST', `/${test.s.cases.ofB}/notes`, { text: 'Sans délégation' })).status).toBe(204);
     expect(
       await rows("SELECT on_behalf_of_id FROM case_events WHERE case_id = $1 AND actor_id = $2 AND kind = 'CASE_NOTE'", [test.s.cases.ofB, test.s.developer]),
     ).toEqual([{ on_behalf_of_id: null }, { on_behalf_of_id: null }]);
-    // A case of a Director: read, never acted on.
-    expect((await detail('developer', test.s.cases.ofDirector)).canAct).toBe(false);
-    expect((await call('developer', 'POST', `/${test.s.cases.ofDirector}/notes`, { text: 'Essai' })).status).toBe(403);
+    // A case of a Director: acted on as well, in his own name.
+    expect((await detail('developer', test.s.cases.ofDirector)).canAct).toBe(true);
+    expect((await call('developer', 'POST', `/${test.s.cases.ofDirector}/notes`, { text: 'Essai' })).status).toBe(204);
+    expect(
+      await rows("SELECT on_behalf_of_id FROM case_events WHERE case_id = $1 AND actor_id = $2 AND kind = 'CASE_NOTE'", [
+        test.s.cases.ofDirector,
+        test.s.developer,
+      ]),
+    ).toEqual([{ on_behalf_of_id: null }]);
   });
 
   it('never shows an officer anything of another one, in a search either', async () => {
@@ -1288,38 +1294,38 @@ describe('the debtor corrected by the Developer in his own name (question 410, 1
     }
   });
 
-  it('needs no delegation, and is refused on a case of a Director, by the API and by PostgreSQL', async () => {
+  it('needs no delegation, and corrects a case of a Director too, by the API and by PostgreSQL (19/12/2026, « sans limite »)', async () => {
     const name = 'Charpentes Vidal';
     const made = await held(test.s.officerA, name);
     // Without any delegation, the Developer reads it and may correct it (19/12/2026).
     expect((await detail('developerAlone', made.id)).correctable).toMatchObject({ name, kind: 'COMPANY', hasSiren: true });
-    // A case of a Director: he reads it, but corrects nothing in it, and PostgreSQL finds nothing to change.
+    // A case of a Director: corrected as well, in his own name.
     const theirs = await held(test.s.director, 'Charpentes Lagarde');
-    expect((await detail('developer', theirs.id)).correctable).toBeNull();
-    expect(await tries('developer', theirs, 'Charpentes Lagarde')).toEqual([403, 403, 403]);
-    for (const work of [
-      (tx: Transaction) => tx.$queryRaw`SELECT app.correct_debtor(${theirs.id}::uuid, 'COMPANY'::debtor_kind, 'X', 'Charpentes Lagarde')`,
-      (tx: Transaction) => tx.$queryRaw`SELECT app.change_debtor_details(${theirs.id}::uuid, NULL, 'X', '75002', 'Paris', NULL, NULL)`,
-      (tx: Transaction) => tx.$queryRaw`SELECT app.confirm_debtor_address(${theirs.id}::uuid, ${theirs.returned}::uuid)`,
-    ])
-      expect(await asDeveloper(work)).toBe('42501');
-    // Nothing changed on either.
+    expect((await detail('developer', theirs.id)).correctable).toMatchObject({ name: 'Charpentes Lagarde', kind: 'COMPANY', hasSiren: true });
+    expect(await tries('developer', theirs, 'Charpentes Lagarde')).toEqual([204, 204, 204]);
+    // PostgreSQL lets him too.
+    const other = await held(test.s.director, 'Charpentes Bouvier');
+    expect(await asDeveloper((tx) => tx.$queryRaw`SELECT app.confirm_debtor_address(${other.id}::uuid, ${other.returned}::uuid) AS done`)).toEqual([
+      { done: 'DONE' },
+    ]);
+    // On the officer's case, without any delegation: done.
+    expect(await tries('developerAlone', made, name)).toEqual([204, 204, 204]);
     expect(
       await rows(
         'SELECT d.name, c.debtor_city, c.address_check_since IS NOT NULL AS to_check FROM cases c JOIN debtors d ON d.id = c.debtor_id WHERE c.id = ANY($1::uuid[]) ORDER BY d.name',
-        [[made.id, theirs.id]],
+        [[made.id, theirs.id, other.id]],
       ),
     ).toEqual([
-      { name: 'Charpentes Lagarde', debtor_city: 'Voiron', to_check: true },
-      { name: 'Charpentes Vidal', debtor_city: 'Voiron', to_check: true },
+      { name: 'Charpentes Bouvier', debtor_city: 'Voiron', to_check: false },
+      { name: 'Charpentes Lagarde SAS', debtor_city: 'Paris', to_check: false },
+      { name: 'Charpentes Vidal SAS', debtor_city: 'Paris', to_check: false },
     ]);
     expect(
-      await rows("SELECT 1 FROM case_events WHERE case_id = ANY($1::uuid[]) AND kind IN ('DEBTOR_CORRECTED', 'DEBTOR_DETAILS_CHANGED', 'ADDRESS_CONFIRMED')", [
-        [made.id, theirs.id],
-      ]),
-    ).toEqual([]);
-    // On the officer's case, without any delegation: done.
-    expect(await tries('developerAlone', made, name)).toEqual([204, 204, 204]);
+      await rows(
+        "SELECT DISTINCT actor_id, on_behalf_of_id FROM case_events WHERE case_id = ANY($1::uuid[]) AND kind IN ('DEBTOR_CORRECTED', 'DEBTOR_DETAILS_CHANGED', 'ADDRESS_CONFIRMED')",
+        [[made.id, theirs.id, other.id]],
+      ),
+    ).toEqual([{ actor_id: test.s.developer, on_behalf_of_id: null }]);
   });
 });
 

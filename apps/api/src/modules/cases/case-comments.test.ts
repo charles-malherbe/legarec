@@ -82,10 +82,10 @@ describe('the comments of a case', () => {
     expect((await add('director', { text: 'Du Directeur' })).status).toBe(403);
     expect((await test.call('GET', path(), { as: 'officerB' })).status).toBe(404);
     expect((await add('officerB', { text: 'Intrus' })).status).toBe(404);
-    // The Developer reads every case and writes on an officer's in his own name, never on a Director's (19/12/2026).
+    // The Developer reads every case and writes on each in his own name, a Director's too (19/12/2026, « sans limite »).
     expect((await list('developerAlone')).canWrite).toBe(true);
-    expect((await list('developer', test.s.cases.ofDirector)).canWrite).toBe(false);
-    expect((await add('developer', { text: 'Chez le Directeur' }, test.s.cases.ofDirector)).status).toBe(403);
+    expect((await list('developer', test.s.cases.ofDirector)).canWrite).toBe(true);
+    expect((await add('developer', { text: 'Chez le Directeur' }, test.s.cases.ofDirector)).status).toBe(201);
     expect((await test.call('GET', path(test.s.cases.ofDirector), { as: 'manager' })).status).toBe(404);
     expect((await test.call('GET', path(test.s.cases.ofDirector), { as: 'director' })).status).toBe(200);
   });
