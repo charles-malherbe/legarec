@@ -39,32 +39,31 @@ const text = (max: number) =>
     .optional();
 
 /** A contact or a company as the caller knows it. An empty cell is an absent value. */
-export const recordInput = z
-  .strictObject({
-    firstName: text(100),
-    lastName: text(100),
-    company: text(200),
-    /** A site, a URL or a bare domain. */
-    website: text(500),
-    siren: text(30),
-    siret: text(30),
-    email: text(320),
-    phone: text(50),
-    postalCode: text(20),
-    city: text(100),
-    /** ISO 3166-1, two letters. */
-    country: z
-      .string()
-      .trim()
-      .regex(/^[A-Za-z]{2}$/u)
-      .transform((value) => value.toUpperCase())
-      .default('FR'),
-  })
-  .refine(isUsable, { path: ['record'] });
+export const recordShape = z.strictObject({
+  firstName: text(100),
+  lastName: text(100),
+  company: text(200),
+  /** A site, a URL or a bare domain. */
+  website: text(500),
+  siren: text(30),
+  siret: text(30),
+  email: text(320),
+  phone: text(50),
+  postalCode: text(20),
+  city: text(100),
+  /** ISO 3166-1, two letters. */
+  country: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z]{2}$/u)
+    .transform((value) => value.toUpperCase())
+    .default('FR'),
+});
+export const recordInput = recordShape.refine(isUsable, { path: ['record'] });
 export type RecordInput = z.infer<typeof recordInput>;
 
 /** A first and a last name alone lead nowhere: something must name a company, a site, an address or a number. */
-function isUsable(record: { company?: string; website?: string; siren?: string; siret?: string; email?: string; phone?: string }): boolean {
+export function isUsable(record: { company?: string; website?: string; siren?: string; siret?: string; email?: string; phone?: string }): boolean {
   return (
     /[\p{L}\p{N}]{2}/u.test(record.company ?? '') ||
     Boolean(record.website && normalizeDomain(record.website)) ||

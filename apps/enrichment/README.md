@@ -15,7 +15,7 @@ Service séparé (décision du 18/12/2026) : son propre conteneur, son propre fi
 | 5 | Site officiel (robots.txt, mentions légales, JSON-LD, liens `tel:` et `mailto:`) | fait |
 | 6 | Téléphones | fait |
 | 7 | E-mail nominatif (formats, MX, SMTP simulé, catch-all) | à venir |
-| 8 | Jobs, CSV, webhook signé | à venir |
+| 8 | Jobs, CSV, webhook signé | fait |
 | 9 | CLI d'enrichissement, connecteur CRM | à venir |
 | 10 | Déploiement (Compose, Caddy, sauvegardes, smoke test) | à venir, avec accord |
 | 11 | Activation du SMTP réel (HELO, A, PTR, SPF, listes noires) | à venir, avec accord |
@@ -69,6 +69,47 @@ curl -X POST https://api.legarec.fr/v1/enrich -H "Authorization: Bearer $CLE" -H
 **Options** : `overwrite` (faux par défaut) ; `timeoutMs`, qui raccourcit le délai sans jamais dépasser `ENRICHMENT_SYNC_TIMEOUT_MS` (15 secondes par défaut).
 
 **Réponse** : `complete` et `fields`, et `refusedBy` quand la fiche est refusée (`OPT_OUT_LIST` : notre liste ; `REGISTER` : une opposition inscrite au registre). Chaque champ porte `value`, `status`, `confidence`, `source`, `sourceUrl`, `method`, `checkedAt` et `retryable`. Ne figurent que les champs fournis et ceux qu'une source active sait remplir. À la fin du délai, la réponse reste un 200 avec ce qui a été trouvé : `complete` est faux, et les champs que les sources n'ont pas fini de chercher sont `INCOMPLETE`.
+
+### Plusieurs fiches, en arrière-plan
+
+| Route | Rôle |
+|---|---|
+| `POST /v1/enrich/batch` | `{"records":[{"reference":"A1","company":"…"}],"options":{"overwrite":false},"webhook":"https://…"}` : 202 avec l'identifiant du job. `reference`, facultatif, revient tel quel |
+| `POST /v1/jobs/csv` | un fichier CSV, envoyé tel quel dans le corps (`Content-Type: text/csv`), 10 Mo au plus |
+| `GET /v1/jobs/{id}` | avancement et résultats déjà obtenus, 100 à la fois (`offset`, `limit` jusqu'à 500) |
+| `GET /v1/jobs/{id}/csv` | le fichier enrichi, une fois le job terminé (409 avant) |
+| `DELETE /v1/jobs/{id}` | efface tout de suite le job et ses résultats |
+
+- Un job n'est visible que par la clé qui l'a créé ; pour les autres, il n'existe pas (404).
+- 5 000 fiches par job (`ENRICHMENT_JOBS_MAX_RECORDS`), 3 traitées à la fois (`ENRICHMENT_JOBS_CONCURRENCY`), les jobs servis à tour de rôle. File pleine : 429, `QUEUE_FULL`.
+- Une fiche dont une valeur peut encore être obtenue (`retryable`) est reprise après 5 puis 30 minutes. Le job se termine ensuite, au bout de 40 minutes environ au plus tard si une source reste en panne.
+- Un redémarrage ne perd rien : le travail reprend où il en était.
+- La liste d'opposition est relue quand les résultats sont lus : une opposition reçue entre-temps s'applique.
+
+### CSV
+
+```bash
+curl -X POST https://api.legarec.fr/v1/jobs/csv -H "Authorization: Bearer $CLE" -H 'Content-Type: text/csv' --data-binary @fiches.csv
+curl https://api.legarec.fr/v1/jobs/$ID/csv -H "Authorization: Bearer $CLE" -o fiches-enrichies.csv
+```
+
+Exemple fictif : [`exemples/fiches.csv`](exemples/fiches.csv) (points-virgules, Windows-1252).
+
+- **Lecture** : séparateur `;`, `,`, tabulation ou `|` ; UTF-8 avec ou sans BOM, UTF-16, Windows-1252. Colonnes reconnues par leur nom, en français ou en anglais, et rendues dans `columns` ; les autres se désignent : `?columns=company:Donneur d'ordre,email:Courriel 2` (à encoder dans l'URL). « Nom » seul, sans « Prénom » ni colonne d'entreprise, est le nom de l'entreprise. Les zéros initiaux perdus par Excel (code postal, téléphone, SIREN) sont rétablis pour la France.
+- **Écriture** : colonnes d'origine, puis « Enrichissement » (terminé, partiel, exclu par opposition, ligne inexploitable), puis les valeurs, puis leur provenance. Une valeur d'origine n'est jamais remplacée.
+- **`format=excel`** (par défaut) : UTF-8 avec BOM et `;`. Téléphones, SIRET et zéros initiaux sont écrits `="+33199001234"`, la seule forme qu'un Excel affiche entière. **`format=plain`** : pour un programme ou n8n, valeurs brutes et codes en anglais.
+- **Formules** : une cellule qui commence par `=`, `+`, `-` ou `@` sans être un nombre ni un téléphone est précédée d'une apostrophe, colonnes d'origine comprises.
+- Une fiche exclue garde ses colonnes d'origine, qui sont celles de l'appelant ; rien n'y est ajouté.
+
+### Notification de fin
+
+Avec `webhook`, une requête `POST` annonce la fin du job : `{"event":"job.finished","job":{"id":"…","total":12,"finishedAt":"…"}}`. Elle ne contient aucun résultat : le client les lit ensuite avec sa clé. L'adresse doit être sur l'origine autorisée à la création de la clé (`--webhook`), en https et publique, sinon 422 ; n8n se joint donc par son nom public, pas par son adresse Docker.
+
+Signature : en-tête `X-Legarec-Signature: t=<secondes>,v1=<HMAC-SHA-256 hexadécimal de « t.corps »>`. Le secret s'affiche à la création de la clé, ou avec `keys webhook-secret <nom>`. Le destinataire recalcule la signature et refuse une date de plus de cinq minutes. Sans réponse 2xx : quatre nouveaux essais, après 1, 5, 30 minutes puis 2 heures.
+
+### Contrat OpenAPI
+
+`GET /v1/openapi.json`, avec une clé, si `ENRICHMENT_DOCS=true`. Coupé par défaut et en production : la route n'existe pas.
 
 ### Statuts
 
@@ -213,8 +254,8 @@ Liste fermée, toutes les durées sont réglables :
 |---|---|
 | Clés d'API (empreintes) | jusqu'à révocation, puis la ligne reste pour mémoire |
 | Liste d'opposition (empreintes) | jusqu'au retrait par une clé administratrice |
-| Jobs et leurs résultats | `ENRICHMENT_JOBS_RETENTION_DAYS` (30 jours par défaut) |
-| Cache des vérifications (registre, VIES, MX, SMTP) | `ENRICHMENT_CACHE_RETENTION_DAYS` (30 jours par défaut) |
+| Jobs et leurs résultats, chiffrés | `ENRICHMENT_JOBS_RETENTION_DAYS` (30 jours par défaut) |
+| Cache des vérifications (registre, VIES, coordonnées d’entreprise lues sur les sites, MX, SMTP) | `ENRICHMENT_CACHE_RETENTION_DAYS` (30 jours par défaut) |
 | Format d'e-mail validé par domaine (jamais d'adresse) | tant qu'il sert |
 
 Aucune base de contacts n'est constituée.

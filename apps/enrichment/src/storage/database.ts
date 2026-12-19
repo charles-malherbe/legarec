@@ -35,6 +35,32 @@ const MIGRATIONS: string[] = [
      checked_at TEXT NOT NULL
    ) WITHOUT ROWID;
    CREATE INDEX cache_checked_at ON cache(checked_at);`,
+  `CREATE TABLE jobs (
+     id TEXT PRIMARY KEY,
+     key_id TEXT NOT NULL,
+     kind TEXT NOT NULL CHECK (kind IN ('batch', 'csv')),
+     overwrite INTEGER NOT NULL,
+     total INTEGER NOT NULL,
+     shape BLOB,
+     webhook BLOB,
+     notices INTEGER NOT NULL DEFAULT 0,
+     notice_at TEXT,
+     touched_at INTEGER NOT NULL DEFAULT 0,
+     created_at TEXT NOT NULL,
+     finished_at TEXT
+   );
+   CREATE INDEX jobs_notice_at ON jobs(notice_at) WHERE notice_at IS NOT NULL;
+   CREATE TABLE job_items (
+     job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+     position INTEGER NOT NULL,
+     input BLOB NOT NULL,
+     output BLOB,
+     state TEXT NOT NULL CHECK (state IN ('WAITING', 'RUNNING', 'DONE')),
+     attempts INTEGER NOT NULL DEFAULT 0,
+     next_at TEXT NOT NULL,
+     PRIMARY KEY (job_id, position)
+   ) WITHOUT ROWID;
+   CREATE INDEX job_items_open ON job_items(state, next_at) WHERE state <> 'DONE';`,
 ];
 
 export type Database = DatabaseSync;

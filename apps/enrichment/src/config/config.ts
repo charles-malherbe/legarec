@@ -70,6 +70,12 @@ const schema = z.object({
   ENRICHMENT_BRAVE_SEARCH_KEY: z.string().trim().default(''),
   /** The page that says who is asking, sent in the User-Agent of every request. */
   ENRICHMENT_CONTACT_URL: z.url({ protocol: /^https$/u }).default('https://legarec.fr'),
+  /** Records worked on at the same time by the jobs; the direct requests are not counted. */
+  ENRICHMENT_JOBS_CONCURRENCY: positive(3, 20),
+  /** Records of one job, and lines of one CSV file, at most. */
+  ENRICHMENT_JOBS_MAX_RECORDS: positive(5000, 50_000),
+  /** The most time a job spends on one record, in milliseconds; what was not finished is asked again later. */
+  ENRICHMENT_JOBS_RECORD_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600_000).default(60_000),
   /** Days a job and its results are kept, then purged. */
   ENRICHMENT_JOBS_RETENTION_DAYS: positive(30, 3650),
   /** Days a verification (register, VIES, MX, SMTP) is reused before being asked again. */

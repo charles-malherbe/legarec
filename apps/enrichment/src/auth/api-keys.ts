@@ -84,6 +84,11 @@ export class ApiKeys {
     return (this.db.prepare('SELECT * FROM api_keys WHERE revoked_at IS NULL ORDER BY created_at').all() as unknown as Row[]).map(item);
   }
 
+  /** A live key by its id or its name. */
+  byId(idOrName: string): ApiKeyItem | null {
+    return this.list().find((key) => key.id === idOrName || key.name === idOrName) ?? null;
+  }
+
   /** True when a live key had that id or that name. */
   revoke(idOrName: string): boolean {
     const result = this.db

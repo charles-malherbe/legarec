@@ -4,11 +4,14 @@ import type { BlockList } from 'node:net';
 import { ApiKeys } from './auth/api-keys';
 import { KeyGuard, NETWORKS } from './auth/guard';
 import { RateLimiter } from './auth/rate-limit';
+import { DocsController } from './docs/docs.controller';
 import { EnrichController, SYNC_TIMEOUT } from './enrich/enrich.controller';
 import { Enricher } from './enrich/enricher';
-import type { Source } from './enrich/source';
 import { HealthController } from './health/health.controller';
 import { ApiErrorFilter, invalid } from './http/errors';
+import { JOB_LIMITS, JobsController, type JobLimits } from './jobs/jobs.controller';
+import { JobRunner } from './jobs/runner';
+import { JobStore } from './jobs/store';
 import { LOGGER, type AppLogger } from './logging/logger';
 import { OptOutController } from './optout/optout.controller';
 import { OptOutList } from './optout/optout';
@@ -18,8 +21,11 @@ export interface AppParts {
   keys: ApiKeys;
   optOut: OptOutList;
   allowed: BlockList | null;
-  /** Stage after stage; the sources of a stage run together. */
-  stages: readonly (readonly Source[])[];
+  enricher: Enricher;
+  jobs: JobStore;
+  runner: JobRunner;
+  jobLimits: JobLimits;
+  docs: boolean;
   syncTimeoutMs: number;
   limiter?: RateLimiter;
 }
@@ -29,13 +35,16 @@ export class AppModule {
   static with(parts: AppParts): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, OptOutController, EnrichController],
+      controllers: [HealthController, OptOutController, EnrichController, JobsController, ...(parts.docs ? [DocsController] : [])],
       providers: [
         { provide: LOGGER, useValue: parts.logger },
         { provide: ApiKeys, useValue: parts.keys },
         { provide: OptOutList, useValue: parts.optOut },
         { provide: RateLimiter, useValue: parts.limiter ?? new RateLimiter() },
-        { provide: Enricher, useValue: new Enricher(parts.stages, parts.optOut, parts.logger) },
+        { provide: Enricher, useValue: parts.enricher },
+        { provide: JobStore, useValue: parts.jobs },
+        { provide: JobRunner, useValue: parts.runner },
+        { provide: JOB_LIMITS, useValue: parts.jobLimits },
         { provide: SYNC_TIMEOUT, useValue: parts.syncTimeoutMs },
         { provide: NETWORKS, useValue: parts.allowed },
         { provide: APP_FILTER, useClass: ApiErrorFilter },

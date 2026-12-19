@@ -9,6 +9,10 @@ import { NestLogger } from './logging/logger';
 /** The largest JSON body: one record, or a batch of records (CSV files have their own route and limit). */
 export const JSON_MAX_BYTES = 2 * 1024 * 1024;
 
+/** A CSV file, sent as the body itself. */
+export const CSV_MAX_BYTES = 10 * 1024 * 1024;
+const CSV_TYPES = ['text/csv', 'application/csv', 'application/vnd.ms-excel', 'application/octet-stream'];
+
 /** Express asks, for each hop of `X-Forwarded-For`, whether its sender is a proxy we trust. */
 function trustOf(trusted: BlockList | null) {
   return (address: string) => {
@@ -32,6 +36,7 @@ export async function createApp(parts: AppParts & { trusted: BlockList | null })
   app.set('trust proxy', trustOf(parts.trusted));
   app.use(accessLog(parts.logger), securityHeaders);
   app.useBodyParser('json', { limit: JSON_MAX_BYTES, type: 'application/json' });
+  app.useBodyParser('raw', { limit: CSV_MAX_BYTES, type: CSV_TYPES });
   app.enableShutdownHooks();
   return app;
 }

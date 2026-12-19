@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util';
 import { ApiKeys, KeyNameTaken, webhookOriginOf } from '../auth/api-keys';
 import type { Config } from '../config/config';
+import { webhookSecret } from '../jobs/notifier';
 import { Digests } from '../crypto/digest';
 import { OptOutList } from '../optout/optout';
 import { openDatabase } from '../storage/database';
@@ -9,6 +10,7 @@ export const USAGE = `Utilisation :
   enrichment keys create --name <nom> [--admin] [--rate <requêtes par minute>] [--webhook <https://hôte>]
   enrichment keys list
   enrichment keys revoke <identifiant ou nom>
+  enrichment keys webhook-secret <identifiant ou nom>
   enrichment optout counts`;
 
 export interface Output {
@@ -42,7 +44,8 @@ export function runCli(argv: string[], config: Config, io: Output): number {
       try {
         const { key, token } = keys.create({ name: values.name, admin: values.admin ?? false, ratePerMinute: rate, webhookOrigin });
         io.out(`Clé créée : ${key.name} (${key.id})${key.admin ? ', administratrice' : ''}, ${key.ratePerMinute} requêtes par minute.`);
-        io.out('Copiez-la maintenant, elle ne sera plus jamais affichée :');
+        if (webhookOrigin) io.out(`Secret de signature des notifications vers ${webhookOrigin} : ${webhookSecret(digests, key.id)}`);
+        io.out('Copiez la clé maintenant, elle ne sera plus jamais affichée :');
         io.out(token);
         return 0;
       } catch (error) {
@@ -73,6 +76,15 @@ export function runCli(argv: string[], config: Config, io: Output): number {
         return 1;
       }
       io.out('Clé révoquée : elle est refusée dès maintenant.');
+      return 0;
+    }
+    if (group === 'keys' && command === 'webhook-secret' && rest.length === 1 && rest[0]) {
+      const key = keys.byId(rest[0]);
+      if (!key?.webhookOrigin) {
+        io.err('Aucune clé active de ce nom n’a d’adresse de notification.');
+        return 1;
+      }
+      io.out(webhookSecret(digests, key.id));
       return 0;
     }
     if (group === 'optout' && command === 'counts') {

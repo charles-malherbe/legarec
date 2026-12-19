@@ -224,7 +224,7 @@ class Run {
 }
 
 /** Whom a value designates, for the opt-out list; null for a value that designates nobody by itself. */
-function subjectOf({ field, value }: Pick<Finding, 'field' | 'value'>): Subject | null {
+export function subjectOf({ field, value }: Pick<Finding, 'field' | 'value'>): Subject | null {
   if (typeof value !== 'string') return null;
   switch (field) {
     case 'siren':
