@@ -24,6 +24,8 @@ export interface ChampCodeProps extends LayoutProps {
   autoFocus?: boolean;
   disabled?: boolean;
   size?: 'md' | 'lg';
+  /** Label, boxes and help centred in their column (sign-in of the payment portal). */
+  centered?: boolean;
 }
 
 const ACCEPTED = { digits: /^[0-9]+$/u, letters: /^[a-hj-np-zA-HJ-NP-Z]+$/u };
@@ -74,7 +76,7 @@ export function ChampCode(props: ChampCodeProps) {
     boxes?.[Math.min(kept.length, length - 1)]?.focus();
   };
   return (
-    <CadreChamp id={id} label={label} labelAs="span" help={help} error={error} layout={props.layout}>
+    <CadreChamp id={id} label={label} labelAs="span" help={help} error={error} centered={props.centered} layout={props.layout}>
       <PinInput
         unstyled
         rootRef={root}
