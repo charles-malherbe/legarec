@@ -105,6 +105,28 @@ export class SimulatedTelephony implements Telephony {
   }
 }
 
+/**
+ * The licence of 3CX with 4 extensions, without the Call Control API (19/12/2026): Legarec asks 3CX nothing. The call
+ * leaves from the 3CX app by the `tel:` link; nothing rings in Legarec, no state of an extension is known, nothing is
+ * dropped, and no recording is ever looked for. Not a simulation: no example either.
+ */
+export class NoApiTelephony implements Telephony {
+  readonly simulated = false;
+  async drop(): Promise<void> {}
+  async ringing(): Promise<Ringing[]> {
+    return [];
+  }
+  async recording(): Promise<Uint8Array | null> {
+    return null;
+  }
+  async recordingFile(): Promise<{ path: string; seconds: number } | null> {
+    return null;
+  }
+  async presence(): Promise<Presence[]> {
+    return [];
+  }
+}
+
 /** How long a WAV lasts, from its header; null when it is not one. */
 export function wavSeconds(sound: Uint8Array): number | null {
   if (sound.byteLength < 44) return null;

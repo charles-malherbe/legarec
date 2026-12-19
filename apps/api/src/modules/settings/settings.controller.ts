@@ -54,6 +54,7 @@ const SERVICE_MODE_ACTIONS: Record<string, readonly [AuditAction, AuditAction]> 
   'courriers.mode': ['LETTER_SERVER_SET_TO_PRODUCTION', 'LETTER_SERVER_SET_TO_TEST'],
   'smspartner.mode': ['SMS_SET_TO_PRODUCTION', 'SMS_SET_TO_SIMULATED'],
   'telephonie.mode': ['TELEPHONY_SET_TO_PRODUCTION', 'TELEPHONY_SET_TO_SIMULATED'],
+  'telephonie.licence': ['TELEPHONY_LICENCE_SET_TO_API', 'TELEPHONY_LICENCE_SET_TO_NO_API'],
   'banque.mode': ['BANK_FEED_SET_TO_PRODUCTION', 'BANK_FEED_SET_TO_SIMULATED'],
   'banque.pointage': ['BANK_MATCHING_SET_TO_AUTO', 'BANK_MATCHING_SET_TO_MANUAL'],
   'assistant.enabled': ['AI_SERVER_ENABLED', 'AI_SERVER_DISABLED'],
@@ -301,7 +302,11 @@ export class SettingsController {
       integrations,
       courriers: said(services.letters, 'Serveur en production', 'Serveur en test · aucun courrier réel'),
       smspartner: said(services.sms, 'En production', 'Simulés · aucun SMS ne part'),
-      telephonie: said(services.telephony, 'En production', 'Simulée · rien n’est demandé à 3CX'),
+      telephonie: said(
+        services.telephony,
+        services.telephonyApi ? 'En production' : 'En production · licence 4 postes, sans clé d’API',
+        'Simulée · rien n’est demandé à 3CX',
+      ),
       assistant: said(aiSetup(services.ai) !== null, 'En service', 'Coupé'),
       ...this.maintenanceStatus(values),
       // The files stay on the disk of the server; with a bucket, the worker keeps a copy of them there (13/12/2026).

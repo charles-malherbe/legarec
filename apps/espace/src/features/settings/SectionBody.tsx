@@ -37,7 +37,7 @@ import { MailboxesCard } from './MailboxesCard';
 import { MediaKit } from './MediaKit';
 import { RolesSection } from './RolesSection';
 import { SecretsCard } from './SecretsCard';
-import { DECIDED_ELSEWHERE, isServicePage, ServiceGuide, ServiceState } from './ServiceCards';
+import { isServicePage, ServiceGuide, ServiceState, telephonyNote } from './ServiceCards';
 import { ServiceAccountsCard } from './ServiceAccountsCard';
 import { SignatureCard } from './SignatureCard';
 import css from './Settings.module.css';
@@ -132,12 +132,13 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
         body:
           on.length > 0
             ? on.map((key) => SERVICE_MODES[`${id}.${key}`]!.body).join(' ')
-            : 'Plus rien de réel ne partira par ce service : les envois suivants seront simulés ou en test.',
+            : // The licence of 3CX (19/12/2026) says what it stops; the modes say they are simulated again.
+              (one?.offBody ?? 'Plus rien de réel ne partira par ce service : les envois suivants seront simulés ou en test.'),
         details: services.map((key) => ({
           k: SERVICE_MODES[`${id}.${key}`]!.label,
           v: typeof changed[key] === 'boolean' ? (changed[key] ? 'En service' : 'Coupé') : String(changed[key]),
         })),
-        confirmLabel: on.length > 0 ? 'Confirmer la mise en production' : 'Confirmer',
+        confirmLabel: on.length > 0 ? (one?.confirmOn ?? 'Confirmer la mise en production') : 'Confirmer',
         onConfirm: save,
       });
     }
@@ -290,7 +291,7 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
                     locked={field.locked}
                     placeholder={PLACEHOLDERS[field.id]}
                     disabled={!data.canEdit || (field.locked && field.kind === 'text')}
-                    status={field.status ?? (id === 'telephonie' ? DECIDED_ELSEWHERE[field.id] : undefined)}
+                    status={field.status ?? (id === 'telephonie' ? telephonyNote(field.id, fields.find((one) => one.id === 'licence')?.value) : undefined)}
                     statusTone={field.statusTone}
                     error={problems[field.id]}
                     onChange={(value) => set(field.id, value)}

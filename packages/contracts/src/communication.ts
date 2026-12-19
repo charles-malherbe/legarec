@@ -86,6 +86,12 @@ export const callsData = z.object({
   pbxUrl: z.url({ protocol: /^https$/u }).nullable(),
   tcx: z.enum(['CONNECTED', 'DOWN']),
   /**
+   * The licence of 3CX in Paramètres techniques › Téléphonie (19/12/2026). WITHOUT_API (4 extensions): the call leaves from
+   * the 3CX app by the `tel:` link, and Legarec follows nothing of it at 3CX (no incoming call, no state of the extensions,
+   * no hang-up, no recording). WITH_API (8 extensions): the Call Control API, as before.
+   */
+  licence: z.enum(['WITH_API', 'WITHOUT_API']),
+  /**
    * After a call whose recording was announced, the assistant transcribes it and proposes its sheet (Paramètres ›
    * Assistant IA, « Transcription et résumé des appels »; the AI and its transcription configured, 3CX reached).
    */

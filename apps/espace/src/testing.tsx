@@ -5,9 +5,13 @@ import { setupServer } from 'msw/node';
 import { MemoryRouter } from 'react-router';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 import { App } from './app/App';
+import { loadOtherPages } from './app/lazyPage';
 import { handlers } from './mocks/handlers';
 import { publicDataHandlers } from './mocks/publicData';
 import { setAccount, state } from './mocks/state';
+
+// Every page is there before the first test: what is checked is the screen, never the time its file takes (19/12/2026).
+await loadOtherPages(async () => undefined);
 
 /** Starts MSW for a test file and resets the simulated session between tests. */
 export function mockApi() {

@@ -483,6 +483,23 @@ describe('the settings of the services (07/12/2026)', () => {
     );
   });
 
+  it('keep the licence of 3CX with the API until it is changed; each change is confirmed in the journal (19/12/2026)', async () => {
+    const staff = { kind: 'staff', userId: test.s.officerA, role: 'CLAIMS_OFFICER', delegations: [] } as const;
+    expect((await field('director', 'techniques/telephonie', 'licence')).value).toBe('Licence 8 postes, avec clé d’API');
+    expect((await read(staff)).telephonyApi).toBe(true);
+    expect((await put('manager', 'techniques/telephonie', { licence: 'Licence 4 postes, sans clé d’API' })).status).toBe(403);
+    expect((await put('director', 'techniques/telephonie', { licence: 'Licence 4 postes' })).status).toBe(422);
+    expect((await put('director', 'techniques/telephonie', { licence: 'Licence 4 postes, sans clé d’API' })).status).toBe(204);
+    // Read by the worker and by whoever handles a call, through `app.service_settings()`.
+    expect((await read(staff)).telephonyApi).toBe(false);
+    expect((await put('developer', 'techniques/telephonie', { licence: 'Licence 8 postes, avec clé d’API' })).status).toBe(204);
+    expect((await read(staff)).telephonyApi).toBe(true);
+    const actions = (await rows<{ action: string }>("SELECT action FROM audit_log WHERE action LIKE 'TELEPHONY_LICENCE%' ORDER BY occurred_at")).map(
+      (row) => row.action,
+    );
+    expect(actions).toEqual(['TELEPHONY_LICENCE_SET_TO_NO_API', 'TELEPHONY_LICENCE_SET_TO_API']);
+  });
+
   it.each([
     ['assistant', { 'price-input': 'quarante' }],
     ['assistant', { 'price-transcription': '150' }],
