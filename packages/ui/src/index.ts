@@ -35,6 +35,8 @@ export * from './PiedDePage';
 export * from './Tableau';
 export * from './Toast';
 export * from './Confirm';
+export * from './FenetreModale';
+export * from './PageA4';
 export * from './Reauthentification';
 export * from './PageHeader';
 export * from './Toolbar';

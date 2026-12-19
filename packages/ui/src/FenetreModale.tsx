@@ -1,0 +1,59 @@
+import { FocusTrap, Portal } from '@mantine/core';
+import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Bouton } from './Bouton';
+import css from './FenetreModale.module.css';
+
+export interface FenetreModaleProps {
+  open: boolean;
+  title: string;
+  /** A line under the title (the example used by a preview). */
+  description?: ReactNode;
+  /** `page`: wide enough for an A4 page (documents, e-mails); `compact`: a short content (an SMS). */
+  size?: 'page' | 'compact';
+  onClose: () => void;
+  children: ReactNode;
+}
+
+/** A window over the page that shows something without leaving it (the preview of a template, 18/12/2026). */
+export function FenetreModale({ open, ...props }: FenetreModaleProps) {
+  return open ? <FenetreModaleBody {...props} /> : null;
+}
+
+function FenetreModaleBody({ title, description, size = 'page', onClose, children }: Omit<FenetreModaleProps, 'open'>) {
+  const titleId = useId();
+  const [opener] = useState(() => document.activeElement as HTMLElement | null);
+  useEffect(() => () => void setTimeout(() => opener?.focus?.(), 0), [opener]);
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    onClose();
+  };
+  return (
+    <Portal>
+      <div
+        className={css.overlay}
+        data-modal-open="true"
+        role="presentation"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
+      >
+        <FocusTrap active>
+          <div role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className={css.dialog} data-size={size} onKeyDown={onKeyDown}>
+            <div className={css.head}>
+              <div className={css.text}>
+                <h2 id={titleId} className={css.title}>
+                  {title}
+                </h2>
+                {description && <p className={css.description}>{description}</p>}
+              </div>
+              <Bouton variant="ghost" size="sm" icon="x" label="Fermer" iconOnly onPress={onClose} />
+            </div>
+            <div className={css.body}>{children}</div>
+          </div>
+        </FocusTrap>
+      </div>
+    </Portal>
+  );
+}

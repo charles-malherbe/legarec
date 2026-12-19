@@ -41,8 +41,9 @@ describe('« E-mails transactionnels » of Paramètres › Modèles (13/12/2026)
     openAs('hb', PAGE);
     const show = await screen.findByRole('button', { name: 'Aperçu : Dossier soldé' });
     await userEvent.click(show);
-    expect(show).toHaveAttribute('aria-expanded', 'true');
-    const preview = screen.getByRole('region', { name: 'Aperçu : Dossier soldé' });
+    // In a window over the list (18/12/2026).
+    const window = screen.getByRole('dialog', { name: 'Aperçu : Dossier soldé' });
+    const preview = within(window).getByRole('region', { name: 'Aperçu : Dossier soldé' });
     expect(within(preview).getByText(AUTOMATIC_SENDER)).toBeVisible();
     expect(within(preview).getByText('Adresse principale du dossier')).toBeVisible();
     expect(within(preview).getByText('L’attestation de solde (PDF)')).toBeVisible();
@@ -57,8 +58,8 @@ describe('« E-mails transactionnels » of Paramètres › Modèles (13/12/2026)
     // The case of the demonstration, never a real one.
     expect(document).toContain('<strong>LGR-2026-04812</strong>, ouvert pour le compte de <strong>Matériaux Delta</strong>');
     expect(document).not.toMatch(/<script/iu);
-    await userEvent.click(show);
-    expect(screen.queryByRole('region', { name: 'Aperçu : Dossier soldé' })).toBeNull();
+    await userEvent.click(within(window).getByRole('button', { name: 'Fermer' }));
+    expect(screen.queryByRole('dialog', { name: 'Aperçu : Dossier soldé' })).toBeNull();
   });
 
   it('says where the reminders by e-mail are, instead of listing them twice', async () => {
