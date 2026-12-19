@@ -20,6 +20,19 @@
   input[type='radio'] {
     margin: 3px 3px 0 5px;
   }
+  /* The titles without a style of their own (the legal pages) keep the size of the browser. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: revert;
+    font-size: revert;
+    font-weight: revert;
+  }
+  /* A link in a text stays underlined, so that it is not told by its colour alone. */
+  a {
+    text-decoration: revert;
+  }
   /* The lists keep their numbers, bullets and indent too: those drawn without any say so in their own CSS. */
   ol,
   ul {
