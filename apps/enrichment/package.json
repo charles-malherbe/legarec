@@ -15,6 +15,7 @@
     "@nestjs/common": "12.6.0",
     "@nestjs/core": "12.6.0",
     "@nestjs/platform-express": "12.6.0",
+    "email-addresses": "5.0.0",
     "libphonenumber-js": "1.13.17",
     "parse5": "8.1.1",
     "pino": "10.4.0",

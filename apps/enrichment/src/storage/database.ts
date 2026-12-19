@@ -61,6 +61,19 @@ const MIGRATIONS: string[] = [
      PRIMARY KEY (job_id, position)
    ) WITHOUT ROWID;
    CREATE INDEX job_items_open ON job_items(state, next_at) WHERE state <> 'DONE';`,
+  // SMTP conversations held with a domain on a day (src/verify/limits.ts): the digest of the domain, never the domain.
+  `CREATE TABLE smtp_probes (
+     digest TEXT NOT NULL,
+     day TEXT NOT NULL,
+     count INTEGER NOT NULL,
+     PRIMARY KEY (digest, day)
+   ) WITHOUT ROWID;`,
+  // How a domain writes the addresses of its people (src/sources/email): the digest of the domain, and no address.
+  `CREATE TABLE email_formats (
+     digest TEXT PRIMARY KEY,
+     format TEXT NOT NULL,
+     confirmed_at TEXT NOT NULL
+   ) WITHOUT ROWID;`,
 ];
 
 export type Database = DatabaseSync;

@@ -80,6 +80,42 @@ const schema = z.object({
   ENRICHMENT_JOBS_RETENTION_DAYS: positive(30, 3650),
   /** Days a verification (register, VIES, MX, SMTP) is reused before being asked again. */
   ENRICHMENT_CACHE_RETENTION_DAYS: positive(30, 3650),
+  /**
+   * The SMTP probe of `POST /v1/verify` (src/verify): a conversation with the mail servers of the address that stops after
+   * RCPT TO, never DATA. Off by default: on only once the server has its own name, PTR and SPF (README, « Vérification
+   * d'adresses e-mail », and lot 11).
+   */
+  ENRICHMENT_SMTP_CHECK: flag,
+  /** The name given in EHLO: the one the PTR of the server's address points to. */
+  ENRICHMENT_SMTP_HELO_HOSTNAME: z
+    .string()
+    .regex(/^[a-z0-9.-]{1,253}$/iu)
+    .default('localhost'),
+  /** The sender of MAIL FROM, on a domain of the firm. */
+  ENRICHMENT_SMTP_MAIL_FROM: z.email().default('verification@verif.legarec.fr'),
+  /** The public IPv4 address the probe calls from: its name, its reverse and the SPF are checked against it at start. */
+  ENRICHMENT_SMTP_ADDRESS: z.union([z.ipv4(), z.literal('')]).default(''),
+  ENRICHMENT_SMTP_PORT: z.coerce.number().int().min(1).max(65_535).default(25),
+  /** Seconds allowed to each step of a conversation (connection, each reply). */
+  ENRICHMENT_SMTP_TIMEOUT: z.coerce.number().int().min(1).max(120).default(10),
+  /** Mail hosts tried at most, by priority. */
+  ENRICHMENT_SMTP_MAX_MX: positive(2, 10),
+  /** SMTP conversations at once, all hosts together. */
+  ENRICHMENT_SMTP_CONCURRENCY: positive(10, 100),
+  /** SMTP conversations at once with one mail host. */
+  ENRICHMENT_SMTP_PER_HOST: positive(2, 20),
+  /** SMTP conversations a day with one domain: past it, `unknown` until tomorrow. */
+  ENRICHMENT_SMTP_MAX_PER_DOMAIN_PER_DAY: positive(200, 100_000),
+  /** Seconds allowed to each DNS question. */
+  ENRICHMENT_DNS_TIMEOUT: z.coerce.number().int().min(1).max(60).default(5),
+  /** Life, in memory, of what DNS and the servers said (MX, catch-all), in seconds. */
+  ENRICHMENT_VERIFY_CACHE_TTL_SECONDS: z.coerce.number().int().min(1).max(86_400).default(3600),
+  /** Addresses at most in `POST /v1/verify/batch`. */
+  ENRICHMENT_VERIFY_MAX_BATCH: positive(100, 1000),
+  /** The list of throwaway domains, one a line, read at start; missing, the built-in list alone. */
+  ENRICHMENT_DISPOSABLE_DOMAINS_FILE: z.string().min(1).default('./data/disposable_domains.txt'),
+  /** Days the e-mail format confirmed for a domain is believed. Never an address. */
+  ENRICHMENT_FORMATS_RETENTION_DAYS: positive(180, 3650),
   /** `/v1/docs` and `/v1/openapi.json`, behind a key; off unless asked. */
   ENRICHMENT_DOCS: flag,
 });
@@ -109,5 +145,8 @@ export class ConfigError extends Error {
 export function readConfig(env: Record<string, string | undefined> = process.env): Config {
   const parsed = schema.safeParse(env);
   if (!parsed.success) throw new ConfigError([...new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? '?')))]);
+  // The probe speaks under a name of ours: never under « localhost » nor a bare word (README, « Vérification d'adresses e-mail »).
+  if (parsed.data.ENRICHMENT_SMTP_CHECK && !parsed.data.ENRICHMENT_SMTP_HELO_HOSTNAME.includes('.')) throw new ConfigError(['ENRICHMENT_SMTP_HELO_HOSTNAME']);
+  if (parsed.data.ENRICHMENT_SMTP_CHECK && !parsed.data.ENRICHMENT_SMTP_ADDRESS) throw new ConfigError(['ENRICHMENT_SMTP_ADDRESS']);
   return { ...parsed.data, allowed: blockListOf(parsed.data.ENRICHMENT_ALLOWED_NETWORKS), trusted: blockListOf(parsed.data.ENRICHMENT_TRUSTED_PROXIES) };
 }

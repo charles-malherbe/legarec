@@ -3,6 +3,7 @@ import { enrichBody } from '../enrich/enrich.controller';
 import { batchBody } from '../jobs/jobs.controller';
 import { FIELDS } from '../model/fields';
 import { STATUSES } from '../model/result';
+import { batchBody as addressesBody, verifyBody } from '../verify/verify.controller';
 import { optOutBody } from '../optout/optout.controller';
 
 const schema = (body: z.ZodType) => {
@@ -137,6 +138,20 @@ export function openapi() {
             409: error('Pas encore terminé'),
             ...COMMON,
           },
+        },
+      },
+      '/v1/verify': {
+        post: {
+          summary: 'Vérifier une adresse e-mail, sans rien envoyer',
+          requestBody: { required: true, content: json(schema(verifyBody)) },
+          responses: { 200: { description: 'Statut, score et contrôles', content: json({ type: 'object' }) }, ...COMMON },
+        },
+      },
+      '/v1/verify/batch': {
+        post: {
+          summary: 'Vérifier plusieurs adresses e-mail',
+          requestBody: { required: true, content: json(schema(addressesBody)) },
+          responses: { 200: { description: 'Résumé et résultats', content: json({ type: 'object' }) }, ...COMMON },
         },
       },
       '/v1/optout': {

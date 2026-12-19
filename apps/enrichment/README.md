@@ -14,7 +14,8 @@ Service séparé (décision du 18/12/2026) : son propre conteneur, son propre fi
 | 4 | TVA intracommunautaire et VIES | fait |
 | 5 | Site officiel (robots.txt, mentions légales, JSON-LD, liens `tel:` et `mailto:`) | fait |
 | 6 | Téléphones | fait |
-| 7 | E-mail nominatif (formats, MX, SMTP simulé, catch-all) | à venir |
+| 7a | Vérification d'adresses e-mail (`POST /v1/verify`, `/v1/verify/batch`), sonde SMTP sans envoi | fait, SMTP coupé |
+| 7 | E-mail nominatif (formats, adresse publiée sur le site, sonde du lot 7a), contrôle de notre identité SMTP | fait, SMTP coupé |
 | 8 | Jobs, CSV, webhook signé | fait |
 | 9 | CLI d'enrichissement, connecteur CRM | fait (connecteur Airtable) |
 | 10 | Déploiement (Compose, Caddy, sauvegardes, smoke test) | à venir, avec accord |
@@ -230,6 +231,95 @@ Téléphone : 0,95 dans les données structurées (JSON-LD), 0,93 dans un lien `
 
 `phoneE164` (« +33199001234 ») et `phoneType` (`FIXED`, `MOBILE`, `VOIP`, `SPECIAL`) du numéro fourni ou trouvé, d'après les plans de numérotation de libphonenumber ; un numéro sans indicatif est lu dans le pays de la fiche (`FR` par défaut). Un numéro fourni qui n'existe dans aucun plan est `INVALID`. Personne n'est appelé : un numéro possible n'est pas forcément attribué.
 
+### E-mail nominatif (`mail-server`)
+
+En dernier, quand le domaine est connu. Remplit `email` pour une personne (prénom, nom), ou contrôle l'adresse fournie. Le domaine est celui de l'e-mail générique publié, sinon celui du site ; jamais une messagerie.
+
+1. **Adresses possibles** : `prenom.nom`, `pnom`, `p.nom`, `prenom`, `nom.prenom`, `prenomnom`, `prenom-nom`, `nom`, `prenom_nom`, `nomp`, `prenom.n`. Accents, noms composés, particules et apostrophes compris (« Paul de La Tour » : `paul.delatour`, `paul.tour`). Douze au plus.
+2. **Site de l'entreprise** : si l'une d'elles y est publiée, elle est retenue, sans interroger aucun serveur.
+3. **Serveur de messagerie**, seulement si la sonde est ouverte (« Vérification d'adresses e-mail ») : une adresse au hasard d'abord, puis les adresses possibles, jusqu'à la première acceptée.
+
+| Réponse | `email` |
+|---|---|
+| publiée sur le site, ou acceptée par un serveur qui en refuse une au hasard | `VERIFIED`, 0,95 au plus, jamais plus sûr que le domaine |
+| serveur qui accepte tout, format du domaine connu | `PROBABLE`, 0,70 (`domain-format`) |
+| serveur qui accepte tout, format inconnu | `AMBIGUOUS` : trois candidats, aucun choisi |
+| toutes refusées | `NOT_FOUND` |
+| réponse temporaire (4xx) | `UNKNOWN`, `retryable` ; un job redemande après 5 puis 30 minutes |
+| refus qui nous vise (5.7.x), sonde coupée, limite du jour atteinte | `UNKNOWN` ; aucune adresse devinée n'est montrée |
+
+Adresse fournie : `VERIFIED` (publiée ou acceptée), `INVALID` (refusée, ou domaine sans messagerie), `PROBABLE` 0,50 (serveur qui accepte tout), sinon `UNKNOWN` ou `UNVERIFIED`.
+
+**Format du domaine** : une fois confirmé, il est retenu 180 jours (`ENRICHMENT_FORMATS_RETENTION_DAYS`) sous l'empreinte du domaine, sans aucune adresse. La personne suivante ne coûte alors qu'une question.
+
+**Fournisseurs tiers** (mobiles, bases de contacts) : aucun n'est branché (question 526). Un fournisseur serait une source de plus (`src/enrich/source.ts`), dans une dernière étape, interrogée pour les seuls champs encore vides.
+
+**Notre identité** : au démarrage, si `ENRICHMENT_SMTP_CHECK=true`, le nom EHLO doit mener à `ENRICHMENT_SMTP_ADDRESS` et à elle seule, cette adresse doit ramener à ce nom (PTR), le SPF du domaine de `MAIL FROM` doit l'autoriser, et ce domaine doit avoir un MX. `legarec.fr` lui-même est refusé. Une seule incohérence, et la sonde reste coupée ; le journal dit laquelle (`address`, `reverse`, `spf`, `return-path`, `main-domain`).
+
+## Vérification d'adresses e-mail
+
+Équivalent de Hunter ou verify-email.org, dans `src/verify/` (19/12/2026). **Aucun e-mail n'est jamais envoyé** : la conversation SMTP s'arrête après `RCPT TO`, et le code refuse d'écrire `DATA` ou `BDAT` (`ForbiddenCommand`), comme tout saut de ligne dans une commande.
+
+### Routes
+
+Derrière une clé, comme tout le service : `Authorization: Bearer <clé>` ou `X-API-Key: <clé>` (mêmes clés, comparées par leur empreinte HMAC ; 401 si la clé manque ou ne vaut rien).
+
+```bash
+curl -s https://api.legarec.fr/v1/verify -H "X-API-Key: $CLE" -H 'content-type: application/json' \
+  -d '{"email":"jean.dupont@exemple.fr","smtp":true}'
+curl -s https://api.legarec.fr/v1/verify/batch -H "X-API-Key: $CLE" -H 'content-type: application/json' \
+  -d '{"emails":["a@exemple.fr","b@exemple.fr"],"smtp":false}'   # → {count, summary: {statut: nombre}, results}
+```
+
+L'adresse passe dans le corps, jamais dans l'URL (`GET /v1/verify?email=…` n'existe pas, 404) : une adresse est une donnée personnelle, et une URL se retrouve dans les journaux des proxys. Un lot compte au plus `ENRICHMENT_VERIFY_MAX_BATCH` adresses (422 au-delà), vérifiées ensemble ; les tests SMTP restent dans leurs limites communes.
+
+### Étapes, dans l'ordre
+
+1. **Syntaxe** : RFC 5322 par la grammaire de la bibliothèque `email-addresses` (RFC 6532 pour les caractères non ASCII), longueurs de la RFC 5321 (64 et 254), sans nom affiché, commentaire ni littéral d'adresse IP. Domaine en minuscules, IDN en punycode. Invalide : `undeliverable`.
+2. **Indicateurs** : `disposable` (liste intégrée et `data/disposable_domains.txt`, lu au démarrage, sous-domaines compris), `role` (partie locale avant un « + » : support, contact, info, admin, noreply, rh, compta, sales…), `free_provider` (gmail.com, outlook.fr, orange.fr, free.fr, laposte.net…), `suggestion` (domaine à moins de 0,82 de similarité Ratcliff-Obershelp d'un fournisseur gratuit : gmial.com → gmail.com).
+3. **Liste d'opposition** : une adresse ou un domaine opposé n'est ni résolu ni sondé (`unknown`) ; la liste est relue avant de sonder et avant de répondre.
+4. **DNS** : MX par priorité ; NXDOMAIN → `undeliverable`, mais seulement si le résolveur répond encore pour gmail.com (contrôle gardé 60 s) : sinon `unknown`. Sans MX, repli sur A/AAAA (RFC 5321) ; « null MX » (RFC 7505) ou aucun hôte → `undeliverable` ; délai dépassé → `unknown`.
+5. **Jetable avec MX valides** : `risky`, sans test SMTP.
+6. **Test SMTP** (si demandé et permis) : au plus `ENRICHMENT_SMTP_MAX_MX` serveurs, port 25. EHLO `ENRICHMENT_SMTP_HELO_HOSTNAME` (HELO en repli), STARTTLS s'il est proposé (un échec : la conversation reprend en clair), `MAIL FROM:<ENRICHMENT_SMTP_MAIL_FROM>`, `RCPT TO:<adresse>`, puis, si elle est acceptée, une adresse aléatoire du même domaine (`zz-<16 caractères>`) : acceptée aussi, le domaine accepte tout (`accept_all`). QUIT.
+   - 2xx : `accepted` ; 5xx : `rejected`, sauf un refus qui vise notre adresse IP ou notre nom (spamhaus, blacklist, blocked, policy, rbl, ptr, reverse dns, helo, rate limit, too many, try again later, access denied, ou un code 5.7.x) : `unknown`, sans essayer d'autre serveur ;
+   - 4xx (greylisting) : `unknown` ; serveur injoignable ou muet : le suivant, puis `unknown` ;
+   - `MAIL FROM` refusé : `unknown`, avec l'invitation à vérifier l'expéditeur et la réputation de l'adresse IP.
+   - Limites : `ENRICHMENT_SMTP_CONCURRENCY` conversations à la fois, `ENRICHMENT_SMTP_PER_HOST` avec un même serveur, `ENRICHMENT_SMTP_MAX_PER_DOMAIN_PER_DAY` par domaine et par jour (compteur en base, sous l'empreinte du domaine).
+   - Connexion à une adresse IP publique seulement (`src/net/addresses.ts`), résolue puis ouverte telle quelle. Node fait tout cela sans bloquer : sockets et DNS sont asynchrones, aucun thread n'est nécessaire.
+7. **Caches en mémoire** (`ENRICHMENT_VERIFY_CACHE_TTL_SECONDS`, 1 heure) : MX par domaine (réponses sûres seulement) et catch-all par domaine (connu, l'adresse aléatoire n'est plus demandée). Le service n'a pas de Redis : il ne partage pas le Valkey de l'application, et son SQLite garde les réponses de plus longue durée.
+
+### Statut et score
+
+| Test SMTP | Statut |
+|---|---|
+| refusé | `undeliverable` |
+| inconnu, non demandé ou coupé | `unknown` |
+| accepté, domaine catch-all | `risky` |
+| accepté | `deliverable` |
+
+Score de 0 à 100 : 95 (`deliverable`), 55 (`risky`), 40 (`unknown`), 0 (`undeliverable`) ; −30 si jetable, −10 si rôle, −20 si faute de frappe probable ; borné à 0 et 100, toujours 0 pour `undeliverable`.
+
+Réponse : `{email, normalized, status, reason, score, suggestion, checks: {syntax, domain_exists, mx_records, mx_hosts, smtp_check, smtp_code, smtp_message, accept_all, disposable, role, free_provider}, duration_ms}`, `reason` en français.
+
+Pour les sources (lot 7), `Verifier.probeDomain(domaine, adresses)` pose plusieurs adresses d'un domaine dans une seule conversation, catch-all d'abord, jusqu'à la première acceptée : `valid`, `invalid`, `catch-all` ou `unknown` (`retryable` après un 4xx). Sans test SMTP, jamais `valid`.
+
+### Réglages
+
+`ENRICHMENT_SMTP_CHECK` (`false`), `ENRICHMENT_SMTP_HELO_HOSTNAME` (obligatoire avec le test, un nom avec un point), `ENRICHMENT_SMTP_MAIL_FROM` (`verification@verif.legarec.fr`), `ENRICHMENT_SMTP_PORT` (25), `ENRICHMENT_SMTP_TIMEOUT` (10 s), `ENRICHMENT_SMTP_MAX_MX` (2), `ENRICHMENT_SMTP_CONCURRENCY` (10), `ENRICHMENT_SMTP_PER_HOST` (2), `ENRICHMENT_SMTP_MAX_PER_DOMAIN_PER_DAY` (200), `ENRICHMENT_DNS_TIMEOUT` (5 s), `ENRICHMENT_VERIFY_CACHE_TTL_SECONDS` (3600), `ENRICHMENT_VERIFY_MAX_BATCH` (100), `ENRICHMENT_DISPOSABLE_DOMAINS_FILE` (`./data/disposable_domains.txt`). Les noms suivent la convention du service (préfixe `ENRICHMENT_`).
+
+### Prérequis de production (lot 11, chacun avec accord)
+
+- **Port 25 sortant ouvert** : souvent fermé chez AWS, GCP, Azure et sur les box Internet. Il est ouvert sur le serveur actuel (vérifié le 18/12/2026).
+- **Reverse DNS** : le PTR de l'adresse IP qui sonde doit pointer vers `ENRICHMENT_SMTP_HELO_HOSTNAME`, et ce nom vers cette adresse. Aujourd'hui le PTR est générique (`vps-….vps.ovh.ca`) : beaucoup de serveurs refusent alors (→ `unknown`).
+- **MAIL FROM sur un domaine du cabinet**, avec un SPF qui autorise l'adresse IP (question 525).
+- **Adresse IP dédiée**, distincte de celle qui envoie les vrais e-mails du cabinet (OVH, Resend) : un serveur qui juge nos tests abusifs met cette adresse en liste noire, pas celle de nos envois.
+- **Limites du procédé** : Gmail, Outlook, Yahoo et de nombreux serveurs d'entreprise acceptent toute adresse au `RCPT TO` ou bloquent les tests : leurs adresses sortent `risky` ou `unknown`, jamais garanties. Un `deliverable` reste une probabilité.
+- **RGPD** : une adresse nominative est une donnée personnelle. Le test ne la conserve pas (ni en base, ni dans le journal, ni dans une URL) ; la base légale, l'information des personnes et le droit d'opposition sont ceux du service (section « Obligations RGPD »). Tester en masse des adresses obtenues sans lien avec une finalité légitime n'est pas permis.
+
+### Tests
+
+`test/verify.test.ts` : DNS simulé, et un faux serveur SMTP local (`test/smtp-server.ts`, sur la boucle locale) qui accepte une adresse précise et refuse les autres en 550, ou accepte tout (catch-all), et compte tout `DATA` reçu : chaque test vérifie qu'il n'en a reçu aucun. `test/verify.http.test.ts` : clés (401), corps seulement, lot et résumé, journal sans adresse.
+
 ## Liste d'opposition
 
 E-mails, domaines et SIREN dont le titulaire refuse le traitement. Seules leurs empreintes HMAC sont conservées, jamais les valeurs.
@@ -274,6 +364,8 @@ Liste fermée, toutes les durées sont réglables :
 | Jobs et leurs résultats, chiffrés | `ENRICHMENT_JOBS_RETENTION_DAYS` (30 jours par défaut) |
 | Cache des vérifications (registre, VIES, coordonnées d’entreprise lues sur les sites, MX, SMTP) | `ENRICHMENT_CACHE_RETENTION_DAYS` (30 jours par défaut) |
 | Format d'e-mail validé par domaine (jamais d'adresse) | tant qu'il sert |
+| Nombre de tests SMTP par domaine et par jour (empreinte du domaine) | le jour même, puis effacé |
+| MX et catch-all d'un domaine (en mémoire, jamais sur disque) | `ENRICHMENT_VERIFY_CACHE_TTL_SECONDS` (1 heure) |
 
 Aucune base de contacts n'est constituée.
 

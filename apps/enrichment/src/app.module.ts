@@ -15,6 +15,8 @@ import { JobStore } from './jobs/store';
 import { LOGGER, type AppLogger } from './logging/logger';
 import { OptOutController } from './optout/optout.controller';
 import { OptOutList } from './optout/optout';
+import { MAX_BATCH, VerifyController } from './verify/verify.controller';
+import { Verifier } from './verify/verifier';
 
 export interface AppParts {
   logger: AppLogger;
@@ -27,6 +29,9 @@ export interface AppParts {
   jobLimits: JobLimits;
   docs: boolean;
   syncTimeoutMs: number;
+  /** The verification of e-mail addresses (src/verify), and the largest batch it takes. */
+  verifier: Verifier;
+  maxVerifyBatch: number;
   limiter?: RateLimiter;
 }
 
@@ -35,7 +40,7 @@ export class AppModule {
   static with(parts: AppParts): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, OptOutController, EnrichController, JobsController, ...(parts.docs ? [DocsController] : [])],
+      controllers: [HealthController, OptOutController, EnrichController, JobsController, VerifyController, ...(parts.docs ? [DocsController] : [])],
       providers: [
         { provide: LOGGER, useValue: parts.logger },
         { provide: ApiKeys, useValue: parts.keys },
@@ -46,6 +51,8 @@ export class AppModule {
         { provide: JobRunner, useValue: parts.runner },
         { provide: JOB_LIMITS, useValue: parts.jobLimits },
         { provide: SYNC_TIMEOUT, useValue: parts.syncTimeoutMs },
+        { provide: Verifier, useValue: parts.verifier },
+        { provide: MAX_BATCH, useValue: parts.maxVerifyBatch },
         { provide: NETWORKS, useValue: parts.allowed },
         { provide: APP_FILTER, useClass: ApiErrorFilter },
         { provide: APP_GUARD, useClass: KeyGuard },

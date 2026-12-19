@@ -80,6 +80,12 @@ export class SiteCrawler {
     return this.parts.digests.of('site-person', email);
   }
 
+  /** What was read of a site already, without asking it anything. */
+  seen(domain: string): SiteFacts | null {
+    const value = facts.safeParse(this.parts.cache.get('site', domain)?.value);
+    return value.success ? value.data : null;
+  }
+
   /**
    * `names`: how the company may be called, to recognise its address at a webmail. `refuses`: the opt-out list, read before
    * each domain. Two records of one company share one visit, which outlives the one that gives up.

@@ -48,13 +48,19 @@ const finished = async (token: string, id: string) => {
 };
 
 async function start(env: Record<string, string> = {}, options: { source?: Source; hops?: Hop[]; status?: () => number } = {}) {
-  service = await startService(env, undefined, [[options.source ?? website()]], {
-    resolve: async () => [{ address: '93.184.216.34', family: 4 }],
-    transport: async (hop) => {
-      options.hops?.push(hop);
-      return { status: options.status?.() ?? 200, headers: {}, body: Buffer.alloc(0), truncated: false };
+  service = await startService(
+    env,
+    undefined,
+    [[options.source ?? website()]],
+    {},
+    {
+      resolve: async () => [{ address: '93.184.216.34', family: 4 }],
+      transport: async (hop) => {
+        options.hops?.push(hop);
+        return { status: options.status?.() ?? 200, headers: {}, body: Buffer.alloc(0), truncated: false };
+      },
     },
-  });
+  );
   service.parts.runner.start();
   return service;
 }

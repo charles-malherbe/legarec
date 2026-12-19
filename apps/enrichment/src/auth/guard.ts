@@ -47,9 +47,11 @@ export class KeyGuard implements CanActivate {
     if (this.allowed && !inList(this.allowed, request.ip ?? '')) throw forbidden();
     const targets = [context.getHandler(), context.getClass()];
     if (this.reflector.getAllAndOverride<boolean>(PUBLIC, targets)) return true;
+    // `Authorization: Bearer <key>`, or `X-API-Key: <key>` (the verification of e-mails, 19/12/2026): the same keys.
     const header = request.headers.authorization ?? '';
-    const match = /^Bearer (\S+)$/u.exec(header);
-    const key = match?.[1] ? this.keys.verify(match[1]) : null;
+    const apiKey = request.headers['x-api-key'];
+    const token = /^Bearer (\S+)$/u.exec(header)?.[1] ?? (typeof apiKey === 'string' && /^\S+$/u.test(apiKey) ? apiKey : undefined);
+    const key = token ? this.keys.verify(token) : null;
     if (!key) throw unauthorized();
     if (this.reflector.getAllAndOverride<boolean>(ADMIN, targets) && !key.admin) throw forbidden();
     const wait = this.limiter.take(key.id, key.ratePerMinute);
