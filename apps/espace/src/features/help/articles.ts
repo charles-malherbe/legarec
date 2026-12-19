@@ -1175,7 +1175,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Quelques jours après la distribution d’une lettre recommandée réellement envoyée, MySendingBox fournit l’accusé de réception signé. L’application le range seule dans [Documents](/documents), catégorie « Justificatifs et preuves », sous le titre « AR signé · Courrier recommandé · … », et l’historique du dossier note « Accusé de réception reçu ». Après l’analyse antivirus, la ligne de la lettre passe à « Accusé de réception reçu » et le lien « Voir l’accusé de réception » télécharge le fichier. Seuls un PDF sans contenu actif ou une image sont gardés ; tant que MySendingBox ne l’a pas fourni, l’application le redemande, jusqu’à 60 jours après l’envoi.',
+            text: 'Quelques jours après la distribution d’une lettre recommandée réellement envoyée, MySendingBox fournit l’accusé de réception signé. L’application le range seule dans [Documents](/documents), catégorie « Justificatifs et preuves », sous le titre « AR signé · Courrier recommandé · … », et l’historique du dossier note « Accusé de réception reçu ». Après l’analyse antivirus, la ligne de la lettre passe à « Accusé de réception reçu » et le lien « Voir l’accusé de réception » l’ouvre dans une fenêtre, avec « Copier le lien » et « Télécharger ». Seuls un PDF sans contenu actif ou une image sont gardés ; tant que MySendingBox ne l’a pas fourni, l’application le redemande, jusqu’à 60 jours après l’envoi.',
           },
           {
             kind: 'p',
@@ -1234,7 +1234,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'modeles-de-documents', 'passer-en-contentieux'],
-    updated: '17/12/2026',
+    updated: '19/12/2026',
   },
   // Paiements
   {
@@ -2215,7 +2215,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Les chiffres en tête comptent les courriers de la période, du type et de la recherche choisis : « Courriers », « En cours d’acheminement » (en attente ou envoyés), « Distribués » (avec ou sans accusé de réception, et combien en ont un) et « À vérifier » (non distribués, incertains ou en erreur). Ces chiffres ne se cliquent pas : pour ne voir qu’un groupe, choisissez-le dans le filtre « Statut », qui propose les mêmes groupes, puis chaque statut.',
-              'Sous le statut d’une LRAR dont l’accusé de réception signé est revenu et a passé l’antivirus, « Voir l’accusé de réception » le télécharge. Sous un courrier importé que vous pouvez dissocier : « Dissocier ».',
+              'Sous le statut d’une LRAR dont l’accusé de réception signé est revenu et a passé l’antivirus, « Voir l’accusé de réception » l’ouvre dans une fenêtre, au-dessus de la liste, sous la référence du dossier : le PDF ou l’image signé, et deux boutons. « Copier le lien » copie l’adresse de cet accusé dans Suivi des courriers : elle ne contient qu’un identifiant, ni nom ni référence, n’expire pas et n’ouvre le fichier que pour un compte connecté qui a accès au dossier ; chaque ouverture est notée au journal d’audit. « Télécharger » enregistre le fichier sous un nom neutre, « accuse-de-reception.pdf ». Échap ou « Fermer » ferment la fenêtre. Le même lien, dans l’onglet Échanges d’un dossier, ouvre la même fenêtre. Sous un courrier importé que vous pouvez dissocier : « Dissocier ».',
               '« Exporter » télécharge la liste telle qu’elle est filtrée, toutes pages comprises, en fichier Excel nommé « courriers- » suivi de la date ; l’export est noté au journal d’audit.',
               'Quand vous importez des courriers depuis MySendingBox, le cadre de l’import et les courriers à rattacher s’affichent au-dessus des filtres de la liste.',
             ],
@@ -2250,7 +2250,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'modeles-de-documents'],
-    updated: '18/12/2026',
+    updated: '19/12/2026',
   },
   {
     slug: 'modeles-de-documents',

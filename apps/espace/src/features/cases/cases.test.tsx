@@ -554,26 +554,19 @@ describe('case file', () => {
     await confirmWith('Envoyer la réponse');
     expect(await screen.findByText('Bien reçu, merci.')).toBeVisible();
   });
-  it('downloads the signed acknowledgment of a registered letter from « Échanges » (question 316)', async () => {
-    const saved: string[] = [];
-    vi.spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:acknowledgment');
-    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-      saved.push(this.download);
-    });
-    try {
-      openAs('cl', '/debiteurs/demo');
-      await userEvent.click(await screen.findByRole('tab', { name: /Échanges/ }));
-      await userEvent.click(screen.getByRole('button', { name: 'Voir l’accusé de réception' }));
-      await waitFor(() => expect(saved).toEqual(['preuve-envoi.pdf']));
-      // Unreadable meanwhile: said, without anything of the answer.
-      server.use(http.get('/api/documents/:id/proof', () => HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 })));
-      await userEvent.click(screen.getByRole('button', { name: 'Voir l’accusé de réception' }));
-      expect(await screen.findByText('L’accusé de réception n’a pas pu être téléchargé. Réessayez dans un instant.')).toBeVisible();
-      expect(saved).toHaveLength(1);
-    } finally {
-      vi.restoreAllMocks();
-    }
+  it('opens the signed acknowledgment of a registered letter from « Échanges » in a window (question 316, 19/12/2026)', async () => {
+    openAs('cl', '/debiteurs/demo');
+    await userEvent.click(await screen.findByRole('tab', { name: /Échanges/ }));
+    // Unreadable: said in the window, without anything of the answer, and the focus back on the button once closed.
+    server.use(http.get('/api/documents/:id/proof', () => HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 })));
+    const opener = screen.getByRole('button', { name: 'Voir l’accusé de réception' });
+    await userEvent.click(opener);
+    const dialog = within(await screen.findByRole('dialog', { name: /^Accusé de réception · LGR-/u }));
+    expect(await dialog.findByText('Accusé de réception introuvable')).toBeVisible();
+    expect(dialog.getByRole('button', { name: 'Télécharger' })).toBeDisabled();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(opener).toHaveFocus());
   });
   it('lists the automatic sendings with their provider, and the proofs of sending, previewed and downloaded (11/12/2026)', async () => {
     openAs('cl', '/debiteurs/demo');
