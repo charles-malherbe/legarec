@@ -1,4 +1,5 @@
 import { lazy, Suspense, type CSSProperties } from 'react';
+import { Chiffre } from './Chiffre';
 import { Link } from 'react-router';
 import css from './Repartition.module.css';
 
@@ -35,7 +36,10 @@ export function Repartition({ data, label, valueFormatter = (value) => value.toL
           const content = (
             <>
               <span aria-hidden className={css.dot} style={{ background: item.color }} />
-              <span className={css.name}>{item.name}</span> <strong className={css.value}>{valueFormatter(item.value)}</strong>
+              <span className={css.name}>{item.name}</span>{' '}
+              <strong className={css.value}>
+                <Chiffre value={valueFormatter(item.value)} />
+              </strong>
             </>
           );
           return (
