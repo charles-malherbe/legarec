@@ -1247,7 +1247,8 @@ describe('signature of the letters', () => {
     expect(document.body.textContent).not.toMatch(/Paiement en ligne|SEPA|PCI/);
     await userEvent.type(screen.getByRole('searchbox', { name: 'Rechercher un paramètre' }), 'plafonds');
     expect(screen.getByRole('link', { name: /^Relances ?Plafonds/ })).toBeVisible();
-    expect(screen.queryByRole('link', { name: /Reversements/ })).toBeNull();
+    // Of the page: the side menu has its own « Reversements » (19/12/2026).
+    expect(within(screen.getByRole('main')).queryByRole('link', { name: /Reversements/ })).toBeNull();
   });
 });
 
