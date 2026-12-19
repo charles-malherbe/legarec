@@ -3113,9 +3113,16 @@ export const ARTICLES: Article[] = [
               ],
               [
                 'Courriers',
-                'MySendingBox : « Mode du serveur » (Test ou Production). Un vrai courrier demande aussi « Production » dans Paramètres du cabinet › Cabinet',
+                'MySendingBox : « Mode du serveur » (Test ou Production). Un vrai courrier demande aussi « Production » dans Paramètres du cabinet › Cabinet. La page montre l’état du service, les clés encore à saisir, ce qui part selon le mode et les règles de chaque courrier',
               ],
-              ['SMS', 'SMS Partner : « Mode des SMS » (Simulé ou Production)'],
+              [
+                'SMS',
+                'SMS Partner : « Mode des SMS » (Simulé ou Production). La page montre l’état du service, le parcours d’un SMS, et « Mesurer un SMS » dit combien de SMS compte un texte, sans rien envoyer',
+              ],
+              [
+                'Banque · GoCardless',
+                'Mode de la lecture du compte dédié, pointage des virements et écart toléré. La page montre où en sont les clés et l’accord de la banque, et ce qui se passe selon le cas',
+              ],
               [
                 'BODACC',
                 '« BODACC » (activé par défaut) : les annonces de chaque entreprise débitrice sont lues avec son SIREN seul, à l’ouverture de son dossier, chaque semaine tant qu’un dossier est en cours, et sur « Actualiser », pour le score BODACC ; la page détaille ce score (calcul, niveaux, barème, simulation) ; coupé, rien n’est lu ni calculé pour les débiteurs, la veille quotidienne des procédures collectives continue. Hors production, les annonces sont simulées',

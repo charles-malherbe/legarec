@@ -37,6 +37,7 @@ import { MailboxesCard } from './MailboxesCard';
 import { MediaKit } from './MediaKit';
 import { RolesSection } from './RolesSection';
 import { SecretsCard } from './SecretsCard';
+import { isServicePage, ServiceGuide, ServiceState } from './ServiceCards';
 import { ServiceAccountsCard } from './ServiceAccountsCard';
 import { SignatureCard } from './SignatureCard';
 import css from './Settings.module.css';
@@ -199,6 +200,8 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
   return (
     <div className={layout.stack}>
       {fields.length > 0 && data.canEdit && !dirty && <Statut label="Tout est à jour" tone="success" />}
+      {/* Courriers, SMS and Banque (19/12/2026): where the service stands above its settings, how it works under them. */}
+      {scope === 'techniques' && isServicePage(id) && <ServiceState page={id} data={data} />}
       {id === 'users' && <MembersCard />}
       {id === 'kit' && <MediaKit />}
       {/* Rôles et permissions (13/12/2026): its own page, from packages/contracts/src/permissions.ts; the flat table of the
@@ -301,6 +304,7 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
           </Fragment>
         );
       })}
+      {scope === 'techniques' && isServicePage(id) && <ServiceGuide page={id} />}
       {/* The score drawn from the BODACC, in detail (19/12/2026), under its switch. */}
       {scope === 'techniques' && id === 'bodacc' && <BodaccScaleCards />}
       {/* « Signature des courriers » (questions 308 and 378): after the identity of the firm and its mode of letters. */}
