@@ -143,6 +143,20 @@ describe('the follow-up of the plans (17/12/2026)', () => {
     // The version shown has changed: a second cancellation is refused.
     expect((await call('cl', '/payment-plans/p1/cancellation', { reason: 'Encore', version: 1 })).status).toBe(409);
   });
+  it('deletes a plan never signed, after its summary; a running plan keeps « Annuler le plan » (19/12/2026)', async () => {
+    openAs('cl', '/echeanciers');
+    const table = await screen.findByRole('table', { name: 'Plans de paiement' });
+    await userEvent.click(await within(table).findByRole('button', { name: /Bâtiplus SAS/ }));
+    expect(screen.queryByRole('button', { name: 'Annuler le plan' })).toBeNull();
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer l’échéancier' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText(/n’a jamais été signé/u)).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Supprimer l’échéancier' }));
+    expect(await screen.findByText('Échéancier de Bâtiplus SAS supprimé.')).toBeVisible();
+    expect(await call('cl', '/payment-plans/p5/deletion', { version: 1 })).toMatchObject({ status: 404 });
+    // A running plan is never deleted, only cancelled.
+    expect((await call('cl', '/payment-plans/p1/deletion', { version: 1 })).status).toBe(409);
+  });
   it('replaces a running plan by a new version from « Modifier le plan »', async () => {
     openAs('cl', '/echeanciers?onglet=en-defaut');
     await userEvent.click(await screen.findByRole('button', { name: /Nordis Logistique/ }));
@@ -296,6 +310,27 @@ describe('reminders', () => {
     expect(await screen.findByText(/reportée au 22\/11\/2026/)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     expect(await screen.findByRole('button', { name: 'Reporter : Fromagerie Durand' })).toBeVisible();
+  });
+  it('changes a reminder planned by hand, then deletes it after its summary (19/12/2026)', async () => {
+    openAs('cl', '/relances');
+    const [edit] = await screen.findAllByRole('button', { name: /^Modifier la relance : / }, { timeout: 5000 });
+    const debtor = edit!.getAttribute('aria-label')!.replace('Modifier la relance : ', '');
+    await userEvent.click(edit!);
+    const form = within(await screen.findByRole('form', { name: 'Modifier la relance' }));
+    await userEvent.click(form.getByRole('button', { name: 'Courrier / LRAR' }));
+    await userEvent.clear(form.getByLabelText(/^Objet/u));
+    await userEvent.click(form.getByRole('button', { name: 'Enregistrer' }));
+    expect(await form.findByText('Indiquez l’objet de la relance.')).toBeVisible();
+    await userEvent.type(form.getByLabelText(/^Objet/u), 'Courrier de rappel du solde');
+    await userEvent.click(form.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Relance modifiée.')).toBeVisible();
+    expect(await screen.findByText(/Courrier de rappel du solde/u)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: `Supprimer la relance : ${debtor}` }));
+    const dialog = await inDialog();
+    expect(dialog.getByText('Courrier de rappel du solde')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Supprimer' }));
+    expect(await screen.findByText('Relance supprimée.')).toBeVisible();
+    expect(screen.queryByText(/Courrier de rappel du solde/u)).toBeNull();
   });
   it('confirms a send and filters by type', async () => {
     openAs('cl', '/relances');

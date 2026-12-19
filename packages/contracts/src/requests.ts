@@ -18,7 +18,7 @@ import {
   paymentStatus,
   renewedCode,
 } from './cases';
-import { litigationOutcome, litigationStage, newReminder, planCancellationBody, planRevisionBody } from './collection';
+import { litigationOutcome, litigationStage, newReminder, planCancellationBody, planDiscardBody, planRevisionBody } from './collection';
 import { creditNoteDraftBody, creditNoteIssue } from './creditNotes';
 import { emailCheckBody, enrichmentFileBody } from './enrichment';
 import {
@@ -196,7 +196,10 @@ export const gdprAnswerBody = z.object({ status: z.enum(['OPEN', 'ANSWERED', 'RE
 /** As many cases as were shown (`GET …/erasure`): any difference and nothing is erased (409). */
 export const gdprErasureBody = z.object({ expectedCases: z.number().int().min(0).max(1000), expectedDigest: z.string().regex(/^[0-9a-f]{64}$/u) });
 
-export const reminderBody = z.object({ date: z.iso.date(), time: newReminder.shape.time, done: z.boolean() }).partial();
+/** Moved, marked done, or changed with « Modifier » (channel and object too, 19/12/2026). */
+export const reminderBody = z
+  .object({ date: z.iso.date(), time: newReminder.shape.time, done: z.boolean(), type: newReminder.shape.type, title: newReminder.shape.title })
+  .partial();
 /** A file sent as the whole body (`POST /documents/import`), up to 15 Mo: its real type is checked by the API. */
 export const FILE_MAX_BYTES = 15 * 1024 * 1024;
 export const fileBody = z.custom<Uint8Array>((value) => value instanceof Uint8Array && value.byteLength > 0 && value.byteLength <= FILE_MAX_BYTES, {
@@ -480,6 +483,7 @@ export const REQUEST_BODIES = {
     'POST /payment-plans/export': searchBody,
     'POST /payment-plans/:id/cancellation': planCancellationBody,
     'POST /payment-plans/:id/revision': planRevisionBody,
+    'POST /payment-plans/:id/deletion': planDiscardBody,
     'PUT /sendings/:id/settlement': sendingSettlementBody,
     // « Importer depuis MySendingBox » of Suivi des courriers (13/12/2026): from which day; then each letter matched or ignored.
     'POST /letters/imports': letterImportAsk,

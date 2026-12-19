@@ -209,6 +209,9 @@ export const plansData = z.object({
 });
 
 /** « Annuler le plan » (17/12/2026): the reason, kept with the plan, and the version shown. */
+/** « Supprimer » a plan never signed (19/12/2026): these states only, at the version shown; any other is cancelled. */
+export const DISCARDABLE_PLAN_STATES: readonly PlanState[] = ['PENDING_MANAGER', 'WAITING_CREDITOR', 'WAITING_DEBTOR'];
+export const planDiscardBody = z.object({ version: z.number().int().min(1).max(1_000_000) });
 export const planCancellationBody = z.object({
   reason: z.string().trim().min(1, { error: 'Indiquez le motif de l’annulation.' }).max(500, { error: '500 caractères au plus.' }),
   version: z.number().int().min(1).max(1_000_000),

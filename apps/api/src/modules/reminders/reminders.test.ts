@@ -93,6 +93,42 @@ describe('the agenda of the reminders', () => {
     ]);
   });
 
+  it('« Modifier » changes the channel, day, hour and object, and reads the caps and hours again; « Supprimer » removes it (19/12/2026)', async () => {
+    const [debtor] = await rows<{ id: string }>("INSERT INTO debtors (kind, name) VALUES ('COMPANY', 'Atelier Agenda') RETURNING id");
+    const mine = await caseOf(debtor!.id, test.s.officerA, 'Agenda Delta');
+    const { id } = reminderPlanned.parse((await plan('officerA', mine, 'CALL')).body);
+    expect((await call('director', 'PUT', `/reminders/${id}`, { title: 'Autre' })).status).toBe(403);
+    expect((await call('officerA', 'PUT', `/reminders/${id}`, { title: '' })).status).toBe(422);
+    // Outside the hours: the warning comes back; within them again, it goes.
+    expect((await call('officerA', 'PUT', `/reminders/${id}`, { type: 'EMAIL', time: '20:00', title: 'Rappel du solde' })).status).toBe(204);
+    expect(await rows('SELECT kind, title, due_time, warning FROM planned_reminders WHERE id = $1', [id])).toEqual([
+      { kind: 'EMAIL', title: 'Rappel du solde', due_time: '20:00', warning: '20:00 : hors des plages autorisées (09:00–19:00)' },
+    ]);
+    expect((await call('officerA', 'PUT', `/reminders/${id}`, { time: '10:00' })).status).toBe(204);
+    // It does not count itself against the cap: one text a week, and it is the only one.
+    expect((await call('officerA', 'PUT', `/reminders/${id}`, { type: 'SMS' })).status).toBe(204);
+    expect(await rows('SELECT warning FROM planned_reminders WHERE id = $1', [id])).toEqual([{ warning: null }]);
+    expect((await call('officerB', 'DELETE', `/reminders/${id}`)).status).toBe(404);
+    expect((await call('officerA', 'DELETE', `/reminders/${id}`)).status).toBe(204);
+    expect(await rows('SELECT id FROM planned_reminders WHERE id = $1', [id])).toEqual([]);
+    expect(await rows("SELECT title FROM case_events WHERE case_id = $1 AND kind LIKE 'REMINDER_%' ORDER BY occurred_at", [mine])).toEqual([
+      { title: 'Relance planifiée' },
+      { title: 'Relance modifiée' },
+      { title: 'Relance déplacée' },
+      { title: 'Relance modifiée' },
+      { title: 'Relance planifiée supprimée' },
+    ]);
+  });
+
+  it('keeps the channel and object of a done reminder, even straight in PostgreSQL', async () => {
+    const [debtor] = await rows<{ id: string }>("INSERT INTO debtors (kind, name) VALUES ('COMPANY', 'Forge Agenda') RETURNING id");
+    const mine = await caseOf(debtor!.id, test.s.officerA, 'Agenda Epsilon');
+    const { id } = reminderPlanned.parse((await plan('officerA', mine, 'LETTER')).body);
+    expect((await call('officerA', 'PUT', `/reminders/${id}`, { done: true })).status).toBe(204);
+    expect((await call('officerA', 'PUT', `/reminders/${id}`, { title: 'Autre' })).body).toEqual({ code: 'DONE' });
+    await expect(rows("UPDATE planned_reminders SET title = 'Autre' WHERE id = $1", [id])).rejects.toThrow(/reminder done/u);
+  });
+
   it('exports for a calendar the reminders still to do on one’s own cases, by their reference, never a name (13/12/2026)', async () => {
     const [debtor] = await rows<{ id: string }>("INSERT INTO debtors (kind, name) VALUES ('COMPANY', 'Boulangerie Calendrier') RETURNING id");
     const own = await caseOf(debtor!.id, test.s.officerA, 'Créancier du calendrier');

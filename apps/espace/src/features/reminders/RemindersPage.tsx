@@ -28,6 +28,7 @@ import { soonAt } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
 import { matches } from '../../shared/listState';
 import { officerOptions } from '../../shared/officers';
+import { EditReminder } from './EditReminder';
 import { PlanReminder } from './PlanReminder';
 import { UncertainSendings } from './UncertainSendings';
 import { useCurrentUser } from '../../app/session';
@@ -103,6 +104,7 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
   const validates = user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER';
   const choices = useApi(caseChoices, '/cases/choices', { enabled: validates });
   const [planning, setPlanning] = useState(false);
+  const [editing, setEditing] = useState<Reminder | null>(null);
   const { exporting, exportFile } = useExport();
   const month = selected.slice(0, 7);
   const inScope = useMemo(
@@ -159,6 +161,25 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
       onConfirm: async () => {
         await change(`/reminders/${item.id}`, { method: 'PUT', body: { done: true } });
         toast({ message: 'Relance envoyée.' });
+      },
+    });
+  /** Planned by hand and not done: « Modifier » and « Supprimer » (19/12/2026); never an installment nor an automatic send. */
+  const ownedBy = (item: Reminder) => !item.automatic && !item.done && item.canAct && item.type !== 'INSTALLMENT' && item.type !== 'COURT_DEADLINE';
+  const remove = (item: Reminder) =>
+    confirm({
+      title: `Supprimer cette relance de ${companyName(item.debtor)} ?`,
+      body: 'Elle sort de l’agenda ; l’historique du dossier garde la trace de sa suppression.',
+      tone: 'danger',
+      confirmLabel: 'Supprimer',
+      details: [
+        { k: 'Débiteur', v: companyName(item.debtor) },
+        { k: 'Canal', v: REMINDER_LABELS[item.type] },
+        { k: 'Date', v: `${fr(item.date, { day: '2-digit', month: '2-digit', year: 'numeric' })}${item.time ? ` à ${item.time}` : ''}` },
+        { k: 'Objet', v: item.title },
+      ],
+      onConfirm: async () => {
+        await change(`/reminders/${item.id}`, { method: 'DELETE' });
+        toast({ message: 'Relance supprimée.' });
       },
     });
   const point = async (item: Reminder) => {
@@ -393,6 +414,24 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
                             ariaLabel={`Reporter : ${companyName(item.debtor)}`}
                             onPress={() => void postpone(item)}
                           />
+                          {ownedBy(item) && (
+                            <>
+                              <Bouton
+                                variant="secondary"
+                                size="sm"
+                                label="Modifier"
+                                ariaLabel={`Modifier la relance : ${companyName(item.debtor)}`}
+                                onPress={() => setEditing(item)}
+                              />
+                              <Bouton
+                                variant="danger-outline"
+                                size="sm"
+                                label="Supprimer"
+                                ariaLabel={`Supprimer la relance : ${companyName(item.debtor)}`}
+                                onPress={() => remove(item)}
+                              />
+                            </>
+                          )}
                           {action(item)}
                         </span>
                       )}
@@ -425,6 +464,7 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
           </Carte>
         </aside>
       </div>
+      {editing && <EditReminder item={editing} today={today} onClose={() => setEditing(null)} />}
     </>
   );
 }
