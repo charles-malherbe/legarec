@@ -1020,8 +1020,9 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
+              'Cette page sert au recouvrement : retrouver les coordonnées professionnelles d’une entreprise. Ne vous en servez pas pour prospecter ; une partie des entreprises l’a refusé au registre.',
               'Vos fichiers ne sont visibles que de vous. Ils sont gardés chiffrés, puis effacés au bout de 30 jours ; « Supprimer » les efface tout de suite.',
-              'Sources : registre des entreprises, site officiel de l’entreprise, contrôle de la TVA. Ni réseaux sociaux ni annuaires achetés.',
+              'Sources : registre des entreprises et site officiel de l’entreprise. Ni réseaux sociaux ni annuaires achetés.',
               'L’envoi et le téléchargement sont notés au journal d’audit, sans le nom du fichier.',
               'Une personne qui demande à ne plus être recherchée est ajoutée à la liste d’opposition par le Développeur.',
             ],

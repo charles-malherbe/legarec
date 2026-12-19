@@ -80,7 +80,7 @@ services:
       args:
         PORTAL: espace
         VITE_API_URL: 'https://api.legarec.fr/staff'
-        VITE_FEATURES: 'emails,mailboxes,sms,calls,letters,document-sending,template-tests'
+        VITE_FEATURES: 'emails,mailboxes,sms,calls,letters,document-sending,template-tests,enrichment'
 
   partenaires:
     <<: *portal
