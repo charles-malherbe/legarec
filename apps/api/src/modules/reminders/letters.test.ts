@@ -416,6 +416,10 @@ describe('Rédiger un courrier (question 210)', () => {
       { title: 'Attestation de solde', category: 'RECEIPT' },
     ]);
     expect(worker.letterPages.at(-1)).toContain('a réglé l’intégralité des sommes dues');
+    // What was received, and nothing asked any more: no account, no legal reminder of a collection (19/12/2026).
+    expect(worker.letterPages.at(-1)).toContain('Détail des règlements reçus');
+    expect(worker.letterPages.at(-1)).toContain('<td>Chèque</td>');
+    expect(worker.letterPages.at(-1)).not.toMatch(/Par virement|L111-8/u);
     expect(worker.letterPages.at(-1)).toContain('F-2026-0712');
     // By the post, as a plain letter, for the case closed by its payment (question 210).
     const posted = await compose('officerA', { caseIds: [found.id], channel: 'LETTER', template: 'CLEARANCE' });
@@ -566,7 +570,11 @@ describe('Rédiger un courrier (question 210)', () => {
     await worker.run();
     expect(await lines(found.id)).toMatchObject([{ channel: 'LETTER', template: 'PAYMENT_PLAN', status: 'SENT' }]);
     const page = worker.letterPages.at(-1)!.replace(/\s/gu, ' ');
-    expect(page).toContain('3 mensualités de 6 200.00');
+    expect(page).toContain('un paiement en 3 échéances');
+    // Each installment with what is left after it, then how to sign in the debtor's space (19/12/2026).
+    for (const left of ['12 400.00', '6 200.00', '0.00 €']) expect(page, left).toContain(left);
+    expect(page).toContain('3 / 3');
+    expect(page).toContain('aria-label="QR code : signer l’échéancier en ligne"');
     expect(page).toContain('18 600.00');
     // Its transfer QR code asks the first installment it announces, never the whole plan (question 345).
     expect(worker.letterPages.at(-1)).toContain(await transferQrOf(found.id, 'EUR6200.00'));

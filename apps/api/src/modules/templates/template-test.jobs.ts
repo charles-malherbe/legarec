@@ -1,6 +1,7 @@
 import { sirenGroups, type Zones } from '@legarec/contracts';
 import { customTemplate, sampleClaim, TEMPLATE_CATALOGUE, type StoredTemplate } from '@legarec/contracts/templateCatalogue';
 import { plainTextOf, type ClaimInvoice } from '@legarec/documents';
+import { EMAIL_LOGO } from '../../emails/config';
 import { AUTOMATIC_SENDER, type AutomaticMessage } from '../../emails/emails.service';
 import { allowedOutsideProduction, ProviderRefused, type ResendClient } from '../../emails/resend';
 import { postalOf } from '../../letters/postal';
@@ -66,6 +67,8 @@ export function exampleFacts(index: number, firm: (field: string) => string): { 
       'cabinet.ville': postalOf(firm('address'))?.city ?? '',
       'cabinet.banque': typed(firm('bankName')),
       'cabinet.bic': typed(firm('bic')),
+      'cabinet.forme': typed(firm('legalForm')),
+      'cabinet.rcs': typed(firm('rcs')),
       'paiement.iban': firm('iban'),
     },
     invoices,
@@ -128,6 +131,7 @@ export function templateTestJobs({
           mode: 'E-mail',
           address: (values['debiteur.adresse'] ?? '').split('\n'),
           invoices,
+          logo: EMAIL_LOGO,
         });
         if (missing.length > 0) throw new GiveUp('UNREADABLE_MESSAGE');
         // A value of the firm, or a text of the template, still between brackets: nothing leaves with it.

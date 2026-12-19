@@ -48,3 +48,18 @@ it('says where the reading of the bank stands, and how a transfer is pointed', a
   expect(line(needs, 'Pointage des virements')).toHaveTextContent('Désactivé');
   expect(within(screen.getByRole('table', { name: 'Pointage d’un virement selon le cas' })).getAllByRole('row')).toHaveLength(6);
 });
+
+it('says what 3CX still needs, and where each option that Legarec does not read is decided', async () => {
+  server.use(status('TELEPHONY', 'NOT_CONFIGURED', 'NO_KEY'), secrets('TCX_API_CLIENT_ID'));
+  const { container } = openAs('dev', '/parametres/techniques/telephonie');
+  expect(await screen.findByText('Clé du prestataire absente')).toBeVisible();
+  const needs = screen.getByRole('list', { name: 'Ce qu’il faut pour relier 3CX' });
+  expect(await within(needs).findByText('Incomplet')).toBeVisible();
+  expect(await within(needs).findByText(/^\d+ sur \d+$/u)).toBeVisible();
+  expect(line(needs, 'Adresse du standard')).toHaveTextContent('Non saisie');
+  expect(screen.getAllByText('Se règle dans 3CX')).toHaveLength(2);
+  expect(within(screen.getByRole('table', { name: 'Où se décide chaque option de la téléphonie' })).getAllByRole('row')).toHaveLength(6);
+  expect(screen.getByRole('table', { name: 'Codes de qualification' })).toBeVisible();
+  expect(document.body.textContent).not.toMatch(/envoyés? à 3CX/u);
+  expect(await axeViolations(container)).toEqual([]);
+});

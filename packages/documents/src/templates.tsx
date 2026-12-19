@@ -1,10 +1,12 @@
 import { fill, paragraphsOf, type Zones } from '@legarec/contracts';
 import { SMS_STOP_NOTICE } from '@legarec/contracts/templateCatalogue';
 import { markedValues, marksToHtml } from '@legarec/contracts/templateRender';
+import { MSO_HEAD } from './emails/firm/components/layout';
+import { TemplateEmail } from './emails/template-email';
 import { renderPage } from './page';
 import { BillingPage, type BillingBlocks, type BillingFamily, type BillingLine } from './pdf/BillingPage';
 import type { CharteAssets } from './pdf/Charte';
-import { addressFits, Letter, RecoveryEmail, type ClaimInvoice } from './pdf/Letter';
+import { addressFits, Letter, type ClaimInvoice, type LetterPlan, type LetterSettlement } from './pdf/Letter';
 
 /**
  * The templates of Paramètres › Modèles as they leave (15/12/2026, end of Handlebars): their zones filled by `fill`, then
@@ -50,6 +52,11 @@ export interface RecoveryFacts {
   signature?: string;
   /** A letter: its kind in the top right corner (« Mise en demeure »), the name of its template. */
   title?: string;
+  /** A letter: the plan it proposes, or what a settled case has received (19/12/2026). */
+  plan?: LetterPlan;
+  settlement?: LetterSettlement;
+  /** An e-mail: the address of the logo in what is sent; the logo of the charte itself in a preview. */
+  logo?: string;
 }
 
 /**
@@ -73,9 +80,9 @@ export function renderRecovery(
     address: facts.address,
     invoices: facts.invoices,
   };
-  const html = renderPage(
+  const page = renderPage(
     facts.kind === 'EMAIL' ? (
-      <RecoveryEmail data={data} />
+      <TemplateEmail data={data} logo={facts.logo ?? assets.logo} />
     ) : (
       <Letter
         data={{
@@ -85,11 +92,15 @@ export function renderRecovery(
           ...(facts.access ? { access: facts.access } : {}),
           ...(facts.signature ? { signature: facts.signature } : {}),
           ...(facts.title ? { kind: facts.title } : {}),
+          ...(facts.plan ? { plan: facts.plan } : {}),
+          ...(facts.settlement ? { settlement: facts.settlement } : {}),
         }}
         assets={assets}
       />
     ),
   );
+  // The style of Outlook for Windows, as the firm's `renderToEmail` adds it to every e-mail.
+  const html = facts.kind === 'EMAIL' ? page.replace('</head>', `${MSO_HEAD}</head>`) : page;
   return {
     subject: oneLine(subject.text),
     html: highlight ? marksToHtml(html) : html,

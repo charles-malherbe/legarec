@@ -37,7 +37,7 @@ import { MailboxesCard } from './MailboxesCard';
 import { MediaKit } from './MediaKit';
 import { RolesSection } from './RolesSection';
 import { SecretsCard } from './SecretsCard';
-import { isServicePage, ServiceGuide, ServiceState } from './ServiceCards';
+import { DECIDED_ELSEWHERE, isServicePage, ServiceGuide, ServiceState } from './ServiceCards';
 import { ServiceAccountsCard } from './ServiceAccountsCard';
 import { SignatureCard } from './SignatureCard';
 import css from './Settings.module.css';
@@ -290,7 +290,7 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
                     locked={field.locked}
                     placeholder={PLACEHOLDERS[field.id]}
                     disabled={!data.canEdit || (field.locked && field.kind === 'text')}
-                    status={field.status ?? undefined}
+                    status={field.status ?? (id === 'telephonie' ? DECIDED_ELSEWHERE[field.id] : undefined)}
                     statusTone={field.statusTone}
                     error={problems[field.id]}
                     onChange={(value) => set(field.id, value)}

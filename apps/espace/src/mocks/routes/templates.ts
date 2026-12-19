@@ -1,4 +1,13 @@
-import { checkTextTemplate, TEMPLATE_MAX_BYTES, whileHidden, type Session, type TemplateDetail, type TemplateRender, type Zones } from '@legarec/contracts';
+import {
+  checkTextTemplate,
+  PLACEHOLDER,
+  TEMPLATE_MAX_BYTES,
+  whileHidden,
+  type Session,
+  type TemplateDetail,
+  type TemplateRender,
+  type Zones,
+} from '@legarec/contracts';
 import {
   ACCESS_CODE_FIELD,
   billingSample,
@@ -6,6 +15,7 @@ import {
   customTemplate,
   previewable,
   sampleClaim,
+  sampleTables,
   slug,
   specOf,
   storedSource,
@@ -92,7 +102,6 @@ const detail = (item: Stored, session: Session): TemplateDetail => {
 };
 /** The logo and the fonts are those of the browser here: the API embeds those of the charte. */
 const ASSETS: CharteAssets = { logo: '', poppins400: '', poppins500: '', poppins700: '' };
-const PLACEHOLDER = /\[[^\]\n]{2,}\]/u;
 /** The fixed parts of an invoice, a quote or a contract of the example, as the API prints an issued document. */
 const blocOf = (item: Stored, values: Record<string, string>): BillingBlocks => {
   const quote = Boolean(item.quote);
@@ -145,6 +154,7 @@ const rendered = (item: Stored, zones: Zones, index: number, highlight: boolean)
       invoices,
       reference: values['dossier.reference'] ?? '',
       title: item.name,
+      ...sampleTables(item.id, index),
     },
     ASSETS,
     highlight,

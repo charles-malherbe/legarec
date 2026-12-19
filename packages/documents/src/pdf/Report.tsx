@@ -7,6 +7,8 @@ export interface ReportData {
   kicker: string;
   /** The return address under the logo (« LEGAREC · 42 rue … »), from Paramètres › Cabinet; none, the logo alone. */
   sender?: string;
+  /** Under it, the legal form and the RCS of the firm once typed. */
+  identity?: string;
   title: string;
   span: string;
   scope: string;
@@ -40,8 +42,8 @@ const CSS = `${NUMBERED_PAGES}
   body { counter-reset: part; }
   h2::before { counter-increment: part; content: counter(part) '. '; }
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(40mm, 1fr)); gap: 3mm; margin: 0 0 2mm; break-inside: avoid; }
-  .kpi { padding: 3.4mm 2.6mm; background: var(--panel); border: 0.26mm solid var(--line); border-radius: 2.5mm; text-align: center; }
-  .kpi b { display: block; font-size: 14pt; line-height: 1.25; color: var(--navy); white-space: nowrap; }
+  .kpi { padding: 2.4mm 2mm; background: var(--panel); border: 0.26mm solid var(--line); border-radius: 2.5mm; text-align: center; }
+  .kpi b { display: block; font-size: 13pt; line-height: 1.2; color: var(--navy); white-space: nowrap; }
   .kpi .label { margin: 0.8mm 0 0; }
   .kpi .delta { display: block; font-size: 7.5pt; line-height: 1.35; color: var(--slate); }
   .box .small { margin-top: 1.6mm; }
@@ -69,7 +71,13 @@ export function Report({ data, assets }: { data: ReportData; assets: CharteAsset
   const shown = parts(data);
   return (
     <PdfPage title={data.title} assets={assets} css={CSS}>
-      <DocHead assets={assets} kind={data.kicker} subtitle={data.title} {...(data.sender ? { sender: data.sender } : {})} />
+      <DocHead
+        assets={assets}
+        kind={data.kicker}
+        subtitle={data.title}
+        {...(data.sender ? { sender: data.sender } : {})}
+        {...(data.identity ? { identity: data.identity } : {})}
+      />
       <table className="meta">
         <tbody>
           <tr>
