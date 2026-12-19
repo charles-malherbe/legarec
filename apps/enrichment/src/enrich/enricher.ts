@@ -145,6 +145,7 @@ class Run {
       signal: this.signal,
       known: (field) => this.known(field),
       trust: (field) => this.trust(field),
+      confirmed: (field) => this.confirmed(field),
       refuses: (subject) => this.optOut.refusals(subject).length > 0,
       refuse: () => {
         if (open()) this.refuse('REGISTER');
@@ -190,9 +191,12 @@ class Run {
   }
 
   private trust(field: FieldName): number | null {
-    if (this.known(field) === null) return null;
+    return this.known(field) === null ? null : (this.confirmed(field) ?? 1);
+  }
+
+  private confirmed(field: FieldName): number | null {
     const given = this.refutations.has(field) ? null : (this.given[field] ?? null);
-    return settle(field, given, this.evidence(field, []), false).confidence ?? 1;
+    return settle(field, given, this.evidence(field, []), false).confidence;
   }
 
   private evidence(field: FieldName, sources: readonly Source[]): Evidence {

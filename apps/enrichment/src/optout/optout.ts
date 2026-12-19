@@ -1,6 +1,6 @@
 import { transaction, type Database } from '../storage/database';
 import type { Digests } from '../crypto/digest';
-import { normalize, normalizeDomain, normalizeEmail, normalizeSiren, type OptOutKind } from './normalize';
+import { normalize, normalizeDomain, comparableEmail, normalizeSiren, type OptOutKind } from './normalize';
 
 export interface Subject {
   email?: string | null | undefined;
@@ -56,8 +56,10 @@ export class OptOutList {
 
   /** The kinds that refuse this subject; empty: it may be processed. An e-mail is refused by its own entry or by its domain's. */
   refusals(subject: Subject): OptOutKind[] {
-    const email = subject.email ? normalizeEmail(subject.email) : null;
-    const domains = [subject.domain ? normalizeDomain(subject.domain) : null, email ? email.slice(email.lastIndexOf('@') + 1) : null];
+    const email = subject.email ? comparableEmail(subject.email) : null;
+    // The domain counts however the rest is written.
+    const host = subject.email?.includes('@') ? normalizeDomain(subject.email.slice(subject.email.lastIndexOf('@') + 1)) : null;
+    const domains = [subject.domain ? normalizeDomain(subject.domain) : null, host];
     const refused = new Set<OptOutKind>();
     if (this.has('email', email)) refused.add('email');
     if (domains.some((domain) => withParents(domain).some((name) => this.has('domain', name)))) refused.add('domain');

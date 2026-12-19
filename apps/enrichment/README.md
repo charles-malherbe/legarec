@@ -40,7 +40,7 @@ Les tests bloquent tout accès réseau hors de la boucle locale (`test/setup.ts`
 
 Variables listées dans [`env.example`](env.example). En production, le fichier `/etc/legarec/enrichissement.env` du serveur, hors du dépôt. Une valeur invalide arrête le service au démarrage ; le message nomme la variable, jamais sa valeur.
 
-`ENRICHMENT_HASH_KEY` (32 caractères au moins, tirés au hasard) protège la liste d'opposition et les clés d'API : la changer rend la liste inopérante et invalide toutes les clés. Elle se garde dans le gestionnaire de mots de passe, jamais avec les sauvegardes, qu'elle chiffre.
+`ENRICHMENT_HASH_KEY` (32 caractères au moins, tirés au hasard) protège la liste d'opposition, les clés d'API et les jobs : la changer rend la liste inopérante, invalide toutes les clés et efface les jobs en cours, devenus illisibles. Elle se garde dans le gestionnaire de mots de passe, jamais avec les sauvegardes, qu'elle chiffre.
 
 ## Clés d'API
 
@@ -248,6 +248,8 @@ En dernier, quand le domaine est connu. Remplit `email` pour une personne (prén
 | serveur qui accepte tout, format du domaine connu | `PROBABLE`, 0,70 (`domain-format`) |
 | serveur qui accepte tout, format inconnu | `AMBIGUOUS` : trois candidats, aucun choisi |
 | toutes refusées | `NOT_FOUND` |
+| le site nomme une autre entreprise | `UNKNOWN` ; aucun serveur interrogé |
+| domaine fourni que rien ne confirme (site illisible) | `PROBABLE`, 0,75 au plus |
 | réponse temporaire (4xx) | `UNKNOWN`, `retryable` ; un job redemande après 5 puis 30 minutes |
 | refus qui nous vise (5.7.x), sonde coupée, limite du jour atteinte | `UNKNOWN` ; aucune adresse devinée n'est montrée |
 
@@ -308,7 +310,7 @@ Pour les sources (lot 7), `Verifier.probeDomain(domaine, adresses)` pose plusieu
 
 ### Réglages
 
-`ENRICHMENT_SMTP_CHECK` (`false`), `ENRICHMENT_SMTP_HELO_HOSTNAME` (obligatoire avec le test, un nom avec un point), `ENRICHMENT_SMTP_MAIL_FROM` (`verification@verif.legarec.fr`), `ENRICHMENT_SMTP_PORT` (25), `ENRICHMENT_SMTP_TIMEOUT` (10 s), `ENRICHMENT_SMTP_MAX_MX` (2), `ENRICHMENT_SMTP_CONCURRENCY` (10), `ENRICHMENT_SMTP_PER_HOST` (2), `ENRICHMENT_SMTP_MAX_PER_DOMAIN_PER_DAY` (200), `ENRICHMENT_DNS_TIMEOUT` (5 s), `ENRICHMENT_VERIFY_CACHE_TTL_SECONDS` (3600), `ENRICHMENT_VERIFY_MAX_BATCH` (100), `ENRICHMENT_DISPOSABLE_DOMAINS_FILE` (`./data/disposable_domains.txt`). Les noms suivent la convention du service (préfixe `ENRICHMENT_`).
+`ENRICHMENT_SMTP_CHECK` (`false`), `ENRICHMENT_SMTP_HELO_HOSTNAME` (obligatoire avec le test, un nom avec un point), `ENRICHMENT_SMTP_MAIL_FROM` (`verification@verif.legarec.fr`), `ENRICHMENT_SMTP_PORT` (25), `ENRICHMENT_SMTP_TIMEOUT` (10 s), `ENRICHMENT_SMTP_MAX_MX` (2), `ENRICHMENT_SMTP_CONCURRENCY` (10), `ENRICHMENT_SMTP_PER_HOST` (2), `ENRICHMENT_SMTP_MAX_PER_DOMAIN_PER_DAY` (200 connexions, celles qui échouent comprises), `ENRICHMENT_DNS_TIMEOUT` (5 s), `ENRICHMENT_VERIFY_CACHE_TTL_SECONDS` (3600), `ENRICHMENT_VERIFY_MAX_BATCH` (100), `ENRICHMENT_DISPOSABLE_DOMAINS_FILE` (`./data/disposable_domains.txt`). Les noms suivent la convention du service (préfixe `ENRICHMENT_`).
 
 ### Prérequis de production (lot 11, chacun avec accord)
 

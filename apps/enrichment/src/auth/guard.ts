@@ -1,7 +1,7 @@
 import { Inject, Injectable, SetMetadata, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
-import { isIP, type BlockList } from 'node:net';
+import { BlockList, isIP } from 'node:net';
 import { forbidden, tooMany, unauthorized } from '../http/errors';
 import { ApiKeys, type ApiKey } from './api-keys';
 import { RateLimiter } from './rate-limit';
@@ -22,6 +22,10 @@ export function keyOf(request: KeyedRequest): ApiKey {
   if (!request.apiKey) throw unauthorized();
   return request.apiKey;
 }
+
+const LOOPBACK = new BlockList();
+LOOPBACK.addSubnet('127.0.0.0', 8, 'ipv4');
+LOOPBACK.addAddress('::1', 'ipv6');
 
 function inList(list: BlockList, address: string): boolean {
   const plain = address.startsWith('::ffff:') && isIP(address.slice(7)) === 4 ? address.slice(7) : address;
@@ -44,9 +48,11 @@ export class KeyGuard implements CanActivate {
 
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<KeyedRequest>();
-    if (this.allowed && !inList(this.allowed, request.ip ?? '')) throw forbidden();
     const targets = [context.getHandler(), context.getClass()];
-    if (this.reflector.getAllAndOverride<boolean>(PUBLIC, targets)) return true;
+    const open = this.reflector.getAllAndOverride<boolean>(PUBLIC, targets);
+    // The health check of the container asks from inside it, whatever the networks allowed.
+    if (this.allowed && !inList(this.allowed, request.ip ?? '') && !(open && inList(LOOPBACK, request.ip ?? ''))) throw forbidden();
+    if (open) return true;
     // `Authorization: Bearer <key>`, or `X-API-Key: <key>` (the verification of e-mails, 19/12/2026): the same keys.
     const header = request.headers.authorization ?? '';
     const apiKey = request.headers['x-api-key'];

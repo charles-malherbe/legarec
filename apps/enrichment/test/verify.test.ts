@@ -1,3 +1,4 @@
+import { createServer, type Socket } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Digests } from '../src/crypto/digest';
 import { OptOutList } from '../src/optout/optout';
@@ -6,7 +7,7 @@ import { MailDns, type DnsClient } from '../src/verify/dns';
 import { DailyProbes } from '../src/verify/limits';
 import { DisposableDomains, isRole, suggestDomain } from '../src/verify/lists';
 import { similarity } from '../src/verify/similarity';
-import { ForbiddenCommand, probeHost } from '../src/verify/smtp';
+import { ForbiddenCommand, openSocket, probeHost } from '../src/verify/smtp';
 import { parseAddress } from '../src/verify/syntax';
 import { Verifier, scoreOf } from '../src/verify/verifier';
 import { TEST_HASH_KEY, TEST_SMTP, testVerifier, type VerifyParts } from './app';
@@ -273,6 +274,31 @@ describe('verification', () => {
     expect(JSON.stringify(db.prepare('SELECT * FROM smtp_probes').all())).not.toContain('exemple');
   });
 
+  it('counts every connection in the limit of the day, the failed ones included', async () => {
+    const { verifier, server } = await setUp({ smtp: { brokenStartTls: true, accepted: ['jean@exemple.fr'] }, parts: { perDay: 1 } });
+    expect(await verifier.verify('jean@exemple.fr')).toMatchObject({ status: 'unknown', checks: { smtp_check: 'skipped' } });
+    expect(server.connections).toBe(1);
+  });
+
+  it('says unknown when the address is accepted but the random one gets no clear answer', async () => {
+    const { verifier } = await setUp({ smtp: { rcpt: (address) => (address.startsWith('zz-') ? '451 4.7.1 later' : '250 ok') } });
+    expect(await verifier.verify('jean@exemple.fr')).toMatchObject({ status: 'unknown', checks: { smtp_check: 'accepted', accept_all: null } });
+  });
+
+  it.each([
+    ['never ends its reply', (socket: Socket) => void setInterval(() => socket.write('220-hello\r\n'), 20).unref()],
+    ['sends a line without end', (socket: Socket) => void setInterval(() => socket.write('x'.repeat(60_000)), 1).unref()],
+  ])('leaves a server that %s', async (_name, flood) => {
+    const hostile = createServer((socket) => (socket.on('error', () => undefined), flood(socket)));
+    await new Promise<void>((resolve) => hostile.listen(0, '127.0.0.1', resolve));
+    const { port } = hostile.address() as { port: number };
+    const started = Date.now();
+    const connect = (_host: string, _port: number, timeoutMs: number) => openSocket('127.0.0.1', port, timeoutMs);
+    expect(await probeHost('mx', { port, timeoutMs: 100, helo: 'h.test', mailFrom: 'a@b.test', connect, next: () => null })).toEqual({ kind: 'unreachable' });
+    expect(Date.now() - started).toBeLessThan(3_000);
+    hostile.close();
+  });
+
   it('never writes DATA, nor a line break that would start another command', async () => {
     const server = new FakeSmtp({ catchAll: true });
     servers.push(server);
@@ -306,7 +332,7 @@ describe('several addresses of one domain (for the sources)', () => {
     const grey = await setUp({ smtp: { rcpt: (address) => (address.startsWith('zz-') ? '550 no' : '451 4.7.1 try later') } });
     expect((await grey.verifier.probeDomain('exemple.fr', ['jean@exemple.fr', 'paul@exemple.fr'])).results).toEqual([
       { address: 'jean@exemple.fr', verdict: 'unknown', retryable: true },
-      { address: 'paul@exemple.fr', verdict: 'unknown', retryable: false },
+      { address: 'paul@exemple.fr', verdict: 'unknown', retryable: true },
     ]);
   });
 });

@@ -83,6 +83,9 @@ interface ItemRow {
 }
 const DAY = 86_400_000;
 const JOB = `SELECT *, (SELECT COUNT(*) FROM job_items WHERE job_id = jobs.id AND state = 'DONE') AS done FROM jobs`;
+/** Two retries at most are asked by the runner: beyond, the service fell while it worked on this record. */
+const FALLS_MAX = 4;
+const NOTHING: Enrichment = { complete: false, fields: {} };
 
 /** The jobs, in the file of the service: a restart loses nothing. The records and the results are encrypted (`Vault`). */
 export class JobStore {
@@ -91,6 +94,8 @@ export class JobStore {
     private readonly vault: Vault,
     private readonly days: number,
     private readonly now: () => Date = () => new Date(),
+    /** Told when a job can no longer be read (another key, a damaged line) and was erased. */
+    private readonly onUnreadable: () => void = () => undefined,
   ) {}
 
   private later(ms: number): string {
@@ -169,13 +174,23 @@ export class JobStore {
     return Number((this.db.prepare(`SELECT COUNT(*) AS count FROM job_items WHERE state <> 'DONE'`).get() as { count: number }).count);
   }
 
-  /** What was running when the service stopped starts again. */
+  /** What was running when the service stopped starts again; a record that was there at each fall is closed as it is. */
   recover(): void {
+    const suspects = this.db.prepare(`SELECT job_id, position FROM job_items WHERE state = 'RUNNING' AND attempts >= ?`).all(FALLS_MAX) as unknown as ItemRow[];
+    for (const { job_id: jobId, position } of suspects) this.save({ jobId, position }, NOTHING, null);
     this.db.prepare(`UPDATE job_items SET state = 'WAITING' WHERE state = 'RUNNING'`).run();
   }
 
   /** The next record to enrich: from the job served the longest ago, so that a large file does not hold back a small one. */
   take(): Task | null {
+    for (;;) {
+      const task = this.next();
+      if (task !== 'unreadable') return task;
+      this.onUnreadable();
+    }
+  }
+
+  private next(): Task | 'unreadable' | null {
     return transaction(this.db, () => {
       const at = this.later(0);
       const row = this.db
@@ -185,13 +200,20 @@ export class JobStore {
         )
         .get(at) as (ItemRow & { overwrite: number }) | undefined;
       if (!row) return null;
+      let read: Pick<Task, 'input' | 'previous'>;
+      try {
+        read = { input: this.inputOf(row), previous: this.resultOf(row) };
+      } catch {
+        // Encrypted under another key, or damaged: nobody will ever read this job, and it must not stop the others.
+        this.remove(row.job_id);
+        return 'unreadable';
+      }
       this.db.prepare(`UPDATE job_items SET state = 'RUNNING', attempts = attempts + 1 WHERE job_id = ? AND position = ?`).run(row.job_id, row.position);
       this.db.prepare('UPDATE jobs SET touched_at = (SELECT MAX(touched_at) + 1 FROM jobs) WHERE id = ?').run(row.job_id);
       return {
         jobId: row.job_id,
         position: row.position,
-        input: this.inputOf(row),
-        previous: this.resultOf(row),
+        ...read,
         overwrite: row.overwrite === 1,
         attempts: row.attempts + 1,
       };
@@ -232,14 +254,15 @@ export class JobStore {
       webhook: Uint8Array;
       notices: number;
     })[];
-    return rows.map((row) => ({
-      jobId: row.id,
-      keyId: row.key_id,
-      url: this.vault.open(`${row.id}:webhook`, row.webhook) as string,
-      attempts: row.notices,
-      total: row.total,
-      finishedAt: row.finished_at!,
-    }));
+    return rows.flatMap((row) => {
+      try {
+        const url = this.vault.open(`${row.id}:webhook`, row.webhook) as string;
+        return [{ jobId: row.id, keyId: row.key_id, url, attempts: row.notices, total: row.total, finishedAt: row.finished_at! }];
+      } catch {
+        this.noticed(row.id, null);
+        return [];
+      }
+    });
   }
   /** `retryIn` null: told, or given up. */
   noticed(id: string, retryIn: number | null): void {

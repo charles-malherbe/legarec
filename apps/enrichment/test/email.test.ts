@@ -25,7 +25,10 @@ afterEach(async () => {
 const MARIE = { firstName: 'Marie', lastName: 'Dubreuil', website: 'exemple.fr' };
 const page: SiteFacts = { domain: 'exemple.fr', url: 'https://exemple.fr/', title: '', sirens: [], phones: [], emails: [], people: [], address: null };
 
-async function world(options: FakeSmtpOptions, more: { parts?: VerifyParts; published?: string[]; site?: Partial<SiteFacts>; trust?: number } = {}) {
+async function world(
+  options: FakeSmtpOptions,
+  more: { parts?: VerifyParts; published?: string[]; site?: Partial<SiteFacts>; trust?: number; unconfirmed?: boolean } = {},
+) {
   const server = new FakeSmtp(options);
   await server.start();
   servers.push(server);
@@ -43,7 +46,10 @@ async function world(options: FakeSmtpOptions, more: { parts?: VerifyParts; publ
     id: 'website',
     provides: ['domain', 'genericEmail'],
     applies: ({ record }) => record.website !== undefined,
-    run: async (context) => context.report('domain', { value: 'exemple.fr', method: 'siren-on-the-site', confidence: more.trust ?? 0.97, verifies: true }),
+    run: async (context) =>
+      more.unconfirmed
+        ? context.unknown('domain', false)
+        : context.report('domain', { value: 'exemple.fr', method: 'siren-on-the-site', confidence: more.trust ?? 0.97, verifies: true }),
   };
   const enricher = new Enricher([[site], [new EmailSource(verifier, crawler, formats)]], optOut, logger);
   return {
@@ -120,6 +126,31 @@ describe('the address of a person', () => {
     expect(blocked.asked()).toHaveLength(1);
   });
 
+  it('is to be asked again when even the random address is told « not now »', async () => {
+    const { email, asked } = await world({ rcpt: () => '451 4.7.1 greylisted' });
+    expect(await email()).toMatchObject({ value: null, status: 'UNKNOWN', retryable: true });
+    expect(asked()).toHaveLength(1);
+  });
+
+  it('is not shown from the format alone when the server did not say it accepts anything', async () => {
+    const JEAN = { firstName: 'Jean-François', lastName: 'Dupont', website: 'exemple.fr' };
+    const { email, formats } = await world({ rcpt: (address) => (/^(?:zz-|jean-francois)/u.test(address) ? '550 5.1.1 unknown' : '451 4.2.0 later') });
+    formats.confirm('exemple.fr', 'prenom.nom');
+    expect(await email(JEAN)).toMatchObject({ value: null, status: 'UNKNOWN', retryable: true });
+    const off = await world({}, { parts: { settings: { smtpEnabled: false } } });
+    off.formats.confirm('exemple.fr', 'prenom.nom');
+    expect(await off.email()).toMatchObject({ value: null, status: 'UNKNOWN', retryable: false });
+  });
+
+  it('is not looked for on a site that names another company, and only probable on one nothing confirms', async () => {
+    const other = { siren: '552100554', named: true, role: null, legal: true, url: 'https://exemple.fr/mentions' };
+    const wrong = await world({ accepted: ['marie.dubreuil@exemple.fr'] }, { site: { sirens: [other] }, unconfirmed: true });
+    expect(await wrong.email()).toMatchObject({ value: null, status: 'UNKNOWN', retryable: false });
+    expect(wrong.server.connections).toBe(0);
+    const unread = await world({ accepted: ['marie.dubreuil@exemple.fr'] }, { unconfirmed: true });
+    expect(await unread.email()).toMatchObject({ status: 'PROBABLE', confidence: 0.75 });
+  });
+
   it('is unknown with the probe off, and no server is called', async () => {
     const { email, server } = await world({ accepted: ['marie.dubreuil@exemple.fr'] }, { parts: { settings: { smtpEnabled: false } } });
     expect(await email()).toMatchObject({ value: null, status: 'UNKNOWN', retryable: false });
@@ -156,6 +187,7 @@ describe('the address given', () => {
     [{ accepted: [] }, { status: 'INVALID', method: 'smtp-refused' }],
     [{ catchAll: true }, { status: 'PROBABLE', confidence: 0.5, method: 'catch-all' }],
     [{ rcpt: () => '451 4.2.0 later' }, { status: 'UNKNOWN', retryable: true }],
+    [{ rcpt: (address) => (address.startsWith('zz-') ? '451 4.2.0 later' : '250 ok') }, { status: 'UNKNOWN', retryable: true }],
   ] as [FakeSmtpOptions, object][])('%j', async (options, expected) => {
     expect(await (await world(options)).email(given)).toMatchObject({ value: given.email, ...expected });
   });

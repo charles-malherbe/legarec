@@ -10,12 +10,14 @@ export class Semaphore {
 
   async run<T>(task: () => Promise<T>): Promise<T> {
     if (this.active >= this.size) await new Promise<void>((resolve) => this.queue.push(resolve));
-    this.active += 1;
+    else this.active += 1;
     try {
       return await task();
     } finally {
-      this.active -= 1;
-      this.queue.shift()?.();
+      // The place goes straight to the one who waits: freed first, a newcomer could take it too.
+      const next = this.queue.shift();
+      if (next) next();
+      else this.active -= 1;
     }
   }
 }
@@ -66,7 +68,7 @@ export class TtlCache<T> {
 }
 
 /**
- * How many SMTP conversations were held with a domain today (Paris day), kept in the database under the digest of the domain
+ * How many connections were opened to the mail servers of a domain today (Paris day), kept in the database under the digest of the domain
  * only. Past the limit, the domain is not asked again before tomorrow: a server that sees too many questions from us blocks
  * our address.
  */

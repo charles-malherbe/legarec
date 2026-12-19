@@ -8,6 +8,7 @@ import { JobRunner } from '../src/jobs/runner';
 import { JobStore } from '../src/jobs/store';
 import { Vault } from '../src/crypto/vault';
 import type { Hop } from '../src/net/safe-fetch';
+import { openDatabase } from '../src/storage/database';
 import { startService, TEST_HASH_KEY, type TestService } from './app';
 
 let service: TestService | undefined;
@@ -307,6 +308,30 @@ describe('the work in the background', () => {
     const inAMonth = new JobStore(db, new Vault(TEST_HASH_KEY), 30, () => new Date(Date.parse(large.createdAt) + 30 * 86_400_000 + 60_000));
     expect(inAMonth.purge()).toBe(2);
     expect(db.prepare('SELECT COUNT(*) AS count FROM job_items').get()).toEqual({ count: 0 });
+  });
+
+  it('closes a record that makes the service fall each time, and erases a job it can no longer read', async () => {
+    const { parts, keys } = await start();
+    await parts.runner.stop();
+    const key = keys.create({ name: 'crm' }).key;
+    const db = openDatabase(':memory:');
+    const create = (store: JobStore) =>
+      store.create({ keyId: key.id, owner: null, overwrite: false, webhook: null, items: [{ record: { company: 'Exemple', country: 'FR' } }] });
+    const store = new JobStore(db, new Vault(TEST_HASH_KEY), 30);
+    const { id } = create(store);
+    let falls = 0;
+    while (store.take()) {
+      falls += 1;
+      store.recover();
+    }
+    expect(falls).toBe(4);
+    expect(store.get(id)?.finishedAt).not.toBeNull();
+    const lost = create(store).id;
+    const unreadable = vi.fn();
+    const later = new JobStore(db, new Vault('another-hash-key-0123456789abcdefgh'), 30, undefined, unreadable);
+    expect(later.take()).toBeNull();
+    expect(unreadable).toHaveBeenCalledTimes(1);
+    expect(later.get(lost)).toBeNull();
   });
 
   it('lets go of what runs when the service stops', async () => {

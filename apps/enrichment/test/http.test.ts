@@ -105,21 +105,21 @@ describe('opt-out routes', () => {
 });
 
 describe('network filter', () => {
-  it('refuses a caller outside the allowed networks, key or not, health included (403)', async () => {
+  it('refuses a caller outside the allowed networks, key or not (403); the health check answers the container alone', async () => {
     service = await startService({ ENRICHMENT_ALLOWED_NETWORKS: '192.0.2.0/24, 2001:db8::/32' });
     const { token } = service.keys.create({ name: 'crm' });
-    expect((await fetch(`${service.url}/health`)).status).toBe(403);
+    expect((await fetch(`${service.url}/health`)).status).toBe(200);
     expect((await fetch(`${service.url}/v1/optout`, json(token, { type: 'domain', value: 'exemple.fr' }))).status).toBe(403);
   });
 
   it('lets an allowed caller in', async () => {
     service = await startService({ ENRICHMENT_ALLOWED_NETWORKS: '127.0.0.1' });
-    expect((await fetch(`${service.url}/health`)).status).toBe(200);
+    expect((await fetch(`${service.url}/v1/optout`, json(null, {}))).status).toBe(401);
   });
 
   it('believes X-Forwarded-For only from a trusted proxy', async () => {
     service = await startService({ ENRICHMENT_ALLOWED_NETWORKS: '192.0.2.10' });
-    expect((await fetch(`${service.url}/health`, { headers: { 'X-Forwarded-For': '192.0.2.10' } })).status).toBe(403);
+    expect((await fetch(`${service.url}/v1/verify`, { method: 'POST', headers: { 'X-Forwarded-For': '192.0.2.10' } })).status).toBe(403);
     await service.close();
     service = await startService({ ENRICHMENT_ALLOWED_NETWORKS: '192.0.2.10', ENRICHMENT_TRUSTED_PROXIES: '127.0.0.1' });
     expect((await fetch(`${service.url}/health`, { headers: { 'X-Forwarded-For': '192.0.2.10' } })).status).toBe(200);

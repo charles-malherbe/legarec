@@ -31,7 +31,7 @@ case "${1:-}" in
     expect 'application principale intacte' 200 "https://$host/health"
     closed "$host"
     key=''
-    if [ -t 0 ]; then read -rsp 'Clé d’API (Entrée pour passer) : ' key; echo; fi
+    if [ -t 0 ]; then read -rsp "Clé d'API (Entrée pour passer) : " key; echo; fi
     if [ -n "$key" ]; then
       # By the standard input: a key on a command line is seen by the whole machine.
       authorised() { printf 'header = "Authorization: Bearer %s"\n' "$key" | status --config - "$@"; }

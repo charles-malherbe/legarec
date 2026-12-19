@@ -12,7 +12,7 @@ import { Cache } from '../../storage/cache';
 import { openDatabase } from '../../storage/database';
 import { PhoneSource } from '../phone/phone';
 import { SiteCrawler } from './crawler';
-import { addressIn, emailsIn, sirensIn, withoutHost } from './extract';
+import { addressIn, emailsIn, phonesIn, sirensIn, withoutHost } from './extract';
 import { decode, readPage } from './page';
 import { BraveSearch, type SiteSearch } from './search';
 import { domainsOf, SiteSource } from './site';
@@ -331,5 +331,25 @@ describe('reading a page', () => {
   it('guesses few domains', () => {
     expect(domainsOf(['Mon Exemple SARL', 'MON EXEMPLE'])).toEqual(['monexemple.fr', 'mon-exemple.fr', 'monexemple.com']);
     expect(domainsOf(['AB', null, 'La société des très longs noms de compagnies françaises réunies'])).toEqual([]);
+  });
+});
+
+describe('a page written to tire its reader', () => {
+  it.each([
+    ['spaces in an address of the structured data', `<script type="application/ld+json">{"@type":"Organization","email":"${' '.repeat(400_000)}"}</script>`],
+    ['an endless mailto', `<a href="mailto:${'?'.repeat(400_000)}\nx">a</a>`],
+    ['thousands of addresses', Array.from({ length: 40_000 }, (_item, index) => `a${index}@exemple.fr`).join(' ')],
+    ['thousands of links', Array.from({ length: 20_000 }, (_item, index) => `<a href="tel:+3319900${index}">a</a>`).join('')],
+    ['thousands of numbers', 'SIREN 552100554 '.repeat(50_000)],
+    ['commas after a number', `1${','.repeat(400_000)}`],
+  ])('is read in a moment: %s', (_name, html) => {
+    const started = performance.now();
+    const page = readPage(html);
+    emailsIn(page);
+    phonesIn(page, 'FR');
+    sirensIn(page.text, 'exemple.fr');
+    addressIn(page, true);
+    // Seconds, or minutes, before the limits; the margin is for a busy machine.
+    expect(performance.now() - started).toBeLessThan(3_000);
   });
 });

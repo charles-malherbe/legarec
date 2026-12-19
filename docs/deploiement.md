@@ -583,13 +583,14 @@ Elle demande aux serveurs de messagerie si une adresse existe, sans rien envoyer
 2. DNS chez OVH, zone `legarec.fr` : `verif` A vers cette adresse ; `verif` MX, les serveurs MX Plan de `legarec.fr` ; `verif` TXT `v=spf1 ip4:<adresse> -all`. Rien d'autre ne change dans la zone, et `legarec.fr` n'est jamais l'expéditeur des tests.
 3. Chez l'hébergeur : PTR de l'adresse vers `verif.legarec.fr`.
 4. Messagerie OVH : `verification@verif.legarec.fr` existe ou est redirigée (question 525).
-5. Dans `enrichissement.env` : `ENRICHMENT_SMTP_HELO_HOSTNAME=verif.legarec.fr`, `ENRICHMENT_SMTP_ADDRESS=<adresse>`. Recréer le conteneur, puis contrôler, la sonde encore éteinte :
+5. Adresse de sortie : un serveur qui a plusieurs adresses sort par la principale. Le contrôle ne le voit pas : vérifier que `legarec exec enrichissement node -e "fetch('https://api.ipify.org').then((r) => r.text()).then(console.log)"` affiche bien l'adresse du PTR, sinon régler la traduction d'adresse (SNAT) du réseau `sortie-enrichissement` avant d'aller plus loin.
+6. Dans `enrichissement.env` : `ENRICHMENT_SMTP_HELO_HOSTNAME=verif.legarec.fr`, `ENRICHMENT_SMTP_ADDRESS=<adresse>`. Recréer le conteneur, puis contrôler, la sonde encore éteinte :
 
    ```bash
    legarec exec enrichissement node --env-file=/run/secrets/enrichissement dist/cli.js smtp check
    ```
 
-6. Tout concorde : ajouter `ENRICHMENT_SMTP_CHECK=true`, recréer le conteneur. Au démarrage, le service refait ce contrôle et laisse la sonde coupée à la moindre incohérence (journal : `probe closed`). Retour : remettre `false`, recréer.
+7. Tout concorde : ajouter `ENRICHMENT_SMTP_CHECK=true`, recréer le conteneur. Au démarrage, le service refait ce contrôle et laisse la sonde coupée à la moindre incohérence (journal : `probe closed`). Retour : remettre `false`, recréer.
 
 ## Bucket des documents (`legarec-documents`)
 - **État (13/12/2026) : copie des fichiers, faite par le worker.** Les fichiers des documents restent toujours sur le disque du serveur (`/var/lib/legarec/documents`), où l'API les lit et les écrit : elle n'a aucune sortie vers Internet et n'appelle jamais le bucket. Le worker, qui a une sortie, en garde une copie dans le bucket. Avant le 13/12/2026, nommer le bucket envoyait les nouveaux fichiers dans le bucket seul, hors d'atteinte de l'API : aperçus, téléchargements et dépôts échouaient (signalé par l'utilisateur : « L'aperçu n'a pas pu être affiché »). Cette organisation remplace la voie (a) de la question 205 (sortie de l'API vers Internet), jamais mise en place.

@@ -100,7 +100,9 @@ export function compose(config: Config, db: Database, logger: AppLogger, outside
     ];
   };
   const enricher = new Enricher(outside.stages ?? stages(), optOut, logger);
-  const jobs = new JobStore(db, new Vault(config.ENRICHMENT_HASH_KEY), config.ENRICHMENT_JOBS_RETENTION_DAYS);
+  const jobs = new JobStore(db, new Vault(config.ENRICHMENT_HASH_KEY), config.ENRICHMENT_JOBS_RETENTION_DAYS, undefined, () =>
+    logger.error({ kind: 'jobs', reason: 'unreadable' }, 'job erased'),
+  );
   const notifier = new WebhookNotifier({ store: jobs, keys, digests, logger, userAgent, transport, resolve });
   const runner = new JobRunner({
     store: jobs,

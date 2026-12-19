@@ -91,7 +91,8 @@ export function readCsv(input: string, maxRows: number): Table {
   }
   const [header, ...rows] = lines;
   if (!header) throw new CsvError('empty');
-  const width = Math.max(header.length, ...rows.map((row) => row.length));
+  let width = header.length;
+  for (const row of rows) width = Math.max(width, row.length);
   const full = (row: string[]) => [...row, ...Array<string>(width - row.length).fill('')];
   return { header: full(header), rows: rows.map(full), delimiter };
 }

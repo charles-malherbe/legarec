@@ -87,7 +87,7 @@ export function scoreOf(status: Status, flags: { disposable: boolean; role: bool
 
 /** Of one address, what the conversation with the servers of its domain said. */
 interface Probe {
-  check: Exclude<SmtpCheck, 'skipped'>;
+  check: SmtpCheck;
   reply: Reply | null;
   acceptAll: boolean | null;
   reason: string;
@@ -185,8 +185,6 @@ export class Verifier {
     if (flags.disposable) return answer('risky', 'Adresse jetable : aucun test SMTP.', dnsChecks, flags);
     if (options.smtp === false) return answer('unknown', 'Domaine valide ; adresse non testée (test SMTP non demandé).', dnsChecks, flags);
     if (!this.smtpEnabled) return answer('unknown', 'Domaine valide ; le test SMTP est désactivé sur ce serveur.', dnsChecks, flags);
-    if (!this.parts.probes.take(address.domain))
-      return answer('unknown', 'Domaine valide ; limite quotidienne de tests SMTP atteinte pour ce domaine.', dnsChecks, flags);
     // The list may have changed during the DNS questions.
     if (refused()) return answer('unknown', 'Adresse ou domaine opposé au traitement : rien n’a été vérifié.', {}, flags);
 
@@ -200,7 +198,10 @@ export class Verifier {
       accept_all: probe.acceptAll,
     };
     if (probe.check === 'rejected') return answer('undeliverable', probe.reason, smtpChecks, flags);
-    if (probe.check === 'unknown') return answer('unknown', probe.reason, smtpChecks, flags);
+    if (probe.check !== 'accepted') return answer('unknown', probe.reason, smtpChecks, flags);
+    // Accepted, but nobody knows whether this server ever refuses: that says nothing of the address.
+    if (probe.acceptAll === null)
+      return answer('unknown', 'Adresse acceptée, mais le serveur n’a pas laissé vérifier qu’il en refuse d’autres : rien n’est sûr.', smtpChecks, flags);
     if (probe.acceptAll) return answer('risky', 'Serveur qui accepte toutes les adresses (catch-all) : adresse non confirmée.', smtpChecks, flags);
     return answer('deliverable', 'Adresse acceptée par le serveur de messagerie.', smtpChecks, flags);
   }
@@ -214,21 +215,29 @@ export class Verifier {
     return hosts;
   }
 
-  /** One conversation with one host, within the limits shared by every caller. */
-  private converse(host: string, next: Parameters<typeof probeHost>[1]['next']): Promise<ProbeOutcome> {
-    const { settings } = this.parts;
-    return this.all.run(() =>
-      this.hosts.run(host, () =>
+  /**
+   * One conversation with one host, within the limits shared by every caller: the place at that host first, so that a slow
+   * one keeps none of the places of the others. Each connection counts in the limit of the day, those that fail included.
+   */
+  private async converse(domain: string, host: string, next: Parameters<typeof probeHost>[1]['next']): Promise<ProbeOutcome | { kind: 'limited' }> {
+    const { settings, probes, connect } = this.parts;
+    let limited = false;
+    const outcome = await this.hosts.run(host, () =>
+      this.all.run(() =>
         probeHost(host, {
           port: settings.port,
           timeoutMs: settings.timeoutMs,
           helo: settings.helo,
           mailFrom: settings.mailFrom,
-          connect: this.parts.connect,
+          connect: (...target) => {
+            limited = !probes.take(domain);
+            return limited ? Promise.reject(new Error('limit of the day')) : connect(...target);
+          },
           next,
         }),
       ),
     );
+    return limited ? { kind: 'limited' } : outcome;
   }
 
   /**
@@ -240,11 +249,13 @@ export class Verifier {
     for (const host of hosts.slice(0, this.parts.settings.maxMx)) {
       const knownCatchAll = this.catchAll.get(domain);
       const random = `${this.randomLocal()}@${domain}`;
-      const outcome = await this.converse(host, (replies) => {
+      const outcome = await this.converse(domain, host, (replies) => {
         if (!replies.length) return address;
         const first = replies[0]?.reply;
         return replies.length === 1 && first && ok(first) && knownCatchAll === undefined ? random : null;
       });
+      if (outcome.kind === 'limited')
+        return { check: 'skipped', reply: null, acceptAll: null, reason: 'Domaine valide ; limite quotidienne de tests SMTP atteinte pour ce domaine.' };
       if (outcome.kind === 'unreachable') continue;
       if (outcome.kind === 'sender-refused')
         return {
@@ -303,12 +314,12 @@ export class Verifier {
         results: allowed.map((address) => ({ address, verdict: dead ? ('invalid' as const) : ('unknown' as const), retryable: false })),
       };
     }
-    if (!this.smtpEnabled || !this.parts.probes.take(domain)) return { catchAll: null, results: unknown(allowed) };
+    if (!this.smtpEnabled) return { catchAll: null, results: unknown(allowed) };
     const random = `${this.randomLocal()}@${domain}`;
     for (const host of hosts.hosts.slice(0, this.parts.settings.maxMx)) {
       const known = this.catchAll.get(domain);
       const queue = known === undefined ? [random, ...allowed] : [...allowed];
-      const outcome = await this.converse(host, (replies) => {
+      const outcome = await this.converse(domain, host, (replies) => {
         const last = replies.at(-1);
         if (last && (isBlocking(last.reply) || (last.reply.code >= 400 && last.reply.code < 500))) return null;
         // A catch-all domain: no address tells anything more.
@@ -320,15 +331,18 @@ export class Verifier {
       if (outcome.kind !== 'replies') return { catchAll: null, results: unknown(allowed) };
       const byAddress = new Map(outcome.replies.map((entry) => [entry.address, entry.reply]));
       const randomReply = byAddress.get(random);
+      // « Not now », to the random address or to any other: those not asked yet are to be asked later.
+      const last = outcome.replies.at(-1)?.reply;
+      const later = last !== undefined && last.code >= 400 && last.code < 500 && !isBlocking(last);
       const catchAll = known ?? (randomReply ? (ok(randomReply) ? true : permanent(randomReply) && !isBlocking(randomReply) ? false : null) : null);
       if (catchAll !== null) this.catchAll.set(domain, catchAll);
       const results = allowed.map((address): DomainProbe => {
         const reply = byAddress.get(address);
         if (catchAll) return { address, verdict: 'catch-all', retryable: false };
-        if (!reply) return { address, verdict: 'unknown', retryable: false };
+        if (!reply) return { address, verdict: 'unknown', retryable: later };
         if (ok(reply)) return { address, verdict: 'valid', retryable: false };
         if (permanent(reply) && !isBlocking(reply)) return { address, verdict: 'invalid', retryable: false };
-        return { address, verdict: 'unknown', retryable: !permanent(reply) };
+        return { address, verdict: 'unknown', retryable: !isBlocking(reply) };
       });
       return { catchAll, results: results.filter((result) => !this.parts.optOut.refusesEmail(result.address)) };
     }

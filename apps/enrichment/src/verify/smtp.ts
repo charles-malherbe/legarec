@@ -54,6 +54,12 @@ export function openSocket(address: string, port: number, timeoutMs: number): Pr
   });
 }
 
+/** A reply is a few lines: a server that says more, or never ends, is left there. */
+const LINES_MAX = 100;
+const BYTES_MAX = 64 * 1024;
+/** A whole conversation lasts at most this many times the time given to one step. */
+const STEPS_MAX = 6;
+
 /** One SMTP conversation: replies read line by line, every command checked before it is written. */
 class Session {
   private buffer = '';
@@ -72,6 +78,7 @@ class Session {
     socket.setEncoding('latin1');
     socket.on('data', (chunk: string) => {
       this.buffer += chunk;
+      if (this.buffer.length > BYTES_MAX || this.lines.length > LINES_MAX) return void this.abort();
       let end: number;
       while ((end = this.buffer.indexOf('\n')) >= 0) {
         this.push(this.buffer.slice(0, end).replace(/\r$/u, ''));
@@ -86,6 +93,13 @@ class Session {
     };
     socket.on('error', fail);
     socket.on('close', () => fail(new Error('connection closed')));
+  }
+
+  /** Out of time, or flooded: nothing more is read. */
+  abort(): void {
+    this.buffer = '';
+    this.lines = [];
+    this.socket.destroy(new Error('conversation aborted'));
   }
 
   private push(line: string): void {
@@ -116,7 +130,7 @@ class Session {
   /** A whole reply, its continuation lines (« 250-… ») included. */
   async reply(): Promise<Reply> {
     const texts: string[] = [];
-    for (;;) {
+    while (texts.length < LINES_MAX) {
       const line = await this.nextLine();
       const match = /^(\d{3})([ -]?)(.*)$/u.exec(line);
       if (!match) throw new Error('not an SMTP reply');
@@ -126,6 +140,7 @@ class Session {
         return { code: Number(match[1]), enhanced: /^([245]\.\d{1,3}\.\d{1,3})\b/u.exec(text)?.[1] ?? null, text };
       }
     }
+    throw new Error('reply too long');
   }
 
   /** Writes a command, then reads its reply. DATA and BDAT never leave. */
@@ -216,6 +231,7 @@ export async function probeHost(host: string, options: ProbeOptions, tls = true)
   } catch {
     return { kind: 'unreachable' };
   }
+  const deadline = setTimeout(() => session.abort(), options.timeoutMs * STEPS_MAX);
   try {
     const greeting = await session.reply();
     if (!ok(greeting)) return { kind: 'refused', reply: greeting };
@@ -247,6 +263,7 @@ export async function probeHost(host: string, options: ProbeOptions, tls = true)
     if (error instanceof ForbiddenCommand) throw error;
     return { kind: 'unreachable' };
   } finally {
+    clearTimeout(deadline);
     await session.close();
   }
 }

@@ -111,6 +111,9 @@ export class SiteCrawler {
   }
 }
 
+/** Phones, then addresses, kept of one site. */
+const KEPT_MAX = 500;
+
 interface Reading {
   url: URL;
   html: string;
@@ -234,6 +237,7 @@ class SiteVisit {
     }
     for (const phone of phonesIn(page, country)) {
       const known = found.phones.find((item) => item.e164 === phone.e164);
+      if (!known && found.phones.length >= KEPT_MAX) continue;
       if (!known) found.phones.push({ ...phone, pages: 1, url: at });
       else {
         known.pages += 1;
@@ -241,6 +245,7 @@ class SiteVisit {
       }
     }
     for (const email of emailsIn(page)) {
+      if (found.emails.length + found.people.length >= KEPT_MAX) break;
       if (isCompanyAddress(email, found.domain, names)) {
         if (!found.emails.some((item) => item.value === email)) found.emails.push({ value: email, url: at });
       } else {
