@@ -74,6 +74,8 @@ const MIGRATIONS: string[] = [
      format TEXT NOT NULL,
      confirmed_at TEXT NOT NULL
    ) WITHOUT ROWID;`,
+  // For whom a client sent a job (espace.legarec.fr, one key for the whole team): the digest of its own mark.
+  `ALTER TABLE jobs ADD COLUMN owner TEXT;`,
 ];
 
 export type Database = DatabaseSync;

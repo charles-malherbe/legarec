@@ -23,7 +23,7 @@ Première partie du lot X. Fichiers préparés par Claude Code, vérifiés par G
 | `n8n` | Automatisations (`n8n.legarec.fr`, adresses du cabinet seulement), joint Caddy, l'API et les contrôles internes | 10117 | 1 Go | oui (services appelés par les automatisations) |
 | `enrichissement` (facultatif) | Service d'enrichissement (`api.legarec.fr/v1`, adresses du cabinet seulement) : « Enrichissement », plus bas | 10118 | 512 Mo | oui (registres publics, sites d'entreprises ; IPv4 seulement) |
 
-Conteneurs permanents : 8,3 Go au plus (8,8 Go avec `enrichissement`), dont 2,4 Go pour ClamAV et 1 Go pour n8n. Aucun conteneur ne tourne en root, ni sous le compte 1000 (premier compte du serveur). Systèmes de fichiers en lecture seule, aucun droit Linux, réseaux séparés et fermés au serveur lui-même : un portail ne joint pas la base, n8n ne joint de Legarec que l'API et le service d'enrichissement, ce dernier ne joint ni l'API ni la base, et un autre compte du serveur ne joint ni l'API, ni Loki, ni la base.
+Conteneurs permanents : 8,3 Go au plus (8,8 Go avec `enrichissement`), dont 2,4 Go pour ClamAV et 1 Go pour n8n. Aucun conteneur ne tourne en root, ni sous le compte 1000 (premier compte du serveur). Systèmes de fichiers en lecture seule, aucun droit Linux, réseaux séparés et fermés au serveur lui-même : un portail ne joint pas la base, n8n ne joint de Legarec que l'API et le service d'enrichissement, ce dernier ne joint jamais la base et partage avec l'API un réseau où c'est elle qui l'appelle, et un autre compte du serveur ne joint ni l'API, ni Loki, ni la base.
 
 | Fichiers | Contenu |
 |---|---|
@@ -530,6 +530,14 @@ Service de `apps/enrichment` (son README dit ce qu'il fait). **Éteint tant que 
    ```
 
    Mêmes commandes pour `keys list`, `keys revoke`, `optout counts`. Depuis n8n, l'adresse est `http://enrichissement:3100/v1` (réseau interne) ; ailleurs, `https://api.legarec.fr/v1`, depuis une adresse de `AUTHORIZED_IPS` seulement.
+
+6. Page « Enrichissement » de l'espace (Directeur et Responsable). Créer la clé de l'application :
+
+   ```bash
+   legarec exec enrichissement node --env-file=/run/secrets/enrichissement dist/cli.js keys create --name espace --rate 600
+   ```
+
+   L'ajouter à `/etc/legarec/api.env` (`ENRICHMENT_API_KEY=lgr_…`), puis recréer l'API : `legarec up -d --force-recreate api`. Ajouter enfin `enrichment` à `VITE_FEATURES` (`docker-compose.yml`, service `espace`) par une pull request : sans lui, la page reste grisée « Bientôt ».
 
 ### Contrôles après chaque déploiement
 

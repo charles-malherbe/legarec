@@ -1,3 +1,4 @@
+import { Digests } from './crypto/digest';
 import { Module, StandardSchemaValidationPipe, type DynamicModule } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
 import type { BlockList } from 'node:net';
@@ -19,6 +20,7 @@ import { MAX_BATCH, VerifyController } from './verify/verify.controller';
 import { Verifier } from './verify/verifier';
 
 export interface AppParts {
+  digests: Digests;
   logger: AppLogger;
   keys: ApiKeys;
   optOut: OptOutList;
@@ -44,6 +46,7 @@ export class AppModule {
       providers: [
         { provide: LOGGER, useValue: parts.logger },
         { provide: ApiKeys, useValue: parts.keys },
+        { provide: Digests, useValue: parts.digests },
         { provide: OptOutList, useValue: parts.optOut },
         { provide: RateLimiter, useValue: parts.limiter ?? new RateLimiter() },
         { provide: Enricher, useValue: parts.enricher },

@@ -78,11 +78,13 @@ curl -X POST https://api.legarec.fr/v1/enrich -H "Authorization: Bearer $CLE" -H
 |---|---|
 | `POST /v1/enrich/batch` | `{"records":[{"reference":"A1","company":"…"}],"options":{"overwrite":false},"webhook":"https://…"}` : 202 avec l'identifiant du job. `reference`, facultatif, revient tel quel |
 | `POST /v1/jobs/csv` | un fichier CSV, envoyé tel quel dans le corps (`Content-Type: text/csv`), 10 Mo au plus |
+| `GET /v1/jobs` | les 50 derniers jobs de la clé, sans leurs résultats |
 | `GET /v1/jobs/{id}` | avancement et résultats déjà obtenus, 100 à la fois (`offset`, `limit` jusqu'à 500) |
 | `GET /v1/jobs/{id}/csv` | le fichier enrichi, une fois le job terminé (409 avant) |
 | `DELETE /v1/jobs/{id}` | efface tout de suite le job et ses résultats |
 
 - Un job n'est visible que par la clé qui l'a créé ; pour les autres, il n'existe pas (404).
+- Un client qui travaille pour plusieurs personnes (l'espace) joint l'en-tête `Enrichment-Owner`, une marque opaque de 64 caractères au plus : le job n'est alors visible qu'avec la même clé et la même marque. Seule son empreinte est gardée.
 - 5 000 fiches par job (`ENRICHMENT_JOBS_MAX_RECORDS`), 3 traitées à la fois (`ENRICHMENT_JOBS_CONCURRENCY`), les jobs servis à tour de rôle. File pleine : 429, `QUEUE_FULL`.
 - Une fiche dont une valeur peut encore être obtenue (`retryable`) est reprise après 5 puis 30 minutes. Le job se termine ensuite, au bout de 40 minutes environ au plus tard si une source reste en panne.
 - Un redémarrage ne perd rien : le travail reprend où il en était.

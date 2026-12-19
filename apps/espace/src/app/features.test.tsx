@@ -22,9 +22,9 @@ const withoutApi = () => vi.stubEnv('VITE_FEATURES', '');
 /** Development, which simulates them all. */
 const simulated = () => vi.stubEnv('VITE_FEATURES', undefined);
 
-const SCREENS = ['/appels', '/e-mails', '/sms', '/documents/rediger', '/parametres/techniques/boites'];
+const SCREENS = ['/appels', '/e-mails', '/sms', '/documents/rediger', '/parametres/techniques/boites', '/enrichissement'];
 /** The entries of the menu of these parts. */
-const WAITING = ['/appels', '/e-mails', '/sms', '/documents/rediger'];
+const WAITING = ['/enrichissement', '/appels', '/e-mails', '/sms', '/documents/rediger'];
 const MENU = [
   '/',
   '/rapports',
@@ -33,6 +33,8 @@ const MENU = [
   '/comptabilite',
   '/creanciers',
   '/debiteurs',
+  // Enrichissement (19/12/2026).
+  '/enrichissement',
   '/relances',
   '/echeanciers',
   '/contentieux',

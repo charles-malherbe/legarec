@@ -1272,6 +1272,21 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ connectionId: randomUUID() }),
     expect: only({ director: 409, manager: 409, developer: 409 }),
   },
+  // Not connected in the tests: the rights answer first (enrichment.test.ts connects it).
+  'GET /staff/enrichment/jobs': { expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 200 }) },
+  'POST /staff/enrichment/jobs': {
+    file: () => new TextEncoder().encode('societe;siren\r\nExemple;\r\n'),
+    fileType: 'text/csv',
+    expect: only({ director: 409, manager: 409, managerAlone: 409, liar: 409 }),
+  },
+  'GET /staff/enrichment/jobs/:id/file': {
+    path: () => `/staff/enrichment/jobs/${randomUUID()}/file`,
+    expect: only({ director: 409, manager: 409, managerAlone: 409, liar: 409 }),
+  },
+  'DELETE /staff/enrichment/jobs/:id': {
+    path: () => `/staff/enrichment/jobs/${randomUUID()}`,
+    expect: only({ director: 409, manager: 409, managerAlone: 409, liar: 409 }),
+  },
   'POST /staff/accounting/bank/imports': {
     file: () => new TextEncoder().encode('<OFX><BANKTRANLIST></BANKTRANLIST></OFX>'),
     fileType: 'application/octet-stream',

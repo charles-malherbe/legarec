@@ -1,8 +1,9 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Query, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod';
-import { webhookOriginOf, type ApiKey } from '../auth/api-keys';
+import { webhookOriginOf } from '../auth/api-keys';
 import { keyOf, type KeyedRequest } from '../auth/guard';
+import { Digests } from '../crypto/digest';
 import { chooseColumns, COLUMN_FIELDS, leadsSomewhere, recordOf } from '../csv/columns';
 import { CsvError, decodeCsv, readCsv } from '../csv/read';
 import { writeCsv } from '../csv/write';
@@ -58,6 +59,7 @@ export class JobsController {
     @Inject(JobStore) private readonly store: JobStore,
     @Inject(JobRunner) private readonly runner: JobRunner,
     @Inject(OptOutList) private readonly optOut: OptOutList,
+    @Inject(Digests) private readonly digests: Digests,
     @Inject(JOB_LIMITS) private readonly limits: JobLimits,
   ) {}
 
@@ -66,7 +68,7 @@ export class JobsController {
   @HttpCode(202)
   batch(@Body({ schema: batchBody }) body: z.infer<typeof batchBody>, @Req() request: KeyedRequest) {
     const items = body.records.map(({ reference, ...record }) => ({ reference, record: isUsable(record) ? record : null }));
-    return this.create(keyOf(request), { overwrite: body.options.overwrite, webhook: body.webhook ?? null, items });
+    return this.create(request, { overwrite: body.options.overwrite, webhook: body.webhook ?? null, items });
   }
 
   /** The body is the file itself. Its name is never asked: it could name somebody. */
@@ -88,7 +90,7 @@ export class JobsController {
       const record = recordOf(row, mapping);
       return { row, record: record && isUsable(record) ? record : null };
     });
-    const job = this.create(keyOf(request), {
+    const job = this.create(request, {
       overwrite: query.overwrite,
       webhook: query.webhook ?? null,
       items,
@@ -97,20 +99,35 @@ export class JobsController {
     return { ...job, columns: Object.fromEntries(Object.entries(mapping).map(([field, index]) => [field, table.header[index]])) };
   }
 
-  private create(key: ApiKey, input: Omit<NewJob, 'keyId'>) {
+  private create(request: KeyedRequest, input: Omit<NewJob, 'keyId' | 'owner'>) {
+    const key = keyOf(request);
     if (input.items.length > this.limits.records) throw new ApiError(413, 'TOO_LARGE', { max: this.limits.records });
     if (input.webhook && (!key.webhookOrigin || webhookOriginOf(input.webhook) !== key.webhookOrigin)) throw invalid({ fields: ['webhook'] });
     if (this.store.waiting() + input.items.length > this.limits.waiting) throw new ApiError(429, 'QUEUE_FULL', { retryAfter: 300 });
-    const job = this.store.create({ ...input, keyId: key.id });
+    const job = this.store.create({ ...input, keyId: key.id, owner: this.ownerOf(request) });
     this.runner.wake();
     return view(job);
   }
 
-  /** A job is seen by the key that made it, and by no other: for the others it does not exist. */
+  /** `Enrichment-Owner`: the mark of the person a client works for, which it vouches for. The service keeps its digest. */
+  private ownerOf(request: KeyedRequest): string | null {
+    const mark = request.headers['enrichment-owner'];
+    if (mark === undefined) return null;
+    if (typeof mark !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/u.test(mark)) throw invalid({ fields: ['Enrichment-Owner'] });
+    return this.digests.of('job-owner', mark);
+  }
+
+  /** A job is seen by the key that made it, with the mark it was made for, and by no other: for the others it does not exist. */
   private own(id: string, request: KeyedRequest): Job {
     const job = /^[0-9a-f-]{36}$/u.test(id) ? this.store.get(id) : null;
-    if (job?.keyId !== keyOf(request).id) throw notFound();
+    if (!job || job.keyId !== keyOf(request).id || job.owner !== this.ownerOf(request)) throw notFound();
     return job;
+  }
+
+  /** The latest jobs of the key, for that mark: fifty at most, without their results. */
+  @Get('jobs')
+  list(@Req() request: KeyedRequest) {
+    return { jobs: this.store.of(keyOf(request).id, this.ownerOf(request)).map(view) };
   }
 
   /** The progress, and the results already there, a page at a time. */

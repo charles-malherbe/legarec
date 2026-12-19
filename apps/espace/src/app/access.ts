@@ -1,4 +1,4 @@
-import { canAccessBilling, canAccessTechnicalSettings, hasDelegation, holdsDelegation, type Session } from '@legarec/contracts';
+import { canEnrich, canAccessBilling, canAccessTechnicalSettings, hasDelegation, holdsDelegation, type Session } from '@legarec/contracts';
 
 /**
  * What the administrative delegation opens to the Developer, who reads and acts there for the Director (questions 275 and
@@ -11,6 +11,7 @@ const DEVELOPER_READS = ['/creanciers', '/debiteurs', '/relances', '/echeanciers
 export function canOpen(path: string, user: Session): boolean {
   if (path.startsWith('/parametres/techniques')) return canAccessTechnicalSettings(user);
   if (path.startsWith('/facturation') || path.startsWith('/comptabilite')) return canAccessBilling(user);
+  if (path.startsWith('/enrichissement')) return canEnrich(user);
   if (path.startsWith('/equipe')) return user.role !== 'CLAIMS_OFFICER';
   // The firm's own right of the Director and of the manager.
   if (path === '/debiteurs/nouveau' || /^\/creanciers\/(?:nouveau$|[^/]+\/modifier$)/u.test(path))

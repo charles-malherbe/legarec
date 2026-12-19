@@ -140,6 +140,7 @@ const PAGES: [string, string][] = [
   ['/facturation/reversements', 'Reversements'],
   ['/facturation', 'Facturation'],
   ['/comptabilite', 'Comptabilité'],
+  ['/enrichissement', 'Enrichissement'],
   ['/equipe', 'Équipe'],
   ['/rapports', 'Rapports'],
   ['/appels', 'Appels'],
@@ -164,6 +165,7 @@ const TRAILS: [string, { label: string; href?: string }[]][] = [
   ['/facturation/reversements', [{ label: 'Pilotage' }, { label: 'Facturation', href: '/facturation' }, { label: 'Reversements' }]],
   ['/facturation', [{ label: 'Pilotage' }, { label: 'Facturation' }]],
   ['/comptabilite', [{ label: 'Pilotage' }, { label: 'Comptabilité' }]],
+  ['/enrichissement', [{ label: 'Portefeuille' }, { label: 'Enrichissement' }]],
   ['/creanciers/nouveau', [{ label: 'Portefeuille' }, { label: 'Créanciers', href: '/creanciers' }, { label: 'Nouveau créancier' }]],
   ['/creanciers/', [{ label: 'Portefeuille' }, { label: 'Créanciers', href: '/creanciers' }, { label: 'Fiche créancier' }]],
   ['/creanciers', [{ label: 'Portefeuille' }, { label: 'Créanciers' }]],
@@ -349,6 +351,8 @@ export function Shell() {
       items: [
         { href: '/creanciers', label: 'Créanciers', icon: 'building' },
         { href: '/debiteurs', label: 'Débiteurs', icon: 'users' },
+        // Enrichissement (19/12/2026): files of companies and contacts completed from public sources.
+        { href: '/enrichissement', label: 'Enrichissement', icon: 'upload' },
       ],
     },
     {

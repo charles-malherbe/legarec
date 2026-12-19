@@ -83,6 +83,28 @@ describe('a batch', () => {
     expect((await fetch(`${service!.url}/v1/jobs/${job.id}`)).status).toBe(401);
   });
 
+  it('is told apart by the mark of the person a client works for', async () => {
+    const { keys, parts } = await start();
+    const { token } = keys.create({ name: 'espace' });
+    const as = (mark: string | null, path = '', init: RequestInit = {}) =>
+      fetch(`${service!.url}/v1/jobs${path}`, {
+        ...init,
+        headers: { ...bearer(token), ...(mark ? { 'Enrichment-Owner': mark } : {}), ...(init.body ? { 'Content-Type': 'text/csv' } : {}) },
+      });
+    const sent = await as('marie', '/csv', { method: 'POST', body: 'societe\nExemple\n' });
+    expect(sent.status).toBe(202);
+    const { id } = (await sent.json()) as { id: string };
+    const listed = async (mark: string | null) => ((await (await as(mark)).json()) as { jobs: { id: string }[] }).jobs.map((job) => job.id);
+    expect(await listed('marie')).toEqual([id]);
+    expect(await listed('paul')).toEqual([]);
+    expect(await listed(null)).toEqual([]);
+    for (const path of [`/${id}`, `/${id}/csv`]) for (const mark of ['paul', null]) expect((await as(mark, path)).status).toBe(404);
+    expect((await as('paul', `/${id}`, { method: 'DELETE' })).status).toBe(404);
+    expect((await as('not a mark')).status).toBe(422);
+    expect(JSON.stringify(parts.jobs.of(keys.list()[0]!.id, parts.digests.of('job-owner', 'marie')))).not.toContain('marie');
+    expect((await as('marie', `/${id}`, { method: 'DELETE' })).status).toBe(204);
+  });
+
   it('refuses what is malformed, too long, or too much at once', async () => {
     const { keys } = await start({ ENRICHMENT_JOBS_MAX_RECORDS: '2' });
     const { token } = keys.create({ name: 'crm' });
@@ -273,7 +295,8 @@ describe('the work in the background', () => {
     const { db, parts, keys } = service;
     const { key } = keys.create({ name: 'crm' });
     const items = (company: string, count: number) => Array.from({ length: count }, () => ({ record: { company, country: 'FR' } }));
-    const job = (company: string, count: number) => parts.jobs.create({ keyId: key.id, overwrite: false, webhook: null, items: items(company, count) });
+    const job = (company: string, count: number) =>
+      parts.jobs.create({ keyId: key.id, owner: null, overwrite: false, webhook: null, items: items(company, count) });
     const large = job('Grand', 5);
     job('Petit', 2);
     expect([1, 2, 3, 4].map(() => parts.jobs.take()?.input.record?.company)).toEqual(['Grand', 'Petit', 'Grand', 'Petit']);
@@ -290,7 +313,7 @@ describe('the work in the background', () => {
     service = await startService({}, undefined, [[{ ...website(), run: () => new Promise<void>(() => {}) }]]);
     const { parts, keys, db } = service;
     const { key } = keys.create({ name: 'crm' });
-    parts.jobs.create({ keyId: key.id, overwrite: false, webhook: null, items: [{ record: { company: 'Exemple', country: 'FR' } }] });
+    parts.jobs.create({ keyId: key.id, owner: null, overwrite: false, webhook: null, items: [{ record: { company: 'Exemple', country: 'FR' } }] });
     const runner = new JobRunner({
       store: parts.jobs,
       enricher: parts.enricher,

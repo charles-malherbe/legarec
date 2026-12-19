@@ -100,6 +100,12 @@ export function openapi() {
         },
       },
       '/v1/enrich/batch': { post: { summary: 'Enrichir plusieurs fiches', requestBody: { required: true, content: json(schema(batchBody)) }, responses: JOB } },
+      '/v1/jobs': {
+        get: {
+          summary: "Les derniers jobs de la clé, 50 au plus ; en-tête facultatif `Enrichment-Owner` : ceux d'une personne",
+          responses: { 200: { description: 'Les jobs, sans leurs résultats', content: json({ type: 'object' }) }, ...COMMON },
+        },
+      },
       '/v1/jobs/csv': {
         post: {
           summary: 'Enrichir un fichier CSV, envoyé tel quel dans le corps',

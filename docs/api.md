@@ -339,6 +339,14 @@ Une requête = une transaction `Database.run(actor, fn)`, ouverte par la platefo
 
 Journaux : une ligne par requête (route modèle, statut, durée, acteur par son type), champs d'une liste fermée, message constant (ESLint) ; ni adresse, ni corps, ni message d'erreur de la base ou d'un prestataire.
 
+### Enrichissement (19/12/2026)
+
+- **Module** : `src/modules/enrichment`, routes `/staff/enrichment/jobs` (liste, envoi), `/:id/file`, `DELETE /:id` ; Directeur et Responsable. L'API transmet le fichier au service `apps/enrichment` et n'en garde rien : ni table, ni fichier.
+- **Liaison** : conteneur de la même machine, réseau fermé `enrichissement`. `ENRICHMENT_URL` (Compose) et `ENRICHMENT_API_KEY` (`api.env`, facultative) : sans l'une des deux, la liste répond `connected: false` et l'envoi 409 `ENRICHMENT_OFF`. Accès interne, comme Valkey : ce n'est pas le réglage d'un service extérieur.
+- **Cloisonnement** : chaque requête porte l'identifiant du collaborateur dans `Enrichment-Owner`, pris dans la session ; le service n'en garde que l'empreinte et ne montre un fichier qu'avec la même marque.
+- **Délais** : 3 s pour la liste, 8 s pour un fichier, sous les 15 s d'une transaction ; au-delà, 503 `ENRICHMENT_UNAVAILABLE`.
+- **Audit** : `ENRICHMENT_SENT` (nombre de lignes), `ENRICHMENT_DOWNLOADED`, sans nom de fichier.
+
 ## Schéma PostgreSQL / Prisma (106 tables)
 
 Chaque lot ajoute ses tables par une migration ; le lot J pose les 13 du socle. `test/schema.test.ts` applique les mêmes règles à toutes : RLS forcée, clé composite, aucun droit par défaut, fonctions à `search_path` fixe, accord entre Prisma et la base.

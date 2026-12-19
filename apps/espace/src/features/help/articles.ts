@@ -951,6 +951,69 @@ export const ARTICLES: Article[] = [
     updated: UPDATED,
   },
   {
+    slug: 'enrichir-un-fichier',
+    category: 'cases',
+    title: 'Compléter un fichier d’entreprises et de contacts',
+    summary: 'Déposer un CSV, et le récupérer complété : SIREN, adresse, téléphone, site, e-mail, chaque valeur avec sa source.',
+    audience: 'Directeur et Responsable du recouvrement',
+    role: 'Responsable',
+    screens: [{ label: 'Enrichissement', href: '/enrichissement' }],
+    sections: [
+      {
+        id: 'etapes',
+        title: 'Étape par étape',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Préparez un fichier CSV (10 Mo et 5 000 lignes au plus) dont la première ligne porte les titres des colonnes. Il faut au moins une société, un SIREN, un SIRET, un site web, un e-mail ou un téléphone ; plus il y a d’éléments (code postal, ville), plus le résultat est sûr.',
+              'Ouvrez [Enrichissement](/enrichissement), déposez le fichier puis « Compléter le fichier ». Le message dit les colonnes reconnues.',
+              'L’avancement se met à jour seul ; vous pouvez quitter la page. Comptez quelques secondes par ligne.',
+              'Une fois le fichier « Terminé », « Télécharger » donne votre fichier, avec les valeurs trouvées dans de nouvelles colonnes. Rien de ce que vous avez saisi n’est remplacé.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'lire',
+        title: 'Lire le résultat',
+        blocks: [
+          {
+            kind: 'table',
+            head: ['Statut', 'Ce qu’il veut dire'],
+            rows: [
+              ['VERIFIED', 'Vérifié à sa source : registre, site de l’entreprise, serveur de messagerie.'],
+              ['PROBABLE', 'Probable, à contrôler avant de s’en servir.'],
+              ['AMBIGUOUS', 'Plusieurs réponses possibles : aucune n’est choisie, les candidats sont listés.'],
+              ['NOT_FOUND', 'Cherché, rien trouvé.'],
+              ['UNKNOWN', 'La source n’a pas répondu ou ne peut pas le dire.'],
+              ['INVALID', 'La valeur du fichier est fausse (clé d’un SIRET, adresse e-mail refusée…).'],
+              ['OPTED_OUT', 'L’entreprise ou la personne a refusé : rien n’est cherché ni montré.'],
+            ],
+          },
+          { kind: 'note', text: 'Aucun dossier ni aucune fiche de l’espace n’est modifié : reportez vous-même ce qui vous sert.' },
+        ],
+      },
+      {
+        id: 'donnees',
+        title: 'Ce que deviennent les données',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Vos fichiers ne sont visibles que de vous. Ils sont gardés chiffrés, puis effacés au bout de 30 jours ; « Supprimer » les efface tout de suite.',
+              'Sources : registre des entreprises, site officiel de l’entreprise, contrôle de la TVA. Ni réseaux sociaux ni annuaires achetés.',
+              'L’envoi et le téléchargement sont notés au journal d’audit, sans le nom du fichier.',
+              'Une personne qui demande à ne plus être recherchée est ajoutée à la liste d’opposition par le Développeur.',
+            ],
+          },
+        ],
+      },
+    ],
+    related: ['importer-des-creances'],
+    updated: '19/12/2026',
+  },
+  {
     slug: 'valider-un-depot',
     category: 'deposits',
     title: 'Valider les créances déposées par un créancier',

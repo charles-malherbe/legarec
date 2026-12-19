@@ -30,6 +30,15 @@ const apiSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
   /** Number of proxies in front of the API: Caddy, and nothing else. */
   TRUSTED_PROXIES: z.coerce.number().int().min(0).max(2).default(1),
+  /** The enrichment service of the same machine (apps/enrichment), and the key it gave to the application. Absent: not connected. */
+  ENRICHMENT_URL: z
+    .string()
+    .regex(/^http:\/\/(?:enrichissement|127\.0\.0\.1):\d{1,5}$/u)
+    .optional(),
+  ENRICHMENT_API_KEY: z
+    .string()
+    .regex(/^lgr_[A-Za-z0-9_-]{43}$/u)
+    .optional(),
 });
 const workerSchema = z.object({
   ...common,

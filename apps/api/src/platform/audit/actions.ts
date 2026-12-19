@@ -275,6 +275,9 @@ export const AUDIT_ACTIONS = {
   CALL_CAMPAIGN_RESTORED: 'Campagne d’appels rétablie',
   // Reports written to a creditor (question 313)
   CREDITOR_REPORT_SENT: 'Rapport rédigé envoyé au créancier',
+  // Enrichissement (19/12/2026): never the name of the file nor what it holds
+  ENRICHMENT_SENT: 'Fichier envoyé à l’enrichissement : {count} lignes',
+  ENRICHMENT_DOWNLOADED: 'Fichier enrichi téléchargé',
   TEAM_EXPORTED: 'Export CSV de l’équipe : {count} collaborateurs',
   PLANS_EXPORTED: 'Export des échéanciers : {count} plans',
   AI_JOURNAL_EXPORTED: 'Export CSV du journal de l’IA : {count} lignes',

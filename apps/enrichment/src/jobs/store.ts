@@ -20,6 +20,8 @@ export interface CsvShape {
 }
 export interface NewJob {
   keyId: string;
+  /** For whom, when the client works for several people: its own opaque mark, of which a digest is kept. */
+  owner: string | null;
   overwrite: boolean;
   webhook: string | null;
   items: readonly JobItemInput[];
@@ -28,6 +30,7 @@ export interface NewJob {
 export interface Job {
   id: string;
   keyId: string;
+  owner: string | null;
   kind: 'batch' | 'csv';
   overwrite: boolean;
   total: number;
@@ -62,6 +65,7 @@ export interface Notice {
 interface JobRow {
   id: string;
   key_id: string;
+  owner: string | null;
   kind: 'batch' | 'csv';
   overwrite: number;
   total: number;
@@ -78,6 +82,7 @@ interface ItemRow {
   attempts: number;
 }
 const DAY = 86_400_000;
+const JOB = `SELECT *, (SELECT COUNT(*) FROM job_items WHERE job_id = jobs.id AND state = 'DONE') AS done FROM jobs`;
 
 /** The jobs, in the file of the service: a restart loses nothing. The records and the results are encrypted (`Vault`). */
 export class JobStore {
@@ -92,15 +97,16 @@ export class JobStore {
     return new Date(this.now().getTime() + ms).toISOString();
   }
 
-  create({ keyId, overwrite, webhook, items, csv }: NewJob): Job {
+  create({ keyId, owner, overwrite, webhook, items, csv }: NewJob): Job {
     const id = randomUUID();
     const at = this.later(0);
     transaction(this.db, () => {
       this.db
-        .prepare(`INSERT INTO jobs (id, key_id, kind, overwrite, total, shape, webhook, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+        .prepare(`INSERT INTO jobs (id, key_id, owner, kind, overwrite, total, shape, webhook, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
         .run(
           id,
           keyId,
+          owner,
           csv ? 'csv' : 'batch',
           overwrite ? 1 : 0,
           items.length,
@@ -117,22 +123,29 @@ export class JobStore {
   }
 
   get(id: string): Job | null {
-    const row = this.db
-      .prepare(`SELECT *, (SELECT COUNT(*) FROM job_items WHERE job_id = jobs.id AND state = 'DONE') AS done FROM jobs WHERE id = ?`)
-      .get(id) as JobRow | undefined;
-    return row
-      ? {
-          id: row.id,
-          keyId: row.key_id,
-          kind: row.kind,
-          overwrite: row.overwrite === 1,
-          total: row.total,
-          done: Number(row.done),
-          createdAt: row.created_at,
-          finishedAt: row.finished_at,
-          expiresAt: new Date(Date.parse(row.created_at) + this.days * DAY).toISOString(),
-        }
-      : null;
+    const row = this.db.prepare(`${JOB} WHERE id = ?`).get(id) as JobRow | undefined;
+    return row ? this.jobOf(row) : null;
+  }
+
+  /** The latest first, fifty at most. */
+  of(keyId: string, owner: string | null): Job[] {
+    const rows = this.db.prepare(`${JOB} WHERE key_id = ? AND owner IS ? ORDER BY created_at DESC, id LIMIT 50`).all(keyId, owner);
+    return (rows as unknown as JobRow[]).map((row) => this.jobOf(row));
+  }
+
+  private jobOf(row: JobRow): Job {
+    return {
+      id: row.id,
+      keyId: row.key_id,
+      owner: row.owner,
+      kind: row.kind,
+      overwrite: row.overwrite === 1,
+      total: row.total,
+      done: Number(row.done),
+      createdAt: row.created_at,
+      finishedAt: row.finished_at,
+      expiresAt: new Date(Date.parse(row.created_at) + this.days * DAY).toISOString(),
+    };
   }
 
   shapeOf(id: string): CsvShape | null {
