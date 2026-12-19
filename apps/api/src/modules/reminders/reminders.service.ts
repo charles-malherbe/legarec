@@ -164,7 +164,8 @@ export class RemindersService {
   }
 
   /** Over a cap of the debtor, whatever the creditor, or outside the hours: planned all the same, with the warning. */
-  private async warning(caseId: string, channel: Channel, day: string, time: string | null): Promise<string | null> {
+  /** `counted`: the reminder is already in the agenda (changed), so it counts itself once. */
+  private async warning(caseId: string, channel: Channel, day: string, time: string | null, counted = false): Promise<string | null> {
     const { tx } = this.database;
     const settings = await SettingValues.read(tx);
     // The hours set day by day in Paramètres › Relances (question 160).
@@ -175,7 +176,7 @@ export class RemindersService {
     const [row] = await tx.$queryRaw<
       { count: number }[]
     >`SELECT app.planned_contacts(${caseId}::uuid, ${channel}::planned_kind, ${from}::date, ${to}::date) AS count`;
-    return (row?.count ?? 0) >= cap ? `Plafond atteint : ${cap} ${unit} pour ce débiteur` : null;
+    return (row?.count ?? 0) > (counted ? cap : cap - 1) ? `Plafond atteint : ${cap} ${unit} pour ce débiteur` : null;
   }
 
   private checkDay(day: string) {
@@ -218,7 +219,7 @@ export class RemindersService {
     const { tx } = this.database;
     const found = await tx.plannedReminder.findFirst({
       where: { id, case: { closedOn: null } },
-      select: { id: true, caseId: true, kind: true, dueOn: true, doneAt: true, case: { select: { officerId: true } } },
+      select: { id: true, caseId: true, kind: true, dueOn: true, dueTime: true, doneAt: true, case: { select: { officerId: true } } },
     });
     if (!found) throw notFound();
     if (!this.canAct(actor, found.case.officerId)) throw new ApiError(403, 'FORBIDDEN');
@@ -228,18 +229,27 @@ export class RemindersService {
       throw new ApiError(409, 'DONE');
     }
     if (body.date !== undefined) this.checkDay(body.date);
+    const kind = body.type ?? found.kind;
+    const day = body.date ?? dayOf(found.dueOn);
+    const time = body.time !== undefined ? body.time || null : found.dueTime ? found.dueTime.slice(0, 5) : null;
+    // Another day, hour or channel: the caps and the hours are read again, as when it was planned.
+    const moved = body.date !== undefined || body.time !== undefined || body.type !== undefined;
     await tx.plannedReminder.update({
       where: { id },
       data: {
         ...(body.date !== undefined ? { dueOn: new Date(`${body.date}T00:00:00Z`) } : {}),
         ...(body.time !== undefined ? { dueTime: asTime(body.time) } : {}),
+        ...(body.type !== undefined ? { kind: body.type } : {}),
+        ...(body.title !== undefined ? { title: body.title } : {}),
         ...(body.done ? { doneAt: new Date() } : {}),
       },
       select: { id: true },
     });
-    const day = body.date ?? dayOf(found.dueOn);
-    if (body.done) await this.note(found.caseId, 'REMINDER_DONE', 'Relance faite', found.kind, day);
-    else if (body.date !== undefined) await this.note(found.caseId, 'REMINDER_MOVED', 'Relance déplacée', found.kind, day);
+    if (moved && !body.done)
+      await tx.plannedReminder.update({ where: { id }, data: { warning: await this.warning(found.caseId, kind, day, time, true) }, select: { id: true } });
+    if (body.done) await this.note(found.caseId, 'REMINDER_DONE', 'Relance faite', kind, day);
+    else if (body.type !== undefined || body.title !== undefined) await this.note(found.caseId, 'REMINDER_CHANGED', 'Relance modifiée', kind, day);
+    else if (body.date !== undefined || body.time !== undefined) await this.note(found.caseId, 'REMINDER_MOVED', 'Relance déplacée', kind, day);
   }
 
   /** Only a reminder planned by hand and not done: never an installment. */

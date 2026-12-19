@@ -7,6 +7,7 @@ import {
   monthText,
   ENDED_PLAN_STATES,
   filterPlans,
+  DISCARDABLE_PLAN_STATES,
   OPEN_PLAN_STATES,
   PLAN_DUE_FILTERS,
   PLAN_STATE_LABELS,
@@ -273,6 +274,24 @@ export function PlansPage() {
       onConfirm: async (reason) => {
         await change(`/payment-plans/${plan.id}/cancellation`, { body: { reason, version: plan.version } });
         toast({ message: `Échéancier de ${debtorName(plan)} annulé, les relances reprennent.` });
+      },
+    });
+  /** « Supprimer » a plan never signed (19/12/2026): it leaves the list; the history keeps that it existed. */
+  const discard = (plan: PaymentPlan) =>
+    confirm({
+      tone: 'danger',
+      title: `Supprimer l’échéancier de ${debtorName(plan)} ?`,
+      body: 'Ce plan n’a jamais été signé : il est effacé avec ses échéances, et le débiteur ne peut plus le signer. L’historique du dossier et le journal d’audit gardent la trace de sa suppression. Les relances continuent selon le scénario du créancier.',
+      confirmLabel: 'Supprimer l’échéancier',
+      details: [
+        { k: 'Débiteur', v: debtorName(plan) },
+        { k: 'Créancier', v: companyName(plan.creditor) },
+        { k: 'Plan', v: `${formatExact(plan.total)} en ${plan.installments.length} mensualités` },
+        { k: 'État', v: PLAN_STATE_LABELS[plan.state] },
+      ],
+      onConfirm: async () => {
+        await change(`/payment-plans/${plan.id}/deletion`, { body: { version: plan.version } });
+        toast({ message: `Échéancier de ${debtorName(plan)} supprimé.` });
       },
     });
   const s = data?.stats;
@@ -575,7 +594,11 @@ export function PlansPage() {
                         if (due) remind(current, due);
                       }}
                     />
-                    <Bouton variant="danger-outline" label="Annuler le plan" onPress={() => cancel(current)} />
+                    {DISCARDABLE_PLAN_STATES.includes(current.state) ? (
+                      <Bouton variant="danger-outline" label="Supprimer l’échéancier" onPress={() => discard(current)} />
+                    ) : (
+                      <Bouton variant="danger-outline" label="Annuler le plan" onPress={() => cancel(current)} />
+                    )}
                   </div>
                 )}
                 {refusal?.id === current.id && <Alerte tone="danger" compact text={`Le rappel n’est pas parti : ${refusal.text}.`} />}

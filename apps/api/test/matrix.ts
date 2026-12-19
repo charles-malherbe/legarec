@@ -1680,6 +1680,12 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ reason: 'Accord trouvé autrement', version: 1 }),
     expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }),
   },
+  // « Supprimer » a plan never signed (19/12/2026), waiting for the manager on a case held by nobody: whoever acts on it.
+  'POST /staff/payment-plans/:id/deletion': {
+    path: async (test) => `${(await pendingPlan(test)).replace('/requests/', '/')}/deletion`,
+    body: () => ({ version: 1 }),
+    expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }),
+  },
   'POST /staff/payment-plans/:id/revision': {
     path: async (test) => `/staff/payment-plans/${await runningPlan(test)}/revision`,
     body: () => ({ months: 2, method: 'CHEQUE', expected: 10000, version: 1 }),
@@ -2154,6 +2160,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/payment-plans': 204,
   'POST /staff/payment-plans/:id/reminder': 409,
   'POST /staff/payment-plans/:id/cancellation': 204,
+  'POST /staff/payment-plans/:id/deletion': 204,
   'POST /staff/payment-plans/:id/revision': 204,
   'POST /staff/reminders': 200,
   'POST /staff/sms/:id/ai-draft': 409,

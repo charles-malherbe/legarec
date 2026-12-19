@@ -390,6 +390,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /payment-plans/:id/reminder': [{ number: 2, amount: 31_333 }],
     'POST /payment-plans/:id/cancellation': [{ reason: 'Le débiteur a soldé par un autre moyen', version: 3 }],
     'POST /payment-plans/:id/revision': [{ months: 6, method: 'CHEQUE', expected: 1_200_000, version: 2 }],
+    'POST /payment-plans/:id/deletion': [{ version: 2 }],
     'PUT /payment-plans/requests/:id': [
       { decision: 'REFUSED', reason: 'Accord refusé', version: 1 },
       { decision: 'APPROVED', version: 2 },

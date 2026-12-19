@@ -22936,6 +22936,31 @@
         }
       }
     },
+    "/staff/payment-plans/{id}/deletion": {
+      "post": {
+        "operationId": "PlansController_discard",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "payment-plans"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
     "/staff/payment-plans/requests/{id}": {
       "put": {
         "operationId": "PlansController_decide",

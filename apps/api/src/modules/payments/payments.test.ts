@@ -675,6 +675,30 @@ describe('follow-up of the plans (17/12/2026)', () => {
     expect((await call('officerA', 'POST', path, { reason: 'Encore', version: shown.version })).status).toBe(409);
   });
 
+  it('« Supprimer » a plan never signed: gone with its installments, kept in the history; a running plan is only cancelled', async () => {
+    const id = await running(10);
+    const plan = (await plans('officerA')).plans.find((item) => item.caseId === id)!;
+    // Running (signed): refused, it is cancelled with a reason.
+    expect((await call('officerA', 'POST', `/payment-plans/${plan.id}/deletion`, { version: plan.version })).status).toBe(409);
+    const balance = planSimulation.parse((await call('officerA', 'GET', `/payment-plans/simulation/${id}`)).body).balance;
+    await call('officerA', 'POST', `/payment-plans/${plan.id}/revision`, { months: 4, method: 'CHEQUE', expected: balance, version: plan.version });
+    const draft = (await plans('officerA')).plans.find((item) => item.caseId === id && item.state === 'WAITING_DEBTOR')!;
+    const path = `/payment-plans/${draft.id}/deletion`;
+    expect((await call('officerB', 'POST', path, { version: draft.version })).status).toBe(404);
+    expect((await call('director', 'POST', path, { version: draft.version })).status).toBe(403);
+    expect((await call('officerA', 'POST', path, { version: draft.version + 1 })).status).toBe(409);
+    expect((await call('officerA', 'POST', path, { version: draft.version })).status).toBe(204);
+    expect(await rows('SELECT count(*)::int AS n FROM payment_plans WHERE id = $1', [draft.id])).toEqual([{ n: 0 }]);
+    expect(await rows('SELECT count(*)::int AS n FROM installments WHERE plan_id = $1', [draft.id])).toEqual([{ n: 0 }]);
+    expect(await rows('SELECT status FROM payment_plans WHERE case_id = $1', [id])).toEqual([{ status: 'CANCELLED' }]);
+    expect(await rows("SELECT title, visible_to_creditor FROM case_events WHERE case_id = $1 AND kind = 'PLAN_DISCARDED'", [id])).toEqual([
+      { title: 'Échéancier supprimé', visible_to_creditor: true },
+    ]);
+    expect(await rows("SELECT params FROM audit_log WHERE action = 'PLAN_DISCARDED' AND entity_id = $1", [id])).toEqual([{ params: { months: 4 } }]);
+    expect((await plans('officerA')).plans.filter((item) => item.caseId === id && item.state !== 'CANCELLED')).toEqual([]);
+    expect((await call('officerA', 'POST', path, { version: draft.version })).status).toBe(404);
+  });
+
   it('« Modifier le plan » of a running plan: a new version replaces it at once, never a 409, and its approvals are redone', async () => {
     const id = await running(10);
     const plan = (await plans('officerA')).plans.find((item) => item.caseId === id)!;
