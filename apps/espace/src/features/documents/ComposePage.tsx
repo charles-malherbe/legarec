@@ -60,6 +60,16 @@ const debtorName = (recipient: Pick<LetterRecipient, 'name' | 'isIndividual'>) =
 const contactName = (contact: string) => (/^\p{Lu}\S*(?: \p{Lu}\S*)+$/u.test(contact.trim()) ? fullName(contact) : contact);
 
 type Data = z.infer<typeof composeData>;
+
+const RECIPIENTS_SHOWN = 6;
+/** Lower case, without accents, cut on anything that is not a letter or a digit. */
+const searchWords = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
 /** The labels of the list « Envoi », in the order of the mock-up; the API reads their codes. */
 const CHANNELS = Object.values(COMPOSE_CHANNELS);
 
@@ -154,12 +164,25 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
   const [indemnity, setIndemnity] = useState(true);
   const [marked, setMarked] = useState(true);
   const [done, setDone] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
   const batch = mode === 'batch' && data.batch;
   const creditorName = batch ? batch.creditors.find((item) => item.id === filters.creditor)?.name : undefined;
   // In a batch, the examples belong to the selection; the API counts all of it.
   const examples = creditorName ? data.recipients.filter((item) => item.creditor === creditorName) : data.recipients;
   const position = examples.length > 0 ? index % examples.length : 0;
   const recipient = examples[position] ?? data.recipients[0]!;
+  // The debtors that match the search, the chosen one always kept in view, six at most.
+  const words = searchWords(query);
+  const matches = data.recipients
+    .map((item, at) => ({ item, position: at }))
+    .filter(({ item }) =>
+      words.every((word) =>
+        searchWords([item.name, item.creditor, item.reference, ...item.invoices.map((one) => one.number)].join(' ')).some((part) => part.startsWith(word)),
+      ),
+    );
+  const shownRecipients = matches.slice(0, RECIPIENTS_SHOWN);
+  if (!batch && words.length === 0 && !shownRecipients.some((one) => one.position === position) && data.recipients[position])
+    shownRecipients[RECIPIENTS_SHOWN - 1] = { item: data.recipients[position]!, position };
   const definition = LETTER_TEMPLATES[template];
   const reminder = template === 'FRIENDLY' || template === 'FIRM' || template === 'FORMAL_NOTICE';
   const allowsIndemnity = (template === 'FIRM' || template === 'FORMAL_NOTICE') && (!!batch || fixedIndemnity(recipient) > 0);
@@ -385,30 +408,49 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                   </p>
                 </>
               ) : (
-                <div className={css.rows}>
-                  {data.recipients.map((item, position) => (
-                    <button
-                      key={item.caseId}
-                      type="button"
-                      aria-pressed={position === index}
-                      className={`${css.choice} ${css.row}`}
-                      onClick={() => {
-                        setIndex(position);
-                        setDone(null);
-                      }}
-                    >
-                      <span className={css.recipient}>
-                        <span className={layout.text}>
-                          <strong>{debtorName(item)}</strong>
-                          <span className={layout.hint}>
-                            {companyName(item.creditor)} · {item.invoices.length} facture(s)
+                <>
+                  {/* Up to fifty debtors (19/12/2026): found by name, creditor, reference or invoice, six shown at once. */}
+                  <Champ
+                    label="Rechercher un débiteur"
+                    hideLabel
+                    type="search"
+                    value={query}
+                    placeholder="Débiteur, créancier, référence ou facture"
+                    onChange={setQuery}
+                  />
+                  <div className={css.rows}>
+                    {shownRecipients.map(({ item, position }) => (
+                      <button
+                        key={item.caseId}
+                        type="button"
+                        aria-pressed={position === index}
+                        className={`${css.choice} ${css.row}`}
+                        onClick={() => {
+                          setIndex(position);
+                          setDone(null);
+                        }}
+                      >
+                        <span className={css.recipient}>
+                          <span className={layout.text}>
+                            <strong>{debtorName(item)}</strong>
+                            <span className={layout.hint}>
+                              {companyName(item.creditor)} · {`${item.invoices.length}\u00a0${item.invoices.length > 1 ? 'factures' : 'facture'}`} ·{' '}
+                              {item.reference}
+                            </span>
                           </span>
+                          <strong className={layout.num}>{formatCents(letterTotals(item, false).principal)}</strong>
                         </span>
-                        <strong className={layout.num}>{formatCents(letterTotals(item, false).principal)}</strong>
-                      </span>
-                    </button>
-                  ))}
-                </div>
+                      </button>
+                    ))}
+                  </div>
+                  <p className={layout.hint} role="status">
+                    {matches.length === 0
+                      ? 'Aucun débiteur ne correspond à cette recherche.'
+                      : matches.length > shownRecipients.length
+                        ? `${shownRecipients.length} sur ${matches.length} débiteurs : précisez la recherche pour voir les autres.`
+                        : null}
+                  </p>
+                </>
               )}
             </div>
           </Carte>
