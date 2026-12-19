@@ -59,14 +59,7 @@ export function ContactHoursCard({ calls, sends, valueOf, problems, disabled, on
         />
         {open ? (
           <>
-            <Champ
-              label={`Début, ${name}`}
-              hideLabel
-              type="time"
-              value={start ?? ''}
-              disabled={disabled}
-              onChange={(time) => time && set(time, end ?? '')}
-            />
+            <Champ label={`Début, ${name}`} hideLabel type="time" value={start ?? ''} disabled={disabled} onChange={(time) => time && set(time, end ?? '')} />
             <span aria-hidden="true" className={css.dash}>
               –
             </span>
