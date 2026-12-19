@@ -4,7 +4,6 @@ import { emailConfigOf } from './emails/config';
 import { EmailsService } from './emails/emails.service';
 import { EmailRenderer } from './emails/renderer';
 import { ResendClient } from './emails/resend';
-import { HunterClient, SimulatedVerifier } from './emails/hunter';
 import { environmentOf } from './emails/resend-webhook';
 import { SimulatedTransport } from './emails/transport';
 import { accountMail } from './modules/auth/account-mail';
@@ -64,7 +63,6 @@ import { queueScheduledReports, scheduledReportJobs } from './modules/reports/sc
 import { remittanceMailJobs } from './modules/remittances/remittance-mail.jobs';
 import { queueReportNotices, reportNoticeJobs } from './modules/partners/report-notices.jobs';
 import { creditorRequestJobs } from './modules/cases/creditor-requests.jobs';
-import { emailCheckJobs, sweepNewEmails, type EmailCheckParts } from './modules/email-checks/email-checks.jobs';
 import { accountingJobs, ibanDigester, prepareCommissions, syncBank, type AccountingParts } from './modules/accounting/accounting.jobs';
 import { GoCardlessFeed, SimulatedBankFeed } from './modules/accounting/bank-feed';
 import { Ledgers } from './modules/payments/ledger';
@@ -76,7 +74,7 @@ import { readWorkerConfig, retiredIn } from './platform/config/config';
 import { Database } from './platform/database/database';
 import { createLogger } from './platform/logging/logger';
 import { startWorkers, type JobHandlers, type ScheduledHandlers, type Workers } from './platform/queue/jobs';
-import { checkAntivirus, maintenance, operationsAlert, scheduleMaintenance, scheduleRepeated } from './platform/queue/maintenance';
+import { checkAntivirus, forgetRepeated, maintenance, operationsAlert, scheduleMaintenance, scheduleRepeated } from './platform/queue/maintenance';
 import { OutboxPublisher } from './platform/queue/publisher';
 import { connectValkey, whenReady } from './platform/queue/valkey';
 
@@ -174,16 +172,6 @@ const mailboxes: MailboxParts = {
   real: () => live().ovh,
   simulated: new SimulatedMailApi(),
   client: (url, init) => fetch(url, { ...init, redirect: 'error' }),
-};
-// Hunter.io (13/12/2026): the address alone, in production once « Mode de la vérification » says « Production », 5 a
-// second at most; outside production the answer is drawn from the address itself; in production while the mode says
-// « Simulée », nothing is checked. It never redirects either.
-const emailChecks: EmailCheckParts = {
-  vault,
-  setup: () => live().emailChecks,
-  hunter: new HunterClient((url, init) => fetch(url, { ...init, redirect: 'error' })),
-  simulated: new SimulatedVerifier(),
-  logger,
 };
 // The BODACC for each company debtor (17/12/2026): its SIREN alone, one call a second at most, in production while
 // « BODACC » is on; made up outside production. It never redirects either.
@@ -369,8 +357,8 @@ const handlers: JobHandlers = {
     // Comptabilité › Banque: the consent asked of the bank, the associations of a colleague applied.
     ...accountingJobs(accounting),
   },
-  // The verifications of the addresses, one after the other: a slow answer of Hunter.io holds back nothing else.
-  checks: { ...emailCheckJobs(emailChecks), ...bodaccDebtorJobs(bodaccDebtors) },
+  // The readings of the BODACC, one after the other: a slow answer holds back nothing else.
+  checks: bodaccDebtorJobs(bodaccDebtors),
   ai: {
     ...aiJobs(ai, vault),
     ...emailAiJobs(ai, vault),
@@ -510,12 +498,7 @@ async function main() {
         if (done.converted + done.archived > 0) logger.info({ count: done.converted + done.archived }, 'template versions converted');
       },
     },
-    // The e-mail addresses added to a case in the last day, checked once (« Vérifier les adresses nouvelles »).
     checks: {
-      'email-checks-sweep': async () => {
-        const queued = await sweepNewEmails((work) => database.run({ kind: 'worker', job: 'email-checks-sweep' }, work), emailChecks.setup);
-        if (queued) logger.info({ count: queued }, 'email checks queued');
-      },
       // The company debtors whose BODACC is to read: a case just opened, a SIREN changed, a week passed (17/12/2026).
       'bodacc-debtors-sweep': async () => {
         const queued = await sweepBodaccDebtors((work) => database.run({ kind: 'worker', job: 'bodacc-debtors-sweep' }, work), bodaccDebtors.setup);
@@ -594,9 +577,8 @@ async function main() {
       scheduleRepeated(connection, { queue: 'ai', name: 'case-events', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
         logger.warn('case events of the assistant not scheduled'),
       ),
-      scheduleRepeated(connection, { queue: 'checks', name: 'email-checks-sweep', pattern: '* * * * *', attempts: 1 }).catch(() =>
-        logger.warn('checks of the new addresses not scheduled'),
-      ),
+      // The verification of the e-mail addresses by Hunter.io, removed on 19/12/2026: its schedule lives on in Valkey until it is forgotten.
+      forgetRepeated(connection, { queue: 'checks', name: 'email-checks-sweep' }).catch(() => logger.warn('former schedule not forgotten')),
       scheduleRepeated(connection, { queue: 'checks', name: 'bodacc-debtors-sweep', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
         logger.warn('readings of the bodacc for the debtors not scheduled'),
       ),

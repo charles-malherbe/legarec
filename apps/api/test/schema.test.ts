@@ -1426,7 +1426,7 @@ describe('rights on the functions', () => {
     ['letter_named', ['hook']],
     ['hook_alert', ['hook']],
     ['invalidate_unreachable_contact', ['worker']],
-    // Hunter.io (13/12/2026): its key and what it says, for the worker; the addresses never checked, counted for the team.
+    // Hunter.io, removed on 19/12/2026: called by nothing, kept for a way back to the release before.
     ...['hunter_key', 'invalidate_checked_contact', 'tell_email_check'].map((name) => [name, ['worker']] as [string, string[]]),
     ...['hunter_ready', 'unchecked_emails'].map((name) => [name, ['staff']] as [string, string[]]),
     // « État des services » of the help page (13/12/2026): booleans and closed codes, for the whole team.
@@ -1563,7 +1563,7 @@ describe('rights on the functions', () => {
       'note_creditor_report',
       // Letters sent through MySendingBox outside the application (13/12/2026).
       'match_letter_import unmatch_letter_import forget_imported_letter forget_letter_imports name_words street_key',
-      // The e-mail addresses checked by Hunter.io (13/12/2026).
+      // The e-mail addresses once checked by Hunter.io, removed on 19/12/2026.
       'hunter_key hunter_ready unchecked_emails invalidate_checked_contact tell_email_check',
       // « État des services » of the help page (13/12/2026).
       'services_status',

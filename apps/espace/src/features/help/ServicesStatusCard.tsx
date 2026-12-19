@@ -43,7 +43,6 @@ const PLACES: Record<ServiceStatusId, { family: (typeof FAMILIES)[number]; icon:
   TELEPHONY: { family: 'Messages', icon: 'phone', section: 'telephonie' },
   LETTERS: { family: 'Courriers', icon: 'file', section: 'courriers' },
   AI: { family: 'Outils', icon: 'sparkle', section: 'assistant' },
-  EMAIL_CHECKS: { family: 'Outils', icon: 'search', section: 'verification' },
   ANTIVIRUS: { family: 'Outils', icon: 'shield' },
 };
 const ORDER = Object.keys(PLACES) as ServiceStatusId[];

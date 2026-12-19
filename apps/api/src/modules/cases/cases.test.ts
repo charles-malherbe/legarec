@@ -1,5 +1,6 @@
 import { caseCheckResult, caseChoices, caseDetail, caseList, isValidSiren, isValidSiret, type CaseInvoice, type NewCase } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { databaseCode } from '../../platform/database/codes';
@@ -1416,6 +1417,58 @@ describe('what Resend said of a case (question 226)', () => {
     expect(JSON.stringify(reminders)).not.toMatch(/rebonds\.test|REFUSED/u);
     // Nobody else sees any of it.
     expect((await call('officerA', 'GET', `/${id}`)).status).toBe(403);
+  });
+});
+
+describe('Hunter.io, removed (19/12/2026)', () => {
+  it('erases its key, its settings and what waited for it, and keeps aside the addresses it had set aside', async () => {
+    const { s } = test;
+    const { id } = await open('manager');
+    const [aside] = await rows<{ id: string }>(
+      `INSERT INTO case_contacts (case_id, creditor_id, kind, label, value, value_normalized, source, status, email_check, email_checked_at, invalidated_at)
+       SELECT id, creditor_id, 'EMAIL', 'Dirigeant', 'ancien@verifie.test', 'ancien@verifie.test', 'CREDITOR', 'INVALID', 'INVALID', '2026-12-14T08:00:00Z', '2026-12-14T08:00:00Z'
+       FROM cases WHERE id = $1 RETURNING id`,
+      [id],
+    );
+    await rows(
+      "INSERT INTO case_contact_events (case_id, creditor_id, contact_id, actor_label, what) SELECT case_id, creditor_id, id, 'Application', 'INVALIDATED' FROM case_contacts WHERE id = $1",
+      [aside!.id],
+    );
+    // What the release before leaves behind, beside what others keep.
+    await rows("INSERT INTO vault_secrets (id, name, value_cipher) VALUES (gen_random_uuid(), 'HUNTER_API_KEY', 'x')");
+    for (const key of ['technical.verification.mode', 'technical.verification.monthly', 'technical.verification.new', 'technical.bodacc.enabled'])
+      await rows('INSERT INTO settings (key, value, updated_by) VALUES ($1, $2, $3) ON CONFLICT (key) DO NOTHING', [key, 'true', s.director]);
+    for (const [name, done] of [
+      ['verify-email', false],
+      ['verify-emails', false],
+      ['verify-email', true],
+      ['bodacc-debtor', false],
+    ] as const)
+      await rows("INSERT INTO outbox (queue, name, payload, actor_kind, done_at) VALUES ('checks', $1, '{\"hunter\": true}', 'SYSTEM', $2)", [
+        name,
+        done ? new Date() : null,
+      ]);
+    await rows(readFileSync(new URL('../../../prisma/migrations/20261219120000_drop_hunter/migration.sql', import.meta.url), 'utf8'));
+    expect(await rows("SELECT 1 FROM vault_secrets WHERE name = 'HUNTER_API_KEY'")).toEqual([]);
+    expect(await rows("SELECT key FROM settings WHERE key LIKE 'technical.verification.%' OR key = 'technical.bodacc.enabled'")).toEqual([
+      { key: 'technical.bodacc.enabled' },
+    ]);
+    expect(await rows("SELECT name, done_at IS NOT NULL AS done FROM outbox WHERE payload ? 'hunter' ORDER BY name")).toEqual([
+      { name: 'bodacc-debtor', done: false },
+      { name: 'verify-email', done: true },
+    ]);
+    // Still forced on the owner of the tables.
+    expect(await rows("SELECT relname FROM pg_class WHERE relname IN ('settings', 'vault_secrets', 'outbox') AND NOT relforcerowsecurity")).toEqual([]);
+    await rows("DELETE FROM outbox WHERE payload ? 'hunter'");
+    await rows("DELETE FROM settings WHERE key = 'technical.bodacc.enabled'");
+    const seen = await detail('manager', id);
+    expect(seen.invalidEmails).toEqual([{ id: aside!.id, value: 'ancien@verifie.test', note: 'vérification Hunter.io le 14/12', cause: 'CHECK' }]);
+    expect(seen.contacts.map((contact) => contact.id)).not.toContain(aside!.id);
+    // « Utiliser quand même ».
+    expect((await call('manager', 'PUT', `/${id}/coordinates/${aside!.id}`, { status: 'UNVERIFIED' })).status).toBe(204);
+    const restored = await detail('manager', id);
+    expect(restored.invalidEmails).toEqual([]);
+    expect(restored.contacts).toContainEqual({ id: aside!.id, kind: 'EMAIL', value: 'ancien@verifie.test', verified: false });
   });
 });
 

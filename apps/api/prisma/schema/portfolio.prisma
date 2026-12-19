@@ -388,8 +388,7 @@ enum ContactStatus {
   @@map("contact_status")
 }
 
-/// What Hunter.io said of an e-mail address: RISKY for an address nothing confirms (accept_all, webmail), UNKNOWN when it
-/// could not tell or may not (claimed address).
+/// What Hunter.io said of an e-mail address, from 13 to 19/12/2026, when the service was removed. Only INVALID is still read.
 enum EmailCheck {
   VALID
   INVALID
@@ -425,7 +424,7 @@ model CaseContact {
   createdBy       String?       @map("created_by") @db.Uuid
   createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   invalidatedAt   DateTime?     @map("invalidated_at") @db.Timestamptz(3)
-  /// What Hunter.io said of an e-mail address, written by the worker alone (13/12/2026).
+  /// What Hunter.io said of the address, written by nothing since 19/12/2026: why an address it set aside still is.
   emailCheck      EmailCheck?   @map("email_check")
   emailCheckedAt  DateTime?     @map("email_checked_at") @db.Timestamptz(3)
   emailCheckScore Int?          @map("email_check_score")

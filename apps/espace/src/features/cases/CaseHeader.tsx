@@ -9,7 +9,7 @@ import layout from '@legarec/ui/layout.module.css';
 import { STATUS_TONE } from '../dashboard/DashboardPage';
 import { euros } from './amounts';
 import { BodaccScore } from './BodaccCard';
-import { addressStates, Checking, EmailCheckButton, mayCheck, UseAnyway, type useEmailCheck } from './EmailCheck';
+import { UseAnyway } from './UseAnyway';
 import css from './CaseHeader.module.css';
 
 /** The panels opened from the header. */
@@ -37,7 +37,6 @@ interface CaseHeaderProps {
   panel: string | null;
   open: (panel: HeaderPanel) => void;
   writeEmail: (address: string | null) => void;
-  checks: ReturnType<typeof useEmailCheck>;
   /** The tabs of the page, at the foot of the card. */
   children: ReactNode;
 }
@@ -48,7 +47,7 @@ interface CaseHeaderProps {
  * of the case in labelled pairs, the contacts one per line on a phone, and the amounts: Principal + Intérêts + Frais =
  * Total à payer, then Total payé and Reste à payer, always with their cents.
  */
-export function CaseHeader({ data, panel, open, writeEmail, checks, children }: CaseHeaderProps) {
+export function CaseHeader({ data, panel, open, writeEmail, children }: CaseHeaderProps) {
   const debtorName = data.isIndividual ? fullName(data.name) : companyName(data.name);
   const officerName = data.officer && fullName(data.officer);
   // No contact person known: the card says nothing rather than « Aucun INTERLOCUTEUR » (11/12/2026).
@@ -157,23 +156,10 @@ export function CaseHeader({ data, panel, open, writeEmail, checks, children }: 
               ) : (
                 <EmailLink address={contact.value} className={layout.link} />
               )}
-              {/* What Hunter.io said of an address (13/12/2026), said aloud when it arrives. */}
-              <span role={contact.kind === 'EMAIL' ? 'status' : undefined} className={layout.inline}>
-                {checks.waiting(contact) ? (
-                  <Checking />
-                ) : (
-                  addressStates(contact).map((state) => <Statut key={state.label} label={state.label} tone={state.tone} />)
-                )}
-              </span>
-              {contact.kind === 'EMAIL' && contact.check?.verdict === 'INVALID' && !contact.verified && (
-                <span className={layout.muted}>· utilisée quand même</span>
-              )}
-              {data.canCheckEmails && mayCheck(contact) && !checks.waiting(contact) && (
-                <EmailCheckButton caseId={data.id} contact={contact} onAsked={() => checks.asked(contact)} />
-              )}
+              <Statut label={contact.verified ? 'Vérifié' : 'Non vérifié'} tone={contact.verified ? 'success' : 'warning'} />
             </li>
           ))}
-          {/* Marked as wrong after Resend (question 224) or Hunter.io (13/12/2026): no reminder leaves for it, shown aside. */}
+          {/* Marked as wrong after Resend (question 224), or by Hunter.io before it was removed (19/12/2026): no reminder leaves for it, shown aside. */}
           {data.invalidEmails.map((contact) => (
             <li key={contact.id} className={css.invalid}>
               <span>{emailText(contact.value)}</span>
@@ -183,9 +169,6 @@ export function CaseHeader({ data, panel, open, writeEmail, checks, children }: 
             </li>
           ))}
         </ul>
-        <span role="status" className={layout.hidden}>
-          {checks.setAside(data)}
-        </span>
         <span className={css.note}>Coordonnées synchronisées avec 3CX</span>
       </div>
       <dl className={layout.figures}>
