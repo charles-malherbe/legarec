@@ -395,3 +395,10 @@ Modèles HTML du cabinet du 06/12/2026 : leur mise en page passe dans les PDF de
 - [x] Lot 2, facturation (`lot/documents-facturation`) : facture et avoir (`billing.hbs`), devis et contrat (`commercial.hbs`) ; « Net à payer TTC » sur une facture ; question 312
 - [x] Lot 3, rapport et autres PDF (`lot/documents-rapport`) : rapport de Rapports (`report.hbs`) en Poppins Bold comme le modèle (bandeau, chiffres clés, parties numérotées), Lora et Poppins 600 retirés ; quittance, échéancier, relevé de compte, relevés et rapport mensuel du créancier, relevé de reversement et RIB à la charte, textes inchangés ; question 313
 - Hors application (question 307) : compte rendu, proposition commerciale, contrat de travail
+
+## Réponses du cabinet du 18/12/2026 : à faire
+Réponses à la page « Questions du cabinet » dont la suite n'est pas construite (DECISIONS.md, 18/12/2026) ; un lot chacune.
+- [ ] Question 466 : envoyer « Rappel avant échéance » (`reminder-0`) 5 jours avant l'échéance, dans le scénario par défaut
+- [ ] Question 485 : choisir si les commentaires internes figurent dans le dossier remis au créancier, exclus par défaut ; ce dossier n'existe pas encore : plan à valider par l'utilisateur avant le code
+- [ ] Question 490 : liste des factures de chaque dossier dans l'espace créancier (statut et « Réf. facture »), en lecture seule
+- [ ] Question 493 : demande « Copie de facture » dans l'espace de paiement ; elle passe la facture en « Demande de duplicata » jusqu'au dépôt de la copie
