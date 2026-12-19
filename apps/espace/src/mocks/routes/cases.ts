@@ -1279,7 +1279,7 @@ const found = (session: Session, params: URLSearchParams, query: string) => {
       (!params.get('score') ||
         (params.get('score') === 'NONE' ? bodaccOfItem(item, session).level === null : bodaccOfItem(item, session).level === params.get('score'))) &&
       (!q ||
-        normalize(`${item.name} ${item.reference} ${item.identifier} ${item.creditor}`).includes(q) ||
+        q.split(/\s+/u).every((word) => normalize(`${item.name} ${item.reference} ${item.identifier} ${item.creditor}`).includes(word)) ||
         (q.replace(/\s/g, '').length >= 3 && normalize(item.identifier).replace(/\s/g, '').includes(q.replace(/\s/g, '')))),
   );
   return { visible, list };
