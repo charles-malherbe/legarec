@@ -1,5 +1,6 @@
 import { companyName, emailText, fullName, memberChanges, personName, ROLE_LABELS, role as roleSchema, type Member, type Role } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, useConfirm, useToast, ChampEmail } from '@legarec/ui';
+import { checkEmail } from '../../app/emailCheck';
 import layout from '@legarec/ui/layout.module.css';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
@@ -329,9 +330,10 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
                     error={identityError?.field === 'lastName' ? identityError.text : undefined}
                     onChange={(lastName) => setIdentity((current) => ({ ...current, lastName }))}
                   />
-                  <Champ
+                  <ChampEmail
                     label="Adresse e-mail"
-                    type="email"
+                    check={checkEmail}
+                    detailed
                     value={identity.email}
                     autocomplete="off"
                     disabled={!addressEditable}

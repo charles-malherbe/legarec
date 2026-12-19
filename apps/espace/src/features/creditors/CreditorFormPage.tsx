@@ -30,7 +30,9 @@ import {
   PageHeader,
   useConfirm,
   useToast,
+  ChampEmail,
 } from '@legarec/ui';
+import { checkEmail } from '../../app/emailCheck';
 import { vatNumberOf } from '@legarec/platform';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
@@ -172,7 +174,7 @@ function ContactFields({ value, onChange, errors }: { value: Contact[]; onChange
       )}
       {value.map((contact, index) => {
         const rank = value.length > 1 ? `, interlocuteur ${index + 1}` : '';
-        const field = (key: 'name' | 'title' | 'email', label: string, more: Partial<Parameters<typeof Champ>[0]> = {}) => (
+        const field = (key: 'name' | 'title', label: string, more: Partial<Parameters<typeof Champ>[0]> = {}) => (
           <Champ
             label={`${label}${rank}`}
             value={contact[key]}
@@ -188,7 +190,16 @@ function ContactFields({ value, onChange, errors }: { value: Contact[]; onChange
             <div className={layout.form}>
               {field('name', 'Nom', { required: true })}
               {field('title', 'Fonction', { optional: true })}
-              {field('email', 'E-mail', { type: 'email', required: true })}
+              <ChampEmail
+                label={`E-mail${rank}`}
+                value={contact.email}
+                error={errors[`contacts.${index}.email`]}
+                autocomplete="off"
+                required
+                check={checkEmail}
+                detailed
+                onChange={(email) => change(index, { email })}
+              />
               <ChampTelephone
                 label={`Téléphone${rank}`}
                 countries={['fr']}

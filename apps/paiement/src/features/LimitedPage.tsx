@@ -1,5 +1,5 @@
 import { limitedMessage, paymentInfo } from '@legarec/contracts';
-import { Alerte, Bouton, Champ, DepotFichiers, EtatListe, useConfirm } from '@legarec/ui';
+import { Alerte, Bouton, Champ, ChampEmail, DepotFichiers, emailChecker, EtatListe, useConfirm } from '@legarec/ui';
 import { useState } from 'react';
 import css from '../app/Debtor.module.css';
 import { useApi, useChange } from '../app/data';
@@ -7,6 +7,7 @@ import { Frame } from '../app/Frame';
 import { PaymentMeans } from './PaymentMeans';
 import { ACCEPTED, sendFiles } from './uploads';
 
+const checkEmail = emailChecker('/debtor/limited/email-check');
 const EMPTY = { name: '', email: '', reference: '', text: '' };
 
 /** Without the code: payment instructions and messages only. No amount, no creditor, not even in the footer. */
@@ -59,7 +60,7 @@ export function LimitedPage() {
           {sent && <Alerte tone="success" text="Message reçu par Legarec. Nous vous répondons sous un jour ouvré." />}
           <div className={css.form}>
             <Champ label="Votre nom" autocomplete="name" value={form.name} error={errors.name} onChange={set('name')} />
-            <Champ label="Votre e-mail" type="email" optional autocomplete="email" value={form.email} error={errors.email} onChange={set('email')} />
+            <ChampEmail check={checkEmail} label="Votre e-mail" optional autocomplete="email" value={form.email} error={errors.email} onChange={set('email')} />
             <Champ label="Référence du dossier" optional value={form.reference} error={errors.reference} onChange={set('reference')} />
           </div>
           <Champ label="Votre message" type="textarea" value={form.text} error={errors.text} onChange={set('text')} />

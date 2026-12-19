@@ -34,7 +34,9 @@ import {
   PageHeader,
   useConfirm,
   useToast,
+  ChampEmail,
 } from '@legarec/ui';
+import { checkEmail } from '../../app/emailCheck';
 import layout from '@legarec/ui/layout.module.css';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
@@ -478,9 +480,10 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
                         onChange={(value) => changeContact(index, { value })}
                       />
                     ) : (
-                      <Champ
+                      <ChampEmail
                         label={`${kind} ${index + 1}`}
-                        type="email"
+                        check={checkEmail}
+                        detailed
                         value={contact.value}
                         error={errors[`contacts.${index}.value`]}
                         autocomplete="off"

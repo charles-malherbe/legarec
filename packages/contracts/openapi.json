@@ -28701,6 +28701,145 @@
           ]
         }
       }
+    },
+    "/staff/email-check": {
+      "post": {
+        "operationId": "EmailCheckController_staff",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "DELIVERABLE",
+                        "DOMAIN_OK",
+                        "NO_MAIL",
+                        "REFUSED",
+                        "DISPOSABLE",
+                        "UNKNOWN"
+                      ]
+                    },
+                    "suggestion": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "suggestion"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "enrichment"
+        ],
+        "x-access": {
+          "portal": "staff"
+        }
+      }
+    },
+    "/partner/portal/email-check": {
+      "post": {
+        "operationId": "EmailCheckController_partner",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "DELIVERABLE",
+                        "DOMAIN_OK",
+                        "NO_MAIL",
+                        "REFUSED",
+                        "DISPOSABLE",
+                        "UNKNOWN"
+                      ]
+                    },
+                    "suggestion": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "suggestion"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "enrichment"
+        ],
+        "x-access": {
+          "portal": "partner"
+        }
+      }
+    },
+    "/debtor/limited/email-check": {
+      "post": {
+        "operationId": "EmailCheckController_debtor",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "DELIVERABLE",
+                        "DOMAIN_OK",
+                        "NO_MAIL",
+                        "REFUSED",
+                        "DISPOSABLE",
+                        "UNKNOWN"
+                      ]
+                    },
+                    "suggestion": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "suggestion"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "enrichment"
+        ],
+        "x-access": {
+          "portal": "debtor",
+          "anonymous": true
+        }
+      }
     }
   },
   "info": {

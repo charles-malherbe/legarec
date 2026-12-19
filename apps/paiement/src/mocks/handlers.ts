@@ -12,6 +12,8 @@ import {
   type DebtorCase,
   type DebtorIdentifier,
   type PaymentInfo,
+  emailCheckBody,
+  simulatedEmailCheck,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 
@@ -313,6 +315,10 @@ export const handlers = [
       ? HttpResponse.json({ code: 'FIRM_INCOMPLETE' }, { status: 409 })
       : pdf('rib-legarec.pdf'),
   ),
+  http.post('/api/debtor/limited/email-check', async ({ request }) => {
+    const parsed = emailCheckBody.safeParse(await request.json());
+    return parsed.success ? HttpResponse.json(simulatedEmailCheck(parsed.data.email)) : HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+  }),
   http.post('/api/debtor/limited/messages', async ({ request }) => {
     unverified = [...unverified, { ...((await request.json()) as object), verified: false }];
     return done();

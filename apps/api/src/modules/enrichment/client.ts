@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { enrichmentJob, enrichmentStarted, type EnrichmentJob, type EnrichmentStarted } from '@legarec/contracts';
+import { enrichmentJob, enrichmentStarted, type EmailCheck, type EnrichmentJob, type EnrichmentStarted } from '@legarec/contracts';
 import type { Config } from '../../platform/config/config';
 import { ApiError, conflict, notFound } from '../../platform/errors/api-error';
 
@@ -7,6 +7,12 @@ import { ApiError, conflict, notFound } from '../../platform/errors/api-error';
 const LIST_MS = 3_000;
 const FILE_MS = 8_000;
 const refusal = z.object({ error: z.object({ code: z.string(), problem: z.string().optional() }) });
+const verification = z.object({
+  status: z.enum(['deliverable', 'undeliverable', 'risky', 'unknown']),
+  suggestion: z.string().nullable(),
+  checks: z.object({ domain_exists: z.boolean().nullable(), smtp_check: z.string(), disposable: z.boolean() }),
+});
+export const UNCHECKED: EmailCheck = { verdict: 'UNKNOWN', suggestion: null };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 
 /**
@@ -40,6 +46,27 @@ export class EnrichmentClient {
     await this.ask(owner, 'DELETE', `/v1/jobs/${checked(id)}`);
   }
 
+  /**
+   * One address, in the body, never kept. Whatever goes wrong is `UNKNOWN`: the form goes on without the advice. `mailbox`:
+   * ask the mail server too, if the service is allowed to (off by default); never for someone outside the firm.
+   */
+  async check(email: string, mailbox: boolean): Promise<EmailCheck> {
+    if (!this.connected) return UNCHECKED;
+    try {
+      const answer = await fetch(`${this.config.ENRICHMENT_URL}/v1/verify`, {
+        method: 'POST',
+        redirect: 'error',
+        signal: AbortSignal.timeout(mailbox ? FILE_MS : LIST_MS),
+        headers: { authorization: `Bearer ${this.config.ENRICHMENT_API_KEY}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ email, ...(mailbox ? {} : { smtp: false }) }),
+      });
+      if (!answer.ok) return UNCHECKED;
+      return verdictOf(email, verification.parse(await answer.json()));
+    } catch {
+      return UNCHECKED;
+    }
+  }
+
   private async ask(owner: string, method: string, path: string, body?: Uint8Array): Promise<Response> {
     if (!this.connected) throw conflict('ENRICHMENT_OFF');
     let answer: Response;
@@ -69,6 +96,22 @@ export class EnrichmentClient {
     // A key refused, a breakdown: nothing the person at the screen can do.
     throw unavailable();
   }
+}
+
+function verdictOf(email: string, { status, suggestion, checks }: z.infer<typeof verification>): EmailCheck {
+  // Neither DNS nor anyone answered, or the person objected to any processing: nothing is said.
+  if (checks.domain_exists === null) return UNCHECKED;
+  const verdict =
+    status === 'deliverable'
+      ? 'DELIVERABLE'
+      : status === 'undeliverable'
+        ? checks.smtp_check === 'rejected'
+          ? 'REFUSED'
+          : 'NO_MAIL'
+        : checks.disposable
+          ? 'DISPOSABLE'
+          : 'DOMAIN_OK';
+  return { verdict, suggestion: suggestion ? `${email.slice(0, email.lastIndexOf('@'))}@${suggestion}` : null };
 }
 
 const unavailable = () => new ApiError(503, 'ENRICHMENT_UNAVAILABLE');

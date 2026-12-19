@@ -11,6 +11,8 @@ import {
   portalStatementQuery,
   STANDARD_DISPLAY,
   todayInParis,
+  emailCheckBody,
+  simulatedEmailCheck,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 
@@ -391,6 +393,13 @@ export const handlers = [
       if (!accepted && !reason) return HttpResponse.json({ code: 'REASON_REQUIRED' }, { status: 422 });
       plans = plans.map((entry) => (entry === item ? { ...entry, status: accepted ? 'ACCEPTED' : 'REFUSED' } : entry));
       return done();
+    }),
+  ),
+  http.post(
+    '/api/portal/email-check',
+    owned(async (_creditorId, { request }) => {
+      const parsed = emailCheckBody.safeParse(await request.json());
+      return parsed.success ? HttpResponse.json(simulatedEmailCheck(parsed.data.email)) : HttpResponse.json({ code: 'INVALID' }, { status: 422 });
     }),
   ),
   http.post(

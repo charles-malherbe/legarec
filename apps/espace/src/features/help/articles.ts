@@ -481,7 +481,7 @@ export const ARTICLES: Article[] = [
               'Dans la liste, chaque débiteur tient sur trois lignes : son nom, la référence du dossier (LGR-…), puis son SIRET (ou « Particulier »).',
               '1. Créancier : choisissez le créancier. Il doit avoir un mandat actif.',
               '2. Débiteur : entreprise ou particulier. Pour une entreprise, saisissez son SIRET (14 chiffres) : la recherche dans les registres pré-remplit la fiche.',
-              '3. Coordonnées : téléphones, e-mails et adresses (« + Ajouter un numéro », « + Ajouter une adresse »).',
+              '3. Coordonnées : téléphones, e-mails et adresses (« + Ajouter un numéro », « + Ajouter une adresse »). Une adresse e-mail est contrôlée quand vous quittez le champ : voir [Adresse e-mail contrôlée à la saisie](/aide/enrichir-un-fichier#adresse-saisie).',
               '4. Factures impayées : une ligne par facture. « N° de facture » vide : il est généré automatiquement (référence du dossier suivie de -F1, -F2…). Un numéro déjà enregistré pour ce créancier, dans ce dossier ou un autre, ou saisi deux fois, est gardé dans « Réf. créancier de la facture » et un numéro est généré ; l’historique du dossier l’indique (« N° de facture déjà enregistré »). Le PDF de la facture se joint ensuite depuis le dossier.',
               '5. Suivi : choisissez le gestionnaire (Moi-même, un gestionnaire, ou « À attribuer ») et le scénario de relance.',
               'Vérifiez le récapitulatif et enregistrez.',
@@ -541,7 +541,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['statuts-dossier', 'importer-des-creances', 'roles-et-permissions'],
-    updated: '14/12/2026',
+    updated: '19/12/2026',
   },
   {
     slug: 'statuts-dossier',
@@ -1012,6 +1012,21 @@ export const ARTICLES: Article[] = [
               'Sources : registre des entreprises et site officiel de l’entreprise. Ni réseaux sociaux ni annuaires achetés.',
               'L’envoi et le téléchargement sont notés au journal d’audit, sans le nom du fichier.',
               'Une personne qui demande à ne plus être recherchée est ajoutée à la liste d’opposition par le Développeur.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'adresse-saisie',
+        title: 'Adresse e-mail contrôlée à la saisie',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Quand vous quittez le champ d’une adresse e-mail (débiteur, créancier, compte partenaire, transfert d’un message), l’application dit si son domaine reçoit des e-mails, si l’adresse est jetable, et propose « Corriger » pour une faute de frappe courante (gmial.com).',
+              'Le même contrôle aide le créancier qui dépose une créance et le débiteur qui vous écrit depuis l’accès limité.',
+              'C’est un conseil : l’adresse peut toujours être enregistrée. Un domaine valide ne prouve pas que la boîte existe ; une adresse fausse se voit alors au premier retour d’e-mail.',
+              'Le contrôle est fait par le serveur du cabinet, sans envoyer d’e-mail ni garder l’adresse. S’il ne répond pas, rien ne s’affiche.',
             ],
           },
         ],

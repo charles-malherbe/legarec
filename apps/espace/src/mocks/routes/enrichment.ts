@@ -1,4 +1,4 @@
-import { canEnrich, type EnrichmentJob } from '@legarec/contracts';
+import { canEnrich, emailCheckBody, simulatedEmailCheck, type EnrichmentJob } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { done, guarded, notFound } from '../http';
@@ -22,6 +22,16 @@ let jobs = seed();
 export const resetEnrichment = () => void (jobs = seed());
 
 export const enrichmentHandlers = [
+  http.post(
+    '/api/email-check',
+    guarded<Info>(
+      () => true,
+      async ({ request }) => {
+        const parsed = emailCheckBody.safeParse(await request.json());
+        return parsed.success ? HttpResponse.json(simulatedEmailCheck(parsed.data.email)) : HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      },
+    ),
+  ),
   http.get(
     '/api/enrichment/jobs',
     guarded(canEnrich, () => {

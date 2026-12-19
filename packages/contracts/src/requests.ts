@@ -20,7 +20,7 @@ import {
 } from './cases';
 import { litigationOutcome, litigationStage, newReminder, planCancellationBody, planRevisionBody } from './collection';
 import { creditNoteDraftBody, creditNoteIssue } from './creditNotes';
-import { enrichmentFileBody } from './enrichment';
+import { emailCheckBody, enrichmentFileBody } from './enrichment';
 import {
   bankAcceptBody,
   bankConnectBody,
@@ -515,6 +515,7 @@ export const REQUEST_BODIES = {
     'POST /accounting/bank/transactions/:id/restore': bankVersionBody,
     // Enrichissement (19/12/2026).
     'POST /enrichment/jobs': enrichmentFileBody,
+    'POST /email-check': emailCheckBody,
     'POST /accounting/bank/transactions/:id/proposals/accept': bankAcceptBody,
     'POST /accounting/bank/transactions/:id/proposals/reject': bankRejectBody,
     'POST /accounting/bank/sync': bankSyncBody,
@@ -581,6 +582,7 @@ export const REQUEST_BODIES = {
     'POST /portal/plans/:id/decision': partnerDecisionBody,
     'POST /portal/statement/pdf': portalStatementPdfBody,
     'POST /portal/claims': claimBody,
+    'POST /portal/email-check': emailCheckBody,
     'POST /portal/requests/:id/answer': portalRequestAnswer,
     'POST /portal/attachments': fileBody,
     'POST /portal/imports': fileBody,
@@ -589,6 +591,7 @@ export const REQUEST_BODIES = {
     'POST /debtor/access': debtorAccess,
     'POST /debtor/code-by-sms': debtorIdentifier,
     'POST /debtor/limited/messages': limitedMessage,
+    'POST /debtor/limited/email-check': emailCheckBody,
     'POST /debtor/cases/:id/messages': debtorMessage,
     'POST /debtor/cases/:id/requests': debtorRequest,
     'POST /debtor/cases/:id/plan/acceptance': planAcceptance,

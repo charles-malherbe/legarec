@@ -29,7 +29,9 @@ import {
   Tableau,
   useConfirm,
   useToast,
+  ChampEmail,
 } from '@legarec/ui';
+import { checkEmail } from '../../app/emailCheck';
 import { useState } from 'react';
 import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
@@ -498,9 +500,11 @@ function InviteForm({ creditors, onDone }: { creditors: { id: string; name: stri
       <div className={layout.form}>
         <Champ label="Prénom" required value={firstName} onChange={setFirstName} />
         <Champ label="Nom" required value={lastName} onChange={setLastName} />
-        <Champ
+        <ChampEmail
           label={partner ? 'Adresse e-mail' : 'Adresse professionnelle'}
-          type="email"
+          // A colleague's own box is not open yet when it is typed: only the address of a creditor is looked at.
+          check={partner ? checkEmail : undefined}
+          detailed
           required
           value={email}
           placeholder={partner ? 'nom@entreprise.fr' : 'initiales@legarec.fr'}

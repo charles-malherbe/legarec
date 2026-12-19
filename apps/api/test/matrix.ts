@@ -1276,6 +1276,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     fileType: 'text/csv',
     expect: only({ director: 409, manager: 409, managerAlone: 409, liar: 409 }),
   },
+  // A reading for anyone of the team; not connected, it says nothing.
+  'POST /staff/email-check': { body: () => ({ email: 'contact@exemple.fr' }), expect: staffOf(200) },
   'GET /staff/enrichment/jobs/:id/file': {
     path: () => `/staff/enrichment/jobs/${randomUUID()}/file`,
     expect: only({ director: 409, manager: 409, managerAlone: 409, liar: 409 }),
@@ -2059,6 +2061,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
     }),
     expect: only({ partnerA: 409, partnerB: 409 }),
   },
+  'POST /partner/portal/email-check': { body: () => ({ email: 'contact@exemple.fr' }), expect: only({ partnerA: 200, partnerB: 200 }) },
   'POST /partner/portal/attachments': { file: PDF, expect: only({ partnerA: 200, partnerB: 200 }) },
   // The file of the matrix is a PDF: unreadable as claims, alike for both creditors.
   'POST /partner/portal/imports': { file: PDF, expect: only({ partnerA: 422, partnerB: 422 }) },
@@ -2069,6 +2072,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'GET /debtor/limited/payment': { expect: everyone(200) },
   // The values of the test set are between brackets: no RIB, for anyone (question 273).
   'GET /debtor/limited/rib/file': { expect: everyone(409) },
+  'POST /debtor/limited/email-check': { body: () => ({ email: 'contact@exemple.fr' }), expect: everyone(200) },
   'POST /debtor/limited/messages': {
     body: () => ({ name: 'Jean Martin', email: '', reference: '', text: 'Bonjour', attachments: [] }),
     expect: everyone(204),

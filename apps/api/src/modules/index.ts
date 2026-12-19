@@ -22,6 +22,7 @@ import { DisputeLiftController } from './cases/dispute-lift';
 import { PaymentLinks, PaymentLinksController } from './cases/payment-links';
 import { InsolvencyController } from './insolvency/insolvency.controller';
 import { EnrichmentClient } from './enrichment/client';
+import { EmailCheckController } from './enrichment/email-check.controller';
 import { EnrichmentController } from './enrichment/enrichment.controller';
 import { CONFIG, type Config } from '../platform/config/config';
 import { BodaccController } from './insolvency/bodacc.controller';
@@ -174,6 +175,7 @@ export const controllers: Type[] = [
   PortalRequestsController,
   ShellController,
   EnrichmentController,
+  EmailCheckController,
 ];
 export const providers: Provider[] = [
   AuthKeys,
