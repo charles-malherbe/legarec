@@ -5,8 +5,9 @@ import { atMost, ID_MAX } from './limits';
 
 /**
  * Internal comments of the team on a case: on the debtor in general, or on one invoice of the case. Read by whoever reads
- * the case, written by whoever acts on it, changed or deleted by their author alone. Never shown to the creditor nor to the
- * debtor, never in a PDF, an e-mail, an export or a prompt of the AI.
+ * the case, written by whoever acts on it, changed or deleted by their author alone. Never shown to the
+ * debtor, never in an e-mail, an export or a prompt of the AI; the creditor reads only those a collaborator chose one by one
+ * for the file prepared for it (question 485, `creditorFiles.ts`).
  */
 export const CASE_COMMENT_MAX = 2000;
 const commentText = z

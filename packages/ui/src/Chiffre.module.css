@@ -3,6 +3,8 @@
   font-size: var(--chiffre-unite, var(--fs-sm));
   font-weight: 600;
   letter-spacing: 0.01em;
+  /* In capitals (18/12/2026): € HT, € TTC, %, K€. */
+  text-transform: uppercase;
   color: var(--chiffre-couleur, var(--text-2));
   white-space: nowrap;
 }

@@ -28,6 +28,7 @@ import { AuthKeys } from '../src/modules/auth/keys';
 import { accessCodeJobs } from '../src/modules/debtor-access/access-codes.jobs';
 import { documentJobs } from '../src/modules/documents/documents.jobs';
 import { planJobs } from '../src/modules/payments/plans.jobs';
+import { creditorFileJobs } from '../src/modules/cases/creditor-files.jobs';
 import { receiptJobs } from '../src/modules/payments/receipts.jobs';
 import { PublishedEmails } from '../src/modules/templates/email-versions';
 import { PDF_TEMPLATES_DIR, TemplateEngine } from '../src/modules/templates/engine';
@@ -160,6 +161,7 @@ export function startMailWorker(
   const letterPages: string[] = [];
   /** The pages of the invoices, credit notes, quotes and contracts, before they became PDF. */
   const billingPages: string[] = [];
+  const creditorFilePages: string[] = [];
   const mysendingbox = new MySendingBoxClient(letters ?? (() => Promise.reject(new Error('a test never reaches a provider'))));
   const vault = new Vault(test.config);
   const laposte = new LaPosteClient(postal ?? (() => Promise.reject(new Error('a test never reaches a provider'))));
@@ -428,6 +430,12 @@ export function startMailWorker(
         storageFor(test.config),
       ),
       ...statementPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
+      ...creditorFileJobs(
+        storageFor(test.config),
+        { render: (html) => (creditorFilePages.push(html), pdf.render(html)) },
+        fileURLToPath(new URL('../templates/pdf/', import.meta.url)),
+        vault,
+      ),
       ...reportPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
     },
     ai: {
@@ -452,6 +460,8 @@ export function startMailWorker(
     planMails,
     letterPages,
     billingPages,
+    /** The pages of « Dossier remis au créancier », before their PDF. */
+    creditorFilePages,
     /** What the simulated OVH has of the mailboxes. */
     mailboxes,
     /** What left by SMTP and arrives by IMAP. */

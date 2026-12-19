@@ -315,6 +315,7 @@ model Case {
   portalMessages PortalMessage[]
   creditorRequests CreditorRequest[]
   comments         CaseComment[]
+  creditorFiles    CreditorFile[]
   plannedReminders PlannedReminder[]
   sendings         Sending[]
   sealedLetters    SealedLetter[]

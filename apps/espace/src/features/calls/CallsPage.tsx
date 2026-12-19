@@ -455,7 +455,12 @@ function Workspace({
                       </span>
                       <span className={item.priority === 'HIGH' ? layout.danger : layout.hint}>{PRIORITY[item.priority]}</span>
                     </span>
-                    {item.doneOutcome && <span className={layout.success}>✓ Qualifié</span>}
+                    {item.doneOutcome && (
+                      <span className={`${layout.success} ${layout.inline}`}>
+                        <Icone icon="check" size={12} />
+                        Qualifié
+                      </span>
+                    )}
                   </span>
                 </button>
               ))

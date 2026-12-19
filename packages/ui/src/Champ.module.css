@@ -4,6 +4,10 @@
   gap: var(--sp-1h);
   min-width: 0;
 }
+.root[data-centered] {
+  align-items: center;
+  text-align: center;
+}
 .label {
   font-size: var(--fs-sm);
   font-weight: 500;

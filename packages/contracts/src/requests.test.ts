@@ -39,6 +39,18 @@ describe('bodies of the requests', () => {
       ['/cases/demo/comments', { invoiceId: null, text: 'x'.repeat(2001) }],
       ['/cases/demo/comments', { invoiceId: null, text: 'Voir <a href="https://exemple.test">ici</a>' }],
       ['/cases/demo/comments', { invoiceId: 'x'.repeat(65), text: 'Bonjour' }],
+      // « Dossier remis au créancier » (question 485): each comment once, 100 at most, and never left unsaid.
+      ['/cases/demo/creditor-files', {}],
+      [
+        '/cases/demo/creditor-files',
+        {
+          comments: [
+            { id: 'a', editedAt: null },
+            { id: 'a', editedAt: null },
+          ],
+        },
+      ],
+      ['/cases/demo/creditor-files', { comments: Array.from({ length: 101 }, (_, index) => ({ id: `c${index}`, editedAt: null })) }],
     ] as const)
       expect(acceptsBody('staff', 'POST', path, JSON.stringify(body)), path).toBe(false);
   });
@@ -230,6 +242,15 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     ],
     'PUT /cases/:id/comments/:commentId': [{ text: 'Préférer le téléphone le matin, avant 9 h 30.' }],
     'PUT /cases/:id/comments/:commentId/deleted': [{ deleted: true }, { deleted: false }],
+    'POST /cases/:id/creditor-files': [
+      { comments: [] },
+      {
+        comments: [
+          { id: 'cm-demo-1', editedAt: null },
+          { id: 'cm-demo-2', editedAt: '2026-12-18T10:00:00.000Z' },
+        ],
+      },
+    ],
     'PUT /cases/:id/invoices/:invoiceId/state': [{ state: 'DUPLICATE_REQUEST' }, { state: 'TO_PROCESS' }],
     'POST /deposits/:id/accept': [{ expectedTotal: 1_250_000 }],
     'POST /deposits/:id/refuse': [{ reason: 'Créance déjà réglée selon le débiteur : justificatif demandé au créancier.' }],

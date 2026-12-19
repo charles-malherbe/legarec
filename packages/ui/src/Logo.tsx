@@ -27,7 +27,7 @@ const NAME_X = 588;
 export function Logo({ height = 28, label = 'Legarec, cabinet de recouvrement' }: LogoProps) {
   const a11y = label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true };
   return (
-    <svg className={css.root} viewBox={`${X} ${Y} ${W} ${H}`} height={height} width={Math.round((height * W) / H)} focusable="false" {...a11y}>
+    <svg data-logo className={css.root} viewBox={`${X} ${Y} ${W} ${H}`} height={height} width={Math.round((height * W) / H)} focusable="false" {...a11y}>
       <path className={css.outline} d={OUTLINE} transform="translate(-15 -15)" />
       <path className={css.shield} d={SHIELD} fillRule="evenodd" />
       <path className={css.arrows} d={ARROWS} fillRule="evenodd" />

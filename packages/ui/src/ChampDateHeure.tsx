@@ -72,6 +72,8 @@ export function ChampDateHeure(props: ChampDateHeureProps) {
           aria-label={props.hideLabel ? label : undefined}
           locale="fr"
           firstDayOfWeek={1}
+          previousIcon={<Icone icon="chevron-left" size={16} />}
+          nextIcon={<Icone icon="chevron-right" size={16} />}
           valueFormat="DD/MM/YYYY à HH:mm"
           placeholder={props.placeholder ?? 'Choisir une date et une heure'}
           minDate={min}
@@ -91,8 +93,15 @@ export function ChampDateHeure(props: ChampDateHeureProps) {
             previousDecade: 'Décennie précédente',
           }}
           timePickerProps={{ format: '24h', hoursInputLabel: 'Heures', minutesInputLabel: 'Minutes', 'aria-label': `Heure : ${label}` }}
-          submitButtonProps={{ 'aria-label': 'Valider la date et l’heure' }}
-          popoverProps={{ withinPortal: false, floatingStrategy: 'fixed', middlewares: { flip: true, shift: true }, hideDetached: false, transitionProps: { duration: 0 }, classNames: { dropdown: css.calendar } }}
+          submitButtonProps={{ children: <Icone icon="check" size={16} />, 'aria-label': 'Valider la date et l’heure' }}
+          popoverProps={{
+            withinPortal: false,
+            floatingStrategy: 'fixed',
+            middlewares: { flip: true, shift: true },
+            hideDetached: false,
+            transitionProps: { duration: 0 },
+            classNames: { dropdown: css.calendar },
+          }}
           leftSection={<Icone icon="calendar" size={16} />}
           classNames={{ input: `${css.input} ${own.input}`, wrapper: css.wrapper, root: css.wrapper, day: css.day, section: own.section }}
           attributes={{ input: { 'data-invalid': error ? true : undefined, 'aria-describedby': describedBy } as Record<string, unknown> }}

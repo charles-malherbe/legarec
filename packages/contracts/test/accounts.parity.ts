@@ -8,6 +8,7 @@ import {
   caseCheckResult,
   caseChoices,
   caseComments,
+  creditorFileAsked,
   caseDetail,
   caseExchangeList,
   caseList,
@@ -1094,6 +1095,18 @@ export const ACCOUNT_PARITY: Parity[] = [
   },
   { as: 'manager', request: `PUT /cases/{caseOfManager}/comments/${UNKNOWN}`, body: { text: 'Rappeler après le 6.' }, status: 404, answer: code('NOT_FOUND') },
   { as: 'manager', request: `PUT /cases/{caseOfManager}/comments/${UNKNOWN}/deleted`, body: { deleted: true }, status: 404, answer: code('NOT_FOUND') },
+  // « Dossier remis au créancier » (question 485): no comment by default, none that was not on the screen.
+  { as: 'manager', request: 'POST /cases/{caseOfManager}/creditor-files', body: { comments: [] }, status: 200, answer: creditorFileAsked },
+  { as: 'director', request: 'POST /cases/{caseOfManager}/creditor-files', body: { comments: [] }, status: 403, answer: code('FORBIDDEN') },
+  { as: 'manager', request: 'POST /cases/{caseOfDirector}/creditor-files', body: { comments: [] }, status: 404, answer: code('NOT_FOUND') },
+  {
+    as: 'manager',
+    request: 'POST /cases/{caseOfManager}/creditor-files',
+    body: { comments: [{ id: UNKNOWN, editedAt: null }] },
+    status: 409,
+    answer: code('CHANGED'),
+  },
+  { as: 'manager', request: `GET /cases/{caseOfManager}/creditor-files/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') },
   // « Demander au créancier » (07/12/2026): nothing from a case of someone else, nor with another number of accounts.
   {
     as: 'director',

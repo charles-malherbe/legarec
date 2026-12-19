@@ -20,7 +20,8 @@ import css from './CaseComments.module.css';
 export const ON_DEBTOR = 'debtor';
 /** Every comment, whatever it is about. */
 export const ALL_COMMENTS = 'all';
-const HELP = 'Visible de l’équipe seulement : jamais du créancier ni du débiteur, ni dans un courrier, un e-mail ou un export.';
+const HELP =
+  'Visible de l’équipe seulement, jamais du débiteur, ni dans un courrier, un e-mail ou un export. Le créancier ne lit un commentaire que si un collaborateur choisit de l’inclure dans le dossier qu’il lui prépare.';
 
 /** The comments of a case, read once for the tab, its count and the counts of the invoices. */
 export const useCaseComments = (caseId: string) => useApi(caseComments, `/cases/${caseId}/comments`);
@@ -75,7 +76,7 @@ export function CaseComments({ caseId, filter, onFilter }: { caseId: string; fil
           <EtatListe
             compact
             title="Aucun commentaire"
-            text={data.canWrite ? 'Écrivez le premier : il ne sera lu que par l’équipe.' : 'Personne n’a encore commenté ce dossier.'}
+            text={data.canWrite ? 'Écrivez le premier : il reste interne à l’équipe.' : 'Personne n’a encore commenté ce dossier.'}
           />
         ) : shown.length === 0 ? (
           <EtatListe compact kind="noresult" title="Aucun commentaire ici" text="Choisissez « Tous les commentaires » pour les revoir tous." />

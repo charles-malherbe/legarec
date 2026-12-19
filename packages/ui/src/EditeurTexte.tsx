@@ -158,14 +158,15 @@ export function EditeurTexte({ label, value, onChange, help, error, required, di
         data-invalid={error ? true : undefined}
         data-disabled={disabled || undefined}
       >
+        {/* The icons of the catalogue (Tabler only, 18/12/2026), not those of @mantine/tiptap. */}
         <RichTextEditor.Toolbar aria-label={`Mise en forme : ${label}`}>
           <RichTextEditor.ControlsGroup>
-            <RichTextEditor.Bold />
-            <RichTextEditor.Italic />
+            <RichTextEditor.Bold icon={() => <Icone icon="bold" size={16} />} />
+            <RichTextEditor.Italic icon={() => <Icone icon="italic" size={16} />} />
           </RichTextEditor.ControlsGroup>
           <RichTextEditor.ControlsGroup>
-            <RichTextEditor.BulletList />
-            <RichTextEditor.OrderedList />
+            <RichTextEditor.BulletList icon={() => <Icone icon="list" size={16} />} />
+            <RichTextEditor.OrderedList icon={() => <Icone icon="list-numbers" size={16} />} />
           </RichTextEditor.ControlsGroup>
         </RichTextEditor.Toolbar>
         <RichTextEditor.Content />

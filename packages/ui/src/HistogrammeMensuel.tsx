@@ -1,4 +1,5 @@
 import { lazy, Suspense, type CSSProperties } from 'react';
+import { Chiffre } from './Chiffre';
 import css from './HistogrammeMensuel.module.css';
 
 // The bars are only loaded with it: their library is heavy.
@@ -50,7 +51,9 @@ export function HistogrammeMensuel({ data, target, valueFormatter, describeValue
             style={{ '--histogramme-rang': index + 1 } as CSSProperties}
           >
             <span className={css.month}>{item.label}</span>
-            <span className={css.value}>{valueFormatter(item.amount)}</span>
+            <span className={css.value}>
+              <Chiffre value={valueFormatter(item.amount)} />
+            </span>
           </span>
         ))}
       </div>

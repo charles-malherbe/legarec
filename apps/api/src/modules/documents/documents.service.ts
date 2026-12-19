@@ -252,6 +252,15 @@ export class DocumentsService {
     const sealed = new Set(
       (await tx.sealedLetter.findMany({ where: { documentId: { in: rows.map((row) => row.id) } }, select: { documentId: true } })).map((row) => row.documentId),
     );
+    // « Dossier remis au créancier » (question 485): how many internal comments each carries, and who asked for it.
+    const files = new Map(
+      (
+        await tx.creditorFile.findMany({
+          where: { documentId: { in: rows.map((row) => row.id) } },
+          select: { documentId: true, commentIds: true, requester: { select: { firstName: true, lastName: true } } },
+        })
+      ).map((file) => [file.documentId, file]),
+    );
     const counts = await tx.document.groupBy({ by: ['category'], where: base, _count: { _all: true } });
     // The files read without being acted on, as `file()` notes them: a case of another, or none.
     const acting = new Set(
@@ -270,30 +279,35 @@ export class DocumentsService {
       ).map((row) => [row.id, row.trash]),
     );
     return {
-      items: rows.map((row) => ({
-        id: row.id,
-        category: row.category,
-        name: row.originalName,
-        title: row.title,
-        debtor: row.case?.debtor.name ?? '—',
-        caseId: row.caseId,
-        creditorId: row.creditorId ?? '',
-        creditor: row.case?.creditor.name ?? '—',
-        date: dayOf(row.createdAt),
-        size: sizeText(row.sizeBytes),
-        kind: row.kind,
-        ...stateOf(row),
-        tracking: trackingOf(row.sendings[0]),
-        author: row.author ? `${row.author.firstName} ${row.author.lastName}` : SENDERS[row.source],
-        ...(sealed.has(row.id) ? { sealedOriginal: true } : {}),
-        auditedReading: !acting.has(row.id),
-        canAct: acting.has(row.id),
-        containsAccessCode: row.containsAccessCode,
-        sharedOn: row.sharedWithCreditorAt ? dayOf(row.sharedWithCreditorAt) : null,
-        visibleToDebtor: row.visibleToDebtor,
-        scannedOn: row.scannedAt ? dayOf(row.scannedAt) : null,
-        trash: trashOf(trash.get(row.id) ?? null),
-      })),
+      items: rows.map((row) => {
+        const file = files.get(row.id);
+        const author = row.author ?? file?.requester;
+        return {
+          id: row.id,
+          category: row.category,
+          name: row.originalName,
+          title: row.title,
+          debtor: row.case?.debtor.name ?? '—',
+          caseId: row.caseId,
+          creditorId: row.creditorId ?? '',
+          creditor: row.case?.creditor.name ?? '—',
+          date: dayOf(row.createdAt),
+          size: sizeText(row.sizeBytes),
+          kind: row.kind,
+          ...stateOf(row),
+          tracking: trackingOf(row.sendings[0]),
+          author: author ? `${author.firstName} ${author.lastName}` : SENDERS[row.source],
+          ...(sealed.has(row.id) ? { sealedOriginal: true } : {}),
+          auditedReading: !acting.has(row.id),
+          canAct: acting.has(row.id),
+          containsAccessCode: row.containsAccessCode,
+          sharedOn: row.sharedWithCreditorAt ? dayOf(row.sharedWithCreditorAt) : null,
+          visibleToDebtor: row.visibleToDebtor,
+          scannedOn: row.scannedAt ? dayOf(row.scannedAt) : null,
+          trash: trashOf(trash.get(row.id) ?? null),
+          ...(file ? { creditorFile: { comments: file.commentIds.length } } : {}),
+        };
+      }),
       found,
       page: shown,
       total: Number(totals?.count ?? 0),
@@ -537,9 +551,18 @@ export class DocumentsService {
   async send(id: string): Promise<void> {
     const { tx } = this.database;
     const [row] = await tx.$queryRaw<
-      { case_id: string | null; kind: string; size_bytes: number; scan_status: string; contains_access_code: boolean; can_act: boolean }[]
+      {
+        case_id: string | null;
+        kind: string;
+        size_bytes: number;
+        scan_status: string;
+        contains_access_code: boolean;
+        creditor_file: boolean;
+        can_act: boolean;
+      }[]
     >`
       SELECT d.case_id, d.kind::text, d.size_bytes, d.scan_status, d.contains_access_code,
+        EXISTS (SELECT 1 FROM creditor_files f WHERE f.document_id = d.id) AS creditor_file,
         coalesce((SELECT app.can_act_on_case(c.officer_id) FROM cases c WHERE c.id = d.case_id), false) AS can_act
       FROM documents d WHERE d.id = ${id}::uuid`;
     if (!row) throw notFound();
@@ -547,6 +570,8 @@ export class DocumentsService {
     if (!row.can_act) throw forbidden();
     if (row.scan_status !== 'CLEAN') throw conflict('NOT_SCANNED');
     if (row.contains_access_code) throw conflict('CONTAINS_ACCESS_CODE');
+    // It may carry internal comments: for the creditor alone (question 485).
+    if (row.creditor_file) throw conflict('CREDITOR_FILE');
     if (row.kind !== 'PDF') throw conflict('NOT_PDF');
     if (row.size_bytes > SENT_DOCUMENT_MAX_BYTES) throw conflict('FILE_TOO_LARGE');
     await this.sendings.document(row.case_id, id);

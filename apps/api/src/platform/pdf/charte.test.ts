@@ -53,6 +53,7 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
     expect(pages.map((item) => item.file)).toEqual([
       'BillingPage.tsx',
       'CaseStatement.tsx',
+      'CreditorFile.tsx',
       'Letter.tsx',
       'PaymentPlan.tsx',
       'Receipt.tsx',
