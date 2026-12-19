@@ -3083,7 +3083,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-techniques', 'assistant-ia', 'parametrer-un-scenario'],
-    updated: '17/12/2026',
+    updated: '19/12/2026',
   },
   {
     slug: 'parametres-techniques',
@@ -3157,7 +3157,7 @@ export const ARTICLES: Article[] = [
               ],
               [
                 'Secrets et clés',
-                'Clés d’API, rotation et révocation ; adresse de l’API Legarec (https://api.legarec.fr par défaut, à laquelle SMS Partner envoie les réponses des débiteurs) et adresse du standard 3CX, à côté de leurs clés',
+                'Clés d’API, rotation et révocation. La liste montre toutes les clés que Legarec peut utiliser, dans l’ordre des services : une clé encore absente est « Non saisie », avec « Saisir » ; une clé révoquée quitte la liste et redevient « Non saisie » (le journal d’audit garde sa trace). « Enrichissement (service de la machine) » est la clé que l’API envoie au service d’enrichissement ; tant qu’elle n’est pas saisie ici, celle du fichier du serveur sert encore. Adresse de l’API Legarec (https://api.legarec.fr par défaut, à laquelle SMS Partner envoie les réponses des débiteurs) et adresse du standard 3CX, à côté de leurs clés',
               ],
               [
                 'Journal d’audit',

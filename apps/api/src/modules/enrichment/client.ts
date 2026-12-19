@@ -15,10 +15,23 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
  * mark (their identifier, of which the service keeps a digest), so that a file is seen by the person who sent it alone.
  */
 export class EnrichmentClient {
-  constructor(private readonly config: Pick<Config, 'ENRICHMENT_URL' | 'ENRICHMENT_API_KEY'>) {}
+  /**
+   * `stored`: the key of Secrets et clés (ENRICHMENT_API_KEY, 19/12/2026), read in the transaction of the request. While the
+   * vault holds none, the former value of /etc/legarec/api.env is used.
+   */
+  constructor(
+    private readonly config: Pick<Config, 'ENRICHMENT_URL' | 'ENRICHMENT_API_KEY'>,
+    private readonly stored: () => Promise<string | null> = async () => null,
+  ) {}
 
-  get connected(): boolean {
-    return Boolean(this.config.ENRICHMENT_URL && this.config.ENRICHMENT_API_KEY);
+  /** The key to send, or null: the service is then off. */
+  private async key(): Promise<string | null> {
+    if (!this.config.ENRICHMENT_URL) return null;
+    return (await this.stored()) ?? this.config.ENRICHMENT_API_KEY ?? null;
+  }
+
+  async connected(): Promise<boolean> {
+    return (await this.key()) !== null;
   }
 
   async list(owner: string): Promise<EnrichmentJob[]> {
@@ -41,7 +54,8 @@ export class EnrichmentClient {
   }
 
   private async ask(owner: string, method: string, path: string, body?: Uint8Array): Promise<Response> {
-    if (!this.connected) throw conflict('ENRICHMENT_OFF');
+    const key = await this.key();
+    if (!key) throw conflict('ENRICHMENT_OFF');
     let answer: Response;
     try {
       answer = await fetch(`${this.config.ENRICHMENT_URL}${path}`, {
@@ -49,7 +63,7 @@ export class EnrichmentClient {
         redirect: 'error',
         signal: AbortSignal.timeout(path === '/v1/jobs' ? LIST_MS : FILE_MS),
         headers: {
-          authorization: `Bearer ${this.config.ENRICHMENT_API_KEY}`,
+          authorization: `Bearer ${key}`,
           'enrichment-owner': owner,
           ...(body ? { 'content-type': 'text/csv' } : {}),
         },

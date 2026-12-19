@@ -24,6 +24,7 @@ import { InsolvencyController } from './insolvency/insolvency.controller';
 import { EnrichmentClient } from './enrichment/client';
 import { EnrichmentController } from './enrichment/enrichment.controller';
 import { CONFIG, type Config } from '../platform/config/config';
+import { Database } from '../platform/database/database';
 import { BodaccController } from './insolvency/bodacc.controller';
 import { CaseExchangesService } from './cases/case-exchanges.service';
 import { CasesService } from './cases/cases.service';
@@ -232,5 +233,14 @@ export const providers: Provider[] = [
   LimitedSpace,
   PortalService,
   ClaimImports,
-  { provide: EnrichmentClient, useFactory: (config: Config) => new EnrichmentClient(config), inject: [CONFIG] },
+  {
+    provide: EnrichmentClient,
+    // The key of Secrets et clés first, read in the transaction of the request (app.enrichment_key()).
+    useFactory: (config: Config, database: Database, vault: Vault) =>
+      new EnrichmentClient(config, async () => {
+        const [row] = await database.tx.$queryRaw<{ id: string | null; value_cipher: Uint8Array | null }[]>`SELECT * FROM app.enrichment_key()`;
+        return row?.id && row.value_cipher ? vault.open(row.id, row.value_cipher) : null;
+      }),
+    inject: [CONFIG, Database, Vault],
+  },
 ];

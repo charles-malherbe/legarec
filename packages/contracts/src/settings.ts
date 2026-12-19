@@ -73,6 +73,11 @@ export const SERVICE_SECRETS = {
   /** The dedicated account read through GoCardless Bank Account Data (17/12/2026): read-only, never a payment. */
   GOCARDLESS_SECRET_ID: 'GoCardless Bank Account Data (lecture du compte dédié)',
   GOCARDLESS_SECRET_KEY: 'GoCardless Bank Account Data (lecture du compte dédié)',
+  /**
+   * The key of the enrichment service of this machine (19/12/2026), sent by the API alone: it was in /etc/legarec/api.env,
+   * which still serves while none is saved here.
+   */
+  ENRICHMENT_API_KEY: 'Enrichissement (service de la machine)',
 } as const;
 export type ServiceSecret = keyof typeof SERVICE_SECRETS;
 /** Drawn by the API: renewed, never typed nor revoked (question 108). */

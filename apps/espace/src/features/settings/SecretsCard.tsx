@@ -13,6 +13,13 @@ const STATUS = {
   REVOKED: ['Révoqué', 'neutral'],
 } as const;
 const EMPTY = { name: '', value: '', rotation: '90' };
+/** A line of the list: a saved key, or a key of the catalogue not typed yet (`item` null). */
+interface Row {
+  id: string;
+  name: string;
+  service: string;
+  item: SecretItem | null;
+}
 
 /** Write-only: a value typed here is sent once to the API and never comes back. */
 export function SecretsCard({ canEdit }: { canEdit: boolean }) {
@@ -30,8 +37,25 @@ export function SecretsCard({ canEdit }: { canEdit: boolean }) {
         <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
       </div>
     );
-  const active = data.items.filter((item) => item.status !== 'REVOKED').length;
-  const expiring = data.items.filter((item) => item.status === 'EXPIRING').length;
+  const saved = data.items.filter((item) => item.status !== 'REVOKED');
+  const active = saved.length;
+  const expiring = saved.filter((item) => item.status === 'EXPIRING').length;
+  /** Every key the application can use, in the order of the catalogue: saved, or still to type. */
+  const order = (name: string) => {
+    const index = Object.keys(SERVICE_SECRETS).indexOf(name);
+    return index === -1 ? Number.MAX_SAFE_INTEGER : index;
+  };
+  const missing: Row[] = (Object.keys(SERVICE_SECRETS) as ServiceSecret[])
+    .filter((name) => !saved.some((item) => item.name === name))
+    .map((name) => ({ id: `missing-${name}`, name, service: SERVICE_SECRETS[name], item: null }));
+  const rows: Row[] = [
+    ...saved
+      .filter((item) => !item.internal)
+      .map((item): Row => ({ id: item.id, name: item.name, service: item.service, item }))
+      .concat(missing)
+      .sort((a, b) => order(a.name) - order(b.name)),
+    ...saved.filter((item) => item.internal).map((item): Row => ({ id: item.id, name: item.name, service: item.service, item })),
+  ];
   const director = user.role === 'DIRECTOR';
   const keep = async (item: SecretItem) => {
     await change(`/secrets/${item.id}/keep`);
@@ -121,8 +145,8 @@ export function SecretsCard({ canEdit }: { canEdit: boolean }) {
       </p>
       <Carte
         title="Secrets enregistrés"
-        description={`${active} secrets actifs · ${expiring} à renouveler bientôt`}
-        actionLabel={canEdit ? 'Ajouter un secret' : undefined}
+        description={`${active} secrets actifs · ${missing.length} non saisis · ${expiring} à renouveler bientôt`}
+        actionLabel={canEdit && missing.length > 0 ? 'Ajouter un secret' : undefined}
         actionIcon="plus"
         onAction={() => setForm(EMPTY)}
         padding="none"
@@ -141,12 +165,7 @@ export function SecretsCard({ canEdit }: { canEdit: boolean }) {
               type="select"
               value={form.name}
               error={errors.name}
-              options={[
-                { value: '', label: 'Choisir' },
-                ...Object.keys(SERVICE_SECRETS)
-                  .filter((name) => !data.items.some((item) => item.name === name && item.status !== 'REVOKED'))
-                  .map((name) => ({ value: name, label: name })),
-              ]}
+              options={[{ value: '', label: 'Choisir' }, ...missing.map((row) => ({ value: row.name, label: `${row.service} · ${row.name}` }))]}
               onChange={set('name')}
             />
             <Champ label="Service" value={SERVICE_SECRETS[form.name as ServiceSecret] ?? ''} readOnly />
@@ -199,31 +218,46 @@ export function SecretsCard({ canEdit }: { canEdit: boolean }) {
           // A short list: no inner scroll box, one card per row when narrow.
           sticky={false}
           narrowCards="wide"
-          rows={data.items}
+          rows={rows}
           rowId={(row) => row.id}
           columns={[
             {
               key: 'name',
               label: 'Secret',
-              render: (row) => (
+              render: ({ name, service, item }) => (
                 <span className={layout.text}>
-                  <span className={layout.strong}>{row.name}</span>
-                  <span className={layout.hint}>
-                    {row.service} · {row.environment} · utilisé {row.used}
-                  </span>
+                  <span className={layout.strong}>{service}</span>
+                  <span className={layout.hint}>{item ? `${name} · ${item.environment} · utilisé ${item.used}` : name}</span>
                 </span>
               ),
             },
-            { key: 'value', label: 'Valeur', render: (row) => (row.status === 'REVOKED' ? '—' : 'Enregistrée, non affichable') },
-            { key: 'rotated', label: 'Dernière rotation', render: (row) => row.rotated },
-            { key: 'status', label: 'État', render: (row) => <Badge label={STATUS[row.status][0]} tone={STATUS[row.status][1]} /> },
+            { key: 'value', label: 'Valeur', render: ({ item }) => (item ? 'Enregistrée, non affichable' : '—') },
+            { key: 'rotated', label: 'Dernière rotation', render: ({ item }) => item?.rotated ?? '—' },
+            {
+              key: 'status',
+              label: 'État',
+              render: ({ item }) =>
+                item ? <Badge label={STATUS[item.status][0]} tone={STATUS[item.status][1]} /> : <Badge label="Non saisie" tone="neutral" />,
+            },
             {
               key: 'actions',
               label: 'Actions',
-              render: (row) =>
-                canEdit && row.internal ? (
+              render: ({ name, item: row }) =>
+                !canEdit ? null : !row ? (
+                  <Bouton
+                    variant="secondary"
+                    size="xs"
+                    label="Saisir"
+                    ariaLabel={`Saisir : ${name}`}
+                    onPress={() => {
+                      setErrors({});
+                      setRenewing(null);
+                      setForm({ ...EMPTY, name });
+                    }}
+                  />
+                ) : row.internal ? (
                   <Bouton variant="secondary" size="xs" label="Renouveler" ariaLabel={`Renouveler : ${row.name}`} onPress={() => renewInternal(row)} />
-                ) : canEdit && row.status !== 'REVOKED' ? (
+                ) : (
                   <span className={css.actions}>
                     <Bouton
                       variant="secondary"
@@ -248,7 +282,7 @@ export function SecretsCard({ canEdit }: { canEdit: boolean }) {
                       <Bouton variant="ghost" size="xs" label="Refuser" ariaLabel={`Refuser la révocation : ${row.name}`} onPress={() => void keep(row)} />
                     )}
                   </span>
-                ) : null,
+                ),
             },
           ]}
         />

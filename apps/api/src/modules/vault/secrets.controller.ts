@@ -40,7 +40,9 @@ export class SecretsController {
   @Staff('DIRECTOR', 'DEVELOPER')
   @ApiOkResponse({ standardSchema: secretsData })
   async list(): Promise<z.infer<typeof secretsData>> {
+    // A revoked key leaves the list: the journal keeps its trace, and its name is offered again as « Non saisie ».
     const found = await this.database.tx.vaultSecret.findMany({
+      where: { status: { not: 'REVOKED' } },
       select: { id: true, name: true, kind: true, status: true, rotation: true, rotatedAt: true, lastUsedAt: true },
       orderBy: [{ createdAt: 'asc' }],
     });
