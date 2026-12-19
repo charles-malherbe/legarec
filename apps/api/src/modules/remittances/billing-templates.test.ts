@@ -93,7 +93,7 @@ describe('the documents of Facturation at the charte of the cabinet (models of 0
     expect(printed).toContain('Commission sur les sommes encaissées pour votre compte jusqu’au 14/11/2026.');
     expect(printed).toMatch(/Net à payer TTC 204\.00/u);
     expect(printed).toMatch(/Règlement Paiement à 30 jours, ou par déduction du reversement\./u);
-    expect(printed).toContain('LEGAREC, SAS au capital de 10 000 €. RCS Paris 732 829 007');
+    expect(printed).toMatch(/TVA intracommunautaire FR[ 0-9]+ SAS au capital de 10 000 €\. RCS Paris 732 829 007/u);
     expect(printed).not.toMatch(/IBAN|BIC|Facture corrigée/u);
     expect(html).not.toContain('{{');
   });
@@ -118,9 +118,7 @@ describe('the documents of Facturation at the charte of the cabinet (models of 0
 
   it('prints a quote with its validity, its detail, its conditions and « Bon pour accord » after the box of the firm', () => {
     const printed = text(render.offer(offer));
-    expect(printed).toMatch(
-      /^LEGAREC · 10 rue de la Paix, 75002 Paris Devis Proposition chiffrée N° de devis DE-2026-0004 Date d’émission 01\/12\/2026 Valable jusqu’au 31\/12\/2026/u,
-    );
+    expect(printed).toMatch(/^Devis Proposition chiffrée N° de devis DE-2026-0004 Date d’émission 01\/12\/2026 Valable jusqu’au 31\/12\/2026/u);
     expect(printed).toContain('Objet : Recouvrement amiable');
     expect(printed).toMatch(/Détail de la prestation .* Total TTC 600\.00/u);
     expect(printed).toMatch(/Conditions Devis valable 30 jours, jusqu’au 31\/12\/2026\. Bon pour accord : retour du devis daté et signé\./u);
@@ -149,9 +147,7 @@ describe('the documents of Facturation at the charte of the cabinet (models of 0
     expect(html).toContain("content: 'Article ' counter(article) ' – ';");
     expect(html).toContain('<h3>Objet</h3>');
     const printed = text(html);
-    expect(printed).toMatch(
-      /^LEGAREC · 10 rue de la Paix, 75002 Paris Contrat Recouvrement amiable de créances N° de contrat CT-2026-0002 Date d’émission 01\/12\/2026 Cabinet LEGAREC/u,
-    );
+    expect(printed).toMatch(/^Contrat Recouvrement amiable de créances N° de contrat CT-2026-0002 Date d’émission 01\/12\/2026 Cabinet LEGAREC/u);
     expect(printed).toContain('Créancier Imprimerie SAS');
     expect(printed).toContain('Objet : Convention de recouvrement amiable entre LEGAREC et Imprimerie SAS');
     expect(printed).toMatch(
@@ -226,15 +222,16 @@ describe('the templates of Facturation in Paramètres › Modèles (texts since 
     };
     const manual: BillingPrint = { ...invoice, coversUntil: null, dueOn: '2026-12-15', settledOn: '2026-12-01', settledBy: 'CHEQUE' };
     const lined: BillingPrint = { ...invoice, lines: [{ label: 'Commission', detail: 'Sommes recouvrées : 1 000.00 €', net: 100, vat: 20, gross: 120 }] };
-    // What the charte of the models of the cabinet adds since 17/12/2026: the return address under the logo, and what the
-    // document is under its kind.
+    // What the charte of the models of the cabinet adds since 17/12/2026: what the document is under its kind; since
+    // 19/12/2026 the legal form and the RCS are in the frame of the firm, no longer at the foot of the document.
     const withoutCharte = (printed: string) =>
       printed
-        .replace(/^LEGAREC · 10 rue de la Paix, 75002 Paris /u, '')
+        .replace(/ SAS au capital de 10 000 €\. RCS Paris 732 829 007/u, '')
         .replace(/^(Facture|Devis|Contrat) (Prestation de services|Proposition chiffrée|Recouvrement amiable de créances) /u, '$1 ');
+    const withoutFoot = (printed: string) => printed.replace(/ LEGAREC, SAS au capital de 10 000 €\. RCS Paris 732 829 007$/u, '');
     for (const print of [invoice, credit, manual, lined]) {
       const legacy = legacyBillingPage(legacyCatalogueSource('fac-com'), billingFields(billingView(print, FIRM)), engine.assets);
-      expect(withoutCharte(text(render.invoice(print))), print.number).toBe(text(legacy));
+      expect(withoutCharte(text(render.invoice(print))), print.number).toBe(withoutFoot(text(legacy)));
     }
     // The words of the articles of the convention as they were written in Handlebars, before those of the cabinet's model.
     const before: Record<string, string> = {
@@ -252,7 +249,7 @@ describe('the templates of Facturation in Paramètres › Modèles (texts since 
     ] as const) {
       const legacy = legacyBillingPage(legacyCatalogueSource(code), billingFields(commercialView(read, FIRM)), engine.assets);
       const zones = { ...catalogueZones(TEMPLATE_CATALOGUE.find((item) => item.id === code)!), ...(code === 'con-convention' ? before : {}) };
-      expect(withoutCharte(text(billingPage(engine, { offer: read }, FIRM, { code, zones }))), code).toBe(text(legacy));
+      expect(withoutCharte(text(billingPage(engine, { offer: read }, FIRM, { code, zones }))), code).toBe(withoutFoot(text(legacy)));
     }
   });
 

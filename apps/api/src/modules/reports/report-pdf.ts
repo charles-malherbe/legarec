@@ -17,9 +17,10 @@ import { dayOf, startOfDay } from '../../platform/format';
 import type { RateLimit } from '../../platform/limits/rate-limits';
 import type { Outbox } from '../../platform/queue/outbox';
 import { charteAssets } from '../../platform/pdf/charte';
-import type { PdfRenderer } from '../../platform/pdf/pdf';
+import { PLACEHOLDER, type PdfRenderer } from '../../platform/pdf/pdf';
 import type { JobDefinition } from '../../platform/queue/jobs';
 import { reportCommentOutput } from '../../ai/prompts/report-comment';
+import { SettingValues } from '../settings/values';
 import { extrasOf, readReportExtras } from './report-extras';
 import { readTemplate } from './report-templates';
 import { readReports } from './reports.service';
@@ -196,6 +197,19 @@ export function reportView(
     }),
   };
 }
+/**
+ * What a report prints under its logo (19/12/2026): the name and the address of the firm, its legal form and its RCS, each
+ * once typed in Paramètres › Cabinet, never a value between brackets.
+ */
+export function reportHead(settings: SettingValues): Pick<ReportData, 'sender' | 'identity'> {
+  const typed = (field: string) => {
+    const value = settings.text('firm', 'cabinet', field);
+    return PLACEHOLDER.test(value) ? '' : value;
+  };
+  const line = (fields: string[]) => fields.map(typed).filter(Boolean).join(' · ');
+  return { sender: line(['name', 'address']), identity: line(['legalForm', 'rcs']) };
+}
+
 /** The plans printed in the PDF; the Excel file has them all. */
 const PLANS_SHOWN = 200;
 
@@ -252,7 +266,10 @@ export const reportPdfJobs = (pdf: PdfRenderer, templates: string): Record<strin
             }),
           );
         if ('gone' in read) await done({ status: 'FAILED', failure: 'NOT_AVAILABLE' });
-        else await done({ status: 'READY', pdf: await pdf.render(renderPage(createElement(Report, { data: read.view, assets }))) });
+        else {
+          const head = reportHead(await asApplication((tx) => SettingValues.read(tx)));
+          await done({ status: 'READY', pdf: await pdf.render(renderPage(createElement(Report, { data: { ...read.view, ...head }, assets }))) });
+        }
       },
     },
   };

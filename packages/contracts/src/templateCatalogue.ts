@@ -248,7 +248,7 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Scénario standard, étape J+60, après accord du créancier',
     'Mise en demeure de payer – dossier {{dossier.reference}}',
     // The words of the cabinet's model of formal notice (17/12/2026); the claim, the payment and the law are fixed blocks.
-    `Madame, Monsieur,\n\n${FIRST}\n\nLe cabinet {{cabinet.nom}}, qui exerce une activité de recouvrement amiable, est mandaté par la société {{creancier.nom}} au titre des factures {{creance.factures}}. Vous restez redevable envers elle de la somme de {{creance.total}}, détaillée ci-après.\n\nPar la présente, nous vous mettons en demeure de régler cette somme au plus tard le {{date.limite}}, auprès de notre cabinet, selon les modalités indiquées ci-après.\n\nSi vous avez déjà réglé cette somme, merci de nous adresser le justificatif. En cas de difficulté ou de contestation, contactez-nous au {{cabinet.telephone}} : un échéancier peut être étudié avec votre créancier.\n\nÀ défaut de règlement ou d’accord sur un échéancier dans ce délai, nous en informerons {{creancier.nom}}, qui pourra décider des suites à donner, y compris par la voie judiciaire.\n\nNous vous prions d’agréer, Madame, Monsieur, l’expression de nos salutations distinguées.`,
+    `Madame, Monsieur,\n\n${FIRST}\n\nLe cabinet {{cabinet.nom}}, qui exerce une activité de recouvrement amiable, est mandaté par la société {{creancier.nom}} au titre des factures {{creance.factures}}. Vous restez redevable envers elle de la somme de {{creance.total}}, détaillée ci-après.\n\nPar la présente, nous vous mettons en demeure de régler cette somme au plus tard le {{date.limite}}, auprès de notre cabinet, selon les modalités indiquées ci-après.\n\nSi vous avez déjà réglé cette somme, merci de nous adresser le justificatif. En cas de difficulté ou de contestation, contactez-nous : un échéancier peut être étudié avec votre créancier.\n\nÀ défaut de règlement ou d’accord sur un échéancier dans ce délai, nous en informerons {{creancier.nom}}, qui pourra décider des suites à donner, y compris par la voie judiciaire.\n\nNous vous prions d’agréer, Madame, Monsieur, l’expression de nos salutations distinguées.`,
     { registered: true, isReminder: true },
   ),
   t(
@@ -261,8 +261,9 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Thomas Giraud',
     37,
     'Rédiger un courrier, échéanciers',
-    'Proposition d’échéancier – dossier {{dossier.reference}}',
-    'Madame, Monsieur,\n\nComme convenu, {{creancier.nom}} accepte que la somme de {{creance.total}} soit réglée en {{echeancier.mensualites}} mensualités de {{echeancier.montant}}.\n\nPour valider cet échéancier, signez-le en ligne sur {{paiement.lien}} avant le {{date.limite}}. Les versements, par virement ou par chèque, commenceront le mois suivant.\n\nUn retard de paiement rendrait l’échéancier caduc et la totalité de la somme immédiatement exigible.',
+    'Proposition d’échéancier de paiement – dossier {{dossier.reference}}',
+    // The words of the cabinet's model (19/12/2026); the installments follow the first paragraph, the signature online the last.
+    'Madame, Monsieur,\n\nLe cabinet {{cabinet.nom}}, qui exerce une activité de recouvrement amiable, est mandaté par la société {{creancier.nom}} au titre des factures {{creance.factures}}. Vous restez redevable envers elle de la somme de {{creance.total}}. Pour vous permettre de la régler, et en accord avec notre mandant, nous vous proposons un paiement en {{echeancier.mensualites}} échéances.\n\nPour accepter cette proposition, signez-la en ligne sur {{paiement.lien}} avant le {{date.limite}}. Si une échéance n’est pas réglée à sa date, l’échéancier prendra fin et le solde restant dû redeviendra immédiatement exigible. Sans retour de votre part avant cette date, nous en informerons {{creancier.nom}}, qui pourra décider des suites à donner, y compris par la voie judiciaire.\n\nNous vous prions d’agréer, Madame, Monsieur, l’expression de nos salutations distinguées.',
   ),
   t(
     'attestation',
@@ -274,8 +275,9 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Camille Laurent',
     19,
     'Clôture d’un dossier réglé',
-    'Attestation de solde – dossier {{dossier.reference}}',
-    'Madame, Monsieur,\n\nNous attestons que {{debiteur.raison_sociale}} a réglé l’intégralité des sommes dues à {{creancier.nom}} au titre des factures {{creance.factures}}.\n\nLe dossier {{dossier.reference}} est clos. Aucune autre somme ne vous sera réclamée à ce titre.',
+    'Attestation de solde de votre dossier {{dossier.reference}}',
+    // The words of the cabinet's model (19/12/2026); the payments received follow the first paragraph.
+    'Madame, Monsieur,\n\nLe cabinet {{cabinet.nom}}, qui exerce une activité de recouvrement amiable, mandaté par la société {{creancier.nom}}, atteste que {{debiteur.raison_sociale}} a réglé l’intégralité des sommes dues au titre des factures {{creance.factures}} (dossier {{dossier.reference}}).\n\nEn conséquence, aucune somme ne reste due au titre de ce dossier et la procédure de recouvrement amiable est close.\n\nLa présente attestation est établie pour servir et valoir ce que de droit. Nous vous remercions de votre règlement et vous conseillons de conserver ce courrier.\n\nNous vous prions d’agréer, Madame, Monsieur, l’expression de nos salutations distinguées.',
   ),
   t(
     'rappel',
@@ -402,6 +404,7 @@ export const TEMPLATE_SAMPLES: TemplateDetail['samples'] = [
       'creance.interets': '642.80 €',
       'creance.indemnites': '40.00 €',
       'creance.total': '37 432.80 €',
+      'echeancier.montant': '9 358.20 €',
       'creancier.nom': 'Médiatel',
       'creancier.adresse': '27 quai Perrache, 69002 Lyon',
       'dossier.reference': 'LGR-2026-05107',
@@ -493,4 +496,35 @@ export function sampleClaim(index = 0): { values: Record<string, string>; invoic
     montant: formatCents(position === 0 ? principal - share * (numbers.length - 1) : share, { decimals: 'always' }),
   }));
   return { values, invoices };
+}
+
+/** What the plan and the certificate of the catalogue print besides their words, for an example of the preview (19/12/2026). */
+export interface SampleTables {
+  plan?: { total: string; installments: { dueOn: string; amount: string; left: string }[] };
+  settlement?: { total: string; settledOn: string; payments: { on: string; method: string; amount: string }[] };
+}
+/** Four installments of the total of the example for `echeancier`, three payments of it for `attestation`; nothing for another. */
+export function sampleTables(id: string, index = 0): SampleTables {
+  const cents = parseCents(sampleClaim(index).values['creance.total'] ?? '') ?? 0;
+  const total = formatCents(cents, { decimals: 'always' });
+  const shares = (count: number) =>
+    Array.from({ length: count }, (_, at) => (at === count - 1 ? cents - Math.floor(cents / count) * (count - 1) : Math.floor(cents / count)));
+  if (id === 'echeancier') {
+    let left = cents;
+    const installments = shares(4).map((share, at) => {
+      left -= share;
+      return { dueOn: `05/0${at + 1}/2027`, amount: formatCents(share, { decimals: 'always' }), left: formatCents(left, { decimals: 'always' }) };
+    });
+    return { plan: { total, installments } };
+  }
+  if (id === 'attestation') {
+    const days = ['15/09/2026', '15/10/2026', '16/11/2026'];
+    const payments = shares(3).map((share, at) => ({
+      on: days[at]!,
+      method: at === 1 ? 'Chèque' : 'Virement',
+      amount: formatCents(share, { decimals: 'always' }),
+    }));
+    return { settlement: { total, settledOn: days[2]!, payments } };
+  }
+  return {};
 }
