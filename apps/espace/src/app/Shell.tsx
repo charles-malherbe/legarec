@@ -17,6 +17,7 @@ import { lockSession, signOut } from '@legarec/platform';
 import {
   AnnonceDePage,
   BandeauMaintenance,
+  ChargementDePage,
   useAffichageProfil,
   useIdle,
   SessionExpiry,
@@ -29,7 +30,7 @@ import {
 } from '@legarec/ui';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { Suspense, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { canOpen, delegationFor } from './access';
@@ -37,6 +38,7 @@ import { api } from './api';
 import { useCreditorScope } from './creditorScope';
 import { useApi } from './data';
 import { pending, ready } from './features';
+import { loadOtherPages } from './lazyPage';
 
 import { SESSION_KEY, useCurrentUser, useUpdatePreferences } from './session';
 import { useNewNotifications } from './useNewNotifications';
@@ -251,6 +253,12 @@ export function Shell() {
   const scope = useCreditorScope();
   const updatePreferences = useUpdatePreferences();
   const online = useOnline();
+  // The first page first (19/12/2026); the others are fetched two seconds later, in production only.
+  useEffect(() => {
+    if (!import.meta.env.PROD) return;
+    const timer = setTimeout(() => void loadOtherPages(), 2_000);
+    return () => clearTimeout(timer);
+  }, []);
   const [presence, setPresence] = useState<'dispo' | 'pause' | 'absent'>('dispo');
   const [query, setQuery] = useState('');
   const [debounced] = useDebouncedValue(query.trim(), 200);
@@ -551,7 +559,13 @@ export function Shell() {
           {/* « Prévenir les utilisateurs » (17/12/2026): a scheduled maintenance, announced by the API. */}
           <BandeauMaintenance />
           {/* The technical settings show their own refusal, with the wording of the mockup. */}
-          {canOpen(pathname, user) || pathname.startsWith('/parametres/techniques') ? <Outlet /> : <AccessDenied />}
+          {canOpen(pathname, user) || pathname.startsWith('/parametres/techniques') ? (
+            <Suspense fallback={<ChargementDePage />}>
+              <Outlet />
+            </Suspense>
+          ) : (
+            <AccessDenied />
+          )}
         </main>
       </div>
       {/* Without the calls, no page asks for an incoming call; nor does whoever handles no case (the API refuses them). */}
