@@ -1,9 +1,11 @@
 import { startCall } from '@legarec/platform';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { callState, resetCalls } from '../../mocks/routes/calls';
 import { resetCases } from '../../mocks/routes/cases';
+import { resetSettings } from '../../mocks/routes/settings';
+import { setAccount } from '../../mocks/state';
 import { mockApi, openAs } from '../../testing';
 
 vi.mock('@legarec/platform', async (original) => ({ ...(await original<object>()), startCall: vi.fn(), openExternal: vi.fn() }));
@@ -96,5 +98,68 @@ describe('the page Appels while the telephony is « Simulé » in production (11
     expect(screen.queryByRole('tab', { name: /Appels enregistrés/u })).toBeNull();
     expect(screen.queryByText('Licence 3CX 4 postes, sans clé API')).toBeNull();
     expect(screen.getByRole('tab', { name: /Manqués/u })).toBeVisible();
+  });
+});
+
+// « Licence 3CX » of Paramètres techniques › Téléphonie (request of the user, 19/12/2026).
+describe('the page Appels with the licence of 4 extensions, without the API of 3CX', () => {
+  afterEach(() => resetSettings());
+  const chooseLicence = async (licence: string) => {
+    setAccount('dev');
+    const section = (await (await fetch('/api/settings/techniques/telephonie')).json()) as { version: number };
+    const saved = await fetch(`/api/settings/techniques/telephonie?version=${section.version}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ licence }),
+    });
+    expect(saved.status).toBe(204);
+  };
+
+  it('says once, plainly, that the call leaves from 3CX and that Legarec follows nothing of it, then dials by the 3CX app', async () => {
+    await chooseLicence('Licence 4 postes, sans clé d’API');
+    const written: string[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (request.method !== 'GET' && new URL(request.url).pathname.startsWith('/api/calls/')) written.push(new URL(request.url).pathname);
+    });
+    openAs('hb', '/appels');
+    expect(await screen.findByText('Licence 3CX 4 postes, sans clé d’API')).toBeVisible();
+    expect(screen.getAllByText(/aucun enregistrement n’est cherché ni écouté depuis Legarec/u)).toHaveLength(1);
+    // Not the demonstration: neither its notice, nor its recordings, nor its examples' FTP server.
+    expect(screen.queryByText('Démonstration')).toBeNull();
+    expect(screen.queryByRole('tab', { name: /Appels enregistrés/u })).toBeNull();
+    expect(screen.queryByText('Transcription et résumé : après l’appel')).toBeNull();
+    expect(screen.queryByText(/serveur FTP/u)).toBeNull();
+    // No error: neither « 3CX injoignable » nor missed calls, mute, hold or transfer.
+    expect(screen.queryByText('3CX injoignable')).toBeNull();
+    expect(screen.getByText('3CX sans clé API · statut des postes non disponible')).toBeVisible();
+    expect(screen.queryByRole('tab', { name: /Manqués/u })).toBeNull();
+    expect(screen.getByText(/l’enregistrement reste dans 3CX : Legarec ne le cherche pas et ne l’écoute pas/u)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Appeler' }));
+    // The `tel:` link of `packages/platform`, which goes to the 3CX app.
+    expect(startCall).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText(/Lancé dans l’application 3CX/u)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Muet' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Appel terminé' }));
+    // Noted in Legarec only: the API asks nothing of 3CX.
+    expect(written).toEqual([expect.stringMatching(/\/hangup$/u)]);
+    server.events.removeAllListeners();
+  });
+
+  it('answers as the API: nothing rings, nothing is summarized, the service is in service without its keys', async () => {
+    await chooseLicence('Licence 4 postes, sans clé d’API');
+    callState.incoming = true;
+    setAccount('hb');
+    const calls = (await (await fetch('/api/calls')).json()) as { licence: string; tcx: string; aiAfterCall: boolean; targets: { caseId: string }[] };
+    expect(calls).toMatchObject({ licence: 'WITHOUT_API', tcx: 'CONNECTED', aiAfterCall: false });
+    expect(await (await fetch('/api/calls/incoming')).json()).toEqual({ call: null });
+    const summary = await fetch(`/api/calls/${calls.targets[0]!.caseId}/ai-summary`, { method: 'POST' });
+    expect(summary.status).toBe(409);
+    const status = (await (await fetch('/api/services-status')).json()) as { services: { id: string; state: string; reason: string | null }[] };
+    expect(status.services.find((item) => item.id === 'TELEPHONY')).toEqual({ id: 'TELEPHONY', state: 'OPERATIONAL', reason: 'NO_API_LICENCE' });
+  });
+
+  it('keeps the licence with the API until it is changed: nothing changes', async () => {
+    setAccount('hb');
+    expect(await (await fetch('/api/calls')).json()).toMatchObject({ licence: 'WITH_API' });
   });
 });

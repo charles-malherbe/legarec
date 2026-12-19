@@ -5,7 +5,7 @@ import { GiveUp, TryLater } from '../platform/queue/errors';
 import { mayActOn, type JobDefinition } from '../platform/queue/jobs';
 import { telephonyOf, type TelephonySetup } from '../modules/calls/calls.jobs';
 import { recordingWindow, RECORDING_WAIT_MS } from '../modules/calls/recordings';
-import { RecordingTooLong, TelephonyError, wavSeconds } from '../modules/calls/telephony';
+import { NoApiTelephony, RecordingTooLong, TelephonyError, wavSeconds } from '../modules/calls/telephony';
 import { SettingValues } from '../modules/settings/values';
 import type { Vault } from '../modules/vault/vault';
 import { aiSettings } from './ai.jobs';
@@ -208,6 +208,8 @@ async function summarize({
   }
   const phone = await telephonyOf(asApplication, telephony);
   if (!phone) throw new GiveUp('NOT_CONNECTED');
+  // The licence of 4 extensions (19/12/2026): no recording is fetched, so nothing is transcribed.
+  if (phone instanceof NoApiTelephony) throw new GiveUp('NO_API');
   let sound;
   try {
     sound = await phone.recording({

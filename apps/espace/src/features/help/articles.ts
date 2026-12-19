@@ -1926,6 +1926,10 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: 'Avec la licence 3CX « Licence 4 postes, sans clé d’API » (Paramètres techniques › Téléphonie), le bandeau « Licence 3CX 4 postes, sans clé d’API » le dit en haut de [Appels](/appels) : l’appel part de l’application 3CX de votre poste, Legarec le chronomètre et garde votre fiche, mais ne suit pas l’appel chez 3CX. Pas de fenêtre « Appel entrant », pas d’état des postes ni de transfert, pas de raccrochage depuis Legarec (« Appel terminé » arrête seulement le chronomètre), pas d’onglet « Manqués », et aucun enregistrement n’est cherché ni écouté depuis Legarec : « Résumer » n’est donc pas proposé. Ce qui suit sur l’appel entrant, le transfert et les enregistrements vaut pour la licence 8 postes.',
+          },
+          {
+            kind: 'p',
             text: 'Quand un débiteur appelle votre poste 3CX depuis un numéro connu, la fenêtre « Appel entrant » s’ouvre en 5 secondes au plus, sur la page de l’espace où vous êtes : son nom, son dossier et le dernier échange. « Décrocher » (D) ouvre sa fiche ; « Refuser » (X) ferme la fenêtre, qui ne revient pas pour cet appel. Elle ne s’ouvre que pour un dossier que vous pouvez lire, et seulement quand la page est affichée à l’écran ; pour le Développeur, jamais pour le dossier d’un Directeur, et l’appel décroché est noté pour le compte du Directeur.',
           },
           { kind: 'note', text: SOON },
@@ -3111,7 +3115,7 @@ export const ARTICLES: Article[] = [
             rows: [
               [
                 'Téléphonie · 3CX',
-                '« Mode de la téléphonie » (Simulé : rien n’est demandé à 3CX, aucun appel ne sonne dans la page Appels, aucun enregistrement n’est cherché, et la page Appels montre des débiteurs d’exemple sous un bandeau « Démonstration », sans rien composer ni enregistrer dans un dossier ; Production : la page Appels passe par 3CX, avec ses clés et son adresse), adresse du standard, postes des utilisateurs, codes de qualification (gardés dans Legarec, jamais transmis à 3CX). La page montre l’état du service, ce qu’il manque pour relier 3CX, le parcours d’un appel, et où se décide chaque option : le numéro affiché et l’enregistrement se règlent dans 3CX',
+                '« Mode de la téléphonie » (Simulé : rien n’est demandé à 3CX, aucun appel ne sonne dans la page Appels, aucun enregistrement n’est cherché, et la page Appels montre des débiteurs d’exemple sous un bandeau « Démonstration », sans rien composer ni enregistrer dans un dossier ; Production : la page Appels passe par 3CX selon la licence), « Licence 3CX » (« Licence 8 postes, avec clé d’API », valeur de départ : l’API Call Control de 3CX, avec ses deux clés et son adresse, appels entrants, état des postes, raccrochage depuis Legarec et enregistrements écoutés dans Legarec ; « Licence 4 postes, sans clé d’API » : Legarec ne demande rien à 3CX, l’appel part de l’application 3CX, sans fenêtre d’appel entrant, sans état des postes, sans raccrochage depuis Legarec, et aucun enregistrement n’est cherché ni écouté depuis Legarec ; les deux clés et l’adresse ne sont alors pas demandées, « Non utilisées avec cette licence »), adresse du standard, postes des utilisateurs, codes de qualification (gardés dans Legarec, jamais transmis à 3CX). La page montre l’état du service, ce qu’il manque pour relier 3CX, le parcours d’un appel, et où se décide chaque option : le numéro affiché et l’enregistrement se règlent dans 3CX',
               ],
               [
                 'E-mails',

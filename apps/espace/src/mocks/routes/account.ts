@@ -15,7 +15,7 @@ import {
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { done, forbidden, guarded, notFound } from '../http';
-import { ALL_DELEGATIONS, currentSession, state, type DelegationSlot } from '../state';
+import { ALL_DELEGATIONS, currentSession, settingReads, state, type DelegationSlot } from '../state';
 
 type Info = { request: Request; params: Record<string, unknown> };
 const staff = (session: Session) => session.role !== 'CREDITOR';
@@ -250,7 +250,14 @@ export const accountHandlers = [
     '/api/services-status',
     guarded(
       (session) => session.role !== 'CREDITOR',
-      () => HttpResponse.json({ checkedAt: new Date().toISOString(), services: SERVICES_STATUS } satisfies ServicesStatus),
+      () =>
+        HttpResponse.json({
+          checkedAt: new Date().toISOString(),
+          // As the API: with the licence of 4 extensions (19/12/2026), neither keys nor address are looked at.
+          services: SERVICES_STATUS.map((item) =>
+            item.id === 'TELEPHONY' && !settingReads.tcxApi() ? { id: item.id, state: 'OPERATIONAL' as const, reason: 'NO_API_LICENCE' as const } : item,
+          ),
+        } satisfies ServicesStatus),
     ),
   ),
 ];

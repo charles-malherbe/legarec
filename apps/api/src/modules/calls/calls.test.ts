@@ -1,7 +1,7 @@
-import { CALL_DISPUTE_REASONS, callDisputeRequest, callsData, incomingCall } from '@legarec/contracts';
+import { CALL_DISPUTE_REASONS, callDisputeRequest, callsData, incomingCall, TCX_LICENCES } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { startApp, type TestApp } from '../../../test/app';
+import { setServices, startApp, type TestApp } from '../../../test/app';
 import { databaseCode } from '../../platform/database/codes';
 import { Database, type Transaction } from '../../platform/database/database';
 import { Audit } from '../../platform/audit/audit';
@@ -16,7 +16,7 @@ import { CallsService } from './calls.service';
 import { CallCampaigns } from './campaigns';
 import { createLogger } from '../../platform/logging/logger';
 import { readPresence, readRinging, telephonyOf } from './calls.jobs';
-import { CallControlTelephony, SimulatedTelephony, TelephonyError, type Telephony } from './telephony';
+import { CallControlTelephony, NoApiTelephony, SimulatedTelephony, TelephonyError, type Telephony } from './telephony';
 
 let test: TestApp;
 let jobs: Database;
@@ -763,6 +763,83 @@ describe('the presence of the colleagues (question 243)', () => {
     expect(row?.kept).toBe(1);
     expect(await rows('SELECT extension FROM extension_presence')).toEqual([{ extension: '231' }]);
     await rows('DELETE FROM extension_presence');
+  });
+});
+
+describe('the licence of 3CX with 4 extensions, without the API (19/12/2026)', () => {
+  /** The licence of 4 extensions for the time of `work`, then the one with the API again, as for the other tests. */
+  const withoutApi = async (work: () => Promise<void>, mode = 'Simulé') => {
+    await setServices(test.database, test.s.director, { TCX_LICENCE: TCX_LICENCES[1], TCX_ENV: mode });
+    try {
+      await work();
+    } finally {
+      await setServices(test.database, test.s.director, { TCX_LICENCE: TCX_LICENCES[0], TCX_ENV: 'Simulé' });
+    }
+  };
+  const productionService = () =>
+    new CallsService(
+      test.pool,
+      test.app.get(Outbox),
+      test.app.get(Clock),
+      { ...test.app.get(CONFIG), NODE_ENV: 'production' },
+      test.app.get(PaymentLinks),
+      test.app.get(RateLimits),
+      test.app.get(Recordings),
+      test.app.get(Vault),
+      test.app.get(Audit),
+      test.app.get(CallCampaigns),
+    );
+
+  it('asks 3CX nothing and shows no example: no ringing, no presence, no recording, nothing dropped', async () => {
+    const setup = { vault: undefined as never, production: true, real: () => true, api: () => false };
+    const telephony = await telephonyOf(asWorker, setup);
+    expect(telephony).toBeInstanceOf(NoApiTelephony);
+    expect(telephony!.simulated).toBe(false);
+    expect(await telephony!.ringing()).toEqual([]);
+    expect(await telephony!.presence()).toEqual([]);
+    const query = { extension: '101', numbers: ['0472184590'], from: new Date(), to: new Date() };
+    expect(await telephony!.recording(query)).toBeNull();
+    expect(await telephony!.recordingFile(query)).toBeNull();
+    await expect(telephony!.drop('101')).resolves.toBeUndefined();
+    // The same outside production: the licence says what the firm holds.
+    expect(await telephonyOf(asWorker, { ...setup, production: false })).toBeInstanceOf(NoApiTelephony);
+    // With the API, as before: simulated outside production, nothing without the keys in production.
+    expect(await telephonyOf(asWorker, { ...setup, production: false, api: () => true })).toBeInstanceOf(SimulatedTelephony);
+    expect(await telephonyOf(asWorker, { ...setup, api: () => true })).toBeNull();
+    // The clock reads nothing, and writes nothing.
+    const logger = createLogger('silent');
+    expect(await readRinging(asWorker, setup, logger)).toBe(0);
+    expect(await readPresence(asWorker, setup, logger)).toBeNull();
+  });
+
+  it('needs neither keys nor address in production: the page is connected, nothing is summarized', async () => {
+    await withoutApi(async () => {
+      const actor = { kind: 'staff', userId: test.s.officerA, role: 'CLAIMS_OFFICER', delegations: [] } as const;
+      const service = productionService();
+      const shown = await test.pool.run(actor, () => service.queue(actor));
+      expect(shown).toMatchObject({ demo: false, tcx: 'CONNECTED', licence: 'WITHOUT_API', aiAfterCall: false });
+    }, 'Production');
+  });
+
+  it('sends no hang-up nor search of a recording to 3CX, and refuses « Résumer »', async () => {
+    const mine = await caseOf(test.s.officerA, 'Imprimerie Sans Clé');
+    await withoutApi(async () => {
+      expect((await queue('officerA')).licence).toBe('WITHOUT_API');
+      expect((await call('officerA', 'POST', `/calls/${mine.id}/hangup`)).status).toBe(204);
+      expect((await call('officerA', 'POST', `/calls/${mine.id}/ai-summary`)).body).toMatchObject({ code: 'AI_OFF' });
+      expect((await call('officerA', 'POST', `/calls/${mine.id}/qualification`, SHEET)).status).toBe(204);
+      expect(await rows("SELECT name FROM outbox WHERE name IN ('tcx-drop', 'call-recording', 'call-summary') AND payload->>'case' = $1", [mine.id])).toEqual(
+        [],
+      );
+      expect(
+        await rows(
+          "SELECT o.name FROM outbox o JOIN calls c ON c.id::text = o.payload->>'call' WHERE c.case_id = $1 AND o.name IN ('tcx-drop', 'call-recording', 'call-summary')",
+          [mine.id],
+        ),
+      ).toEqual([]);
+    });
+    // With the API again, as before.
+    expect((await queue('officerA')).licence).toBe('WITH_API');
   });
 });
 

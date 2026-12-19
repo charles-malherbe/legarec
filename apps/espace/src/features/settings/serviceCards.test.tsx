@@ -1,8 +1,9 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { expect, it } from 'vitest';
 import { axeViolations } from '../../../../../packages/ui/src/testing';
+import { resetSettings } from '../../mocks/routes/settings';
 import { mockApi, openAs } from '../../testing';
 
 const server = mockApi();
@@ -62,4 +63,31 @@ it('says what 3CX still needs, and where each option that Legarec does not read 
   expect(screen.getByRole('table', { name: 'Codes de qualification' })).toBeVisible();
   expect(document.body.textContent).not.toMatch(/envoyés? à 3CX/u);
   expect(await axeViolations(container)).toEqual([]);
+});
+
+it('asks neither the keys nor the address of 3CX with the licence of 4 extensions, and says what it does not do (19/12/2026)', async () => {
+  server.use(secrets());
+  openAs('dev', '/parametres/techniques/telephonie');
+  const needs = await screen.findByRole('list', { name: 'Ce qu’il faut pour relier 3CX' });
+  // The licence with the API until it is changed: as before.
+  expect(line(needs, 'Licence 3CX')).toHaveTextContent('Licence 8 postes, avec clé d’API');
+  expect(line(needs, 'Deux clés de l’API 3CX')).toHaveTextContent('la licence 8 postes, qui donne l’API Call Control');
+  expect(document.body.textContent).not.toMatch(/Enterprise d’au moins 8 appels simultanés/u);
+  expect(within(screen.getByRole('table', { name: 'Téléphonie selon la licence 3CX' })).getAllByRole('row')).toHaveLength(3);
+  await userEvent.selectOptions(screen.getByLabelText('Licence 3CX'), 'Licence 4 postes, sans clé d’API');
+  await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+  const dialog = await screen.findByRole('alertdialog', { name: 'Passer à la licence 4 postes, sans clé d’API ?' });
+  expect(within(dialog).getByText(/aucun enregistrement ne sera cherché ni écouté depuis Legarec/u)).toBeVisible();
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Confirmer' }));
+  await waitFor(() => expect(line(screen.getByRole('list', { name: 'Ce qu’il faut pour relier 3CX' }), 'Licence 3CX')).toHaveTextContent('4 postes'));
+  const after = screen.getByRole('list', { name: 'Ce qu’il faut pour relier 3CX' });
+  expect(line(after, 'Deux clés de l’API 3CX')).toHaveTextContent('Non utilisées avec cette licence');
+  expect(line(after, 'Adresse du standard')).toHaveTextContent('Non utilisée avec cette licence');
+  expect(after.textContent).not.toMatch(/À saisir/u);
+  // Beside the options that the licence leaves aside.
+  expect(screen.getAllByText('Pas avec la licence 4 postes')).toHaveLength(2);
+  // The state of the service says no key is missing.
+  expect(await screen.findByText('Licence 4 postes, sans clé d’API : les appels partent de l’application 3CX, Legarec ne les suit pas')).toBeVisible();
+  expect(screen.queryByText('Clé du prestataire absente')).toBeNull();
+  resetSettings();
 });
