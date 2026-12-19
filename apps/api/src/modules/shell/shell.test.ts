@@ -76,6 +76,11 @@ describe('the search', () => {
     expect(await found('manager', '552 100 554')).toEqual([`d:${mine}`]);
     expect((await search('manager', 'zephyr electricite')).map((hit) => hit.id)).toContain(`c:${creditor}`);
     expect((await search('manager', '732 829 320')).map((hit) => hit.id)).toContain(`c:${creditor}`);
+    // The name that holds what was typed comes first, before a later case whose reference or SIREN holds the number.
+    const named = await newCase('Rang 4', '900300100', test.s.officerA, 'RANG-A');
+    await newCase('Rang neuf', '900300444', test.s.officerA, 'RANG-B');
+    expect((await found('manager', 'rang 4'))[0]).toBe(`d:${named}`);
+    expect((await found('manager', '4 rang'))[0]).toBe(`d:${named}`);
     // A case of somebody else stays unseen, whatever is typed.
     expect(await found('officerA', 'zephyr cachee')).toEqual([]);
   });

@@ -16419,6 +16419,7 @@
                               "SIMULATED_ANSWERS",
                               "NO_KEY",
                               "NO_ADDRESS",
+                              "NO_API_LICENCE",
                               "SETTINGS_INCOMPLETE",
                               "TASKS_WAITING",
                               "KEY_REFUSED",
@@ -21353,6 +21354,13 @@
                         "DOWN"
                       ]
                     },
+                    "licence": {
+                      "type": "string",
+                      "enum": [
+                        "WITH_API",
+                        "WITHOUT_API"
+                      ]
+                    },
                     "aiAfterCall": {
                       "type": "boolean"
                     },
@@ -21803,6 +21811,7 @@
                     "extension",
                     "pbxUrl",
                     "tcx",
+                    "licence",
                     "aiAfterCall",
                     "targets",
                     "active",
