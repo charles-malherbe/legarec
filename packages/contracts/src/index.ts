@@ -53,3 +53,4 @@ export * from './people';
 export * from './transferQr';
 export * from './textTemplate';
 export * from './accounting';
+export * from './enrichment';

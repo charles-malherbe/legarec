@@ -112,6 +112,8 @@ describe('what a route receives', () => {
       // Readings, whose question is in the body (cases, notifications, search); asked twice, the others leave what they left
       // once (lot R: a draft removed, a conversation read).
       'DELETE /staff/emails/drafts/:id',
+      // One's own file leaves the enrichment service (19/12/2026): asked twice, it is gone once.
+      'DELETE /staff/enrichment/jobs/:id',
       // The PDF of an invoice or a credit note for oneself alone: asked again, it replaces the former one; nothing leaves.
       'POST /staff/billing/:id/pdf',
       'POST /staff/cases/check',

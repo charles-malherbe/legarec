@@ -15,6 +15,12 @@ git merge-base --is-ancestor HEAD refs/remotes/origin/main || stop 'Cette versio
 
 # Group of each file of values: the same table as docs/deploiement.md.
 declare -A group=([caddy]=10110 [api]=10101 [worker]=10102 [migration]=10104 [postgres]=999 [pgbackrest]=999 [restauration]=999 [valkey]=10115 [n8n]=10117)
+# The enrichment service is there when its file is: without it, nothing of it is built nor started.
+profiles=()
+if [ -e /etc/legarec/enrichissement.env ]; then
+  group[enrichissement]=10118
+  profiles=(--profile enrichissement)
+fi
 # The job of GitHub Actions is told apart by its folder too, which the server does not have.
 ci=false
 if [ "${GITHUB_ACTIONS:-}" = true ] && [ -d /var/lib/legarec-ci ]; then ci=true; fi
@@ -46,7 +52,7 @@ files=(--file docker-compose.yml)
 [ "$ci" = false ] || files+=(--file infra/ci/compose.ci.yml)
 # No file of values by default: neither `.env` nor COMPOSE_FILE is read.
 unset COMPOSE_FILE COMPOSE_PROFILES
-compose() { docker compose "${files[@]}" --env-file /dev/null "$@"; }
+compose() { docker compose "${files[@]}" "${profiles[@]}" --env-file /dev/null "$@"; }
 echo "Version $LEGAREC_VERSION : construction des images"
 compose build
 echo 'Base de données et files'
@@ -62,8 +68,11 @@ echo 'Démarrage'
 compose up --detach --wait
 # The release that ran until now keeps its images, for a way back (docs/deploiement.md, « Retour en arrière »).
 previous="$(sed -n 's/^LEGAREC_VERSION=\([0-9a-f]\{12\}\)$/\1/p' /etc/legarec/version.env 2>/dev/null || true)"
-# The timers of the backups use the version that runs.
-printf 'LEGAREC_VERSION=%s\n' "$LEGAREC_VERSION" > /etc/legarec/version.env
+# The timers of the backups use the version that runs; the commands typed by hand see the same containers as this script.
+{
+  printf 'LEGAREC_VERSION=%s\n' "$LEGAREC_VERSION"
+  [ "${#profiles[@]}" = 0 ] || echo 'COMPOSE_PROFILES=enrichissement'
+} > /etc/legarec/version.env
 echo 'Ménage des images'
 # Each release leaves its images and grows the build cache (84 % of the disk on 06/12/2026). Only the images of
 # Legarec go, never a volume nor a container; the recent cache keeps the next build fast. The new version runs anyway.
