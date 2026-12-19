@@ -510,21 +510,31 @@ describe('the credits pointed on the invoices (18/12/2026)', () => {
 
   it('validates a proposal: the payment recorded in the name of who validated, the invoice settled, the IBAN learned, all journaled', async () => {
     const credit = await creditOf('VIR SEPA FACT FA 2026 501');
-    const body = { caseId: menuiserie.id, invoiceIds: [menuiserie.invoices[0]], rule: 'INVOICE_NUMBER', mode: 'RECORD', expectedAmount: 80_000, version: credit.version };
+    const body = {
+      caseId: menuiserie.id,
+      invoiceIds: [menuiserie.invoices[0]],
+      rule: 'INVOICE_NUMBER',
+      mode: 'RECORD',
+      expectedAmount: 80_000,
+      version: credit.version,
+    };
     // The Director acts only on their own cases.
     expect((await call('director', 'POST', `/accounting/bank/transactions/${credit.id}/proposals/accept`, body)).status).toBe(403);
-    expect((await call('manager', 'POST', `/accounting/bank/transactions/${credit.id}/proposals/accept`, { ...body, expectedAmount: 80_001 })).status).toBe(409);
-    // An invoice of another case: refused.
-    expect((await call('manager', 'POST', `/accounting/bank/transactions/${credit.id}/proposals/accept`, { ...body, invoiceIds: [garage.invoices[0]] })).status).toBe(
+    expect((await call('manager', 'POST', `/accounting/bank/transactions/${credit.id}/proposals/accept`, { ...body, expectedAmount: 80_001 })).status).toBe(
       409,
     );
+    // An invoice of another case: refused.
+    expect(
+      (await call('manager', 'POST', `/accounting/bank/transactions/${credit.id}/proposals/accept`, { ...body, invoiceIds: [garage.invoices[0]] })).status,
+    ).toBe(409);
     expect((await call('manager', 'POST', `/accounting/bank/transactions/${credit.id}/proposals/accept`, body)).status).toBe(200);
     expect(await rows('SELECT 1 FROM bank_payers WHERE debtor_id = $1', [menuiserie.debtor])).toHaveLength(1);
     await rows("UPDATE outbox SET run_at = now() WHERE name = 'bank-apply'");
     await worker.run();
-    const [payment] = await rows<{ status: string; recorded_by: string }>("SELECT status, recorded_by FROM payments WHERE case_id = $1 AND method = 'TRANSFER'", [
-      menuiserie.id,
-    ]);
+    const [payment] = await rows<{ status: string; recorded_by: string }>(
+      "SELECT status, recorded_by FROM payments WHERE case_id = $1 AND method = 'TRANSFER'",
+      [menuiserie.id],
+    );
     expect(payment).toEqual({ status: 'RECONCILED', recorded_by: test.s.manager });
     expect(await rows('SELECT number, state::text AS state FROM case_invoices WHERE case_id = $1 ORDER BY number', [menuiserie.id])).toEqual([
       { number: 'FA-2026-501', state: 'SETTLED' },
@@ -540,12 +550,12 @@ describe('the credits pointed on the invoices (18/12/2026)', () => {
 
   it('rejects a proposal: that case is never proposed again for the credit', async () => {
     const credit = await creditOf('Facture AMB-1');
-    expect((await call('manager', 'POST', `/accounting/bank/transactions/${credit.id}/proposals/reject`, { caseId: twinA.id, version: credit.version + 1 })).status).toBe(
-      409,
-    );
-    expect((await call('manager', 'POST', `/accounting/bank/transactions/${credit.id}/proposals/reject`, { caseId: twinA.id, version: credit.version })).status).toBe(
-      204,
-    );
+    expect(
+      (await call('manager', 'POST', `/accounting/bank/transactions/${credit.id}/proposals/reject`, { caseId: twinA.id, version: credit.version + 1 })).status,
+    ).toBe(409);
+    expect(
+      (await call('manager', 'POST', `/accounting/bank/transactions/${credit.id}/proposals/reject`, { caseId: twinA.id, version: credit.version })).status,
+    ).toBe(204);
     expect((await creditOf('Facture AMB-1')).proposals.map((item) => item.caseId)).toEqual([twinB.id]);
     expect(await events(credit.id)).toEqual([{ action: 'REJECTED', rule: 'PROPOSAL', actor_id: test.s.manager }]);
     expect(await rows("SELECT 1 FROM audit_log WHERE action = 'BANK_PROPOSAL_REJECTED'")).toHaveLength(1);
@@ -610,7 +620,8 @@ describe('the credits pointed on the invoices (18/12/2026)', () => {
     await syncBank(worker.accounting);
     await syncBank(worker.accounting);
     const told = await rows("SELECT user_id FROM notifications WHERE kind::text = 'BANK_FEED_FAILED'");
-    const directors = await rows("SELECT id FROM users WHERE role = 'DIRECTOR' AND status = 'ACTIVE'");
+    // Each Director in office, and each active Developer, copied (19/12/2026, « sans limite »).
+    const directors = await rows("SELECT id FROM users WHERE role IN ('DIRECTOR', 'DEVELOPER') AND status = 'ACTIVE'");
     expect(told).toHaveLength(directors.length);
     expect((await bank()).connection).toMatchObject({ status: 'ACTIVE', failure: 'BANK_FAILED' });
     await worker.asWorker((tx) => tx.$queryRaw`SELECT app.queue_director_alerts()`);
@@ -625,7 +636,9 @@ describe('the credits pointed on the invoices (18/12/2026)', () => {
     expect((await bank()).connection).toMatchObject({ status: 'ACTIVE', failure: null });
 
     // Ten days before the end of the consent: told once, and the account still read (it failed before, 18/12/2026).
-    await rows("UPDATE bank_connections SET consent_until = (now() AT TIME ZONE 'Europe/Paris')::date + 5, last_synced_at = now() - interval '7 hours' WHERE status = 'ACTIVE'");
+    await rows(
+      "UPDATE bank_connections SET consent_until = (now() AT TIME ZONE 'Europe/Paris')::date + 5, last_synced_at = now() - interval '7 hours' WHERE status = 'ACTIVE'",
+    );
     await syncBank(worker.accounting);
     await syncBank(worker.accounting);
     expect(await rows("SELECT 1 FROM notifications WHERE kind::text = 'BANK_CONSENT_ENDING'")).toHaveLength(directors.length);

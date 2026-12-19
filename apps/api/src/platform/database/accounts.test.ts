@@ -560,13 +560,13 @@ describe('several Directors and Developers (07/12/2026)', () => {
       // The manager's alone since 19/12/2026.
       expect(await open()).toEqual([{ kind: 'ADMINISTRATIVE', delegate_role: 'COLLECTION_MANAGER', granted_by: first }]);
       const developer = await person('DEVELOPER', 'dev1');
-      await person('DEVELOPER', 'dev2');
+      const otherDeveloper = await person('DEVELOPER', 'dev2');
       const manager = await person('COLLECTION_MANAGER', 'resp1');
       await expect(person('COLLECTION_MANAGER', 'resp2')).rejects.toThrow(/users_single_manager/u);
-      // Told to each Director in office.
+      // Told to each Director in office, and copied to the other Developer, never to the one who did it (19/12/2026).
       await empty.admin.query("SELECT app.tell_director('PASSWORD_RESET', $1, $1)", [developer]);
       expect((await empty.admin.query("SELECT user_id FROM notifications WHERE kind = 'PASSWORD_RESET' ORDER BY user_id")).rows).toEqual(
-        [first, second].sort().map((id) => ({ user_id: id })),
+        [first, second, otherDeveloper].sort().map((id) => ({ user_id: id })),
       );
       // On behalf of the Director who gave it.
       const delegate = staff(manager, 'COLLECTION_MANAGER', { actingFor: 'ADMINISTRATIVE' });

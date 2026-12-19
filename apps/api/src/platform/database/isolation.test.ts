@@ -93,9 +93,8 @@ describe('acting on cases', () => {
     expect((await change('officerA', s.cases.ofA)).count).toBe(1);
     expect((await change('officerA', s.cases.ofB)).count).toBe(0);
   });
-  it('lets the Developer act on every case but those of a Director (19/12/2026)', async () => {
-    for (const key of ['ofA', 'ofB', 'unassigned'] as const) expect((await change('developer', s.cases[key])).count, key).toBe(1);
-    expect((await change('developer', s.cases.ofDirector)).count).toBe(0);
+  it('lets the Developer act on every case, a Director’s too (19/12/2026, « sans limite »)', async () => {
+    for (const key of ['ofA', 'ofB', 'unassigned', 'ofDirector'] as const) expect((await change('developer', s.cases[key])).count, key).toBe(1);
   });
   it('never lets anyone move a case to another officer, creditor or debtor directly', async () => {
     for (const data of [{ officerId: s.officerB }, { creditorId: s.creditorB }, { debtorId: s.debtorB }, { reference: 'LGR-2026-99999' }]) {

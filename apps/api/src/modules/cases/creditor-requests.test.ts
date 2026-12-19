@@ -174,8 +174,8 @@ describe('a request to the creditor from the case', () => {
     expect((await ask('officerB')).status).toBe(404);
     expect((await ask('director')).status).toBe(403);
     expect((await ask('partnerA')).status).toBe(403);
-    // The Developer never asks on a Director's case, which he reads (19/12/2026).
-    expect((await ask('developer', {}, test.s.cases.ofDirector)).status).toBe(403);
+    // The Developer asks on a Director's case too (19/12/2026, « sans limite »).
+    expect((await ask('developer', {}, test.s.cases.ofDirector)).status).toBe(204);
     // The Director reads the case, but changes nothing in it.
     const request = await latest();
     expect((await cancel('director', request)).status).toBe(403);

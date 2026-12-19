@@ -122,9 +122,9 @@ describe('case access', () => {
     expect(canActOnCase(actor('COLLECTION_MANAGER'), free)).toBe(true);
     expect(canReadCase(actor('COLLECTION_MANAGER'), { officerId: 'd', officerRole: 'DIRECTOR' })).toBe(false);
     expect(canReadCase(actor('CLAIMS_OFFICER'), free)).toBe(false);
-    // The Developer: every case read, acted on but a Director's (19/12/2026).
+    // The Developer: every case read and acted on, a Director's too (19/12/2026, « sans limite »).
     expect(canReadCase(actor('DEVELOPER'), other)).toBe(true);
-    expect(canActOnCase(actor('DEVELOPER'), { officerId: 'd', officerRole: 'DIRECTOR' })).toBe(false);
+    expect(canActOnCase(actor('DEVELOPER'), { officerId: 'd', officerRole: 'DIRECTOR' })).toBe(true);
     expect(canAccessTechnicalSettings(actor('COLLECTION_MANAGER'))).toBe(false);
   });
 });
