@@ -90,6 +90,21 @@
     "app": "espace",
     "route": "/creanciers/md?onglet=convention"
   },
+  "LettersSettings": {
+    "app": "espace",
+    "route": "/parametres/techniques/courriers",
+    "account": "dev"
+  },
+  "SmsSettings": {
+    "app": "espace",
+    "route": "/parametres/techniques/smspartner",
+    "account": "dev"
+  },
+  "BankSettings": {
+    "app": "espace",
+    "route": "/parametres/techniques/banque",
+    "account": "dev"
+  },
   "BodaccSettings": {
     "app": "espace",
     "route": "/parametres/techniques/bodacc",
