@@ -10,7 +10,8 @@ import type { PdfRenderer } from '../../platform/pdf/pdf';
 import { GiveUp, TryLater } from '../../platform/queue/errors';
 import type { JobDefinition, Run } from '../../platform/queue/jobs';
 import type { Vault } from '../vault/vault';
-import { reportView } from './report-pdf';
+import { SettingValues } from '../settings/values';
+import { reportHead, reportView } from './report-pdf';
 import { extrasOf, readReportExtras } from './report-extras';
 import { readTemplate } from './report-templates';
 import { readReports, REPORT_RECIPIENT_ROLES } from './reports.service';
@@ -73,7 +74,7 @@ export function scheduledReportJobs({
         const until = typeof payload.until === 'string' && DAY.test(payload.until) ? payload.until : null;
         if (!report || !until) throw new GiveUp('UNKNOWN_TASK');
         // Still a member who reads figures, still a recipient of a report still active: asked again now.
-        await authorize(async (tx) => {
+        const asApplication = await authorize(async (tx) => {
           const [row] = await tx.$queryRaw<{ role: string | null }[]>`SELECT app.staff_role()::text AS role`;
           if (!(REPORT_RECIPIENT_ROLES as readonly string[]).includes(row?.role ?? '')) return false;
           const found = await tx.$queryRaw<{ id: string }[]>`
@@ -111,11 +112,15 @@ export function scheduledReportJobs({
         // The same figures, as the charte writes them: all the creditors the recipient reads, up to the day before.
         let document: Attachment;
         try {
+          const head = reportHead(await asApplication((tx) => SettingValues.read(tx)));
           document = {
             filename: `rapport-${until}.pdf`,
             content: await pdf.render(
               renderPage(
-                createElement(Report, { data: reportView(read.data, period, null, until, null, dayOf(new Date()), read.template, read.extras), assets }),
+                createElement(Report, {
+                  data: { ...reportView(read.data, period, null, until, null, dayOf(new Date()), read.template, read.extras), ...head },
+                  assets,
+                }),
               ),
             ),
           };

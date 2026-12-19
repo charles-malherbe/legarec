@@ -2,7 +2,7 @@ import { TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import { ENVELOPE, renderRecovery, type RecoveryFacts } from '@legarec/documents';
 import { chromium, type Browser } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { transferQrSvg } from '../../letters/transferQr';
+import { qrCodeSvg, transferQrSvg } from '../../letters/transferQr';
 import { PDF_TEMPLATES_DIR } from '../../modules/templates/engine';
 import { charteAssets } from './charte';
 import { PdfRenderer } from './pdf';
@@ -23,7 +23,12 @@ const values: Record<string, string> = {
   'cabinet.titulaire': 'LEGAREC',
   'cabinet.ordre_cheques': 'LEGAREC',
   'cabinet.adresse_cheques': '18 rue de la Paix, 75002 Paris',
+  'cabinet.forme': 'SARL au capital de 100 €',
+  'cabinet.rcs': 'RCS Paris 123 456 789',
   'creancier.nom': 'Matériaux Delta',
+  'creancier.adresse': '12 rue du Port, 13002 Marseille',
+  'creancier.siren': '812 345 678',
+  'echeancier.mensualites': '12',
   'dossier.reference': 'LGR-2026-04812',
   'dossier.gestionnaire': 'Camille Laurent',
   'date.jour': '17 décembre 2026',
@@ -129,8 +134,8 @@ const within = (box: Box, zone: { left: number; top: number; width: number; heig
   box.x1 >= zone.left - EPSILON && box.x2 <= zone.left + zone.width + EPSILON && box.y1 >= zone.top - EPSILON && box.y2 <= zone.top + zone.height + EPSILON;
 /** The area around the sender window that a double window envelope may show: 5 mm on each side. */
 const AROUND_SENDER = { left: ENVELOPE.sender.left - 5, top: ENVELOPE.sender.top - 5, width: ENVELOPE.sender.width + 10, height: ENVELOPE.sender.height + 10 };
-/** The first page of A4 down to its margin at the bottom (8 mm). */
-const FIRST_PAGE_BOTTOM = 297 - 8;
+/** The first page of A4 down to its margin at the bottom (13 mm, where the identity of the firm is printed). */
+const FIRST_PAGE_BOTTOM = 297 - 13;
 
 describe('a letter in the window envelope', () => {
   let browser: Browser;
@@ -183,6 +188,62 @@ describe('a letter in the window envelope', () => {
         const firstPage = boxes.filter((box) => box.y1 < FIRST_PAGE_BOTTOM);
         expect(firstPage.length).toBeGreaterThan(0);
       });
+
+  const zonesOf = (id: string) => Object.fromEntries(TEMPLATE_CATALOGUE.find((item) => item.id === id)!.zones.map((zone) => [zone.name, zone.text]));
+  const pagesOf = async (html: string) => (await renderer.render(html)).toString('latin1').match(/\/Type\s*\/Page[^s]/gu)?.length ?? 0;
+  for (const count of [1, 4, 6, 7, 12])
+    it(`proposes a plan of ${count} installment(s) on one page, its zones kept (19/12/2026)`, async () => {
+      const signQr = await qrCodeSvg('https://paiement.legarec.fr/espace/echeancier');
+      const installments = Array.from({ length: count }, (_, at) => ({
+        dueOn: `05/${String(at + 1).padStart(2, '0')}/2027`,
+        amount: '4 144.03 €',
+        left: '45 584.37 €',
+      }));
+      const { html, missing } = renderRecovery(
+        {
+          ...facts(SHORT, 3),
+          zones: zonesOf('echeancier'),
+          mode: 'Courrier simple',
+          title: 'Proposition d’échéancier',
+          plan: { total: '49 728.40 €', installments, qr: signQr },
+        },
+        assets,
+      );
+      expect(missing).toEqual([]);
+      expect(html).toContain('Signer en ligne');
+      expect(html).toContain(`${count} / ${count}`);
+      // The claim stays told sum by sum (article R. 124-4), without the table of its invoices.
+      expect(html).toContain('principal 48 200.00 €, intérêts 1 128.40 €, indemnités forfaitaires et accessoires 400.00 €');
+      expect(html).not.toContain('Détail de la créance');
+      const boxes = await measure(browser, html);
+      expect(boxes.filter((box) => !box.inWindow && meets(box, ENVELOPE.recipient))).toEqual([]);
+      for (const box of boxes) expect(box.x2, JSON.stringify(box)).toBeLessThanOrEqual(210 - ENVELOPE.margin);
+      expect(await pagesOf(html)).toBe(1);
+    });
+
+  for (const count of [1, 6, 12])
+    it(`certifies ${count} payment(s) on one page, and asks for nothing any more (19/12/2026)`, async () => {
+      const payments = Array.from({ length: count }, (_, at) => ({
+        on: `05/${String(at + 1).padStart(2, '0')}/2026`,
+        method: 'Virement',
+        amount: '4 144.03 €',
+      }));
+      const { html, missing } = renderRecovery(
+        {
+          ...facts(LONG, 3),
+          zones: zonesOf('attestation'),
+          mode: 'Courrier simple',
+          title: 'Attestation de solde',
+          settlement: { total: '49 728.40 €', settledOn: '05/12/2026', payments },
+        },
+        assets,
+      );
+      expect(missing).toEqual([]);
+      expect(html).toContain('Détail des règlements reçus');
+      // Neither an account, a QR code, a claim nor the legal reminder of a collection.
+      for (const said of ['Par virement', 'FR76', 'aria-label="QR code', 'Détail de la créance', 'L111-8']) expect(html, said).not.toContain(said);
+      expect(await pagesOf(html)).toBe(1);
+    });
 
   it('refuses an address that would not hold in the window even at 7.5 pt', () => {
     const tooLong = { ...LONG, name: `${LONG.name} ${LONG.name} ${LONG.name} ${LONG.name}`, contact: `${LONG.contact} ${LONG.contact}` };

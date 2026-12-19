@@ -26,6 +26,7 @@ import {
   templateFile,
   zonesOfFile,
   type StoredTemplate,
+  sampleTables,
 } from '@legarec/contracts/templateCatalogue';
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
@@ -297,6 +298,7 @@ export class TemplatesService {
         invoices,
         reference: values['dossier.reference'] ?? '',
         title: item.name,
+        ...sampleTables(item.id, index),
       },
       highlight,
     );
