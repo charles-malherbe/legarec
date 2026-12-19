@@ -3,11 +3,13 @@ import {
   bankData,
   formatDate,
   measureSms,
+  membersData,
   secretsData,
   SERVICE_STATE_LABELS,
   SERVICE_STATE_REASONS,
   SERVICE_STATUS_LABELS,
   servicesStatus,
+  settingsSection,
   type SettingsSection,
   type ServiceSecret,
   type ServiceStatusId,
@@ -21,7 +23,7 @@ import { SERVICE_STATE_TONES } from '../help/ServicesStatusCard';
 import css from './ServiceCards.module.css';
 
 /** The sections of Paramètres techniques that say where their service stands and how it works (19/12/2026). */
-export const SERVICE_PAGES = ['courriers', 'smspartner', 'banque'] as const;
+export const SERVICE_PAGES = ['telephonie', 'courriers', 'smspartner', 'banque'] as const;
 export type ServicePage = (typeof SERVICE_PAGES)[number];
 export const isServicePage = (id: string): id is ServicePage => (SERVICE_PAGES as readonly string[]).includes(id);
 
@@ -91,7 +93,17 @@ const modeLine = (label: string, mode: string): Line => ({
 });
 
 /** The state of « État des services » for this service alone, then its conditions. */
-function StateCard({ service, children }: { service: ServiceStatusId; children: (reason: string | null) => Line[] }) {
+function StateCard({
+  service,
+  works = 'Les envois partent pour de bon.',
+  caption = 'Ce qu’il faut pour envoyer pour de bon',
+  children,
+}: {
+  service: ServiceStatusId;
+  works?: string;
+  caption?: string;
+  children: (reason: string | null) => Line[];
+}) {
   const { data, isError, refetch } = useApi(servicesStatus, '/services-status');
   const found = data?.services.find((one) => one.id === service);
   return (
@@ -101,11 +113,69 @@ function StateCard({ service, children }: { service: ServiceStatusId; children: 
       ) : (
         <p className={css.state}>
           <Badge label={SERVICE_STATE_LABELS[found.state]} tone={SERVICE_STATE_TONES[found.state].tone} icon={SERVICE_STATE_TONES[found.state].icon} />
-          <span>{found.reason ? SERVICE_STATE_REASONS[found.reason] : 'Les envois partent pour de bon.'}</span>
+          <span>{found.reason ? SERVICE_STATE_REASONS[found.reason] : works}</span>
         </p>
       )}
-      <Lines caption="Ce qu’il faut pour envoyer pour de bon" lines={children(found?.reason ?? null)} />
+      <Lines caption={caption} lines={children(found?.reason ?? null)} />
     </Carte>
+  );
+}
+
+/**
+ * Options of « Téléphonie » that nothing in Legarec reads (19/12/2026, question 528): kept as they are, said beside each one
+ * where it is really decided.
+ */
+export const DECIDED_ELSEWHERE: Record<string, string> = {
+  shown: 'Se règle dans 3CX',
+  t1: 'Se règle dans 3CX',
+  t2: 'Sans effet pour l’instant',
+  t3: 'Se règle dans Assistant IA',
+  t4: 'Toujours actif en production',
+};
+
+function TelephonyState({ data }: { data: SettingsSection }) {
+  const key = useKeys();
+  const mode = savedMode(data);
+  const needed = mode === 'Production';
+  const places = useApi(settingsSection, '/settings/techniques/secrets');
+  const address = places.data ? savedMode(places.data, 'instance') : null;
+  const team = useApi(membersData, '/members');
+  const people = team.data?.members.filter((one) => one.role !== 'CREDITOR' && one.status === 'ACTIVE') ?? [];
+  const extensions = people.filter((one) => one.extension).length;
+  return (
+    <StateCard service="TELEPHONY" works="Legarec est relié à 3CX." caption="Ce qu’il faut pour relier 3CX">
+      {() => [
+        modeLine('Mode de la téléphonie', mode),
+        key(
+          'Deux clés de l’API 3CX',
+          'Créées dans la console 3CX, avec une licence Enterprise d’au moins 8 appels simultanés.',
+          ['TCX_API_CLIENT_ID', 'TCX_API_CLIENT_SECRET'],
+          needed,
+        ),
+        {
+          id: 'address',
+          label: 'Adresse du standard',
+          hint: (
+            <>
+              L’adresse web de votre 3CX, en https. <To to={SECRETS}>Secrets et clés</To>
+            </>
+          ),
+          ...(address === null
+            ? { state: places.isError ? 'Non lu' : 'Lecture…', tone: 'neutral' as const }
+            : address
+              ? { state: 'Enregistrée', tone: 'success' as const }
+              : { state: needed ? 'À saisir' : 'Non saisie', tone: needed ? ('warning' as const) : ('neutral' as const) }),
+        },
+        {
+          id: 'extensions',
+          label: 'Postes de l’équipe',
+          hint: 'Sans poste, un collaborateur ne voit ni ses appels entrants ni son état. Liste plus bas sur cette page',
+          ...(team.data
+            ? { state: `${extensions} sur ${people.length}`, tone: extensions > 0 ? ('success' as const) : ('warning' as const) }
+            : { state: team.isError ? 'Non lu' : 'Lecture…', tone: 'neutral' as const }),
+        },
+      ]}
+    </StateCard>
   );
 }
 
@@ -238,6 +308,78 @@ const Cases = ({ caption, heads, rows }: { caption: string; heads: [string, stri
     ]}
   />
 );
+
+function TelephonyGuide() {
+  return (
+    <>
+      <Carte title="Ce qui se passe selon le mode" padding="none">
+        <Cases
+          caption="Téléphonie selon le mode"
+          heads={['Mode', 'Ce qui se passe']}
+          rows={[
+            ['Production', 'L’application 3CX de chacun passe l’appel. Legarec affiche les appels entrants et l’état des postes, et peut raccrocher.'],
+            ['Simulé', 'Rien n’est demandé à 3CX. La page Appels montre des débiteurs d’exemple, sous le bandeau « Démonstration ».'],
+            ['Production sans clé ni adresse', 'Les appels entrants et l’état des postes ne s’affichent pas. « État du service » dit ce qui manque.'],
+          ]}
+        />
+      </Carte>
+      <Carte title="D’un appel au dossier">
+        <Steps
+          items={[
+            <>
+              Le collaborateur appelle depuis <To to="/appels">Appels</To>, ou depuis la fiche d’un dossier : son application 3CX compose le numéro.
+            </>,
+            'Un débiteur connu qui appelle ouvre la fenêtre « Appel entrant », en cinq secondes au plus.',
+            'L’état des postes (disponible, en pause, en appel, absent) est relu toutes les quinze secondes.',
+            'Après l’appel, la fiche enregistre le résultat dans l’historique du dossier.',
+            '3CX dépose l’enregistrement sur ce serveur. Il s’écoute dans Legarec pendant six mois, si l’appel a été annoncé comme enregistré.',
+          ]}
+        />
+      </Carte>
+      <Carte title="Où se décide chaque option" description="Ces options de la carte « Téléphonie » ne commandent rien dans Legarec." padding="none">
+        <Cases
+          caption="Où se décide chaque option de la téléphonie"
+          heads={['Option', 'Où elle se décide']}
+          rows={[
+            ['Numéro affiché', 'Dans 3CX, règles d’appels sortants.'],
+            ['Enregistrer les appels', 'Dans 3CX, comme le message d’information du début d’appel.'],
+            ['Composition automatique', 'Nulle part pour l’instant : chaque appel est lancé par un collaborateur.'],
+            ['Fiche débiteur à l’appel entrant', 'Toujours active quand la téléphonie est en production.'],
+            ['Transcription des appels', 'Dans Paramètres › Assistant IA. Elle n’est faite qu’à la demande, après l’appel.'],
+          ]}
+        />
+      </Carte>
+      <Carte title="Réglages voisins">
+        <Facts
+          items={[
+            [
+              'Plages et plafonds d’appels',
+              <>
+                <To to="/parametres/relances">Paramètres › Relances</To>.
+              </>,
+            ],
+            [
+              'Transcription et résumé',
+              <>
+                <To to="/parametres/ia">Paramètres › Assistant IA</To>.
+              </>,
+            ],
+            [
+              'Écoute des enregistrements',
+              'Directeur, Responsable du recouvrement et Développeur avec la délégation administrative. Chaque écoute est notée au journal d’audit.',
+            ],
+            [
+              'En savoir plus',
+              <>
+                <To to="/aide/qualifier-un-appel">L’aide sur les appels</To>.
+              </>,
+            ],
+          ]}
+        />
+      </Carte>
+    </>
+  );
+}
 
 function LettersGuide() {
   return (
@@ -422,11 +564,13 @@ function BankGuide() {
 
 /** Above the settings: where the service stands, and what it still needs. */
 export function ServiceState({ page, data }: { page: ServicePage; data: SettingsSection }) {
+  if (page === 'telephonie') return <TelephonyState data={data} />;
   if (page === 'courriers') return <LettersState data={data} />;
   return page === 'smspartner' ? <SmsState data={data} /> : <BankState data={data} />;
 }
 /** Under the settings: what they change, how the service works, where the rest is set. Nothing here can be changed. */
 export function ServiceGuide({ page }: { page: ServicePage }) {
+  if (page === 'telephonie') return <TelephonyGuide />;
   if (page === 'courriers') return <LettersGuide />;
   return page === 'smspartner' ? <SmsGuide /> : <BankGuide />;
 }
