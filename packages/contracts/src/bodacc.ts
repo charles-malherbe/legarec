@@ -63,6 +63,19 @@ export const BODACC_FACTORS: Record<BodaccFactor, { label: string; max: number }
   AGE: { label: 'Ancienneté de l’entreprise', max: 10 },
 };
 
+/** The points of the other findings: the score and its page in Paramètres techniques read the same ones. */
+export const BODACC_POINTS = {
+  PROFESSIONAL_RECOVERY: 60,
+  REMOVAL: 80,
+  DISSOLUTION: 40,
+  SALE: 25,
+  ACCOUNTS: 15,
+  /** For each kind of change: management, seat, capital. */
+  CHANGE: 5,
+  UNDER_TWO_YEARS: 10,
+  UNDER_FIVE_YEARS: 5,
+} as const;
+
 /** The points of the procedure, by the nature of its latest judgment that changes its state. */
 const PROCEDURE_POINTS: Partial<Record<InsolvencyNature, [number, string]>> = {
   CLOSURE_NO_ASSETS: [90, 'Liquidation clôturée pour insuffisance d’actif'],
@@ -158,9 +171,9 @@ export function bodaccScore(announcements: readonly ScoredAnnouncement[], { toda
   const [points, finding] = state
     ? (PROCEDURE_POINTS[state.nature!] ?? [0, ''])
     : collective
-      ? [60, 'Procédure collective en cours']
+      ? [BODACC_POINTS.PROFESSIONAL_RECOVERY, 'Procédure collective en cours']
       : professional
-        ? [60, 'Procédure de rétablissement professionnel']
+        ? [BODACC_POINTS.PROFESSIONAL_RECOVERY, 'Procédure de rétablissement professionnel']
         : [0, 'Aucune procédure publiée'];
   factors.push({
     factor: 'PROCEDURE',
@@ -171,21 +184,21 @@ export function bodaccScore(announcements: readonly ScoredAnnouncement[], { toda
   const removal = all.find((one) => one.family === 'REMOVAL');
   factors.push({
     factor: 'REMOVAL',
-    points: removal ? 80 : 0,
+    points: removal ? BODACC_POINTS.REMOVAL : 0,
     finding: removal ? `Radiation publiée au BODACC du ${formatDate(removal.publishedOn)}` : 'Aucune radiation publiée',
   });
 
   const dissolution = all.find((one) => one.family === 'CHANGE' && one.changes.includes('DISSOLUTION'));
   factors.push({
     factor: 'DISSOLUTION',
-    points: dissolution ? 40 : 0,
+    points: dissolution ? BODACC_POINTS.DISSOLUTION : 0,
     finding: dissolution ? `Dissolution publiée au BODACC du ${formatDate(dissolution.publishedOn)}` : 'Aucune dissolution publiée',
   });
 
   const sale = all.find((one) => one.family === 'SALE' && one.seller && within(one.publishedOn, 24));
   factors.push({
     factor: 'SALE',
-    points: sale ? 25 : 0,
+    points: sale ? BODACC_POINTS.SALE : 0,
     finding: sale ? `Fonds vendu ou cédé (BODACC du ${formatDate(sale.publishedOn)})` : 'Aucune vente du fonds depuis deux ans',
   });
 
@@ -203,7 +216,7 @@ export function bodaccScore(announcements: readonly ScoredAnnouncement[], { toda
   const missing = bound && (age === null || age >= 2) && (!accounts || !within(accounts, 24));
   factors.push({
     factor: 'ACCOUNTS',
-    points: missing ? 15 : 0,
+    points: missing ? BODACC_POINTS.ACCOUNTS : 0,
     finding: !bound
       ? 'Non évalué : forme juridique non tenue de publier ses comptes, ou inconnue'
       : missing
@@ -220,7 +233,7 @@ export function bodaccScore(announcements: readonly ScoredAnnouncement[], { toda
   const CHANGE_WORDS: Record<(typeof changed)[number], string> = { MANAGEMENT: 'direction', SEAT: 'siège', CAPITAL: 'capital' };
   factors.push({
     factor: 'CHANGES',
-    points: changed.length * 5,
+    points: changed.length * BODACC_POINTS.CHANGE,
     finding: changed.length
       ? `Depuis un an : ${changed.map((change) => CHANGE_WORDS[change]).join(', ')}`
       : 'Aucun changement de direction, de siège ni de capital depuis un an',
@@ -228,19 +241,93 @@ export function bodaccScore(announcements: readonly ScoredAnnouncement[], { toda
 
   factors.push({
     factor: 'AGE',
-    points: age === null ? 0 : age < 2 ? 10 : age < 5 ? 5 : 0,
+    points: age === null ? 0 : age < 2 ? BODACC_POINTS.UNDER_TWO_YEARS : age < 5 ? BODACC_POINTS.UNDER_FIVE_YEARS : 0,
     finding:
       age === null
         ? 'Inconnue : aucune immatriculation publiée'
         : `Immatriculée le ${formatDate(registered!)} (${age < 1 ? 'moins d’un an' : `${age} an${age > 1 ? 's' : ''}`})`,
   });
 
-  const score = Math.min(
-    100,
-    factors.reduce((sum, one) => sum + one.points, 0),
-  );
+  const score = cappedScore(factors.map((one) => one.points));
   return { score, level: levelOf(score), factors };
 }
+
+/** The sum of the points, at most 100. */
+export const cappedScore = (points: readonly number[]) =>
+  Math.min(
+    100,
+    points.reduce((sum, one) => sum + one, 0),
+  );
+
+/** One line of the scale: what the BODACC shows, and what it adds to the score. */
+export interface BodaccRule {
+  points: number;
+  when: string;
+}
+const procedureRules = (): BodaccRule[] => {
+  const seen = new Map<string, number>();
+  for (const [points, state] of Object.values(PROCEDURE_POINTS)) seen.set(state, points);
+  seen.set('Procédure de rétablissement professionnel', BODACC_POINTS.PROFESSIONAL_RECOVERY);
+  return [...seen].map(([when, points]) => ({ points, when })).sort((a, b) => b.points - a.points);
+};
+/**
+ * The whole scale of the score (« Paramètres techniques › BODACC », 19/12/2026), drawn from the points the score itself
+ * uses: what each factor looks at, then each finding from the heaviest. A factor counts one finding, except the changes.
+ */
+export const BODACC_SCALE: Record<BodaccFactor, { reads: string; rules: BodaccRule[] }> = {
+  PROCEDURE: { reads: 'L’état que donne le dernier jugement publié', rules: [...procedureRules(), { points: 0, when: 'Aucune procédure publiée' }] },
+  REMOVAL: {
+    reads: 'Une radiation du registre, quelle que soit sa date',
+    rules: [
+      { points: BODACC_POINTS.REMOVAL, when: 'Radiation publiée' },
+      { points: 0, when: 'Aucune radiation publiée' },
+    ],
+  },
+  DISSOLUTION: {
+    reads: 'Une modification qui annonce la dissolution',
+    rules: [
+      { points: BODACC_POINTS.DISSOLUTION, when: 'Dissolution publiée' },
+      { points: 0, when: 'Aucune dissolution publiée' },
+    ],
+  },
+  SALE: {
+    reads: 'Le fonds vendu ou cédé par le débiteur, depuis deux ans',
+    rules: [
+      { points: BODACC_POINTS.SALE, when: 'Fonds vendu ou cédé depuis moins de deux ans' },
+      { points: 0, when: 'Aucune vente du fonds depuis deux ans' },
+    ],
+  },
+  ACCOUNTS: {
+    reads: 'Le dépôt des comptes d’un exercice clos depuis moins de deux ans, pour les SNC, SARL, SA et SAS',
+    rules: [
+      { points: BODACC_POINTS.ACCOUNTS, when: 'Aucun dépôt récent, société de plus de deux ans ou d’âge inconnu' },
+      { points: 0, when: 'Comptes déposés, société de moins de deux ans, ou forme juridique non tenue de les publier' },
+    ],
+  },
+  CHANGES: {
+    reads: 'La direction, le siège et le capital, depuis un an : leurs points s’ajoutent',
+    rules: [
+      { points: 3 * BODACC_POINTS.CHANGE, when: 'Les trois ont changé' },
+      { points: 2 * BODACC_POINTS.CHANGE, when: 'Deux ont changé' },
+      { points: BODACC_POINTS.CHANGE, when: 'Un seul a changé' },
+      { points: 0, when: 'Aucun changement depuis un an' },
+    ],
+  },
+  AGE: {
+    reads: 'Le temps écoulé depuis l’immatriculation',
+    rules: [
+      { points: BODACC_POINTS.UNDER_TWO_YEARS, when: 'Moins de deux ans' },
+      { points: BODACC_POINTS.UNDER_FIVE_YEARS, when: 'De deux à cinq ans' },
+      { points: 0, when: 'Cinq ans et plus, ou immatriculation non publiée' },
+    ],
+  },
+};
+/** The band of a level: « 25 à 49 ». */
+export const bodaccBand = (level: BodaccLevel): [number, number] => {
+  const order = bodaccLevel.options;
+  const next = order[order.indexOf(level) + 1];
+  return [BODACC_THRESHOLDS[level], next ? BODACC_THRESHOLDS[next] - 1 : 100];
+};
 
 /** What the page of a case says of the BODACC for its debtor. */
 export const bodaccStatus = z.enum([
