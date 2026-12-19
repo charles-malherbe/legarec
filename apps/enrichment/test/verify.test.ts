@@ -4,7 +4,7 @@ import { Digests } from '../src/crypto/digest';
 import { OptOutList } from '../src/optout/optout';
 import { openDatabase } from '../src/storage/database';
 import { MailDns, type DnsClient } from '../src/verify/dns';
-import { DailyProbes } from '../src/verify/limits';
+import { DailyProbes, Semaphore } from '../src/verify/limits';
 import { DisposableDomains, isRole, suggestDomain } from '../src/verify/lists';
 import { similarity } from '../src/verify/similarity';
 import { ForbiddenCommand, openSocket, probeHost } from '../src/verify/smtp';
@@ -334,6 +334,42 @@ describe('several addresses of one domain (for the sources)', () => {
       { address: 'jean@exemple.fr', verdict: 'unknown', retryable: true },
       { address: 'paul@exemple.fr', verdict: 'unknown', retryable: true },
     ]);
+  });
+});
+
+describe('limits', () => {
+  it('never lets more tasks run than its size, even when one is asked for as another ends', async () => {
+    const semaphore = new Semaphore(1);
+    let running = 0;
+    let most = 0;
+    let release = () => {};
+    const first = semaphore.run(() => {
+      running += 1;
+      most = Math.max(most, running);
+      return new Promise<void>((resolve) => {
+        release = () => {
+          running -= 1;
+          resolve();
+        };
+      });
+    });
+    const quick = async () => {
+      running += 1;
+      most = Math.max(most, running);
+      await Promise.resolve();
+      running -= 1;
+    };
+    const second = semaphore.run(quick);
+    await Promise.resolve();
+    // The end of the first task queues its release; the third asks right after, before the woken second resumes.
+    release();
+    let third: Promise<void> = Promise.resolve();
+    queueMicrotask(() => {
+      third = semaphore.run(quick);
+    });
+    await first;
+    await Promise.all([second, third]);
+    expect(most).toBe(1);
   });
 });
 

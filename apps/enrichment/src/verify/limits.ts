@@ -9,12 +9,13 @@ export class Semaphore {
   constructor(private readonly size: number) {}
 
   async run<T>(task: () => Promise<T>): Promise<T> {
+    // A waiter woken up inherits the place of the task that ended: `active` is not lowered in between, so a run() called
+    // before the waiter resumes cannot take that place too.
     if (this.active >= this.size) await new Promise<void>((resolve) => this.queue.push(resolve));
     else this.active += 1;
     try {
       return await task();
     } finally {
-      // The place goes straight to the one who waits: freed first, a newcomer could take it too.
       const next = this.queue.shift();
       if (next) next();
       else this.active -= 1;
@@ -68,7 +69,7 @@ export class TtlCache<T> {
 }
 
 /**
- * How many connections were opened to the mail servers of a domain today (Paris day), kept in the database under the digest of the domain
+ * How many SMTP conversations were held with a domain today (Paris day), kept in the database under the digest of the domain
  * only. Past the limit, the domain is not asked again before tomorrow: a server that sees too many questions from us blocks
  * our address.
  */
