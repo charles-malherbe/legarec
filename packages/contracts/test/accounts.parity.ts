@@ -1134,7 +1134,7 @@ export const ACCOUNT_PARITY: Parity[] = [
     answer: code('NOT_FOUND'),
   },
   // The debtor, corrected by the Director and the manager (question 138), and the Developer (19/12/2026):
-  // the name shown must be the one known; never on a case of a Director.
+  // the name shown must be the one known.
   {
     as: 'officer',
     request: 'PUT /cases/{caseOfManager}/debtor',
