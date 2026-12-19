@@ -173,10 +173,22 @@ export const bankConnection = z.object({
   failure: z.string().nullable(),
 });
 export type BankConnection = z.infer<typeof bankConnection>;
+/**
+ * Pointage des virements sur les factures (request of the user, 18/12/2026, DECISIONS.md), behind « Pointage des virements »
+ * of Paramètres techniques › Banque: « Désactivé » (the routes below answer 409 BANK_MATCHING_OFF), « Propositions » (lists,
+ * proposals, CSV import, export), « Automatique » (besides, the sure credits pointed by the application where a transfer
+ * « À rapprocher » waits).
+ */
+export const bankMatchingMode = z.enum(['OFF', 'PROPOSALS', 'AUTO']);
+export type BankMatchingMode = z.infer<typeof bankMatchingMode>;
+export const BANK_MATCHING_OPTIONS = ['Désactivé', 'Propositions', 'Automatique'] as const;
+export const bankMatchingOf = (value: unknown): BankMatchingMode => (value === 'Automatique' ? 'AUTO' : value === 'Propositions' ? 'PROPOSALS' : 'OFF');
 export const bankData = z.object({
   connection: bankConnection.nullable(),
   /** « Production » of Paramètres techniques › Banque, with its two keys; otherwise simulated. */
   provider: z.enum(['GOCARDLESS', 'SIMULATED']),
+  /** « Pointage des virements »: the screen shows the proposals and what comes with them unless « Désactivé » (18/12/2026). */
+  matching: bankMatchingMode,
   imports: z.number().int(),
   transactions: z.array(bankTransaction),
 });
@@ -222,17 +234,6 @@ export const referencesIn = (text: string): string[] => [...new Set([...text.mat
 
 // ---------------------------------------------------------------- Pointing on the invoices (18/12/2026)
 
-/**
- * Pointage des virements sur les factures (request of the user, 18/12/2026, DECISIONS.md), behind « Pointage des virements »
- * of Paramètres techniques › Banque: « Désactivé » (the routes below answer 409 BANK_MATCHING_OFF), « Propositions » (lists,
- * proposals, CSV import, export), « Automatique » (besides, the sure credits pointed by the application where a transfer
- * « À rapprocher » waits).
- */
-export const bankMatchingMode = z.enum(['OFF', 'PROPOSALS', 'AUTO']);
-export type BankMatchingMode = z.infer<typeof bankMatchingMode>;
-export const BANK_MATCHING_OPTIONS = ['Désactivé', 'Propositions', 'Automatique'] as const;
-export const bankMatchingOf = (value: unknown): BankMatchingMode =>
-  value === 'Automatique' ? 'AUTO' : value === 'Propositions' ? 'PROPOSALS' : 'OFF';
 /** « Écart toléré » until the firm changes it: 5,00 €, proposed only, never pointed by itself. */
 export const BANK_TOLERANCE_DEFAULT = '5,00';
 /** The most it may be: a gap beyond is no fee nor rounding. */
@@ -352,7 +353,6 @@ export const bankAcceptBody = z.object({
 });
 /** « Rejeter » a proposal: that case is never proposed again for this credit. */
 export const bankRejectBody = z.object({ caseId: id, version: z.number().int().min(1).max(1_000_000) });
-/** « Synchroniser maintenant »: nothing in the body. */
 /** « Synchroniser maintenant »: nothing to say; a field the API does not know is dropped, as everywhere. */
 export const bankSyncBody = z.object({});
 export const bankSynced = z.object({ queued: z.boolean() });

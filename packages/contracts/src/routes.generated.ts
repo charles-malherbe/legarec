@@ -11699,6 +11699,8 @@ export interface operations {
                         } | null;
                         /** @enum {string} */
                         provider: "GOCARDLESS" | "SIMULATED";
+                        /** @enum {string} */
+                        matching: "OFF" | "PROPOSALS" | "AUTO";
                         imports: number;
                         transactions: {
                             id: string;

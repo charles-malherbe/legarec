@@ -18,7 +18,7 @@ Rien de ceci n'initie un paiement : l'accord demandé à la banque ne porte que 
 4. Comptabilité › Banque › « Connecter la banque » : choisir la banque. Le Directeur est envoyé sur la page de la banque pour donner son accord, valable **90 jours**. À son retour, le compte est lu toutes les 6 heures, ou à la demande par `POST /staff/accounting/bank/sync` (pas plus d'une fois par demi-heure ; pas encore de bouton dans l'espace).
 5. Paramètres techniques › Banque › « Pointage des virements » :
    - **Désactivé** (par défaut) : rien ne change par rapport au 17/12/2026 ;
-   - **Propositions** : chaque crédit est proposé sur ses factures (`GET /staff/accounting/bank/proposals`), un collaborateur valide ou rejette (`…/proposals/accept`, `…/proposals/reject`) ; l'import CSV est accepté. L'écran de ces propositions reste à faire dans l'espace : d'ici là, « Associer » de Comptabilité › Banque reste le geste de tous les jours, et il apprend lui aussi le compte de l'émetteur ;
+   - **Propositions** : chaque crédit est proposé sur ses factures (`GET /staff/accounting/bank/proposals`), un collaborateur valide ou rejette (`…/proposals/accept`, `…/proposals/reject`) ; l'import CSV est accepté. L'écran est Comptabilité › Banque › « Propositions » ; « Associer » reste possible dans « À associer » et apprend lui aussi le compte de l'émetteur ;
    - **Automatique** : en plus, un crédit sûr (une seule facture possible) dont le virement « À rapprocher » attend dans le dossier est pointé seul, dix minutes plus tard (« Annuler » jusque-là).
 
    « Écart toléré » (5.00 € par défaut) borne les frais et arrondis d'une proposition. Conseil : rester deux à trois semaines en « Propositions » avant « Automatique ».

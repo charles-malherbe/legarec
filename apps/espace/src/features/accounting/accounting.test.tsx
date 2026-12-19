@@ -1,7 +1,7 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { resetAccounting } from '../../mocks/routes/accounting';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetAccounting, setMatching } from '../../mocks/routes/accounting';
 import { mockApi, openAs } from '../../testing';
 
 mockApi();
@@ -9,6 +9,8 @@ beforeEach(resetAccounting);
 const inDialog = async () => within(await screen.findByRole('alertdialog'));
 
 describe('Comptabilité (17/12/2026)', () => {
+  beforeEach(() => setMatching('OFF'));
+
   it('sits in « Pilotage » right after « Facturation »', async () => {
     openAs('ad', '/comptabilite');
     expect(await screen.findByRole('heading', { name: 'Comptabilité', level: 1 })).toBeVisible();
@@ -54,5 +56,63 @@ describe('Comptabilité (17/12/2026)', () => {
   it('is refused to a claims officer', async () => {
     openAs('hb', '/comptabilite');
     expect(await screen.findByRole('heading', { name: 'Accès réservé' })).toBeVisible();
+  });
+});
+
+describe('« Propositions » de Banque (18/12/2026)', () => {
+  it('is absent while « Pointage des virements » is off', async () => {
+    setMatching('OFF');
+    openAs('ad', '/comptabilite?onglet=banque&etat=propositions');
+    expect(await screen.findByRole('table', { name: /à associer/u })).toBeVisible();
+    expect(screen.queryByRole('tab', { name: /^Propositions/u })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Synchroniser maintenant' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Exporter le rapprochement' })).toBeNull();
+  });
+
+  it('lists each proposal with its invoices and why, and leaves the rest in « À associer »', async () => {
+    openAs('ad', '/comptabilite?onglet=banque');
+    const table = await screen.findByRole('table', { name: 'Propositions de pointage' });
+    expect(within(table).getByText('Sûr')).toBeVisible();
+    expect(within(table).getByText(/Numéro de facture dans le libellé/u)).toBeVisible();
+    expect(within(table).getByText('Plusieurs pointages possibles : vérifiez avant de valider.')).toBeVisible();
+    expect(within(table).getByText(/Paiement partiel · 1.500.€ de moins que le reste dû/u)).toBeVisible();
+    // A case read only offers no action.
+    expect(within(table).queryByRole('button', { name: /LGR-2026-00163/u })).toBeNull();
+    await userEvent.click(screen.getByRole('tab', { name: /^À associer/u }));
+    const rest = await screen.findByRole('table', { name: /à associer/u });
+    expect(within(rest).getByText('M OU MME LEROY')).toBeVisible();
+    expect(within(rest).queryByText('GROUPE HELIO')).toBeNull();
+  });
+
+  it('validates a proposal once confirmed, then cancels it from the message', async () => {
+    openAs('cl', '/comptabilite?onglet=banque');
+    const name = 'Valider le pointage sur LGR-2026-00151, 2026-118';
+    await userEvent.click(await screen.findByRole('button', { name }));
+    const dialog = await inDialog();
+    expect(dialog.getByText('Égal au reste dû')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Valider' }));
+    expect(await screen.findByText('Virement pointé sur LGR-2026-00151.')).toBeVisible();
+    await waitFor(() => expect(screen.queryByRole('button', { name })).toBeNull());
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(await screen.findByRole('button', { name })).toBeVisible();
+  });
+
+  it('rejects a proposal: the credit goes back to « À associer »', async () => {
+    openAs('cl', '/comptabilite?onglet=banque');
+    await userEvent.click(await screen.findByRole('button', { name: 'Rejeter le pointage sur LGR-2026-00151, 2026-118' }));
+    await userEvent.click((await inDialog()).getByRole('button', { name: 'Rejeter' }));
+    expect(await screen.findByText('LGR-2026-00151 ne sera plus proposé pour ce virement.')).toBeVisible();
+    await userEvent.click(screen.getByRole('tab', { name: /^À associer/u }));
+    expect(within(await screen.findByRole('table', { name: /à associer/u })).getByText('GROUPE HELIO')).toBeVisible();
+  });
+
+  it('asks for a reading, and exports a period for the accountant', async () => {
+    const saved = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:rapprochement');
+    openAs('ad', '/comptabilite?onglet=banque');
+    await userEvent.click(await screen.findByRole('button', { name: 'Synchroniser maintenant' }));
+    expect(await screen.findByText(/^Lecture du compte demandée/u)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Exporter le rapprochement' }));
+    await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+    saved.mockRestore();
   });
 });
