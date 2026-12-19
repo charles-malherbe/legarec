@@ -1,0 +1,13 @@
+/* A bar of 3 px at the very top of the window, in the marine of the text (both modes). */
+.root {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 10000;
+  height: 3px;
+  pointer-events: none;
+}
+.bar {
+  height: 100%;
+  background: var(--marine-text);
+  transition: width 200ms ease;
+}

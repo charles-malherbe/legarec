@@ -1,4 +1,4 @@
-import { UnstyledButton } from '@mantine/core';
+import { UnstyledButton } from './shadcn/unstyled-button';
 import type { KeyboardEvent } from 'react';
 import css from './Onglets.module.css';
 import type { LayoutProps } from './types';

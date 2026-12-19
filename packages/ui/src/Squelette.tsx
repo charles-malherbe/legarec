@@ -1,4 +1,5 @@
-import { Skeleton } from '@mantine/core';
+import { cn } from './cn';
+import { Skeleton } from './shadcn/skeleton';
 import css from './Squelette.module.css';
 
 export interface SqueletteProps {
@@ -9,10 +10,20 @@ export interface SqueletteProps {
   className?: string;
 }
 
+const size = (value: number | string | undefined) => (typeof value === 'number' ? `${value}px` : value);
+
 /**
- * What is being read (17/12/2026): the `Skeleton` of Mantine in the colours of Legarec, hidden from screen readers (the
- * list says « Chargement en cours… » once).
+ * What is being read (17/12/2026): the skeleton of shadcn/ui (19/12/2026) in the colours of Legarec, hidden from screen
+ * readers (the list says « Chargement en cours… » once).
  */
 export function Squelette({ width, height, circle, className }: SqueletteProps) {
-  return <Skeleton aria-hidden width={width} height={height} circle={circle} className={className} classNames={{ root: css.root }} />;
+  const side = size(height);
+  return (
+    <Skeleton
+      aria-hidden
+      className={cn(css.root, className)}
+      data-circle={circle || undefined}
+      style={{ width: circle ? side : (size(width) ?? '100%'), height: side }}
+    />
+  );
 }
