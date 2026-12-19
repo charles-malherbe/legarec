@@ -41,7 +41,8 @@ export class CaseCommentsController {
     const { tx } = this.database;
     const found = await this.caseOf(id);
     const me = (currentActor() as StaffActor).userId;
-    const [invoices, items] = await Promise.all([
+    const [colleagues, invoices, items] = await Promise.all([
+      this.colleaguesOf(found.id),
       tx.caseInvoice.findMany({ where: { caseId: found.id }, orderBy: [{ issuedOn: 'asc' }, { number: 'asc' }], select: { id: true, number: true } }),
       tx.caseComment.findMany({
         where: { caseId: found.id, deletedAt: null },
@@ -63,6 +64,7 @@ export class CaseCommentsController {
     return {
       canWrite: found.canAct,
       invoices,
+      colleagues: colleagues.map(({ id: colleague, name }) => ({ id: colleague, name })),
       items: items.map((item) => ({
         id: item.id,
         invoiceId: item.invoiceId,
@@ -99,6 +101,7 @@ export class CaseCommentsController {
     const about = number ? `Sur la facture ${number}` : 'Sur le débiteur';
     await tx.$executeRaw`SELECT app.add_case_event(${found.id}::uuid, 'CASE_COMMENT', 'Commentaire interne', ${about}, 'info'::event_tone, false)`;
     await this.audit.log({ action: 'CASE_COMMENT_ADDED', entity: { type: 'case', id: found.id } });
+    await this.tell(found.id, body.mentions, body.text);
     return { id: made };
   }
 
@@ -117,6 +120,8 @@ export class CaseCommentsController {
     if (comment.text === body.text) return;
     await this.database.tx.caseComment.update({ where: { id: comment.id }, data: { text: body.text, editedAt: new Date() } });
     await this.audit.log({ action: 'CASE_COMMENT_CHANGED', entity: { type: 'case', id: comment.caseId } });
+    // Only who is newly cited is told: a colleague already named before the change has had their notice.
+    await this.tell(comment.caseId, body.mentions, body.text, comment.text);
   }
 
   /** « Supprimer » of one's own comment, and the « Annuler » of its toast (`deleted` false). */
@@ -133,6 +138,27 @@ export class CaseCommentsController {
     if ((comment.deletedAt !== null) === deleted) throw conflict('CHANGED');
     await this.database.tx.caseComment.update({ where: { id: comment.id }, data: { deletedAt: deleted ? new Date() : null } });
     await this.audit.log({ action: deleted ? 'CASE_COMMENT_DELETED' : 'CASE_COMMENT_RESTORED', entity: { type: 'case', id: comment.caseId } });
+  }
+
+  /** Who may be cited on the case (`app.case_colleagues`): nobody for who does not act on it. */
+  private async colleaguesOf(caseId: string): Promise<{ id: string; name: string }[]> {
+    const rows = await this.database.tx.$queryRaw<{ id: string; first_name: string; last_name: string }[]>`
+      SELECT id, first_name, last_name FROM app.case_colleagues(${caseId}::uuid)`;
+    return rows.map((row) => ({ id: row.id, name: `${row.first_name} ${row.last_name}`.trim() }));
+  }
+
+  /**
+   * The notice of the colleagues cited with « @ »: those whose name is in the text, and was not in `before` (a change). PostgreSQL
+   * leaves out whoever may not be cited.
+   */
+  private async tell(caseId: string, mentions: string[] | undefined, text: string, before?: string) {
+    if (!mentions?.length) return;
+    const named = (await this.colleaguesOf(caseId)).filter(
+      (colleague) => mentions.includes(colleague.id) && text.includes(`@${colleague.name}`) && !before?.includes(`@${colleague.name}`),
+    );
+    if (named.length === 0) return;
+    const ids = named.map((colleague) => colleague.id);
+    await this.database.tx.$executeRaw`SELECT app.tell_comment_mention(${caseId}::uuid, ${ids}::uuid[])`;
   }
 
   /** The case as the reader sees it, and whether they act on it; a case they do not read is not found. */

@@ -280,6 +280,16 @@ export class NotificationsService {
               href: '/echeanciers?onglet=clos',
               cta: 'Voir les échéanciers',
             };
+          // Cited with « @ » in a comment of a case (19/12/2026): who, and which case; never what the comment says.
+          case 'COMMENT_MENTION':
+            return about
+              ? {
+                  text: `${signed(actor)} vous a cité dans un commentaire du dossier de ${about.debtor.name}`,
+                  meta: `Dossier ${about.reference}`,
+                  href: `/debiteurs/${about.id}?onglet=commentaires`,
+                  cta: 'Lire les commentaires',
+                }
+              : { text: `${signed(actor)} vous a cité dans un commentaire`, meta: 'Commentaires', href: '/debiteurs', cta: 'Voir les dossiers' };
           // The answer of a creditor to a request of the firm (« Demandes », 07/12/2026); what it says is read on the case.
           case 'CREDITOR_ANSWERED':
             return about

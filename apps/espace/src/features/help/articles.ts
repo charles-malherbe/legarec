@@ -541,7 +541,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['statuts-dossier', 'importer-des-creances', 'roles-et-permissions'],
-    updated: '14/12/2026',
+    updated: '19/12/2026',
   },
   {
     slug: 'statuts-dossier',
@@ -621,6 +621,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Écrire : dans « Concerne », choisissez « Le débiteur » ou une facture du dossier (« Facture F-… »), écrivez le commentaire (texte simple, sans balise HTML, 2 000 caractères au plus), puis « Ajouter le commentaire ». Chaque commentaire affiche son auteur, sa date et son heure (heure de Paris), et « pour le compte du Directeur » quand le Développeur l’a écrit avec la délégation administrative. L’historique note « Commentaire interne » et ce qu’il concerne, jamais son texte.',
+              'Citer un collègue : tapez « @ » puis le début de son nom, et choisissez-le dans la liste (flèches et Entrée, ou un clic) ; il s’écrit « @Marie Dubreuil » et reçoit la notification « … vous a cité dans un commentaire du dossier de … », qui ouvre l’onglet « Commentaires ». La liste propose ceux qui lisent le dossier : les Directeurs, le Responsable du recouvrement (sauf sur le dossier d’un Directeur) et le gestionnaire du dossier, jamais vous-même. La notification ne reprend pas le texte. Après « Modifier », seul un collègue nouvellement cité est prévenu.',
               'Filtrer : « Afficher » ne garde que les commentaires sur le débiteur ou sur une facture. Dans le tableau des factures, « 2 commentaires » sur une ligne ouvre l’onglet filtré sur cette facture.',
               'Modifier ou supprimer : seul l’auteur d’un commentaire voit « Modifier » et « Supprimer » ; un commentaire modifié porte « modifié le … ». Après « Supprimer », « Annuler » dans le message qui suit le rétablit. Personne ne modifie le commentaire d’un autre, pas même le Directeur.',
               'Qui écrit : ceux qui agissent sur le dossier (son gestionnaire, le Responsable du recouvrement, le Directeur sur ses dossiers, le Développeur avec la délégation administrative pour le compte du Directeur). Le Directeur lit les commentaires des dossiers des autres collaborateurs sans pouvoir en écrire.',

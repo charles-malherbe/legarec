@@ -1431,6 +1431,8 @@ describe('rights on the functions', () => {
     ...['hunter_ready', 'unchecked_emails'].map((name) => [name, ['staff']] as [string, string[]]),
     // « État des services » of the help page (13/12/2026): booleans and closed codes, for the whole team.
     ['services_status', ['staff']],
+    // « @ » in the comments of a case (19/12/2026): checked inside, for who acts on the case.
+    ...['case_colleagues', 'tell_comment_mention'].map((name) => [name, ['staff']] as [string, string[]]),
     ['settle_sending', ['staff']],
     ['note_ai_decision', []],
     ['note_ai_report_decision', []],
@@ -1580,6 +1582,8 @@ describe('rights on the functions', () => {
       'new_invoice_reference follow_plan follow_promise keep_invoice_reference',
       // « Identifiant » of the espace (19/12/2026).
       'login_part free_login keep_login staff_account_of set_member_login',
+      // « @ » in the comments of a case (19/12/2026).
+      'case_colleagues tell_comment_mention',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
       "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' ORDER BY 1",

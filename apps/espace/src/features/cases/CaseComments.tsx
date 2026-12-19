@@ -9,7 +9,7 @@ import {
   type CaseCommentItem,
   type CaseComments as Comments,
 } from '@legarec/contracts';
-import { Bouton, Carte, Champ, EtatListe, useToast } from '@legarec/ui';
+import { Bouton, Carte, Champ, ChampMentions, EtatListe, useToast, type SaisieMentions } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { ApiError } from '../../app/api';
@@ -22,6 +22,11 @@ export const ON_DEBTOR = 'debtor';
 export const ALL_COMMENTS = 'all';
 const HELP =
   'Visible de l’équipe seulement, jamais du débiteur, ni dans un courrier, un e-mail ou un export. Le créancier ne lit un commentaire que si un collaborateur choisit de l’inclure dans le dossier qu’il lui prépare.';
+
+/** Nothing typed yet. */
+const EMPTY: SaisieMentions = { markup: '', text: '', mentions: [] };
+/** A comment saved, to change: its text as it reads, the colleagues it cited already told. */
+const saved = (text: string): SaisieMentions => ({ markup: text, text, mentions: [] });
 
 /** The comments of a case, read once for the tab, its count and the counts of the invoices. */
 export const useCaseComments = (caseId: string) => useApi(caseComments, `/cases/${caseId}/comments`);
@@ -83,7 +88,7 @@ export function CaseComments({ caseId, filter, onFilter }: { caseId: string; fil
         ) : (
           <ul className={layout.list} aria-label="Commentaires du dossier">
             {shown.map((item) => (
-              <Comment key={item.id} caseId={caseId} item={item} />
+              <Comment key={item.id} caseId={caseId} item={item} people={data.colleagues} />
             ))}
           </ul>
         )}
@@ -97,11 +102,12 @@ function CommentForm({ caseId, data, initial }: { caseId: string; data: Comments
   const change = useChange();
   const toast = useToast();
   const [target, setTarget] = useState(initial);
-  const [text, setText] = useState('');
+  const [typed, setTyped] = useState<SaisieMentions>(EMPTY);
+  const text = typed.text;
   const [error, setError] = useState<string | undefined>();
   const [sending, setSending] = useState(false);
   const submit = async () => {
-    const parsed = caseCommentBody.safeParse({ invoiceId: target === ON_DEBTOR ? null : target, text });
+    const parsed = caseCommentBody.safeParse({ invoiceId: target === ON_DEBTOR ? null : target, text, mentions: typed.mentions });
     if (!parsed.success) return setError(parsed.error.issues[0]?.message);
     setError(undefined);
     setSending(true);
@@ -119,8 +125,10 @@ function CommentForm({ caseId, data, initial }: { caseId: string; data: Comments
     } finally {
       setSending(false);
     }
-    setText('');
-    toast({ message: 'Commentaire ajouté. Il reste interne à l’équipe.' });
+    setTyped(EMPTY);
+    toast({
+      message: parsed.data.mentions?.length ? 'Commentaire ajouté. Les collègues cités sont prévenus.' : 'Commentaire ajouté. Il reste interne à l’équipe.',
+    });
   };
   return (
     <form
@@ -139,17 +147,17 @@ function CommentForm({ caseId, data, initial }: { caseId: string; data: Comments
         options={[{ value: ON_DEBTOR, label: 'Le débiteur' }, ...data.invoices.map((invoice) => ({ value: invoice.id, label: `Facture ${invoice.number}` }))]}
         onChange={setTarget}
       />
-      <Champ
+      <ChampMentions
         label="Commentaire"
-        type="textarea"
         required
         rows={3}
         maxLength={CASE_COMMENT_MAX}
-        help={counter(text)}
-        value={text}
+        help={`${counter(text)}. « @ » cite un collègue, qui est prévenu.`}
+        value={typed.markup}
+        people={data.colleagues}
         error={error}
         onChange={(value) => {
-          setText(value);
+          setTyped(value);
           setError(undefined);
         }}
       />
@@ -161,15 +169,16 @@ function CommentForm({ caseId, data, initial }: { caseId: string; data: Comments
 }
 
 /** One comment: what it is about, who wrote it and when; « Modifier » and « Supprimer » for its author. */
-function Comment({ caseId, item }: { caseId: string; item: CaseCommentItem }) {
+function Comment({ caseId, item, people }: { caseId: string; item: CaseCommentItem; people: Comments['colleagues'] }) {
   const change = useChange();
   const toast = useToast();
   const [editing, setEditing] = useState(false);
-  const [text, setText] = useState(item.text);
+  const [typed, setTyped] = useState<SaisieMentions>(() => saved(item.text));
+  const text = typed.text;
   const [error, setError] = useState<string | undefined>();
   const path = `/cases/${caseId}/comments/${item.id}`;
   const save = async () => {
-    const parsed = caseCommentChange.safeParse({ text });
+    const parsed = caseCommentChange.safeParse({ text, mentions: typed.mentions });
     if (!parsed.success) return setError(parsed.error.issues[0]?.message);
     setError(undefined);
     try {
@@ -218,18 +227,18 @@ function Comment({ caseId, item }: { caseId: string; item: CaseCommentItem }) {
             void save();
           }}
         >
-          <Champ
+          <ChampMentions
             label="Commentaire"
-            type="textarea"
             required
             rows={3}
             autoFocus
             maxLength={CASE_COMMENT_MAX}
-            help={counter(text)}
-            value={text}
+            help={`${counter(text)}. « @ » cite un collègue, qui est prévenu.`}
+            value={typed.markup}
+            people={people}
             error={error}
             onChange={(value) => {
-              setText(value);
+              setTyped(value);
               setError(undefined);
             }}
           />
@@ -239,7 +248,7 @@ function Comment({ caseId, item }: { caseId: string; item: CaseCommentItem }) {
               label="Annuler"
               onPress={() => {
                 setEditing(false);
-                setText(item.text);
+                setTyped(saved(item.text));
                 setError(undefined);
               }}
             />

@@ -38,7 +38,7 @@ describe('internal comments of a case', () => {
     await userEvent.click(form.getByRole('button', { name: 'Ajouter le commentaire' }));
     expect(await form.findByText('Écrivez le commentaire.')).toBeVisible();
     await userEvent.type(form.getByLabelText(/^Commentaire/u), 'Litige sur la livraison du 12/08.');
-    expect(form.getByText(/^33 \/ 2\s000 caractères$/u)).toBeVisible();
+    expect(form.getByText(/^33 \/ 2\s000 caractères\. « @ » cite un collègue/u)).toBeVisible();
     await userEvent.click(form.getByRole('button', { name: 'Ajouter le commentaire' }));
     expect(await screen.findByText('Commentaire ajouté. Il reste interne à l’équipe.')).toBeVisible();
     expect(await list().findByText('Litige sur la livraison du 12/08.')).toBeVisible();
@@ -53,6 +53,23 @@ describe('internal comments of a case', () => {
     expect(await list().findByText('Litige sur la livraison du 12/08.')).toBeVisible();
     expect(screen.getByLabelText('Afficher')).toHaveDisplayValue('Facture F-2026-0712 (1)');
     expect(list().getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('cites a colleague with « @ », who is told (19/12/2026)', async () => {
+    openAs('cl', '/debiteurs/demo?onglet=commentaires');
+    const form = within(await screen.findByRole('form', { name: 'Ajouter un commentaire' }));
+    await userEvent.type(form.getByLabelText(/^Commentaire/u), 'Voir avec @mar');
+    // The list is drawn under the caret, which jsdom does not place: picked with the keyboard, as a person may.
+    await waitFor(() => expect(document.querySelector('[role="option"][data-combobox-selected]')?.textContent).toBe('Marie Dubreuil'));
+    await userEvent.keyboard('{Enter}');
+    expect(form.getByLabelText(/^Commentaire/u)).toHaveValue('Voir avec @Marie Dubreuil');
+    // Oneself is never offered.
+    await userEvent.type(form.getByLabelText(/^Commentaire/u), ' @cam');
+    expect([...document.querySelectorAll('[role="option"]')].map((option) => option.textContent)).not.toContain('Camille Laurent');
+    await userEvent.type(form.getByLabelText(/^Commentaire/u), '{Escape}');
+    await userEvent.click(form.getByRole('button', { name: 'Ajouter le commentaire' }));
+    expect(await screen.findByText('Commentaire ajouté. Les collègues cités sont prévenus.')).toBeVisible();
+    expect(await list().findByText(/^Voir avec @Marie Dubreuil/u)).toBeVisible();
   });
 
   it('lets its author change it, delete it and take it back with « Annuler »', async () => {

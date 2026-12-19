@@ -18,6 +18,7 @@ export * from './ChampAdresse';
 export * from './ChampChoix';
 export * from './ChampCases';
 export * from './ChampCode';
+export * from './ChampMentions';
 export * from './ChampNombre';
 export * from './ChampTelephone';
 export * from './Interrupteur';
