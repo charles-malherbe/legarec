@@ -269,14 +269,24 @@ describe('the Developer in his own name (question 410, 19/12/2026)', () => {
     }
   });
 
-  it('is refused on a case of a Director, and needs no delegation', async () => {
+  it('is recorded on a case of a Director too (19/12/2026, « sans limite »), and needs no delegation', async () => {
     const before = await rows('SELECT id FROM gdpr_requests ORDER BY id');
     const request = (target: string) => (tx: Transaction) => tx.$queryRaw`SELECT app.gdpr_request(${target}::uuid, 'ACCESS'::gdpr_kind, 'Courrier')`;
-    // Never on a case of a Director, as for the Responsable: by the API, and by PostgreSQL whatever the API lets through.
-    for (const as of ['developer', 'manager'])
-      expect((await call(as, 'POST', '/gdpr/requests', { caseId: test.s.cases.ofDirector, kind: 'ACCESS', origin: 'Courrier' })).status, as).toBe(403);
-    await expect(test.pool.run(developer(), request(test.s.cases.ofDirector))).rejects.toThrow(/42501/u);
+    // Never by the Responsable on a case of a Director.
+    expect((await call('manager', 'POST', '/gdpr/requests', { caseId: test.s.cases.ofDirector, kind: 'ACCESS', origin: 'Courrier' })).status).toBe(403);
     expect(await rows('SELECT id FROM gdpr_requests ORDER BY id')).toEqual(before);
+    // The Developer, in his own name: by the API, and by PostgreSQL.
+    expect((await call('developer', 'POST', '/gdpr/requests', { caseId: test.s.cases.ofDirector, kind: 'ACCESS', origin: 'Courrier' })).status).toBe(204);
+    await test.pool.run(developer(), request(test.s.cases.ofDirector));
+    expect(
+      await rows(
+        "SELECT a.actor_id, a.on_behalf_of_id FROM audit_log a JOIN gdpr_requests g ON g.id = a.entity_id WHERE a.action = 'GDPR_REQUEST_ADDED' AND g.case_id = $1",
+        [test.s.cases.ofDirector],
+      ),
+    ).toEqual([
+      { actor_id: test.s.developer, on_behalf_of_id: null },
+      { actor_id: test.s.developer, on_behalf_of_id: null },
+    ]);
     // On an officer's case, without any delegation (19/12/2026).
     expect((await call('developerAlone', 'POST', '/gdpr/requests', { caseId, kind: 'ACCESS', origin: 'Courrier' })).status).toBe(204);
   });

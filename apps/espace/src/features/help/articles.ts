@@ -156,7 +156,7 @@ export const ARTICLES: Article[] = [
               ['Directeur', 'Tableau de bord (chiffres globaux), Rapports, Facturation'],
               [
                 'Développeur',
-                'Paramètres techniques et support des comptes ; aucun dossier, sauf avec la délégation administrative, qui lui ouvre ceux du Responsable (jamais ceux d’un Directeur)',
+                'Tous les droits du Directeur, plus les Paramètres techniques et le support des comptes ; tous les dossiers, lus et traités en son nom, ceux d’un Directeur compris (19/12/2026)',
               ],
             ],
           },
@@ -1292,7 +1292,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Rédiger un courrier](/documents/rediger) (menu Documents, ou « Créer › Courrier »).',
-              'Choisissez le modèle et le mode d’envoi : un débiteur, ou envoi groupé (filtré par créancier et ancienneté ; le Responsable du recouvrement, ou le Développeur, jamais sur les dossiers d’un Directeur).',
+              'Choisissez le modèle et le mode d’envoi : un débiteur, ou envoi groupé (filtré par créancier et ancienneté ; le Responsable du recouvrement, ou le Développeur, sur tous les dossiers).',
               'Le document se remplit avec les données du dossier ; « Surligner les champs remplis automatiquement » aide à relire.',
               'Options selon le modèle : moyens de paiement, indemnité forfaitaire de 40 € par facture (professionnels seulement), délai de paiement accordé.',
               '« Générer le PDF » pour télécharger sans envoyer, ou « Générer et envoyer » (lettre recommandée comprise). « Enregistrer le brouillon » garde votre travail.',
@@ -1352,7 +1352,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
-            text: 'Le Développeur propose, modifie et rappelle les échéanciers des dossiers qu’il traite comme le Responsable (dossiers sans gestionnaire, des gestionnaires et du Responsable), jamais ceux d’un Directeur. Il agit en son nom (19/12/2026) : l’historique du dossier et le journal d’audit gardent son nom. Au-delà de la durée maximale, son plan part en validation chez le Responsable du recouvrement, seul à le valider.',
+            text: 'Le Développeur propose, modifie et rappelle les échéanciers de tous les dossiers, ceux d’un Directeur compris. Il agit en son nom (19/12/2026) : l’historique du dossier et le journal d’audit gardent son nom. Au-delà de la durée maximale, son plan part en validation chez le Responsable du recouvrement, seul à le valider.',
           },
         ],
       },
@@ -1500,7 +1500,7 @@ export const ARTICLES: Article[] = [
           { kind: 'note', text: 'Seuls le chèque et le virement sont acceptés : ni carte, ni prélèvement.' },
           {
             kind: 'p',
-            text: '« Enregistrer un paiement » s’affiche à qui agit sur le dossier : son gestionnaire, le Responsable du recouvrement, le Directeur sur ses dossiers, et le Développeur sur les dossiers qu’il traite comme le Responsable, jamais ceux d’un Directeur. Le Développeur enregistre, encaisse, rapproche ou déclare impayé un paiement pour le compte du Directeur : le bandeau « Pour le compte du Directeur » s’affiche, et l’historique du dossier comme le journal d’audit gardent les deux noms. Les comptes bancaires des créanciers restent hors de sa délégation.',
+            text: '« Enregistrer un paiement » s’affiche à qui agit sur le dossier : son gestionnaire, le Responsable du recouvrement, le Directeur sur ses dossiers, et le Développeur sur tous les dossiers. Le Développeur enregistre, encaisse, rapproche ou déclare impayé un paiement pour le compte du Directeur : le bandeau « Pour le compte du Directeur » s’affiche, et l’historique du dossier comme le journal d’audit gardent les deux noms. Les comptes bancaires des créanciers restent hors de sa délégation.',
           },
         ],
       },
@@ -1533,7 +1533,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['proposer-un-echeancier', 'releve-de-reversement', 'comptabilite'],
-    updated: '17/12/2026',
+    updated: '19/12/2026',
   },
   {
     slug: 'lien-de-paiement',
@@ -1926,7 +1926,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Quand un débiteur appelle votre poste 3CX depuis un numéro connu, la fenêtre « Appel entrant » s’ouvre en 5 secondes au plus, sur la page de l’espace où vous êtes : son nom, son dossier et le dernier échange. « Décrocher » (D) ouvre sa fiche ; « Refuser » (X) ferme la fenêtre, qui ne revient pas pour cet appel. Elle ne s’ouvre que pour un dossier que vous pouvez lire, et seulement quand la page est affichée à l’écran ; pour le Développeur, jamais pour le dossier d’un Directeur, et l’appel décroché est noté pour le compte du Directeur.',
+            text: 'Quand un débiteur appelle votre poste 3CX depuis un numéro connu, la fenêtre « Appel entrant » s’ouvre en 5 secondes au plus, sur la page de l’espace où vous êtes : son nom, son dossier et le dernier échange. « Décrocher » (D) ouvre sa fiche ; « Refuser » (X) ferme la fenêtre, qui ne revient pas pour cet appel. Elle ne s’ouvre que pour un dossier que vous pouvez lire, et seulement quand la page est affichée à l’écran ; pour le Développeur, sur tous les dossiers, l’appel décroché étant noté en son nom.',
           },
           { kind: 'note', text: SOON },
         ],
@@ -2483,7 +2483,7 @@ export const ARTICLES: Article[] = [
               'Gestionnaire : ses priorités du jour, ses dossiers, et « Démarrer ma session d’appels ».',
               'Responsable : son équipe, les dossiers sans gestionnaire et les dépôts à valider.',
               'Directeur : chiffres globaux (encours, recouvré, taux), par période (cette semaine, ce mois, l’année en cours) et par créancier ; le « Recouvré » de chaque créancier court depuis son premier mandat, comme son taux. Les montants des chiffres clés sont arrondis à l’euro, sans centimes.',
-              'Développeur : administration technique, avec tous les droits du Directeur (19/12/2026) ; il lit tous les dossiers et agit sur ceux sans gestionnaire, des gestionnaires et du Responsable, jamais sur ceux d’un Directeur.',
+              'Développeur : administration technique, avec tous les droits du Directeur (19/12/2026) ; il lit et traite tous les dossiers, ceux d’un Directeur compris, et reçoit les notifications et alertes adressées aux Directeurs ; ses actions de support ne leur sont plus signalées.',
             ],
           },
           {
@@ -2624,7 +2624,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'gerer-les-comptes'],
-    updated: '17/12/2026',
+    updated: '19/12/2026',
   },
   // Comptes, rôles et sécurité
   {
@@ -2829,7 +2829,7 @@ export const ARTICLES: Article[] = [
               ['Gestionnaire de créances', 'Ses dossiers'],
               [
                 'Développeur',
-                'Aucun dossier, sauf avec la délégation administrative : dossiers sans gestionnaire, des gestionnaires et du Responsable, lus et traités comme le Responsable, jamais ceux d’un Directeur ; Paramètres techniques (modifiés avec la délégation technique), support des comptes',
+                'Tous les droits du Directeur, en son nom (19/12/2026) : tous les dossiers, lus et traités, ceux d’un Directeur compris ; Paramètres techniques ; support des comptes ; ce qui est adressé aux Directeurs lui est aussi adressé',
               ],
               ['Créancier', 'Ses propres dossiers, dans partenaires.legarec.fr'],
             ],
@@ -2974,7 +2974,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'La carte s’affiche à qui agit sur le dossier : son gestionnaire, le Responsable du recouvrement, le Directeur sur ses dossiers, et le Développeur sur les dossiers qu’il traite comme le Responsable, jamais ceux d’un Directeur. Le Développeur enregistre la demande pour le compte du Directeur : le bandeau « Pour le compte du Directeur » s’affiche, et l’historique du dossier comme le journal d’audit gardent les deux noms.',
+            text: 'La carte s’affiche à qui agit sur le dossier : son gestionnaire, le Responsable du recouvrement, le Directeur sur ses dossiers, et le Développeur sur tous les dossiers. Le Développeur enregistre la demande pour le compte du Directeur : le bandeau « Pour le compte du Directeur » s’affiche, et l’historique du dossier comme le journal d’audit gardent les deux noms.',
           },
         ],
       },

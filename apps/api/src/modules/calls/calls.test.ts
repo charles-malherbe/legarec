@@ -2,7 +2,6 @@ import { CALL_DISPUTE_REASONS, callDisputeRequest, callsData, incomingCall } fro
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
-import { databaseCode } from '../../platform/database/codes';
 import { Database, type Transaction } from '../../platform/database/database';
 import { Audit } from '../../platform/audit/audit';
 import { Clock } from '../../platform/clock';
@@ -670,22 +669,16 @@ describe('an incoming call for the Developer (question 410, in his own name sinc
     }
   });
 
-  // Known product bug (19/12/2026): `app.take_incoming_call` (migration 20261213235900_developer_as_manager) and
-  // `CallsService.incoming` keep the Developer off a Director's case by `app.staff_role() = 'DEVELOPER'`, which is never true
-  // any more (`staff_role()` answers DIRECTOR for him): the window opens, and the call is taken. Remove `.fails` once fixed.
-  it('never opens nor is taken on a case of a Director, by the API nor by PostgreSQL', async () => {
+  it('opens and is taken on a case of a Director too, in his own name (19/12/2026, « sans limite »)', async () => {
     const theirs = await caseOf(test.s.director, 'Entrant Directeur');
     await rows("UPDATE users SET extension = '212' WHERE id = $1", [test.s.developer]);
     try {
       await ring(theirs);
-      expect(await shown('developerAlone')).toBeNull();
-      await test.pool
-        .run(
-          { kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: [] },
-          (tx) => tx.$queryRaw`SELECT app.take_incoming_call(true) AS taken`,
-        )
-        .catch((error: unknown) => databaseCode(error));
-      expect(await rows('SELECT taken_by, seen_at FROM calls WHERE case_id = $1', [theirs.id])).toEqual([{ taken_by: null, seen_at: null }]);
+      expect(await shown('developerAlone')).toMatchObject({ caseId: theirs.id, company: 'Entrant Directeur' });
+      expect((await call('developerAlone', 'PUT', '/calls/incoming', { answered: true })).status).toBe(204);
+      expect(await rows('SELECT taken_by, on_behalf_of_id, answered_at IS NOT NULL AS answered FROM calls WHERE case_id = $1', [theirs.id])).toEqual([
+        { taken_by: test.s.developer, on_behalf_of_id: null, answered: true },
+      ]);
     } finally {
       await rows('UPDATE users SET extension = NULL WHERE id = $1', [test.s.developer]);
     }

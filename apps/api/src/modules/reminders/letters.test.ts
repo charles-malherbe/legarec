@@ -504,7 +504,7 @@ describe('Rédiger un courrier (question 210)', () => {
     expect((await batch({ expected: 2, filters: { creditor: 'nobody', age: '60+' } })).status).toBe(422);
   });
 
-  it('sends a batch by the Developer in his own name (question 410, 19/12/2026), never on a case of a Director', async () => {
+  it('sends a batch by the Developer in his own name (question 410, 19/12/2026), on a case of a Director too (« sans limite »)', async () => {
     const [creditor] = await rows<{ id: string }>(
       "INSERT INTO creditors (name, address, postal_code, city) VALUES ($1, '3 rue du Port', '13002', 'Marseille') RETURNING id",
       [`Délégué ${reference}`],
@@ -517,32 +517,31 @@ describe('Rédiger un courrier (question 210)', () => {
     const filters = { creditor: creditor!.id, age: '60+' };
     const read = async (as: string) =>
       ((await call(as, 'GET', `/documents/compose?creditor=${creditor!.id}&age=60%2B`)).body as { batch: Record<string, unknown> | null }).batch;
-    // The cases he acts on, as the manager: those of the officer and of the manager, never the Director's.
-    expect(await read('developerAlone')).toMatchObject({ debtors: 2, withoutFirstLetter: 0 });
+    // The cases he acts on: those of the officer, of the manager and of the Director; the manager's two only.
+    expect(await read('developerAlone')).toMatchObject({ debtors: 3, withoutFirstLetter: 0 });
     expect(await read('manager')).toMatchObject({ debtors: 2 });
     const batch = (as: string, expected: number) => compose(as, { caseIds: null, filters, template: 'FIRM', expected });
-    expect((await batch('developer', 3)).body).toEqual({ code: 'SELECTION_CHANGED' });
+    expect((await batch('developer', 2)).body).toEqual({ code: 'SELECTION_CHANGED' });
     // No delegation of his: withdrawing the manager's changes nothing for him.
     const [withdrawn] = await rows<{ granted_by: string }>(
       "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND withdrawn_at IS NULL RETURNING granted_by",
     );
     try {
-      expect(await read('developerAlone')).toMatchObject({ debtors: 2, withoutFirstLetter: 0 });
+      expect(await read('developerAlone')).toMatchObject({ debtors: 3, withoutFirstLetter: 0 });
     } finally {
       await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'COLLECTION_MANAGER', $1)", [withdrawn!.granted_by]);
     }
     for (const id of [ofOfficer.id, ofManager.id, ofDirector.id]) expect(await lines(id)).toEqual([]);
-    expect((await batch('developer', 2)).body).toEqual({ queued: 2, skipped: [] });
+    expect((await batch('developer', 3)).body).toEqual({ queued: 3, skipped: [] });
     await worker.run();
-    for (const { id } of [ofOfficer, ofManager]) {
+    for (const { id } of [ofOfficer, ofManager, ofDirector]) {
       expect(await lines(id)).toMatchObject([{ channel: 'LETTER', template: 'FIRM', status: 'SENT' }]);
       expect(await rows('SELECT created_by, on_behalf_of_id FROM sendings WHERE case_id = $1', [id])).toEqual([
         { created_by: test.s.developer, on_behalf_of_id: null },
       ]);
     }
-    expect(await lines(ofDirector.id)).toEqual([]);
     expect(await rows("SELECT params, on_behalf_of_id FROM audit_log WHERE action = 'LETTERS_GROUPED' AND actor_id = $1", [test.s.developer])).toEqual([
-      { params: { count: 2 }, on_behalf_of_id: null },
+      { params: { count: 3 }, on_behalf_of_id: null },
     ]);
   });
 

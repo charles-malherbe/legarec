@@ -53,11 +53,15 @@ afterAll(async () => {
 });
 
 describe('support', () => {
-  it('names the role of whoever acts', async () => {
+  it('names the role of whoever acts, and tells nothing of what the Developer does (19/12/2026, « sans limite »)', async () => {
     const { id } = await newAccount(test);
-    await rows("UPDATE users SET first_name = 'Remi', last_name = 'Test' WHERE id = $1", [test.s.developer]);
-    await support('developer', id, 'require-2fa');
-    expect(await read()).toEqual(['Remi Test (Développeur) a exigé la double authentification pour Nora Test']);
+    expect((await support('developer', id, 'require-2fa')).status).toBe(204);
+    expect(await read()).toEqual([]);
+    const other = await newAccount(test);
+    expect((await support('manager', other.id, 'require-2fa')).status).toBe(204);
+    // To the Director, and copied to the Developer.
+    for (const as of ['director', 'developer'])
+      expect(await read(as), as).toEqual(['Remi Test (Responsable du recouvrement) a exigé la double authentification pour Nora Test']);
   });
 
   it.each(['unlock', 'reset-2fa'])('refuses what has no object, so that nothing is buried under it: %s', async (action) => {
@@ -69,8 +73,8 @@ describe('support', () => {
 
   it('is said once: what is already required is not required again', async () => {
     const { id } = await newAccount(test);
-    expect((await support('developer', id, 'require-2fa')).status).toBe(204);
-    expect((await support('developer', id, 'require-2fa')).status).toBe(409);
+    expect((await support('manager', id, 'require-2fa')).status).toBe(204);
+    expect((await support('manager', id, 'require-2fa')).status).toBe(409);
     expect(await read()).toHaveLength(1);
   });
 
@@ -89,7 +93,8 @@ describe('support', () => {
     expect((await new Browser(test).forgot(email.toUpperCase())).status).toBe(204);
     for (let i = 0; i < 2; i += 1) expect((await new Browser(test).forgot(email)).status).toBe(204);
     expect((await new Browser(test).forgot(email)).status).toBe(429);
-    expect(await read()).toHaveLength(2);
+    // The manager's alone: the Developer's is told to nobody since 19/12/2026.
+    expect(await read()).toHaveLength(1);
   });
 });
 
@@ -169,7 +174,7 @@ describe('password reset by a link', () => {
 describe('what nobody can bury', () => {
   it('an unread notification, whatever was read since', async () => {
     const { id } = await newAccount(test);
-    await support('developer', id, 'require-2fa');
+    await support('manager', id, 'require-2fa');
     await rows(
       `INSERT INTO notifications (user_id, kind, action, actor_id, target_id, created_at, read_at)
        SELECT $1, 'SUPPORT_ACTION', 'ACCOUNT_UNLOCKED', $2, $3, now() + interval '1 second', now() FROM generate_series(1, 501)`,
@@ -178,7 +183,7 @@ describe('what nobody can bury', () => {
     const shown = await read();
     expect(shown).toHaveLength(500);
     // The oldest one, and still there.
-    expect(shown.at(-1)).toBe('Devon Test (Développeur) a exigé la double authentification pour Nora Test');
+    expect(shown.at(-1)).toBe('Remi Test (Responsable du recouvrement) a exigé la double authentification pour Nora Test');
   });
 
   it('the support, limited by whoever gives it, the Director apart', async () => {

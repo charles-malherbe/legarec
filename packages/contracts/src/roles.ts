@@ -99,8 +99,8 @@ export function canReadCase(actor: Actor, item: { officerId: string | null; offi
 
 export function canActOnCase(actor: Actor, item: { officerId: string | null; officerRole: Role | null }): boolean {
   if (actor.role === 'DIRECTOR') return item.officerId === actor.userId;
-  // The Developer acts in his own name on the cases held by nobody, by the manager or by an officer (19/12/2026).
-  if (actor.role === 'DEVELOPER') return item.officerRole !== 'DIRECTOR' && item.officerRole !== 'DEVELOPER';
+  // The Developer acts in his own name on every case, a Director's too (19/12/2026, « sans limite »).
+  if (actor.role === 'DEVELOPER') return true;
   return canReadCase(actor, item);
 }
 

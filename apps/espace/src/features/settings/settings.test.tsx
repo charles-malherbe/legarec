@@ -84,7 +84,7 @@ describe('settings', () => {
       within(row)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Sans gestionnaire, du Responsable et des gestionnaires', 'Ses dossiers', 'Oui', 'Non']);
+    ).toEqual(['Tous', 'Ses dossiers', 'Oui', 'Non']);
     roles.unmount();
     openAs('ad', '/parametres/regles');
     expect(
@@ -140,18 +140,8 @@ describe('settings', () => {
         .getAllByRole('cell')
         .map((cell) => cell.textContent);
     // The Developer, with the rights of the Director (19/12/2026): every case read, handled but a Director's.
-    expect(cells('Voir les dossiers')).toEqual([
-      'Tous',
-      'Tous',
-      'Équipe et sans gestionnaire',
-      'Ses dossiers',
-    ]);
-    expect(cells('Traiter un dossier (relances, notes, appels)')).toEqual([
-      'Sans gestionnaire, du Responsable et des gestionnaires',
-      'Ses dossiers',
-      'Équipe et sans gestionnaire',
-      'Ses dossiers',
-    ]);
+    expect(cells('Voir les dossiers')).toEqual(['Tous', 'Tous', 'Équipe et sans gestionnaire', 'Ses dossiers']);
+    expect(cells('Traiter un dossier (relances, notes, appels)')).toEqual(['Tous', 'Ses dossiers', 'Équipe et sans gestionnaire', 'Ses dossiers']);
     expect(cells('Effacer les données d’un débiteur (RGPD)')).toEqual(['Oui', 'Oui', 'Non', 'Non']);
     expect(cells('Consulter les Paramètres techniques et le journal d’audit')).toEqual(['Oui', 'Oui', 'Non', 'Non']);
     expect(cells('Comptes bancaires des créanciers')).toEqual(['Oui', 'Oui', 'Par délégation', 'Non']);
