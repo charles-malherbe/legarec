@@ -105,7 +105,8 @@ export function ToastProvider({ children, duration = 8000 }: { children: ReactNo
         store={store}
         autoClose={duration}
         limit={SHOWN}
-        zIndex={300}
+        // Above a window (`FenetreModale`, `Confirm`: 400), so that what an action in it says is seen (19/12/2026).
+        zIndex={450}
         containerWidth={480}
         notificationMaxHeight="60vh"
         // A swipe would lose « Annuler » without a word: the button closes.

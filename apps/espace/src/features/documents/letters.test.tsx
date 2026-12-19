@@ -7,7 +7,16 @@ import { resetLetterImports, setLetterImportRun } from '../../mocks/routes/lette
 import { call, mockApi, openAs } from '../../testing';
 
 mockApi();
+// The viewer draws on a canvas jsdom has not: a stand-in keeps the file it was given.
+const viewer = vi.hoisted(() => ({ opened: [] as Uint8Array[] }));
+vi.mock('@legarec/ui/VisionneuseMoteur.tsx', () => ({
+  default: ({ bytes, name }: { bytes?: Uint8Array; name: string }) => {
+    if (bytes) viewer.opened.push(bytes);
+    return <div role="region" aria-label={name} />;
+  },
+}));
 afterEach(() => {
+  viewer.opened.length = 0;
   resetLetterImports();
   resetCases();
 });
@@ -111,20 +120,50 @@ it('sums up the letters of the period in key figures, which are not buttons; the
   expect(await axeViolations(document.body)).toEqual([]);
 });
 
-it('downloads the signed acknowledgment of a registered letter from its line', async () => {
+it('opens the signed acknowledgment of a registered letter in a window, to copy its link or download it (19/12/2026)', async () => {
   const saved: string[] = [];
   vi.spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:acknowledgment');
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
     saved.push(this.download);
   });
+  const user = userEvent.setup();
+  const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
   try {
     openAs('cl', '/documents/courriers');
-    await userEvent.click(await screen.findByRole('button', { name: /^Voir l’accusé de réception : courrier à Bâtiplus SAS du 15\/09\/2026$/u }));
-    await waitFor(() => expect(saved).toEqual(['preuve-envoi.pdf']));
+    const opener = await screen.findByRole('button', { name: /^Voir l’accusé de réception : courrier à Bâtiplus SAS du 15\/09\/2026$/u });
+    expect(opener).toHaveAttribute('aria-haspopup', 'dialog');
+    await user.click(opener);
+    const dialog = within(await screen.findByRole('dialog', { name: /^Accusé de réception · LGR-/u }));
+    // The proof itself, read once: the PDF given by the API, drawn by the viewer.
+    expect(await dialog.findByRole('region', { name: 'Accusé de réception signé' })).toBeVisible();
+    expect(viewer.opened).toHaveLength(1);
+    // « Copier le lien »: the page of the espace that opens it, by its opaque id alone.
+    await user.click(dialog.getByRole('button', { name: 'Copier le lien' }));
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/documents/courriers?accuse=ar-0142`);
+    expect(await screen.findByText(/^Lien copié\./u)).toBeVisible();
+    // « Télécharger »: the very file shown, under a neutral name.
+    await user.click(dialog.getByRole('button', { name: 'Télécharger' }));
+    expect(saved).toEqual(['accuse-de-reception.pdf']);
+    expect(await axeViolations(document.body)).toEqual([]);
+    // Escape closes it, and the focus goes back to the button that opened it.
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(opener).toHaveFocus());
   } finally {
     vi.restoreAllMocks();
   }
+});
+
+it('opens the acknowledgment the copied link names, and says when it cannot be read', async () => {
+  openAs('cl', '/documents/courriers?accuse=ar-0142');
+  const dialog = within(await screen.findByRole('dialog', { name: /^Accusé de réception/u }));
+  expect(await dialog.findByRole('region', { name: 'Accusé de réception signé' })).toBeVisible();
+  await userEvent.click(dialog.getByRole('button', { name: 'Fermer' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  // Another one, or one of a case the account does not read: the API answers 404, and nothing of it is shown.
+  openAs('cl', '/documents/courriers?accuse=inconnu');
+  expect(await screen.findByText('Accusé de réception introuvable')).toBeVisible();
 });
 
 const RUN = { since: '13/12/2025', askedAt: '13/12/2026 à 23:05', finishedAt: null, read: 0, added: 0, matched: 0, earlier: 0, failure: null };
