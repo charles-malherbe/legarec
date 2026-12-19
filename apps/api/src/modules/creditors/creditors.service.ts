@@ -7,6 +7,7 @@ import {
   type MandateForm,
   type MandateVersion,
   type NewCreditor,
+  directs,
 } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
@@ -353,8 +354,8 @@ export class CreditorsService {
   // ---------------------------------------------------------------- Shared
 
   private bankAccess(actor: StaffActor): 'EDIT' | 'NONE' {
-    // Never the Developer, even with the administrative delegation (question 275, choice of 07/12/2026).
-    return actor.role === 'DIRECTOR' ||
+    // The Director and the Developer (19/12/2026), or the manager with the administrative delegation.
+    return directs(actor.role) ||
       (actor.role === 'COLLECTION_MANAGER' &&
         hasDelegation({ role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId }, 'ADMINISTRATIVE'))
       ? 'EDIT'

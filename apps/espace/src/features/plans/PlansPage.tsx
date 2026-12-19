@@ -23,6 +23,7 @@ import {
   type PlanSimulation,
   type PlanTab,
   type SendingOutcome,
+  directs,
 } from '@legarec/contracts';
 import {
   Alerte,
@@ -105,7 +106,7 @@ export function PlansPage() {
   const [refusal, setRefusal] = useState<{ id: string; text: string } | null>(null);
   /** Group actions on the list: the Director's alone (06/12/2026). */
   const role = useCurrentUser().role;
-  const groups = role === 'DIRECTOR';
+  const groups = directs(role);
   const detail = useRef<HTMLElement>(null);
   // Under the table when the page is narrow: the detail of the plan picked is brought into view.
   const pick = (id: string) => {

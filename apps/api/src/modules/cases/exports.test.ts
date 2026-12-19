@@ -63,16 +63,24 @@ describe('Débiteurs', () => {
     expect(await lastAudit('CASES_EXPORTED')).toEqual({ actor_id: test.s.officerA, params: { count: 1 } });
   });
 
-  it.each(['developerAlone', 'partnerA', 'debtorA'])('is refused to %s', async (as) => {
+  it.each(['partnerA', 'debtorA'])('is refused to %s', async (as) => {
     expect((await exportCases(as)).status).toBe(403);
+  });
+
+  it('is given to the Developer, without any delegation, every case included (19/12/2026)', async () => {
+    const answer = await exportCases('developerAlone');
+    expect(answer.status).toBe(200);
+    expect(decode(answer.body)).toContain(references.ofDirector);
+    expect((await lastAudit('CASES_EXPORTED'))?.actor_id).toBe(test.s.developer);
   });
 });
 
 describe('tableau de bord, Rapports, Équipe, journal de l’IA', () => {
+  // The Developer has the rights of the Director on each (19/12/2026).
   it.each([
-    ['/staff/dashboard/export?creditor=all&period=year', 'tableau-de-bord', 'DASHBOARD_EXPORTED', ['director', 'manager', 'officerA']],
-    ['/staff/reports/export?creditor=all&period=quarter', 'rapports', 'REPORTS_EXPORTED', ['director', 'manager', 'officerA']],
-    ['/staff/team/export?period=week', 'equipe', 'TEAM_EXPORTED', ['director', 'manager']],
+    ['/staff/dashboard/export?creditor=all&period=year', 'tableau-de-bord', 'DASHBOARD_EXPORTED', ['director', 'manager', 'officerA', 'developer']],
+    ['/staff/reports/export?creditor=all&period=quarter', 'rapports', 'REPORTS_EXPORTED', ['director', 'manager', 'officerA', 'developer']],
+    ['/staff/team/export?period=week', 'equipe', 'TEAM_EXPORTED', ['director', 'manager', 'developer']],
     ['/staff/ai/journal/export', 'journal-ia', 'AI_JOURNAL_EXPORTED', ['director', 'developer']],
   ] as const)('%s: an Excel file for whoever reads the list, written in the audit log', async (path, name, action, allowed) => {
     for (const as of ['director', 'manager', 'officerA', 'developer', 'partnerA']) {

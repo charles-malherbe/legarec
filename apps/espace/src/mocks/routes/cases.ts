@@ -50,6 +50,7 @@ import {
   type SendingOutcome,
   type SendingRefusal,
   type Session,
+  directs,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
@@ -558,7 +559,8 @@ const AGE: Record<string, [number, number]> = { '0-30': [0, 30], '31-60': [31, 6
 const FIRM: Record<CaseFilter, number> = { all: 248, overdue: 86, reminder: 72, promise: 41, dispute: 14, settled: 35, unassigned: 1 };
 
 /** As the API (`app.on_behalf_of()`): the delegated Developer acts on a case for the Director, whose name the history keeps. */
-const forDirector = (session: Session) => (session.role === 'DEVELOPER' ? session.directorName : null);
+// The Developer acts in his own name since 19/12/2026: nobody acts for the Director but his delegate, the manager.
+const forDirector = (_session: Session): string | null => null;
 /** A line of the history of a case; whatever the delegated Developer does is noted for the Director (question 410). */
 const log = (
   id: string,
@@ -814,12 +816,12 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   creditorContact: creditorFacts.contactOf(item.creditorId),
   creditorRequests: requestsOf(item.id),
 });
-const opens = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';
+const opens = (session: Session) => directs(session.role) || session.role === 'COLLECTION_MANAGER';
 /**
  * « Modifier le débiteur », « Confirmer l'adresse », the recordings and transcriptions of the calls: the Director and the
  * manager, and the Developer for the Director under the administrative delegation (question 410), on a case they act on.
  */
-const handles = (session: Session) => session.role === 'DIRECTOR' || handlesAsManager(session);
+const handles = (session: Session) => directs(session.role) || handlesAsManager(session);
 /**
  * As `insolvencyOf` of the API: the latest notice not lifted for an open case, how many, the day the claim is declared
  * before; lifted by the manager, or by the Director on a case of their own.
@@ -1241,7 +1243,7 @@ const plainName = (name: string) =>
     .replaceAll('&', ' et ')
     .replace(/\b(?:sasu?|sarl|eurl|sa|snc|scs|sca|sci|scop|selarl|selas|ei|eirl|gie|ste|societe)\b/gu, '')
     .replace(/[^a-z0-9]/gu, '');
-const administers = (session: Session) => session.role === 'DIRECTOR' || hasDelegation(session, 'ADMINISTRATIVE');
+const administers = (session: Session) => directs(session.role) || hasDelegation(session, 'ADMINISTRATIVE');
 const bulk = (title: string, apply: (item: Stored, body: { officerId?: string; reason?: string }) => void, managerOnly = false) =>
   guarded<Info>(
     (session) => readsCases(session) && (!managerOnly || administers(session)),
@@ -1252,7 +1254,7 @@ const bulk = (title: string, apply: (item: Stored, body: { officerId?: string; r
       if (managerOnly && !mayHoldCases(body.officerId ?? '')) return HttpResponse.json({ code: 'INVALID_OFFICER' }, { status: 422 });
       // Assigning is a right of the Director, whose delegate acts on their behalf.
       if (items.some((item) => !item || !(managerOnly ? canReadCase(session, ownership(item)) : canActOnCase(session, ownership(item))))) return forbidden();
-      const onBehalfOf = managerOnly && session.role !== 'DIRECTOR' ? session.directorName : forDirector(session);
+      const onBehalfOf = managerOnly && !directs(session.role) ? session.directorName : forDirector(session);
       for (const item of items)
         if (item) {
           apply(item, body);
@@ -1615,8 +1617,8 @@ export const caseHandlers = [
       if (!item) return notFound();
       // As the API: a case of someone else is refused, and told to exist to the team alone (question 141).
       if (!canReadCase(session, ownership(item))) return forbidden();
-      // As `app.note_consultation`: a case read without acting on it, the Director's of someone else. The delegated Developer
-      // acts on the cases he reads for the Director (question 410): nothing to note.
+      // As `app.note_consultation`: a case read without acting on it (the Director on someone else's, the Developer on a
+      // Director's, 19/12/2026); a case one acts on: nothing to note.
       if (!canActOnCase(session, ownership(item)) && !extra[item.id]?.history.some((entry) => entry.title === 'Dossier consulté'))
         log(item.id, session, 'Dossier consulté', 'Consultation par le Directeur', 'neutral');
       noteRecentCase(session.userId, item.id);
@@ -1754,7 +1756,7 @@ export const caseHandlers = [
       if (channel === 'SMS') {
         // As `remindBySms` of the API (07/12/2026): « Relance SMS J+21 » to a mobile of the case, the rules of an e-mail
         // reminder but the SIREN, the hours of SMS and the cap of SMS; never a formal notice.
-        if (capOverride !== undefined && session.role !== 'COLLECTION_MANAGER' && session.role !== 'DIRECTOR') return forbidden();
+        if (capOverride !== undefined && session.role !== 'COLLECTION_MANAGER' && !directs(session.role)) return forbidden();
         if (template === 'FORMAL_NOTICE') return refuse('NOT_AVAILABLE');
         if (closed(item)) return refuse('CASE_CLOSED');
         const suspended = suspensionOf(item);
@@ -1779,7 +1781,7 @@ export const caseHandlers = [
       if (stopped) return refuse(stopped);
       if (!emailsOf(item).includes(recipient.trim().toLowerCase())) return refuse('UNKNOWN_RECIPIENT');
       // The cap of the debtor, which the manager or the Director may override with a reason (question 214).
-      if (capOverride !== undefined && session.role !== 'COLLECTION_MANAGER' && session.role !== 'DIRECTOR') return forbidden();
+      if (capOverride !== undefined && session.role !== 'COLLECTION_MANAGER' && !directs(session.role)) return forbidden();
       if (capOverride !== undefined && capOverride.trim().length < 10) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       const firm = firmRefusal();
       if (firm) return refuse(firm);
@@ -1904,7 +1906,7 @@ export const caseHandlers = [
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       const body = parsed.data;
       // The cap is overridden by the manager, or the Director on their cases (question 214): asked before anything.
-      if (body.capOverride !== undefined && session.role !== 'COLLECTION_MANAGER' && session.role !== 'DIRECTOR') return forbidden();
+      if (body.capOverride !== undefined && session.role !== 'COLLECTION_MANAGER' && !directs(session.role)) return forbidden();
       const item = find(String(params.id));
       if (!item || !canReadCase(session, ownership(item))) return notFound();
       if (!canActOnCase(session, ownership(item))) return forbidden();

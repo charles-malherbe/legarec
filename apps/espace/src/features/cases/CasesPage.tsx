@@ -17,6 +17,7 @@ import {
   type CaseFilter,
   type CaseListItem,
   type ReminderPreview,
+  directs,
 } from '@legarec/contracts';
 import { euros } from './amounts';
 import { Avatar, Badge, Bouton, Champ, PageHeader, Pagination, Tableau, TexteIdentifiants, Toolbar, useConfirm, useToast } from '@legarec/ui';
@@ -85,9 +86,9 @@ export function CasesPage() {
   const change = useChange();
   const [query, setQuery] = useState('');
   const [search] = useDebouncedValue(query, 250);
-  const validates = user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER';
+  const validates = directs(user.role) || user.role === 'COLLECTION_MANAGER';
   /** Group actions on the list: the Director's alone (06/12/2026). */
-  const groups = user.role === 'DIRECTOR';
+  const groups = directs(user.role);
   const manages = user.role === 'COLLECTION_MANAGER';
   /** Assigning: the Director, or whoever holds the administrative delegation, on their behalf (CLAUDE.md, « Rôles »). */
   const mayAssign = canAccessBilling(user);
@@ -296,7 +297,7 @@ export function CasesPage() {
         ]}
         actions={[
           // The Director imports a file for a creditor (30/11/2026).
-          ...(user.role === 'DIRECTOR' ? [{ label: 'Importer des factures', href: '/debiteurs/import' }] : []),
+          ...(directs(user.role) ? [{ label: 'Importer des factures', href: '/debiteurs/import' }] : []),
           {
             label: 'Exporter',
             loading: exporting,

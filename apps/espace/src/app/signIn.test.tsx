@@ -42,7 +42,8 @@ describe('a refused code', () => {
     await screen.findByText(/Code incorrect ou expiré/);
     await userEvent.click(screen.getByLabelText('Chiffre 1 sur 6'));
     await userEvent.paste('123456');
-    expect(await screen.findByText('Aucun dossier pour ce rôle')).toBeVisible();
+    // The Developer lands on the Director's home (19/12/2026).
+    expect(await screen.findByRole('heading', { name: /^Bonjour / })).toBeVisible();
     expect(sent).toEqual(['000000', '111111', '123456']);
   });
 });

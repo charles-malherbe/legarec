@@ -76,12 +76,10 @@ describe('« Rapports » (« Statistiques » from 14 to 17/12/2026) with the sec
     expect(screen.queryByRole('heading', { name: 'Gestionnaires' })).toBeNull();
     expect(within(nav()).queryByRole('link', { name: /^Équipe/ })).toBeNull();
   });
-  it('keeps the entry « Équipe » of the Developer, who reads no report', async () => {
-    openAs('dev', '/equipe');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Équipe' })).toBeVisible();
-    expect(within(nav()).getByRole('link', { name: /^Équipe/ })).toHaveAttribute('href', '/equipe');
-    expect(within(nav()).queryByRole('link', { name: /^Rapports/ })).toBeNull();
-    expect(screen.queryByRole('tablist', { name: 'Sections des rapports' })).toBeNull();
+  it('gives the Developer « Rapports », as the Director (19/12/2026)', async () => {
+    openAs('dev', '/rapports?onglet=collaborateurs');
+    expect(await screen.findByRole('tablist', { name: 'Sections des rapports' })).toBeVisible();
+    expect(within(nav()).getByRole('link', { name: /^Rapports/ })).toBeVisible();
   });
 });
 
@@ -326,7 +324,7 @@ describe('members', () => {
       ),
       http.post('/api/members/hb/unlock', () => new HttpResponse(null, { status: 204 })),
     );
-    openAs('dev', '/equipe');
+    openAs('dev', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo BENALI' }));
     const card = within(screen.getByRole('region', { name: 'Compte de Hugo BENALI' }));
     expect(card.getByText('Bloqué')).toBeVisible();
@@ -342,7 +340,7 @@ describe('members', () => {
     expect(await screen.findByText('Double authentification réinitialisée.')).toBeVisible();
   });
   it('keeps the window open, and says so, when the support is refused', async () => {
-    openAs('dev', '/equipe');
+    openAs('dev', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo BENALI' }));
     const card = within(screen.getByRole('region', { name: 'Compte de Hugo BENALI' }));
     for (const refusal of [() => HttpResponse.json({ code: 'FORBIDDEN' }, { status: 403 }), () => HttpResponse.error()]) {
@@ -391,20 +389,19 @@ describe('members', () => {
     ['cl', 'Marie DUBREUIL', []],
     ['cl', 'Camille LAURENT', []],
   ])('shows to %s, for the account of %s, only what may be done', async (who, name, shown) => {
-    openAs(who, who === 'dev' ? '/equipe' : '/rapports?onglet=collaborateurs');
+    openAs(who, '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: `Gérer : ${name}` }));
     const card = within(screen.getByRole('region', { name: `Compte de ${name}` }));
     const support = ['Envoyer un lien de réinitialisation', 'Exiger la 2FA', 'Réinitialiser la double authentification', 'Débloquer'];
     expect(support.filter((label) => card.queryByRole('button', { name: label })).sort()).toEqual([...shown].sort());
   });
-  it('gives the Developer only accounts and extensions', async () => {
-    openAs('dev', '/equipe');
+  it('gives the Developer the accounts and extensions, and the team, as the Director (19/12/2026)', async () => {
+    openAs('dev', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: 'Modifier le poste de Thomas GIRAUD' }));
     await userEvent.type(screen.getByLabelText('Poste de Thomas'), '104');
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText('Poste 3CX enregistré.')).toBeVisible();
-    expect(screen.queryByText('Appels passés')).toBeNull();
-    expect((await call('dev', '/team')).status).toBe(403);
+    expect((await call('dev', '/team')).status).toBe(200);
     expect((await call('hb', '/members')).status).toBe(403);
     expect((await call('cl', '/members/hb/extension', { extension: '101' }, 'PUT')).status).toBe(403);
   });
@@ -481,7 +478,7 @@ it('limits reports to the officer’s own results', async () => {
   const data = (await (await call('hb', '/reports?creditor=all')).json()) as { scope: string; team: { id: string }[] };
   expect(data.scope).toBe('PERSONAL');
   expect(data.team.map((item) => item.id)).toEqual(['hb']);
-  expect((await call('dev', '/reports?creditor=all')).status).toBe(403);
+  expect((await call('dev', '/reports?creditor=all')).status).toBe(200);
 });
 
 describe('the recordings of the calls (question 245)', () => {
@@ -778,8 +775,8 @@ describe('what the API answers before the telephony', () => {
     const card = within(await screen.findByRole('complementary', { name: 'Rapports programmés' }));
     await userEvent.click(card.getByRole('button', { name: '+ Ajouter' }));
     await userEvent.type(card.getByLabelText(/Nom du rapport/), 'Synthèse du lundi');
-    // The Developer reads no case: never offered.
-    expect(card.queryByRole('checkbox', { name: /Nora PETIT/ })).toBeNull();
+    // The Developer reads every case since 19/12/2026: offered too.
+    expect(card.getByRole('checkbox', { name: /Nora PETIT/ })).toBeInTheDocument();
     expect(card.getByRole('button', { name: 'Programmer' })).toBeDisabled();
     await userEvent.click(card.getByRole('checkbox', { name: /Hugo BENALI/ }));
     expect(await axeViolations(container)).toEqual([]);

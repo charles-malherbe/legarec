@@ -117,14 +117,13 @@ describe('login', () => {
     expect(await screen.findByText(/incorrect/)).toBeVisible();
     expect(screen.queryByText(/compte créancier/)).toBeNull();
   });
-  it('requires two factors for the Developer, who sees no case data', async () => {
+  it('requires two factors for the Developer, who then sees the home of the Director (19/12/2026)', async () => {
     open('/connexion');
     await signIn('support@legarec.fr', 'motdepasse12');
     expect(await screen.findByRole('heading', { name: 'Vérification en deux étapes' })).toBeVisible();
     await userEvent.click(screen.getByLabelText('Chiffre 1 sur 6'));
     await userEvent.keyboard('123456');
-    expect(await screen.findByText('Aucun dossier pour ce rôle')).toBeVisible();
-    expect(screen.queryByText('Bâtiplus SAS')).toBeNull();
+    expect(await screen.findByRole('heading', { name: /^Bonjour / })).toBeVisible();
   });
   it('closes the sign-in after five wrong codes, and says so', async () => {
     open('/connexion');
@@ -214,7 +213,7 @@ describe('second factor of the sign-in', () => {
     await userEvent.click(screen.getByLabelText('Chiffre 1 sur 6'));
     await userEvent.keyboard(code);
   };
-  const isIn = async () => expect(await screen.findByText('Aucun dossier pour ce rôle')).toBeVisible();
+  const isIn = async () => expect(await screen.findByRole('heading', { name: /^Bonjour / })).toBeVisible();
   it.each([
     ['too many attempts of the network', () => HttpResponse.json({ code: 'TOO_MANY' }, { status: 429 }), /Trop de tentatives depuis votre réseau/],
     ['a service away', () => HttpResponse.json({ code: 'UNAVAILABLE' }, { status: 503 }), /Le service ne répond pas/],
@@ -226,7 +225,7 @@ describe('second factor of the sign-in', () => {
     server.use(http.post('/api/auth/two-factor', refusal, { once: true }));
     await typeCode();
     expect(await screen.findByText(text)).toHaveTextContent(/\S/);
-    expect(screen.queryByText('Aucun dossier pour ce rôle')).toBeNull();
+    expect(screen.queryByRole('heading', { name: /^Bonjour / })).toBeNull();
     await typeCode();
     await isIn();
   });
@@ -496,7 +495,7 @@ describe('accessibility of the sign-in', () => {
     expect(await screen.findByRole('heading', { name: 'Vérification en deux étapes' })).toBeVisible();
     await waitFor(() => expect(screen.getByLabelText('Chiffre 1 sur 6')).toHaveFocus());
     await userEvent.keyboard('123456');
-    expect(await screen.findByText('Aucun dossier pour ce rôle')).toBeVisible();
+    expect(await screen.findByRole('heading', { name: /^Bonjour / })).toBeVisible();
   });
 });
 
@@ -722,13 +721,11 @@ it('restricts technical settings and billing by role', () => {
   expect(canOpen('/parametres/techniques', user('DIRECTOR'))).toBe(true);
   expect(canOpen('/facturation', user('COLLECTION_MANAGER'))).toBe(false);
   expect(canOpen('/facturation', user('COLLECTION_MANAGER', ['ADMINISTRATIVE']))).toBe(true);
-  expect(canOpen('/debiteurs/demo', user('DEVELOPER', ['TECHNICAL']))).toBe(false);
-  // With the administrative delegation (questions 275 and 410): creditors, the screens of the cases, billing.
-  const delegate = user('DEVELOPER', ['TECHNICAL', 'ADMINISTRATIVE']);
-  for (const path of ['/debiteurs', '/debiteurs/demo', '/creanciers', '/creanciers/c1', '/facturation', '/relances', '/appels', '/documents'])
-    expect(canOpen(path, delegate), path).toBe(true);
-  for (const path of ['/debiteurs/nouveau', '/creanciers/nouveau', '/creanciers/c1/modifier', '/rapports']) expect(canOpen(path, delegate), path).toBe(false);
-  expect(delegationFor('/debiteurs/demo', delegate)).toBe('administrative');
+  // The Developer, with the rights of the Director and no delegation (19/12/2026): every screen, in his own name.
+  const developer = user('DEVELOPER');
+  for (const path of ['/debiteurs', '/debiteurs/demo', '/debiteurs/nouveau', '/creanciers', '/creanciers/c1', '/creanciers/nouveau', '/creanciers/c1/modifier', '/facturation', '/relances', '/appels', '/documents', '/rapports', '/parametres/techniques'])
+    expect(canOpen(path, developer), path).toBe(true);
+  expect(delegationFor('/debiteurs/demo', developer)).toBeNull();
   expect(delegationFor('/debiteurs/demo', user('COLLECTION_MANAGER', ['ADMINISTRATIVE']))).toBeNull();
   // The section « Performance » of « Rapports » manages the team as `/equipe` did (13/12/2026); « Recouvrement » does not.
   expect(delegationFor('/rapports', user('COLLECTION_MANAGER', ['ADMINISTRATIVE']), '?onglet=equipe')).toBe('administrative');

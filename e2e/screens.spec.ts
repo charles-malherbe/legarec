@@ -24,6 +24,8 @@ for (const [name, screen] of Object.entries(screens)) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(url, { waitUntil: 'networkidle' });
         await expect(page.locator('main').first()).toBeVisible();
+        // A screen that redirects (« /equipe » → « Rapports ») loads its page after the network is idle: its title first.
+        await expect(page.getByRole('heading', { level: 1 }).first()).toBeAttached();
         await expect(page.getByText('Chargement en cours…')).toHaveCount(0);
         for (const mode of width === 1440 ? ['normal', 'malvoyant', 'sombre'] : ['normal', 'malvoyant']) {
           await page.evaluate((value) => {

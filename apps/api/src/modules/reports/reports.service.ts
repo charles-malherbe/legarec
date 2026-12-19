@@ -164,7 +164,7 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
       'unassigned', (SELECT jsonb_object_agg(x.name, coalesce(d.recovered, 0)) FROM spans x LEFT JOIN did d ON d.name = x.name AND d.agent IS NULL)
     ) AS data`) as [{ data: Read }];
   // The role as PostgreSQL knows it: the one that decided what was read.
-  const scope = data.role && data.role !== 'DEVELOPER' ? SCOPES[data.role] : null;
+  const scope = data.role ? SCOPES[data.role === 'DEVELOPER' ? 'DIRECTOR' : data.role] : null;
   if (!scope) throw forbidden();
   const [fees] = (await tx.$queryRaw<{ month: Fees; quarter: Fees }[]>`
     SELECT app.report_fees(${only}::uuid, ${monthStart}::date, ${today}::date) AS month,
@@ -273,9 +273,9 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
   };
 }
 
-const STEERING = ['DIRECTOR', 'COLLECTION_MANAGER'];
-/** Who may receive a scheduled report: whoever reads figures of the portfolio. The Developer reads no case. */
-export const REPORT_RECIPIENT_ROLES = ['DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER'] as const;
+const STEERING = ['DIRECTOR', 'DEVELOPER', 'COLLECTION_MANAGER'];
+/** Who may receive a scheduled report: whoever reads figures of the portfolio, the Developer too since 19/12/2026. */
+export const REPORT_RECIPIENT_ROLES = ['DIRECTOR', 'DEVELOPER', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER'] as const;
 
 @Injectable()
 export class ReportsService {

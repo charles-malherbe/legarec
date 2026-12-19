@@ -18,6 +18,7 @@ import {
   type CommissionDraft,
   type CommissionSwitch,
   type InvoiceProposal,
+  directs,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
@@ -277,14 +278,14 @@ export const accountingHandlers = [
         earliest: '2026-10-31',
         latest: drafts.length || issued.length ? '2026-11-04' : null,
         invoiced: drafts.length > 0 || issued.length > 0,
-        canChange: session.role === 'DIRECTOR',
+        canChange: directs(session.role),
       } satisfies CommissionSwitch),
     ),
   ),
   http.put(
     '/api/accounting/switch',
     guarded<Info>(canAccessBilling, async ({ request }, session) => {
-      if (session.role !== 'DIRECTOR') return HttpResponse.json({ code: 'FORBIDDEN' }, { status: 403 });
+      if (!directs(session.role)) return HttpResponse.json({ code: 'FORBIDDEN' }, { status: 403 });
       const parsed = commissionSwitchBody.safeParse(await json(request));
       if (!parsed.success) return invalid();
       if (parsed.data.expected !== switchOn) return conflict();

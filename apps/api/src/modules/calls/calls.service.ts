@@ -813,7 +813,14 @@ export class CallsService {
     if (!me?.extension) return { call: null };
     const now = this.clock.now();
     const call = await tx.call.findFirst({
-      where: { direction: 'INBOUND', extension: me.extension, seenAt: null, startedAt: { gte: new Date(now.getTime() - RINGING_MS) } },
+      where: {
+        direction: 'INBOUND',
+        extension: me.extension,
+        seenAt: null,
+        startedAt: { gte: new Date(now.getTime() - RINGING_MS) },
+        // The Developer reads a case of a Director but acts on none (19/12/2026), as `app.take_incoming_call`.
+        ...(actor.role === 'DEVELOPER' ? { case: { NOT: { officer: { role: 'DIRECTOR' } } } } : {}),
+      },
       orderBy: { startedAt: 'desc' },
       select: {
         caseId: true,

@@ -1,4 +1,15 @@
-import { companyName, emailText, fullName, memberChanges, personName, ROLE_LABELS, role as roleSchema, type Member, type Role } from '@legarec/contracts';
+import {
+  companyName,
+  emailText,
+  fullName,
+  memberChanges,
+  personName,
+  ROLE_LABELS,
+  role as roleSchema,
+  type Member,
+  type Role,
+  directs,
+} from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Carte, Champ, useConfirm, useToast, ChampEmail } from '@legarec/ui';
 import { checkEmail } from '../../app/emailCheck';
 import layout from '@legarec/ui/layout.module.css';
@@ -74,11 +85,7 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
   const [identityError, setIdentityError] = useState<{ field: 'firstName' | 'lastName' | 'email' | 'login'; text: string } | null>(null);
   // One's own account: a Director only (11/12/2026). The Director's account: the Director alone; those of the creditors: never the Developer.
   const editable =
-    canManage &&
-    item.status !== 'DISABLED' &&
-    (item.role !== 'DIRECTOR' || user.role === 'DIRECTOR') &&
-    (item.id !== user.userId || user.role === 'DIRECTOR') &&
-    (item.role !== 'CREDITOR' || user.role !== 'DEVELOPER');
+    canManage && item.status !== 'DISABLED' && (item.role !== 'DIRECTOR' || directs(user.role)) && (item.id !== user.userId || directs(user.role));
   // A staff address is its OVH mailbox: it does not change here.
   const addressEditable = item.role === 'CREDITOR';
   const identityChanged =
@@ -129,7 +136,7 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
   };
   const supported = canSupport && item.status === 'ACTIVE' && item.id !== user.userId && !(item.role === 'DIRECTOR' && user.role === 'COLLECTION_MANAGER');
   // That of the Developer: the Director alone. The others: the Developer; those of the creditors, who have none: the manager.
-  const resets = user.role === 'DIRECTOR' || (user.role === 'DEVELOPER' ? item.role !== 'DEVELOPER' : item.role === 'CREDITOR');
+  const resets = directs(user.role) || item.role === 'CREDITOR';
   // Why the role stays as it is, when it does: said rather than hidden.
   const roleLocked = !canManage
     ? 'Votre rôle ne permet pas de changer celui de ce compte.'
@@ -146,7 +153,7 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
               : '';
   const editableRole = !roleLocked;
   // Nobody but the Director names a Director.
-  const offered = STAFF.filter((value) => value !== 'DIRECTOR' || user.role === 'DIRECTOR');
+  const offered = STAFF.filter((value) => value !== 'DIRECTOR' || directs(user.role));
   const [identityOpen, setIdentityOpen] = useState(false);
   const heading = useRef<HTMLDivElement>(null);
   // The detail opens below the list: bring the keyboard to it.
@@ -154,7 +161,7 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
   const status = STATUS[item.status];
   // Individual figures: for the Director and the manager, on those who work on the cases.
   const followed =
-    (user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER') &&
+    (directs(user.role) || user.role === 'COLLECTION_MANAGER') &&
     (item.role === 'CLAIMS_OFFICER' || item.role === 'COLLECTION_MANAGER') &&
     item.status !== 'INVITED';
   const sections = [
@@ -239,7 +246,7 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
                       )
                     }
                   />
-                  {!item.twoFactorRequired && (item.role !== 'DIRECTOR' || user.role === 'DIRECTOR') && (
+                  {!item.twoFactorRequired && (item.role !== 'DIRECTOR' || directs(user.role)) && (
                     <Bouton
                       variant="secondary"
                       size="sm"
@@ -417,7 +424,7 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
               ) : (
                 <p className={layout.hint}>Aucune activité récente.</p>
               )}
-              {(user.role === 'DIRECTOR' || user.role === 'DEVELOPER') && (
+              {directs(user.role) && (
                 <Link to="/parametres/techniques/audit" className={layout.link}>
                   Voir le journal d’audit →
                 </Link>

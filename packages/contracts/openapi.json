@@ -3964,26 +3964,6 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "developer": {
-                      "type": "object",
-                      "properties": {
-                        "name": {
-                          "type": "string"
-                        },
-                        "technical": {
-                          "type": "boolean"
-                        },
-                        "administrative": {
-                          "type": "boolean"
-                        }
-                      },
-                      "required": [
-                        "name",
-                        "technical",
-                        "administrative"
-                      ],
-                      "additionalProperties": false
-                    },
                     "manager": {
                       "type": "object",
                       "properties": {
@@ -4002,7 +3982,6 @@
                     }
                   },
                   "required": [
-                    "developer",
                     "manager"
                   ],
                   "additionalProperties": false

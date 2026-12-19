@@ -14,7 +14,6 @@ import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { Staff, StaffOrDelegate } from '../../platform/access/access';
 import { RequiresProof } from '../../platform/access/proof';
-import { forbidden } from '../../platform/errors/api-error';
 import { currentActor, uploadedType } from '../../platform/http/context';
 import { Commits, OneTimeAnswer } from '../../platform/http/transaction.interceptor';
 import { AGREEMENT_FILE_NAME, CreditorAgreements } from './agreements';
@@ -22,12 +21,9 @@ import { CreditorsService, type StaffActor } from './creditors.service';
 
 const bodies = REQUEST_BODIES.staff;
 const me = () => currentActor() as StaffActor;
-/** Read by whoever holds cases, and by the Developer for the Director with the administrative delegation (question 275). */
-/** The bank accounts of the creditors: the Director, or the manager on their behalf; never the Developer (question 275). */
+/** The bank accounts of the creditors: the Director and the Developer (19/12/2026), or the manager on their behalf. */
 const KeepsBankAccounts = () => StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR');
-const notDeveloper = () => {
-  if (me().role === 'DEVELOPER') throw forbidden();
-};
+/** Read by whoever holds cases, and by the Director and the Developer. */
 const ReadsCreditors = () => StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER');
 
 @ApiTags('creditors')
@@ -136,7 +132,6 @@ export class CreditorsController {
     @Param('id') id: string,
     @Body({ schema: bodies['POST /creditors/:id/bank-accounts'] }) body: z.infer<(typeof bodies)['POST /creditors/:id/bank-accounts']>,
   ) {
-    notDeveloper();
     return this.creditors.replaceAccount(me(), id, body);
   }
 
@@ -152,7 +147,6 @@ export class CreditorsController {
     @Body({ schema: bodies['POST /creditors/:id/bank-accounts/:accountId/confirm'] })
     { confirmedWith }: z.infer<(typeof bodies)['POST /creditors/:id/bank-accounts/:accountId/confirm']>,
   ) {
-    notDeveloper();
     return this.creditors.confirmAccount(me(), id, accountId, confirmedWith);
   }
 
@@ -163,7 +157,6 @@ export class CreditorsController {
   @HttpCode(200)
   @ApiOkResponse({ standardSchema: revealedIban })
   reveal(@Param('id') id: string, @Param('accountId') accountId: string) {
-    notDeveloper();
     return this.creditors.reveal(id, accountId);
   }
 }

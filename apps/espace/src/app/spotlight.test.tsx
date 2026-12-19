@@ -32,10 +32,10 @@ describe('the moves of the search', () => {
     for (const text of ['Nouveau débiteur', 'Nouveau créancier', 'Importer des factures', 'Équipe', 'Paramètres techniques']) expect(found).not.toContain(text);
     expect(found).toContain('Débiteurs');
   });
-  it('offers the delegated Developer the screens of the cases, never a new debtor (question 410)', async () => {
+  it('offers the Developer every screen of the Director, a new debtor too (19/12/2026)', async () => {
     const found = (await options('dev')).join('\n');
-    expect(found).not.toContain('Nouveau débiteur');
-    for (const text of ['Relances', 'Contentieux']) expect(found).toContain(text);
+    for (const text of ['Nouveau débiteur', 'Nouveau créancier', 'Importer des factures', 'Facturation', 'Équipe', 'Relances', 'Contentieux'])
+      expect(found).toContain(text);
     expect(found).toContain('Paramètres techniques');
   });
   it('opens what it is asked to create', async () => {

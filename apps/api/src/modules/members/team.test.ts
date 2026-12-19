@@ -140,8 +140,9 @@ describe('the activity of the team', () => {
     expect((await read('manager')).cashGoal).toBe(4_000_000);
   });
 
-  it('is refused to an officer, to the Developer, and to whoever announces a role PostgreSQL does not know them', async () => {
-    for (const as of ['officerA', 'officerB', 'developer', 'liar', 'partnerA']) expect((await test.call('GET', '/staff/team', { as })).status, as).toBe(403);
+  it('is refused to an officer, and to whoever announces a role PostgreSQL does not know them', async () => {
+    expect((await test.call('GET', '/staff/team', { as: 'developer' })).status).toBe(200);
+    for (const as of ['officerA', 'officerB', 'liar', 'partnerA']) expect((await test.call('GET', '/staff/team', { as })).status, as).toBe(403);
     expect((await test.call('GET', '/staff/team', {})).status).toBe(401);
   });
 });

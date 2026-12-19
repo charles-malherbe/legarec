@@ -36,13 +36,17 @@ const fill = async () => {
 };
 
 describe('who opens the screen', () => {
-  it.each([
-    ['hb', 'officer'],
-    ['dev', 'Developer'],
-  ])('%s (%s) does not, and is not invited to', async (account) => {
-    openAs(account, '/creanciers/nouveau');
+  it('hb (officer) does not, and is not invited to', async () => {
+    openAs('hb', '/creanciers/nouveau');
     expect((await screen.findAllByText(/réservé/i))[0]).toBeVisible();
     expect(screen.queryByLabelText(/^SIREN/)).toBeNull();
+  });
+
+  it('dev (Developer) does, as the Director (19/12/2026)', async () => {
+    openAs('dev', '/creanciers');
+    await userEvent.click(await screen.findByRole('link', { name: /Nouveau créancier/ }));
+    expect(await screen.findByRole('heading', { name: 'Nouveau créancier' })).toBeVisible();
+    expect(screen.queryByText(/réservé/i)).toBeNull();
   });
 
   it('an officer sees neither « Nouveau créancier » nor « Modifier »', async () => {

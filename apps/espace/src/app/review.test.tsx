@@ -47,17 +47,18 @@ describe('accounts', () => {
   ])('checks an invitation %j', async (body, expected) => {
     expect(await status('cl', '/members', { firstName: 'A', lastName: 'B', ...body })).toBe(expected);
   });
-  it('keeps the Director out of reach and the support under the technical delegation', async () => {
+  it('keeps the Director out of reach, and lets the Developer support in his own name, without delegation (19/12/2026)', async () => {
     expect(await status('cl', '/members/ad/reset-link', {})).toBe(403);
     expect(await status('cl', '/members/ad/require-2fa', {})).toBe(403);
     expect(await status('dev', '/members/ad/require-2fa', {})).toBe(403);
     expect(await status('dev', '/members/hb/reset-link', {})).toBe(204);
-    await call('ad', '/delegations/developer/technical', { active: false }, 'PUT');
-    expect(await status('dev', '/members/hb/extension', { extension: '101' }, 'PUT')).toBe(403);
-    // Still held with their administrative delegation, until the Director withdraws it too.
+    // He holds no delegation any more: none to withdraw, and the manager's withdrawn leaves him as he is.
+    expect(await status('ad', '/delegations/developer/technical', { active: false }, 'PUT')).toBe(404);
+    expect(await status('ad', '/delegations/developer/administrative', { active: false }, 'PUT')).toBe(404);
+    await call('ad', '/delegations/manager/administrative', { active: false }, 'PUT');
+    expect(await status('dev', '/members/hb/extension', { extension: '101' }, 'PUT')).toBe(204);
     expect(await status('dev', '/members/hb/reset-link', {})).toBe(204);
-    await call('ad', '/delegations/developer/administrative', { active: false }, 'PUT');
-    expect(await status('dev', '/members/hb/reset-link', {})).toBe(403);
+    expect(await status('cl', '/members/hb/reset-link', {})).toBe(403);
   });
   it('assigns cases to active accounts that may hold them', async () => {
     for (const officerId of ['dev', 'lp', 'cb', 'zz', '']) expect(await status('cl', '/cases/assign', { ids: ['demo'], officerId })).toBe(422);
@@ -187,14 +188,15 @@ describe('documents and letters', () => {
   });
 });
 
-it('never brings a revoked secret back', async () => {
-  // Revoked by the Director, the key is deleted: nothing can be done to it any more.
+it('never brings a revoked secret back, revoked by the Director or the Developer (19/12/2026)', async () => {
+  // Revoked, the key is deleted: nothing can be done to it any more.
   await call('ad', '/secrets/k-sms/revoke', {});
   expect(await status('dev', '/secrets/k-sms/rotate', { value: 'x' })).toBe(404);
   expect(await status('dev', '/secrets/k-sms/revoke', {})).toBe(404);
-  await call('dev', '/secrets/k-3cx/revoke', {});
-  expect(await status('dev', '/secrets/k-3cx/rotate', { value: 'x' })).toBe(409);
-  expect(await status('ad', '/secrets/k-3cx/keep', {})).toBe(204);
+  // The Developer revokes as the Director, without a request left pending.
+  expect(await status('dev', '/secrets/k-3cx/revoke', {})).toBe(204);
+  expect(await status('dev', '/secrets/k-3cx/rotate', { value: 'x' })).toBe(404);
+  expect(await status('ad', '/secrets/k-3cx/keep', {})).toBe(404);
 });
 it('searches only the creditors of the officer', async () => {
   const names = async (account: string) =>

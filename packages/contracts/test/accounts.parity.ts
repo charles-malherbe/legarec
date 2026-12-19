@@ -291,9 +291,9 @@ export const ACCOUNT_PARITY: Parity[] = [
   {
     as: 'developer',
     request: 'PUT /members/{creditor}',
-    body: { firstName: 'Paul', lastName: 'Test', email: 'p@exemple.test' },
-    status: 404,
-    answer: code('NOT_FOUND'),
+    // Its address kept: the creditor signs in with it further down.
+    body: { firstName: 'Paul', lastName: 'Test', email: 'c.besson@materiauxdelta.example' },
+    status: 204,
   },
   {
     as: 'officer',
@@ -322,7 +322,8 @@ export const ACCOUNT_PARITY: Parity[] = [
     { as: 'manager', request: `POST /members/{director}/${action}`, status: 403, answer: code('FORBIDDEN') },
     { as: 'officer', request: `POST /members/{developer}/${action}`, status: 403, answer: code('FORBIDDEN') },
     { as: 'developer', request: `POST /members/{developer}/${action}`, status: 403, answer: code('FORBIDDEN') },
-    { as: 'developer', request: `POST /members/{creditor}/${action}`, status: 404, answer: code('NOT_FOUND') },
+    // The Developer has the rights of the Director (19/12/2026): the accounts of the creditors too.
+    { as: 'developer', request: `POST /members/{creditor}/${action}`, ...(['reset-2fa', 'unlock'].includes(action) ? CHANGED : { status: 204 }) },
     { as: 'director', request: `POST /members/${UNKNOWN}/${action}`, status: 404, answer: code('NOT_FOUND') },
   ]),
   { as: 'developer', request: 'POST /members/{director}/require-2fa', status: 403, answer: code('FORBIDDEN') },
@@ -332,15 +333,17 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'officer', request: 'POST /members/{developer}/invitation-link', status: 403, answer: code('FORBIDDEN') },
   { as: 'director', request: 'POST /members/{developer}/reset-2fa', status: 204 },
 
-  { as: 'director', request: 'GET /delegations', status: 200, answer: delegationsData },
-  ...each(['manager', 'developer', 'officer'], () => ({ request: 'GET /delegations', status: 403, answer: code('FORBIDDEN') })),
-  ...each(['manager', 'developer', 'officer'], () => ({
-    request: 'PUT /delegations/developer/technical',
+  // The Developer has the rights of the Director (19/12/2026); only the manager's delegation remains.
+  ...each(['director', 'developer'], () => ({ request: 'GET /delegations', status: 200, answer: delegationsData })),
+  ...each(['manager', 'officer'], () => ({ request: 'GET /delegations', status: 403, answer: code('FORBIDDEN') })),
+  ...each(['manager', 'officer'], () => ({
+    request: 'PUT /delegations/manager/administrative',
     body: { active: true },
     status: 403,
     answer: code('FORBIDDEN'),
   })),
-  { as: 'director', request: 'PUT /delegations/developer/technical', body: { active: true }, status: 204 },
+  ...each(['director', 'developer'], () => ({ request: 'PUT /delegations/manager/administrative', body: { active: true }, status: 204 })),
+  { as: 'director', request: 'PUT /delegations/developer/technical', body: { active: true }, status: 404, answer: code('NOT_FOUND') },
   { as: 'director', request: 'PUT /delegations/developer/autre', body: { active: true }, status: 404, answer: code('NOT_FOUND') },
 
   ...each(STAFF, () => ({
@@ -351,16 +354,13 @@ export const ACCOUNT_PARITY: Parity[] = [
   })),
   { as: 'officer', request: 'POST /support-tickets', body: { subject: '', message: 'court' }, status: 422, answer: refused('INVALID') },
   ...each(STAFF, () => ({ request: 'GET /notifications', status: 200, answer: z.array(notificationItem) })),
-  ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /dashboard?creditor=all', status: 200, answer: dashboard })),
-  { as: 'developer', request: 'GET /dashboard?creditor=all', status: 403, answer: code('FORBIDDEN') },
+  ...each(['director', 'developer', 'manager', 'officer'], () => ({ request: 'GET /dashboard?creditor=all', status: 200, answer: dashboard })),
   // Exports: a CSV for whoever reads the list, refused to whoever does not.
-  ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /dashboard/export?creditor=all&period=month', status: 200 })),
-  { as: 'developer', request: 'GET /dashboard/export?creditor=all&period=month', status: 403, answer: code('FORBIDDEN') },
-  ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /reports/export?creditor=all&period=year', status: 200 })),
-  { as: 'developer', request: 'GET /reports/export?creditor=all&period=year', status: 403, answer: code('FORBIDDEN') },
-  ...each(['director', 'manager'], () => ({ request: 'GET /team/export?period=day', status: 200 })),
-  ...each(['developer', 'officer'], () => ({ request: 'GET /team/export?period=day', status: 403, answer: code('FORBIDDEN') })),
-  // Question 410: the delegated Developer works on the cases of the manager's reach, the list exported included.
+  ...each(['director', 'developer', 'manager', 'officer'], () => ({ request: 'GET /dashboard/export?creditor=all&period=month', status: 200 })),
+  ...each(['director', 'developer', 'manager', 'officer'], () => ({ request: 'GET /reports/export?creditor=all&period=year', status: 200 })),
+  ...each(['director', 'developer', 'manager'], () => ({ request: 'GET /team/export?period=day', status: 200 })),
+  ...each(['officer'], () => ({ request: 'GET /team/export?period=day', status: 403, answer: code('FORBIDDEN') })),
+  // The Developer reads every case (19/12/2026), the list exported included.
   ...each(['director', 'manager', 'officer', 'developer'], () => ({
     request: 'POST /cases/export?creditor=all&status=all&officer=all',
     body: { query: '' },
@@ -368,38 +368,40 @@ export const ACCOUNT_PARITY: Parity[] = [
   })),
   { as: 'nobody', request: 'GET /team/export?period=day', status: 401, answer: code('UNAUTHORIZED') },
   // Reports: with the cases; switching a scheduled report is for those who steer, and an unknown one is not found.
-  ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /reports?creditor=all', status: 200, answer: reportsData })),
-  { as: 'developer', request: 'GET /reports?creditor=all', status: 403, answer: code('FORBIDDEN') },
+  ...each(['director', 'developer', 'manager', 'officer'], () => ({ request: 'GET /reports?creditor=all', status: 200, answer: reportsData })),
   // Templates of the reports (17/12/2026): as the reports; an unknown one is nothing.
-  ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /report-templates', status: 200, answer: reportTemplatesData })),
-  { as: 'developer', request: 'GET /report-templates', status: 403, answer: code('FORBIDDEN') },
+  ...each(['director', 'developer', 'manager', 'officer'], () => ({ request: 'GET /report-templates', status: 200, answer: reportTemplatesData })),
   ...each(['director', 'manager', 'officer'], () => ({ request: `DELETE /report-templates/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') })),
   // « Générer le PDF » (question 272): as the reports; an unknown creditor or request is nothing.
-  { as: 'developer', request: 'POST /reports/pdf', body: { creditor: 'all', period: 'year' }, status: 403, answer: code('FORBIDDEN') },
   ...each(['director', 'manager', 'officer'], () => ({ request: `GET /reports/pdfs/${UNKNOWN}/file`, status: 404, answer: code('NOT_FOUND') })),
-  ...each(['director', 'manager'], () => ({ request: 'PUT /reports/scheduled/inconnu', body: { active: false }, status: 404, answer: code('NOT_FOUND') })),
-  ...each(['developer', 'officer'], () => ({ request: 'PUT /reports/scheduled/r1', body: { active: false }, status: 403, answer: code('FORBIDDEN') })),
+  ...each(['director', 'developer', 'manager'], () => ({
+    request: 'PUT /reports/scheduled/inconnu',
+    body: { active: false },
+    status: 404,
+    answer: code('NOT_FOUND'),
+  })),
+  ...each(['officer'], () => ({ request: 'PUT /reports/scheduled/r1', body: { active: false }, status: 403, answer: code('FORBIDDEN') })),
   // A scheduled report goes to members of the team only: an unknown recipient is refused, whoever steers.
-  ...each(['director', 'manager'], () => ({
+  ...each(['director', 'developer', 'manager'], () => ({
     request: 'POST /reports/scheduled',
     body: { title: 'Synthèse', frequency: 'WEEKLY', recipients: ['00000000-0000-4000-8000-000000000000'] },
     status: 422,
     answer: refused('INVALID'),
   })),
-  ...each(['developer', 'officer'], () => ({
+  ...each(['officer'], () => ({
     request: 'POST /reports/scheduled',
     body: { title: 'Synthèse', frequency: 'WEEKLY', recipients: ['00000000-0000-4000-8000-000000000000'] },
     status: 403,
     answer: code('FORBIDDEN'),
   })),
-  ...each(['developer', 'officer'], () => ({
+  ...each(['officer'], () => ({
     request: 'PUT /reports/scheduled/r1/settings',
     body: { title: 'Synthèse', frequency: 'MONTHLY', recipients: ['00000000-0000-4000-8000-000000000000'] },
     status: 403,
     answer: code('FORBIDDEN'),
   })),
-  ...each(['director', 'manager'], () => ({ request: 'GET /team?period=week', status: 200, answer: teamData })),
-  ...each(['developer', 'officer'], () => ({ request: 'GET /team?period=day', status: 403, answer: code('FORBIDDEN') })),
+  ...each(['director', 'developer', 'manager'], () => ({ request: 'GET /team?period=week', status: 200, answer: teamData })),
+  ...each(['officer'], () => ({ request: 'GET /team?period=day', status: 403, answer: code('FORBIDDEN') })),
   ...each(['director', 'manager', 'officer', 'developer'], () => ({ request: 'GET /reminders', status: 200, answer: agenda })),
   ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /reminders/targets', status: 200, answer: reminderTargets })),
   // Litigation: read with the cases; a file nobody reads is unknown.
@@ -626,10 +628,9 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'officer', request: `POST /sms/${UNKNOWN}/messages`, body: { text: 'Merci.' }, status: 404, answer: code('NOT_FOUND') },
   { as: 'manager', request: `POST /sms/${UNKNOWN}/link`, body: { caseId: UNKNOWN }, status: 404, answer: code('NOT_FOUND') },
   ...each(['manager', 'developer'], () => ({ request: `POST /sms/${UNKNOWN}/stop-lift`, body: { debtorAsked: true }, status: 404, answer: code('NOT_FOUND') })),
-  // « Envois incertains » (question 410 for the Developer): the manager, the Director and the Developer for the Director.
+  // « Envois incertains » : the manager, the Director and the Developer.
   ...each(['director', 'manager', 'developer'], () => ({ request: 'GET /sendings/uncertain', status: 200, answer: uncertainSendings })),
   { as: 'officer', request: 'GET /sendings/uncertain', status: 403, answer: code('FORBIDDEN') },
-  { as: 'developer', request: `POST /secrets/${UNKNOWN}/keep`, status: 403, answer: code('FORBIDDEN') },
 
   ...each(STAFF, () => ({ request: 'GET /settings/firm', status: 200, answer: settingsHub })),
   ...each(STAFF, () => ({ request: 'GET /settings/firm/cabinet', status: 200, answer: settingsSection })),
@@ -658,18 +659,19 @@ export const ACCOUNT_PARITY: Parity[] = [
   ...each(STAFF, () => ({ request: 'GET /creditors/{creditorId}', status: 200, answer: creditorDetail })),
   ...each(STAFF, () => ({ request: 'GET /creditors/figures', status: 200, answer: creditorFigures })),
   { as: 'director', request: `GET /creditors/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') },
-  ...each(['director', 'manager'], () => ({ request: 'GET /creditors/choices', status: 200, answer: creditorChoices })),
-  ...each(['director', 'manager'], () => ({ request: 'GET /creditors/{creditorId}/file', status: 200, answer: creditorFile })),
-  ...each(['developer', 'officer'], () => ({ request: 'GET /creditors/choices', status: 403, answer: code('FORBIDDEN') })),
-  ...each(['developer', 'officer'], () => ({ request: 'GET /creditors/{creditorId}/file', status: 403, answer: code('FORBIDDEN') })),
+  ...each(['director', 'developer', 'manager'], () => ({ request: 'GET /creditors/choices', status: 200, answer: creditorChoices })),
+  ...each(['director', 'developer', 'manager'], () => ({ request: 'GET /creditors/{creditorId}/file', status: 200, answer: creditorFile })),
+  ...each(['officer'], () => ({ request: 'GET /creditors/choices', status: 403, answer: code('FORBIDDEN') })),
+  ...each(['officer'], () => ({ request: 'GET /creditors/{creditorId}/file', status: 403, answer: code('FORBIDDEN') })),
   // « Signature des courriers » (questions 308 and 378): read by the team; the Directeur signataire chosen by a Director only.
   ...each(['director', 'manager', 'officer', 'developer'], () => ({ request: 'GET /firm-signature', status: 200, answer: firmSignature })),
-  ...each(['manager', 'officer', 'developer'], () => ({
+  ...each(['manager', 'officer'], () => ({
     request: 'PUT /firm-signature/signer',
     body: { directorId: '0193a7f2-6c1e-7b3d-9f40-00000000000a', current: null },
     status: 403,
     answer: code('FORBIDDEN'),
   })),
+  { as: 'developer', request: 'PUT /firm-signature/signer', body: { directorId: '0193a7f2-6c1e-7b3d-9f40-00000000000a', current: null }, ...CHANGED },
   // Signed mandate agreement (question 198): read with the creditor.
   ...each(STAFF, () => ({ request: 'GET /creditors/{creditorId}/agreement', status: 200, answer: creditorAgreement })),
   { as: 'director', request: `GET /creditors/${UNKNOWN}/agreement`, status: 404, answer: code('NOT_FOUND') },
@@ -709,7 +711,7 @@ export const ACCOUNT_PARITY: Parity[] = [
   },
   { as: 'manager', request: `POST /creditors/{creditorId}/bank-accounts/${UNKNOWN}/confirm`, body: { confirmedWith: 'X' }, ...CHANGED },
   { as: 'director', request: `POST /creditors/{creditorId}/bank-accounts/${UNKNOWN}/reveal`, status: 404, answer: code('NOT_FOUND') },
-  { as: 'developer', request: `POST /creditors/{creditorId}/bank-accounts/${UNKNOWN}/reveal`, status: 403, answer: code('FORBIDDEN') },
+  { as: 'developer', request: `POST /creditors/{creditorId}/bank-accounts/${UNKNOWN}/reveal`, status: 404, answer: code('NOT_FOUND') },
 
   ...each(STAFF, () => ({ request: 'GET /auth/proof', status: 200, answer: proofNeeded })),
   { as: 'nobody', request: 'GET /auth/proof', status: 401, answer: code('UNAUTHORIZED') },
@@ -723,7 +725,7 @@ export const ACCOUNT_PARITY: Parity[] = [
     status: 200,
     answer: caseList,
   })),
-  // « Échanges » of Débiteurs (10/12/2026): the delegated Developer too since question 410.
+  // « Échanges » of Débiteurs (10/12/2026): the Developer too.
   ...each(['director', 'manager', 'officer', 'developer'], () => ({
     request: 'POST /cases/exchanges?period=all',
     body: { query: '' },
@@ -731,7 +733,7 @@ export const ACCOUNT_PARITY: Parity[] = [
     answer: caseExchangeList,
   })),
   ...each(['director', 'officer', 'developer'], () => ({ request: 'POST /cases/exchanges/export?channel=LETTER', body: { query: '' }, status: 200 })),
-  // « Importer depuis MySendingBox » of Suivi des courriers (13/12/2026): the Director, the manager, the Developer for the Director.
+  // « Importer depuis MySendingBox » of Suivi des courriers (13/12/2026): the Director, the manager, the Developer.
   ...each(['director', 'manager', 'developer'], () => ({ request: 'GET /letters/imports', status: 200, answer: letterImports })),
   { as: 'officer', request: 'GET /letters/imports', status: 403, answer: code('FORBIDDEN') },
   { as: 'officer', request: 'POST /letters/imports', body: { since: '2026-01-01' }, status: 403, answer: code('FORBIDDEN') },
@@ -744,8 +746,8 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'officer', request: `PUT /letters/imports/${UNKNOWN}`, body: { ignored: true }, status: 403, answer: code('FORBIDDEN') },
   { as: 'developer', request: `DELETE /letters/imports/${UNKNOWN}/case`, status: 404, answer: code('NOT_FOUND') },
   { as: 'officer', request: `DELETE /letters/imports/${UNKNOWN}/case`, status: 403, answer: code('FORBIDDEN') },
-  ...each(['director', 'manager'], () => ({ request: 'GET /cases/choices', status: 200, answer: caseChoices })),
-  ...each(['developer', 'officer'], () => ({ request: 'GET /cases/choices', status: 403, answer: code('FORBIDDEN') })),
+  ...each(['director', 'developer', 'manager'], () => ({ request: 'GET /cases/choices', status: 200, answer: caseChoices })),
+  ...each(['officer'], () => ({ request: 'GET /cases/choices', status: 403, answer: code('FORBIDDEN') })),
   ...each(['director', 'manager', 'officer'], () => ({ request: `GET /cases/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') })),
   // A case of someone else is refused, an unknown one not found (question 141).
   { as: 'manager', request: 'GET /cases/{caseOfDirector}', status: 403, answer: code('FORBIDDEN') },
@@ -778,8 +780,8 @@ export const ACCOUNT_PARITY: Parity[] = [
     answer: code('FORBIDDEN'),
   },
   // Claims deposited by creditors, waiting for the Director or the manager (question 155).
-  ...each(['director', 'manager'], () => ({ request: 'GET /deposits', status: 200, answer: depositsData })),
-  ...each(['officer', 'developer'], () => ({ request: 'GET /deposits', status: 403, answer: code('FORBIDDEN') })),
+  ...each(['director', 'developer', 'manager'], () => ({ request: 'GET /deposits', status: 200, answer: depositsData })),
+  ...each(['officer'], () => ({ request: 'GET /deposits', status: 403, answer: code('FORBIDDEN') })),
   { as: 'manager', request: `POST /deposits/${UNKNOWN}/accept`, body: { expectedTotal: 100 }, status: 404, answer: code('NOT_FOUND') },
   { as: 'manager', request: `POST /deposits/${UNKNOWN}/refuse`, body: { reason: 'Motif du refus' }, status: 404, answer: code('NOT_FOUND') },
   { as: 'officer', request: `POST /deposits/${UNKNOWN}/refuse`, body: { reason: 'Motif du refus' }, status: 403, answer: code('FORBIDDEN') },
@@ -816,15 +818,15 @@ export const ACCOUNT_PARITY: Parity[] = [
   },
   // « Lever la suspension » of a collective procedure (07/12/2026): the manager, or the Director on a case of their own, with
   // a reason; refused before the body is read; nothing to lift on a case without a notice.
-  ...each(['developer', 'officer'], () => ({ request: 'POST /cases/{caseOfManager}/insolvency-lift', body: LIFT, status: 403, answer: code('FORBIDDEN') })),
+  ...each(['officer'], () => ({ request: 'POST /cases/{caseOfManager}/insolvency-lift', body: LIFT, status: 403, answer: code('FORBIDDEN') })),
   { as: 'manager', request: 'POST /cases/{caseOfManager}/insolvency-lift', body: { ...LIFT, reason: 'Accord' }, status: 422, answer: refused('INVALID') },
   { as: 'manager', request: `POST /cases/${UNKNOWN}/insolvency-lift`, body: LIFT, status: 404, answer: code('NOT_FOUND') },
   { as: 'manager', request: 'POST /cases/{caseOfDirector}/insolvency-lift', body: LIFT, status: 404, answer: code('NOT_FOUND') },
   { as: 'director', request: 'POST /cases/{caseOfManager}/insolvency-lift', body: LIFT, status: 403, answer: code('FORBIDDEN') },
-  { as: 'manager', request: 'POST /cases/{caseOfManager}/insolvency-lift', body: LIFT, ...CHANGED },
+  ...each(['manager', 'developer'], () => ({ request: 'POST /cases/{caseOfManager}/insolvency-lift', body: LIFT, ...CHANGED })),
   { as: 'director', request: 'POST /cases/{caseOfDirector}/insolvency-lift', body: LIFT, ...CHANGED },
   // « Annuler » after « Lever la suspension » (17/12/2026): as the lifting, nothing lifted by this colleague: 409.
-  ...each(['developer', 'officer'], () => ({
+  ...each(['officer'], () => ({
     request: 'POST /cases/{caseOfManager}/insolvency-restore',
     body: { count: 1 },
     status: 403,
@@ -833,7 +835,7 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'manager', request: 'POST /cases/{caseOfManager}/insolvency-restore', body: { count: 0 }, status: 422, answer: refused('INVALID') },
   { as: 'manager', request: `POST /cases/${UNKNOWN}/insolvency-restore`, body: { count: 1 }, status: 404, answer: code('NOT_FOUND') },
   { as: 'director', request: 'POST /cases/{caseOfManager}/insolvency-restore', body: { count: 1 }, status: 403, answer: code('FORBIDDEN') },
-  { as: 'manager', request: 'POST /cases/{caseOfManager}/insolvency-restore', body: { count: 1 }, ...CHANGED },
+  ...each(['manager', 'developer'], () => ({ request: 'POST /cases/{caseOfManager}/insolvency-restore', body: { count: 1 }, ...CHANGED })),
   // Calls (lot T).
   ...each(['director', 'manager', 'officer', 'developer'], () => ({ request: 'GET /calls', status: 200, answer: callsData })),
   ...each(['manager', 'officer', 'developer'], () => ({ request: 'GET /calls/incoming', status: 200, answer: incomingCall })),
@@ -1131,7 +1133,7 @@ export const ACCOUNT_PARITY: Parity[] = [
     status: 404,
     answer: code('NOT_FOUND'),
   },
-  // The debtor, corrected by the Director and the manager (question 138), and the Developer for the Director (question 410):
+  // The debtor, corrected by the Director and the manager (question 138), and the Developer (19/12/2026):
   // the name shown must be the one known; never on a case of a Director.
   {
     as: 'officer',
@@ -1149,22 +1151,22 @@ export const ACCOUNT_PARITY: Parity[] = [
     as: 'developer',
     request: 'PUT /cases/{caseOfDirector}/debtor',
     body: { kind: 'COMPANY', name: 'Nouveau nom', seen: 'Autre nom' },
-    status: 404,
-    answer: code('NOT_FOUND'),
+    status: 403,
+    answer: code('FORBIDDEN'),
   },
   {
     as: 'developer',
     request: 'PUT /cases/{caseOfDirector}/debtor-details',
     body: { siret: '', address: '1 rue de la Paix', postalCode: '75002', city: 'Paris', contactName: '', contactTitle: '' },
-    status: 404,
-    answer: code('NOT_FOUND'),
+    status: 403,
+    answer: code('FORBIDDEN'),
   },
-  { as: 'developer', request: 'POST /cases/{caseOfDirector}/address/confirm', body: { sending: UNKNOWN }, status: 404, answer: code('NOT_FOUND') },
+  { as: 'developer', request: 'POST /cases/{caseOfDirector}/address/confirm', body: { sending: UNKNOWN }, status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: 'GET /cases/{caseOfManager}/access-code', status: 200, answer: accessCodeResponse },
   { as: 'director', request: 'GET /cases/{caseOfManager}/access-code', status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: 'GET /cases/{caseOfDirector}/access-code', status: 404, answer: code('NOT_FOUND') },
   { as: 'developer', request: 'GET /cases/{caseOfManager}/access-code', status: 200, answer: accessCodeResponse },
-  { as: 'developer', request: 'GET /cases/{caseOfDirector}/access-code', status: 404, answer: code('NOT_FOUND') },
+  { as: 'developer', request: 'GET /cases/{caseOfDirector}/access-code', status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: 'POST /cases/{caseOfManager}/access-code/regenerate', body: { version: 1 }, status: 204 },
   { as: 'manager', request: 'POST /cases/{caseOfManager}/access-code/regenerate', body: { version: 1 }, ...CHANGED },
   { as: 'director', request: 'POST /cases/{caseOfManager}/access-code/regenerate', body: { version: 1 }, status: 403, answer: code('FORBIDDEN') },
@@ -1228,23 +1230,23 @@ export const ACCOUNT_PARITY: Parity[] = [
     status: 422,
     answer: refused('INVALID'),
   },
-  // The delegated Developer, as the manager on the cases he acts on for the Director, never on a case of a Director (question
+  // The Developer, in his own name on the cases he acts on (19/12/2026), never on a case of a Director (question
   // 410, 13/12/2026).
   { as: 'developer', request: 'GET /payment-plans/simulation/{caseOfManager}', status: 200, answer: planSimulation },
-  { as: 'developer', request: 'GET /payment-plans/simulation/{caseOfDirector}', status: 404, answer: code('NOT_FOUND') },
+  { as: 'developer', request: 'GET /payment-plans/simulation/{caseOfDirector}', status: 403, answer: code('FORBIDDEN') },
   {
     as: 'developer',
     request: 'POST /payment-plans',
     body: { caseId: '{caseOfDirector}', months: 3, method: 'TRANSFER', expected: 100 },
-    status: 404,
-    answer: code('NOT_FOUND'),
+    status: 403,
+    answer: code('FORBIDDEN'),
   },
   {
     as: 'developer',
     request: 'POST /cases/{caseOfDirector}/payments',
     body: { method: 'TRANSFER', amount: 100, receivedOn: '2026-11-02', label: 'VIR', reconciled: false },
-    status: 404,
-    answer: code('NOT_FOUND'),
+    status: 403,
+    answer: code('FORBIDDEN'),
   },
   {
     as: 'developer',

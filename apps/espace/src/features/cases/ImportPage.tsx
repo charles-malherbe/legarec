@@ -1,4 +1,4 @@
-import { caseChoices, companyName, formatCents, importDone, importReport, type ImportReport } from '@legarec/contracts';
+import { caseChoices, companyName, formatCents, importDone, importReport, type ImportReport, directs } from '@legarec/contracts';
 import { saveFile, upload } from '@legarec/platform';
 import { Alerte, Badge, Bouton, Carte, ChampChoix, DepotFichiers, EtatListe, PageHeader, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
@@ -20,7 +20,7 @@ const plural = (count: number, word: string) => `${count.toLocaleString('fr-FR')
  */
 export function ImportPage() {
   const user = useCurrentUser();
-  const allowed = user.role === 'DIRECTOR';
+  const allowed = directs(user.role);
   const { data, error, refetch } = useApi(caseChoices, '/cases/choices', { enabled: allowed });
   if (!allowed) return <AccessDenied />;
   return (

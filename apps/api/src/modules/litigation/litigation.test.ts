@@ -119,6 +119,8 @@ describe('litigation in a minimal follow-up', () => {
     // Not on a case of another officer, nor on one the Director does not hold.
     expect((await open('officerB', [mine])).status).toBe(404);
     expect((await open('director', [mine])).status).toBe(403);
+    // Nor by the Developer on a Director's case, which he reads (19/12/2026).
+    expect((await open('developer', [directors])).status).toBe(403);
     expect((await open('director', [directors])).status).toBe(204);
     expect((await open('officerA', [mine])).status).toBe(204);
     const file = (await fileOf('director', mine))!;
@@ -127,7 +129,10 @@ describe('litigation in a minimal follow-up', () => {
     expect((await fileOf('manager', mine))!.canAct).toBe(true);
     expect((await call('director', 'POST', `/litigation/${file.id}/stage`, { stage: 'PAYMENT_ORDER', version: 1 })).status).toBe(403);
     expect((await call('officerB', 'PUT', `/litigation/${file.id}`, { court: 'x', partnerName: '', version: 1 })).status).toBe(404);
-    expect((await call('developerAlone', 'GET', '/litigation')).status).toBe(403);
+    // The Developer reads it all, follows it in his own name on an officer's case, never on a Director's (19/12/2026).
+    expect((await call('developerAlone', 'GET', '/litigation')).status).toBe(200);
+    expect((await fileOf('developerAlone', mine))!.canAct).toBe(true);
+    expect((await fileOf('developer', directors))!.canAct).toBe(false);
     // The rules hold in PostgreSQL too, whoever writes.
     await expect(rows("UPDATE litigation_files SET stage = 'ENFORCEABLE_TITLE', version = version + 1 WHERE id = $1", [file.id])).rejects.toThrow(
       /one step at a time/u,

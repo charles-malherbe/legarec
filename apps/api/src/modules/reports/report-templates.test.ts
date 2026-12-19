@@ -81,8 +81,10 @@ afterAll(async () => {
 /** Templates of the reports (17/12/2026): the firm's, built from the catalogue only, by hand or proposed by the assistant. */
 describe('a template of the reports', () => {
   it('is added by whoever reads the reports, read by all of them, changed or removed by its author, the Director or the manager', async () => {
-    expect((await send('developer', 'GET', '/report-templates')).status).toBe(403);
+    expect((await send('partnerA', 'GET', '/report-templates')).status).toBe(403);
     const id = await add('officerA');
+    // The Developer reads the reports as the Director (19/12/2026), and changes it as them.
+    expect((await list('developerAlone')).templates.find((item) => item.id === id)?.editable).toBe(true);
     const shown = (await list('officerB')).templates.find((item) => item.id === id);
     expect(shown).toMatchObject({ ...TEMPLATE, editable: false });
     expect((await list('officerA')).templates.find((item) => item.id === id)?.editable).toBe(true);
@@ -368,6 +370,8 @@ describe('a template proposed by the assistant', () => {
     // Manual creation stays.
     await add('officerA', { ...TEMPLATE, name: 'Fait à la main' });
     await set('firm.ia.ia10', 'true');
-    expect((await send('developer', 'POST', '/report-templates/ai', { request: 'Un rapport mensuel avec les chiffres clés' })).status).toBe(403);
+    // Asked again once switched on, by the Developer too (19/12/2026), never by a creditor.
+    expect((await send('partnerA', 'POST', '/report-templates/ai', { request: 'Un rapport mensuel avec les chiffres clés' })).status).toBe(403);
+    expect((await ask('Un rapport mensuel avec les chiffres clés', 'developerAlone')).status).toBe(200);
   });
 });

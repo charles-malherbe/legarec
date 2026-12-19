@@ -1,4 +1,4 @@
-import { companyName, fullName, handlesAsManager, phoneText, type CallTarget } from '@legarec/contracts';
+import { companyName, fullName, handlesAsManager, phoneText, type CallTarget, directs } from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Champ, Progression, SuggestionIA, Tableau, Toolbar, useToast } from '@legarec/ui';
 import { useEffect, useRef, useState } from 'react';
 import layout from '@legarec/ui/layout.module.css';
@@ -52,7 +52,7 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
   const user = useCurrentUser();
   const toast = useToast();
   // Listening and reading, the Director and the Responsable du recouvrement (questions 385 and 396; question 464).
-  const listens = user.role === 'DIRECTOR' || handlesAsManager(user);
+  const listens = directs(user.role) || handlesAsManager(user);
   const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>('all');
   const [extension, setExtension] = useState('all');
   const [period, setPeriod] = useState<(typeof PERIODS)[number][0]>('day');

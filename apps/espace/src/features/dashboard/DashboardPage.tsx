@@ -85,12 +85,10 @@ export function DashboardPage() {
   const { data, error, refetch } = useQuery({
     queryKey: key,
     queryFn: () => api(dashboardSchema, `/dashboard?creditor=${scope.id}`),
-    enabled: user.role !== 'DEVELOPER',
   });
   const { exporting, exportFile } = useExport();
   const { data: shell } = useQuery({ queryKey: ['shell'], queryFn: () => api(shellData, '/shell'), enabled: false });
 
-  if (user.role === 'DEVELOPER') return <TechnicalHome firstName={user.firstName} />;
   const setDone = async (id: string, done: boolean) => {
     await api(z.undefined(), `/dashboard/priorities/${id}`, { method: 'PUT', body: { done } });
     await client.invalidateQueries({ queryKey: key });
@@ -403,23 +401,5 @@ function MonthlyChart({ data }: { data: Dashboard }) {
         <HistogrammeMensuel label="Recouvré par mois" data={data.months} target={data.monthlyTarget} valueFormatter={thousands} />
       </div>
     </section>
-  );
-}
-
-/** The Developer has no access to cases: no portfolio figure is requested nor shown. */
-function TechnicalHome({ firstName }: { firstName: string }) {
-  return (
-    <>
-      <PageHeader
-        title={`Bonjour ${firstNameCase(firstName)}`}
-        description="Administration technique et support des collaborateurs"
-        actions={[{ label: 'Paramètres techniques', primary: true, href: '/parametres/techniques' }]}
-      />
-      <EtatListe
-        kind="empty"
-        title="Aucun dossier pour ce rôle"
-        text="Votre rôle donne accès aux paramètres techniques, aux intégrations et au support des comptes."
-      />
-    </>
   );
 }
