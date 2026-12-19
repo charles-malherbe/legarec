@@ -6,6 +6,7 @@ import { caseStatus } from './dashboard';
 import { isValidSiret, sirenOf } from './debtorAccess';
 import { isValidSiren } from './firm';
 import { formatDate } from './format';
+import { companyRecord } from './companies';
 import { bodaccFilter, bodaccLevel, debtorBodacc } from './bodacc';
 import { caseInsolvency } from './insolvency';
 import { atMost, ID_MAX } from './limits';
@@ -31,6 +32,8 @@ export const caseListItem = z.object({
   /** The score of the debtor drawn from the BODACC (17/12/2026), once read; null for an individual, a sole trader, or before. */
   bodaccScore: z.number().int().min(0).max(100).nullable(),
   bodaccLevel: bodaccLevel.nullable(),
+  /** The company debtor has ceased, says the register of companies at its last reading (19/12/2026). */
+  companyCeased: z.boolean(),
 });
 export type CaseListItem = z.infer<typeof caseListItem>;
 export const caseFilter = z.enum(['all', 'overdue', 'reminder', 'promise', 'dispute', 'settled', 'unassigned']);
@@ -383,6 +386,8 @@ export const caseDetail = caseListItem.extend({
   insolvency: caseInsolvency.nullable(),
   /** The announcements of the BODACC that name the debtor, and the score drawn from them (17/12/2026). */
   bodacc: debtorBodacc,
+  /** The company debtor as the register of companies knew it at its last reading (19/12/2026); null otherwise. */
+  company: companyRecord.nullable(),
   /** « Demander au créancier » (07/12/2026): the active accounts of the creditor's space, each told by e-mail; 0, nobody could read it. */
   creditorAccounts: z.number().int().nonnegative(),
   /** The main contact of the creditor, asked by e-mail when its space has no active account (question 351); null without an address. */

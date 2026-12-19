@@ -12531,6 +12531,30 @@ export interface operations {
                             email: string | "";
                             portalEnabled: boolean;
                         };
+                        company: {
+                            siren: string;
+                            name: string;
+                            active: boolean;
+                            /** Format: date */
+                            ceasedOn: string | null;
+                            /** Format: date */
+                            createdOn: string | null;
+                            legalCategory: string | null;
+                            activity: string | null;
+                            workforce: string | null;
+                            /** @enum {string|null} */
+                            size: "PME" | "ETI" | "GE" | null;
+                            siret: string | null;
+                            street: string | null;
+                            postalCode: string | null;
+                            city: string | null;
+                            managers: {
+                                name: string;
+                                role: string;
+                            }[];
+                            /** Format: date-time */
+                            checkedAt: string;
+                        } | null;
                     };
                 };
             };
@@ -12814,6 +12838,7 @@ export interface operations {
                             bodaccScore: number | null;
                             /** @enum {string|null} */
                             bodaccLevel: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | null;
+                            companyCeased: boolean;
                         }[];
                         total: number;
                         counts: {
@@ -13135,6 +13160,7 @@ export interface operations {
                         bodaccScore: number | null;
                         /** @enum {string|null} */
                         bodaccLevel: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | null;
+                        companyCeased: boolean;
                         creditorRef: string;
                         isIndividual: boolean;
                         principal: number;
@@ -13381,6 +13407,30 @@ export interface operations {
                             announcementCount: number;
                             canRefresh: boolean;
                         };
+                        company: {
+                            siren: string;
+                            name: string;
+                            active: boolean;
+                            /** Format: date */
+                            ceasedOn: string | null;
+                            /** Format: date */
+                            createdOn: string | null;
+                            legalCategory: string | null;
+                            activity: string | null;
+                            workforce: string | null;
+                            /** @enum {string|null} */
+                            size: "PME" | "ETI" | "GE" | null;
+                            siret: string | null;
+                            street: string | null;
+                            postalCode: string | null;
+                            city: string | null;
+                            managers: {
+                                name: string;
+                                role: string;
+                            }[];
+                            /** Format: date-time */
+                            checkedAt: string;
+                        } | null;
                         creditorAccounts: number;
                         creditorContact: {
                             id: string;

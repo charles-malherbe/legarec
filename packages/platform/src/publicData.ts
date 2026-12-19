@@ -115,6 +115,7 @@ const companyAnswer = z.object({
       date_creation: z.string().nullable().optional(),
       date_fermeture: z.string().nullable().optional(),
       tranche_effectif_salarie: z.string().nullable().optional(),
+      categorie_entreprise: z.string().nullable().optional(),
       dirigeants: z
         .array(
           z.object({
@@ -316,6 +317,13 @@ const WORKFORCE: Record<string, string> = {
   '53': '10 000 salariés et plus',
 };
 
+/** Size of a company for the Insee (catégorie d'entreprise). */
+const SIZES: Record<string, string> = {
+  PME: 'Petite ou moyenne entreprise (PME)',
+  ETI: 'Entreprise de taille intermédiaire (ETI)',
+  GE: 'Grande entreprise',
+};
+
 export interface Establishment {
   siret: string;
   /** False once the establishment has closed. */
@@ -333,7 +341,9 @@ export interface DebtorCompany extends CompanyRecord {
   ceasedOn: string;
   /** « 10 à 19 salariés »; empty when the register does not know. */
   workforce: string;
-  /** Every manager, persons and companies: « Paul Leroux, Président ». */
+  /** « Petite ou moyenne entreprise (PME) »; empty when the register does not know. */
+  size: string;
+  /** Every manager but the auditors, persons and companies: « Paul Leroux, Président ». */
   managers: string[];
   /** The establishment the SIRET names; null when the register does not list it. */
   establishment: Establishment | null;
@@ -356,7 +366,11 @@ export async function findDebtorCompany(siret: string, signal?: AbortSignal): Pr
     createdOn: found.date_creation ?? '',
     ceasedOn: found.etat_administratif === 'C' ? (found.date_fermeture ?? '') : '',
     workforce: WORKFORCE[found.tranche_effectif_salarie ?? ''] ?? '',
-    managers: (found.dirigeants ?? []).map(managerOf).filter(Boolean),
+    size: SIZES[found.categorie_entreprise ?? ''] ?? '',
+    managers: (found.dirigeants ?? [])
+      .filter((item) => !/commissaire aux comptes/iu.test(item.qualite ?? ''))
+      .map(managerOf)
+      .filter(Boolean),
     establishment: place
       ? {
           siret: place.siret,
@@ -365,6 +379,61 @@ export async function findDebtorCompany(siret: string, signal?: AbortSignal): Pr
           ...officeOf(place),
         }
       : null,
+  };
+}
+
+/** What the screens show of a company: read at once (`findDebtorCompany`), or kept by the API (`companyCardOf`). */
+export type CompanyCard = Pick<
+  DebtorCompany,
+  | 'name'
+  | 'active'
+  | 'ceasedOn'
+  | 'createdOn'
+  | 'legalForm'
+  | 'activity'
+  | 'workforce'
+  | 'size'
+  | 'vatNumber'
+  | 'siret'
+  | 'line'
+  | 'postalCode'
+  | 'city'
+  | 'managers'
+>;
+/** The official title of an activity (« 43.39Z »); empty when unknown. */
+export const sectorOf = async (activity: string): Promise<string> => (await import('./naf')).NAF_SUBCLASSES[activity] ?? '';
+/** The record kept by the API (19/12/2026), in codes and capitals as the register writes them, worded for the screens. */
+export function companyCardOf(record: {
+  siren: string;
+  name: string;
+  active: boolean;
+  ceasedOn: string | null;
+  createdOn: string | null;
+  legalCategory: string | null;
+  activity: string | null;
+  workforce: string | null;
+  size: string | null;
+  siret: string | null;
+  street: string | null;
+  postalCode: string | null;
+  city: string | null;
+  managers: readonly { name: string; role: string }[];
+}): CompanyCard {
+  return {
+    name: record.name,
+    active: record.active,
+    ceasedOn: record.ceasedOn ?? '',
+    createdOn: record.createdOn ?? '',
+    legalForm: LEGAL_FORMS[record.legalCategory ?? ''] ?? '',
+    activity: record.activity ?? '',
+    workforce: WORKFORCE[record.workforce ?? ''] ?? '',
+    size: SIZES[record.size ?? ''] ?? '',
+    vatNumber: vatNumberOf(record.siren),
+    siret: record.siret ?? '',
+    line: softened(record.street ?? ''),
+    postalCode: record.postalCode ?? '',
+    city: softened(record.city ?? ''),
+    managers: record.managers.map(({ name, role }) => [softened(name), role].filter(Boolean).join(', ')),
   };
 }
 

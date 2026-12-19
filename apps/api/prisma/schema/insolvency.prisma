@@ -167,3 +167,27 @@ model DebtorBodacc {
   @@index([checkedAt], map: "debtor_bodacc_checked")
   @@map("debtor_bodacc")
 }
+
+/// What the register of companies says of a company debtor or of a creditor, read with its SIREN alone, every month
+/// (19/12/2026). Written by the worker; never replaces what the firm typed (migration 20261220100000_company_records).
+model CompanyRecord {
+  siren         String    @id
+  checkedAt     DateTime  @default(dbgenerated("now()")) @map("checked_at") @db.Timestamptz(3)
+  found         Boolean
+  name          String?
+  active        Boolean?
+  ceasedOn      DateTime? @map("ceased_on") @db.Date
+  createdOn     DateTime? @map("created_on") @db.Date
+  legalCategory String?   @map("legal_category")
+  activity      String?
+  workforce     String?
+  size          String?
+  siret         String?
+  street        String?
+  postalCode    String?   @map("postal_code")
+  city          String?
+  managers      Json      @default("[]")
+
+  @@index([checkedAt], map: "company_records_checked")
+  @@map("company_records")
+}

@@ -1,3 +1,4 @@
+import { companyRecord } from './companies';
 import { z } from 'zod';
 import { caseStatus } from './dashboard';
 import { FRENCH_PHONE } from './communication';
@@ -207,6 +208,8 @@ export const creditorDetail = creditorListItem.extend({
   /** The day the next version of the mandate takes effect (an amendment, or a first mandate); null without one. */
   nextMandateOn: z.iso.date().nullable(),
   contact: z.object({ name: z.string(), title: z.string(), phone: z.string(), email: z.union([z.email(), z.literal('')]), portalEnabled: z.boolean() }),
+  /** The creditor as the register of companies knew it at its last reading (19/12/2026), without its managers; null before. */
+  company: companyRecord.nullable(),
 });
 export type CreditorDetail = z.infer<typeof creditorDetail>;
 /**

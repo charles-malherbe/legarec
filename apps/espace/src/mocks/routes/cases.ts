@@ -61,6 +61,7 @@ import { addGdprRequest, contactCap, relancesText, serviceReady } from './settin
 import { mayHoldCases } from './steering';
 import { noteRecentCase } from '../state';
 import { bodaccDemo } from '../bodaccDemo';
+import { debtorCompanyDemo } from '../companyDemo';
 import { caseCommentHandlers, resetCaseComments, type CommentedCase } from './caseComments';
 
 export const OFFICERS: Record<string, { name: string; role: Role }> = {
@@ -69,7 +70,7 @@ export const OFFICERS: Record<string, { name: string; role: Role }> = {
   sm: { name: 'Sarah Morel', role: 'CLAIMS_OFFICER' },
   ad: { name: 'Marie Dubreuil', role: 'DIRECTOR' },
 };
-type Stored = Omit<CaseListItem, 'canAct' | 'officer' | 'bodaccScore' | 'bodaccLevel'> & { group: CaseFilter };
+type Stored = Omit<CaseListItem, 'canAct' | 'officer' | 'bodaccScore' | 'bodaccLevel' | 'companyCeased'> & { group: CaseFilter };
 const row = (
   id: string,
   reference: string,
@@ -550,6 +551,7 @@ const toItem = (item: Stored, session: Session): CaseListItem => {
     canAct: canActOnCase(session, ownership(item)),
     bodaccScore: bodacc.score,
     bodaccLevel: bodacc.level,
+    companyCeased: debtorCompanyDemo(item.id, '')?.active === false,
   };
 };
 const find = (id: unknown) => cases.find((item) => item.id === id);
@@ -772,6 +774,7 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   remindersTotal: 0,
   risk: null,
   bodacc: bodaccOfItem(item, session),
+  company: null,
   contacts: [
     ...body.contacts.flatMap((contact, index) =>
       contact.kind === 'PHONE' ? [{ id: `n${index}`, kind: contact.kind, value: contact.value, verified: false }] : [],
@@ -1222,6 +1225,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
     contactLimit: null,
     insolvency: insolvencyOf(item, session),
     bodacc: bodaccOfItem(item, session),
+    company: debtorCompanyDemo(item.id, sirenOf(item)),
     creditorAccounts: creditorFacts.accountsOf(item.creditorId),
     creditorContact: creditorFacts.contactOf(item.creditorId),
     creditorRequests: requestsOf(item.id),

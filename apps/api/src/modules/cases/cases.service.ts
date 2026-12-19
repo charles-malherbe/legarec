@@ -52,6 +52,7 @@ import { SettingValues } from '../settings/values';
 import { readServices } from '../settings/services';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { INSOLVENCY_LIFTERS, insolvencyOf } from '../insolvency/insolvency';
+import { companyOf } from '../companies/company-records';
 import { bodaccOf } from '../insolvency/debtor-bodacc';
 import { figuresOf, Ledgers, owedOf, type InvoiceFigures } from '../payments/ledger';
 
@@ -99,6 +100,7 @@ interface Row {
   /** The score of the debtor drawn from the BODACC, read with its SIREN as it is (17/12/2026). */
   bodacc_score: number | null;
   bodacc_level: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' | null;
+  company_ceased: boolean;
 }
 
 /** What the team reads and does of the cases. PostgreSQL decides which ones: nothing here filters by role. */
@@ -486,6 +488,7 @@ export class CasesService {
         { id: found.debtorId, kind: found.debtor.kind, siren: found.debtor.siren },
         { open: !shut, canAct: row.can_act, setup: services.bodacc },
       ),
+      company: found.debtor.kind === 'COMPANY' ? await companyOf(tx, found.debtor.siren, 'debtor') : null,
       creditorAccounts: await creditorAccountsOf(tx, row.creditor_id),
       creditorContact: await creditorContactOf(tx, row.creditor_id),
       creditorRequests: await creditorRequestsOf(tx, id),
@@ -851,9 +854,10 @@ export class CasesService {
       SELECT c.id, c.reference, c.creditor_id, k.name AS creditor, d.name, d.kind, d.siren, c.debtor_siret AS siret, c.status, c.first_letter_on, c.officer_id, c.version,
         CASE WHEN u.id IS NOT NULL THEN u.first_name || ' ' || u.last_name END AS officer, app.can_act_on_case(c.officer_id) AS can_act, c.anonymized_at IS NOT NULL AS anonymized,
         coalesce(i.invoices, 0)::int AS invoices, coalesce(i.amount, 0)::bigint AS amount, i.oldest,
-        b.score AS bodacc_score, b.level::text AS bodacc_level
+        b.score AS bodacc_score, b.level::text AS bodacc_level, r.active IS FALSE AS company_ceased
       FROM cases c JOIN creditors k ON k.id = c.creditor_id JOIN debtors d ON d.id = c.debtor_id LEFT JOIN users u ON u.id = c.officer_id
       LEFT JOIN debtor_bodacc b ON b.debtor_id = d.id AND b.siren = d.siren AND d.kind = 'COMPANY'
+      LEFT JOIN company_records r ON r.siren = d.siren AND d.kind = 'COMPANY'
       LEFT JOIN LATERAL (
         SELECT count(*) FILTER (WHERE principal_paid_cents < principal_cents) AS invoices, sum(principal_cents - principal_paid_cents) AS amount,
           min(due_on) FILTER (WHERE principal_paid_cents < principal_cents) AS oldest
@@ -890,6 +894,7 @@ function itemOf(row: Row, today: string): CaseListItem {
     canAct: row.can_act,
     bodaccScore: row.bodacc_score,
     bodaccLevel: row.bodacc_level,
+    companyCeased: row.company_ceased,
   };
 }
 

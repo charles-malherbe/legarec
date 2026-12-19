@@ -21,6 +21,7 @@ import { mayRead } from '../visibility';
 import { OFFICERS, readable } from './cases';
 import { creditorFacts } from './creditorFacts';
 import { administers } from './steering';
+import { creditorCompanyDemo } from '../companyDemo';
 
 /** Signed agreements (question 198): Matériaux Delta has one, signed when its mandate started. */
 const firstAgreements = () => new Map<string, CreditorAgreement>([['md', { shown: { on: '2024-03-12', size: '412 Ko' }, latest: null }]]);
@@ -254,6 +255,7 @@ const detail = (item: CreditorListItem): CreditorDetail => ({
   mandate: fileOf(item.id)?.mandates.find((mandate) => mandate.state === 'CURRENT') ?? null,
   nextMandateOn: fileOf(item.id)?.mandates.find((mandate) => mandate.state === 'TO_COME')?.startsOn ?? null,
   contact: { name: 'Claire Besson', title: 'Credit manager', phone: '04 72 00 00 00', email: 'c.besson@materiauxdelta.example', portalEnabled: true },
+  company: creditorCompanyDemo(item.id, item.siren.replace(/\D/gu, '')),
 });
 
 /** An officer only meets the creditors of their own cases, and only their own debtors there. */
