@@ -12,7 +12,7 @@ import {
 } from '@legarec/contracts';
 import { api, ApiError } from '@legarec/platform';
 import { useQuery } from '@tanstack/react-query';
-import { useRef, useState, type FormEvent } from 'react';
+import { useContext, useRef, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router';
 import { z } from 'zod';
 import { Alerte } from './Alerte';
@@ -22,12 +22,14 @@ import { ChampMotDePasse, ReglesMotDePasse } from './ChampMotDePasse';
 import { LienEmail } from './Contact';
 import { CodesSecours, SaisieApplication } from './DoubleAuthentification';
 import { OFFLINE, TOO_MANY } from './FormulaireConnexion';
-import { PageConnexion } from './PageConnexion';
+import { PageConnexion, PortailContext } from './PageConnexion';
 import css from './PageConnexion.module.css';
 
 const back = <Bouton variant="ghost" size="sm" label="← Retour à la connexion" href="/connexion" layout={{ alignSelf: 'flex-start' }} />;
 
 export function ForgotPasswordPage() {
+  // The espace takes « Identifiant », prénom.nom or the address (19/12/2026); the link always goes to the account's address.
+  const staff = useContext(PortailContext) === 'espace';
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [failure, setFailure] = useState('');
@@ -35,12 +37,20 @@ export function ForgotPasswordPage() {
     event.preventDefault();
     setFailure('');
     try {
-      await api(z.undefined(), '/auth/forgot-password', { method: 'POST', body: { email } });
+      await api(z.undefined(), '/auth/forgot-password', { method: 'POST', body: staff ? { identifier: email } : { email } });
       setSent(true);
     } catch (error) {
       setSent(false);
       const status = error instanceof ApiError ? error.status : 0;
-      setFailure(status === 429 ? TOO_MANY : status === 422 ? 'Saisissez une adresse e-mail valide.' : OFFLINE);
+      setFailure(
+        status === 429
+          ? TOO_MANY
+          : status === 422
+            ? staff
+              ? 'Saisissez votre identifiant ou votre adresse e-mail.'
+              : 'Saisissez une adresse e-mail valide.'
+            : OFFLINE,
+      );
     }
   };
   return (
@@ -49,10 +59,37 @@ export function ForgotPasswordPage() {
         {back}
         <div className={css.heading}>
           <h1>Mot de passe oublié</h1>
-          <p>Nous vous envoyons un lien de réinitialisation, valable 1 heure.</p>
+          <p>
+            {staff
+              ? 'Nous envoyons un lien de réinitialisation, valable 1 heure, à l’adresse e-mail de votre compte.'
+              : 'Nous vous envoyons un lien de réinitialisation, valable 1 heure.'}
+          </p>
         </div>
-        <Champ label="Adresse e-mail" type="email" size="lg" autocomplete="username" required value={email} onChange={setEmail} />
-        {sent && <Alerte tone="success" text={`Si un compte existe pour ${email}, un lien vient d'être envoyé.`} />}
+        {staff ? (
+          <Champ
+            label="Identifiant"
+            size="lg"
+            autocomplete="username"
+            spellCheck={false}
+            placeholder="prénom.nom"
+            help="Votre identifiant prénom.nom, ou votre adresse e-mail."
+            required
+            value={email}
+            onChange={setEmail}
+          />
+        ) : (
+          <Champ label="Adresse e-mail" type="email" size="lg" autocomplete="username" required value={email} onChange={setEmail} />
+        )}
+        {sent && (
+          <Alerte
+            tone="success"
+            text={
+              staff
+                ? 'Si un compte correspond, un lien vient d’être envoyé à son adresse e-mail.'
+                : `Si un compte existe pour ${email}, un lien vient d'être envoyé.`
+            }
+          />
+        )}
         {failure && <Alerte tone="danger" text={failure} />}
         <Bouton type="submit" size="lg" label="Envoyer le lien" onPress={() => {}} />
       </form>

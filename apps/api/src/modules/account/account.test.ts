@@ -213,7 +213,7 @@ describe('password', () => {
     const browser = await signedIn(email);
     const other = await signedIn(email);
     expect(await browser.change('/account/password', { current: 'faux', next: NEXT })).toMatchObject({ status: 422, body: { code: 'INVALID_CREDENTIALS' } });
-    await browser.post('/auth/forgot-password', { email });
+    await browser.forgot(email);
     const [link] = (await worker.run()).filter((mail) => mail.name === 'staff-password-reset');
     expect((await browser.change('/account/password', { current: PASSWORD, next: NEXT })).status).toBe(204);
     expect((await browser.session()).status).toBe(200);

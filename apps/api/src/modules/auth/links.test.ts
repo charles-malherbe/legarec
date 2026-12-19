@@ -44,7 +44,7 @@ afterAll(async () => {
 
 /** What was sent, but the notices of a new browser: the tests have many. */
 const sent = async () => (await worker.run()).filter((mail) => mail.name !== 'staff-new-device' && mail.name !== 'staff-2fa-enabled');
-const ask = (email: string, browser = staff()) => browser.post('/auth/forgot-password', { email });
+const ask = (email: string, browser = staff()) => browser.forgot(email);
 /** Link of reset of that account, as received. */
 const resetLink = async (email: string, browser = staff()) => {
   expect((await ask(email, browser)).status).toBe(204);

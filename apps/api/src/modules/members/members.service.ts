@@ -65,6 +65,7 @@ export class MembersService {
         firstName: true,
         lastName: true,
         email: true,
+        login: true,
         role: true,
         extension: true,
         status: true,
@@ -206,10 +207,16 @@ export class MembersService {
     await this.audit.log({ action: 'MEMBER_ROLE_CHANGED', entity: { type: 'user', id }, params: { from: target.role, to: role } });
   }
 
-  /** Names of any account; the address of a creditor's only, that of the team being its mailbox. */
+  /**
+   * Names of any account; the address of a creditor's only, that of the team being its mailbox; the « Identifiant de
+   * connexion » of a collaborator (19/12/2026), unique, never a creditor's.
+   */
   async change(actor: StaffActor, id: string, body: z.infer<typeof memberChanges>): Promise<void> {
     const { tx } = this.database;
-    const found = await tx.user.findUnique({ where: { id }, select: { role: true, email: true, firstName: true, lastName: true, anonymizedAt: true } });
+    const found = await tx.user.findUnique({
+      where: { id },
+      select: { role: true, email: true, login: true, firstName: true, lastName: true, anonymizedAt: true },
+    });
     // The accounts of the creditors are none of the Developer's, even when the delegation shows them the creditors (question 275).
     if (!found || found.anonymizedAt || (found.role === 'CREDITOR' && actor.role === 'DEVELOPER')) throw notFound();
     if (found.role === 'DIRECTOR' && actor.role !== 'DIRECTOR') throw forbidden();
@@ -217,8 +224,16 @@ export class MembersService {
     if (id === actor.userId && found.role !== 'DIRECTOR') throw forbidden();
     const moved = body.email !== found.email.toLowerCase();
     if (moved && found.role !== 'CREDITOR') throw invalid({ fields: ['email'] });
-    if (!moved && body.firstName === found.firstName && body.lastName === found.lastName) return;
+    const renamed = body.login !== undefined && body.login !== found.login?.toLowerCase();
+    if (renamed && found.role === 'CREDITOR') throw invalid({ fields: ['login'] });
+    if (!moved && !renamed && body.firstName === found.firstName && body.lastName === found.lastName) return;
     if (moved && (await tx.user.findUnique({ where: { email: body.email }, select: { id: true } }))) throw conflict('EMAIL_TAKEN');
+    if (renamed) {
+      const [row] = await tx.$queryRaw<{ done: boolean }[]>`SELECT app.set_member_login(${id}::uuid, ${body.login}::citext) AS done`;
+      if (!row?.done) throw conflict('LOGIN_TAKEN');
+      await this.audit.log({ action: 'MEMBER_LOGIN_CHANGED', entity: { type: 'user', id }, params: { role: found.role } });
+    }
+    if (!moved && body.firstName === found.firstName && body.lastName === found.lastName) return;
     const email = moved ? body.email : found.email;
     await tx.$executeRaw`SELECT app.change_member(${id}::uuid, ${body.firstName}, ${body.lastName}, ${email}::citext)`;
     await this.audit.log({ action: 'MEMBER_CHANGED', entity: { type: 'user', id }, params: { role: found.role } });

@@ -70,8 +70,16 @@ export class Browser {
   change = (path: string, body?: unknown, headers?: Record<string, string>) => this.call('PUT', path, body, headers);
   delete = (path: string, headers?: Record<string, string>) => this.call('DELETE', path, undefined, headers);
 
+  /** The espace takes « Identifiant »: the address, or prénom.nom (19/12/2026); the creditors' portal, the address. */
   login(email: string, password = PASSWORD, remember = false): Promise<Answer> {
-    return this.post('/auth/login', { email, password, remember, portal: this.portal === 'staff' ? 'espace' : 'partenaires' });
+    return this.post(
+      '/auth/login',
+      this.portal === 'staff' ? { identifier: email, password, remember, portal: 'espace' } : { email, password, remember, portal: 'partenaires' },
+    );
+  }
+  /** « Mot de passe oublié » : the espace takes « Identifiant », the creditors' portal the address. */
+  forgot(typed: string): Promise<Answer> {
+    return this.post('/auth/forgot-password', this.portal === 'staff' ? { identifier: typed } : { email: typed });
   }
   /** 200 for whoever is signed in. */
   session = () => this.get('/auth/session');

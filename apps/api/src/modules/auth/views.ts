@@ -45,6 +45,7 @@ export class SessionViews {
           firstName: true,
           lastName: true,
           email: true,
+          login: true,
           role: true,
           extension: true,
           density: true,

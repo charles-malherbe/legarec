@@ -5638,6 +5638,7 @@ export interface operations {
                         lastName: string;
                         /** Format: email */
                         email: string;
+                        login: string | null;
                         /** @enum {string} */
                         role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
                         activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
@@ -5705,6 +5706,7 @@ export interface operations {
                             lastName: string;
                             /** Format: email */
                             email: string;
+                            login: string | null;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
                             activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
@@ -5781,6 +5783,7 @@ export interface operations {
                             lastName: string;
                             /** Format: email */
                             email: string;
+                            login: string | null;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
                             activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
@@ -5901,6 +5904,7 @@ export interface operations {
                             lastName: string;
                             /** Format: email */
                             email: string;
+                            login: string | null;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
                             activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
@@ -6166,6 +6170,7 @@ export interface operations {
                             lastName: string;
                             /** Format: email */
                             email: string;
+                            login: string | null;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
                             activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
@@ -6242,6 +6247,7 @@ export interface operations {
                             lastName: string;
                             /** Format: email */
                             email: string;
+                            login: string | null;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
                             activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
@@ -6362,6 +6368,7 @@ export interface operations {
                             lastName: string;
                             /** Format: email */
                             email: string;
+                            login: string | null;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
                             activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
@@ -7016,6 +7023,7 @@ export interface operations {
                             lastName: string;
                             /** Format: email */
                             email: string;
+                            login: string | null;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
                             extension: string | null;

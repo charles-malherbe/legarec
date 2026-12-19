@@ -65,6 +65,10 @@
                           "format": "email",
                           "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                         },
+                        "login": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "role": {
                           "type": "string",
                           "enum": [
@@ -224,6 +228,7 @@
                         "firstName",
                         "lastName",
                         "email",
+                        "login",
                         "role",
                         "activeDelegations",
                         "directorName",
@@ -308,6 +313,10 @@
                               "type": "string",
                               "format": "email",
                               "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                            },
+                            "login": {
+                              "nullable": true,
+                              "type": "string"
                             },
                             "role": {
                               "type": "string",
@@ -468,6 +477,7 @@
                             "firstName",
                             "lastName",
                             "email",
+                            "login",
                             "role",
                             "activeDelegations",
                             "directorName",
@@ -605,6 +615,10 @@
                               "format": "email",
                               "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                             },
+                            "login": {
+                              "nullable": true,
+                              "type": "string"
+                            },
                             "role": {
                               "type": "string",
                               "enum": [
@@ -764,6 +778,7 @@
                             "firstName",
                             "lastName",
                             "email",
+                            "login",
                             "role",
                             "activeDelegations",
                             "directorName",
@@ -971,6 +986,10 @@
                           "format": "email",
                           "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                         },
+                        "login": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "role": {
                           "type": "string",
                           "enum": [
@@ -1130,6 +1149,7 @@
                         "firstName",
                         "lastName",
                         "email",
+                        "login",
                         "role",
                         "activeDelegations",
                         "directorName",
@@ -1610,6 +1630,10 @@
                               "format": "email",
                               "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                             },
+                            "login": {
+                              "nullable": true,
+                              "type": "string"
+                            },
                             "role": {
                               "type": "string",
                               "enum": [
@@ -1769,6 +1793,7 @@
                             "firstName",
                             "lastName",
                             "email",
+                            "login",
                             "role",
                             "activeDelegations",
                             "directorName",
@@ -1906,6 +1931,10 @@
                               "format": "email",
                               "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                             },
+                            "login": {
+                              "nullable": true,
+                              "type": "string"
+                            },
                             "role": {
                               "type": "string",
                               "enum": [
@@ -2065,6 +2094,7 @@
                             "firstName",
                             "lastName",
                             "email",
+                            "login",
                             "role",
                             "activeDelegations",
                             "directorName",
@@ -2272,6 +2302,10 @@
                           "format": "email",
                           "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                         },
+                        "login": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "role": {
                           "type": "string",
                           "enum": [
@@ -2431,6 +2465,7 @@
                         "firstName",
                         "lastName",
                         "email",
+                        "login",
                         "role",
                         "activeDelegations",
                         "directorName",
@@ -3406,6 +3441,10 @@
                             "format": "email",
                             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                           },
+                          "login": {
+                            "nullable": true,
+                            "type": "string"
+                          },
                           "role": {
                             "type": "string",
                             "enum": [
@@ -3486,6 +3525,7 @@
                           "firstName",
                           "lastName",
                           "email",
+                          "login",
                           "role",
                           "extension",
                           "status",

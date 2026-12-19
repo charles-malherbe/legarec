@@ -11,7 +11,7 @@ import { CurrentUser, SESSION_KEY, useCurrentUser } from './session';
 const server = mockApi();
 const signInForm = () => screen.findByRole('button', { name: 'Se connecter' });
 const signIn = async (email: string) => {
-  await userEvent.type(await screen.findByLabelText('Adresse e-mail'), email);
+  await userEvent.type(await screen.findByLabelText('Identifiant'), email);
   await userEvent.type(screen.getByLabelText('Mot de passe'), 'motdepasse12');
   await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
 };

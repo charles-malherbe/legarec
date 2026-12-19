@@ -86,9 +86,9 @@ describe('support', () => {
     const { id, email } = await newAccount(test);
     for (const as of ['developer', 'manager', 'director']) expect((await support(as, id, 'reset-link')).status).toBe(204);
     expect(await support('director', id, 'reset-link')).toMatchObject({ status: 429, body: { code: 'TOO_MANY' } });
-    expect((await new Browser(test).post('/auth/forgot-password', { email: email.toUpperCase() })).status).toBe(204);
-    for (let i = 0; i < 2; i += 1) expect((await new Browser(test).post('/auth/forgot-password', { email })).status).toBe(204);
-    expect((await new Browser(test).post('/auth/forgot-password', { email })).status).toBe(429);
+    expect((await new Browser(test).forgot(email.toUpperCase())).status).toBe(204);
+    for (let i = 0; i < 2; i += 1) expect((await new Browser(test).forgot(email)).status).toBe(204);
+    expect((await new Browser(test).forgot(email)).status).toBe(429);
     expect(await read()).toHaveLength(2);
   });
 });
@@ -195,7 +195,7 @@ describe('what nobody can bury', () => {
 
   it('a link sent by the support, whoever has asked for one before', async () => {
     const { id, email } = await newAccount(test);
-    for (let i = 0; i < 3; i += 1) expect((await new Browser(real).post('/auth/forgot-password', { email })).status).toBe(204);
+    for (let i = 0; i < 3; i += 1) expect((await new Browser(real).forgot(email)).status).toBe(204);
     expect((await support('director', id, 'reset-link')).status).toBe(204);
   });
 });

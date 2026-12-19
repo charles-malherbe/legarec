@@ -434,7 +434,7 @@ describe('disabling', () => {
   it('closes for good: nothing that was open comes back with the account', async () => {
     const { id, email } = await newAccount(test);
     const browser = await signedIn(email);
-    await new Browser(real).post('/auth/forgot-password', { email });
+    await new Browser(real).forgot(email);
     const [mail] = (await worker.run()).filter((item) => item.name === 'staff-password-reset' && item.to === email);
     const token = /\/reinitialisation\/([\w-]{43})/u.exec(mail!.html)![1]!;
     expect((await new Browser(real).get(`/auth/reset/${token}`)).status).toBe(200);
@@ -642,6 +642,75 @@ describe('changes', () => {
     expect((await call('director', 'PUT', `/${id}`, { firstName: 'Paul', lastName: 'Test', email: taken.toUpperCase() })).status).toBe(409);
     // Never by the Developer.
     expect((await call('developer', 'PUT', `/${id}`, { firstName: 'Paul', lastName: 'Autre', email: wanted })).status).toBe(403);
+  });
+
+  describe('« Identifiant de connexion » (19/12/2026)', () => {
+    const loginOf = async (id: string) => (await rows<{ login: string | null }>('SELECT login::text FROM users WHERE id = $1', [id]))[0]!.login;
+    const insert = async (first: string, last: string, role = 'CLAIMS_OFFICER') =>
+      (
+        await rows<{ id: string }>(
+          "INSERT INTO users (role, status, first_name, last_name, email, creditor_id) VALUES ($1, 'ACTIVE', $2, $3, $4, $5) RETURNING id",
+          [role, first, last, address(role === 'CREDITOR' ? 'exemple.test' : 'legarec.fr'), role === 'CREDITOR' ? test.s.creditorA : null],
+        )
+      )[0]!.id;
+    const letters = () =>
+      randomUUID()
+        .replace(/[^a-f]/gu, '')
+        .slice(0, 8);
+
+    it('names each collaborator prénom.nom when created, a figure after a homonym, never a creditor, and forgets it with the name', async () => {
+      const name = letters();
+      const first = await insert('Éloïse', `D'Ârc ${name}`);
+      const second = await insert('Éloïse', `D'Ârc ${name}`);
+      expect(await loginOf(first)).toBe(`eloise.d-arc-${name}`);
+      expect(await loginOf(second)).toBe(`eloise.d-arc-${name}2`);
+      expect(await loginOf(await insert('Éloïse', `D'Ârc ${name}`, 'CREDITOR'))).toBeNull();
+      expect((await find(first)).login).toBe(`eloise.d-arc-${name}`);
+      await rows("UPDATE users SET status = 'DISABLED', disabled_at = now(), anonymized_at = now() WHERE id = $1", [first]);
+      expect(await loginOf(first)).toBeNull();
+      // Invited by the team: named the same way.
+      const invited = newMember({ firstName: 'Noé', lastName: `Lefèvre ${name}` });
+      expect((await call('director', 'POST', '', invited)).status).toBe(204);
+      expect(await loginOf((await idOf(invited.email))!)).toBe(`noe.lefevre-${name}`);
+    });
+
+    it('changes the identifier of a collaborator, unique, written as it is compared, and notes it', async () => {
+      const name = letters();
+      const id = await insert('Iris', `Test ${name}`);
+      const other = await insert('Iris', `Autre ${name}`);
+      const { email } = await nameOf(id);
+      const body = (login: string) => ({ firstName: 'Iris', lastName: `Test ${name}`, email, login });
+      expect((await call('manager', 'PUT', `/${id}`, body(` Iris.Nouvelle ${name} `))).status).toBe(204);
+      expect(await loginOf(id)).toBe(`iris.nouvelle-${name}`);
+      expect(await audited('MEMBER_LOGIN_CHANGED', id)).toEqual([
+        { actor_id: test.s.manager, on_behalf_of_id: test.s.director, params: { role: 'CLAIMS_OFFICER' } },
+      ]);
+      // The names did not change: nothing else is noted.
+      expect(await audited('MEMBER_CHANGED', id)).toEqual([]);
+      // Taken by another account, whatever its capitals.
+      expect(await call('manager', 'PUT', `/${id}`, body((await loginOf(other))!.toUpperCase()))).toMatchObject({ status: 409, body: { code: 'LOGIN_TAKEN' } });
+      expect(await loginOf(id)).toBe(`iris.nouvelle-${name}`);
+      for (const wrong of ['ab', 'iris@legarec.fr', '.iris', 'a'.repeat(61)])
+        expect((await call('manager', 'PUT', `/${id}`, body(wrong))).status, wrong).toBe(422);
+      // Not one's own, but a Director; never a creditor's.
+      const me = await nameOf(test.s.manager);
+      expect(
+        (await call('manager', 'PUT', `/${test.s.manager}`, { firstName: me.first_name, lastName: me.last_name, email: me.email, login: `moi-${name}` }))
+          .status,
+      ).toBe(403);
+      const creditor = await insert('Paul', `Test ${name}`, 'CREDITOR');
+      expect(
+        (
+          await call('director', 'PUT', `/${creditor}`, {
+            firstName: 'Paul',
+            lastName: `Test ${name}`,
+            email: (await nameOf(creditor)).email,
+            login: `paul-${name}`,
+          })
+        ).status,
+      ).toBe(422);
+      expect(await loginOf(creditor)).toBeNull();
+    });
   });
 
   it('leaves the Director to the Director, and the others to those who administer', async () => {

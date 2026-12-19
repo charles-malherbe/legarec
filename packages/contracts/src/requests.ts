@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { changedReminderScenario, newReminderScenario, reminderScenarioVisibility } from './scenarios';
 import { absenceForm, passwordForm, profileForm, supportTicket } from './account';
-import { loginRequest, newPassword, PASSWORD_MAX, unlockBody, unlockCodeBody } from './auth';
+import { loginRequest, newPassword, PASSWORD_MAX, signInIdentifier, staffLoginRequest, unlockBody, unlockCodeBody } from './auth';
 import { callQualification } from './calls';
 import {
   addedInvoices,
@@ -98,6 +98,8 @@ const oneTimeCode = z.string().trim().min(1).max(20);
 const webauthnAnswer = z.looseObject({}).refine((answer) => JSON.stringify(answer).length <= 20_000, { error: 'Réponse trop longue.' });
 
 export const loginBody = loginRequest.extend({ remember: z.boolean().default(false) });
+/** The espace: « Identifiant », prénom.nom or the e-mail address (19/12/2026). */
+export const staffLoginBody = staffLoginRequest.extend({ remember: z.boolean().default(false) });
 export const twoFactorBody = z.discriminatedUnion('method', [
   z.object({ method: z.literal('TOTP'), code: oneTimeCode }),
   z.object({ method: z.literal('BACKUP_CODE'), code: oneTimeCode }),
@@ -110,6 +112,8 @@ export const proofBody = z.discriminatedUnion('method', [
   z.object({ method: z.literal('WEBAUTHN'), response: webauthnAnswer }),
 ]);
 export const forgotPasswordBody = z.object({ email: z.email().max(EMAIL_MAX) });
+/** The espace: the identifier or the address; the link always goes to the address of the account. */
+export const staffForgotPasswordBody = z.object({ identifier: signInIdentifier });
 export const passwordBody = z.object({ password: newPassword });
 export const oneTimeCodeBody = z.object({ code: oneTimeCode });
 
@@ -367,9 +371,9 @@ export const claimBody = newClaim.and(z.object({ attachments: z.array(id).max(20
 /** Paths as the simulations write them; the API adds the prefix of the portal. */
 export const REQUEST_BODIES = {
   staff: {
-    'POST /auth/login': loginBody,
+    'POST /auth/login': staffLoginBody,
     'POST /auth/two-factor': twoFactorBody,
-    'POST /auth/forgot-password': forgotPasswordBody,
+    'POST /auth/forgot-password': staffForgotPasswordBody,
     'POST /auth/reset/:token': passwordBody,
     'POST /auth/invitation/:token/password': passwordBody,
     'POST /auth/invitation/:token/totp': oneTimeCodeBody,

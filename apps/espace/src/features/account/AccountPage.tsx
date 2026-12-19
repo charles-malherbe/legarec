@@ -208,6 +208,12 @@ function Profile({ data }: { data: AccountData }) {
               <Champ label="Prénom" value={user.firstName} readOnly />
               <Champ label="Nom" value={user.lastName} readOnly help={user.role === 'DIRECTOR' ? DIRECTOR_NAME : STAFF_NAME} />
               <Champ label="E-mail" type="email" value={user.email} readOnly />
+              <Champ
+                label="Identifiant"
+                value={user.login ?? 'Aucun'}
+                readOnly
+                help="Pour vous connecter, avec votre mot de passe ; votre adresse e-mail fonctionne aussi. Modifiable par qui gère l’équipe."
+              />
               <Champ label="Fonction" value={ROLE_LABELS[user.role]} readOnly />
               <Champ
                 label="Poste 3CX"
