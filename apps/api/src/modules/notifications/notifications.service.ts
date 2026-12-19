@@ -212,6 +212,13 @@ export class NotificationsService {
               href: '/comptabilite?onglet=banque',
               cta: 'Ouvrir la banque',
             };
+          case 'BANK_FEED_FAILED':
+            return {
+              text: 'Comptabilité : la lecture du compte dédié a échoué, ou la banque demande de redonner l’accord. Les virements ne sont plus lus tant que ce n’est pas réglé : ouvrez la banque, reconnectez-la si besoin, ou importez le relevé.',
+              meta: 'Comptabilité',
+              href: '/comptabilite?onglet=banque',
+              cta: 'Ouvrir la banque',
+            };
           case 'EMAIL_CHECKS_EXHAUSTED':
             return {
               text: 'Vérification des e-mails : Hunter.io dit que les crédits du mois sont épuisés. Plus aucune adresse ne lui est envoyée avant le mois prochain.',

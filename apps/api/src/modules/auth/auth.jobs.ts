@@ -38,11 +38,14 @@ export async function queueDirectorAlerts(asWorker: Run): Promise<number> {
 }
 
 /** What the e-mail of the alerts says (question 247): what happened, never who nor which account. */
-export function directorAlertDescription(support: number, debtorAccess: boolean): string {
+export function directorAlertDescription(support: number, debtorAccess: boolean, bank: { failed?: boolean; consent?: boolean } = {}): string {
   const parts = [
     ...(support === 1 ? ["un compte de l'équipe a été dépanné par quelqu'un d'autre que son titulaire"] : []),
     ...(support > 1 ? [`${support} dépannages de comptes de l'équipe ont été faits par quelqu'un d'autre que leur titulaire`] : []),
     ...(debtorAccess ? ['plus de 200 échecs de connexion en une heure au portail de paiement : les adresses en cause sont suspendues 15 minutes'] : []),
+    // Comptabilité › Banque (18/12/2026): the reading failed, or the consent of the bank must be given again.
+    ...(bank.failed ? ['la lecture du compte dédié a échoué ou la banque demande de redonner son accord : les virements ne sont plus lus'] : []),
+    ...(bank.consent ? ["l'accord donné à la banque pour lire le compte dédié prend fin dans moins de dix jours"] : []),
   ];
   const text = parts.join(' ; ');
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}. Les détails sont dans les notifications de votre espace.`;
@@ -187,7 +190,9 @@ export function accountJobs({ keys, portals, mail }: Parts): Record<string, JobD
       run: async ({ taskId, payload, asAuthor, authorize }) => {
         const support = typeof payload.support === 'number' && Number.isInteger(payload.support) && payload.support >= 0 ? payload.support : 0;
         const debtorAccess = payload.debtorAccess === true;
-        if (!support && !debtorAccess) throw new GiveUp('UNKNOWN_TASK');
+        const bank = { failed: payload.bankFailed === true, consent: payload.bankConsent === true };
+        if (!support && !debtorAccess && !bank.failed && !bank.consent) throw new GiveUp('UNKNOWN_TASK');
+        const security = support > 0 || debtorAccess;
         // Still a Director in office, asked again now.
         await authorize(async (tx) => {
           const [row] = await tx.$queryRaw<{ role: string | null }[]>`SELECT app.staff_role()::text AS role`;
@@ -199,11 +204,17 @@ export function accountJobs({ keys, portals, mail }: Parts): Record<string, JobD
           await mail(director.email, taskId)
         )('ops-alert', {
           alert: {
-            title: 'Alerte de sécurité',
-            description: directorAlertDescription(support, debtorAccess),
-            service: debtorAccess && !support ? 'Portail de paiement' : debtorAccess ? 'Comptes de l’équipe et portail de paiement' : 'Comptes de l’équipe',
-            severity_label: 'Sécurité',
-            is_critical: debtorAccess,
+            title: security ? 'Alerte de sécurité' : 'Alerte de la banque',
+            description: directorAlertDescription(support, debtorAccess, bank),
+            service: !security
+              ? 'Comptabilité › Banque'
+              : debtorAccess && !support
+                ? 'Portail de paiement'
+                : debtorAccess
+                  ? 'Comptes de l’équipe et portail de paiement'
+                  : 'Comptes de l’équipe',
+            severity_label: security ? 'Sécurité' : 'Exploitation',
+            is_critical: debtorAccess || bank.failed,
             started_at: longMoment(new Date()),
             dashboard_url: `${portals.STAFF_PORTAL_URL}/notifications`,
           },

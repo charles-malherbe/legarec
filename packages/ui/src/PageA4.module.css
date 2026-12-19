@@ -1,0 +1,22 @@
+.box {
+  width: 100%;
+  min-width: 0;
+}
+.sheet {
+  position: relative;
+  max-width: 794px;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  aspect-ratio: 210 / 297;
+}
+.frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0;
+  background: var(--surface);
+  transform-origin: 0 0;
+}

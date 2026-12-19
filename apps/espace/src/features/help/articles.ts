@@ -49,12 +49,12 @@ export const CATEGORIES = [
     id: 'payments',
     label: 'Échéanciers et paiements',
     text: 'Plans de paiement, encaissement, rapprochement, quittances',
-    icon: 'card',
+    icon: 'cheque',
     tone: 'success-bg|success-fg',
   },
   { id: 'billing', label: 'Facturation', text: 'Factures, avoirs, devis, contrats et lots de reversements', icon: 'invoice', tone: 'success-bg|success-fg' },
   { id: 'channels', label: 'Appels, e-mails et SMS', text: 'File d’appels 3CX, boîte de réception, conversations SMS', icon: 'sms', tone: 'teal-bg|teal-fg' },
-  { id: 'litigation', label: 'Contentieux', text: 'Mise en demeure, injonction de payer, accord du créancier', icon: 'scale', tone: 'danger-bg|danger-fg' },
+  { id: 'litigation', label: 'Contentieux', text: 'Mise en demeure, injonction de payer, accord du créancier', icon: 'gavel', tone: 'danger-bg|danger-fg' },
   { id: 'documents', label: 'Documents et modèles', text: 'Rédiger un courrier, classer, modèles et champs de fusion', icon: 'file', tone: 'surface-3|text-2' },
   {
     id: 'reports',
@@ -70,7 +70,7 @@ export const CATEGORIES = [
     icon: 'shield',
     tone: 'violet-bg|violet-fg',
   },
-  { id: 'settings', label: 'Paramètres', text: 'Cabinet, relances, techniques, RGPD, assistant IA', icon: 'settings', tone: 'surface-3|text-2' },
+  { id: 'settings', label: 'Paramètres', text: 'Cabinet, relances, techniques, RGPD, assistant IA', icon: 'sliders', tone: 'surface-3|text-2' },
   { id: 'portals', label: 'Espaces créancier et débiteur', text: 'partenaires.legarec.fr et paiement.legarec.fr', icon: 'external', tone: 'teal-bg|teal-fg' },
 ] as const;
 export type CategoryId = (typeof CATEGORIES)[number]['id'];
@@ -615,7 +615,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'L’onglet « Commentaires » de la fiche réunit les commentaires internes de l’équipe sur le dossier ; son libellé en donne le nombre. Ils sont lus par tous ceux qui voient le dossier, et jamais par le créancier ni par le débiteur : ils n’apparaissent dans aucun courrier, e-mail, PDF ou export, ni dans ce que lit l’assistant IA.',
+            text: 'L’onglet « Commentaires » de la fiche réunit les commentaires internes de l’équipe sur le dossier ; son libellé en donne le nombre. Ils sont lus par tous ceux qui voient le dossier, et jamais par le débiteur : ils n’apparaissent dans aucun courrier, e-mail ou export, ni dans ce que lit l’assistant IA. Le créancier n’en lit aucun, sauf ceux qu’un collaborateur choisit un par un en préparant le dossier qui lui est remis ([voir](/aide/statuts-dossier#dossier-creancier)) : écrivez-les en pensant qu’ils peuvent être communiqués.',
           },
           {
             kind: 'list',
@@ -629,6 +629,25 @@ export const ARTICLES: Article[] = [
           {
             kind: 'note',
             text: 'Les commentaires suivent la conservation du dossier : ils disparaissent avec ses données, cinq ans après sa clôture ou dès un effacement demandé par le débiteur. Chaque ajout, modification, suppression et rétablissement est noté au journal d’audit, sans le texte.',
+          },
+        ],
+      },
+      {
+        id: 'dossier-creancier',
+        title: 'Préparer le dossier pour le créancier',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Dans l’onglet « Documents » d’un dossier sur lequel vous agissez, même clos, « Préparer le dossier pour le créancier » écrit un PDF : factures, paiements reçus, solde, échéancier et actions menées, celles que le créancier voit déjà dans son espace. Des valeurs du cabinet encore entre crochets l’empêchent : complétez-les dans Paramètres › Cabinet.',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Commentaires internes : aucun n’y figure par défaut. « Inclure des commentaires internes » en montre la liste, où rien n’est coché ; cochez un par un ceux que le créancier pourra lire, y compris ceux d’un collègue (100 au plus). Le PDF donne leur date et ce qu’ils concernent, jamais le nom de leur auteur ; le code d’accès du débiteur y est masqué.',
+              'Relire, puis partager : « Préparer le PDF » range le fichier dans les documents du dossier, « Non partagé », et l’ouvre. Relisez-le, puis « Partager au créancier » ; la confirmation rappelle le nombre de commentaires inclus. Il apparaît alors dans « Relevés et rapports » de son espace.',
+              'Un commentaire choisi qui change ou disparaît avant l’écriture du PDF arrête la préparation : relisez les commentaires, puis recommencez. Une fois écrit, le PDF garde leur texte, même si l’auteur les modifie ou les supprime ensuite.',
+              'Ce PDF ne part jamais au débiteur : « Envoyer » n’est pas proposé. L’historique du dossier et le journal d’audit notent la préparation et le nombre de commentaires, jamais leur texte.',
+            ],
           },
         ],
       },
@@ -750,7 +769,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['creer-un-dossier', 'envoyer-une-relance', 'enregistrer-un-paiement'],
-    updated: '17/12/2026',
+    updated: '18/12/2026',
   },
   // Créanciers
   {
@@ -1828,9 +1847,48 @@ export const ARTICLES: Article[] = [
           },
         ],
       },
+      {
+        id: 'pointage',
+        title: 'Pointer les virements sur les factures',
+        blocks: [
+          {
+            kind: 'p',
+            text: '« Pointage des virements » se règle dans [Paramètres techniques › Banque](/parametres/techniques/banque) : « Désactivé » par défaut, « Propositions » (chaque crédit est proposé, un collaborateur valide), ou « Automatique ». « Écart toléré » (5.00 € par défaut) borne les frais et arrondis acceptés dans une proposition. « Propositions » accepte aussi un relevé CSV, en secours de la lecture par la banque.',
+          },
+          {
+            kind: 'table',
+            head: ['Cas', 'Ce qui se passe'],
+            rows: [
+              [
+                'Numéro de facture dans le libellé (casse, espaces et tirets ignorés) et montant égal au reste dû',
+                'Sûr. En « Automatique », pointé par l’application si un virement « À rapprocher » l’attend dans le dossier, appliqué dix minutes plus tard ; sinon proposé, marqué sûr.',
+              ],
+              [
+                'Montant exact, émetteur reconnu (compte déjà validé pour ce débiteur, ou nom très proche) et une seule facture possible',
+                'Même chose que ci-dessus.',
+              ],
+              ['Plusieurs factures du même débiteur, paiement partiel, petit écart', 'Proposé, à valider ou rejeter.'],
+              ['Plusieurs factures possibles', 'Jamais pointé seul : chacune est proposée, un collaborateur choisit.'],
+              ['Rien de tout cela', 'Non identifié : dans « À associer », « Associer à un autre dossier ».'],
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Les propositions sont dans l’onglet « Propositions » de [Comptabilité › Banque](/comptabilite?onglet=banque), avec les factures, leur reste dû, la raison et l’écart. « Valider » puis confirmez : appliqué une minute plus tard, « Annuler » dans le message. « Rejeter » ne propose plus ce dossier pour ce virement ; sans autre proposition, le virement passe dans « À associer ». Les boutons n’apparaissent que sur les dossiers où vous pouvez agir.',
+          },
+          {
+            kind: 'p',
+            text: '« Synchroniser maintenant » demande une lecture du compte sans attendre la suivante. « Exporter le rapprochement » prépare pour l’expert-comptable un fichier CSV de la période choisie (400 jours au plus) : chaque opération, son dossier, ses factures, la règle, qui l’a pointée et quand.',
+          },
+          {
+            kind: 'note',
+            text: 'Valider une proposition ou associer un crédit retient le compte de l’émetteur pour ce débiteur (sous une empreinte) ; « Annuler » l’oublie. Chaque pointage est noté : qui, quand, quelle règle. La facture n’est marquée réglée que lorsque son reste dû tombe à zéro ; le paiement s’impute toujours selon la règle légale (intérêts, puis la facture la plus ancienne). Les Directeurs sont prévenus, par notification et par e-mail, quand la lecture de la banque échoue ou que l’accord doit être redonné.',
+          },
+        ],
+      },
     ],
     related: ['valider-les-reversements', 'enregistrer-un-paiement', 'factures-et-avoirs'],
-    updated: '17/12/2026',
+    updated: '19/12/2026',
   },
   // Canaux
   {
@@ -2228,6 +2286,7 @@ export const ARTICLES: Article[] = [
               '« Rattacher à un dossier », dans le détail d’un fichier à classer : cherchez le dossier par débiteur, SIRET, référence ou n° de facture, parmi les dossiers ouverts sur lesquels vous agissez, puis « Rattacher » et confirmez. Le document rejoint le dossier ; l’historique du dossier (« Document rattaché au dossier »), celui du document (« Rattaché au dossier ») et le journal d’audit le notent. Un fichier à classer n’est vu que par qui l’a importé, par le Responsable du recouvrement et par le Développeur avec la délégation administrative, pour le compte du Directeur (qui le rattache aux dossiers qu’il traite, jamais à celui d’un Directeur) ; un fichier bloqué par l’antivirus ne se rattache pas.',
               '« Mettre à la corbeille », dans le détail d’un document (et dans les actions groupées du Directeur) : réservé au Directeur sur ses dossiers, au Responsable du recouvrement et au Développeur qui agit pour le Directeur avec la délégation administrative. Après confirmation, le document disparaît des listes, du dossier et des espaces créancier et débiteur ; « Annuler » le remet aussitôt. Une preuve reste toujours : courrier ou LRAR envoyé, accusé de réception, original avec code, quittance, échéancier, pièce d’un message ou d’une réponse au créancier, document comptable ; un document partagé au créancier ou visible du débiteur aussi, et un fichier en cours d’analyse attend son résultat. Le détail dit alors pourquoi.',
               '« Corbeille », sous les catégories : les documents mis à la corbeille sur les dossiers où vous agissez, avec qui les y a mis, quand, et le jour où ils seront effacés. « Restaurer » remet un document à sa place, pendant 30 jours ; ensuite il est effacé définitivement, la nuit, avec son fichier. L’historique du dossier et le journal d’audit notent chaque mise à la corbeille et chaque restauration.',
+              'Un dossier préparé pour le créancier (« dossier-creancier-… », [La fiche d’un dossier](/aide/statuts-dossier#dossier-creancier)) indique dans son détail le nombre de commentaires internes inclus ; il se partage au créancier, mais ne s’envoie jamais au débiteur.',
               '« + Nouveau courrier » ouvre [Rédiger un courrier](/documents/rediger).',
             ],
           },
@@ -2274,7 +2333,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'modeles-de-documents'],
-    updated: '17/12/2026',
+    updated: '18/12/2026',
   },
   {
     slug: 'modeles-de-documents',
@@ -2325,7 +2384,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              '« Afficher » déplie sous la ligne le modèle en lecture seule, rempli avec des valeurs d’exemple.',
+              '« Afficher » ouvre le modèle dans une fenêtre, en lecture seule, rempli avec des valeurs d’exemple : un courrier, une LRAR, une facture, un devis ou un contrat sous la forme d’une page A4, un e-mail ou un SMS tel qu’il part. Dans l’onglet « E-mails transactionnels », « Aperçu » ouvre aussi une fenêtre. Échap ou « Fermer » la referme.',
               '« Modifier » ouvre la page du modèle : import, validation et versions.',
               '« Masquer » : le modèle reste dans la liste avec le badge « Masqué » et dans l’onglet « Masqués », mais il n’est plus proposé à l’envoi ni à la génération ([Rédiger un courrier](/documents/rediger), [Facturation](/facturation)). Les relances automatiques et les scénarios continuent de l’utiliser, et les reversements la facture de commission mensuelle. « Annuler » dans le message, ou « Réafficher » plus tard.',
               '« Supprimer », sur un modèle ajouté par le cabinet (« + Ajouter un modèle ») seulement, demande une confirmation. Le modèle disparaît de la liste et ne peut plus être réaffiché ; ses versions, l’historique et les documents déjà générés restent intacts, une version en attente de validation est annulée, et son nom peut être repris par un nouveau modèle.',
@@ -3241,7 +3300,10 @@ export const ARTICLES: Article[] = [
               ],
               ['Déposer des créances', 'Une créance avec sa facture PDF, ou un lot en CSV ou Excel'],
               ['Reversements', 'Prochain reversement et historique, relevés PDF et CSV, factures et avoirs du cabinet en PDF'],
-              ['Relevés et rapports', 'Rapports mensuels, documents partagés sur ses dossiers et convention de mandat signée, à télécharger'],
+              [
+                'Relevés et rapports',
+                'Rapports mensuels, documents partagés sur ses dossiers (dont le dossier que le cabinet lui a préparé) et convention de mandat signée, à télécharger',
+              ],
             ],
           },
           {
@@ -3279,7 +3341,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['valider-un-depot', 'releve-de-reversement', 'espace-debiteur'],
-    updated: '17/12/2026',
+    updated: '19/12/2026',
   },
   {
     slug: 'espace-debiteur',
@@ -3297,7 +3359,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Le débiteur ouvre paiement.legarec.fr, ou le lien reçu par e-mail ou SMS.',
-              'Il choisit « Une entreprise » (avec son SIREN) ou « Un particulier » (avec la référence LGR-AAAA-NNNNN, indiquée en haut du courrier, de l’e-mail ou du SMS), puis saisit son code d’accès et clique sur « Accéder à mon dossier ».',
+              'Il choisit « Une entreprise » (avec son SIREN) ou « Un particulier » (avec la référence LGR-AAAA-NNNNN, indiquée en haut du courrier, de l’e-mail ou du SMS), puis saisit son code d’accès et clique sur « Accéder à mon dossier ». Le SIREN, la référence du dossier et le code d’accès se saisissent dans des cases centrées, une par caractère ; les 9 cases du SIREN sont groupées par trois, comme il s’écrit (« 512 384 920 »), et un SIREN collé, avec ou sans espaces, les remplit toutes.',
               'Sans code, « Recevoir mon code par SMS » l’envoie au numéro enregistré dans le dossier, s’il y en a un.',
             ],
           },

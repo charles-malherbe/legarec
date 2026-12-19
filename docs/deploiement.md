@@ -116,7 +116,7 @@ Un fichier par conteneur dans `/etc/legarec/`, d'après `infra/valeurs/*.exemple
 
 | Fichier | Groupe | Valeurs |
 |---|---|---|
-| `caddy.env` | 10110 | `ACME_EMAIL`, `AUTHORIZED_IPS` (adresses du cabinet, séparées par une espace), `S3_REGION` (`eu-west-par`, déjà écrite) |
+| `caddy.env` | 10110 | `ACME_EMAIL`, `AUTHORIZED_IPS` (adresses du cabinet, séparées par une espace), `S3_REGION` (`eu-west-par`, déjà écrite) ; facultatif, `BANK_AUTHORIZED_IPS` (18/12/2026) : seules ces adresses ouvrent Comptabilité (`/staff/accounting/*`), absent = ouvert comme avant (`docs/banque-mise-en-service.md`) |
 | `api.env` | 10101 | `DATABASE_URL`, `VALKEY_URL`, `VAULT_MASTER_KEY`, `SESSION_SIGNING_KEY`, adresses des portails ; rien d'autre (les modes des services, l'IA et le bucket se règlent dans Paramètres techniques depuis le 07/12/2026 : « Réglages passés dans Paramètres techniques ») |
 | `worker.env` | 10102 | `JOBS_DATABASE_URL`, les mêmes `VALKEY_URL`, `VAULT_MASTER_KEY` et `SESSION_SIGNING_KEY` ; rien d'autre (même renvoi) |
 | `migration.env` | 10104 | `MIGRATION_DATABASE_URL` |

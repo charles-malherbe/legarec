@@ -1395,7 +1395,7 @@ const exchangesFound = (session: Session, params: URLSearchParams, query: string
 };
 
 /** A case as « Commentaires » reads it (17/12/2026): null when the session does not read it. */
-const commentedCase = (id: unknown, session: Session): CommentedCase | null => {
+export const commentedCase = (id: unknown, session: Session): CommentedCase | null => {
   const item = find(id);
   if (!item || !canReadCase(session, ownership(item))) return null;
   return {

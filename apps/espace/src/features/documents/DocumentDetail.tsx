@@ -1,4 +1,5 @@
 import {
+  creditorFileComments,
   DOCUMENT_CATEGORIES,
   DOCUMENT_SENDING_REFUSALS,
   DOCUMENT_TRASH_DAYS,
@@ -73,11 +74,12 @@ export function DocumentDetail({ item, onBack, ref, under }: Props) {
   const share = () =>
     confirm({
       title: 'Partager ce document au créancier ?',
-      body: 'Le document devient visible dans l’espace créancier. Vérifiez qu’il ne contient pas le code d’accès du débiteur : ce code ouvre les dossiers de tous ses créanciers.',
+      body: `${item.creditorFile?.comments ? 'Ce dossier contient des commentaires internes : le créancier pourra les lire et garder le fichier. ' : ''}Le document devient visible dans l’espace créancier. Vérifiez qu’il ne contient pas le code d’accès du débiteur : ce code ouvre les dossiers de tous ses créanciers.`,
       confirmLabel: 'Partager',
       details: [
         { k: 'Document', v: item.name },
         { k: 'Créancier', v: item.creditor },
+        ...(item.creditorFile ? [{ k: 'Commentaires', v: creditorFileComments(item.creditorFile.comments) }] : []),
       ],
       onConfirm: async () => {
         await change(`/documents/${item.id}/share`);
@@ -174,6 +176,12 @@ export function DocumentDetail({ item, onBack, ref, under }: Props) {
             <dt>Partage</dt>
             <dd>{[item.sharedOn && `Créancier${on(item.sharedOn)}`, item.visibleToDebtor && 'Débiteur'].filter(Boolean).join(', ') || 'Non partagé'}</dd>
           </div>
+          {item.creditorFile && (
+            <div>
+              <dt>Commentaires</dt>
+              <dd>{creditorFileComments(item.creditorFile.comments)}</dd>
+            </div>
+          )}
           {/* The last sending of the document, once there is one. */}
           {item.tracking !== '—' && (
             <div>
@@ -235,7 +243,7 @@ function allowed(item: DocumentItem) {
   return {
     scanned,
     shareable: free && !item.sharedOn,
-    sendable: free && item.kind === 'PDF',
+    sendable: free && item.kind === 'PDF' && !item.creditorFile,
     why:
       item.state === 'BLOCKED'
         ? 'L’antivirus a bloqué ce fichier : il ne peut être ni téléchargé, ni partagé, ni envoyé.'
@@ -249,7 +257,9 @@ function allowed(item: DocumentItem) {
                 ? 'Ce document contient le code d’accès du débiteur : il ne peut être ni partagé, ni envoyé.'
                 : item.kind !== 'PDF'
                   ? 'Seul un PDF part par courrier.'
-                  : null,
+                  : item.creditorFile
+                    ? 'Dossier préparé pour le créancier : il ne part jamais au débiteur.'
+                    : null,
   };
 }
 

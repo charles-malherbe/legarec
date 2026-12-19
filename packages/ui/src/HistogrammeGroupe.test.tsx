@@ -31,7 +31,7 @@ it('draws the series side by side, says every figure, and writes them under the 
   expect(within(chart).getByText('Confié')).toBeVisible();
   expect(within(chart).getByText('Recouvré')).toBeVisible();
   expect(within(chart).getByText('Novembre')).toBeVisible();
-  expect(within(chart).getByText('186 k€')).toBeVisible();
+  expect(within(chart).getByText('186')).toHaveTextContent('186 k€');
   expect(chart.querySelectorAll('[class*="pastille"]')).toHaveLength(2 + 4);
   expect(await axeViolations(document.body)).toEqual([]);
 });

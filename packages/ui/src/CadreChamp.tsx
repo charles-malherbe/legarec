@@ -21,13 +21,15 @@ export function CadreChamp(props: {
   optional?: boolean;
   help?: string;
   error?: string;
+  /** Label, control and help centred in their column. */
+  centered?: boolean;
   children: ReactNode;
   layout?: LayoutProps['layout'];
 }) {
   const { id, label, help, error } = props;
   const Label = props.labelAs === 'span' ? 'span' : 'label';
   return (
-    <div className={css.root} style={props.layout}>
+    <div className={css.root} style={props.layout} data-centered={props.centered || undefined}>
       {!props.hideLabel && (
         <Label id={`${id}-label`} htmlFor={Label === 'label' ? id : undefined} className={css.label}>
           {label}

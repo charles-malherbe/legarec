@@ -1,5 +1,9 @@
 import {
   AI_PROVIDERS,
+  BANK_TOLERANCE_DEFAULT,
+  BANK_TOLERANCE_MAX_EUROS,
+  bankMatchingOf,
+  type BankMatchingMode,
   EMAIL_CHECKS_MONTHLY_DEFAULT,
   PRICE_MAX,
   priceOf,
@@ -34,6 +38,11 @@ export interface ServiceSetup {
   bodacc: BodaccSetup;
   /** The dedicated account read by GoCardless Bank Account Data (Paramètres techniques › Banque, 17/12/2026): simulated otherwise. */
   bank: boolean;
+  /**
+   * The pointing of the credits on the invoices (Paramètres techniques › Banque, 18/12/2026): off until it is changed. Not a
+   * service called outside: the same in every environment.
+   */
+  bankMatching: { mode: BankMatchingMode; tolerance: number };
   /** Where SMS Partner posts the answers (was API_PUBLIC_URL). */
   api: string;
   /** What `aiSetup` reads: off unless everything is there. */
@@ -107,6 +116,10 @@ export function serviceSetup(stored: (key: string) => Value | undefined, nodeEnv
     // Safe on: a debtor in collective procedure must not be pursued (art. L. 622-21 du Code de commerce); only `false` turns it off.
     bodacc: { active: raw('BODACC_ENABLED') !== false, real: production && raw('BODACC_ENABLED') !== false },
     bank: on('BANK_ENV'),
+    bankMatching: {
+      mode: bankMatchingOf(raw('BANK_MATCHING')),
+      tolerance: Math.round((priceOf(text('BANK_TOLERANCE') ?? BANK_TOLERANCE_DEFAULT, BANK_TOLERANCE_MAX_EUROS) ?? 0) * 100),
+    },
     api: (text('API_PUBLIC_URL') ?? API_DEFAULT).replace(/\/$/u, ''),
     ai: {
       NODE_ENV: nodeEnv,
@@ -176,3 +189,6 @@ export class LiveServices {
     clearInterval(this.timer);
   }
 }
+
+/** « Pointage des virements » and « Écart toléré », read in the transaction of whoever asks (team or worker). */
+export const readBankMatching = async (tx: Transaction) => (await readServices(tx, 'any')).bankMatching;

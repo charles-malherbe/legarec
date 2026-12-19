@@ -81,6 +81,40 @@ export default tseslint.config(
     },
   },
   {
+    // Icons: Tabler only, and only through the catalogue of packages/ui (Icone, Bouton's icon) (18/12/2026).
+    files: ['apps/{espace,partenaires,paiement}/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'],
+    ignores: ['packages/ui/src/icons.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            { name: '@tabler/icons-react', message: 'Use Icone (or the icon of Bouton) with a name of the catalogue, packages/ui/src/icons.ts.' },
+            { name: '@mantine/core', importNames: ['ActionIcon'], message: 'Use Bouton with iconOnly: its label becomes the aria-label.' },
+          ],
+          patterns: [
+            {
+              group: [
+                'lucide-react',
+                'react-icons',
+                'react-icons/*',
+                'react-feather',
+                '@heroicons/*',
+                '@phosphor-icons/*',
+                '@fortawesome/*',
+                '@mui/icons-material',
+                '@mui/icons-material/*',
+                '@radix-ui/react-icons',
+                '@iconify/*',
+              ],
+              message: 'Tabler only, through Icone and the catalogue of packages/ui/src/icons.ts.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['apps/api/src/**/*.ts'],
     ignores: ['**/*.test.ts'],
     rules: { 'no-console': 'error', 'no-restricted-syntax': ['error', ...CONSTANT_LOGS] },

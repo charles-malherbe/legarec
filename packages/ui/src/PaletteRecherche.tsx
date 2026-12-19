@@ -35,7 +35,7 @@ export interface PaletteRechercheProps {
 }
 
 /** Debtors and creditors keep their initials; the other results show what they are. */
-const ICONS: Partial<Record<SearchHitKind, IconName>> = { invoice: 'invoice', page: 'arrow-right', action: 'plus', setting: 'settings', help: 'help' };
+const ICONS: Partial<Record<SearchHitKind, IconName>> = { invoice: 'invoice', page: 'arrow-right', action: 'plus', setting: 'sliders', help: 'help' };
 
 /** Lower case and without accents, as the search compares: each character remembers where it comes from in the text. */
 function fold(text: string) {

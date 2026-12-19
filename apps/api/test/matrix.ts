@@ -70,6 +70,15 @@ const supports = only({ director: 204, manager: 204, developer: 204 });
 /** The team: also the Developer, with their administrative delegation (04/12/2026). */
 const team = supports;
 
+/** « Pointage des virements » in « Propositions » (18/12/2026): the routes of the pointing answer; their common start back. */
+async function matchingOn(test: TestApp): Promise<string> {
+  await test.database.admin.query(
+    `INSERT INTO settings (key, value, updated_by) SELECT 'technical.banque.pointage', to_jsonb('Propositions'::text), u.id FROM users u WHERE u.role = 'DIRECTOR'
+     ORDER BY u.created_at LIMIT 1 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+  );
+  return '/staff/accounting/bank';
+}
+
 /** The Director in office created first: the Directeur signataire by default (question 378). */
 let firstDirector = '';
 /** A PNG of one pixel, read to its header (the signature of a Director, question 308). */
@@ -174,6 +183,15 @@ const openRequest = async (test: TestApp) => {
   return { caseId: made.id, requestId: rows[0]!.id };
 };
 
+/** A file for the creditor asked by the manager on a case held by nobody (question 485). */
+const creditorFile = async (test: TestApp) => {
+  const made = await newCase(test);
+  const { rows } = await test.database.admin.query<{ id: string }>(
+    "INSERT INTO creditor_files (case_id, creditor_id, comments_digest, requested_by) VALUES ($1, $2, repeat('0', 64), $3) RETURNING id",
+    [made.id, made.creditorId, test.s.manager],
+  );
+  return `/staff/cases/${made.id}/creditor-files/${rows[0]!.id}`;
+};
 /** A comment of the manager on a case held by nobody (« Commentaires », 17/12/2026). */
 const managerComment = async (test: TestApp) => {
   const made = await newCase(test);
@@ -874,6 +892,16 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ deleted: true }),
     expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
   },
+  // « Dossier remis au créancier » (question 485): whoever acts on the case; the Director only reads the case of nobody.
+  'POST /staff/cases/:id/creditor-files': {
+    path: async (test) => `/staff/cases/${(await newCase(test)).id}/creditor-files`,
+    body: () => ({ comments: [] }),
+    expect: only({ director: 403, manager: 200, managerAlone: 200, developer: 200, officerA: 404, officerB: 404, liar: 404 }),
+  },
+  'GET /staff/cases/:id/creditor-files/:fileId': {
+    path: creditorFile,
+    expect: only({ director: 200, manager: 200, managerAlone: 200, developer: 200, officerA: 404, officerB: 404, liar: 404 }),
+  },
   // The status of an invoice (17/12/2026): whoever acts on the case, as a note; the Director holds no case of nobody.
   'PUT /staff/cases/:id/invoices/:invoiceId/state': {
     path: async (test) => {
@@ -1311,6 +1339,38 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: () => `/staff/accounting/bank/transactions/${randomUUID()}/restore`,
     body: () => ({ version: 1 }),
     expect: only({ director: 404, manager: 404, developer: 404 }),
+  },
+  // Pointage sur les factures (18/12/2026): behind « Pointage des virements », turned to « Propositions » for these calls.
+  'GET /staff/accounting/bank/transactions': {
+    path: async (test) => `${await matchingOn(test)}/transactions?status=TO_MATCH&size=50`,
+    expect: only({ director: 200, manager: 200, developer: 200 }),
+  },
+  'GET /staff/accounting/bank/invoices/unpaid': {
+    path: async (test) => `${await matchingOn(test)}/invoices/unpaid`,
+    expect: only({ director: 200, manager: 200, developer: 200 }),
+  },
+  'GET /staff/accounting/bank/proposals': {
+    path: async (test) => `${await matchingOn(test)}/proposals`,
+    expect: only({ director: 200, manager: 200, developer: 200 }),
+  },
+  'GET /staff/accounting/bank/export': {
+    path: async (test) => `${await matchingOn(test)}/export?from=2026-12-01&to=2026-12-18&format=csv`,
+    expect: only({ director: 200, manager: 200, developer: 200 }),
+  },
+  'POST /staff/accounting/bank/transactions/:id/proposals/accept': {
+    path: async (test) => `${await matchingOn(test)}/transactions/${randomUUID()}/proposals/accept`,
+    body: () => ({ caseId: randomUUID(), invoiceIds: [randomUUID()], rule: 'INVOICE_NUMBER', mode: 'RECORD', expectedAmount: 100, version: 1 }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
+  },
+  'POST /staff/accounting/bank/transactions/:id/proposals/reject': {
+    path: async (test) => `${await matchingOn(test)}/transactions/${randomUUID()}/proposals/reject`,
+    body: () => ({ caseId: randomUUID(), version: 1 }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
+  },
+  'POST /staff/accounting/bank/sync': {
+    path: async (test) => `${await matchingOn(test)}/sync`,
+    body: () => ({}),
+    expect: only({ director: 202, manager: 202, developer: 202 }),
   },
   'POST /staff/billing': {
     body: () => ({ type: 'INVOICE', templateId: 'forfait', clientId: randomUUID(), lines: [], terms: [], draft: true }),

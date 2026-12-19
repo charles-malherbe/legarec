@@ -132,8 +132,5 @@
     "app": "paiement",
     "route": "/espace/page-inexistante"
   },
-  "Enrichment": {
-    "app": "espace",
-    "route": "/enrichissement"
-  }
+  "ComptabiliteBanque": { "app": "espace", "route": "/comptabilite?onglet=banque", "account": "ad" }
 }

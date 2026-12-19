@@ -11,3 +11,8 @@
   padding: var(--sp-4) var(--sp-5);
   border-bottom: 1px solid var(--border);
 }
+/* « Préparer le dossier pour le créancier » (question 485), under the zone of the files. */
+.prepare {
+  padding: var(--sp-3) var(--sp-5);
+  border-bottom: 1px solid var(--border);
+}

@@ -152,6 +152,8 @@ export const AUDIT_ACTIONS = {
   CASE_COMMENT_CHANGED: 'Commentaire interne modifié',
   CASE_COMMENT_DELETED: 'Commentaire interne supprimé',
   CASE_COMMENT_RESTORED: 'Commentaire interne rétabli',
+  // « Dossier remis au créancier » (question 485): how many comments, never which nor their text.
+  CREDITOR_FILE_ASKED: 'Dossier pour le créancier préparé : {count} commentaires internes inclus',
   INVOICE_STATE_CHANGED: 'Statut d’une facture modifié',
   INSOLVENCY_SUSPENSION_LIFTED: 'Suspension pour procédure collective levée : {count} avis du BODACC',
   INSOLVENCY_SUSPENSION_RESTORED: 'Suspension pour procédure collective rétablie : {count} avis du BODACC',
@@ -175,6 +177,8 @@ export const AUDIT_ACTIONS = {
   EMAIL_CHECKS_SET_TO_SIMULATED: 'Vérification des e-mails (Hunter.io) repassée en simulée',
   BANK_FEED_SET_TO_PRODUCTION: 'Lecture de la banque (GoCardless) passée en production',
   BANK_FEED_SET_TO_SIMULATED: 'Lecture de la banque (GoCardless) repassée en simulée',
+  BANK_MATCHING_SET_TO_AUTO: 'Pointage des virements passé en automatique',
+  BANK_MATCHING_SET_TO_MANUAL: 'Pointage des virements repassé hors automatique',
   MAINTENANCE_STARTED: 'Mode maintenance activé',
   MAINTENANCE_ENDED: 'Mode maintenance désactivé',
   MAINTENANCE_SCHEDULED: 'Maintenance programmée',
@@ -241,6 +245,9 @@ export const AUDIT_ACTIONS = {
   BANK_STATEMENT_IMPORTED: 'Relevé du compte dédié importé : {count} opérations nouvelles',
   BANK_CONNECTION_ASKED: 'Connexion du compte dédié demandée à la banque',
   BANK_CONNECTION_ENDED: 'Compte dédié déconnecté',
+  // Pointage sur les factures (18/12/2026).
+  BANK_PROPOSAL_REJECTED: 'Proposition de pointage d’un crédit rejetée',
+  BANK_RECONCILIATION_EXPORTED: 'Rapprochement bancaire exporté : {count} opérations',
   // Quotes and contracts, the answer of the client noted by hand (question 299)
   COMMERCIAL_DRAFT_SAVED: 'Brouillon de devis ou de contrat enregistré',
   COMMERCIAL_DRAFT_DELETED: 'Brouillon de devis ou de contrat supprimé',

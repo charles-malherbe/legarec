@@ -107,12 +107,13 @@ key="$(enrichment keys create --name ci | tail -n 1)"
 [[ "$key" == lgr_* ]] || fail 'no key for the enrichment service'
 expect 200 "$v1/verify" --request POST --header "Authorization: Bearer $key" --header 'Content-Type: application/json' --data '{"email":"sans-arobase"}'
 docker compose exec -T n8n node -e "fetch('http://enrichissement:3100/v1/health').then((answer) => process.exit(answer.ok ? 0 : 1), () => process.exit(1))" || fail 'n8n does not reach the enrichment service'
-# Its backup, on a file that knows nothing: the key comes back.
-saved="$(enrichment backup list | head -n 1)"
+# Its backup, on a file that knows nothing: the key comes back. Each answer read whole, for the reason above.
+saved="$(enrichment backup list)"; saved="${saved%%$'\n'*}"
 [ -n "$saved" ] || fail 'no backup of the enrichment service'
 enrichment backup create > /dev/null
-saved="$(enrichment backup list | head -n 1)"
-docker compose run --rm -T --no-deps --env ENRICHMENT_DATABASE=/tmp/empty.sqlite enrichissement node --env-file=/run/secrets/enrichissement dist/cli.js backup restore "$saved" | grep -q 'Remis en place : 1 clés' || fail 'restoration of the enrichment service'
+saved="$(enrichment backup list)"; saved="${saved%%$'\n'*}"
+restored="$(docker compose run --rm -T --no-deps --env ENRICHMENT_DATABASE=/tmp/empty.sqlite enrichissement node --env-file=/run/secrets/enrichissement dist/cli.js backup restore "$saved")"
+grep -q 'Remis en place : 1 clés' <<< "$restored" || fail 'restoration of the enrichment service'
 # Off, and wrong here: the probe says so.
 if enrichment smtp check > /dev/null 2>&1; then fail 'an SMTP identity out of nowhere'; fi
 enrichment keys revoke ci > /dev/null

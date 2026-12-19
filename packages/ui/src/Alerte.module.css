@@ -74,13 +74,15 @@
 }
 /* « Masquer le message » or « Fermer »: the close button of Mantine, as a small ghost button of Legarec. */
 .close {
+  position: absolute;
+  top: var(--sp-2);
+  right: var(--sp-2);
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: var(--control-xs);
   height: var(--control-xs);
-  margin: calc(var(--sp-1) * -1) calc(var(--sp-1) * -1) 0 0;
   padding: 0;
   border: 0;
   border-radius: var(--r-sm);
@@ -91,4 +93,9 @@
 .close:hover {
   background: var(--surface-3);
   color: var(--text);
+}
+
+/* Room for our own close button, placed in the corner (18/12/2026). */
+.root[data-closable] .body {
+  padding-right: var(--control-xs);
 }

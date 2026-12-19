@@ -39,6 +39,18 @@ describe('bodies of the requests', () => {
       ['/cases/demo/comments', { invoiceId: null, text: 'x'.repeat(2001) }],
       ['/cases/demo/comments', { invoiceId: null, text: 'Voir <a href="https://exemple.test">ici</a>' }],
       ['/cases/demo/comments', { invoiceId: 'x'.repeat(65), text: 'Bonjour' }],
+      // « Dossier remis au créancier » (question 485): each comment once, 100 at most, and never left unsaid.
+      ['/cases/demo/creditor-files', {}],
+      [
+        '/cases/demo/creditor-files',
+        {
+          comments: [
+            { id: 'a', editedAt: null },
+            { id: 'a', editedAt: null },
+          ],
+        },
+      ],
+      ['/cases/demo/creditor-files', { comments: Array.from({ length: 101 }, (_, index) => ({ id: `c${index}`, editedAt: null })) }],
     ] as const)
       expect(acceptsBody('staff', 'POST', path, JSON.stringify(body)), path).toBe(false);
   });
@@ -225,6 +237,15 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     ],
     'PUT /cases/:id/comments/:commentId': [{ text: 'Préférer le téléphone le matin, avant 9 h 30.' }],
     'PUT /cases/:id/comments/:commentId/deleted': [{ deleted: true }, { deleted: false }],
+    'POST /cases/:id/creditor-files': [
+      { comments: [] },
+      {
+        comments: [
+          { id: 'cm-demo-1', editedAt: null },
+          { id: 'cm-demo-2', editedAt: '2026-12-18T10:00:00.000Z' },
+        ],
+      },
+    ],
     'PUT /cases/:id/invoices/:invoiceId/state': [{ state: 'DUPLICATE_REQUEST' }, { state: 'TO_PROCESS' }],
     'POST /deposits/:id/accept': [{ expectedTotal: 1_250_000 }],
     'POST /deposits/:id/refuse': [{ reason: 'Créance déjà réglée selon le débiteur : justificatif demandé au créancier.' }],
@@ -321,6 +342,18 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /accounting/bank/transactions/:id/undo': [{ version: 2 }],
     'POST /accounting/bank/transactions/:id/out-of-scope': [{ version: 1 }],
     'POST /accounting/bank/transactions/:id/restore': [{ version: 2 }],
+    'POST /accounting/bank/transactions/:id/proposals/accept': [
+      {
+        caseId: '0193b7a4-6f1c-7c3e-9a1b-2f5d8e9c0a11',
+        invoiceIds: ['0193b7a4-6f1c-7c3e-9a1b-2f5d8e9c0a12'],
+        rule: 'INVOICE_NUMBER',
+        mode: 'RECORD',
+        expectedAmount: 124050,
+        version: 1,
+      },
+    ],
+    'POST /accounting/bank/transactions/:id/proposals/reject': [{ caseId: '0193b7a4-6f1c-7c3e-9a1b-2f5d8e9c0a11', version: 1 }],
+    'POST /accounting/bank/sync': [{}],
     'POST /credit-notes': [
       {
         invoiceId: 'fa-0116',
@@ -594,6 +627,7 @@ const MAY_BE_EMPTY = [
   'POST /templates/:id/restore',
   'POST /transactional-emails/:id/restore',
   'POST /account/two-factor/webauthn/verify',
+  'POST /accounting/bank/sync',
 ];
 /** Answers of the browser, fields of a setting, terms of a contract: their content is checked further by the API. */
 const OPEN = ['POST /account/two-factor/webauthn/verify', 'PUT /settings/:scope/:id'];
