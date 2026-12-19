@@ -318,7 +318,7 @@ function TelephonyGuide() {
           heads={['Mode', 'Ce qui se passe']}
           rows={[
             ['Production', 'L’application 3CX de chacun passe l’appel. Legarec affiche les appels entrants et l’état des postes, et peut raccrocher.'],
-            ['Simulé', 'Rien n’est demandé à 3CX. La page Appels montre des débiteurs d’exemple, sous le bandeau « Démonstration ».'],
+            ['Simulé', 'Rien n’est demandé à 3CX. La page Appels montre des débiteurs d’exemple, sous un bandeau qui le signale.'],
             ['Production sans clé ni adresse', 'Les appels entrants et l’état des postes ne s’affichent pas. « État du service » dit ce qui manque.'],
           ]}
         />
