@@ -11,9 +11,9 @@ export const ICONS = ['favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'ic
 const TYPES: Record<string, string> = { ico: 'image/x-icon', png: 'image/png', webmanifest: 'application/manifest+json' };
 /**
  * Browsers keep a favicon long: the links say so (07/12/2026 the emblem, 13/12/2026 the adaptive icon, then the monogram L
- * the user gave), so that the one of before goes.
+ * the user gave, 19/12/2026 the emblem of the logo), so that the one of before goes.
  */
-const VERSION = '?v=5';
+const VERSION = '?v=6';
 
 export const manifest = (name: string, short: string) =>
   JSON.stringify({
@@ -56,8 +56,8 @@ export function siteIcons(name: string, short = 'Legarec'): Plugin {
     generateBundle() {
       for (const [fileName, source] of Object.entries(files())) this.emitFile({ type: 'asset', fileName, source });
     },
-    // The links of the kit. No SVG: browsers would prefer it. The ICO is the one the user gave (13/12/2026): the monogram L,
-    // drawn for 16, 32 and 48 px (`FAVICON_SIZES`).
+    // The links of the kit. No SVG: browsers would prefer it. The ICO is the emblem of the logo on night blue (19/12/2026,
+    // `scripts/icones-embleme.mjs`), drawn for 16, 32 and 48 px (`FAVICON_SIZES`).
     transformIndexHtml: () => [
       {
         tag: 'link',
