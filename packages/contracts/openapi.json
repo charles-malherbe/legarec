@@ -21061,6 +21061,25 @@
                         "additionalProperties": false
                       }
                     },
+                    "colleagues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "items": {
                       "type": "array",
                       "items": {
@@ -21120,6 +21139,7 @@
                   "required": [
                     "canWrite",
                     "invoices",
+                    "colleagues",
                     "items"
                   ],
                   "additionalProperties": false

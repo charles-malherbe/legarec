@@ -1,6 +1,6 @@
 import { caseChoices, companyName, formatCents, importDone, importReport, type ImportReport } from '@legarec/contracts';
-import { saveFile, upload } from '@legarec/platform';
-import { Alerte, Badge, Bouton, Carte, ChampChoix, DepotFichiers, EtatListe, PageHeader, useConfirm, useToast } from '@legarec/ui';
+import { upload } from '@legarec/platform';
+import { Alerte, Badge, Bouton, BoutonTelechargement, Carte, ChampChoix, DepotFichiers, EtatListe, PageHeader, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -127,12 +127,12 @@ function Importer({ creditors }: { creditors: { id: string; name: string }[] }) 
             onChange={(next) => void analyse(next)}
           />
           <div>
-            <Bouton
+            <BoutonTelechargement
               variant="link"
               size="sm"
-              icon="download"
               label="Télécharger le modèle"
-              onPress={() => saveFile(new Blob(['﻿', TEMPLATE], { type: 'text/csv;charset=utf-8' }), 'modele-import-factures.csv')}
+              data={() => new Blob(['\ufeff', TEMPLATE], { type: 'text/csv;charset=utf-8' })}
+              fileName="modele-import-factures.csv"
             />
           </div>
           {!creditorId && files.length > 0 && <Alerte tone="info" compact text="Choisissez le créancier : le fichier sera lu pour lui." />}

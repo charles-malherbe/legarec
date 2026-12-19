@@ -114,6 +114,7 @@ enum NotificationKind {
   BANK_CONSENT_ENDING
   PLAN_EXPIRED
   BANK_FEED_FAILED
+  COMMENT_MENTION
 
   @@map("notification_kind")
 }

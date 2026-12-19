@@ -1,5 +1,5 @@
 import { membersData, personName, ROLE_LABELS, type Member } from '@legarec/contracts';
-import { Bouton, Carte, Champ, EtatListe, Tableau, useToast } from '@legarec/ui';
+import { Bouton, Carte, ChampNombre, EtatListe, Tableau, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
@@ -55,11 +55,11 @@ export function ExtensionsCard({ title, description }: { title: string; descript
             render: (row) =>
               editing?.id === row.id ? (
                 <span className={layout.inline}>
-                  <Champ
+                  <ChampNombre
                     label={`Poste de ${personName(row.firstName, row.lastName)}`}
                     hideLabel
                     value={extension}
-                    inputMode="numeric"
+                    kind="digits"
                     maxLength={6}
                     error={problem}
                     onChange={(next) => {

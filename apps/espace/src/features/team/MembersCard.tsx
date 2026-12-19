@@ -22,6 +22,7 @@ import {
   Carte,
   Champ,
   ChampChoix,
+  ChampNombre,
   EtatListe,
   Indicateur,
   type IndicateurProps,
@@ -334,11 +335,11 @@ export function MembersCard() {
               render: (row) =>
                 editing?.id === row.id ? (
                   <span className={layout.inline}>
-                    <Champ
+                    <ChampNombre
                       label={`Poste de ${firstNameCase(row.firstName)}`}
                       hideLabel
                       value={extension}
-                      inputMode="numeric"
+                      kind="digits"
                       maxLength={5}
                       onChange={setExtension}
                       layout={{ width: 80 }}

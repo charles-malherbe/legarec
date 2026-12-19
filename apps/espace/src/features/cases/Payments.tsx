@@ -91,7 +91,7 @@ export function PaymentForm({ data, onClose }: { data: CaseDetail; onClose: () =
           <ChampNombre label="Montant" kind="amount" min={0} suffix="€" required value={amount} error={errors.amount} onChange={setAmount} />
           {method === 'CHEQUE' ? (
             <>
-              <Champ label="Numéro du chèque" inputMode="numeric" required value={chequeNumber} error={errors.chequeNumber} onChange={setChequeNumber} />
+              <ChampNombre label="Numéro du chèque" kind="digits" required value={chequeNumber} error={errors.chequeNumber} onChange={setChequeNumber} />
               <Champ label="Banque" required value={bank} error={errors.bank} onChange={setBank} />
               <Champ label="Date de réception" type="date" required value={receivedOn} error={errors.receivedOn} onChange={setReceivedOn} />
               <Champ label="Date de remise" type="date" optional value={depositedOn} error={errors.depositedOn} onChange={setDepositedOn} />

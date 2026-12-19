@@ -1,6 +1,11 @@
 .root {
   display: inline-flex;
 }
+/* The native box stays invisible, locked too: the rule of tokens.css for `aria-disabled` (opacity .55) would show it over the
+   switch and its label. */
+.root .input.input {
+  opacity: 0;
+}
 .body {
   align-items: center;
   gap: var(--sp-2h);

@@ -142,3 +142,45 @@ describe('the comments of a case', () => {
     expect(await rows('SELECT 1 FROM case_comments WHERE case_id = $1', [made!.id])).toEqual([]);
   });
 });
+
+describe('the colleagues cited in a comment (19/12/2026)', () => {
+  const notices = async (userId: string) =>
+    rows<{ actor_id: string; case_id: string }>("SELECT actor_id, case_id FROM notifications WHERE kind = 'COMMENT_MENTION' AND user_id = $1", [userId]);
+
+  it('offers who reads the case, oneself apart, and nobody to who does not act on it', async () => {
+    const names = (await list()).colleagues.map((colleague) => colleague.name);
+    expect(names).toEqual(expect.arrayContaining(['Dora Test', 'Remi Test']));
+    for (const absent of ['Alba Test', 'Beno Test', 'Devon Test']) expect(names).not.toContain(absent);
+    // The Director reads the case of another without acting on it: no list.
+    expect((await list('director')).colleagues).toEqual([]);
+  });
+
+  it('tells those cited by their name, once, and nobody who may not be cited', async () => {
+    const text = 'Voir avec @Remi Test avant la relance.';
+    const made = await add('officerA', { text, mentions: [test.s.manager, test.s.officerB, test.s.officerA] });
+    expect(made.status).toBe(201);
+    expect(await notices(test.s.manager)).toEqual([{ actor_id: test.s.officerA, case_id: test.s.cases.ofA }]);
+    expect(await notices(test.s.officerB)).toEqual([]);
+    expect(await notices(test.s.officerA)).toEqual([]);
+    const id = (made.body as { id: string }).id;
+    // A change tells only who is newly cited.
+    const changed = await test.call('PUT', `${path()}/${id}`, {
+      as: 'officerA',
+      body: { text: `${text} Copie à @Dora Test.`, mentions: [test.s.manager, test.s.director] },
+    });
+    expect(changed.status).toBe(204);
+    expect(await notices(test.s.manager)).toHaveLength(1);
+    expect(await notices(test.s.director)).toEqual([{ actor_id: test.s.officerA, case_id: test.s.cases.ofA }]);
+    // An id without its name in the text tells nobody.
+    expect((await add('officerA', { text: 'Sans citation.', mentions: [test.s.director] })).status).toBe(201);
+    expect(await notices(test.s.director)).toHaveLength(1);
+    const told = await test.call('GET', '/staff/notifications', { as: 'director' });
+    expect(JSON.stringify(told.body)).toContain('vous a cité dans un commentaire du dossier de Débiteur UN');
+    expect(JSON.stringify(told.body)).not.toContain('Copie à');
+  });
+
+  it('refuses more colleagues than a comment cites', async () => {
+    const many = Array.from({ length: 21 }, () => randomUUID());
+    expect((await add('officerA', { text: 'Trop.', mentions: many })).status).toBe(422);
+  });
+});

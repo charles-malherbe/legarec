@@ -1,0 +1,17 @@
+/* A text field of several lines, as `textarea.input` of Champ: the highlighter of the citations sits under the same text. */
+.input {
+  height: auto;
+  min-height: calc(var(--control-md) * 2);
+  padding: var(--sp-2h) var(--sp-3);
+  line-height: 1.5;
+}
+/* A colleague cited: the pale blue of Legarec behind the name. */
+.highlight {
+  border-radius: var(--r-xs);
+  background: var(--bleu-pale);
+}
+.empty {
+  padding: var(--sp-2) var(--sp-2h);
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}

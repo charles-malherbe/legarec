@@ -344,7 +344,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'qualifier-un-appel'],
-    updated: '13/12/2026',
+    updated: '19/12/2026',
   },
   // Affichage
   {
@@ -445,7 +445,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Champ de téléphone : le pays se choisit à gauche du numéro, la France d’abord ; la liste se cherche en français (« Belgique », « Irlande ») ou par indicatif. Tapez le numéro comme vous le dites, « 06 12 34 56 78 » : il s’affiche avec son indicatif, « +33 6 12 34 56 78 », et il est enregistré comme le cabinet l’écrit, « 06 12 34 56 78 ». Taper « + » puis l’indicatif change aussi de pays. Là où seul un numéro de France est accepté (coordonnées d’un débiteur, interlocuteur d’un créancier, téléphone du service), la liste ne propose que la France.',
+              'Champ de téléphone : le pays se choisit à gauche du numéro, à son drapeau, la France d’abord (chaque pays de la liste a aussi le sien) ; la liste se cherche en français (« Belgique », « Irlande ») ou par indicatif. Tapez le numéro comme vous le dites, « 06 12 34 56 78 » : il s’affiche avec son indicatif, « +33 6 12 34 56 78 », et il est enregistré comme le cabinet l’écrit, « 06 12 34 56 78 ». Taper « + » puis l’indicatif change aussi de pays. Là où seul un numéro de France est accepté (coordonnées d’un débiteur, interlocuteur d’un créancier, téléphone du service), la liste ne propose que la France, son drapeau et son indicatif restant affichés. Un numéro de chèque ou de poste 3CX ne prend que des chiffres, sans espace, les zéros du début gardés.',
               'Champ de montant, de taux ou de nombre : les milliers se séparent pendant la frappe (« 1 250.50 »), le point ou la virgule sont acceptés pour les décimales, et les flèches haut et bas du clavier ajoutent ou retirent une unité. Rien de ce que vous tapez n’est corrigé en silence : un montant hors limites est signalé sous le champ.',
               'SIREN, SIRET, IBAN et code postal se tapent dans leur format : les espaces s’ajoutent seules (« 512 384 920 00027 », « FR76 3000 6000 0112 3456 7890 189 »), seuls les chiffres (et les lettres de l’IBAN) sont acceptés, et un numéro collé, avec ou sans espaces, remplit le champ.',
               'Code reçu ou affiché (double authentification, code de verrouillage, code de signature, code d’accès du débiteur) : une case par chiffre, ou par lettre ; chaque caractère passe à la case suivante, Retour arrière revient en arrière, les flèches gauche et droite passent d’une case à l’autre, et un code collé (« 123 456 ») remplit toutes les cases.',
@@ -541,7 +541,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['statuts-dossier', 'importer-des-creances', 'roles-et-permissions'],
-    updated: '14/12/2026',
+    updated: '19/12/2026',
   },
   {
     slug: 'statuts-dossier',
@@ -621,6 +621,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Écrire : dans « Concerne », choisissez « Le débiteur » ou une facture du dossier (« Facture F-… »), écrivez le commentaire (texte simple, sans balise HTML, 2 000 caractères au plus), puis « Ajouter le commentaire ». Chaque commentaire affiche son auteur, sa date et son heure (heure de Paris), et « pour le compte du Directeur » quand le Développeur l’a écrit avec la délégation administrative. L’historique note « Commentaire interne » et ce qu’il concerne, jamais son texte.',
+              'Citer un collègue : tapez « @ » puis le début de son nom, et choisissez-le dans la liste (flèches et Entrée, ou un clic) ; il s’écrit « @Marie Dubreuil » et reçoit la notification « … vous a cité dans un commentaire du dossier de … », qui ouvre l’onglet « Commentaires ». La liste propose ceux qui lisent le dossier : les Directeurs, le Responsable du recouvrement (sauf sur le dossier d’un Directeur) et le gestionnaire du dossier, jamais vous-même. La notification ne reprend pas le texte. Après « Modifier », seul un collègue nouvellement cité est prévenu.',
               'Filtrer : « Afficher » ne garde que les commentaires sur le débiteur ou sur une facture. Dans le tableau des factures, « 2 commentaires » sur une ligne ouvre l’onglet filtré sur cette facture.',
               'Modifier ou supprimer : seul l’auteur d’un commentaire voit « Modifier » et « Supprimer » ; un commentaire modifié porte « modifié le … ». Après « Supprimer », « Annuler » dans le message qui suit le rétablit. Personne ne modifie le commentaire d’un autre, pas même le Directeur.',
               'Qui écrit : ceux qui agissent sur le dossier (son gestionnaire, le Responsable du recouvrement, le Directeur sur ses dossiers, le Développeur avec la délégation administrative pour le compte du Directeur). Le Directeur lit les commentaires des dossiers des autres collaborateurs sans pouvoir en écrire.',

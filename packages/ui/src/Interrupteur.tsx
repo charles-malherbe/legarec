@@ -38,8 +38,9 @@ export function Interrupteur({ checked, label, labelPosition = 'none', disabled,
       thumbIcon={locked ? <Icone icon="lock" size={12} /> : undefined}
       withThumbIndicator={false}
       vars={() => ({ root: { ...SIZES[size], '--switch-track-label-padding': '3px', '--switch-color': 'var(--marine)' } })}
-      classNames={{ root: css.root, body: css.body, track: css.track, thumb: css.thumb, label: css.label, labelWrapper: css.labelWrapper }}
-      data-locked={locked || undefined}
+      classNames={{ root: css.root, input: css.input, body: css.body, track: css.track, thumb: css.thumb, label: css.label, labelWrapper: css.labelWrapper }}
+      // On the root, not on the input Mantine gives the other props to: the track is dimmed from there.
+      wrapperProps={{ 'data-locked': locked || undefined }}
       style={layout}
     />
   );

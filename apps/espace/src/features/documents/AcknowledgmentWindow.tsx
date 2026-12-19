@@ -1,5 +1,5 @@
-import { ApiError, download, saveFile } from '@legarec/platform';
-import { Bouton, FenetreModale, VisionneuseDocument, useToast } from '@legarec/ui';
+import { ApiError, download } from '@legarec/platform';
+import { Bouton, BoutonTelechargement, FenetreModale, useToast, VisionneuseDocument } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useEffect, useState } from 'react';
 import { proofPath } from './documentFiles';
@@ -81,13 +81,13 @@ function AcknowledgmentBody({ id }: { id: string }) {
     <div className={css.acknowledgment}>
       <div className={layout.inline}>
         <Bouton variant="secondary" size="sm" icon="link" label="Copier le lien" onPress={() => void copy()} />
-        <Bouton
+        <BoutonTelechargement
           variant="secondary"
           size="sm"
-          icon="download"
           label="Télécharger"
           disabled={shown.kind !== 'ready'}
-          onPress={() => shown.kind === 'ready' && saveFile(shown.file, fileName(shown.file))}
+          data={shown.kind === 'ready' ? shown.file : ''}
+          fileName={shown.kind === 'ready' ? fileName(shown.file) : undefined}
         />
       </div>
       {shown.kind === 'loading' && (

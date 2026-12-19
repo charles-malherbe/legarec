@@ -19,10 +19,17 @@ const commentText = z
   .refine((text) => !/<\/?[a-z][^>]*>/iu.test(text), { error: 'Écrivez du texte simple, sans balise HTML.' });
 
 /** `invoiceId` null: about the debtor in general; else one invoice of the case. */
-export const caseCommentBody = z.object({ invoiceId: z.string().min(1).max(ID_MAX).nullable(), text: commentText });
+/** Colleagues cited at most in one comment. */
+export const CASE_COMMENT_MENTIONS_MAX = 20;
+/**
+ * The colleagues cited with « @ » (19/12/2026): told by a notification. Their names are in the text as they read; their ids
+ * only here, never stored with the comment.
+ */
+const mentions = z.array(z.string().min(1).max(ID_MAX)).max(CASE_COMMENT_MENTIONS_MAX, atMost(CASE_COMMENT_MENTIONS_MAX)).optional();
+export const caseCommentBody = z.object({ invoiceId: z.string().min(1).max(ID_MAX).nullable(), text: commentText, mentions });
 export type CaseCommentBody = z.infer<typeof caseCommentBody>;
 /** « Modifier »: the text only; the target stays. */
-export const caseCommentChange = z.object({ text: commentText });
+export const caseCommentChange = z.object({ text: commentText, mentions });
 /** « Supprimer », then the « Annuler » of its toast (`deleted` false). */
 export const caseCommentDeletion = z.object({ deleted: z.boolean() });
 export const caseCommentCreated = z.object({ id: z.string() });
@@ -46,6 +53,8 @@ export type CaseCommentItem = z.infer<typeof caseCommentItem>;
 export const caseComments = z.object({
   canWrite: z.boolean(),
   invoices: z.array(z.object({ id: z.string(), number: z.string() })),
+  /** Who may be cited with « @ »: the active colleagues who read the case, oneself apart; empty for who cannot write. */
+  colleagues: z.array(z.object({ id: z.string(), name: z.string() })),
   items: z.array(caseCommentItem),
 });
 export type CaseComments = z.infer<typeof caseComments>;

@@ -1,5 +1,6 @@
 import { caseCommentBody, caseCommentChange, caseCommentDeletion, type CaseComments, type Session } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
+import { ACCOUNTS } from '../accounts';
 import { done, forbidden, guarded, notFound, readsCases } from '../http';
 
 /** A case as « Commentaires » reads it: given by the simulation of the cases, which knows who reads and who acts. */
@@ -8,6 +9,8 @@ export interface CommentedCase {
   canAct: boolean;
   /** The numbers of its invoices. */
   invoices: string[];
+  /** Its colleague, who may be cited on it. */
+  officerId?: string | null;
   /** A line of its history, in the name of the session (and for the Director, for the delegated Developer). */
   note: (title: string, detail: string) => void;
 }
@@ -67,6 +70,14 @@ export const commentsStand = (caseId: string, asked: readonly { id: string; edit
 const shown = (found: CommentedCase, session: Session): CaseComments => ({
   canWrite: found.canAct,
   invoices: found.invoices.map((number) => ({ id: invoiceId(found.id, number), number })),
+  // As `app.case_colleagues`: the Directors, the Collection manager and the colleague of the case, oneself apart.
+  colleagues: found.canAct
+    ? ACCOUNTS.filter(
+        (account) =>
+          account.userId !== session.userId &&
+          (account.role === 'DIRECTOR' || account.role === 'COLLECTION_MANAGER' || (found.officerId != null && account.userId === found.officerId)),
+      ).map((account) => ({ id: account.userId, name: `${account.firstName} ${account.lastName}` }))
+    : [],
   items: comments
     .filter((item) => item.caseId === found.id && !item.deleted && (!item.invoiceNumber || found.invoices.includes(item.invoiceNumber)))
     .toSorted((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
