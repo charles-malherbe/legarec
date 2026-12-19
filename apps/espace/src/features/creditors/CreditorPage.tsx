@@ -3,6 +3,7 @@ import {
   companyName,
   creditorDetail,
   formatCents,
+  formatExact,
   formatDate,
   fullName,
   monthlyReports,
@@ -90,16 +91,16 @@ export function CreditorPage() {
         <div className={layout.stack}>
           <div className={layout.text}>
             <span className={layout.muted}>Prochain reversement · {formatDate(data.nextPayout.date)}</span>
-            <strong className={layout.num}>{formatCents(data.nextPayout.net)}</strong>
+            <strong className={layout.num}>{formatExact(data.nextPayout.net)}</strong>
             <span className={layout.hint}>
-              {formatCents(data.nextPayout.gross)} encaissés − {formatCents(data.nextPayout.fee)} d&apos;honoraires
+              {formatExact(data.nextPayout.gross)} encaissés − {formatExact(data.nextPayout.fee)} d&apos;honoraires
             </span>
           </div>
           <dl className={layout.facts}>
             {data.payouts.slice(0, 3).map((item) => (
               <div key={item.id}>
                 <dt>{formatDate(item.date)}</dt>
-                <dd>{formatCents(item.net)}</dd>
+                <dd>{formatExact(item.net)}</dd>
               </div>
             ))}
           </dl>
@@ -326,7 +327,7 @@ export function CreditorPage() {
               <Carte
                 title="Reversements"
                 description={amicableFee ? `Honoraires amiable retenus : ${amicableFee}` : undefined}
-                badge={data.nextPayout.net > 0 ? `Prochain : ${formatCents(data.nextPayout.net)}` : undefined}
+                badge={data.nextPayout.net > 0 ? `Prochain : ${formatExact(data.nextPayout.net)}` : undefined}
                 badgeTone="marine"
                 padding="none"
               >
@@ -345,9 +346,9 @@ export function CreditorPage() {
                     rowId={(row) => row.id}
                     columns={[
                       { key: 'date', label: 'Date', value: (row) => ({ text: formatDate(row.date), sub: `${row.collections} encaissements` }) },
-                      { key: 'gross', label: 'Encaissé', align: 'right', value: (row) => formatCents(row.gross) },
-                      { key: 'fee', label: 'Commission', align: 'right', value: (row) => `− ${formatCents(row.fee)}` },
-                      { key: 'net', label: 'Net reversé', align: 'right', value: (row) => ({ text: formatCents(row.net), strong: true }) },
+                      { key: 'gross', label: 'Encaissé', align: 'right', value: (row) => formatExact(row.gross) },
+                      { key: 'fee', label: 'Commission', align: 'right', value: (row) => `− ${formatExact(row.fee)}` },
+                      { key: 'net', label: 'Net reversé', align: 'right', value: (row) => ({ text: formatExact(row.net), strong: true }) },
                       {
                         key: 'pdf',
                         label: 'Relevé',

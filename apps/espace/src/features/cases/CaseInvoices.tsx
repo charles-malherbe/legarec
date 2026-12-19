@@ -16,14 +16,15 @@ const ALL = 'ALL';
 
 /**
  * The accounting ticket of an invoice or of the case (17/12/2026): Montant principal + Intérêts + Frais = Total à payer,
- * then − Total payé = Reste à payer when something was paid. Every amount with its cents.
+ * then − Total payé = Reste à payer when something was paid, or always (`whole`, the head of the page). Every amount with
+ * its cents.
  */
-export const ticketLines = (figures: InvoiceFigures): LigneTicket[] => [
+export const ticketLines = (figures: InvoiceFigures, { whole = false } = {}): LigneTicket[] => [
   { label: 'Montant principal', value: euros(figures.principal) },
   { label: 'Intérêts', value: euros(figures.interest), sign: '+' },
   { label: 'Frais', value: euros(figures.fees), sign: '+' },
   { label: 'Total à payer', value: euros(figures.total), sign: '=', total: true },
-  ...(figures.paid > 0
+  ...(whole || figures.paid > 0
     ? [
         { label: 'Total payé', value: euros(figures.paid), sign: '−' as const },
         { label: 'Reste à payer', value: euros(figures.left), sign: '=' as const, total: true },

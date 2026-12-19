@@ -387,7 +387,15 @@ describe('Tableau', () => {
   });
 });
 
-function Asker({ run, ...request }: { run: () => Promise<unknown>; reasonLabel?: string; typeToConfirm?: { label: string; expected: string } }) {
+function Asker({
+  run,
+  ...request
+}: {
+  run: () => Promise<unknown>;
+  details?: { k: string; v: string }[];
+  reasonLabel?: string;
+  typeToConfirm?: { label: string; expected: string };
+}) {
   const ask = useConfirm();
   return (
     <Bouton
@@ -398,6 +406,23 @@ function Asker({ run, ...request }: { run: () => Promise<unknown>; reasonLabel?:
 }
 
 describe('Confirm', () => {
+  it('stands two amounts or more under each other, never a lone one (19/12/2026)', async () => {
+    const lines = [
+      { k: 'Créancier', v: 'Matériaux Delta' },
+      { k: 'Commission HT', v: '2\u202f037.16\u00a0€' },
+      { k: 'TVA 20 %', v: '407.43\u00a0€' },
+      { k: 'Commentaire', v: '12 € par mois' },
+    ];
+    const { unmount } = renderUi(<Asker run={async () => undefined} details={lines} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir' }));
+    const list = (await screen.findByRole('alertdialog')).querySelector('dl')!;
+    expect(list).toHaveAttribute('data-amounts');
+    expect([...list.querySelectorAll('dd[data-amount]')].map((one) => one.textContent)).toEqual([lines[1]!.v, lines[2]!.v]);
+    unmount();
+    renderUi(<Asker run={async () => undefined} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir' }));
+    expect((await screen.findByRole('alertdialog')).querySelector('dl')).not.toHaveAttribute('data-amounts');
+  });
   it('shows the summary, requires the reason and returns focus', async () => {
     const run = vi.fn(async () => undefined);
     renderUi(<Asker run={run} reasonLabel="Motif" />);
