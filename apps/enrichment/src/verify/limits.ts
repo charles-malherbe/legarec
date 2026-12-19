@@ -9,13 +9,16 @@ export class Semaphore {
   constructor(private readonly size: number) {}
 
   async run<T>(task: () => Promise<T>): Promise<T> {
+    // A waiter woken up inherits the place of the task that ended: `active` is not lowered in between, so a run() called
+    // before the waiter resumes cannot take that place too.
     if (this.active >= this.size) await new Promise<void>((resolve) => this.queue.push(resolve));
-    this.active += 1;
+    else this.active += 1;
     try {
       return await task();
     } finally {
-      this.active -= 1;
-      this.queue.shift()?.();
+      const next = this.queue.shift();
+      if (next) next();
+      else this.active -= 1;
     }
   }
 }
