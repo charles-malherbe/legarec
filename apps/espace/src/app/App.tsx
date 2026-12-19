@@ -2,7 +2,6 @@ import { cssVariablesResolver, espaceTheme } from '@legarec/tokens';
 import {
   ActivationPage,
   BarreProgression,
-  ChargementDePage,
   ConfirmProvider,
   EcranVerrouillage,
   FenetresProvider,
@@ -18,50 +17,50 @@ import {
 } from '@legarec/ui';
 import { MantineProvider } from '@mantine/core';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, useState } from 'react';
 import { Navigate, Outlet, Route, Routes } from 'react-router';
-import { BillingPage } from '../features/billing/BillingPage';
-import { AccountingPage } from '../features/accounting/AccountingPage';
-import { EnrichmentPage } from '../features/enrichment/EnrichmentPage';
-import { RemittancesPage } from '../features/billing/RemittancesPage';
-import { NotificationsPage } from '../features/notifications/NotificationsPage';
-import { TeamRoute } from '../features/team/TeamPage';
-import { AccountPage } from '../features/account/AccountPage';
-import { ArticlePage } from '../features/help/ArticlePage';
-import { HelpPage } from '../features/help/HelpPage';
 import { SignInHelpPage } from '../features/help/SignInHelpPage';
-import { SettingsPage } from '../features/settings/SettingsPage';
-import { MergeFieldsPage } from '../features/templates/MergeFieldsPage';
-import { TemplatePage } from '../features/templates/TemplatePage';
-import { TransactionalEmailPage } from '../features/templates/TransactionalEmailPage';
-import { CallsPage } from '../features/calls/CallsPage';
-import { ComposePage } from '../features/documents/ComposePage';
-import { DocumentsPage } from '../features/documents/DocumentsPage';
-import { LettersPage } from '../features/documents/LettersPage';
-import { EmailsPage } from '../features/emails/EmailsPage';
-import { SmsPage } from '../features/sms/SmsPage';
-import { CaseFormPage } from '../features/cases/CaseFormPage';
-import { ImportPage } from '../features/cases/ImportPage';
-import { CasePage } from '../features/cases/CasePage';
-import { CasesPage } from '../features/cases/CasesPage';
-import { CreditorFormPage } from '../features/creditors/CreditorFormPage';
-import { CreditorPage } from '../features/creditors/CreditorPage';
-import { CreditorsPage } from '../features/creditors/CreditorsPage';
-import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { ErrorDemoPage, ErrorPage } from '../features/error/ErrorPage';
-import { LitigationPage } from '../features/litigation/LitigationPage';
 import { LoginPage } from '../features/login/LoginPage';
-import { PlansPage } from '../features/plans/PlansPage';
 import { CreditorScopeProvider } from './creditorScope';
 import { ready } from './features';
+import { lazyPage } from './lazyPage';
 import { SoonPage } from '../features/soon/SoonPage';
 import { CurrentUser, isLocked, SESSION_KEY, useSession, useSessionEnd, useUnlock } from './session';
 import { Shell } from './Shell';
 
-// FullCalendar is only loaded with the agenda.
-const RemindersPage = lazy(() => import('../features/reminders/RemindersPage').then((module) => ({ default: module.RemindersPage })));
-
-const ReportsPage = lazy(() => import('../features/reports/ReportsPage').then((module) => ({ default: module.ReportsPage })));
+// Each page in its own file (19/12/2026); FullCalendar is only loaded with the agenda.
+const BillingPage = lazyPage(() => import('../features/billing/BillingPage'), 'BillingPage');
+const AccountingPage = lazyPage(() => import('../features/accounting/AccountingPage'), 'AccountingPage');
+const EnrichmentPage = lazyPage(() => import('../features/enrichment/EnrichmentPage'), 'EnrichmentPage');
+const RemittancesPage = lazyPage(() => import('../features/billing/RemittancesPage'), 'RemittancesPage');
+const NotificationsPage = lazyPage(() => import('../features/notifications/NotificationsPage'), 'NotificationsPage');
+const TeamRoute = lazyPage(() => import('../features/team/TeamPage'), 'TeamRoute');
+const AccountPage = lazyPage(() => import('../features/account/AccountPage'), 'AccountPage');
+const ArticlePage = lazyPage(() => import('../features/help/ArticlePage'), 'ArticlePage');
+const HelpPage = lazyPage(() => import('../features/help/HelpPage'), 'HelpPage');
+const SettingsPage = lazyPage(() => import('../features/settings/SettingsPage'), 'SettingsPage');
+const MergeFieldsPage = lazyPage(() => import('../features/templates/MergeFieldsPage'), 'MergeFieldsPage');
+const TemplatePage = lazyPage(() => import('../features/templates/TemplatePage'), 'TemplatePage');
+const TransactionalEmailPage = lazyPage(() => import('../features/templates/TransactionalEmailPage'), 'TransactionalEmailPage');
+const CallsPage = lazyPage(() => import('../features/calls/CallsPage'), 'CallsPage');
+const ComposePage = lazyPage(() => import('../features/documents/ComposePage'), 'ComposePage');
+const DocumentsPage = lazyPage(() => import('../features/documents/DocumentsPage'), 'DocumentsPage');
+const LettersPage = lazyPage(() => import('../features/documents/LettersPage'), 'LettersPage');
+const EmailsPage = lazyPage(() => import('../features/emails/EmailsPage'), 'EmailsPage');
+const SmsPage = lazyPage(() => import('../features/sms/SmsPage'), 'SmsPage');
+const CaseFormPage = lazyPage(() => import('../features/cases/CaseFormPage'), 'CaseFormPage');
+const ImportPage = lazyPage(() => import('../features/cases/ImportPage'), 'ImportPage');
+const CasePage = lazyPage(() => import('../features/cases/CasePage'), 'CasePage');
+const CasesPage = lazyPage(() => import('../features/cases/CasesPage'), 'CasesPage');
+const CreditorFormPage = lazyPage(() => import('../features/creditors/CreditorFormPage'), 'CreditorFormPage');
+const CreditorPage = lazyPage(() => import('../features/creditors/CreditorPage'), 'CreditorPage');
+const CreditorsPage = lazyPage(() => import('../features/creditors/CreditorsPage'), 'CreditorsPage');
+const DashboardPage = lazyPage(() => import('../features/dashboard/DashboardPage'), 'DashboardPage');
+const LitigationPage = lazyPage(() => import('../features/litigation/LitigationPage'), 'LitigationPage');
+const PlansPage = lazyPage(() => import('../features/plans/PlansPage'), 'PlansPage');
+const RemindersPage = lazyPage(() => import('../features/reminders/RemindersPage'), 'RemindersPage');
+const ReportsPage = lazyPage(() => import('../features/reports/ReportsPage'), 'ReportsPage');
 
 // Demonstration of the library, left out of production builds.
 const LibraryPage = import.meta.env.DEV ? lazy(() => import('../features/library/LibraryPage').then((module) => ({ default: module.LibraryPage }))) : null;
@@ -127,28 +126,14 @@ export function App() {
                   <Route path="debiteurs/nouveau" element={<CaseFormPage />} />
                   <Route path="debiteurs/import" element={<ImportPage />} />
                   <Route path="debiteurs/:id" element={<CasePage />} />
-                  <Route
-                    path="relances"
-                    element={
-                      <Suspense fallback={<ChargementDePage />}>
-                        <RemindersPage />
-                      </Suspense>
-                    }
-                  />
+                  <Route path="relances" element={<RemindersPage />} />
                   <Route path="echeanciers" element={<PlansPage />} />
                   {/* Without their API, « Bientôt disponible », never a screen in error (DECISIONS.md, 28/11/2026). */}
                   <Route path="appels" element={ready('calls') ? <CallsPage /> : <SoonPage feature="calls" />} />
                   <Route path="e-mails" element={ready('emails') ? <EmailsPage /> : <SoonPage feature="emails" />} />
                   <Route path="sms" element={ready('sms') ? <SmsPage /> : <SoonPage feature="sms" />} />
                   <Route path="notifications" element={<NotificationsPage />} />
-                  <Route
-                    path="rapports"
-                    element={
-                      <Suspense fallback={<ChargementDePage />}>
-                        <ReportsPage />
-                      </Suspense>
-                    }
-                  />
+                  <Route path="rapports" element={<ReportsPage />} />
                   <Route path="equipe" element={<TeamRoute />} />
                   <Route path="facturation" element={<BillingPage />} />
                   <Route path="facturation/reversements" element={<RemittancesPage />} />
@@ -165,16 +150,7 @@ export function App() {
                   <Route path="parametres/techniques" element={<SettingsPage key="techniques" scope="techniques" />} />
                   <Route path="parametres/techniques/:section" element={<SettingsPage key="techniques" scope="techniques" />} />
                   <Route path="parametres/:section" element={<SettingsPage />} />
-                  {LibraryPage && (
-                    <Route
-                      path="bibliotheque"
-                      element={
-                        <Suspense fallback={<ChargementDePage />}>
-                          <LibraryPage />
-                        </Suspense>
-                      }
-                    />
-                  )}
+                  {LibraryPage && <Route path="bibliotheque" element={<LibraryPage />} />}
                   <Route path="compte" element={<AccountPage />} />
                   <Route path="aide" element={<HelpPage />} />
                   <Route path="aide/:slug" element={<ArticlePage />} />
