@@ -11739,6 +11739,7 @@ export interface operations {
                         provider: "GOCARDLESS" | "SIMULATED";
                         /** @enum {string} */
                         matching: "OFF" | "PROPOSALS" | "AUTO";
+                        demo: boolean;
                         imports: number;
                         transactions: {
                             id: string;

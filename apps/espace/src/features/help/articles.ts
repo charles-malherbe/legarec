@@ -1819,6 +1819,10 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'De chaque opération, Legarec ne garde que la date, le montant, le nom de l’émetteur et le libellé, dix ans comme les paiements ; le compte de l’émetteur n’est gardé que sous une empreinte, pour reconnaître un débiteur qui a déjà payé.',
           },
+          {
+            kind: 'note',
+            text: 'Tant que la lecture est en mode « Simulé » ([Paramètres techniques › Banque](/parametres/techniques/banque)) et qu’aucun relevé n’a été importé, la section montre une démonstration : des virements fictifs, signalés comme tels, à valider, rejeter ou associer pour essayer. Rien n’est enregistré, et tout revient au départ en rechargeant la page. « Importer un relevé » reste réel : le premier relevé importé remplace la démonstration par vos opérations.',
+          },
         ],
       },
       {

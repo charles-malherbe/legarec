@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
+import { bankIsEmpty } from './accounting.controller';
 import { lastDayOfPreviousMonth, prepareCommissions, syncBank } from './accounting.jobs';
 
 /** Comptabilité (request of the user, 17/12/2026): the commission invoiced apart, and the bank associated with the payments. */
@@ -287,6 +288,18 @@ describe('the dedicated account associated with the payments', () => {
     expect(payment).toMatchObject({ status: 'RECONCILED', settled_at: expect.any(Date) });
     expect(await rows("SELECT 1 FROM case_events WHERE case_id = $1 AND kind = 'PAYMENT_SETTLED'", [announced.id])).toHaveLength(1);
     expect((await line('F:-:fitid:T1')).status).toBe('MATCHED');
+  });
+
+  it('lets the page show its examples only while the firm has nothing of its own', async () => {
+    const empty = { connection: null, imports: 0, transactions: [] };
+    expect(bankIsEmpty(empty)).toBe(true);
+    expect(bankIsEmpty({ ...empty, connection: { provider: 'SIMULATED', status: 'ACTIVE' } })).toBe(true);
+    expect(bankIsEmpty({ ...empty, connection: { provider: 'GOCARDLESS', status: 'ACTIVE' } })).toBe(false);
+    expect(bankIsEmpty({ ...empty, connection: { provider: 'GOCARDLESS', status: 'REVOKED' } })).toBe(true);
+    expect(bankIsEmpty({ ...empty, imports: 1 })).toBe(false);
+    expect(bankIsEmpty({ ...empty, transactions: [{}] })).toBe(false);
+    // Never outside production.
+    expect((await bank()).demo).toBe(false);
   });
 
   it('proposes the likely cases of the others, with their reasons, and none for a stranger', async () => {

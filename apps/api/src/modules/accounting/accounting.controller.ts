@@ -46,6 +46,16 @@ import { ofDedicatedAccount, readStatement, StatementError } from './bank-files'
 import { proposalsByTransaction, type Candidate } from './matching';
 import { decide, groupInputs, type RuleInputRow } from './rules';
 
+/** Nothing of the firm to show: no operation, no statement, no bank connected for real. The examples may take the place. */
+export const bankIsEmpty = (data: {
+  connection: Pick<NonNullable<BankData['connection']>, 'provider' | 'status'> | null;
+  imports: number;
+  transactions: readonly unknown[];
+}) =>
+  data.imports === 0 &&
+  data.transactions.length === 0 &&
+  !(data.connection?.provider === 'GOCARDLESS' && (data.connection.status === 'ACTIVE' || data.connection.status === 'PENDING'));
+
 const bodies = REQUEST_BODIES.staff;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
@@ -198,6 +208,7 @@ export class AccountingController {
       connection,
       provider: services.bank ? 'GOCARDLESS' : 'SIMULATED',
       matching: services.bankMatching.mode,
+      demo: this.config.NODE_ENV === 'production' && !services.bank && bankIsEmpty(data),
       imports: data.imports,
       transactions: data.transactions.map((item) => ({
         id: item.id,
