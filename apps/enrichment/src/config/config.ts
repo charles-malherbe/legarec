@@ -116,6 +116,9 @@ const schema = z.object({
   ENRICHMENT_DISPOSABLE_DOMAINS_FILE: z.string().min(1).default('./data/disposable_domains.txt'),
   /** Days the e-mail format confirmed for a domain is believed. Never an address. */
   ENRICHMENT_FORMATS_RETENTION_DAYS: positive(180, 3650),
+  /** Where the daily backup goes (src/storage/backup.ts). Empty, the default: none is made. */
+  ENRICHMENT_BACKUP_DIR: z.string().default(''),
+  ENRICHMENT_BACKUP_RETENTION_DAYS: positive(30, 365),
   /** `/v1/docs` and `/v1/openapi.json`, behind a key; off unless asked. */
   ENRICHMENT_DOCS: flag,
 });
@@ -143,7 +146,8 @@ export class ConfigError extends Error {
 }
 
 export function readConfig(env: Record<string, string | undefined> = process.env): Config {
-  const parsed = schema.safeParse(env);
+  // A line left empty in the file of values is a line not filled: its default applies.
+  const parsed = schema.safeParse(Object.fromEntries(Object.entries(env).filter(([, value]) => value !== '')));
   if (!parsed.success) throw new ConfigError([...new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? '?')))]);
   // The probe speaks under a name of ours: never under « localhost » nor a bare word (README, « Vérification d'adresses e-mail »).
   if (parsed.data.ENRICHMENT_SMTP_CHECK && !parsed.data.ENRICHMENT_SMTP_HELO_HOSTNAME.includes('.')) throw new ConfigError(['ENRICHMENT_SMTP_HELO_HOSTNAME']);

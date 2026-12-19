@@ -88,11 +88,36 @@ ok 'media copy'
 
 # Addresses of the firm only
 expect 403 https://n8n.legarec.fr/
+expect 403 https://api.legarec.fr/v1/health
+expect 403 https://api.legarec.fr/V1/health
+expect 403 https://api.legarec.fr/v1/health --header 'X-Forwarded-For: 192.0.2.1' --header 'Forwarded: for=192.0.2.1'
 expect 403 https://n8n.legarec.fr/ --header 'X-Forwarded-For: 192.0.2.1' --header 'Forwarded: for=192.0.2.1'
 sed -i 's/^AUTHORIZED_IPS=.*/AUTHORIZED_IPS=172.16.0.0\/12 192.168.0.0\/16 10.0.0.0\/8 fd00::\/8/' /etc/legarec/caddy.env
 docker compose up --detach --wait --force-recreate caddy
 expect 200 https://n8n.legarec.fr/healthz
 ok 'addresses of the firm'
+
+# Enrichment service: the same filter, then a key
+v1=https://api.legarec.fr/v1
+expect 200 "$v1/health"
+expect 404 "$v1/openapi.json"
+expect 401 "$v1/enrich" --request POST --header 'Content-Type: application/json' --data '{}'
+enrichment() { docker compose exec -T enrichissement node --env-file=/run/secrets/enrichissement dist/cli.js "$@"; }
+key="$(enrichment keys create --name ci | tail -n 1)"
+[[ "$key" == lgr_* ]] || fail 'no key for the enrichment service'
+expect 200 "$v1/verify" --request POST --header "Authorization: Bearer $key" --header 'Content-Type: application/json' --data '{"email":"sans-arobase"}'
+docker compose exec -T n8n node -e "fetch('http://enrichissement:3100/v1/health').then((answer) => process.exit(answer.ok ? 0 : 1), () => process.exit(1))" || fail 'n8n does not reach the enrichment service'
+# Its backup, on a file that knows nothing: the key comes back.
+saved="$(enrichment backup list | head -n 1)"
+[ -n "$saved" ] || fail 'no backup of the enrichment service'
+enrichment backup create > /dev/null
+saved="$(enrichment backup list | head -n 1)"
+docker compose run --rm -T --no-deps --env ENRICHMENT_DATABASE=/tmp/empty.sqlite enrichissement node --env-file=/run/secrets/enrichissement dist/cli.js backup restore "$saved" | grep -q 'Remis en place : 1 clés' || fail 'restoration of the enrichment service'
+# Off, and wrong here: the probe says so.
+if enrichment smtp check > /dev/null 2>&1; then fail 'an SMTP identity out of nowhere'; fi
+enrichment keys revoke ci > /dev/null
+expect 401 "$v1/verify" --request POST --header "Authorization: Bearer $key" --header 'Content-Type: application/json' --data '{"email":"sans-arobase"}'
+ok enrichment
 
 # Containers
 for id in $(docker compose ps --quiet); do
@@ -152,10 +177,12 @@ networks() { docker inspect --format '{{range $name, $_ := .NetworkSettings.Netw
 [ "$(networks clamav)" = 'legarec-app_antivirus ' ] || fail 'clamd is on another network than that of the worker'
 [ "$(networks freshclam)" = 'legarec-app_sortie-antivirus ' ] || fail 'freshclam is on another network than its way out'
 # n8n: Caddy, the API and the internal checks, and its own way out.
-[ "$(networks n8n)" = 'legarec-app_automatisations legarec-app_sortie-n8n ' ] || fail 'n8n is on other networks than its own'
+[ "$(networks n8n)" = 'legarec-app_automatisations legarec-app_enrichissement legarec-app_sortie-n8n ' ] || fail 'n8n is on other networks than its own'
 [ "$(docker compose exec -T clamav sh -c 'echo "$CLAMAV_NO_FRESHCLAMD"')" = true ] || fail 'clamd updates its signatures itself'
 [ "$(docker compose exec -T freshclam sh -c 'echo "$CLAMAV_NO_CLAMD"')" = true ] || fail 'a second clamd beside freshclam'
 if docker compose exec -T freshclam sh -c 'test -S /tmp/clamd.sock'; then fail 'clamd runs beside freshclam'; fi
+# The enrichment service reads web sites of strangers: neither the API nor the database.
+[ "$(networks enrichissement)" = 'legarec-app_enrichissement legarec-app_sortie-enrichissement ' ] || fail 'the enrichment service is on other networks than its own'
 ok antivirus
 
 # PostgreSQL: rights, then a second run of everything that can be run again

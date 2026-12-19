@@ -18,7 +18,7 @@ Service séparé (décision du 18/12/2026) : son propre conteneur, son propre fi
 | 7 | E-mail nominatif (formats, adresse publiée sur le site, sonde du lot 7a), contrôle de notre identité SMTP | fait, SMTP coupé |
 | 8 | Jobs, CSV, webhook signé | fait |
 | 9 | CLI d'enrichissement, connecteur CRM | fait (connecteur Airtable) |
-| 10 | Déploiement (Compose, Caddy, sauvegardes, smoke test) | à venir, avec accord |
+| 10 | Déploiement préparé : image, Compose, filtre Caddy, sauvegardes chiffrées, contrôles (`docs/deploiement.md`, « Enrichissement ») | prêt, rien n'est en production |
 | 11 | Activation du SMTP réel (HELO, A, PTR, SPF, listes noires) | à venir, avec accord |
 
 ## Développement
@@ -27,6 +27,7 @@ Node 26 et pnpm, depuis la racine du dépôt :
 
 ```bash
 pnpm install
+docker compose --file apps/enrichment/compose.yml up     # le service sur http://127.0.0.1:3100, jamais sur le serveur de production
 pnpm exec vitest run --project enrichment     # tests, sans aucun accès réseau
 pnpm --filter @legarec/enrichment typecheck
 pnpm --filter @legarec/enrichment build
@@ -37,9 +38,9 @@ Les tests bloquent tout accès réseau hors de la boucle locale (`test/setup.ts`
 
 ## Configuration
 
-Variables listées dans [`env.example`](env.example). En production, le fichier `/etc/legarec/enrichment.env` du serveur, hors du dépôt. Une valeur invalide arrête le service au démarrage ; le message nomme la variable, jamais sa valeur.
+Variables listées dans [`env.example`](env.example). En production, le fichier `/etc/legarec/enrichissement.env` du serveur, hors du dépôt. Une valeur invalide arrête le service au démarrage ; le message nomme la variable, jamais sa valeur.
 
-`ENRICHMENT_HASH_KEY` (32 caractères au moins, tirés au hasard) protège la liste d'opposition et les clés d'API : la changer rend la liste inopérante et invalide toutes les clés. Elle se garde avec les sauvegardes.
+`ENRICHMENT_HASH_KEY` (32 caractères au moins, tirés au hasard) protège la liste d'opposition et les clés d'API : la changer rend la liste inopérante et invalide toutes les clés. Elle se garde dans le gestionnaire de mots de passe, jamais avec les sauvegardes, qu'elle chiffre.
 
 ## Clés d'API
 
@@ -52,7 +53,7 @@ node dist/cli.js keys list
 node dist/cli.js keys revoke n8n
 ```
 
-En production, ces commandes se lancent dans le conteneur du service (procédure au lot 10).
+En production, ces commandes se lancent dans le conteneur du service : `docs/deploiement.md`, « Enrichissement ».
 
 Appel : en-tête `Authorization: Bearer lgr_…`. Sans clé, avec une clé inconnue ou révoquée : 401. Clé non administratrice sur une route réservée : 403. Débit dépassé : 429 avec `Retry-After`.
 
@@ -309,6 +310,8 @@ Pour les sources (lot 7), `Verifier.probeDomain(domaine, adresses)` pose plusieu
 
 ### Prérequis de production (lot 11, chacun avec accord)
 
+Étapes et contrôle (`enrichment smtp check`) : `docs/deploiement.md`, « Enrichissement ».
+
 - **Port 25 sortant ouvert** : souvent fermé chez AWS, GCP, Azure et sur les box Internet. Il est ouvert sur le serveur actuel (vérifié le 18/12/2026).
 - **Reverse DNS** : le PTR de l'adresse IP qui sonde doit pointer vers `ENRICHMENT_SMTP_HELO_HOSTNAME`, et ce nom vers cette adresse. Aujourd'hui le PTR est générique (`vps-….vps.ovh.ca`) : beaucoup de serveurs refusent alors (→ `unknown`).
 - **MAIL FROM sur un domaine du cabinet**, avec un SPF qui autorise l'adresse IP (question 525).
@@ -363,8 +366,9 @@ Liste fermée, toutes les durées sont réglables :
 | Liste d'opposition (empreintes) | jusqu'au retrait par une clé administratrice |
 | Jobs et leurs résultats, chiffrés | `ENRICHMENT_JOBS_RETENTION_DAYS` (30 jours par défaut) |
 | Cache des vérifications (registre, VIES, coordonnées d’entreprise lues sur les sites, MX, SMTP) | `ENRICHMENT_CACHE_RETENTION_DAYS` (30 jours par défaut) |
-| Format d'e-mail validé par domaine (jamais d'adresse) | tant qu'il sert |
+| Format d'e-mail validé par domaine (jamais d'adresse) | `ENRICHMENT_FORMATS_RETENTION_DAYS` (180 jours) |
 | Nombre de tests SMTP par domaine et par jour (empreinte du domaine) | le jour même, puis effacé |
+| Sauvegardes chiffrées des clés et de la liste d'opposition (jamais des jobs ni du cache) | `ENRICHMENT_BACKUP_RETENTION_DAYS` (30 jours) |
 | MX et catch-all d'un domaine (en mémoire, jamais sur disque) | `ENRICHMENT_VERIFY_CACHE_TTL_SECONDS` (1 heure) |
 
 Aucune base de contacts n'est constituée.

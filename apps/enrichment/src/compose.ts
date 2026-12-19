@@ -21,6 +21,7 @@ import { SiteSource } from './sources/site/site';
 import { VatSource } from './sources/vat/vat';
 import { ViesClient } from './sources/vat/vies';
 import { Cache } from './storage/cache';
+import { Backups } from './storage/backup';
 import type { Database } from './storage/database';
 import { MailDns, systemDns } from './verify/dns';
 import { identityFaults, systemIdentityDns, type IdentityDns } from './verify/identity';
@@ -48,6 +49,9 @@ export function compose(config: Config, db: Database, logger: AppLogger, outside
   const userAgent = `LegarecEnrichment/1.0 (+${config.ENRICHMENT_CONTACT_URL})`;
   const { transport, resolve } = outside;
 
+  const backups = config.ENRICHMENT_BACKUP_DIR
+    ? new Backups(db, new Vault(config.ENRICHMENT_HASH_KEY), config.ENRICHMENT_BACKUP_DIR, config.ENRICHMENT_BACKUP_RETENTION_DAYS)
+    : null;
   const formats = new KnownFormats(db, digests, config.ENRICHMENT_FORMATS_RETENTION_DAYS);
   const probes = new DailyProbes(db, digests, config.ENRICHMENT_SMTP_MAX_PER_DOMAIN_PER_DAY);
   // Off until `openSmtp` says we introduce ourselves properly, whatever the configuration asks.
@@ -111,6 +115,12 @@ export function compose(config: Config, db: Database, logger: AppLogger, outside
     logger.info({ kind: 'jobs', removed: jobs.purge() }, 'purged');
     formats.purge();
     probes.purge();
+    if (!backups) return;
+    try {
+      if (backups.daily()) logger.info({ kind: 'backup' }, 'backup made');
+    } catch (error) {
+      logger.error({ kind: 'backup', error }, 'backup failed');
+    }
   };
   return { digests, keys, optOut, enricher, verifier, openSmtp, jobs, notifier, runner, purge };
 }
