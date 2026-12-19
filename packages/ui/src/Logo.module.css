@@ -1,48 +1,55 @@
-/* The logo set again from the media kit (DECISIONS.md, 18/12/2026): the emblem's paths untouched, the two lines in
-   Poppins Bold with the kit's sizes, tracking and metric kerning. Colours of the brand, never those of the theme. */
+/* The logo of the portals (DECISIONS.md, 19/12/2026): the adaptive icon of the media kit, untouched, then the name of
+   the firm in Poppins Bold with the tracking of the kit. The name sets the size (text tokens, so it follows the text
+   size of « Affichage »); the icon is sized on it. Colours of the brand, never those of the theme. */
 .root {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   flex-shrink: 0;
+  gap: 0.5em;
   max-width: 100%;
-  height: auto;
-  overflow: visible;
+  min-width: 0;
+  font-size: var(--fs-xl);
+  line-height: 1;
 }
-.root text {
+.root[data-size='sm'] {
+  font-size: var(--fs-md);
+}
+.root[data-size='lg'] {
+  font-size: var(--fs-2xl);
+}
+/* The square of the adaptive icon, its corners rounded like the shapes a phone cuts it into. */
+.icon {
+  display: block;
+  flex-shrink: 0;
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: var(--r-md);
+  user-select: none;
+}
+.root[data-size='sm'] .icon {
+  border-radius: var(--r-sm);
+}
+.root[data-size='lg'] .icon {
+  border-radius: var(--r-lg);
+}
+.name {
   font-family: Poppins, var(--font-brand);
   font-weight: 700;
   font-kerning: normal;
-  /* Glyph advances at the drawn size, not rounded to whole pixels: small sizes rounding
-     breaks the spacing of the letters and pushes them past the edge. */
-  text-rendering: geometricPrecision;
-  text-transform: uppercase;
-}
-.name {
-  font-size: 269.23px;
   letter-spacing: 0.1017em;
-  fill: var(--brand-marine);
+  /* The tracking also follows the last letter: taken back so the name ends at its ink. */
+  margin-inline-end: -0.1017em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--brand-marine);
 }
-.shield {
-  fill: var(--brand-marine);
-}
-.arrows {
-  fill: var(--brand-or);
-}
-.outline {
-  display: none;
-  fill: var(--brand-blanc);
-}
-/* Negative of the kit: on navy (a surface marked data-dark) or in dark mode. */
-:global(:root[data-theme='dark']) .outline,
-:global([data-dark]) .outline {
-  display: inline;
-}
+/* Negative: on navy (a surface marked data-dark) or in dark mode. */
 :global(:root[data-theme='dark']) .name,
 :global([data-dark]) .name {
-  fill: var(--brand-blanc);
+  color: var(--brand-blanc);
 }
-/* Forced colours: the kit's colours stay, the name readable. */
-@media (forced-colors: active) {
-  .root {
-    forced-color-adjust: none;
-  }
+/* On navy or in dark mode, a thin rule keeps the shape of the icon, its night blue close to the background. */
+:global(:root[data-theme='dark']) .icon,
+:global([data-dark]) .icon {
+  box-shadow: 0 0 0 1px var(--border-dark);
 }
