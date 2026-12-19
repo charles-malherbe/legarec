@@ -90,6 +90,11 @@
     "app": "espace",
     "route": "/creanciers/md?onglet=convention"
   },
+  "TelephonySettings": {
+    "app": "espace",
+    "route": "/parametres/techniques/telephonie",
+    "account": "dev"
+  },
   "LettersSettings": {
     "app": "espace",
     "route": "/parametres/techniques/courriers",

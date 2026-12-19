@@ -425,7 +425,6 @@ export const technicalGroups = (): SettingGroup[] => [
             value('wrap', 'Post-appel', '', '60 s de pause pour qualifier'),
             // 13/12/2026: on this server, dropped by 3CX over FTPS and read in a folder; the block « Archives des enregistrements » went.
             value('records', 'Enregistrements', '', 'Archivés par 3CX sur ce serveur (FTPS, ftp.legarec.fr) · écoutés depuis Legarec · 6 mois'),
-            value('sync', 'Dernière synchronisation', '', '—'),
           ]),
           block('calls', 'Téléphonie', 'Numéros, plages d’appel et options du dialer.', [
             select('shown', 'Numéro affiché', 'Vu par le débiteur lors des appels sortants', [
@@ -450,9 +449,10 @@ export const technicalGroups = (): SettingGroup[] => [
           ),
           table(
             'codes',
-            'Codes de qualification envoyés à 3CX',
-            'Chaque fiche enregistrée dans Appels renvoie son code à 3CX, qui l’ajoute au rapport d’appels.',
-            ['Qualification dans Appels', 'Code envoyé à 3CX'],
+            // Said as it is since 19/12/2026: no route of 3CX ever received them.
+            'Codes de qualification',
+            'Chaque fiche enregistrée dans Appels garde son code dans le dossier. Il n’est pas transmis à 3CX.',
+            ['Qualification dans Appels', 'Code'],
             CALL_OUTCOMES.map((outcome) => [outcome.label, TCX_CODES[outcome.code]]),
           ),
         ],
