@@ -1,13 +1,13 @@
 import { companyName, emailText, fullName, type CaseDetail } from '@legarec/contracts';
 import { startCall } from '@legarec/platform';
-import { Badge, Bouton, Chiffre, LienTelephone, MenuActions, Statut, TexteIdentifiants } from '@legarec/ui';
+import { Badge, Bouton, LienTelephone, MenuActions, Statut, TexteIdentifiants, TicketMontants } from '@legarec/ui';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ready } from '../../app/features';
 import { EmailLink } from '../../app/EmailLink';
 import layout from '@legarec/ui/layout.module.css';
 import { STATUS_TONE } from '../dashboard/DashboardPage';
-import { euros } from './amounts';
+import { ticketLines } from './CaseInvoices';
 import { BodaccScore } from './BodaccCard';
 import { UseAnyway } from './UseAnyway';
 import css from './CaseHeader.module.css';
@@ -172,34 +172,12 @@ export function CaseHeader({ data, panel, open, writeEmail, children }: CaseHead
         <span className={css.note}>Coordonnées synchronisées avec 3CX</span>
       </div>
       <dl className={layout.figures}>
-        <div>
-          <dt>Total à payer</dt>
+        {/* The whole sum in one column of amounts (19/12/2026): Principal + Intérêts + Frais = Total à payer, − Total payé =
+            Reste à payer. */}
+        <div className={css.total} data-due={totals.left > 0 || undefined}>
+          <dt>Montants du dossier</dt>
           <dd>
-            <span className={css.amount}>
-              <Chiffre value={euros(totals.total)} />
-            </span>
-            {/* Principal + Intérêts + Frais = Total à payer (17/12/2026). */}
-            <span className={layout.hint}>
-              Principal <span className={css.amount}>{euros(totals.principal)}</span> + Intérêts <span className={css.amount}>{euros(totals.interest)}</span> +
-              Frais <span className={css.amount}>{euros(totals.fees)}</span>
-            </span>
-          </dd>
-        </div>
-        <div>
-          <dt>Total payé</dt>
-          <dd>
-            <span className={css.amount}>
-              <Chiffre value={euros(totals.paid)} />
-            </span>
-          </dd>
-        </div>
-        <div>
-          <dt>Reste à payer</dt>
-          <dd>
-            <span className={`${css.amount} ${totals.left > 0 ? layout.danger : ''}`}>
-              <Chiffre value={euros(totals.left)} />
-            </span>
-            <span className={layout.hint}>Total à payer − Total payé</span>
+            <TicketMontants caption="Montants du dossier" hideCaption lines={ticketLines(totals, { whole: true })} />
           </dd>
         </div>
         <div>

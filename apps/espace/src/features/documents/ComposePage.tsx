@@ -5,6 +5,7 @@ import {
   composeData,
   fixedIndemnity,
   formatCents,
+  formatExact,
   formatDate,
   formatLongDate,
   fullName,
@@ -723,7 +724,7 @@ function Letter({ firm, recipient, template, delay, months, table, pay, indemnit
                       Mensualité {position + 1}/{months}
                     </td>
                     <td>{formatDate(item.date)}</td>
-                    <td>{formatCents(item.amount)}</td>
+                    <td>{formatExact(item.amount)}</td>
                   </tr>
                 ))
               : recipient.invoices.map((item) => (
@@ -732,7 +733,7 @@ function Letter({ firm, recipient, template, delay, months, table, pay, indemnit
                       <Identifiant value={item.number} />
                     </td>
                     <td>{formatDate(item.due)}</td>
-                    <td>{formatCents(item.amount)}</td>
+                    <td>{formatExact(item.amount)}</td>
                   </tr>
                 ))}
             <tr>
@@ -740,7 +741,7 @@ function Letter({ firm, recipient, template, delay, months, table, pay, indemnit
                 <strong>{template === 'CLEARANCE' ? 'Total réglé' : `Total dû${parts.length > 0 ? ` (dont ${parts.join(', ')})` : ''}`}</strong>
               </td>
               <td className={css.filled}>
-                <strong>{formatCents(letterAmount(template, recipient, indemnity))}</strong>
+                <strong>{formatExact(letterAmount(template, recipient, indemnity))}</strong>
               </td>
             </tr>
           </tbody>

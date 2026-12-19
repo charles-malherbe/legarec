@@ -12,6 +12,7 @@ import {
   commissionIssued,
   companyName,
   formatCents,
+  formatExact,
   formatDate,
   MATCH_REASON_LABELS,
   searchHit,
@@ -153,7 +154,7 @@ function Commission({ query }: { query: CommissionQuery }) {
             { key: 'creditor', label: 'Créancier', value: (item: CommissionData['issued'][number]) => ({ text: companyName(item.creditor), strong: true }) },
             { key: 'issued', label: 'Émise le', value: (item: CommissionData['issued'][number]) => formatDate(item.issuedOn) },
             { key: 'lines', label: 'Lignes', align: 'right' as const, value: (item: CommissionData['issued'][number]) => String(item.lines) },
-            { key: 'gross', label: 'Montant TTC', align: 'right' as const, value: (item: CommissionData['issued'][number]) => formatCents(item.gross) },
+            { key: 'gross', label: 'Montant TTC', align: 'right' as const, value: (item: CommissionData['issued'][number]) => formatExact(item.gross) },
           ]}
         />
       </Carte>
@@ -178,9 +179,9 @@ function Draft({ draft }: { draft: CommissionDraft }) {
         { k: 'Créancier', v: companyName(draft.creditor) },
         { k: 'Paiements jusqu’au', v: formatDate(draft.coversUntil) },
         { k: 'Lignes', v: String(draft.count) },
-        { k: 'Commission HT', v: formatCents(draft.net) },
-        { k: 'TVA 20 %', v: formatCents(draft.vat) },
-        { k: 'Total TTC', v: formatCents(draft.gross) },
+        { k: 'Commission HT', v: formatExact(draft.net) },
+        { k: 'TVA 20 %', v: formatExact(draft.vat) },
+        { k: 'Total TTC', v: formatExact(draft.gross) },
         { k: 'Échéance', v: '30 jours' },
       ],
       onConfirm: async () => {
@@ -204,7 +205,7 @@ function Draft({ draft }: { draft: CommissionDraft }) {
   return (
     <Carte
       title={companyName(draft.creditor)}
-      description={`Paiements définitifs jusqu’au ${formatDate(draft.coversUntil)} · ${draft.count} ligne${draft.count > 1 ? 's' : ''} · ${formatCents(draft.net)} HT, ${formatCents(draft.gross)} TTC`}
+      description={`Paiements définitifs jusqu’au ${formatDate(draft.coversUntil)} · ${draft.count} ligne${draft.count > 1 ? 's' : ''} · ${formatExact(draft.net)} HT, ${formatExact(draft.gross)} TTC`}
       badge="Brouillon"
       badgeTone="warning"
       padding="none"
@@ -235,14 +236,14 @@ function Draft({ draft }: { draft: CommissionDraft }) {
           { key: 'case', label: 'Dossier', value: (line: CommissionLine) => ({ text: line.reference, mono: true, identifier: true }) },
           { key: 'debtor', label: 'Débiteur', value: (line: CommissionLine) => (line.debtor ? companyName(line.debtor) : 'Débiteur anonymisé') },
           { key: 'paid', label: 'Définitif le', value: (line: CommissionLine) => formatDate(line.paidOn) },
-          { key: 'amount', label: 'Payé', align: 'right' as const, value: (line: CommissionLine) => formatCents(line.amount) },
+          { key: 'amount', label: 'Payé', align: 'right' as const, value: (line: CommissionLine) => formatExact(line.amount) },
           { key: 'rate', label: 'Taux', align: 'right' as const, value: (line: CommissionLine) => percent(line.rateBp) },
           {
             key: 'commission',
             label: 'Commission HT',
             align: 'right' as const,
             value: (line: CommissionLine) => ({
-              text: formatCents(line.commission),
+              text: formatExact(line.commission),
               sub: line.kind === 'CLAWBACK' ? COMMISSION_LINE_LABELS.CLAWBACK : undefined,
               strong: true,
             }),
@@ -310,7 +311,7 @@ function Operations({ status: state, shown }: { status: BankStatus; shown: BankT
             key: 'amount',
             label: 'Montant',
             align: 'right' as const,
-            value: (item: BankTransaction) => ({ text: formatCents(item.amount), strong: true, sub: item.amount < 0 ? 'Débit' : 'Crédit' }),
+            value: (item: BankTransaction) => ({ text: formatExact(item.amount), strong: true, sub: item.amount < 0 ? 'Débit' : 'Crédit' }),
           },
           {
             key: 'party',

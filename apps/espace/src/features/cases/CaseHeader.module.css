@@ -90,6 +90,29 @@
 .amount {
   white-space: nowrap;
 }
+/* The sum of the case (19/12/2026): two columns wide, what is left to pay in large type; the whole line on a phone. */
+.total {
+  grid-column: span 2;
+}
+.total dd {
+  max-width: 19rem;
+}
+.total tr:last-child > * {
+  font-size: var(--fs-lg);
+}
+.total[data-due] tr:last-child > td {
+  color: var(--danger-fg);
+}
+@media (max-width: 480px) {
+  .total.total {
+    display: block;
+    grid-column: auto;
+  }
+  .total dd {
+    max-width: none;
+    margin-top: var(--sp-1);
+  }
+}
 @media (max-width: 1023px) {
   .actions {
     flex-basis: 100%;

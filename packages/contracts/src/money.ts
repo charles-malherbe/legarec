@@ -67,6 +67,12 @@ export function formatCents(value: Cents, options: AmountOptions = {}): string {
 }
 
 /**
+ * An amount always written with its cents (`48 200.00 €`): what is stacked in a column or added up to a total, so that units,
+ * decimals and « € » fall under each other (19/12/2026).
+ */
+export const formatExact = (value: Cents): string => formatCents(value, { decimals: 'always' });
+
+/**
  * A number of euros that is not in cents, written as `formatCents` writes an amount: `0.0042 €` (the cost of a call),
  * `12.50 €` (a budget in millionths of a euro).
  */

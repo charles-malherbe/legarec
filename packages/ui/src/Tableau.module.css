@@ -50,6 +50,8 @@
 }
 .table :is(th, td)[data-align='right'] {
   text-align: right;
+  /* Units, decimals and « € » fall under each other, whatever the cell holds (19/12/2026). */
+  font-variant-numeric: tabular-nums;
 }
 .table :is(th, td)[data-align='center'] {
   text-align: center;
