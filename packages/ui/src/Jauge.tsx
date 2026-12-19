@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Customized, Pie, PieChart } from 'recharts';
+import { Pie, PieChart } from 'recharts';
 import css from './Jauge.module.css';
 
 export interface JaugeProps {
@@ -21,43 +21,57 @@ export interface JaugeProps {
 
 const FILLED = { success: 'var(--solid-success)', warning: 'var(--solid-warning)', danger: 'var(--solid-danger)' } as const;
 
-/** A rate or a goal as a gauge (13/12/2026; a half ring of Recharts since 19/12/2026), its figure written beside it. */
+const START = 210;
+const END = -30;
+/** In degrees, about 3 px. */
+const GOAL_WIDTH = 8;
+
+/** A rate or a goal as a gauge (13/12/2026; an open ring of Recharts since 19/12/2026), its figure written beside it. */
 export function Jauge({ value, max = 100, target, label, children, size = 56, tone }: JaugeProps) {
   const thickness = Math.max(6, Math.round(size / 7));
   const outer = size / 2;
   const inner = outer - thickness;
   const center = { x: size / 2, y: outer };
   const share = (amount: number) => Math.min(Math.max(amount, 0), max) / (max || 1);
-  // From the left (180°) to the right (0°), as a speedometer.
-  const angleOf = (amount: number) => 180 - 180 * share(amount);
-  const at = (radius: number, angle: number) => ({
-    x: center.x + radius * Math.cos((angle * Math.PI) / 180),
-    y: center.y - radius * Math.sin((angle * Math.PI) / 180),
-  });
+  // From the lower left to the lower right, as a speedometer: two thirds of a ring.
+  const angleOf = (amount: number) => START - (START - END) * share(amount);
   const arc = { cx: center.x, cy: center.y, innerRadius: inner, outerRadius: outer, dataKey: 'v', isAnimationActive: false, stroke: 'none' };
-  const goal = target === undefined ? null : { from: at(inner - 2, angleOf(target)), to: at(outer + 2, angleOf(target)) };
+  const goal = target === undefined ? null : angleOf(target);
   return (
     <div className={css.jauge}>
       {/* An image that says its figure: a meter would say the value cut at the end of its arc. */}
       <div role="img" aria-label={label} className={css.chart}>
-        <PieChart width={size} height={outer + 3} accessibilityLayer={false} aria-hidden>
-          <Pie rootTabIndex={-1} {...arc} data={[{ v: 1 }]} startAngle={180} endAngle={0} fill="var(--data-1)" cornerRadius={thickness / 2} />
+        {/* No margin: the one of Recharts moves the ring down, and its foot out of the frame. */}
+        <PieChart
+          width={size}
+          height={Math.ceil(outer * 1.5 + thickness / 2)}
+          margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
+          accessibilityLayer={false}
+          aria-hidden
+        >
+          <Pie rootTabIndex={-1} {...arc} data={[{ v: 1 }]} startAngle={START} endAngle={END} fill="var(--data-1)" cornerRadius={thickness / 2} />
           {share(value) > 0 && (
             <Pie
               rootTabIndex={-1}
               {...arc}
               data={[{ v: 1 }]}
-              startAngle={180}
+              startAngle={START}
               endAngle={angleOf(value)}
               fill={tone ? FILLED[tone] : 'var(--marine-text)'}
               cornerRadius={thickness / 2}
             />
           )}
-          {goal && (
-            <Customized
-              component={() => (
-                <line x1={goal.from.x} y1={goal.from.y} x2={goal.to.x} y2={goal.to.y} stroke="var(--or)" strokeWidth={3} strokeLinecap="round" />
-              )}
+          {goal !== null && (
+            // A slice as the others, drawn after them: a line of its own would be hidden behind the arc.
+            <Pie
+              rootTabIndex={-1}
+              {...arc}
+              innerRadius={inner - 2}
+             
+              data={[{ v: 1 }]}
+              startAngle={goal + GOAL_WIDTH / 2}
+              endAngle={goal - GOAL_WIDTH / 2}
+              fill="var(--or)"
             />
           )}
         </PieChart>
