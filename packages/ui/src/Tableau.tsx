@@ -1,4 +1,3 @@
-import { Table } from '@mantine/core';
 import {
   createSortedRowModel,
   rowSelectionFeature,
@@ -148,7 +147,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
       data-cards={virtual ? undefined : ''}
       style={props.layout}
     >
-      <Table unstyled className={css.table} aria-rowcount={virtual ? body.length + 1 : undefined}>
+      <table className={css.table} aria-rowcount={virtual ? body.length + 1 : undefined}>
         {props.caption && <caption className={props.hideCaption ? css.hidden : css.caption}>{props.caption}</caption>}
         <thead>
           <tr aria-rowindex={virtual ? 1 : undefined}>
@@ -228,7 +227,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
             )}
           </tbody>
         )}
-      </Table>
+      </table>
       {empty && (state ? <EtatListe compact {...state} /> : <EtatListe kind="empty" title={props.emptyTitle ?? 'Aucun élément'} compact />)}
     </div>
   );

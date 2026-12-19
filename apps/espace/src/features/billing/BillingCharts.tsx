@@ -1,8 +1,7 @@
 import { type BillingStatistics, companyName, monthText } from '@legarec/contracts';
 import { Bouton, Carte, Progression, Tableau } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
-import { BarChart } from '@mantine/charts';
-import '@mantine/charts/styles.css';
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import css from './Billing.module.css';
 import { capital, euros, plural } from './billingFigures';
 
@@ -26,28 +25,36 @@ export default function BillingCharts({ data, onCreditor }: { data: BillingStati
                   .map((item) => `${monthText(item.month)} ${euros(item.invoiced)} et ${euros(item.collected)}`)
                   .join(', ')}`}
               >
-                <BarChart
-                  h={220}
-                  data={data.months.map((item) => ({
-                    label: `${item.month.slice(5, 7)}/${item.month.slice(2, 4)}`,
-                    Facturé: item.invoiced / 100,
-                    Encaissé: item.collected / 100,
-                  }))}
-                  dataKey="label"
-                  series={[
-                    { name: 'Facturé', color: 'var(--data-1)' },
-                    { name: 'Encaissé', color: 'var(--marine)' },
-                  ]}
-                  withLegend
-                  legendProps={{ verticalAlign: 'top' }}
-                  gridAxis="x"
-                  tickLine="none"
-                  yAxisProps={{ width: 80 }}
-                  valueFormatter={(value) => euros(Math.round(value * 100))}
-                  barProps={{ radius: [4, 4, 0, 0], isAnimationActive: false }}
-                  textColor="var(--text-2)"
-                  gridColor="var(--border)"
-                />
+                <ResponsiveContainer width="100%" height={220}>
+                  <BarChart
+                    data={data.months.map((item) => ({
+                      label: `${item.month.slice(5, 7)}/${item.month.slice(2, 4)}`,
+                      Facturé: item.invoiced / 100,
+                      Encaissé: item.collected / 100,
+                    }))}
+                    accessibilityLayer={false}
+                    margin={{ top: 0, right: 8, bottom: 0, left: 0 }}
+                  >
+                    <Legend
+                      verticalAlign="top"
+                      height={32}
+                      // In the order of the bars, written in the colour of the text: a pale series stays legible.
+                      itemSorter={(item) => (item.dataKey === 'Facturé' ? 0 : 1)}
+                      formatter={(value: string) => <span className={css.legend}>{value}</span>}
+                    />
+                    <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="5 5" />
+                    <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: 'var(--text-2)', fontSize: 'var(--fs-xs)' }} />
+                    <YAxis
+                      width={80}
+                      tickLine={false}
+                      axisLine={false}
+                      tick={{ fill: 'var(--text-2)', fontSize: 'var(--fs-xs)' }}
+                      tickFormatter={(value: number) => euros(Math.round(value * 100))}
+                    />
+                    <Bar dataKey="Facturé" fill="var(--data-1)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                    <Bar dataKey="Encaissé" fill="var(--marine)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
               <details className={layout.details}>
                 <summary>Voir les données par mois</summary>
