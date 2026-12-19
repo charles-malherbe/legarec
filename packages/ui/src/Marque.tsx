@@ -8,7 +8,7 @@ export interface MarqueProps {
 }
 
 /**
- * The firm on the portals: the logo (adaptive icon and name of the firm, 19/12/2026), at the size of the place. The name
+ * The firm on the portals: the logo (emblem and name of the firm, 19/12/2026), at the size of the place. The name
  * of a portal, when there is one, sits beside it, after a rule.
  */
 export function Marque({ subtitle, size = 'md' }: MarqueProps) {

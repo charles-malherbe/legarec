@@ -1,11 +1,12 @@
-/* The logo of the portals (DECISIONS.md, 19/12/2026): the adaptive icon of the media kit, untouched, then the name of
-   the firm in Poppins Bold with the tracking of the kit. The name sets the size (text tokens, so it follows the text
-   size of « Affichage »); the icon is sized on it. Colours of the brand, never those of the theme. */
+/* The logo of the portals (DECISIONS.md, 19/12/2026): the emblem of the media kit, its paths and colours untouched,
+   then the name of the firm in Poppins Bold with the tracking of the kit. The name sets the size (text tokens, so it
+   follows the text size of « Affichage »); the emblem is sized on it as in the kit's logo, where the shield is 500 units
+   high for a name of 269.23. Colours of the brand, never those of the theme. */
 .root {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
-  gap: 0.5em;
+  gap: 0.3em;
   max-width: 100%;
   min-width: 0;
   font-size: var(--fs-xl);
@@ -17,20 +18,22 @@
 .root[data-size='lg'] {
   font-size: var(--fs-2xl);
 }
-/* The square of the adaptive icon, its corners rounded like the shapes a phone cuts it into. */
-.icon {
+.emblem {
   display: block;
   flex-shrink: 0;
-  width: 1.6em;
-  height: 1.6em;
-  border-radius: var(--r-md);
-  user-select: none;
+  height: 1.857em;
+  width: 1.612em;
+  overflow: visible;
 }
-.root[data-size='sm'] .icon {
-  border-radius: var(--r-sm);
+.shield {
+  fill: var(--brand-marine);
 }
-.root[data-size='lg'] .icon {
-  border-radius: var(--r-lg);
+.arrows {
+  fill: var(--brand-or);
+}
+.outline {
+  display: none;
+  fill: var(--brand-blanc);
 }
 .name {
   font-family: Poppins, var(--font-brand);
@@ -48,8 +51,7 @@
 :global([data-dark]) .name {
   color: var(--brand-blanc);
 }
-/* On navy or in dark mode, a thin rule keeps the shape of the icon, its night blue close to the background. */
-:global(:root[data-theme='dark']) .icon,
-:global([data-dark]) .icon {
-  box-shadow: 0 0 0 1px var(--border-dark);
+:global(:root[data-theme='dark']) .outline,
+:global([data-dark]) .outline {
+  display: inline;
 }

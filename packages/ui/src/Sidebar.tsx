@@ -161,7 +161,7 @@ export function Sidebar({
       <nav ref={trap} aria-label="Navigation principale" className={css.nav} data-open={drawer || undefined} data-collapsed={!expanded || undefined}>
         <div className={css.head}>
           <Link to="/" className={css.brand} aria-label={expanded ? undefined : 'Legarec, retour au tableau de bord'}>
-            {/* The adaptive icon and the name of the firm (19/12/2026); folded, the icon alone. */}
+            {/* The emblem and the name of the firm (19/12/2026); folded, the emblem alone. */}
             {expanded ? (
               <>
                 <Logo />

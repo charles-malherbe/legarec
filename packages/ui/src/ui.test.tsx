@@ -254,7 +254,7 @@ describe('PageLegale', () => {
 });
 
 describe('PageConnexion', () => {
-  it('shows the firm by the adaptive icon and its name, large (19/12/2026)', async () => {
+  it('shows the firm by the emblem and its name, large (19/12/2026)', async () => {
     const { container } = renderUi(
       <PageConnexion>
         <h1>Connexion</h1>
@@ -264,7 +264,7 @@ describe('PageConnexion', () => {
     const logo = within(intro).getByRole('img', { name: 'Legarec, cabinet de recouvrement' });
     expect(logo).toBeVisible();
     expect(logo.dataset.size).toBe('lg');
-    expect(logo.querySelector('img[data-logo]')).not.toBeNull();
+    expect(logo.querySelector('svg[data-logo]')).not.toBeNull();
     expect(logo.textContent).toBe('Legarec');
     expect(within(intro).queryByText('Cabinet de recouvrement')).toBeNull();
     // One title for the page, the one of the form: the line on the portal is not a heading.
