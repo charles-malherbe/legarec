@@ -1,6 +1,5 @@
 import { companyName, searchHit, type SmsThread } from '@legarec/contracts';
-import { ChampChoix, useConfirm, useToast } from '@legarec/ui';
-import { useDebouncedValue } from '@mantine/hooks';
+import { ChampChoix, useConfirm, useToast, useDebouncedValue } from '@legarec/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { z } from 'zod';

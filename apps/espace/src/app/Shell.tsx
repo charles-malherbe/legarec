@@ -25,8 +25,8 @@ import {
   type Tone,
   type TopbarProps,
   useConfirm,
+  useDebouncedValue,
 } from '@legarec/ui';
-import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';

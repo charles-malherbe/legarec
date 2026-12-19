@@ -19,8 +19,20 @@ import {
   type ReminderPreview,
 } from '@legarec/contracts';
 import { euros } from './amounts';
-import { Avatar, Badge, Bouton, Champ, PageHeader, Pagination, Tableau, TexteIdentifiants, Toolbar, useConfirm, useToast } from '@legarec/ui';
-import { useDebouncedValue } from '@mantine/hooks';
+import {
+  Avatar,
+  Badge,
+  Bouton,
+  Champ,
+  PageHeader,
+  Pagination,
+  Tableau,
+  TexteIdentifiants,
+  Toolbar,
+  useConfirm,
+  useToast,
+  useDebouncedValue,
+} from '@legarec/ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';

@@ -10,9 +10,8 @@ import {
   type DocumentSort,
   type DocumentState,
 } from '@legarec/contracts';
-import { EtatListe, PageHeader, Pagination, Toolbar, type EtatListeProps } from '@legarec/ui';
+import { EtatListe, PageHeader, Pagination, Toolbar, type EtatListeProps, useDebouncedValue } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
-import { useDebouncedValue } from '@mantine/hooks';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { api } from '../../app/api';

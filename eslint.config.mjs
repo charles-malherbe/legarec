@@ -32,6 +32,91 @@ const OWN_TRANSACTIONS = [
   'NewExpression[callee.name="Database"]',
 ].map((selector) => ({ selector, message: 'Use Database.tx: the transaction of the request.' }));
 
+/** Icons: Tabler only, through Icone and the catalogue of packages/ui/src/icons.ts (18/12/2026). */
+const ICON_PATHS = [
+  { name: '@tabler/icons-react', message: 'Use Icone (or the icon of Bouton) with a name of the catalogue, packages/ui/src/icons.ts.' },
+  { name: '@mantine/core', importNames: ['ActionIcon'], message: 'Use Bouton with iconOnly: its label becomes the aria-label.' },
+];
+const ICON_PATTERNS = {
+  group: [
+    'lucide-react',
+    'react-icons',
+    'react-icons/*',
+    'react-feather',
+    '@heroicons/*',
+    '@phosphor-icons/*',
+    '@fortawesome/*',
+    '@mui/icons-material',
+    '@mui/icons-material/*',
+    '@radix-ui/react-icons',
+    '@iconify/*',
+  ],
+  message: 'Tabler only, through Icone and the catalogue of packages/ui/src/icons.ts.',
+};
+/** Mantine is replaced by shadcn/ui (19/12/2026). */
+const NO_MANTINE = {
+  group: ['@mantine/*', '@gfazioli/mantine-*', 'mantine-*'],
+  message: 'Mantine is replaced by shadcn/ui (19/12/2026): use or add a component of packages/ui built on packages/ui/src/shadcn.',
+};
+/** The files still drawn with Mantine (19/12/2026); remove each one as its lot moves it to shadcn/ui. */
+const MANTINE_LEGACY = [
+  'apps/espace/src/app/App.tsx',
+  'apps/espace/src/app/spotlight.test.tsx',
+  'apps/espace/src/features/billing/BillingCharts.tsx',
+  'apps/espace/src/main.tsx',
+  'apps/paiement/src/app/App.tsx',
+  'apps/paiement/src/main.tsx',
+  'apps/partenaires/src/app/App.tsx',
+  'apps/partenaires/src/main.tsx',
+  'packages/ui/src/Alerte.tsx',
+  'packages/ui/src/AnneauRepartition.tsx',
+  'packages/ui/src/Avatar.tsx',
+  'packages/ui/src/Badge.tsx',
+  'packages/ui/src/BandeauMaintenance.test.tsx',
+  'packages/ui/src/BarreProgression.tsx',
+  'packages/ui/src/BarresGroupees.tsx',
+  'packages/ui/src/BarresMensuelles.tsx',
+  'packages/ui/src/Bouton.tsx',
+  'packages/ui/src/Champ.tsx',
+  'packages/ui/src/ChampChoix.tsx',
+  'packages/ui/src/ChampCode.tsx',
+  'packages/ui/src/ChampDateHeure.tsx',
+  'packages/ui/src/ChampNombre.tsx',
+  'packages/ui/src/ChampTelephone.tsx',
+  'packages/ui/src/Confirm.tsx',
+  'packages/ui/src/DepotFichiers.tsx',
+  'packages/ui/src/Differences.tsx',
+  'packages/ui/src/EcranVerrouillage.tsx',
+  'packages/ui/src/EditeurTexte.tsx',
+  'packages/ui/src/FenetreModale.tsx',
+  'packages/ui/src/Fenetres.tsx',
+  'packages/ui/src/FormulaireConnexion.tsx',
+  'packages/ui/src/GraphiquesActivite.tsx',
+  'packages/ui/src/Indicateur.tsx',
+  'packages/ui/src/Interrupteur.tsx',
+  'packages/ui/src/Jauge.tsx',
+  'packages/ui/src/ListeBarres.tsx',
+  'packages/ui/src/MenuActions.tsx',
+  'packages/ui/src/Onglets.tsx',
+  'packages/ui/src/PageMaintenance.test.tsx',
+  'packages/ui/src/Pagination.tsx',
+  'packages/ui/src/PaletteRecherche.test.tsx',
+  'packages/ui/src/PaletteRecherche.tsx',
+  'packages/ui/src/Pastille.tsx',
+  'packages/ui/src/Progression.tsx',
+  'packages/ui/src/Reauthentification.tsx',
+  'packages/ui/src/Sidebar.tsx',
+  'packages/ui/src/Squelette.tsx',
+  'packages/ui/src/Tableau.tsx',
+  'packages/ui/src/Toast.tsx',
+  'packages/ui/src/Topbar.tsx',
+  'packages/ui/src/Tuile.tsx',
+  'packages/ui/src/VisionneuseMoteur.tsx',
+  'packages/ui/src/icons.test.tsx',
+  'packages/ui/src/pages.test.tsx',
+  'packages/ui/src/testing.tsx',
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -81,38 +166,16 @@ export default tseslint.config(
     },
   },
   {
-    // Icons: Tabler only, and only through the catalogue of packages/ui (Icone, Bouton's icon) (18/12/2026).
+    // Icons: Tabler only, and only through the catalogue of packages/ui (Icone, Bouton's icon) (18/12/2026). Mantine is
+    // replaced by shadcn/ui lot by lot (19/12/2026): no new import of it, outside of the files still to move (`MANTINE_LEGACY`).
     files: ['apps/{espace,partenaires,paiement}/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'],
     ignores: ['packages/ui/src/icons.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [
-            { name: '@tabler/icons-react', message: 'Use Icone (or the icon of Bouton) with a name of the catalogue, packages/ui/src/icons.ts.' },
-            { name: '@mantine/core', importNames: ['ActionIcon'], message: 'Use Bouton with iconOnly: its label becomes the aria-label.' },
-          ],
-          patterns: [
-            {
-              group: [
-                'lucide-react',
-                'react-icons',
-                'react-icons/*',
-                'react-feather',
-                '@heroicons/*',
-                '@phosphor-icons/*',
-                '@fortawesome/*',
-                '@mui/icons-material',
-                '@mui/icons-material/*',
-                '@radix-ui/react-icons',
-                '@iconify/*',
-              ],
-              message: 'Tabler only, through Icone and the catalogue of packages/ui/src/icons.ts.',
-            },
-          ],
-        },
-      ],
-    },
+    rules: { 'no-restricted-imports': ['error', { paths: ICON_PATHS, patterns: [ICON_PATTERNS, NO_MANTINE] }] },
+  },
+  {
+    // The files that still draw with Mantine: the list only shrinks, lot by lot, down to none (`lot/sans-mantine`).
+    files: MANTINE_LEGACY,
+    rules: { 'no-restricted-imports': ['error', { paths: ICON_PATHS, patterns: [ICON_PATTERNS] }] },
   },
   {
     files: ['apps/api/src/**/*.ts'],

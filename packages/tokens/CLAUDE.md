@@ -1,6 +1,7 @@
 # packages/tokens
 
 - Source : `maquette/tokens.css` (copie de référence). Exporter : `tokens.css` (variables CSS) et `theme.ts` (`createTheme` Mantine : palette marine en 10 nuances, or, Roboto, rayons, espacements, tailles, ombres, `cssVariablesResolver`).
+- `tailwind.css` (19/12/2026) : thème de Tailwind v4 pour les composants shadcn/ui de `packages/ui`, chaque valeur étant une variable de `tokens.css` (testé), palette par défaut effacée, mode sombre sur `data-theme`, sans preflight tant que Mantine reste ; importé par les trois `main.tsx`, compilé par `@tailwindcss/vite`.
 - Deux variantes de thème : `espace` (dense) et `public` (partenaires, paiement : plus aéré).
 - Mode sombre défini dans `tokens.css` : le conserver. Le mode « texte agrandi » de la maquette (`data-a11y="malvoyant"`) reste dans la copie de `tokens.css` mais n'est plus posé : chaque réglage du panneau « Affichage » a son attribut et ses styles dans `styles.css` (décision du 04/12/2026).
 - Seuils de largeur des portails : écrits en px dans les CSS (`@media (max-width: 1023px)`), réécrits à la construction en requêtes sur la page en em du texte par `src/postcss-page-width.mjs` (`postcss.config.mjs`), pour suivre la taille du texte du panneau « Affichage » (décision du 04/12/2026).

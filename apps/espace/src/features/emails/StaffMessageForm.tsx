@@ -1,6 +1,5 @@
 import { companyName, emailText, fullName, phoneText, recipientSuggestions, type EmailDraft, type mailboxData, type MessageTemplate } from '@legarec/contracts';
-import { Alerte, Bouton, Carte, Case, Champ, ChampChoix, EditeurTexte, useConfirm, useToast } from '@legarec/ui';
-import { useDebouncedValue } from '@mantine/hooks';
+import { Alerte, Bouton, Carte, Case, Champ, ChampChoix, EditeurTexte, useConfirm, useToast, useDebouncedValue } from '@legarec/ui';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { api } from '../../app/api';

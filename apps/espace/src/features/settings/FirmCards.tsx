@@ -15,9 +15,8 @@ import {
   type SettingsSection,
 } from '@legarec/contracts';
 import { searchCompanies, vatNumberOf, type CompanyHit } from '@legarec/platform';
-import { useDebouncedValue } from '@mantine/hooks';
 import { useEffect, useState } from 'react';
-import { Badge, Bouton, Carte, Champ, ChampAdresse, ChampTelephone, FicheSirene, Identifiant, Reglage } from '@legarec/ui';
+import { Badge, Bouton, Carte, Champ, ChampAdresse, ChampTelephone, FicheSirene, Identifiant, Reglage, useDebouncedValue } from '@legarec/ui';
 import css from './Settings.module.css';
 
 type Block = SettingsSection['blocks'][number];

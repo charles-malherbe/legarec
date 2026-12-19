@@ -9,7 +9,7 @@ paths:
 
 # Règles d'interface
 
-- **Mantine 9.8** uniquement, via le thème Legarec (`packages/tokens`). Avant d'utiliser un composant ou un hook, vérifier son API avec le serveur MCP `mantine`. Aucune couleur, taille ou ombre en dur ; pas de Tailwind.
+- **En transition vers shadcn/ui (décision du 19/12/2026)** : tout nouveau composant est construit sur `packages/ui/src/shadcn/` (Radix et Tailwind, thème `packages/tokens/src/tailwind.css`, valeurs de `tokens.css` seulement) ; aucun nouvel import de Mantine (ESLint, liste `MANTINE_LEGACY` qui rétrécit lot par lot). Jusqu'à la fin de la transition : **Mantine 9.8** pour les composants pas encore repris, via le thème Legarec (`packages/tokens`). Avant d'utiliser un composant ou un hook, vérifier son API avec le serveur MCP `mantine`. Aucune couleur, taille ou ombre en dur ; classes Tailwind seulement dans `packages/ui` (jamais dans un écran).
 - Les écrans n'importent jamais `@mantine/core` directement pour les éléments de la bibliothèque : ils passent par `packages/ui` (`Bouton`, `Champ`, `Badge`, `Statut`, `Onglets`, `Tableau`, `Confirm`, `Toast`, `Alerte`, `Indicateur`, `PageHeader`, `Toolbar`…), pour garder un seul endroit où ajuster l'apparence.
 - Structure d'une page métier (espace) : `PageHeader` (titre, description, actions, chiffres clés) → `Toolbar` (onglets, recherche, filtres) → contenu.
 - Listes : composant `Tableau` (TanStack Table 9 + `Table` Mantine) avec en-têtes collants, états chargement (squelettes), vide, aucun résultat, erreur (`EtatListe`), pagination.
