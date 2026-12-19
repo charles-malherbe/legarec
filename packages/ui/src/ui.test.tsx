@@ -198,6 +198,37 @@ describe('ChampCases', () => {
     expect(group).toHaveTextContent('LGR--');
     expect(screen.getAllByLabelText(/^Dossier, chiffre \d sur 9$/u)[3]).toHaveValue('6');
   });
+  it('draws a SIREN as three groups of three boxes, typed and pasted as one number', async () => {
+    function Siren() {
+      const [value, setValue] = useState('');
+      return <ChampCases label="SIREN" motif={[3, 3, 3]} accept="digits" value={value} help="9 chiffres" groups centered onChange={setValue} />;
+    }
+    renderUi(<Siren />);
+    const group = screen.getByRole('group', { name: 'SIREN' });
+    expect(group).toHaveAttribute('data-groups');
+    expect(group.parentElement).toHaveAttribute('data-centered');
+    expect(Array.from(group.children, (run) => run.querySelectorAll('input').length)).toEqual([3, 3, 3]);
+    const boxes = () => screen.getAllByLabelText(/^SIREN, chiffre \d sur 9$/u);
+    const read = () =>
+      boxes()
+        .map((box) => (box as HTMLInputElement).value)
+        .join('');
+    await userEvent.type(boxes()[0]!, '5123');
+    expect(read()).toBe('5123');
+    expect(boxes()[4]).toHaveFocus();
+    await userEvent.keyboard('{Backspace}');
+    expect(boxes()[3]).toHaveFocus();
+    await userEvent.click(boxes()[0]!);
+    await userEvent.paste('512 334 871');
+    expect(read()).toBe('512334871');
+    await userEvent.click(boxes()[0]!);
+    await userEvent.paste('732829320');
+    expect(read()).toBe('732829320');
+  });
+  it('keeps one run of boxes without the wider space when not grouped', () => {
+    renderUi(<ChampCases label="SIREN" motif={[3, 3, 3]} accept="digits" value="" onChange={noop} />);
+    expect(screen.getByRole('group', { name: 'SIREN' })).not.toHaveAttribute('data-groups');
+  });
   it('has no accessibility violation', async () => {
     const { container } = renderUi(<Reference initial="6" />);
     expect(await axeViolations(container)).toEqual([]);
@@ -469,7 +500,7 @@ describe('Sidebar', () => {
         </button>
         <Sidebar
           groups={[
-            { id: 'pil', label: 'Pilotage', items: [{ href: '/', label: 'Tableau de bord', icon: 'home' }] },
+            { id: 'pil', label: 'Pilotage', items: [{ href: '/', label: 'Tableau de bord', icon: 'dashboard' }] },
             {
               id: 'rec',
               label: 'Recouvrement',
@@ -479,7 +510,7 @@ describe('Sidebar', () => {
               ],
             },
           ]}
-          footer={[{ href: '/parametres', label: 'Paramètres', icon: 'settings' }]}
+          footer={[{ href: '/parametres', label: 'Paramètres', icon: 'sliders' }]}
           creditors={creditors(3)}
           creditorId="all"
           creditorsHref="/creanciers"

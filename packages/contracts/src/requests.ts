@@ -20,8 +20,20 @@ import {
 } from './cases';
 import { litigationOutcome, litigationStage, newReminder, planCancellationBody, planRevisionBody } from './collection';
 import { creditNoteDraftBody, creditNoteIssue } from './creditNotes';
-import { bankConnectBody, bankDisconnectBody, bankFileBody, bankMatchBody, bankVersionBody, commissionIssue, commissionSwitchBody } from './accounting';
+import {
+  bankAcceptBody,
+  bankConnectBody,
+  bankDisconnectBody,
+  bankFileBody,
+  bankMatchBody,
+  bankRejectBody,
+  bankSyncBody,
+  bankVersionBody,
+  commissionIssue,
+  commissionSwitchBody,
+} from './accounting';
 import { caseCommentBody, caseCommentChange, caseCommentDeletion } from './caseComments';
+import { creditorFileBody } from './creditorFiles';
 import { creditorRequestBody, creditorRequestCancel, portalRequestAnswer } from './creditorRequests';
 import {
   callCampaignArchive,
@@ -410,6 +422,8 @@ export const REQUEST_BODIES = {
     'POST /cases/:id/comments': caseCommentBody,
     'PUT /cases/:id/comments/:commentId': caseCommentChange,
     'PUT /cases/:id/comments/:commentId/deleted': caseCommentDeletion,
+    // « Dossier remis au créancier » (question 485): the internal comments chosen one by one, none by default.
+    'POST /cases/:id/creditor-files': creditorFileBody,
     // The status of an invoice (17/12/2026), from a case one acts on.
     'PUT /cases/:id/invoices/:invoiceId/state': invoiceStateChange,
     'POST /deposits/:id/accept': depositAcceptance,
@@ -494,6 +508,9 @@ export const REQUEST_BODIES = {
     'POST /accounting/bank/transactions/:id/undo': bankVersionBody,
     'POST /accounting/bank/transactions/:id/out-of-scope': bankVersionBody,
     'POST /accounting/bank/transactions/:id/restore': bankVersionBody,
+    'POST /accounting/bank/transactions/:id/proposals/accept': bankAcceptBody,
+    'POST /accounting/bank/transactions/:id/proposals/reject': bankRejectBody,
+    'POST /accounting/bank/sync': bankSyncBody,
     'POST /credit-notes': creditNoteIssue,
     'POST /remittances/statements': staffStatementBody,
     'POST /credit-notes/drafts': creditNoteDraftBody,

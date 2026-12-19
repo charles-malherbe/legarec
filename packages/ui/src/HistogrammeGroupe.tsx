@@ -1,4 +1,5 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { Chiffre } from './Chiffre';
 import css from './HistogrammeGroupe.module.css';
 
 // The bars are only loaded with it: their library is heavy.
@@ -85,7 +86,7 @@ export function HistogrammeGroupe({
               {series.map((serie, rank) => (
                 <span key={serie.name} className={css.valeur} data-mesure>
                   {several && <span className={css.pastille} style={{ background: serie.color }} />}
-                  {valueFormatter(item.values[rank] ?? 0)}
+                  <Chiffre value={valueFormatter(item.values[rank] ?? 0)} />
                 </span>
               ))}
             </span>

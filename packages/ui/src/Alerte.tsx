@@ -59,9 +59,7 @@ export function Alerte({
       style={layout}
       icon={<Icone icon={icon ?? ICON[tone]} size={18} />}
       title={title ? <TexteIdentifiants text={title} /> : undefined}
-      withCloseButton={closable}
-      closeButtonLabel={onDismiss ? 'Fermer' : 'Masquer le message'}
-      onClose={onDismiss ?? (() => setHidden(said))}
+      data-closable={closable || undefined}
     >
       {text || children || actionLabel ? (
         <>
@@ -78,6 +76,12 @@ export function Alerte({
           )}
         </>
       ) : null}
+      {/* Our own button, so that its cross is the icon of the catalogue (Tabler only, 18/12/2026), not Mantine's. */}
+      {closable && (
+        <button type="button" className={css.close} aria-label={onDismiss ? 'Fermer' : 'Masquer le message'} onClick={onDismiss ?? (() => setHidden(said))}>
+          <Icone icon="x" size={16} />
+        </button>
+      )}
     </Alert>
   );
 }

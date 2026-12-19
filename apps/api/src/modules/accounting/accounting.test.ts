@@ -1,4 +1,4 @@
-import { bankData, commissionData, commissionSwitch, remittanceDraft } from '@legarec/contracts';
+import { bankData, bankList, bankProposals, bankUnpaidInvoices, commissionData, commissionSwitch, remittanceDraft } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -399,5 +399,236 @@ describe('the dedicated account associated with the payments', () => {
     await syncBank(worker.accounting);
     expect(worker.bankFeed.revoked).toEqual(['simulated-1']);
     expect((await bank()).connection).toMatchObject({ status: 'REVOKED' });
+  });
+});
+
+describe('the credits pointed on the invoices (18/12/2026)', () => {
+  const PAYER_IBAN = 'FR7610278060000002049670154';
+  const frDay = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
+  const setMatching = (value: string) =>
+    rows(
+      `INSERT INTO settings (key, value, updated_by) VALUES ('technical.banque.pointage', to_jsonb($1::text), $2)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+      [value, test.s.director],
+    );
+  const csv = (lines: string[]) => new TextEncoder().encode(['date;libelle;emetteur;iban emetteur;credit;debit', ...lines].join('\n'));
+  /** A case of the first claims officer with its invoices (number, principal, due day). */
+  const caseWith = async (creditor: { creditor: string; mandate: string }, debtorName: string, invoices: [string, number, string][]) => {
+    const [debtor] = await rows<{ id: string }>("INSERT INTO debtors (kind, name, siren) VALUES ('COMPANY', $1, $2) RETURNING id", [
+      debtorName,
+      String(500_000_000 + (reference += 1)),
+    ]);
+    const ref = `LGR-2026-${String(reference).padStart(5, '0')}`;
+    const [made] = await rows<{ id: string }>(
+      "INSERT INTO cases (reference, creditor_id, debtor_id, officer_id, mandate_id, status) VALUES ($1, $2, $3, $4, $5, 'OVERDUE') RETURNING id",
+      [ref, creditor.creditor, debtor!.id, test.s.officerA, creditor.mandate],
+    );
+    const ids: string[] = [];
+    for (const [number, principal, due] of invoices) {
+      const [invoice] = await rows<{ id: string }>(
+        `INSERT INTO case_invoices (case_id, creditor_id, number, issued_on, due_on, claimed_cents, principal_cents) VALUES ($1, $2, $3, '2026-06-01', $4, $5, $5)
+         RETURNING id`,
+        [made!.id, creditor.creditor, number, due, principal],
+      );
+      ids.push(invoice!.id);
+    }
+    return { id: made!.id, reference: ref, debtor: debtor!.id, invoices: ids };
+  };
+  const announce = async (caseId: string, amount: number) => {
+    const transfer = { method: 'TRANSFER', amount, receivedOn: today(), label: 'Virement annoncé', reconciled: false };
+    expect((await call('officerA', 'POST', `/cases/${caseId}/payments`, transfer)).status).toBe(204);
+  };
+  const proposals = async (as = 'manager') => bankProposals.parse((await call(as, 'GET', '/accounting/bank/proposals')).body);
+  const creditOf = async (text: string) => (await proposals()).credits.find((item) => item.text === text)!;
+  const events = (transaction: string) =>
+    rows<{ action: string; rule: string; actor_id: string | null }>(
+      'SELECT action, rule, actor_id FROM bank_match_events WHERE transaction_id = $1 ORDER BY created_at, id',
+      [transaction],
+    );
+
+  let menuiserie: Awaited<ReturnType<typeof caseWith>>;
+  let garage: Awaited<ReturnType<typeof caseWith>>;
+  let transports: Awaited<ReturnType<typeof caseWith>>;
+  let twinA: Awaited<ReturnType<typeof caseWith>>;
+  let twinB: Awaited<ReturnType<typeof caseWith>>;
+
+  it('answers nothing new while « Pointage des virements » is off, and refuses a CSV', async () => {
+    await rows("DELETE FROM settings WHERE key = 'technical.banque.pointage'");
+    expect(await call('manager', 'GET', '/accounting/bank/proposals')).toMatchObject({ status: 409, body: { code: 'BANK_MATCHING_OFF' } });
+    expect((await upload('manager', csv([`${frDay(today())};X;Y;;1,00;`]))).status).toBe(422);
+  });
+
+  it('imports a CSV statement once, and proposes each credit by the rules', async () => {
+    await setMatching('Propositions');
+    const creditor = await creditorWith('Pointage Gamma');
+    menuiserie = await caseWith(creditor, 'Dupont Menuiserie', [
+      ['FA-2026-501', 80_000, '2027-01-15'],
+      ['FA-2026-502', 60_000, '2027-01-31'],
+    ]);
+    garage = await caseWith(creditor, 'Garage Lambert', [
+      ['G-11', 30_000, '2026-08-01'],
+      ['G-12', 45_000, '2026-09-01'],
+    ]);
+    transports = await caseWith(creditor, 'Bernard Transports', [['BT-7', 50_000, '2027-02-01']]);
+    twinA = await caseWith(creditor, 'Alpha Conseil', [['AMB-1', 20_000, '2027-03-01']]);
+    twinB = await caseWith(creditor, 'Omega Services', [['AMB-1', 20_000, '2027-03-01']]);
+    await announce(transports.id, 50_000);
+    const day = frDay(today());
+    const statement = csv([
+      `${day};VIR SEPA FACT FA 2026 501;DUPONT MENUISERIE;${PAYER_IBAN};800,00;`,
+      `${day};Reglement;GARAGE LAMBERT;;750,00;`,
+      `${day};Acompte G-12;GARAGE LAMBERT;;100,00;`,
+      `${day};LOYER DECEMBRE;SCI DU PORT;;999,00;`,
+      `${day};Facture BT-7;B TRANSPORTS;;500,00;`,
+      `${day};Facture AMB-1;SOCIETE X;;200,00;`,
+    ]);
+    expect((await upload('manager', statement)).body).toEqual({ added: 6, duplicates: 0 });
+    expect((await upload('manager', statement)).body).toEqual({ added: 0, duplicates: 6 });
+
+    const data = await proposals();
+    expect(data).toMatchObject({ matching: 'PROPOSALS', tolerance: 500 });
+    // Rule 1 without a transfer « À rapprocher »: sure, but validated by a colleague.
+    expect((await creditOf('VIR SEPA FACT FA 2026 501')).proposals).toEqual([
+      expect.objectContaining({ caseId: menuiserie.id, rule: 'INVOICE_NUMBER', reason: 'EXACT', sure: true, mode: 'RECORD', gap: 0 }),
+    ]);
+    // Rule 3: two invoices of the payer recognised by its name.
+    expect((await creditOf('Reglement')).proposals[0]).toMatchObject({
+      caseId: garage.id,
+      reason: 'SEVERAL_INVOICES',
+      invoices: [{ number: 'G-11' }, { number: 'G-12' }],
+    });
+    expect((await creditOf('Acompte G-12')).proposals[0]).toMatchObject({ reason: 'PARTIAL', invoices: [{ number: 'G-12' }], gap: -35_000 });
+    expect(await creditOf('LOYER DECEMBRE')).toMatchObject({ status: 'UNIDENTIFIED', proposals: [] });
+    expect((await creditOf('Facture BT-7')).proposals[0]).toMatchObject({ caseId: transports.id, sure: true, mode: 'RECONCILE' });
+    // One number for two invoices: two proposals, none sure.
+    const twins = (await creditOf('Facture AMB-1')).proposals;
+    expect(twins.map((item) => item.caseId).sort()).toEqual([twinA.id, twinB.id].sort());
+    expect(twins.every((item) => !item.sure)).toBe(true);
+    // Nothing for a claims officer.
+    expect((await call('officerA', 'GET', '/accounting/bank/proposals')).status).toBe(403);
+  });
+
+  it('validates a proposal: the payment recorded in the name of who validated, the invoice settled, the IBAN learned, all journaled', async () => {
+    const credit = await creditOf('VIR SEPA FACT FA 2026 501');
+    const body = { caseId: menuiserie.id, invoiceIds: [menuiserie.invoices[0]], rule: 'INVOICE_NUMBER', mode: 'RECORD', expectedAmount: 80_000, version: credit.version };
+    // The Director acts only on their own cases.
+    expect((await call('director', 'POST', `/accounting/bank/transactions/${credit.id}/proposals/accept`, body)).status).toBe(403);
+    expect((await call('manager', 'POST', `/accounting/bank/transactions/${credit.id}/proposals/accept`, { ...body, expectedAmount: 80_001 })).status).toBe(409);
+    // An invoice of another case: refused.
+    expect((await call('manager', 'POST', `/accounting/bank/transactions/${credit.id}/proposals/accept`, { ...body, invoiceIds: [garage.invoices[0]] })).status).toBe(
+      409,
+    );
+    expect((await call('manager', 'POST', `/accounting/bank/transactions/${credit.id}/proposals/accept`, body)).status).toBe(200);
+    expect(await rows('SELECT 1 FROM bank_payers WHERE debtor_id = $1', [menuiserie.debtor])).toHaveLength(1);
+    await rows("UPDATE outbox SET run_at = now() WHERE name = 'bank-apply'");
+    await worker.run();
+    const [payment] = await rows<{ status: string; recorded_by: string }>("SELECT status, recorded_by FROM payments WHERE case_id = $1 AND method = 'TRANSFER'", [
+      menuiserie.id,
+    ]);
+    expect(payment).toEqual({ status: 'RECONCILED', recorded_by: test.s.manager });
+    expect(await rows('SELECT number, state::text AS state FROM case_invoices WHERE case_id = $1 ORDER BY number', [menuiserie.id])).toEqual([
+      { number: 'FA-2026-501', state: 'SETTLED' },
+      { number: 'FA-2026-502', state: 'TO_PROCESS' },
+    ]);
+    expect(await events(credit.id)).toEqual([
+      { action: 'MATCHED', rule: 'INVOICE_NUMBER', actor_id: test.s.manager },
+      { action: 'APPLIED', rule: 'INVOICE_NUMBER', actor_id: test.s.manager },
+    ]);
+    const matched = bankList.parse((await call('manager', 'GET', '/accounting/bank/transactions?status=MATCHED')).body).items;
+    expect(matched.find((item) => item.id === credit.id)).toMatchObject({ rule: 'INVOICE_NUMBER', kind: 'MANUAL', invoiceIds: [menuiserie.invoices[0]] });
+  });
+
+  it('rejects a proposal: that case is never proposed again for the credit', async () => {
+    const credit = await creditOf('Facture AMB-1');
+    expect((await call('manager', 'POST', `/accounting/bank/transactions/${credit.id}/proposals/reject`, { caseId: twinA.id, version: credit.version + 1 })).status).toBe(
+      409,
+    );
+    expect((await call('manager', 'POST', `/accounting/bank/transactions/${credit.id}/proposals/reject`, { caseId: twinA.id, version: credit.version })).status).toBe(
+      204,
+    );
+    expect((await creditOf('Facture AMB-1')).proposals.map((item) => item.caseId)).toEqual([twinB.id]);
+    expect(await events(credit.id)).toEqual([{ action: 'REJECTED', rule: 'PROPOSAL', actor_id: test.s.manager }]);
+    expect(await rows("SELECT 1 FROM audit_log WHERE action = 'BANK_PROPOSAL_REJECTED'")).toHaveLength(1);
+  });
+
+  it('in « Automatique », points by itself only a sure credit whose transfer is announced, ten minutes later', async () => {
+    await setMatching('Automatique');
+    await announce(menuiserie.id, 60_000);
+    // The IBAN learned above: the exact amount of the one invoice left of that debtor.
+    worker.bankFeed.lines.length = 0;
+    await upload('manager', csv([`${frDay(today())};VIREMENT;DUPONT M.;${PAYER_IBAN};600,00;`]));
+    expect((await syncBank(worker.accounting)).matched).toBeGreaterThanOrEqual(2);
+    const states = await rows<{ remittance_text: string; status: string; match_kind: string | null; match_rule: string | null }>(
+      `SELECT remittance_text, status, match_kind, match_rule FROM bank_transactions
+       WHERE remittance_text IN ('Facture BT-7', 'VIREMENT', 'Facture AMB-1', 'Reglement', 'Acompte G-12') ORDER BY remittance_text`,
+    );
+    expect(states).toEqual([
+      { remittance_text: 'Acompte G-12', status: 'TO_MATCH', match_kind: null, match_rule: null },
+      // One invoice left after the rejection, but no transfer « À rapprocher »: still to validate.
+      { remittance_text: 'Facture AMB-1', status: 'TO_MATCH', match_kind: null, match_rule: null },
+      { remittance_text: 'Facture BT-7', status: 'PENDING', match_kind: 'AUTO', match_rule: 'INVOICE_NUMBER' },
+      { remittance_text: 'Reglement', status: 'TO_MATCH', match_kind: null, match_rule: null },
+      { remittance_text: 'VIREMENT', status: 'PENDING', match_kind: 'AUTO', match_rule: 'KNOWN_PAYER' },
+    ]);
+    await rows("UPDATE bank_transactions SET apply_after = now() - interval '1 second' WHERE status = 'PENDING' AND match_kind = 'AUTO'");
+    expect((await syncBank(worker.accounting)).applied).toBe(2);
+    const [auto] = await rows<{ id: string; status: string }>("SELECT id, status FROM bank_transactions WHERE remittance_text = 'Facture BT-7'");
+    expect(auto!.status).toBe('MATCHED');
+    expect(await events(auto!.id)).toEqual([
+      { action: 'AUTO_MATCHED', rule: 'INVOICE_NUMBER', actor_id: null },
+      { action: 'APPLIED', rule: 'INVOICE_NUMBER', actor_id: null },
+    ]);
+    expect(await rows('SELECT state::text AS state FROM case_invoices WHERE case_id = $1', [transports.id])).toEqual([{ state: 'SETTLED' }]);
+  });
+
+  it('lists the unpaid invoices with their days late, and exports the reconciliation for the accountant', async () => {
+    const unpaid = bankUnpaidInvoices.parse((await call('manager', 'GET', '/accounting/bank/invoices/unpaid')).body);
+    const late = unpaid.items.find((item) => item.number === 'G-11')!;
+    expect(late).toMatchObject({ caseId: garage.id, left: 30_000 });
+    expect(late.daysLate).toBe(Math.round((Date.parse(`${today()}T00:00:00Z`) - Date.parse('2026-08-01T00:00:00Z')) / 86_400_000));
+    expect(unpaid.items.find((item) => item.number === 'FA-2026-501')).toBeUndefined();
+
+    const answer = await call('manager', 'GET', `/accounting/bank/export?from=${addDays(today(), -1)}&to=${today()}`);
+    expect(answer.status).toBe(200);
+    const text = new TextDecoder().decode(answer.body as Uint8Array);
+    expect(text).toContain('Date;Montant;Émetteur;Libellé;Statut;Règle;Dossier;Débiteur;Créancier;Factures;Dernière action;Par;Le');
+    expect(text).toContain('Numéro de facture dans le libellé (automatique)');
+    expect(text).toContain(`FA-2026-501 (`);
+    expect(text).not.toContain(PAYER_IBAN);
+    expect(await rows("SELECT 1 FROM audit_log WHERE action = 'BANK_RECONCILIATION_EXPORTED'")).toHaveLength(1);
+    expect((await call('manager', 'GET', `/accounting/bank/export?from=${today()}&to=${addDays(today(), -3)}`)).status).toBe(422);
+  });
+
+  it('tells the Directors once when the reading fails, by notification and e-mail, and reads again on demand', async () => {
+    await rows("UPDATE bank_connections SET status = 'REVOKED', ended_at = now() WHERE status IN ('PENDING', 'ACTIVE')");
+    expect((await call('manager', 'POST', '/accounting/bank/connection', { institution: 'BANQUE_POPULAIRE_CCBPFRPP' })).status).toBe(204);
+    await worker.run();
+    await syncBank(worker.accounting);
+    expect((await bank()).connection).toMatchObject({ status: 'ACTIVE' });
+    worker.bankFeed.failure = 'FAILED';
+    await rows("UPDATE bank_connections SET last_synced_at = now() - interval '7 hours' WHERE status = 'ACTIVE'");
+    await syncBank(worker.accounting);
+    await syncBank(worker.accounting);
+    const told = await rows("SELECT user_id FROM notifications WHERE kind::text = 'BANK_FEED_FAILED'");
+    const directors = await rows("SELECT id FROM users WHERE role = 'DIRECTOR' AND status = 'ACTIVE'");
+    expect(told).toHaveLength(directors.length);
+    expect((await bank()).connection).toMatchObject({ status: 'ACTIVE', failure: 'BANK_FAILED' });
+    await worker.asWorker((tx) => tx.$queryRaw`SELECT app.queue_director_alerts()`);
+    expect(await rows("SELECT payload FROM outbox WHERE name = 'director-alert' AND payload->>'bankFailed' = 'true'")).toHaveLength(directors.length);
+
+    // « Synchroniser maintenant »: once per five minutes, read by the worker; the reading back clears the failure.
+    worker.bankFeed.failure = null;
+    expect(await call('manager', 'POST', '/accounting/bank/sync', {})).toMatchObject({ status: 202, body: { queued: true } });
+    expect(await call('developer', 'POST', '/accounting/bank/sync', {})).toMatchObject({ status: 202, body: { queued: false } });
+    await worker.run();
+    expect(await rows("SELECT failure FROM outbox WHERE name = 'bank-read-now'")).toEqual([{ failure: null }]);
+    expect((await bank()).connection).toMatchObject({ status: 'ACTIVE', failure: null });
+
+    // Ten days before the end of the consent: told once, and the account still read (it failed before, 18/12/2026).
+    await rows("UPDATE bank_connections SET consent_until = (now() AT TIME ZONE 'Europe/Paris')::date + 5, last_synced_at = now() - interval '7 hours' WHERE status = 'ACTIVE'");
+    await syncBank(worker.accounting);
+    await syncBank(worker.accounting);
+    expect(await rows("SELECT 1 FROM notifications WHERE kind::text = 'BANK_CONSENT_ENDING'")).toHaveLength(directors.length);
+    expect((await bank()).connection).toMatchObject({ status: 'ACTIVE', failure: null });
   });
 });

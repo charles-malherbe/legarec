@@ -103,3 +103,60 @@ DATA:OFXSGML
     expect(ofDedicatedAccount(statement, '[IBAN DU COMPTE DÉDIÉ]')).toBe(false);
   });
 });
+
+describe('CSV statements (18/12/2026)', () => {
+  // As Cyberplus (Banque Populaire) exports it: a few lines of the account, then the names, a debit and a credit column.
+  const cyberplus = [
+    'Compte courant;FR76 3000 6000 0112 3456 7890 189',
+    '',
+    'Date de comptabilisation;Libelle simplifie;Libelle operation;Reference;Informations complementaires;Type operation;Debit;Credit',
+    '15/12/2026;VIR SEPA DURAND;"VIR SEPA DURAND ; FACT FA-2026-118";REF1;LGR-2026-00012;Virement;;1 240,50',
+    '15/12/2026;FRAIS;Frais tenue de compte;;;Frais;-12,00;',
+    '16/12/2026;VIR SEPA DURAND;VIR SEPA DURAND;;;Virement;;300,00',
+    '16/12/2026;VIR SEPA DURAND;VIR SEPA DURAND;;;Virement;;300,00',
+  ].join('\r\n');
+
+  it('reads the operations in cents, a debit negative, the account named before the names', () => {
+    const statement = readStatement(encode(cyberplus));
+    expect(statement.format).toBe('CSV');
+    expect(statement.account).toBe(IBAN);
+    expect(statement.lines.map((line) => [line.bookedOn, line.amount])).toEqual([
+      ['2026-12-15', 124_050],
+      ['2026-12-15', -1200],
+      ['2026-12-16', 30_000],
+      ['2026-12-16', 30_000],
+    ]);
+    expect(statement.lines[0]!.text).toBe('VIR SEPA DURAND ; FACT FA-2026-118 REF1 LGR-2026-00012');
+    expect(ofDedicatedAccount(statement, IBAN)).toBe(true);
+    expect(ofDedicatedAccount(statement, 'FR7630006000019999999999999')).toBe(false);
+  });
+
+  it('gives each line the same fingerprint at each import, two identical lines of a day apart (idempotent)', () => {
+    const first = readStatement(encode(cyberplus)).lines.map((line) => line.fingerprint);
+    const again = readStatement(encode(cyberplus)).lines.map((line) => line.fingerprint);
+    expect(again).toEqual(first);
+    expect(new Set(first).size).toBe(4);
+    expect(first[2]).not.toBe(first[3]);
+  });
+
+  it('takes an identifier of the bank when it gives one, a signed amount, a comma, ISO days and the IBAN of the payer', () => {
+    const text = ['date,libelle,montant,identifiant,iban emetteur,emetteur', '2026-12-17,Facture 77,"-1,50",X1,,Banque', '2026-12-17,Facture 78,25.00,X2,FR7610278060000002049670154,Martin'].join('\n');
+    const statement = readStatement(encode(text));
+    expect(statement.lines).toEqual([
+      { fingerprint: 'F:-:csv:id:X1', bookedOn: '2026-12-17', amount: -150, counterparty: 'Banque', text: 'Facture 77', iban: null },
+      { fingerprint: 'F:-:csv:id:X2', bookedOn: '2026-12-17', amount: 2500, counterparty: 'Martin', text: 'Facture 78', iban: 'FR7610278060000002049670154' },
+    ]);
+    // Without an account named, the statement is taken as the dedicated one (as an OFX without number).
+    expect(ofDedicatedAccount(statement, IBAN)).toBe(true);
+  });
+
+  it('refuses a CSV without a day, a label and an amount, and a day that does not exist', () => {
+    expect(() => readStatement(encode('nom;ville;pays\nA;B;C'))).toThrow(StatementError);
+    expect(() => readStatement(encode('date;libelle;montant\n31/02/2026;X;12,00'))).toThrow(StatementError);
+  });
+
+  it('keeps the quotes inside a cell as they are', () => {
+    const statement = readStatement(encode('date;libelle;montant\n01/12/2026;=HYPERLINK("x");12,00'));
+    expect(statement.lines[0]!.text).toBe('=HYPERLINK("x")');
+  });
+});

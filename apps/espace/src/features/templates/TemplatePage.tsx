@@ -30,6 +30,7 @@ import {
   PageHeader,
   useConfirm,
   useFenetre,
+  PageA4,
   useToast,
 } from '@legarec/ui';
 import { useState } from 'react';
@@ -667,8 +668,13 @@ function RenduModele({
               </span>
             </div>
           )}
-          {/* Sandboxed without any permission: no script, form or navigation from an imported file. */}
-          <iframe title={title} sandbox="" className={css.frame} srcDoc={framed(data.html)} />
+          {/* Sandboxed without any permission: no script, form or navigation from an imported file. A letter, an invoice, a
+              quote or a contract always as an A4 page (18/12/2026); an e-mail at the width of the window. */}
+          {item.kind === 'EMAIL' ? (
+            <iframe title={title} sandbox="" className={css.frame} srcDoc={framed(data.html)} />
+          ) : (
+            <PageA4 title={title} srcDoc={framed(data.html)} />
+          )}
         </>
       )}
     </div>

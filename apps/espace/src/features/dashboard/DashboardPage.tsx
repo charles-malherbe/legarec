@@ -31,6 +31,7 @@ import {
   Toolbar,
   useToast,
   type AvatarProps,
+  type IconName,
   type Tone,
 } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -56,13 +57,14 @@ export const STATUS_TONE: Record<CaseStatus, Tone> = {
   NEW: 'neutral',
   LOST: 'neutral',
 };
-const FEED: Record<Dashboard['feed'][number]['kind'], { symbol: string; tone: Tone }> = {
-  PAYMENT: { symbol: '€', tone: 'success' },
-  CALL: { symbol: '☎', tone: 'marine' },
-  MESSAGE: { symbol: '@', tone: 'info' },
-  APPROVAL: { symbol: '✓', tone: 'marine' },
-  ALERT: { symbol: '!', tone: 'danger' },
-  SYSTEM: { symbol: 'i', tone: 'neutral' },
+/** Each kind of news with its icon of the catalogue (Tabler only, 18/12/2026), never a character drawn as an icon. */
+const FEED: Record<Dashboard['feed'][number]['kind'], { icon: IconName; tone: Tone }> = {
+  PAYMENT: { icon: 'euro', tone: 'success' },
+  CALL: { icon: 'phone', tone: 'marine' },
+  MESSAGE: { icon: 'mail', tone: 'info' },
+  APPROVAL: { icon: 'check', tone: 'marine' },
+  ALERT: { icon: 'alert', tone: 'danger' },
+  SYSTEM: { icon: 'info', tone: 'neutral' },
 };
 const PRESENCE: Record<Dashboard['team'][number]['presence'], AvatarProps['presence']> = { available: 'dispo', call: 'call', pause: 'pause', away: 'off' };
 /** The year is the current one, as the API counts it. */
@@ -192,7 +194,7 @@ export function DashboardPage() {
                 {data.feed.map((item) => (
                   <li key={item.id}>
                     <span aria-hidden className={css.symbol} data-tone={FEED[item.kind].tone}>
-                      {FEED[item.kind].symbol}
+                      <Icone icon={FEED[item.kind].icon} size={14} />
                     </span>
                     <span className={css.text}>
                       <span className={css.feedText}>{item.text}</span>
