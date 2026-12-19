@@ -92,7 +92,7 @@ const detail = (item: (typeof TRANSACTIONAL_EMAILS)[number], session: Session): 
     pending: waiting ? { fileName: waiting.fileName, accepted: waiting.accepted, checks: waiting.checks, source: waiting.source } : null,
     canImport: editable && imports(session),
     canValidate: editable && administersTeam(session),
-    validator: session.activeDelegations.includes('ADMINISTRATIVE') ? 'Directeur ou Développeur, ou Responsable par délégation' : 'Directeur',
+    validator: session.activeDelegations.includes('ADMINISTRATIVE') ? 'Directeur, ou Responsable par délégation' : 'Directeur',
     versions: [
       ...[...versions].reverse().map((version) => ({
         number: version.number,

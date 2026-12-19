@@ -84,7 +84,7 @@ const detail = (item: Stored, session: Session): TemplateDetail => {
     fields: specOf(item).fields.filter((code) => code !== ACCESS_CODE_FIELD || item.kind === 'LETTER'),
     canImport: imports(session),
     canValidate: administersTeam(session),
-    validator: session.activeDelegations.includes('ADMINISTRATIVE') ? 'Directeur ou Développeur, ou Responsable par délégation' : 'Directeur',
+    validator: session.activeDelegations.includes('ADMINISTRATIVE') ? 'Directeur, ou Responsable par délégation' : 'Directeur',
     samples: SAMPLES,
     versions: [
       { number: version, what: 'Version en service', who: `${item.author} · ${item.date} · validée par Marie Dubreuil`, state: 'PUBLISHED' },

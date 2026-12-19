@@ -56,7 +56,7 @@ const incompleteZones = (zones: Zones) => Object.values(zones).some((text) => PL
 /** Who may publish a template: the Director, and the delegate who holds the administrative delegation (04/12/2026). */
 export const validatorOf = (holders: readonly Role[]) => {
   // The Developer has the rights of the Director (19/12/2026).
-  return holders.includes('COLLECTION_MANAGER') ? 'Directeur ou Développeur, ou Responsable par délégation' : 'Directeur ou Développeur';
+  return holders.includes('COLLECTION_MANAGER') ? 'Directeur, ou Responsable par délégation' : 'Directeur';
 };
 const SHOWN_CHECKS = 30;
 export const shortened = (checks: TemplateCheck[]): TemplateCheck[] =>
