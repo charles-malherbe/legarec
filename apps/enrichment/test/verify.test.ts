@@ -312,21 +312,36 @@ describe('several addresses of one domain (for the sources)', () => {
 });
 
 describe('limits', () => {
-  it('never lets more tasks run than its size, even when one ends as another arrives', async () => {
+  it('never lets more tasks run than its size, even when one is asked for as another ends', async () => {
     const semaphore = new Semaphore(1);
     let running = 0;
     let most = 0;
-    const task = async () => {
+    let release = () => {};
+    const first = semaphore.run(() => {
+      running += 1;
+      most = Math.max(most, running);
+      return new Promise<void>((resolve) => {
+        release = () => {
+          running -= 1;
+          resolve();
+        };
+      });
+    });
+    const quick = async () => {
       running += 1;
       most = Math.max(most, running);
       await Promise.resolve();
       running -= 1;
     };
-    const first = semaphore.run(task);
-    const second = semaphore.run(task);
-    // Called while the first ends and before the second, woken up, resumes.
+    const second = semaphore.run(quick);
+    await Promise.resolve();
+    // The end of the first task queues its release; the third asks right after, before the woken second resumes.
+    release();
+    let third: Promise<void> = Promise.resolve();
+    queueMicrotask(() => {
+      third = semaphore.run(quick);
+    });
     await first;
-    const third = semaphore.run(task);
     await Promise.all([second, third]);
     expect(most).toBe(1);
   });
