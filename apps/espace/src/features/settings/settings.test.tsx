@@ -1084,7 +1084,7 @@ describe('account and help', () => {
     expect(await screen.findByText('Mot de passe modifié. Vos autres sessions ont été fermées.')).toBeVisible();
     expect(next).toHaveValue('');
   });
-  it('keeps a personal mobile, seen by the Director in the team (11/12/2026)', async () => {
+  it('keeps a personal mobile, never shown in the list of the team (19/12/2026)', async () => {
     openAs('cl', '/compte');
     const mobile = await screen.findByLabelText(/^Mobile personnel/);
     await userEvent.type(mobile, '06 12 34');
@@ -1096,7 +1096,7 @@ describe('account and help', () => {
     expect(await screen.findByText('Profil enregistré.')).toBeVisible();
     openAs('ad', '/rapports?onglet=collaborateurs');
     const row = (await screen.findByText('cl@legarec.fr')).closest('tr')!;
-    expect(within(row).getByRole('link', { name: '06 12 34 56 78' })).toBeVisible();
+    expect(within(row).queryByText('06 12 34 56 78')).toBeNull();
   });
   it('chooses a lock code in four masked boxes, typed twice (12/12/2026)', async () => {
     openAs('cl', '/compte');
