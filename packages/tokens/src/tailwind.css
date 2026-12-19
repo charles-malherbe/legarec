@@ -12,6 +12,16 @@
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @import 'tw-animate-css';
 
+/* The boxes to tick keep the margin of the browser, which the preflight takes away: the screens were drawn with it. */
+@layer base {
+  input[type='checkbox'] {
+    margin: 3px 3px 3px 4px;
+  }
+  input[type='radio'] {
+    margin: 3px 3px 0 5px;
+  }
+}
+
 /* The components of the library, the only place where Tailwind classes are written. */
 @source '../../ui/src';
 

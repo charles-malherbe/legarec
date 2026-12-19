@@ -37,13 +37,22 @@ export default function BillingCharts({ data, onCreditor }: { data: BillingStati
                   >
                     <Legend
                       verticalAlign="top"
-                      height={32}
+                      align="right"
+                      height={36}
+                      iconType="circle"
+                      iconSize={12}
                       // In the order of the bars, written in the colour of the text: a pale series stays legible.
                       itemSorter={(item) => (item.dataKey === 'Facturé' ? 0 : 1)}
                       formatter={(value: string) => <span className={css.legend}>{value}</span>}
                     />
                     <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="5 5" />
-                    <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: 'var(--text-2)', fontSize: 'var(--fs-xs)' }} />
+                    <XAxis
+                      dataKey="label"
+                      interval="preserveStartEnd"
+                      tickLine={false}
+                      axisLine={false}
+                      tick={{ fill: 'var(--text-2)', fontSize: 'var(--fs-xs)' }}
+                    />
                     <YAxis
                       width={80}
                       tickLine={false}
