@@ -35,7 +35,7 @@ import {
   type Tone,
 } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { z } from 'zod';
 import { api } from '../../app/api';
@@ -66,6 +66,9 @@ const FEED: Record<Dashboard['feed'][number]['kind'], { icon: IconName; tone: To
   ALERT: { icon: 'alert', tone: 'danger' },
   SYSTEM: { icon: 'info', tone: 'neutral' },
 };
+/** « 1 débiteur », « 64 débiteurs ». */
+const count = (value: number, one: string, many: string) => `${value}\u00a0${value > 1 ? many : one}`;
+
 const PRESENCE: Record<Dashboard['team'][number]['presence'], AvatarProps['presence']> = { available: 'dispo', call: 'call', pause: 'pause', away: 'off' };
 /** The year is the current one, as the API counts it. */
 const periods = (today: string) =>
@@ -270,7 +273,10 @@ export function DashboardPage() {
           </div>
           <section aria-labelledby="mandants-titre" className={css.card}>
             <div className={css.head}>
-              <h2 id="mandants-titre">Encours par créancier</h2>
+              <div className={css.heading}>
+                <h2 id="mandants-titre">Encours par créancier</h2>
+                <span className={css.sub}>Part de chacun dans l’encours de {formatCents(data.outstanding, { decimals: 'never' })}</span>
+              </div>
               <Link to="/creanciers">Tous les créanciers →</Link>
             </div>
             <Tableau
@@ -280,12 +286,14 @@ export function DashboardPage() {
               tight="fit"
               narrowCards
               bordered={false}
-              rows={data.creditors}
+              // The largest outstanding first (19/12/2026), whatever order the API gives.
+              rows={[...data.creditors].sort((a, b) => b.outstanding - a.outstanding)}
               rowId={(row) => row.id}
               columns={[
                 {
                   key: 'name',
                   label: 'Créancier',
+                  // Debtors and invoices under the name (19/12/2026): four columns, four lines of a card on a phone.
                   render: (row) => (
                     <span className={css.text}>
                       <Link to={`/creanciers/${row.id}`} className={css.strong}>
@@ -294,16 +302,33 @@ export function DashboardPage() {
                       <span className={css.hint}>
                         SIREN <Identifiant value={sirenText(row.siren)} /> · {row.sector}
                       </span>
+                      <span className={css.hint}>
+                        {count(row.debtors, 'débiteur', 'débiteurs')} · {count(row.invoices, 'facture', 'factures')}
+                      </span>
                     </span>
                   ),
                 },
-                { key: 'debtors', label: 'Débiteurs', align: 'right', value: (row) => String(row.debtors) },
-                { key: 'invoices', label: 'Factures', align: 'right', value: (row) => String(row.invoices) },
                 {
                   key: 'outstanding',
                   label: 'Encours',
                   align: 'right',
-                  value: (row) => ({ text: formatCents(row.outstanding, { decimals: 'never' }), strong: true }),
+                  width: '200px',
+                  render: (row) => {
+                    const share = data.outstanding > 0 ? Math.round((row.outstanding / data.outstanding) * 100) : 0;
+                    // The bar against the largest outstanding, so that the creditors compare at a glance.
+                    const largest = Math.max(...data.creditors.map((item) => item.outstanding));
+                    const length = largest > 0 ? Math.round((row.outstanding / largest) * 100) : 0;
+                    return (
+                      <span className={css.share}>
+                        <span className={css.strong}>{formatCents(row.outstanding, { decimals: 'never' })}</span>
+                        {/* The gold bar compares the creditors; the share is written under it: drawn for the eye only. */}
+                        <span className={css.shareTrack} aria-hidden="true">
+                          <span className={css.shareFill} style={{ '--share': length } as CSSProperties} />
+                        </span>
+                        <span className={css.hint}>{share}&nbsp;% de l’encours</span>
+                      </span>
+                    );
+                  },
                 },
                 // Since the first mandate, as the rate that follows (recovered on entrusted): not one year only.
                 { key: 'recovered', label: 'Recouvré', align: 'right', value: (row) => formatCents(row.recovered, { decimals: 'never' }) },

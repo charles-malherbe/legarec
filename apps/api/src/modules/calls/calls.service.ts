@@ -246,7 +246,9 @@ export class CallsService {
     );
     const kept = unique.filter((entry) => acting.has(entry.caseId) && (entry.exempt || !capped.has(entry.caseId)));
     const tcx = await this.reachable();
-    const aiAfterCall = tcx === 'CONNECTED' && (await this.summaries(settings));
+    // The licence of 4 extensions (19/12/2026): no recording is fetched, so nothing is summarized after the call.
+    const api = await this.withApi();
+    const aiAfterCall = tcx === 'CONNECTED' && api && (await this.summaries(settings));
     const targets = await this.targets(kept, today, actor, aiAfterCall);
     const done = (caseId: string) => today_.filter((row) => row.caseId === caseId).findLast((row) => row.outcome !== null)?.outcome ?? null;
     const lastOpen = today_.findLast((row) => row.endedAt === null);
@@ -268,6 +270,7 @@ export class CallsService {
       extension: me?.extension ?? null,
       pbxUrl: /^https:\/\/[^/?#\s]+$/u.test(instance) ? instance : null,
       tcx,
+      licence: api ? 'WITH_API' : 'WITHOUT_API',
       aiAfterCall,
       targets: demo ? [] : targets.map((target) => ({ ...target, doneOutcome: done(target.caseId) })),
       active:
@@ -332,9 +335,16 @@ export class CallsService {
    * « Production », without its two keys, 3CX cannot be reached and the screen says so.
    */
   private async reachable(): Promise<Data['tcx']> {
-    if (!(await readServices(this.database.tx, this.config.NODE_ENV)).telephony) return 'CONNECTED';
+    const services = await readServices(this.database.tx, this.config.NODE_ENV);
+    // Without the API (licence of 4 extensions, 19/12/2026), nothing is asked of 3CX: neither keys nor address are needed.
+    if (!services.telephony || !services.telephonyApi) return 'CONNECTED';
     const [row] = await this.database.tx.$queryRaw<{ ready: boolean }[]>`SELECT app.telephony_ready() AS ready`;
     return row?.ready === true ? 'CONNECTED' : 'DOWN';
+  }
+
+  /** « Licence 3CX » of Paramètres techniques › Téléphonie (19/12/2026): with 8 extensions, the Call Control API. */
+  private async withApi(): Promise<boolean> {
+    return (await readServices(this.database.tx, this.config.NODE_ENV)).telephonyApi;
   }
 
   private async targets(entries: readonly Entry[], today: string, actor: StaffActor, aiAfterCall: boolean): Promise<CallTarget[]> {
@@ -552,6 +562,8 @@ export class CallsService {
     const call = await this.current(found.id, found.creditorId, actor, true);
     if (call.endedAt) return;
     await this.database.tx.call.update({ where: { id: call.id }, data: { endedAt: this.clock.now() }, select: { id: true } });
+    // Without the API (licence of 4 extensions, 19/12/2026), the call is ended in the 3CX app: nothing is asked of 3CX.
+    if (!(await this.withApi())) return;
     await this.outbox.add({ queue: 'maintenance', name: 'tcx-drop', payload: { call: call.id, case: found.id }, dedupeKey: `tcx-drop:${call.id}` });
   }
 
@@ -618,7 +630,8 @@ export class CallsService {
     });
     // The recording announced is copied from 3CX into the bucket of the recordings, once per call (question 245), as long
     // as that bucket is there (question 383): the task says so.
-    if (sheet.announced)
+    // Never with the licence of 4 extensions (19/12/2026): no recording is looked for from Legarec.
+    if (sheet.announced && (await this.withApi()))
       await this.outbox.add({ queue: 'maintenance', name: 'call-recording', payload: { call: call.id }, dedupeKey: `call-recording:${call.id}` });
     const detail = sheet.promise ? `${LABELS[sheet.outcome]} · ${euros(sheet.promise.amount)} le ${short(asDate(sheet.promise.date))}` : LABELS[sheet.outcome];
     await tx.$executeRaw`SELECT app.add_case_event(${found.id}::uuid, 'CALL_QUALIFIED', 'Appel', ${detail}, 'neutral'::event_tone, false)`;
@@ -719,13 +732,13 @@ export class CallsService {
    * transcribed and asks the assistant for the sheet of the call, shown on the screen to be applied or ignored. Asked by
    * « Résumer » once the call has ended and its recording was announced, never at the hang-up (question 362); once per
    * call. Off on
-   * the server, in Paramètres › Assistant IA, or without 3CX: 409 AI_OFF. No call of the caller ended on the case in the
+   * the server, in Paramètres › Assistant IA, without 3CX or with its licence of 4 extensions: 409 AI_OFF. No call of the caller ended on the case in the
    * last twelve hours, or its sheet saved: 409 NO_CALL.
    */
   async aiSummary(actor: StaffActor, caseId: string): Promise<void> {
     const found = await this.acting(actor, caseId);
     const { tx } = this.database;
-    if (!(await this.summaries(await SettingValues.read(tx))) || (await this.reachable()) !== 'CONNECTED') throw conflict('AI_OFF');
+    if (!(await this.withApi()) || !(await this.summaries(await SettingValues.read(tx))) || (await this.reachable()) !== 'CONNECTED') throw conflict('AI_OFF');
     const call = await this.lastCall(found.id, actor);
     if (!call?.endedAt) throw conflict('NO_CALL');
     await this.limits.take(SUMMARY_LIMIT, actor.userId);

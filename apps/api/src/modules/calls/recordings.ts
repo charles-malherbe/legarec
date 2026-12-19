@@ -3,7 +3,7 @@ import type { Binding } from '../../platform/crypto/keyring';
 import { GiveUp, TryLater } from '../../platform/queue/errors';
 import { mayActOn, type JobDefinition } from '../../platform/queue/jobs';
 import { telephonyOf, type TelephonySetup } from './calls.jobs';
-import { TelephonyError } from './telephony';
+import { NoApiTelephony, TelephonyError } from './telephony';
 
 /** 3CX writes the recording when the call ends: after this, a recording it does not have is taken as missing. */
 export const RECORDING_WAIT_MS = 60_000;
@@ -57,6 +57,8 @@ export const recordingJobs = (setup: TelephonySetup): Record<string, JobDefiniti
       if (done || !read.extension) return;
       const telephony = await telephonyOf(asApplication, setup);
       if (!telephony) throw new GiveUp('NOT_CONNECTED');
+      // The licence of 4 extensions (19/12/2026): no recording is looked for from Legarec.
+      if (telephony instanceof NoApiTelephony) throw new GiveUp('NO_API');
       let file;
       try {
         file = await telephony.recordingFile({ extension: read.extension, numbers: read.numbers, ...recordingWindow(read.endedAt) });

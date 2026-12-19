@@ -79,3 +79,5 @@ export function currentSession(): Session | null {
       }
     : null;
 }
+/** What a setting says, given by the simulated settings (19/12/2026): the account pages cannot import them, which import them already. */
+export const settingReads = { tcxApi: () => true };

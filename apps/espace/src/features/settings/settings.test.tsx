@@ -517,7 +517,10 @@ describe('mailboxes', () => {
   it('says in French why a mailbox is refused, and offers no collaborator twice', async () => {
     openAs('dev', '/parametres/techniques/boites');
     await userEvent.click(await screen.findByRole('button', { name: /Créer une boîte/ }));
-    const holder = screen.getByLabelText(/Collaborateur/);
+    // In a window over the page (19/12/2026), the address field first.
+    const window = screen.getByRole('dialog', { name: 'Créer une boîte' });
+    expect(within(window).getByLabelText(/^Adresse/)).toHaveFocus();
+    const holder = within(window).getByLabelText(/Collaborateur/);
     expect(within(holder).queryByRole('option', { name: /Lucas/ })).toBeNull();
     server.use(http.post('/api/mailboxes', () => HttpResponse.json({ code: 'HOLDER_HAS_MAILBOX' }, { status: 409 })));
     await userEvent.type(screen.getByLabelText(/^Adresse/), 'nf');

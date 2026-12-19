@@ -31,7 +31,7 @@ import {
 } from './cases';
 import { creditorFacts } from './creditorFacts';
 import { DEMO_COLLEAGUES, DEMO_STATS, demoTargets } from '../../features/calls/demo';
-import { pbxUrl } from './settings';
+import { pbxUrl, tcxApi } from './settings';
 
 type Info = { request: Request; params: Record<string, unknown> };
 let targets = demoTargets();
@@ -148,8 +148,10 @@ export const callHandlers = [
         line: '01 87 88 02 98',
         extension: session.extension,
         pbxUrl: pbxUrl(),
-        tcx: callState.tcx,
-        aiAfterCall: callState.aiEnabled && callState.tcx === 'CONNECTED',
+        // As the API: without the API of 3CX (licence of 4 extensions, 19/12/2026), nothing to reach, nothing summarized.
+        tcx: tcxApi() ? callState.tcx : 'CONNECTED',
+        licence: tcxApi() ? 'WITH_API' : 'WITHOUT_API',
+        aiAfterCall: tcxApi() && callState.aiEnabled && callState.tcx === 'CONNECTED',
         targets: visible,
         active: callState.active && visible[0]?.caseId === 'demo' ? { caseId: 'demo', seconds: 272, announced: true, phone: '0472184590' } : null,
         colleagues: DEMO_COLLEAGUES,
@@ -213,17 +215,19 @@ export const callHandlers = [
     '/api/calls/incoming',
     guarded(readsCases, () =>
       HttpResponse.json({
-        call: callState.incoming
-          ? {
-              caseId: 'demo',
-              name: 'Julien Ferrand',
-              company: 'Bâtiplus SAS',
-              phone: '04 72 18 45 90',
-              reference: 'LGR-2026-00142',
-              creditor: 'Matériaux Delta',
-              last: 'Dernier échange : demande d’échéancier par e-mail ce matin, 10:24',
-            }
-          : null,
+        // As the API: without the API of 3CX, nothing rings in Legarec.
+        call:
+          callState.incoming && tcxApi()
+            ? {
+                caseId: 'demo',
+                name: 'Julien Ferrand',
+                company: 'Bâtiplus SAS',
+                phone: '04 72 18 45 90',
+                reference: 'LGR-2026-00142',
+                creditor: 'Matériaux Delta',
+                last: 'Dernier échange : demande d’échéancier par e-mail ce matin, 10:24',
+              }
+            : null,
       }),
     ),
   ),
@@ -292,7 +296,7 @@ export const callHandlers = [
   http.post(
     '/api/calls/:id/ai-summary',
     onTarget((item) => {
-      if (!callState.aiEnabled || callState.tcx !== 'CONNECTED') return HttpResponse.json({ code: 'AI_OFF' }, { status: 409 });
+      if (!tcxApi() || !callState.aiEnabled || callState.tcx !== 'CONNECTED') return HttpResponse.json({ code: 'AI_OFF' }, { status: 409 });
       callState.summaries.push(item.caseId);
       summarized.add(item.caseId);
       return done();

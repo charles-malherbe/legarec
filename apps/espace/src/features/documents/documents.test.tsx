@@ -45,6 +45,16 @@ it('confirms the very amount of the letter', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Générer et envoyer' }));
   expect((await inDialog()).getByText(/^48.200.€$/)).toBeVisible();
 });
+it('finds the debtor by name, creditor, reference or invoice (19/12/2026)', async () => {
+  openAs('cl', '/documents/rediger');
+  const search = await screen.findByRole('searchbox', { name: 'Rechercher un débiteur' });
+  await userEvent.type(search, 'energies durand');
+  expect(screen.getByRole('button', { name: /Fromagerie Durand/ })).toBeVisible();
+  expect(screen.queryByRole('button', { name: /Bâtiplus SAS/ })).toBeNull();
+  await userEvent.clear(search);
+  await userEvent.type(search, 'personne');
+  expect(screen.getByText('Aucun débiteur ne correspond à cette recherche.')).toBeVisible();
+});
 it('keeps the 40 € option of a batch whatever the example shown', async () => {
   openAs('cl', '/documents/rediger');
   await userEvent.click(await screen.findByRole('tab', { name: 'Envoi groupé' }));

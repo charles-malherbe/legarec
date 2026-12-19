@@ -9,6 +9,7 @@ import {
   isLetterMode,
   isServiceMode,
   SERVICE_MODES,
+  tcxApiOf,
   turnsOn,
   INTERNAL_SECRETS,
   secretValueIssue,
@@ -33,6 +34,7 @@ import { audit, auditEntries, resetAudit } from '../audit';
 import { exportResponse, done, forbidden, guarded, notFound } from '../http';
 import { closeMailboxRequest, mailboxRequests, resetMailboxRequests } from '../mailboxRequests';
 import { asInMockup } from '../settingsDemo';
+import { settingReads } from '../state';
 import { administers, administersTeam } from './steering';
 
 type Info = { request: Request; params: Record<string, unknown> };
@@ -246,6 +248,16 @@ export const pbxUrl = () =>
     ?.blocks.flatMap((block) => block.fields)
     .find((item) => item.id === 'instance')
     ?.value.trim() || null;
+/** « Licence 3CX » of Paramètres techniques › Téléphonie (19/12/2026), as the API reads it: with the API unless 4 extensions. */
+export const tcxApi = () =>
+  tcxApiOf(
+    groups.technical
+      .flatMap((group) => group.items)
+      .find((item) => item.id === 'telephonie')
+      ?.blocks.flatMap((block) => block.fields)
+      .find((item) => item.id === 'licence')?.value,
+  );
+settingReads.tcxApi = tcxApi;
 /**
  * « Signature des courriers » (questions 308 and 378): the Directors in office of the demonstration (Marie Dubreuil, the
  * account `ad`, created first), the one chosen to sign, and the images each one put, found clean two seconds later.
@@ -466,7 +478,11 @@ export const settingsHandlers = [
       }
       // The modes of the services (07/12/2026): each change said in the journal, as the API does.
       for (const field of Object.keys(changes).filter((id) => scope === 'technical' && isServiceMode(item.id, id)))
-        audit(session, `${SERVICE_MODES[`${item.id}.${field}`]!.label} : ${turnsOn(changes[field]!) ? 'en production' : 'hors production'}`, 'TECHNICAL');
+        audit(
+          session,
+          `${SERVICE_MODES[`${item.id}.${field}`]!.label} : ${(SERVICE_MODES[`${item.id}.${field}`]!.said ?? ['en production', 'hors production'])[turnsOn(changes[field]!) ? 0 : 1]}`,
+          'TECHNICAL',
+        );
       audit(session, `Paramètres modifiés : ${item.title}`, scope === 'technical' ? 'TECHNICAL' : 'ADMINISTRATIVE');
       versions[key] = (versions[key] ?? 0) + Object.keys(changes).length;
       item.blocks = item.blocks.map((entry) => ({

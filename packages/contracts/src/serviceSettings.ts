@@ -11,6 +11,9 @@ export const SERVICE_SETTINGS = {
   // Never a variable of the server: 3CX was real in production as soon as its keys were typed. Asked by the user on
   // 11/12/2026, a mode like the others; « Simulé » until it is changed.
   TCX_ENV: 'technical.telephonie.mode',
+  // The licence of 3CX of the firm (request of the user, 19/12/2026): with 8 extensions, the Call Control API and its two
+  // keys; with 4, no API, nothing is asked of 3CX. « Licence 8 postes, avec clé d’API » until it is changed.
+  TCX_LICENCE: 'technical.telephonie.licence',
   // The BODACC asked for the debtors (request of the user, 17/12/2026): the SIREN of a company alone, to the open API of the
   // DILA, without a key. On until it is turned off; outside production the answers are made up, whatever it says.
   BODACC_ENABLED: 'technical.bodacc.enabled',
@@ -37,6 +40,13 @@ export type ServiceSettingName = keyof typeof SERVICE_SETTINGS;
 
 /** The choices of a mode: the safe one first, which is the value until it is changed. */
 export const SERVICE_MODE_OPTIONS = { test: ['Test', 'Production'], simulated: ['Simulé', 'Production'] };
+/**
+ * The licences of 3CX the firm may hold (19/12/2026), the one with the API first: the value until it is changed, so that
+ * nothing changes for an installation that already has its keys.
+ */
+export const TCX_LICENCES = ['Licence 8 postes, avec clé d’API', 'Licence 4 postes, sans clé d’API'] as const;
+/** Whether the licence recorded gives the Call Control API of 3CX: anything but the 4 extensions does. */
+export const tcxApiOf = (value: unknown): boolean => value !== TCX_LICENCES[1];
 /** The provider of the AI, as the screen says it, and as the API knows it. */
 export const AI_PROVIDERS = { 'Compatible OpenAI': 'openai-compatible', Anthropic: 'anthropic', 'Simulé (hors production)': 'simulated' } as const;
 
@@ -44,7 +54,21 @@ export const AI_PROVIDERS = { 'Compatible OpenAI': 'openai-compatible', Anthropi
  * The modes that engage (`section.field` of Paramètres techniques): a `Confirm` with its summary before they are
  * recorded, a proof of identity before one is put in production, a line of the audit either way.
  */
-export const SERVICE_MODES: Record<string, { label: string; on: string; off: string; body: string }> = {
+export const SERVICE_MODES: Record<
+  string,
+  {
+    label: string;
+    on: string;
+    off: string;
+    body: string;
+    /** What is said when it is turned back; a sentence for every service otherwise. */
+    offBody?: string;
+    /** The button that confirms it is turned on; « Confirmer la mise en production » otherwise. */
+    confirmOn?: string;
+    /** The line of the journal of the simulation, on then back; « en production » and « hors production » otherwise. */
+    said?: readonly [string, string];
+  }
+> = {
   'emails.mode': {
     label: 'E-mails automatiques',
     on: 'Passer les e-mails automatiques en production ?',
@@ -73,7 +97,18 @@ export const SERVICE_MODES: Record<string, { label: string; on: string; off: str
     label: 'Téléphonie 3CX',
     on: 'Passer la téléphonie 3CX en production ?',
     off: 'Repasser la téléphonie 3CX en simulé ?',
-    body: 'La page Appels lira les appels qui sonnent et l’état des postes chez 3CX, raccrochera par 3CX, et retrouvera les enregistrements que 3CX archive sur ce serveur.',
+    body: 'Avec la licence 8 postes, la page Appels lira les appels qui sonnent et l’état des postes chez 3CX, raccrochera par 3CX, et retrouvera les enregistrements que 3CX archive sur ce serveur. Avec la licence 4 postes, rien n’est demandé à 3CX : les appels partent de l’application 3CX.',
+  },
+  // The licence of 3CX (19/12/2026): the one with the API turns its use on, as a mode put in production.
+  'telephonie.licence': {
+    label: 'Licence 3CX',
+    on: 'Passer à la licence 8 postes, avec clé d’API ?',
+    off: 'Passer à la licence 4 postes, sans clé d’API ?',
+    body: 'En production, la page Appels passera par l’API Call Control de 3CX, avec les deux clés et l’adresse de Secrets et clés : appels entrants, état des postes, raccrochage et enregistrements.',
+    offBody:
+      'Legarec ne demandera plus rien à 3CX : les appels partiront de l’application 3CX, sans fenêtre d’appel entrant, sans état des postes ni raccrochage depuis Legarec, et aucun enregistrement ne sera cherché ni écouté depuis Legarec. Les deux clés et l’adresse du standard ne servent plus.',
+    confirmOn: 'Confirmer la licence 8 postes',
+    said: ['licence 8 postes, avec clé d’API', 'licence 4 postes, sans clé d’API'],
   },
   'bodacc.enabled': {
     label: 'BODACC',
@@ -121,7 +156,7 @@ export const isMaintenanceSwitch = (section: string, field: string) => section =
 
 /** Whether a change of a technical field turns a service on for real. */
 export const isServiceMode = (section: string, field: string) => Object.hasOwn(SERVICE_MODES, `${section}.${field}`);
-export const turnsOn = (value: string | boolean) => value === true || value === 'Production' || value === 'Automatique';
+export const turnsOn = (value: string | boolean) => value === true || value === 'Production' || value === 'Automatique' || value === TCX_LICENCES[0];
 
 const MODEL = /^[\w.:/-]{1,120}$/u;
 /** An address in https: a host, a port, a path; nothing after it. */

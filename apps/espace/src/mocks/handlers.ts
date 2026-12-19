@@ -403,7 +403,8 @@ export const handlers: HttpHandler[] = [
     return HttpResponse.json(
       visible.filter((item) => {
         const text = normalize(`${item.title} ${item.sub}`);
-        return text.includes(query) || (/^\d{3,}$/.test(digits) && text.replace(/\s/g, '').includes(digits));
+        // As the API: every word typed, in any order (19/12/2026).
+        return query.split(/\s+/u).every((word) => text.includes(word)) || (/^\d{3,}$/.test(digits) && text.replace(/\s/g, '').includes(digits));
       }),
     );
   }),

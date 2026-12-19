@@ -174,6 +174,9 @@ export const AUDIT_ACTIONS = {
   SMS_SET_TO_SIMULATED: 'SMS Partner repassé en simulé',
   TELEPHONY_SET_TO_PRODUCTION: 'Téléphonie 3CX passée en production',
   TELEPHONY_SET_TO_SIMULATED: 'Téléphonie 3CX repassée en simulé',
+  // « Licence 3CX » of Paramètres techniques › Téléphonie (19/12/2026).
+  TELEPHONY_LICENCE_SET_TO_API: 'Licence 3CX : 8 postes, avec clé d’API',
+  TELEPHONY_LICENCE_SET_TO_NO_API: 'Licence 3CX : 4 postes, sans clé d’API',
   // Removed on 19/12/2026, as above.
   EMAIL_CHECKS_SET_TO_PRODUCTION: 'Vérification des e-mails (Hunter.io) passée en production',
   EMAIL_CHECKS_SET_TO_SIMULATED: 'Vérification des e-mails (Hunter.io) repassée en simulée',
