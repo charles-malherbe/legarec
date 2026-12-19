@@ -57,7 +57,7 @@ case "${1:-}" in
     if [ "$(docker inspect --format '{{.State.Health.Status}}' "$id")" = healthy ]; then ok 'conteneur en bonne santé'; else ko 'conteneur en mauvaise santé'; fi
     if [ -z "$(docker port "$id")" ]; then ok 'aucun port publié'; else ko 'un port est publié'; fi
     closed 127.0.0.1
-    last="$(run backup list | head -n 1)"
+    last="$(run backup list)"; last="${last%%$'\n'*}"
     if [ -n "$last" ] && [ "$(date -u -d '26 hours ago' +%Y%m%d%H%M%S)" -lt "$(tr -cd 0-9 <<< "$last")" ]; then ok "sauvegarde de moins de 26 heures ($last)"; else ko "pas de sauvegarde récente (${last:-aucune})"; fi
     if grep -qxE 'ENRICHMENT_SMTP_CHECK=(true|1)' /etc/legarec/enrichissement.env; then
       if run smtp check; then ok 'identité SMTP cohérente'; else ko 'identité SMTP incohérente : la sonde reste coupée'; fi
