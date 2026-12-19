@@ -4,6 +4,7 @@ import {
   bankMatched,
   companyName,
   formatCents,
+  formatExact,
   formatDate,
   PROPOSAL_REASON_LABELS,
   type BankProposals,
@@ -49,7 +50,7 @@ export function InvoiceProposals({ query }: { query: ProposalsQuery }) {
         state={credits.length ? undefined : { kind: 'empty', title: 'Aucune proposition', text: 'Les crédits sans facture reconnue sont dans « À associer ».' }}
         columns={[
           { key: 'day', label: 'Date', value: (credit: Credit) => formatDate(credit.bookedOn) },
-          { key: 'amount', label: 'Montant', align: 'right' as const, value: (credit: Credit) => ({ text: formatCents(credit.amount), strong: true }) },
+          { key: 'amount', label: 'Montant', align: 'right' as const, value: (credit: Credit) => ({ text: formatExact(credit.amount), strong: true }) },
           {
             key: 'party',
             label: 'Émetteur et libellé',

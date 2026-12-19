@@ -25,12 +25,13 @@ import {
   EtatListe,
   Indicateur,
   type IndicateurProps,
-  LienTelephone,
   Onglets,
   Tableau,
   useConfirm,
   useToast,
+  ChampEmail,
 } from '@legarec/ui';
+import { checkEmail } from '../../app/emailCheck';
 import { useState } from 'react';
 import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
@@ -311,12 +312,6 @@ export function MembersCard() {
                   <span className={layout.strong}>{personName(row.firstName, row.lastName)}</span>
                   <EmailLink address={row.email} />
                   {row.login && <span className={layout.hint}>Identifiant : {row.login}</span>}
-                  {/* Told by the API to the Directors and the Responsable du recouvrement only (11/12/2026). */}
-                  {row.personalMobile && (
-                    <span className={layout.hint}>
-                      Mobile personnel : <LienTelephone number={row.personalMobile} />
-                    </span>
-                  )}
                 </span>
               ),
             },
@@ -505,9 +500,11 @@ function InviteForm({ creditors, onDone }: { creditors: { id: string; name: stri
       <div className={layout.form}>
         <Champ label="Prénom" required value={firstName} onChange={setFirstName} />
         <Champ label="Nom" required value={lastName} onChange={setLastName} />
-        <Champ
+        <ChampEmail
           label={partner ? 'Adresse e-mail' : 'Adresse professionnelle'}
-          type="email"
+          // A colleague's own box is not open yet when it is typed: only the address of a creditor is looked at.
+          check={partner ? checkEmail : undefined}
+          detailed
           required
           value={email}
           placeholder={partner ? 'nom@entreprise.fr' : 'initiales@legarec.fr'}

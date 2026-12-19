@@ -179,7 +179,7 @@ export class NotificationsService {
                   cta: 'Voir les dossiers',
                 };
           }
-          // Set aside after Hunter.io said that it does not exist (13/12/2026), as after a bounce.
+          // Hunter.io, removed on 19/12/2026: what had been told before stays readable until it is purged.
           case 'EMAIL_CHECK_INVALID':
             if (about)
               return {
@@ -221,10 +221,9 @@ export class NotificationsService {
             };
           case 'EMAIL_CHECKS_EXHAUSTED':
             return {
-              text: 'Vérification des e-mails : Hunter.io dit que les crédits du mois sont épuisés. Plus aucune adresse ne lui est envoyée avant le mois prochain.',
+              text: 'Vérification des e-mails : Hunter.io dit que les crédits du mois sont épuisés.',
               meta: 'Exploitation',
-              href: '/parametres/techniques/verification',
-              cta: 'Ouvrir les réglages',
+              ...HERE,
             };
           case 'FILES_SWEEP':
             return {

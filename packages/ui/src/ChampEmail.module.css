@@ -1,0 +1,31 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+.advice {
+  display: grid;
+  gap: var(--sp-1);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--text-3);
+}
+.advice[data-tone='warning'] {
+  color: var(--warning-fg);
+}
+/* Out of the flow while empty, so that it adds no gap under the field, yet still in the accessibility tree. */
+.advice:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+  overflow-wrap: anywhere;
+}

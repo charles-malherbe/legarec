@@ -1,8 +1,15 @@
 import type { CaseDetail, Exchange, SendingProof } from '@legarec/contracts';
 import type { Transaction } from '../../platform/database/database';
 import { dayOf, longDay, sizeText } from '../../platform/format';
-import { condemnation, condemnationNote, letterState, reminderState, type LetterState, type ReminderState } from '../reminders/delivery-facts';
-import { checkCondemnation } from '../email-checks/verdicts';
+import {
+  checkCondemnation,
+  condemnation,
+  condemnationNote,
+  letterState,
+  reminderState,
+  type LetterState,
+  type ReminderState,
+} from '../reminders/delivery-facts';
 import { detailOf } from '../reminders/sendings.jobs';
 
 /** Whose exchanges are read: one case, or the cases of a list (10/12/2026), since a day when given. */

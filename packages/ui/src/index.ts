@@ -12,6 +12,8 @@ export * from './BandeauMaintenance';
 export * from './Bouton';
 export * from './Champ';
 export * from './ChampDateHeure';
+export * from './ChampEmail';
+export * from './emailChecker';
 export * from './ChampMotDePasse';
 export * from './ChampAdresse';
 export * from './ChampChoix';

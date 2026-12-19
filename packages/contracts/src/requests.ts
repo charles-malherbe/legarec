@@ -20,7 +20,7 @@ import {
 } from './cases';
 import { litigationOutcome, litigationStage, newReminder, planCancellationBody, planRevisionBody } from './collection';
 import { creditNoteDraftBody, creditNoteIssue } from './creditNotes';
-import { enrichmentFileBody } from './enrichment';
+import { emailCheckBody, enrichmentFileBody } from './enrichment';
 import {
   bankAcceptBody,
   bankConnectBody,
@@ -61,7 +61,7 @@ import { AMOUNT_MAX, enteredAmount } from './money';
 import { importColumns, importOpening, newClaim, partnerPreferences, portalStatementPdfBody, staffStatementBody } from './portal';
 import { preferences } from './roles';
 import { reportPdfRequest, reportTemplateAsk, reportTemplateBody } from './reportTemplates';
-import { emailChecksBatch, firmSignerBody, newMailbox, newSecret, newServiceAccount, redirectionTarget, renewedSecret, signatureImageBody } from './settings';
+import { firmSignerBody, newMailbox, newSecret, newServiceAccount, redirectionTarget, renewedSecret, signatureImageBody } from './settings';
 import {
   billingType,
   creditorReportDraft,
@@ -515,6 +515,7 @@ export const REQUEST_BODIES = {
     'POST /accounting/bank/transactions/:id/restore': bankVersionBody,
     // Enrichissement (19/12/2026).
     'POST /enrichment/jobs': enrichmentFileBody,
+    'POST /email-check': emailCheckBody,
     'POST /accounting/bank/transactions/:id/proposals/accept': bankAcceptBody,
     'POST /accounting/bank/transactions/:id/proposals/reject': bankRejectBody,
     'POST /accounting/bank/sync': bankSyncBody,
@@ -546,7 +547,6 @@ export const REQUEST_BODIES = {
     'PUT /settings/:scope/:id': settingsBody,
     'POST /secrets': newSecret,
     'POST /secrets/:id/rotate': renewedSecret,
-    'POST /email-checks': emailChecksBatch,
     'POST /service-accounts': newServiceAccount,
     'POST /mailboxes': mailboxBody,
     'POST /mailboxes/:id/redirections': redirectionBody,
@@ -582,6 +582,7 @@ export const REQUEST_BODIES = {
     'POST /portal/plans/:id/decision': partnerDecisionBody,
     'POST /portal/statement/pdf': portalStatementPdfBody,
     'POST /portal/claims': claimBody,
+    'POST /portal/email-check': emailCheckBody,
     'POST /portal/requests/:id/answer': portalRequestAnswer,
     'POST /portal/attachments': fileBody,
     'POST /portal/imports': fileBody,
@@ -590,6 +591,7 @@ export const REQUEST_BODIES = {
     'POST /debtor/access': debtorAccess,
     'POST /debtor/code-by-sms': debtorIdentifier,
     'POST /debtor/limited/messages': limitedMessage,
+    'POST /debtor/limited/email-check': emailCheckBody,
     'POST /debtor/cases/:id/messages': debtorMessage,
     'POST /debtor/cases/:id/requests': debtorRequest,
     'POST /debtor/cases/:id/plan/acceptance': planAcceptance,

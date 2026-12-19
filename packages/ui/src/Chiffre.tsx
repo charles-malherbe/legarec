@@ -1,7 +1,7 @@
 import css from './Chiffre.module.css';
 
-/** A unit at the end of a figure: euros (thousands and millions too), with or without tax, per cent. */
-const UNIT = /^(.*\d)([\s\u00a0\u202f]*)([kM]?€(?:[\s\u00a0\u202f]+(?:HT|TTC))?|%|HT|TTC)$/u;
+/** A unit at the end of a figure: euros (thousands and millions too) or per cent, with or without tax. */
+const UNIT = /^(.*\d)([\s\u00a0\u202f]*)((?:[kM]?€|%)(?:[\s\u00a0\u202f]+(?:HT|TTC))?|HT|TTC)$/u;
 
 /** A figure and its unit (`48 200 € HT` → `48 200`, `€ HT`), with the space that keeps them together; null without a unit. */
 export function splitUnit(value: string): { figure: string; space: string; unit: string } | null {

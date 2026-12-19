@@ -1,6 +1,6 @@
 import { formatCents, importDone, importReport, newClaim, parseCents, uploadedFile, type ImportReport } from '@legarec/contracts';
 import { saveFile, upload } from '@legarec/platform';
-import { Alerte, Badge, Bouton, Champ, ChampNombre, ChampTelephone, DepotFichiers, Onglets, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Champ, ChampEmail, ChampNombre, ChampTelephone, DepotFichiers, Onglets, emailChecker, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import css from '../app/Portal.module.css';
 import { useChange } from '../app/data';
@@ -30,6 +30,7 @@ export function DepositPage() {
   );
 }
 
+const checkEmail = emailChecker('/portal/email-check');
 const EMPTY = { debtor: '', siret: '', email: '', phone: '', address: '' };
 const INVOICE = { number: '', issuedOn: '', dueOn: '', amount: '' };
 
@@ -92,7 +93,7 @@ function OneClaim() {
         <legend>Débiteur</legend>
         {field('debtor', 'Nom ou raison sociale', { placeholder: 'Ex. : Menuiserie Arnal', required: true })}
         {field('siret', 'SIRET du débiteur (si professionnel)', { placeholder: '14 chiffres, ex. 512 334 871 00088', mask: 'siret' })}
-        {field('email', 'E-mail', { type: 'email' })}
+        <ChampEmail label="E-mail" value={form.email} error={errors.email} onChange={set('email')} check={checkEmail} />
         <ChampTelephone label="Téléphone" value={form.phone} error={errors.phone} onChange={set('phone')} />
         {field('address', 'Adresse', { required: true })}
       </fieldset>

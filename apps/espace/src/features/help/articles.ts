@@ -201,7 +201,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'En tête, un résumé à lire d’un coup d’œil, avec la couleur et l’icône de l’état le plus urgent : « Tous les services sont en service », « 1 service en incident : Messagerie (OVH) » (les services en incident ou non configurés sont nommés, jusqu’à trois), « 2 services simulés »… Dessous, le nombre de services dans chaque autre état.',
-              'Puis les services par famille : Application ; Messages (E-mails automatiques (Resend), Envoi des SMS (SMS Partner), Messagerie (OVH), Téléphonie 3CX) ; Courriers (Courriers et LRAR (MySendingBox)) ; Outils (Assistant IA, Vérification des adresses (Hunter.io), Antivirus (ClamAV)). Dans chaque famille, les services en incident passent en premier, puis ceux qui ne sont pas configurés.',
+              'Puis les services par famille : Application ; Messages (E-mails automatiques (Resend), Envoi des SMS (SMS Partner), Messagerie (OVH), Téléphonie 3CX) ; Courriers (Courriers et LRAR (MySendingBox)) ; Outils (Assistant IA, Antivirus (ClamAV)). Dans chaque famille, les services en incident passent en premier, puis ceux qui ne sont pas configurés.',
               'Chaque service a sa ligne, séparée de la suivante par un filet : son icône, son nom, son état (une pastille avec son icône et son texte) à droite du nom, ou dessous quand la place manque (colonne de la page Aide, écran étroit, texte agrandi), et, s’il n’est pas « En service », la raison en dessous.',
             ],
           },
@@ -219,7 +219,7 @@ export const ARTICLES: Article[] = [
                 'Incident',
                 'Ce qui a été enregistré montre une panne : clé refusée ou demandes en échec chez le prestataire dans l’heure, tâches en attente depuis plus de 5 minutes, boîte e-mail en erreur ou plus relevée depuis 30 minutes, 3CX qui ne répond plus, fichiers reçus en attente de l’antivirus, antivirus sans réponse dans les dernières 24 heures.',
               ],
-              ['Coupé', 'Assistant IA coupé dans Paramètres techniques, ou limite du mois atteinte (budget de l’assistant, vérifications Hunter.io).'],
+              ['Coupé', 'Assistant IA coupé dans Paramètres techniques, ou budget du mois de l’assistant atteint.'],
             ],
           },
           {
@@ -278,7 +278,7 @@ export const ARTICLES: Article[] = [
     ],
     related: ['recherche-et-raccourcis', 'regler-l-affichage', 'roles-et-permissions'],
     // « État des services » (13/12/2026), then its summary and its families (13/12/2026).
-    updated: '17/12/2026',
+    updated: '19/12/2026',
   },
   {
     slug: 'recherche-et-raccourcis',
@@ -481,7 +481,7 @@ export const ARTICLES: Article[] = [
               'Dans la liste, chaque débiteur tient sur trois lignes : son nom, la référence du dossier (LGR-…), puis son SIRET (ou « Particulier »).',
               '1. Créancier : choisissez le créancier. Il doit avoir un mandat actif.',
               '2. Débiteur : entreprise ou particulier. Pour une entreprise, saisissez son SIRET (14 chiffres) : la recherche dans les registres pré-remplit la fiche.',
-              '3. Coordonnées : téléphones, e-mails et adresses (« + Ajouter un numéro », « + Ajouter une adresse »).',
+              '3. Coordonnées : téléphones, e-mails et adresses (« + Ajouter un numéro », « + Ajouter une adresse »). Une adresse e-mail est contrôlée quand vous quittez le champ : voir [Adresse e-mail contrôlée à la saisie](/aide/enrichir-un-fichier#adresse-saisie).',
               '4. Factures impayées : une ligne par facture. « N° de facture » vide : il est généré automatiquement (référence du dossier suivie de -F1, -F2…). Un numéro déjà enregistré pour ce créancier, dans ce dossier ou un autre, ou saisi deux fois, est gardé dans « Réf. créancier de la facture » et un numéro est généré ; l’historique du dossier l’indique (« N° de facture déjà enregistré »). Le PDF de la facture se joint ensuite depuis le dossier.',
               '5. Suivi : choisissez le gestionnaire (Moi-même, un gestionnaire, ou « À attribuer ») et le scénario de relance.',
               'Vérifiez le récapitulatif et enregistrez.',
@@ -541,7 +541,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['statuts-dossier', 'importer-des-creances', 'roles-et-permissions'],
-    updated: '14/12/2026',
+    updated: '19/12/2026',
   },
   {
     slug: 'statuts-dossier',
@@ -585,7 +585,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'En tête de la fiche (17/12/2026) : le nom du débiteur et son statut, les boutons d’action, puis Créancier, SIRET, Dossier, Réf. créancier et Gestionnaire, chacun sous son libellé ; dessous, les contacts, un par ligne sur un téléphone, les adresses écartées en plus discret. Puis les chiffres du dossier, toujours avec leurs centimes : « Total à payer » (Principal + Intérêts + Frais, détaillés dessous), « Total payé », « Reste à payer » (Total à payer − Total payé), « Relances envoyées », « Score de risque » et « Prochaine action », avec sa date dessous. Les intérêts et les frais sont ceux que l’application calcule déjà : intérêts de retard au taux du mandat, indemnité de 40 € par facture entre professionnels si le mandat la prévoit, jamais pour un particulier ; un paiement va d’abord aux intérêts, puis au principal de la facture la plus ancienne, puis aux frais.',
+            text: 'En tête de la fiche (17/12/2026) : le nom du débiteur et son statut, les boutons d’action, puis Créancier, SIRET, Dossier, Réf. créancier et Gestionnaire, chacun sous son libellé ; dessous, les contacts, un par ligne sur un téléphone, les adresses écartées en plus discret. Puis les chiffres du dossier : « Montants du dossier », une addition posée, montants alignés et toujours avec leurs centimes (Montant principal + Intérêts + Frais = Total à payer, − Total payé = Reste à payer), « Relances envoyées », « Score de risque » et « Prochaine action », avec sa date dessous. Les intérêts et les frais sont ceux que l’application calcule déjà : intérêts de retard au taux du mandat, indemnité de 40 € par facture entre professionnels si le mandat la prévoit, jamais pour un particulier ; un paiement va d’abord aux intérêts, puis au principal de la facture la plus ancienne, puis aux frais.',
           },
           {
             kind: 'list',
@@ -653,28 +653,15 @@ export const ARTICLES: Article[] = [
       },
       {
         id: 'adresse-e-mail',
-        title: 'Vérifier une adresse e-mail',
+        title: 'Adresse e-mail écartée',
         blocks: [
           {
             kind: 'p',
-            text: 'Dans les contacts de la fiche, « Vérifier l’adresse », à côté d’une adresse e-mail, demande à Hunter.io si la boîte existe, sans rien envoyer au débiteur. Le bouton s’affiche pour qui agit sur le dossier, à côté d’une adresse jamais vérifiée ou dont Hunter.io n’a rien pu dire ; une adresse confirmée par un collaborateur (« Vérifié ») ne l’a pas. « Vérification en cours », puis la réponse, en quelques secondes, à la place de « Non vérifié » :',
-          },
-          {
-            kind: 'list',
-            items: [
-              '« Adresse vérifiée le … » : la boîte existe.',
-              '« Non confirmée » : rien ne le confirme (un serveur qui accepte toutes les adresses, une messagerie grand public que Hunter.io n’interroge pas), ou Hunter.io n’a pas pu le dire.',
-              '« Adresse jetable » : une boîte temporaire ; elle reste utilisable.',
-              '« Adresse invalide » : la boîte n’existe pas. L’adresse est écartée des envois automatiques, comme après un rebond : elle passe sous les contacts avec « vérification Hunter.io le … », l’historique note « Adresse e-mail marquée invalide », et le gestionnaire du dossier est notifié (le Responsable du recouvrement pour un dossier sans gestionnaire). Une adresse confirmée par un collaborateur n’est jamais écartée ainsi : les deux mentions s’affichent côte à côte.',
-            ],
+            text: 'Une adresse écartée des envois automatiques s’affiche sous les contacts de la fiche, « Adresse invalide », avec sa raison : un rebond de Resend, ou « vérification Hunter.io le … » pour une adresse écartée avant le 19/12/2026. Ce service de vérification est retiré : plus aucune adresse n’est vérifiée avant l’envoi, seul un rebond écarte une adresse.',
           },
           {
             kind: 'p',
-            text: '« Utiliser quand même », à côté d’une adresse écartée après Hunter.io, la remet en service (« Annuler » dans le message qui suit) : l’historique note « Adresse e-mail rétablie », et « Adresse invalide · utilisée quand même » reste affiché à côté d’elle. Une nouvelle vérification ne l’écarte plus. Rien n’est jamais effacé.',
-          },
-          {
-            kind: 'note',
-            text: 'Hunter.io reçoit l’adresse seule, jamais le nom du débiteur ni sa dette. Chaque vérification compte dans « Vérifications par mois » : le nombre atteint, « Vérifier l’adresse » répond « Plus aucune vérification ce mois-ci ». Une adresse ajoutée à un dossier ouvert (saisie, import, dépôt d’un créancier, appel) est aussi vérifiée d’elle-même tant que « Vérifier les adresses nouvelles » est activé dans [Paramètres techniques › Vérification des e-mails](/parametres/techniques/verification).',
+            text: '« Utiliser quand même », à côté d’une adresse écartée par Hunter.io, la remet en service (« Annuler » dans le message qui suit) : l’historique note « Adresse e-mail rétablie ». Aucune n’est remise en service d’elle-même.',
           },
         ],
       },
@@ -730,7 +717,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
-            text: 'La lecture se règle dans [Paramètres techniques › BODACC](/parametres/techniques/bodacc). Hors du serveur de production, les annonces sont simulées.',
+            text: 'La lecture se règle dans [Paramètres techniques › BODACC](/parametres/techniques/bodacc), page ouverte au Développeur et au Directeur : elle montre aussi le calcul, le barème complet (chaque constat et ses points) et « Simuler un score », qui additionne les points des constats choisis sans rien lire ni enregistrer. Hors du serveur de production, les annonces sont simulées.',
           },
         ],
       },
@@ -769,7 +756,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['creer-un-dossier', 'envoyer-une-relance', 'enregistrer-un-paiement'],
-    updated: '18/12/2026',
+    updated: '19/12/2026',
   },
   // Créanciers
   {
@@ -1029,6 +1016,21 @@ export const ARTICLES: Article[] = [
           },
         ],
       },
+      {
+        id: 'adresse-saisie',
+        title: 'Adresse e-mail contrôlée à la saisie',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Quand vous quittez le champ d’une adresse e-mail (débiteur, créancier, compte partenaire, transfert d’un message), l’application dit si son domaine reçoit des e-mails, si l’adresse est jetable, et propose « Corriger » pour une faute de frappe courante (gmial.com).',
+              'Le même contrôle aide le créancier qui dépose une créance et le débiteur qui vous écrit depuis l’accès limité.',
+              'C’est un conseil : l’adresse peut toujours être enregistrée. Un domaine valide ne prouve pas que la boîte existe ; une adresse fausse se voit alors au premier retour d’e-mail.',
+              'Le contrôle est fait par le serveur du cabinet, sans envoyer d’e-mail ni garder l’adresse. S’il ne répond pas, rien ne s’affiche.',
+            ],
+          },
+        ],
+      },
     ],
     related: ['importer-des-creances'],
     updated: '19/12/2026',
@@ -1240,7 +1242,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Après un rebond définitif, une adresse écartée par Resend ou un signalement comme indésirable, l’application marque l’adresse invalide : plus aucune relance ne part vers elle. Elle reste visible dans les contacts de la fiche avec la mention « Adresse invalide » et sa raison (« rebond Resend le 12/11 », « adresse écartée par Resend le… », « signalement comme indésirable le… ») tant que personne n’y a touché. Un collaborateur peut la rétablir depuis la [page Appels](/appels). Le gestionnaire du dossier est notifié, ou le Responsable pour un dossier sans gestionnaire : « La relance par e-mail de … n’a pas été distribuée : son adresse est marquée invalide », ou « … a signalé la relance par e-mail comme indésirable ». Au-delà de cinq dossiers dans l’heure, une seule notification dit que d’autres adresses ont été marquées invalides. Hunter.io peut aussi dire une adresse invalide avant tout envoi : elle est alors écartée de la même façon, avec « vérification Hunter.io le … » ([Vérifier une adresse e-mail](/aide/statuts-dossier#adresse-e-mail)).',
+            text: 'Après un rebond définitif, une adresse écartée par Resend ou un signalement comme indésirable, l’application marque l’adresse invalide : plus aucune relance ne part vers elle. Elle reste visible dans les contacts de la fiche avec la mention « Adresse invalide » et sa raison (« rebond Resend le 12/11 », « adresse écartée par Resend le… », « signalement comme indésirable le… ») tant que personne n’y a touché. Un collaborateur peut la rétablir depuis la [page Appels](/appels). Le gestionnaire du dossier est notifié, ou le Responsable pour un dossier sans gestionnaire : « La relance par e-mail de … n’a pas été distribuée : son adresse est marquée invalide », ou « … a signalé la relance par e-mail comme indésirable ». Au-delà de cinq dossiers dans l’heure, une seule notification dit que d’autres adresses ont été marquées invalides.',
           },
         ],
       },
@@ -2729,7 +2731,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Profil, ouvert en premier : prénom et nom (non modifiables : une correction se demande au Directeur), « Identifiant » de connexion (prénom.nom, modifiable par qui gère l’équipe), fonction, poste 3CX, « Mobile personnel » (facultatif, modifiable, puis « Enregistrer » ; vu par vous, les Directeurs et le Responsable du recouvrement dans [Rapports › Performance](/rapports?onglet=equipe), jamais par un collègue, un créancier ou un débiteur ; aucun SMS n’y part ; effacé quand le compte est désactivé), langue et fuseau horaire.',
+              'Profil, ouvert en premier : prénom et nom (non modifiables : une correction se demande au Directeur), « Identifiant » de connexion (prénom.nom, modifiable par qui gère l’équipe), fonction, poste 3CX, « Mobile personnel » (facultatif, modifiable, puis « Enregistrer » ; lu par vous, les Directeurs et le Responsable du recouvrement ; il n’est pas affiché dans la liste de l’équipe ; jamais lu par un collègue, un créancier ou un débiteur ; aucun SMS n’y part ; effacé quand le compte est désactivé), langue et fuseau horaire.',
               'Directeur, carte « Mon rôle » du Profil : « Changer mon rôle » vous fait passer Responsable du recouvrement, Gestionnaire de créances ou Développeur, après confirmation et une nouvelle preuve d’identité. Refusé si vous êtes le seul Directeur actif, ou si le rôle de Responsable est déjà tenu. Vos dossiers reviennent sans gestionnaire, toutes vos sessions se ferment et vous vous reconnectez avec le nouveau rôle ; seul un autre Directeur pourra vous nommer de nouveau Directeur. Le journal d’audit le note. Aucun autre rôle ne change le sien.',
               'Activité : un calendrier de ce que vous avez fait jour par jour depuis six mois (appels qualifiés, relances et messages envoyés, paiements enregistrés) et la part atteinte de vos objectifs (appels du mois, promesses tenues sur 30 jours, encaissements du mois sur vos dossiers). Le Développeur, qui ne voit aucun dossier, n’a pas cet onglet.',
               'Sécurité et connexion : mot de passe, double authentification, [code de verrouillage](/aide/double-authentification), sessions actives.',
@@ -3089,7 +3091,7 @@ export const ARTICLES: Article[] = [
     slug: 'parametres-techniques',
     category: 'settings',
     title: 'Les Paramètres techniques',
-    summary: 'Téléphonie, e-mails, vérification des adresses e-mail, boîtes OVH, intégrations, sécurité et secrets.',
+    summary: 'Téléphonie, e-mails, boîtes OVH, intégrations, sécurité et secrets.',
     audience: 'Développeur (par délégation technique) et Directeur',
     role: 'Développeur',
     screens: [{ label: 'Paramètres techniques', href: '/parametres/techniques' }],
@@ -3126,16 +3128,19 @@ export const ARTICLES: Article[] = [
               ],
               [
                 'Courriers',
-                'MySendingBox : « Mode du serveur » (Test ou Production). Un vrai courrier demande aussi « Production » dans Paramètres du cabinet › Cabinet',
+                'MySendingBox : « Mode du serveur » (Test ou Production). Un vrai courrier demande aussi « Production » dans Paramètres du cabinet › Cabinet. La page montre l’état du service, les clés encore à saisir, ce qui part selon le mode et les règles de chaque courrier',
               ],
-              ['SMS', 'SMS Partner : « Mode des SMS » (Simulé ou Production)'],
               [
-                'Vérification des e-mails · Hunter.io',
-                '« Mode de la vérification » (Simulée : hors production, la réponse est tirée de l’adresse elle-même, et sur le serveur de production rien n’est vérifié ; Production : chaque adresse part chez Hunter.io, avec la clé « Hunter.io (vérification des e-mails) » de Secrets et clés), « Vérifications par mois » (100 par défaut, l’offre gratuite de Hunter.io) et « Vérifier les adresses nouvelles » (activé : chaque adresse ajoutée à un dossier ouvert est vérifiée une fois, dans la journée). La carte « Vérifications du mois » dit combien ont servi et combien d’adresses n’ont jamais été vérifiées ; « Vérifier les adresses existantes » les vérifie, les dossiers les plus récents d’abord, dans la limite du mois, après une confirmation qui récapitule le nombre (Directeur, ou Développeur avec la délégation technique)',
+                'SMS',
+                'SMS Partner : « Mode des SMS » (Simulé ou Production). La page montre l’état du service, le parcours d’un SMS, et « Mesurer un SMS » dit combien de SMS compte un texte, sans rien envoyer',
+              ],
+              [
+                'Banque · GoCardless',
+                'Mode de la lecture du compte dédié, pointage des virements et écart toléré. La page montre où en sont les clés et l’accord de la banque, et ce qui se passe selon le cas',
               ],
               [
                 'BODACC',
-                '« BODACC » (activé par défaut) : les annonces de chaque entreprise débitrice sont lues avec son SIREN seul, à l’ouverture de son dossier, chaque semaine tant qu’un dossier est en cours, et sur « Actualiser », pour le score BODACC ; coupé, rien n’est lu ni calculé pour les débiteurs, la veille quotidienne des procédures collectives continue. Hors production, les annonces sont simulées',
+                '« BODACC » (activé par défaut) : les annonces de chaque entreprise débitrice sont lues avec son SIREN seul, à l’ouverture de son dossier, chaque semaine tant qu’un dossier est en cours, et sur « Actualiser », pour le score BODACC ; la page détaille ce score (calcul, niveaux, barème, simulation) ; coupé, rien n’est lu ni calculé pour les débiteurs, la veille quotidienne des procédures collectives continue. Hors production, les annonces sont simulées',
               ],
               ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs, suppression'],
               [
@@ -3148,7 +3153,7 @@ export const ARTICLES: Article[] = [
               ],
               [
                 'Intégrations et API',
-                'Outils connectés et leur état réel (« Connecté », « Clé à saisir », « Fichiers sur le serveur »), lu à partir des clés saisies dans Secrets et clés ; pour MySendingBox, aussi d’après le mode du serveur : « Connecté · production » (vrais courriers), « Test seulement · aucun courrier réel », « Serveur en test · clé de test à saisir » ou « Production · clé à saisir », et « Cabinet en test · aucun courrier réel » tant que Paramètres du cabinet › Cabinet › Mode des courriers vaut « Test » ; pour La Poste (suivi des lettres recommandées) : « Connecté », « Clé à saisir » ou « Inactif tant que les courriers sont en test » ; pour Hunter.io : « Connecté », « Clé à saisir » ou « Inactif tant que la vérification est simulée » ; webhooks reçus ; comptes de service de n8n ; domaines et sous-domaines',
+                'Outils connectés et leur état réel (« Connecté », « Clé à saisir », « Fichiers sur le serveur »), lu à partir des clés saisies dans Secrets et clés ; pour MySendingBox, aussi d’après le mode du serveur : « Connecté · production » (vrais courriers), « Test seulement · aucun courrier réel », « Serveur en test · clé de test à saisir » ou « Production · clé à saisir », et « Cabinet en test · aucun courrier réel » tant que Paramètres du cabinet › Cabinet › Mode des courriers vaut « Test » ; pour La Poste (suivi des lettres recommandées) : « Connecté », « Clé à saisir » ou « Inactif tant que les courriers sont en test » ; webhooks reçus ; comptes de service de n8n ; domaines et sous-domaines',
               ],
               ['Sécurité', 'Mots de passe, double authentification, blocage, déconnexion automatique, journal d’audit'],
               [
@@ -3168,10 +3173,6 @@ export const ARTICLES: Article[] = [
           {
             kind: 'note',
             text: 'Depuis le 07/12/2026, tout ce qui règle un service se saisit ici, plus dans un fichier du serveur : les clés dans Secrets et clés, les modes, l’assistant IA et le bucket dans leur section. Le Directeur ou le Développeur (délégation technique) les modifie ; chaque passage en production ou retour en test demande une confirmation, avec le récapitulatif, puis une confirmation d’identité pour la mise en production, et s’inscrit au journal d’audit. Tant que rien n’est saisi, tout reste en test ou simulé, l’IA coupée et les fichiers sur le disque. Le changement s’applique en moins d’une minute, sans redémarrage. Hors production (développement, essais), un mode « Production » est affiché « Sans effet hors production » et reste sans effet.',
-          },
-          {
-            kind: 'note',
-            text: 'Vérification des e-mails : Hunter.io reçoit l’adresse seule, jamais le nom du débiteur ni sa dette ; ses serveurs sont en Belgique et il garde l’historique des vérifications 3 mois. Une vérification compte une fois, quel que soit le résultat, et une adresse dite invalide est écartée des envois automatiques comme après un rebond ([Vérifier une adresse e-mail](/aide/statuts-dossier#adresse-e-mail)). Quand Hunter.io dit que les crédits du mois sont épuisés, plus rien ne lui est demandé avant le mois suivant, et le Développeur en est notifié. La clé se crée dans le compte Hunter.io (API), puis se saisit dans Secrets et clés.',
           },
           {
             kind: 'note',
@@ -3213,7 +3214,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'roles-et-permissions'],
-    updated: '17/12/2026',
+    updated: '19/12/2026',
   },
   {
     slug: 'assistant-ia',

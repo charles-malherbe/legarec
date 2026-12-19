@@ -27,8 +27,8 @@ import { AiJournalCard } from './AiJournalCard';
 import { AI_BLOCKS, AiSection } from './AiSection';
 import { ExtensionsCard } from './ExtensionsCard';
 import { GdprRegistryCard } from './GdprRegistryCard';
+import { BodaccScaleCards } from './BodaccScaleCards';
 import { ContactHoursCard } from './ContactHoursCard';
-import { EmailChecksCard } from './EmailChecksCard';
 import { FIRM_BLOCKS, FirmCard } from './FirmCards';
 import { InterestRatesCard } from './InterestRatesCard';
 import { CommissionSwitchCard } from './CommissionSwitchCard';
@@ -37,6 +37,7 @@ import { MailboxesCard } from './MailboxesCard';
 import { MediaKit } from './MediaKit';
 import { RolesSection } from './RolesSection';
 import { SecretsCard } from './SecretsCard';
+import { isServicePage, ServiceGuide, ServiceState } from './ServiceCards';
 import { ServiceAccountsCard } from './ServiceAccountsCard';
 import { SignatureCard } from './SignatureCard';
 import css from './Settings.module.css';
@@ -199,6 +200,8 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
   return (
     <div className={layout.stack}>
       {fields.length > 0 && data.canEdit && !dirty && <Statut label="Tout est à jour" tone="success" />}
+      {/* Courriers, SMS and Banque (19/12/2026): where the service stands above its settings, how it works under them. */}
+      {scope === 'techniques' && isServicePage(id) && <ServiceState page={id} data={data} />}
       {id === 'users' && <MembersCard />}
       {id === 'kit' && <MediaKit />}
       {/* Rôles et permissions (13/12/2026): its own page, from packages/contracts/src/permissions.ts; the flat table of the
@@ -301,8 +304,9 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
           </Fragment>
         );
       })}
-      {/* Vérification des e-mails (13/12/2026): the month and the addresses never checked, under its settings. */}
-      {scope === 'techniques' && id === 'verification' && <EmailChecksCard />}
+      {scope === 'techniques' && isServicePage(id) && <ServiceGuide page={id} />}
+      {/* The score drawn from the BODACC, in detail (19/12/2026), under its switch. */}
+      {scope === 'techniques' && id === 'bodacc' && <BodaccScaleCards />}
       {/* « Signature des courriers » (questions 308 and 378): after the identity of the firm and its mode of letters. */}
       {scope === 'firm' && id === 'cabinet' && <SignatureCard />}
       {/* « Date de bascule » of the commission (17/12/2026): its own card, the Director alone changes it. */}

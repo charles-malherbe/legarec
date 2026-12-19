@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetCases } from '../../mocks/routes/cases';
 import { axeViolations } from '../../../../../packages/ui/src/testing';
 import { call, mockApi, openAs } from '../../testing';
+import { euros } from './amounts';
 
 mockApi();
 beforeEach(() => resetCases());
@@ -69,11 +70,19 @@ describe('the amounts of the debtor page (17/12/2026)', () => {
     const { totals } = await detailOf('cl');
     expect(totals.total).toBe(totals.principal + totals.interest + totals.fees);
     expect(totals.left).toBe(totals.total - totals.paid);
-    const figures = (await screen.findByText('Total à payer', { selector: 'dt' })).closest('dl')!;
-    const always = (value: number) => formatCents(value, { decimals: 'always' });
-    expect(figures).toHaveTextContent(always(totals.total).replace(/\s/gu, ' ').replace(' €', ''));
-    expect(within(figures).getByText('Total payé').nextElementSibling).toHaveTextContent(always(totals.paid).replace(/\s/gu, ' ').replace(/ €$/u, ''));
-    expect(within(figures).getByText('Reste à payer').nextElementSibling).toHaveTextContent(always(totals.left).replace(/\s/gu, ' ').replace(/ €$/u, ''));
+    // One column of amounts in the head of the page (19/12/2026), in the order of the sum.
+    const figures = await screen.findByRole('table', { name: 'Montants du dossier' });
+    const rows = within(figures)
+      .getAllByRole('row')
+      .map((row) => [within(row).getByRole('rowheader').textContent, row.lastElementChild!.textContent]);
+    expect(rows).toEqual([
+      ['Montant principal', euros(totals.principal)],
+      ['Intérêts', euros(totals.interest)],
+      ['Frais', euros(totals.fees)],
+      ['Total à payer', euros(totals.total)],
+      ['Total payé', euros(totals.paid)],
+      ['Reste à payer', euros(totals.left)],
+    ]);
     expect(figures).not.toHaveTextContent('Montant dû');
   });
 

@@ -13,14 +13,12 @@ export interface StatusFacts {
   ovh_keys: boolean;
   telephony_keys: boolean;
   telephony_address: boolean;
-  hunter_key: boolean;
   ai_key: boolean;
   tasks_waiting: boolean;
   emails_trouble: Trouble;
   letters_trouble: Trouble;
   sms_trouble: Trouble;
   mailboxes_trouble: Trouble;
-  checks_trouble: Trouble;
   /** The last call of the assistant within the hour: failed, or the budget of the month was spent. */
   ai_trouble: 'FAILING' | 'LIMIT' | null;
   mailbox_failed: boolean;
@@ -35,8 +33,6 @@ export interface StatusInput {
   services: ServiceSetup;
   /** « Production » chosen by the Director for the letters (Paramètres › Cabinet). */
   lettersChosen: boolean;
-  /** The verifications of the month by Hunter.io. */
-  checks: { used: number; exhausted: boolean };
   facts: StatusFacts;
 }
 
@@ -53,7 +49,7 @@ const simulated = (production: boolean, real: boolean): Said | null =>
  * « État des services » (13/12/2026): the state of each service, from its mode as the worker reads it and from what the
  * database recorded. The first reason that holds is said: simulated, then what is missing, then what failed.
  */
-export function servicesStatusOf({ production, services, lettersChosen, checks, facts }: StatusInput): ServiceStatus[] {
+export function servicesStatusOf({ production, services, lettersChosen, facts }: StatusInput): ServiceStatus[] {
   const states: Record<ServiceStatusId, () => Said> = {
     // The API answers; the worker is known to be away when a task due for 5 minutes waits.
     APP: () => (facts.tasks_waiting ? said('INCIDENT', 'TASKS_WAITING') : OK),
@@ -77,12 +73,6 @@ export function servicesStatusOf({ production, services, lettersChosen, checks, 
       (lettersChosen ? null : said('SIMULATED', 'DIRECTOR_CHOICE')) ??
       (facts.letters_key ? null : said('NOT_CONFIGURED', 'NO_KEY')) ??
       trouble(facts.letters_trouble) ??
-      OK,
-    EMAIL_CHECKS: () =>
-      simulated(production, services.emailChecks.real) ??
-      (facts.hunter_key ? null : said('NOT_CONFIGURED', 'NO_KEY')) ??
-      (checks.exhausted || checks.used >= services.emailChecks.monthly ? said('OFF', 'MONTH_LIMIT') : null) ??
-      trouble(facts.checks_trouble) ??
       OK,
     // The assistant may call its provider from any server; « Simulé (hors production) » never leaves it.
     AI: () => {

@@ -1,15 +1,15 @@
 import { companyName, emailText, fullName, type CaseDetail } from '@legarec/contracts';
 import { startCall } from '@legarec/platform';
-import { Badge, Bouton, Chiffre, LienTelephone, MenuActions, Statut, TexteIdentifiants } from '@legarec/ui';
+import { Badge, Bouton, LienTelephone, MenuActions, Statut, TexteIdentifiants, TicketMontants } from '@legarec/ui';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ready } from '../../app/features';
 import { EmailLink } from '../../app/EmailLink';
 import layout from '@legarec/ui/layout.module.css';
 import { STATUS_TONE } from '../dashboard/DashboardPage';
-import { euros } from './amounts';
+import { ticketLines } from './CaseInvoices';
 import { BodaccScore } from './BodaccCard';
-import { addressStates, Checking, EmailCheckButton, mayCheck, UseAnyway, type useEmailCheck } from './EmailCheck';
+import { UseAnyway } from './UseAnyway';
 import css from './CaseHeader.module.css';
 
 /** The panels opened from the header. */
@@ -37,7 +37,6 @@ interface CaseHeaderProps {
   panel: string | null;
   open: (panel: HeaderPanel) => void;
   writeEmail: (address: string | null) => void;
-  checks: ReturnType<typeof useEmailCheck>;
   /** The tabs of the page, at the foot of the card. */
   children: ReactNode;
 }
@@ -48,7 +47,7 @@ interface CaseHeaderProps {
  * of the case in labelled pairs, the contacts one per line on a phone, and the amounts: Principal + Intérêts + Frais =
  * Total à payer, then Total payé and Reste à payer, always with their cents.
  */
-export function CaseHeader({ data, panel, open, writeEmail, checks, children }: CaseHeaderProps) {
+export function CaseHeader({ data, panel, open, writeEmail, children }: CaseHeaderProps) {
   const debtorName = data.isIndividual ? fullName(data.name) : companyName(data.name);
   const officerName = data.officer && fullName(data.officer);
   // No contact person known: the card says nothing rather than « Aucun INTERLOCUTEUR » (11/12/2026).
@@ -157,23 +156,10 @@ export function CaseHeader({ data, panel, open, writeEmail, checks, children }: 
               ) : (
                 <EmailLink address={contact.value} className={layout.link} />
               )}
-              {/* What Hunter.io said of an address (13/12/2026), said aloud when it arrives. */}
-              <span role={contact.kind === 'EMAIL' ? 'status' : undefined} className={layout.inline}>
-                {checks.waiting(contact) ? (
-                  <Checking />
-                ) : (
-                  addressStates(contact).map((state) => <Statut key={state.label} label={state.label} tone={state.tone} />)
-                )}
-              </span>
-              {contact.kind === 'EMAIL' && contact.check?.verdict === 'INVALID' && !contact.verified && (
-                <span className={layout.muted}>· utilisée quand même</span>
-              )}
-              {data.canCheckEmails && mayCheck(contact) && !checks.waiting(contact) && (
-                <EmailCheckButton caseId={data.id} contact={contact} onAsked={() => checks.asked(contact)} />
-              )}
+              <Statut label={contact.verified ? 'Vérifié' : 'Non vérifié'} tone={contact.verified ? 'success' : 'warning'} />
             </li>
           ))}
-          {/* Marked as wrong after Resend (question 224) or Hunter.io (13/12/2026): no reminder leaves for it, shown aside. */}
+          {/* Marked as wrong after Resend (question 224), or by Hunter.io before it was removed (19/12/2026): no reminder leaves for it, shown aside. */}
           {data.invalidEmails.map((contact) => (
             <li key={contact.id} className={css.invalid}>
               <span>{emailText(contact.value)}</span>
@@ -183,40 +169,15 @@ export function CaseHeader({ data, panel, open, writeEmail, checks, children }: 
             </li>
           ))}
         </ul>
-        <span role="status" className={layout.hidden}>
-          {checks.setAside(data)}
-        </span>
         <span className={css.note}>Coordonnées synchronisées avec 3CX</span>
       </div>
       <dl className={layout.figures}>
-        <div>
-          <dt>Total à payer</dt>
+        {/* The whole sum in one column of amounts (19/12/2026): Principal + Intérêts + Frais = Total à payer, − Total payé =
+            Reste à payer. */}
+        <div className={css.total} data-due={totals.left > 0 || undefined}>
+          <dt>Montants du dossier</dt>
           <dd>
-            <span className={css.amount}>
-              <Chiffre value={euros(totals.total)} />
-            </span>
-            {/* Principal + Intérêts + Frais = Total à payer (17/12/2026). */}
-            <span className={layout.hint}>
-              Principal <span className={css.amount}>{euros(totals.principal)}</span> + Intérêts <span className={css.amount}>{euros(totals.interest)}</span> +
-              Frais <span className={css.amount}>{euros(totals.fees)}</span>
-            </span>
-          </dd>
-        </div>
-        <div>
-          <dt>Total payé</dt>
-          <dd>
-            <span className={css.amount}>
-              <Chiffre value={euros(totals.paid)} />
-            </span>
-          </dd>
-        </div>
-        <div>
-          <dt>Reste à payer</dt>
-          <dd>
-            <span className={`${css.amount} ${totals.left > 0 ? layout.danger : ''}`}>
-              <Chiffre value={euros(totals.left)} />
-            </span>
-            <span className={layout.hint}>Total à payer − Total payé</span>
+            <TicketMontants caption="Montants du dossier" hideCaption lines={ticketLines(totals, { whole: true })} />
           </dd>
         </div>
         <div>

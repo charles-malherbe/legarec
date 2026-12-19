@@ -1,6 +1,7 @@
 import {
   companyName,
   formatCents,
+  formatExact,
   fullName,
   formatDate,
   monthText,
@@ -266,7 +267,7 @@ export function PlansPage() {
       details: [
         { k: 'Débiteur', v: debtorName(plan) },
         { k: 'Créancier', v: companyName(plan.creditor) },
-        { k: 'Plan', v: `${formatCents(plan.total)} en ${plan.installments.length} mensualités · ${paid(plan)} payée${paid(plan) > 1 ? 's' : ''}` },
+        { k: 'Plan', v: `${formatExact(plan.total)} en ${plan.installments.length} mensualités · ${paid(plan)} payée${paid(plan) > 1 ? 's' : ''}` },
         { k: 'État', v: PLAN_STATE_LABELS[plan.state] },
       ],
       onConfirm: async (reason) => {
@@ -542,7 +543,7 @@ export function PlansPage() {
           {current && (
             <Carte
               title={debtorName(current)}
-              description={`${companyName(current.creditor)} · ${formatCents(current.total)} en ${current.installments.length} mensualités`}
+              description={`${companyName(current.creditor)} · ${formatExact(current.total)} en ${current.installments.length} mensualités`}
             >
               <div className={layout.stack}>
                 <ol className={layout.list}>
@@ -552,7 +553,7 @@ export function PlansPage() {
                         {item.number}
                       </span>
                       <span className={layout.grow}>{formatDate(item.date)}</span>
-                      <strong className={layout.num}>{formatCents(item.amount)}</strong>
+                      <strong className={layout.num}>{formatExact(item.amount)}</strong>
                       <span className={item.state === 'PAID' ? layout.success : item.state === 'MISSED' ? layout.danger : layout.hint}>
                         {{ PAID: 'Payée', MISSED: 'Impayée', UPCOMING: 'À venir' }[item.state]}
                       </span>
@@ -737,12 +738,12 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
       confirmLabel: revising ? 'Remplacer le plan' : needs ? 'Envoyer la demande' : 'Envoyer au débiteur',
       details: [
         ...(revising
-          ? [{ k: 'Plan remplacé', v: `${formatCents(revising.total)} en ${revising.installments.length} mensualités · ${PLAN_STATE_LABELS[revising.state]}` }]
+          ? [{ k: 'Plan remplacé', v: `${formatExact(revising.total)} en ${revising.installments.length} mensualités · ${PLAN_STATE_LABELS[revising.state]}` }]
           : []),
         { k: 'Débiteur', v: companyName(simulation.debtor) },
         { k: 'Créancier', v: companyName(simulation.creditor) },
-        { k: 'Montant', v: formatCents(simulation.balance) },
-        { k: 'Mensualités', v: `${months} × ${formatCents(amounts[0] ?? 0)}` },
+        { k: 'Montant', v: formatExact(simulation.balance) },
+        { k: 'Mensualités', v: `${months} × ${formatExact(amounts[0] ?? 0)}` },
         { k: 'Mode de paiement', v: METHOD[method] },
       ],
       onConfirm: async () => {
@@ -766,7 +767,7 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
           <span className={layout.muted}>
             {companyName(simulation.debtor)} · {companyName(simulation.creditor)} · solde à étaler
           </span>
-          <strong className={layout.num}>{formatCents(simulation.balance)}</strong>
+          <strong className={layout.num}>{formatExact(simulation.balance)}</strong>
         </div>
         <div className={layout.text}>
           <span className={layout.muted} id="nb-mensualites">
@@ -797,7 +798,7 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
         <dl className={layout.facts}>
           <div>
             <dt>Mensualité</dt>
-            <dd>{formatCents(amounts[0] ?? 0)}</dd>
+            <dd>{formatExact(amounts[0] ?? 0)}</dd>
           </div>
           <div>
             <dt>Dernière échéance</dt>

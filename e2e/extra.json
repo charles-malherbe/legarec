@@ -16,11 +16,6 @@
     "route": "/parametres/techniques/boites",
     "account": "dev"
   },
-  "EmailChecks": {
-    "app": "espace",
-    "route": "/parametres/techniques/verification",
-    "account": "dev"
-  },
   "SettingsSection": {
     "app": "espace",
     "route": "/parametres/cabinet"
@@ -94,6 +89,26 @@
   "CreditorMandate": {
     "app": "espace",
     "route": "/creanciers/md?onglet=convention"
+  },
+  "LettersSettings": {
+    "app": "espace",
+    "route": "/parametres/techniques/courriers",
+    "account": "dev"
+  },
+  "SmsSettings": {
+    "app": "espace",
+    "route": "/parametres/techniques/smspartner",
+    "account": "dev"
+  },
+  "BankSettings": {
+    "app": "espace",
+    "route": "/parametres/techniques/banque",
+    "account": "dev"
+  },
+  "BodaccSettings": {
+    "app": "espace",
+    "route": "/parametres/techniques/bodacc",
+    "account": "dev"
   },
   "Secrets": {
     "app": "espace",
