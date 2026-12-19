@@ -22,6 +22,7 @@ import { lazy, Suspense, useState } from 'react';
 import { Navigate, Outlet, Route, Routes } from 'react-router';
 import { BillingPage } from '../features/billing/BillingPage';
 import { AccountingPage } from '../features/accounting/AccountingPage';
+import { EnrichmentPage } from '../features/enrichment/EnrichmentPage';
 import { RemittancesPage } from '../features/billing/RemittancesPage';
 import { NotificationsPage } from '../features/notifications/NotificationsPage';
 import { TeamRoute } from '../features/team/TeamPage';
@@ -152,6 +153,7 @@ export function App() {
                   <Route path="facturation" element={<BillingPage />} />
                   <Route path="facturation/reversements" element={<RemittancesPage />} />
                   <Route path="comptabilite" element={<AccountingPage />} />
+                  <Route path="enrichissement" element={<EnrichmentPage />} />
                   <Route path="documents" element={<DocumentsPage />} />
                   <Route path="documents/rediger" element={ready('letters') ? <ComposePage /> : <SoonPage feature="letters" />} />
                   <Route path="documents/courriers" element={<LettersPage />} />

@@ -394,6 +394,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /documents/import': [new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])],
     'POST /creditors/:id/agreement': [new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])],
     'POST /firm-signature/image': [new Uint8Array([0x89, 0x50, 0x4e, 0x47])],
+    'POST /enrichment/jobs': [new TextEncoder().encode('societe;siren\r\n')],
     'POST /accounting/bank/imports': [new TextEncoder().encode('<OFX></OFX>')],
     'PUT /firm-signature/signer': [{ directorId: '0193a7f2-6c1e-7b3d-9f40-2b8e5d1c7a90', current: null }],
     'POST /documents/compose': [
@@ -640,6 +641,7 @@ const FILES = [
   'POST /creditors/:id/agreement',
   'POST /firm-signature/image',
   'POST /accounting/bank/imports',
+  'POST /enrichment/jobs',
 ];
 const ROUTES = (Object.keys(BODIES) as Portal[]).flatMap((portal) =>
   Object.entries(BODIES[portal] as Record<string, readonly unknown[]>)

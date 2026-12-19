@@ -1,0 +1,29 @@
+# Development only: `docker compose --file apps/enrichment/compose.yml up` serves http://127.0.0.1:3100/health.
+# Never on the server of production, whose service is in docker-compose.yml. The SMTP probe stays off.
+name: legarec-enrichissement-dev
+services:
+  enrichissement:
+    build: { context: ../.., dockerfile: infra/docker/enrichissement.Dockerfile }
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    tmpfs: ['/tmp:size=16m,mode=1777']
+    environment:
+      NODE_ENV: development
+      ENRICHMENT_DATABASE: /data/enrichment.sqlite
+      ENRICHMENT_BACKUP_DIR: /sauvegardes
+      ENRICHMENT_DOCS: 'true'
+      # Protects nothing but made-up data.
+      ENRICHMENT_HASH_KEY: development-only-development-only
+    ports: ['127.0.0.1:3100:3100']
+    volumes: ['data:/data', 'sauvegardes:/sauvegardes']
+    healthcheck:
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 1s
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3100/health').then((answer) => process.exit(answer.ok ? 0 : 1), () => process.exit(1))"]
+volumes:
+  data:
+  sauvegardes:

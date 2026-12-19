@@ -21,6 +21,9 @@ import { CreditorRequestsController } from './cases/creditor-requests';
 import { DisputeLiftController } from './cases/dispute-lift';
 import { PaymentLinks, PaymentLinksController } from './cases/payment-links';
 import { InsolvencyController } from './insolvency/insolvency.controller';
+import { EnrichmentClient } from './enrichment/client';
+import { EnrichmentController } from './enrichment/enrichment.controller';
+import { CONFIG, type Config } from '../platform/config/config';
 import { BodaccController } from './insolvency/bodacc.controller';
 import { CaseExchangesService } from './cases/case-exchanges.service';
 import { CasesService } from './cases/cases.service';
@@ -172,6 +175,7 @@ export const controllers: Type[] = [
   PortalController,
   PortalRequestsController,
   ShellController,
+  EnrichmentController,
 ];
 export const providers: Provider[] = [
   AuthKeys,
@@ -228,4 +232,5 @@ export const providers: Provider[] = [
   LimitedSpace,
   PortalService,
   ClaimImports,
+  { provide: EnrichmentClient, useFactory: (config: Config) => new EnrichmentClient(config), inject: [CONFIG] },
 ];

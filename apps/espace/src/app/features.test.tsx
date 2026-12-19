@@ -22,9 +22,9 @@ const withoutApi = () => vi.stubEnv('VITE_FEATURES', '');
 /** Development, which simulates them all. */
 const simulated = () => vi.stubEnv('VITE_FEATURES', undefined);
 
-const SCREENS = ['/appels', '/e-mails', '/sms', '/documents/rediger', '/parametres/techniques/boites'];
+const SCREENS = ['/appels', '/e-mails', '/sms', '/documents/rediger', '/parametres/techniques/boites', '/enrichissement'];
 /** The entries of the menu of these parts. */
-const WAITING = ['/appels', '/e-mails', '/sms', '/documents/rediger'];
+const WAITING = ['/enrichissement', '/appels', '/e-mails', '/sms', '/documents/rediger'];
 const MENU = [
   '/',
   '/rapports',
@@ -33,6 +33,8 @@ const MENU = [
   '/comptabilite',
   '/creanciers',
   '/debiteurs',
+  // Enrichissement (19/12/2026).
+  '/enrichissement',
   '/relances',
   '/echeanciers',
   '/contentieux',
@@ -95,7 +97,7 @@ describe('setting', () => {
     vi.stubEnv('DEV', false);
     vi.stubEnv('VITE_FEATURES', ' calls, letters ');
     expect(FEATURES.filter((feature) => ready(feature))).toEqual(['calls', 'letters']);
-    expect(SCREENS.filter((screen) => pending(screen))).toEqual(['/e-mails', '/sms', '/parametres/techniques/boites']);
+    expect(SCREENS.filter((screen) => pending(screen))).toEqual(['/e-mails', '/sms', '/parametres/techniques/boites', '/enrichissement']);
     vi.stubEnv('DEV', true);
     withoutApi();
     expect(FEATURES.filter((feature) => ready(feature))).toEqual([]);
@@ -338,7 +340,7 @@ describe('with the API of these parts, or in development', () => {
     openAs('cl', '/');
     expect(await screen.findByRole('button', { name: /Décrocher/ })).toBeVisible();
     expect(await menu()).toEqual(MENU);
-    expect(soonLinks(screen.getByRole('navigation', { name: 'Navigation principale' }))).toEqual(['/e-mails', '/sms']);
+    expect(soonLinks(screen.getByRole('navigation', { name: 'Navigation principale' }))).toEqual(['/enrichissement', '/e-mails', '/sms']);
     await userEvent.click(screen.getByRole('button', { name: 'Créer' }));
     expect(within(screen.getByRole('navigation', { name: 'Créer' })).getByRole('link', { name: /^Courrier/ })).not.toHaveAttribute('data-soon');
   });

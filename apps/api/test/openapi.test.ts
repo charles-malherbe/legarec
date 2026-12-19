@@ -38,7 +38,8 @@ describe('access matrix', () => {
     );
   });
 
-  it.each(Object.entries(MATRIX))('%s answers each caller as expected', async (id, entry) => {
+  // One test, up to eight callers: the slowest searches pass the usual 20 s on a busy machine of GitHub.
+  it.each(Object.entries(MATRIX))('%s answers each caller as expected', { timeout: 60_000 }, async (id, entry) => {
     const [method = '', path = ''] = id.split(' ');
     for (const [as, status] of Object.entries(entry.expect)) {
       const target = (await entry.path?.(test)) ?? path;

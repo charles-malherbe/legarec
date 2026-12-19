@@ -120,6 +120,12 @@ export default tseslint.config(
     rules: { 'no-console': 'error', 'no-restricted-syntax': ['error', ...CONSTANT_LOGS] },
   },
   {
+    // The enrichment service writes only constant messages, through its logger; the command line alone prints.
+    files: ['apps/enrichment/src/**/*.ts'],
+    ignores: ['**/*.test.ts', 'apps/enrichment/src/cli.ts'],
+    rules: { 'no-console': 'error', 'no-restricted-syntax': ['error', ...CONSTANT_LOGS] },
+  },
+  {
     // One door to PostgreSQL: outside of the platform, only Database.run() and the transaction it opened.
     files: ['apps/api/src/**/*.ts'],
     ignores: ['apps/api/src/platform/**'],

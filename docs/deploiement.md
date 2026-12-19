@@ -21,8 +21,9 @@ Première partie du lot X. Fichiers préparés par Claude Code, vérifiés par G
 | `freshclam` | Mise à jour des signatures de l'antivirus (même image) | 10116 | 384 Mo | oui (signatures) |
 | `journaux`, `loki` | Journaux techniques, 60 jours | 10113, 10001 | 96 et 384 Mo | non |
 | `n8n` | Automatisations (`n8n.legarec.fr`, adresses du cabinet seulement), joint Caddy, l'API et les contrôles internes | 10117 | 1 Go | oui (services appelés par les automatisations) |
+| `enrichissement` (facultatif) | Service d'enrichissement (`api.legarec.fr/v1`, adresses du cabinet seulement) : « Enrichissement », plus bas | 10118 | 512 Mo | oui (registres publics, sites d'entreprises ; IPv4 seulement) |
 
-Conteneurs permanents : 8,3 Go au plus, dont 2,4 Go pour ClamAV et 1 Go pour n8n. Aucun conteneur ne tourne en root, ni sous le compte 1000 (premier compte du serveur). Systèmes de fichiers en lecture seule, aucun droit Linux, réseaux séparés et fermés au serveur lui-même : un portail ne joint pas la base, n8n ne joint de Legarec que l'API, et un autre compte du serveur ne joint ni l'API, ni Loki, ni la base.
+Conteneurs permanents : 8,3 Go au plus (8,8 Go avec `enrichissement`), dont 2,4 Go pour ClamAV et 1 Go pour n8n. Aucun conteneur ne tourne en root, ni sous le compte 1000 (premier compte du serveur). Systèmes de fichiers en lecture seule, aucun droit Linux, réseaux séparés et fermés au serveur lui-même : un portail ne joint pas la base, n8n ne joint de Legarec que l'API et le service d'enrichissement, ce dernier ne joint jamais la base et partage avec l'API un réseau où c'est elle qui l'appelle, et un autre compte du serveur ne joint ni l'API, ni Loki, ni la base.
 
 | Fichiers | Contenu |
 |---|---|
@@ -41,8 +42,8 @@ Conteneurs permanents : 8,3 Go au plus, dont 2,4 Go pour ClamAV et 1 Go pour n8n
 ### Serveur
 - [ ] VPS réservé à Legarec (décision du cabinet) : rien d'autre dessus, ni développement, ni Claude Code ; 8 Go de mémoire au moins. Ports 80 et 443 libres.
 - [ ] Docker 28 ou plus récent, Compose 2.30 ou plus récent ; 40 Go de disque libres.
-- [ ] Aucun projet Compose nommé `legarec-app` (`docker compose ls`) ni réseau 10.213.0.0/24 sur ce serveur.
-- [ ] Comptes libres : `getent passwd 10001 10101 10102 10103 10104 10110 10111 10113 10114 10115 10116 10117` et `getent group 10120` ne répondent rien ; 999 (PostgreSQL) n'est celui d'aucune personne.
+- [ ] Aucun projet Compose nommé `legarec-app` (`docker compose ls`) ni réseau 10.213.0.0/24 ou 10.213.1.0/24 sur ce serveur.
+- [ ] Comptes libres : `getent passwd 10001 10101 10102 10103 10104 10110 10111 10113 10114 10115 10116 10117 10118` et `getent group 10120` ne répondent rien ; 999 (PostgreSQL) n'est celui d'aucune personne.
 - [ ] Connexion SSH par clé, réservée au cabinet ; aucun compte de ce serveur utilisé pour le développement.
 - [ ] Pare-feu : 80/tcp, 443/tcp, 443/udp ouverts ; rien d'autre pour Legarec. Refuser aux réseaux de Docker l'accès aux autres services du serveur.
 - [ ] Dépôt cloné dans `/opt/legarec`, propriété de root, hors de portée de Claude Code : `git clone`, branche `main`. Clé de déploiement GitHub en lecture seule.
@@ -124,6 +125,7 @@ Un fichier par conteneur dans `/etc/legarec/`, d'après `infra/valeurs/*.exemple
 | `restauration.env` | 999 | Les mêmes noms que `pgbackrest.env`, avec la clé en lecture seule |
 | `valkey.env` | 10115 | `VALKEY_PASSWORD` |
 | `n8n.env` | 10117 | `N8N_ENCRYPTION_KEY` : celle de l'ancien n8n s'il est repris (« n8n », plus bas), sinon `openssl rand -hex 32` |
+| `enrichissement.env` (facultatif) | 10118 | `ENRICHMENT_HASH_KEY` ; sa présence met le service en marche (« Enrichissement », plus bas) |
 | `hyperping.env` (facultatif) | root, 600 | `HYPERPING_PING_SAUVEGARDE`, `HYPERPING_PING_RESTAURATION` (« Healthchecks », plus bas) |
 
 Dossiers et droits :
@@ -500,6 +502,95 @@ n8n appelle l'API par le réseau `automatisations`, à l'adresse interne `http:/
 4. Dans l'espace, la colonne « utilisé » du compte passe à « à l'instant ».
 
 Jeton perdu ou exposé : « Renouveler » (l'ancien s'arrête aussitôt, coller le nouveau dans le même identifiant de n8n) ; n8n abandonné : « Révoquer ». Chaque action est au journal d'audit. Renouveler `VAULT_MASTER_KEY` garde les jetons tant que `VAULT_MASTER_KEY_PREVIOUS` est en place ; après son retrait, renouveler les jetons des comptes de service.
+
+## Enrichissement (`api.legarec.fr/v1`)
+
+Service de `apps/enrichment` (son README dit ce qu'il fait). **Éteint tant que `/etc/legarec/enrichissement.env` n'existe pas** : fusionner et déployer ces fichiers ne démarre rien, et `/v1` répond 403 hors du cabinet, la page de maintenance ou 502 dedans. Chaque étape ci-dessous touche la production : le cabinet la lance.
+
+### Mise en marche
+
+1. Contrôler que le réseau est libre (aucune ligne attendue) :
+
+   ```bash
+   ip route | grep '10\.213\.1\.'
+   ```
+
+2. Créer le fichier et tirer sa clé. La copier dans le gestionnaire de mots de passe : perdue, la liste d'opposition, les clés d'API et les sauvegardes du service sont illisibles.
+
+   ```bash
+   sudo /opt/legarec/infra/tirer-valeurs.sh --enrichissement
+   ```
+
+3. Finalité (question 521) : `prospecting` par défaut, qui écarte les entreprises opposées à la prospection. Pour le recouvrement, ajouter `ENRICHMENT_PURPOSE=other` au fichier.
+4. Déployer (étape 2 de « Ordre de mise en service »). Relancer le script sans rien changer ne change rien.
+5. Une clé par client (n8n, poste de travail…) ; elle s'affiche une fois :
+
+   ```bash
+   legarec exec enrichissement node --env-file=/run/secrets/enrichissement dist/cli.js keys create --name n8n
+   ```
+
+   Mêmes commandes pour `keys list`, `keys revoke`, `optout counts`. Depuis n8n, l'adresse est `http://enrichissement:3100/v1` (réseau interne) ; ailleurs, `https://api.legarec.fr/v1`, depuis une adresse de `AUTHORIZED_IPS` seulement.
+
+6. Page « Enrichissement » de l'espace (Directeur et Responsable). Créer la clé de l'application :
+
+   ```bash
+   legarec exec enrichissement node --env-file=/run/secrets/enrichissement dist/cli.js keys create --name espace --rate 600
+   ```
+
+   L'ajouter à `/etc/legarec/api.env` (`ENRICHMENT_API_KEY=lgr_…`), puis recréer l'API : `legarec up -d --force-recreate api`. Ajouter enfin `enrichment` à `VITE_FEATURES` (`docker-compose.yml`, service `espace`) par une pull request : sans lui, la page reste grisée « Bientôt ».
+
+### Contrôles après chaque déploiement
+
+Depuis un poste du cabinet (la clé demandée est facultative) :
+
+```bash
+infra/enrichissement/verifier.sh cabinet
+```
+
+Depuis une autre connexion (partage d'un téléphone, hors du Wi-Fi du cabinet) :
+
+```bash
+infra/enrichissement/verifier.sh dehors
+```
+
+Sur le serveur :
+
+```bash
+sudo /opt/legarec/infra/enrichissement/verifier.sh serveur
+```
+
+### Sauvegarde et restauration
+
+Une sauvegarde par jour, faite par le service : clés d'API et liste d'opposition seulement, en empreintes, chiffrées (AES-256-GCM, clé tirée de `ENRICHMENT_HASH_KEY`), gardées 30 jours dans le volume `legarec-app_enrichissement-sauvegardes`. Ni job ni cache. Chaque sauvegarde est relue et restaurée en mémoire avant d'être gardée ; GitHub Actions restaure la dernière sur une base vide à chaque changement. Elles sont sur le disque du serveur : les copier ailleurs pour survivre à sa perte.
+
+```bash
+legarec exec enrichissement node --env-file=/run/secrets/enrichissement dist/cli.js backup list
+```
+
+Restaurer : même commande avec `backup restore <nom>`. Elle remet ce qui manque, sans rien écraser : une clé révoquée depuis reste révoquée, une opposition reçue depuis reste.
+
+### Arrêt et retour en arrière
+
+- Version précédente : « Retour en arrière » (« Ordre de mise en service »). Une version plus ancienne relit la même base : les tables ajoutées depuis sont ignorées.
+- Arrêt immédiat : `legarec stop enrichissement`. Le reste de l'application n'en dépend pas.
+- Arrêt durable : arrêter le conteneur, **puis** renommer `/etc/legarec/enrichissement.env`, sinon le déploiement suivant le redémarre. Les volumes restent ; ne pas les supprimer, la liste d'opposition y est.
+
+### Sonde SMTP (lot 11, éteinte)
+
+Elle demande aux serveurs de messagerie si une adresse existe, sans rien envoyer. **Recommandé : pas depuis ce serveur.** Une liste noire toucherait l'adresse de la production, et l'hébergeur peut fermer le port 25 ou suspendre la machine (question 520). Un petit VPS à part, en France, isole ce risque ; les étapes sont les mêmes.
+
+1. Adresse IPv4 du serveur qui sonde : absente des listes noires (Spamhaus, Barracuda, SpamCop), port 25 sortant ouvert.
+2. DNS chez OVH, zone `legarec.fr` : `verif` A vers cette adresse ; `verif` MX, les serveurs MX Plan de `legarec.fr` ; `verif` TXT `v=spf1 ip4:<adresse> -all`. Rien d'autre ne change dans la zone, et `legarec.fr` n'est jamais l'expéditeur des tests.
+3. Chez l'hébergeur : PTR de l'adresse vers `verif.legarec.fr`.
+4. Messagerie OVH : `verification@verif.legarec.fr` existe ou est redirigée (question 525).
+5. Adresse de sortie : un serveur qui a plusieurs adresses sort par la principale. Le contrôle ne le voit pas : vérifier que `legarec exec enrichissement node -e "fetch('https://api.ipify.org').then((r) => r.text()).then(console.log)"` affiche bien l'adresse du PTR, sinon régler la traduction d'adresse (SNAT) du réseau `sortie-enrichissement` avant d'aller plus loin.
+6. Dans `enrichissement.env` : `ENRICHMENT_SMTP_HELO_HOSTNAME=verif.legarec.fr`, `ENRICHMENT_SMTP_ADDRESS=<adresse>`. Recréer le conteneur, puis contrôler, la sonde encore éteinte :
+
+   ```bash
+   legarec exec enrichissement node --env-file=/run/secrets/enrichissement dist/cli.js smtp check
+   ```
+
+7. Tout concorde : ajouter `ENRICHMENT_SMTP_CHECK=true`, recréer le conteneur. Au démarrage, le service refait ce contrôle et laisse la sonde coupée à la moindre incohérence (journal : `probe closed`). Retour : remettre `false`, recréer.
 
 ## Bucket des documents (`legarec-documents`)
 - **État (13/12/2026) : copie des fichiers, faite par le worker.** Les fichiers des documents restent toujours sur le disque du serveur (`/var/lib/legarec/documents`), où l'API les lit et les écrit : elle n'a aucune sortie vers Internet et n'appelle jamais le bucket. Le worker, qui a une sortie, en garde une copie dans le bucket. Avant le 13/12/2026, nommer le bucket envoyait les nouveaux fichiers dans le bucket seul, hors d'atteinte de l'API : aperçus, téléchargements et dépôts échouaient (signalé par l'utilisateur : « L'aperçu n'a pas pu être affiché »). Cette organisation remplace la voie (a) de la question 205 (sortie de l'API vers Internet), jamais mise en place.

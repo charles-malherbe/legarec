@@ -34,7 +34,7 @@ jobs:
       - name: Versions
         run: |
           pnpm="$(jq -r .packageManager package.json)"
-          for file in api portail; do grep -q " $pnpm$" "infra/docker/$file.Dockerfile"; done
+          for file in api portail enrichissement; do grep -q " $pnpm$" "infra/docker/$file.Dockerfile"; done
           if grep -rhE '^FROM ' infra/docker | grep -vE '@sha256:[0-9a-f]{64}( AS [a-z]+)?$|^FROM base AS '; then exit 1; fi
           node="$(cat .nvmrc)"
           if grep -rhE '^FROM node:' infra/docker | grep -v "^FROM node:$node\."; then exit 1; fi
@@ -46,7 +46,7 @@ jobs:
           done
       - name: Scripts and timers
         run: |
-          shellcheck --severity=warning infra/deployer.sh infra/ci/*.sh infra/postgres/legarec-* infra/valkey/legarec-* infra/n8n/legarec-n8n infra/hyperping/signaler infra/tirer-valeurs.sh
+          shellcheck --severity=warning infra/deployer.sh infra/ci/*.sh infra/postgres/legarec-* infra/valkey/legarec-* infra/n8n/legarec-n8n infra/hyperping/signaler infra/tirer-valeurs.sh infra/enrichissement/verifier.sh
           systemd-analyze verify infra/systemd/*.service infra/systemd/*.timer
           for file in infra/systemd/*.timer; do systemd-analyze calendar "$(sed -n 's/^OnCalendar=//p' "$file")"; done
       - name: Compose
@@ -66,9 +66,14 @@ jobs:
           df --human-readable /
       - name: Deployment
         run: sudo --preserve-env=GITHUB_ACTIONS /opt/legarec/infra/deployer.sh
+      - name: Enrichment service in development
+        run: |
+          docker compose -f apps/enrichment/compose.yml up --build --detach --wait
+          curl --fail --silent http://127.0.0.1:3100/health
+          docker compose -f apps/enrichment/compose.yml down --volumes
       - name: Configurations
         run: |
-          image="$(sudo cat /etc/legarec/version.env | cut -d= -f2)"
+          image="$(sudo cat /etc/legarec/version.env | sed -n 's/^LEGAREC_VERSION=//p')"
           docker run --rm "legarec/caddy:$image" caddy fmt --diff /etc/caddy/Caddyfile
           docker run --rm "legarec/espace:$image" caddy fmt --diff /etc/caddy/Caddyfile
           docker run --rm --env ACME_EMAIL=ci@example.com --env AUTHORIZED_IPS=192.0.2.1 --env S3_REGION=ci "legarec/caddy:$image" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile

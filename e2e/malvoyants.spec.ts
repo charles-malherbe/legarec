@@ -137,7 +137,8 @@ for (const [name, screen] of Object.entries(screens)) {
         for (const [condition, attributes] of Object.entries(CONDITIONS)) {
           await apply(page, attributes);
           expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${condition}: horizontal scroll`).toBeLessThanOrEqual(0);
-          expect(await cutEssentials(page), `${condition}: amounts or dates cut`).toEqual([]);
+          // A chart is drawn again just after its card has changed width: asked until it has settled, what stays cut still fails.
+          await expect.poll(() => cutEssentials(page), { message: `${condition}: amounts or dates cut` }).toEqual([]);
           expect(await squeezedTitles(page), `${condition}: words of a title cut beside its link`).toEqual([]);
           // Enhanced contrast promises 7:1 (WCAG AAA, 1.4.6): that rule comes on top of the WCAG 2.2 AA ones, enabled in
           // the options given before the tags. `withRules` would replace the tags: AxeBuilder keeps a single `runOnly`.
@@ -160,7 +161,7 @@ for (const [name, screen] of Object.entries(screens)) {
         // The spacing of WCAG 1.4.12, on top of the standard display: nothing essential cut.
         await apply(page, CONDITIONS.standard);
         const spacing = await page.addStyleTag({ content: WCAG_SPACING });
-        expect(await cutEssentials(page), 'WCAG 1.4.12 spacing: amounts or dates cut').toEqual([]);
+        await expect.poll(() => cutEssentials(page), { message: 'WCAG 1.4.12 spacing: amounts or dates cut' }).toEqual([]);
         await spacing.evaluate((node) => node.remove());
       });
     }

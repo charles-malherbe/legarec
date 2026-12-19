@@ -11,7 +11,7 @@ export default defineConfig({
           environment: 'jsdom',
           setupFiles: ['./vitest.setup.ts'],
           include: ['{apps,packages}/*/src/**/*.test.{ts,tsx}'],
-          exclude: ['apps/api/src/{platform,modules,health,ai}/**', '**/node_modules/**'],
+          exclude: ['apps/api/src/{platform,modules,health,ai}/**', 'apps/enrichment/**', '**/node_modules/**'],
           css: { modules: { classNameStrategy: 'non-scoped' } },
           testTimeout: 20_000,
         },
@@ -27,6 +27,18 @@ export default defineConfig({
           include: ['src/{platform,modules,health,ai}/**/*.test.ts', 'test/**/*.test.ts'],
           testTimeout: 20_000,
           hookTimeout: 60_000,
+        },
+      },
+      {
+        // The enrichment service: no database server, no network (test/setup.ts blocks it), its own SQLite in memory.
+        test: {
+          name: 'enrichment',
+          environment: 'node',
+          root: 'apps/enrichment',
+          setupFiles: ['./test/setup.ts'],
+          include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
+          exclude: ['**/*.integration.test.ts', '**/node_modules/**'],
+          testTimeout: 20_000,
         },
       },
       {

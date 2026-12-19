@@ -20,6 +20,7 @@ import {
 } from './cases';
 import { litigationOutcome, litigationStage, newReminder, planCancellationBody, planRevisionBody } from './collection';
 import { creditNoteDraftBody, creditNoteIssue } from './creditNotes';
+import { enrichmentFileBody } from './enrichment';
 import {
   bankAcceptBody,
   bankConnectBody,
@@ -508,6 +509,8 @@ export const REQUEST_BODIES = {
     'POST /accounting/bank/transactions/:id/undo': bankVersionBody,
     'POST /accounting/bank/transactions/:id/out-of-scope': bankVersionBody,
     'POST /accounting/bank/transactions/:id/restore': bankVersionBody,
+    // Enrichissement (19/12/2026).
+    'POST /enrichment/jobs': enrichmentFileBody,
     'POST /accounting/bank/transactions/:id/proposals/accept': bankAcceptBody,
     'POST /accounting/bank/transactions/:id/proposals/reject': bankRejectBody,
     'POST /accounting/bank/sync': bankSyncBody,

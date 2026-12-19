@@ -7,6 +7,7 @@
 # - Nothing is printed but names: no value on the screen, in a log, or on a command line.
 # - Left to the firm: the values that come from outside (still between brackets or empty), listed at the end.
 #   N8N_ENCRYPTION_KEY is drawn only with --n8n-neuf: the key of the former n8n must be taken over (« n8n »).
+# - --enrichissement: the file of the enrichment service too, which starts it at the next deployment.
 # - --sauvegardes-locales: the backups go to the disk of the server until their bucket exists (« Sauvegardes locales »).
 set -euo pipefail
 umask 077
@@ -15,13 +16,15 @@ stop() { echo "$1" >&2; exit 1; }
 dir=/etc/legarec
 new_n8n=false
 local_backups=false
+enrichment=false
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --n8n-neuf) new_n8n=true ;;
     --sauvegardes-locales) local_backups=true ;;
+    --enrichissement) enrichment=true ;;
     # Tests only: another folder, owner and group left as they are.
     --dossier) dir="${2:?}"; shift ;;
-    *) stop "Option inconnue : $1 (seules --n8n-neuf, --sauvegardes-locales et --dossier existent)." ;;
+    *) stop "Option inconnue : $1 (seules --n8n-neuf, --enrichissement, --sauvegardes-locales et --dossier existent)." ;;
   esac
   shift
 done
@@ -35,6 +38,7 @@ fi
 
 # Group of each file: the same table as infra/deployer.sh and docs/deploiement.md.
 declare -A group=([caddy]=10110 [api]=10101 [worker]=10102 [migration]=10104 [postgres]=999 [pgbackrest]=999 [restauration]=999 [valkey]=10115 [n8n]=10117)
+if [ "$enrichment" = true ] || [ -e "$dir/enrichissement.env" ]; then group[enrichissement]=10118; fi
 for name in "${!group[@]}"; do
   file="$dir/$name.env"
   [ -e "$file" ] && continue
@@ -117,6 +121,7 @@ shared base64 api:SESSION_SIGNING_KEY worker:SESSION_SIGNING_KEY
 # Monitoring: one token per program, also written in the file of that program.
 # Backups: the same phrase for the backups and their restoration, or nothing can be restored.
 shared hex pgbackrest:PGBACKREST_REPO1_CIPHER_PASS restauration:PGBACKREST_REPO1_CIPHER_PASS
+[ -z "${group[enrichissement]:-}" ] || shared hex enrichissement:ENRICHMENT_HASH_KEY
 [ "$new_n8n" = false ] || shared hex n8n:N8N_ENCRYPTION_KEY
 unset RESULT owner app jobs valkey
 

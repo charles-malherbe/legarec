@@ -1,0 +1,78 @@
+import { z } from 'zod';
+import { enrichmentJob, enrichmentStarted, type EnrichmentJob, type EnrichmentStarted } from '@legarec/contracts';
+import type { Config } from '../../platform/config/config';
+import { ApiError, conflict, notFound } from '../../platform/errors/api-error';
+
+/** Less than a transaction lasts (Database.run): a service that hangs never keeps a connection to PostgreSQL. */
+const LIST_MS = 3_000;
+const FILE_MS = 8_000;
+const refusal = z.object({ error: z.object({ code: z.string(), problem: z.string().optional() }) });
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
+
+/**
+ * The enrichment service (apps/enrichment), a container of the same machine on a closed network, reached as the database and
+ * Valkey are: nothing here goes out to the Internet. One key for the application; each colleague is told apart by their own
+ * mark (their identifier, of which the service keeps a digest), so that a file is seen by the person who sent it alone.
+ */
+export class EnrichmentClient {
+  constructor(private readonly config: Pick<Config, 'ENRICHMENT_URL' | 'ENRICHMENT_API_KEY'>) {}
+
+  get connected(): boolean {
+    return Boolean(this.config.ENRICHMENT_URL && this.config.ENRICHMENT_API_KEY);
+  }
+
+  async list(owner: string): Promise<EnrichmentJob[]> {
+    const answer = await this.ask(owner, 'GET', '/v1/jobs');
+    return z.object({ jobs: z.array(enrichmentJob) }).parse(await answer.json()).jobs;
+  }
+
+  async send(owner: string, bytes: Uint8Array): Promise<EnrichmentStarted> {
+    const answer = await this.ask(owner, 'POST', '/v1/jobs/csv', bytes);
+    return enrichmentStarted.parse(await answer.json());
+  }
+
+  async file(owner: string, id: string): Promise<Uint8Array> {
+    const answer = await this.ask(owner, 'GET', `/v1/jobs/${checked(id)}/csv`);
+    return new Uint8Array(await answer.arrayBuffer());
+  }
+
+  async remove(owner: string, id: string): Promise<void> {
+    await this.ask(owner, 'DELETE', `/v1/jobs/${checked(id)}`);
+  }
+
+  private async ask(owner: string, method: string, path: string, body?: Uint8Array): Promise<Response> {
+    if (!this.connected) throw conflict('ENRICHMENT_OFF');
+    let answer: Response;
+    try {
+      answer = await fetch(`${this.config.ENRICHMENT_URL}${path}`, {
+        method,
+        redirect: 'error',
+        signal: AbortSignal.timeout(path === '/v1/jobs' ? LIST_MS : FILE_MS),
+        headers: {
+          authorization: `Bearer ${this.config.ENRICHMENT_API_KEY}`,
+          'enrichment-owner': owner,
+          ...(body ? { 'content-type': 'text/csv' } : {}),
+        },
+        ...(body ? { body: new Uint8Array(body) } : {}),
+      });
+    } catch {
+      throw unavailable();
+    }
+    if (answer.ok) return answer;
+    const said = refusal.safeParse(await answer.json().catch(() => null));
+    const { code = '', problem = '' } = said.success ? said.data.error : {};
+    if (answer.status === 404) throw notFound();
+    if (answer.status === 409) throw conflict('ENRICHMENT_RUNNING');
+    if (answer.status === 413 || problem === 'too-many-rows') throw new ApiError(422, 'CSV_TOO_LONG');
+    if (answer.status === 422) throw new ApiError(422, code === 'CSV_COLUMNS' ? 'CSV_COLUMNS' : 'CSV_UNREADABLE');
+    if (answer.status === 429) throw new ApiError(429, 'ENRICHMENT_BUSY');
+    // A key refused, a breakdown: nothing the person at the screen can do.
+    throw unavailable();
+  }
+}
+
+const unavailable = () => new ApiError(503, 'ENRICHMENT_UNAVAILABLE');
+function checked(id: string): string {
+  if (!UUID.test(id)) throw notFound();
+  return id;
+}
