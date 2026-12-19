@@ -265,6 +265,16 @@
   font-weight: 500;
   color: var(--text-3);
 }
+/* « Créer »: its entries under the names of the menu, a line between two groups. */
+.createGroup {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--sp-1);
+}
+.createGroup + .createGroup {
+  padding-top: var(--sp-1);
+  border-top: 1px solid var(--border);
+}
 .section {
   display: flex;
   flex-direction: column;

@@ -723,7 +723,21 @@ it('restricts technical settings and billing by role', () => {
   expect(canOpen('/facturation', user('COLLECTION_MANAGER', ['ADMINISTRATIVE']))).toBe(true);
   // The Developer, with the rights of the Director and no delegation (19/12/2026): every screen, in his own name.
   const developer = user('DEVELOPER');
-  for (const path of ['/debiteurs', '/debiteurs/demo', '/debiteurs/nouveau', '/creanciers', '/creanciers/c1', '/creanciers/nouveau', '/creanciers/c1/modifier', '/facturation', '/relances', '/appels', '/documents', '/rapports', '/parametres/techniques'])
+  for (const path of [
+    '/debiteurs',
+    '/debiteurs/demo',
+    '/debiteurs/nouveau',
+    '/creanciers',
+    '/creanciers/c1',
+    '/creanciers/nouveau',
+    '/creanciers/c1/modifier',
+    '/facturation',
+    '/relances',
+    '/appels',
+    '/documents',
+    '/rapports',
+    '/parametres/techniques',
+  ])
     expect(canOpen(path, developer), path).toBe(true);
   expect(delegationFor('/debiteurs/demo', developer)).toBeNull();
   expect(delegationFor('/debiteurs/demo', user('COLLECTION_MANAGER', ['ADMINISTRATIVE']))).toBeNull();

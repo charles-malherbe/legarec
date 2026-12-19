@@ -42,7 +42,7 @@ export interface TopbarProps {
     onRetry?: () => void;
   };
   /** `soon`: a page not finished yet, greyed with « Bientôt », still offered (DECISIONS.md, 28/11/2026). */
-  createItems: { label: string; href: string; icon: IconName; key: string; soon?: boolean }[];
+  createItems: { group?: string; label: string; href: string; icon: IconName; key: string; soon?: boolean }[];
   notifications: { items: TopbarNotification[]; onRead: (id: string) => void; onReadAll: () => void; href: string; preferencesHref: string };
   accountLinks: { label: string; href: string; icon: IconName; hint?: string }[];
   /** « Aa » beside the search, at every width, opens the panel « Affichage » (DECISIONS.md, 28/11/2026). */
@@ -144,6 +144,17 @@ export function Topbar(props: TopbarProps) {
     return () => document.removeEventListener('mousedown', outside);
   }, [panel]);
 
+  /** The letter beside each entry of « Créer » opens it while the list is open (shown since the mock-up, it did nothing). */
+  const createByKey = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (panel !== 'create' || event.ctrlKey || event.metaKey || event.altKey) return;
+    const item = props.createItems.find((one) => one.key === event.key.toUpperCase());
+    if (!item) return;
+    event.preventDefault();
+    event.stopPropagation();
+    close();
+    void navigate(item.href);
+  };
+
   const { onGoTo } = props;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -220,25 +231,33 @@ export function Topbar(props: TopbarProps) {
           </button>
         </div>
         <div className={css.tools}>
-          <div className={css.anchor}>
+          <div className={css.anchor} onKeyDown={createByKey}>
             <button type="button" className={css.create} aria-expanded={panel === 'create'} aria-label="Créer" onClick={toggle('create')}>
               <Icone icon="plus" size={16} />
               <span className={css.createText}>Créer</span>
             </button>
             {panel === 'create' && (
               <nav aria-label="Créer" className={css.panel} data-width="create">
-                <span className={css.panelTitle}>Créer</span>
-                {props.createItems.map((item) => (
-                  <Link key={item.label} to={item.href} className={css.entry} data-soon={item.soon || undefined} onClick={close}>
-                    <Icone icon={item.icon} size={16} color="var(--text-3)" />
-                    <span className={css.grow}>{item.label}</span>
-                    {item.soon && (
-                      <span className={css.soon}>
-                        Bientôt<span className={css.hidden}> disponible</span>
-                      </span>
-                    )}
-                    <span className={css.hint}>{item.key}</span>
-                  </Link>
+                {[...new Set(props.createItems.map((item) => item.group))].map((group) => (
+                  <div key={group ?? ''} role="group" aria-label={group ?? 'Créer'} className={css.createGroup}>
+                    <span aria-hidden className={css.panelTitle}>
+                      {group ?? 'Créer'}
+                    </span>
+                    {props.createItems
+                      .filter((item) => item.group === group)
+                      .map((item) => (
+                        <Link key={item.label} to={item.href} className={css.entry} data-soon={item.soon || undefined} onClick={close}>
+                          <Icone icon={item.icon} size={16} color="var(--text-3)" />
+                          <span className={css.grow}>{item.label}</span>
+                          {item.soon && (
+                            <span className={css.soon}>
+                              Bientôt<span className={css.hidden}> disponible</span>
+                            </span>
+                          )}
+                          <span className={css.hint}>{item.key}</span>
+                        </Link>
+                      ))}
+                  </div>
                 ))}
               </nav>
             )}

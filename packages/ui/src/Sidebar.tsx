@@ -20,7 +20,8 @@ export interface SidebarItem {
 }
 export interface SidebarGroup {
   id: string;
-  label: string;
+  /** Without a name, the group stands at the top and never closes. */
+  label?: string;
   items: SidebarItem[];
 }
 export interface SidebarCreditor {
@@ -187,10 +188,10 @@ export function Sidebar({
         {/* Only the groups scroll: the head, the creditor and the footer stay in view (DECISIONS.md, 28/11/2026). */}
         <div className={css.groups}>
           {groups.map((group) => {
-            const open = !expanded || !closed.includes(group.id);
+            const open = !expanded || !group.label || !closed.includes(group.id);
             return (
               <div key={group.id} className={css.group}>
-                {expanded ? (
+                {!group.label ? null : expanded ? (
                   <button type="button" className={css.groupLabel} aria-expanded={open} onClick={() => toggleGroup(group.id, open)}>
                     {group.label}
                     <Icone icon={open ? 'chevron-down' : 'chevron-right'} size={14} color="var(--text-3)" />

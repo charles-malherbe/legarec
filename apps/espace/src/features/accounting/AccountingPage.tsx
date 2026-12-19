@@ -52,7 +52,7 @@ import { EXAMPLE_CASES } from './bankExamples';
 import { InvoiceProposals, type ProposalsView } from './InvoiceProposals';
 
 /**
- * Comptabilité (request of the user, 17/12/2026), in « Pilotage » after « Facturation », with its rights: « Commission »,
+ * Comptabilité (request of the user, 17/12/2026), in « Finances » after « Facturation », with its rights: « Commission »,
  * the commission of each creditor invoiced each month from the switch-over (Paramètres › Facturation), issued through the
  * series of Facturation; « Banque », the dedicated account read (GoCardless) or imported (CAMT.053, OFX), its credits
  * associated with the payments of the cases, or pointed on the invoices (« Propositions », 18/12/2026). Read-only at the

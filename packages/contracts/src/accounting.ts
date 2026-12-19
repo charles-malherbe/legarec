@@ -7,7 +7,7 @@ import { cents } from './money';
  * Comptabilité (request of the user, 17/12/2026; answers in DECISIONS.md): « Commission », the commission invoiced apart
  * from a switch-over chosen by the Director, monthly by creditor; « Banque », the dedicated account read (GoCardless Bank
  * Account Data, or a statement imported) and its credits associated with the payments of the cases. Page `/comptabilite`,
- * group « Pilotage », the same rights as Facturation.
+ * group « Finances », the same rights as Facturation.
  */
 export const ACCOUNTING_TABS = [
   { key: 'commission', label: 'Commission' },
