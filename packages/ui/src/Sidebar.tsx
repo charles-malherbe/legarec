@@ -1,7 +1,7 @@
 import { companyName, sirenText } from '@legarec/contracts';
-import { useFocusTrap } from '@mantine/hooks';
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Link } from 'react-router';
+import { useFocusTrap } from './hooks';
 import { Logo } from './Logo';
 import { Icone } from './Icone';
 import type { IconName } from './icons';

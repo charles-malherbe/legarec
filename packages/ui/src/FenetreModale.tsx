@@ -1,4 +1,5 @@
-import { FocusTrap, Portal } from '@mantine/core';
+import { Portal } from 'radix-ui';
+import { PiegeFocus } from './hooks';
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Bouton } from './Bouton';
 import css from './FenetreModale.module.css';
@@ -30,7 +31,7 @@ function FenetreModaleBody({ title, description, size = 'page', onClose, childre
     onClose();
   };
   return (
-    <Portal>
+    <Portal.Root>
       <div
         className={css.overlay}
         data-modal-open="true"
@@ -39,7 +40,7 @@ function FenetreModaleBody({ title, description, size = 'page', onClose, childre
           if (event.target === event.currentTarget) onClose();
         }}
       >
-        <FocusTrap active>
+        <PiegeFocus>
           <div role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className={css.dialog} data-size={size} onKeyDown={onKeyDown}>
             <div className={css.head}>
               <div className={css.text}>
@@ -52,8 +53,8 @@ function FenetreModaleBody({ title, description, size = 'page', onClose, childre
             </div>
             <div className={css.body}>{children}</div>
           </div>
-        </FocusTrap>
+        </PiegeFocus>
       </div>
-    </Portal>
+    </Portal.Root>
   );
 }

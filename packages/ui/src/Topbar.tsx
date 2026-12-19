@@ -1,7 +1,7 @@
 import { emailText, fullName } from '@legarec/contracts';
-import { FocusTrap, Indicator, Portal } from '@mantine/core';
-import { createSpotlight } from '@mantine/spotlight';
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { Portal } from 'radix-ui';
+import { PiegeFocus } from './hooks';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import type { Affichage } from './affichage';
 import { Avatar } from './Avatar';
@@ -68,12 +68,14 @@ const PRESENCE = {
 } as const;
 const THEMES = { light: 'Clair', dark: 'Sombre', system: 'Système' } as const;
 type Panel = 'create' | 'notif' | 'account' | null;
-/** The presence on the avatar, as the Indicator of Mantine draws it (17/12/2026). */
+/** The presence on the avatar, a dot at its bottom right (17/12/2026). */
 const TOPBAR_DOT = { dispo: 'var(--success)', pause: 'var(--warning)', absent: 'var(--text-3)' } as const;
 
 export function Topbar(props: TopbarProps) {
   const [panel, setPanel] = useState<Panel>(null);
-  const [[palette, { open: openPalette, close: closePalette }]] = useState(createSpotlight);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const openPalette = useCallback(() => setPaletteOpen(true), []);
+  const closePalette = useCallback(() => setPaletteOpen(false), []);
   const [keys, setKeys] = useState(false);
   const [onlyUnread, setOnlyUnread] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -85,11 +87,16 @@ export function Topbar(props: TopbarProps) {
   // « Rechercher un dossier » of the page « Page introuvable » (14/12/2026): the search opens on arrival, once.
   const location = useLocation();
   const navigate = useNavigate();
+  const asked = !!(location.state as { search?: unknown } | null)?.search;
+  const [askedAt, setAskedAt] = useState<string | null>(null);
+  if (asked && askedAt !== location.key) {
+    setAskedAt(location.key);
+    setPaletteOpen(true);
+  }
   useEffect(() => {
-    if (!(location.state as { search?: unknown } | null)?.search) return;
-    openPalette();
+    if (!asked) return;
     void navigate(`${location.pathname}${location.search}${location.hash}`, { replace: true, state: null });
-  }, [location, navigate, openPalette]);
+  }, [asked, location, navigate]);
   const toggle = (next: Panel) => () => setPanel(panel === next ? null : next);
   const close = () => setPanel(null);
   const initials = account.name
@@ -255,20 +262,11 @@ export function Topbar(props: TopbarProps) {
               <span data-icon-label className={css.bellLabel}>
                 Notifications
               </span>{' '}
-              {/* The count of the unread on the bell: the Indicator of Mantine (17/12/2026), hidden at 0, « 99+ » beyond. */}
-              <Indicator
-                inline
-                disabled={unread === 0}
-                label={unread}
-                maxValue={99}
-                size={18}
-                offset={2}
-                withBorder
-                color="var(--solid-danger)"
-                classNames={{ indicator: css.unread }}
-              >
+              {/* The count of the unread on the bell (17/12/2026), hidden at 0, « 99+ » beyond. */}
+              <span className={css.indicator}>
                 <Icone icon="bell" size={18} />
-              </Indicator>
+                {unread > 0 && <span className={css.unread}>{unread > 99 ? '99+' : unread}</span>}
+              </span>
             </button>
             {panel === 'notif' && (
               <section aria-label="Notifications" className={css.panel} data-width="notif">
@@ -334,25 +332,19 @@ export function Topbar(props: TopbarProps) {
               title={`Mon compte · ${fullName(account.name)}`}
               onClick={toggle('account')}
             >
-              <Indicator inline position="bottom-end" size={11} offset={4} withBorder color={TOPBAR_DOT[presence.value]} classNames={{ indicator: css.dot }}>
+              <span className={css.indicator}>
                 <span aria-hidden className={css.initials} data-initials={initials} />
-              </Indicator>
+                <span aria-hidden className={css.dot} style={{ background: TOPBAR_DOT[presence.value] }} />
+              </span>
             </button>
             {panel === 'account' && (
               <section ref={accountPanel} aria-label="Compte" className={css.panel} data-width="account" onKeyDown={moveInAccount}>
                 {/* « Voir mon profil », a button at the top right of the identity (14/12/2026): the profile, where the name is changed. */}
                 <div className={css.identity}>
-                  <Indicator
-                    inline
-                    position="bottom-end"
-                    size={11}
-                    offset={4}
-                    withBorder
-                    color={TOPBAR_DOT[presence.value]}
-                    classNames={{ indicator: css.dot }}
-                  >
+                  <span className={css.indicator}>
                     <span aria-hidden className={css.initials} data-size="lg" data-initials={initials} />
-                  </Indicator>
+                    <span aria-hidden className={css.dot} style={{ background: TOPBAR_DOT[presence.value] }} />
+                  </span>
                   <span className={css.grow}>
                     <span className={css.strong}>{fullName(account.name)}</span>
                     <span className={css.hint} data-ellipsis title={emailText(account.email)}>
@@ -504,7 +496,7 @@ export function Topbar(props: TopbarProps) {
         </div>
       )}
 
-      <PaletteRecherche store={palette} onClose={closePalette} {...search} />
+      <PaletteRecherche opened={paletteOpen} onClose={closePalette} {...search} />
       {keys && <KeysDialog groups={props.keyGroups} onClose={() => setKeys(false)} />}
     </div>
   );
@@ -559,7 +551,7 @@ function Dialog({
   const [opener] = useState(() => document.activeElement as HTMLElement | null);
   useEffect(() => () => void setTimeout(() => opener?.focus?.(), 0), [opener]);
   return (
-    <Portal>
+    <Portal.Root>
       <div
         role="presentation"
         data-modal-open="true"
@@ -568,7 +560,7 @@ function Dialog({
           if (event.target === event.currentTarget) onClose?.();
         }}
       >
-        <FocusTrap active>
+        <PiegeFocus>
           <div
             role={role}
             aria-modal="true"
@@ -585,9 +577,9 @@ function Dialog({
           >
             {children}
           </div>
-        </FocusTrap>
+        </PiegeFocus>
       </div>
-    </Portal>
+    </Portal.Root>
   );
 }
 
