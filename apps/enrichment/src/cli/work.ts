@@ -8,6 +8,8 @@ import { chooseColumns, COLUMN_FIELDS, leadsSomewhere, recordOf, type ColumnFiel
 import { CsvError, decodeCsv, readCsv } from '../csv/read';
 import { writeCsv, type LineOutcome } from '../csv/write';
 import type { Enrichment } from '../enrich/enricher';
+import { recheck } from '../enrich/recheck';
+import type { OptOutList } from '../optout/optout';
 import { createLogger } from '../logging/logger';
 import { isUsable, type RecordInput } from '../model/fields';
 import type { Resolve, Transport } from '../net/safe-fetch';
@@ -47,15 +49,16 @@ class Refusal extends Error {
 async function locally<T>(
   env: Env,
   world: World,
-  work: (enrich: (record: RecordInput, overwrite: boolean) => Promise<Enrichment>, concurrency: number) => Promise<T>,
+  work: (enrich: (record: RecordInput, overwrite: boolean) => Promise<Enrichment>, concurrency: number, optOut: OptOutList) => Promise<T>,
 ): Promise<T> {
   const config = readConfig(env);
   const db = openDatabase(config.ENRICHMENT_DATABASE);
   try {
-    const { enricher } = compose(config, db, createLogger('error'), { transport: world.transport, resolve: world.resolve });
+    const { enricher, optOut } = compose(config, db, createLogger('error'), { transport: world.transport, resolve: world.resolve });
     return await work(
       (record, overwrite) => enricher.enrich(record, { overwrite, timeoutMs: config.ENRICHMENT_JOBS_RECORD_TIMEOUT_MS }),
       config.ENRICHMENT_JOBS_CONCURRENCY,
+      optOut,
     );
   } finally {
     db.close();
@@ -101,18 +104,24 @@ async function csv(argv: string[], io: Output, world: World): Promise<number> {
         .map(([field, index]) => `${table.header[index]} (${field})`)
         .join(', ')}`,
     );
+    const records: RecordInput[] = [];
     const outcomes: LineOutcome[] = Array<LineOutcome>(table.rows.length).fill('UNUSABLE');
-    await locally(world.env, world, async (enrich, concurrency) => {
+    await locally(world.env, world, async (enrich, concurrency, optOut) => {
       const queue = table.rows.entries();
       let done = 0;
       const worker = async () => {
         for (const [index, row] of queue) {
           const record = recordOf(row, mapping);
-          if (record && isUsable(record)) outcomes[index] = await enrich(record, overwrite);
+          if (record && isUsable(record)) {
+            records[index] = record;
+            outcomes[index] = await enrich(record, overwrite);
+          }
           onProgress((done += 1), table.rows.length);
         }
       };
       await Promise.all(Array.from({ length: concurrency }, worker));
+      // A large file takes hours: who refused meanwhile is left out of it.
+      for (const [index, outcome] of outcomes.entries()) if (typeof outcome === 'object') outcomes[index] = recheck(outcome, records[index]!, optOut);
     });
     text = writeCsv(table, outcomes, format);
   }

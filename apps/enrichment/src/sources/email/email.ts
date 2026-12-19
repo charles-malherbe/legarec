@@ -5,6 +5,9 @@ import { isForeign, isWebmail } from '../site/known-hosts';
 import { guesses, type Guess } from './formats';
 import type { KnownFormats } from './known-formats';
 
+/** The domain was given, and nothing confirmed that it is the company's: an address there is probable at best. */
+const UNCONFIRMED = 0.75;
+
 const domainOf = (email: string) => email.slice(email.lastIndexOf('@') + 1);
 
 /**
@@ -59,16 +62,20 @@ export class EmailSource implements Source {
     if (status === 'deliverable') return context.report('email', { value: email, method: 'smtp-accepted', confidence: 0.95, verifies: true });
     if (checks.accept_all) return context.report('email', { value: email, method: 'catch-all', confidence: 0.5 });
     // A « not now » may be a « yes » later. With the probe off, nothing more will ever be known: the value stays unverified.
-    if (checks.smtp_check === 'unknown') context.unknown('email', (checks.smtp_code ?? 400) < 500);
+    if (checks.smtp_check === 'accepted') context.unknown('email', true);
+    else if (checks.smtp_check === 'unknown') context.unknown('email', (checks.smtp_code ?? 400) < 500);
     else if (checks.domain_exists === null) context.unknown('email', true);
   }
 
   private async find(context: SourceContext, domain: string): Promise<void> {
     const { firstName, lastName } = context.record;
-    const trust = context.trust('domain') ?? context.trust('genericEmail') ?? 0;
+    const site = context.known('domain') as string | null;
+    const confirmed = context.confirmed('domain');
+    // The site was read, and nothing in it confirmed the domain: it names another company, whose people are not ours.
+    if (site && confirmed === null && this.crawler.seen(site)?.sirens.length) return context.unknown('email', false);
+    const trust = confirmed ?? context.confirmed('genericEmail') ?? UNCONFIRMED;
     const known = this.formats.get(domain);
     const every = this.allowed(context, domain, guesses(firstName, lastName));
-    const site = context.known('domain') as string | null;
     for (const guess of every) {
       const sourceUrl = this.published(site, guess.email) ?? this.published(domain, guess.email);
       if (!sourceUrl) continue;
@@ -93,7 +100,7 @@ export class EmailSource implements Source {
     }
     if (results.every((result) => result.verdict === 'invalid')) return;
     // Nobody can tell whether the address exists, but the colleagues write theirs that way: likely, and said so.
-    if (known) return context.report('email', { value: tried[0]!.email, method: 'domain-format', confidence: Math.min(trust, 0.7) });
+    if (known && catchAll) return context.report('email', { value: tried[0]!.email, method: 'domain-format', confidence: Math.min(trust, 0.7) });
     // The server accepts anything: the usual addresses are shown as what they are, guesses, and none is chosen.
     if (catchAll)
       for (const { email, format } of tried.slice(0, 3))

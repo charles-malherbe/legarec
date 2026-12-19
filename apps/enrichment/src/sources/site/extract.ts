@@ -45,13 +45,16 @@ export function sirensIn(text: string, domain = ''): PublishedSiren[] {
   const own = withoutHost(text);
   const bare = (value: string) => value.replace(/\D/gu, '');
   const numbers = [
+    // The first ones of each kind: no notice names hundreds of companies.
     ...[...own.matchAll(SIRET)].flatMap((match) => (isSiret(bare(match[0])) ? [{ siren: bare(match[0]).slice(0, 9), at: match.index }] : [])),
     ...[...own.matchAll(VAT)].flatMap((match) => {
       const siren = bare(match[2]!);
       return frenchVatNumber(siren) === `FR${match[1]}${siren}` ? [{ siren, at: match.index }] : [];
     }),
     ...[...own.matchAll(SIREN)].map((match) => ({ siren: bare(match[1]!), at: match.index })),
-  ].filter(({ siren }) => isSiren(siren));
+  ]
+    .filter(({ siren }) => isSiren(siren))
+    .slice(0, 300);
   const found = new Map<string, Omit<PublishedSiren, 'siren'>>();
   for (const { siren, at } of numbers) {
     const before = plain(own.slice(Math.max(0, at - 250), at))
@@ -69,6 +72,10 @@ export function sirensIn(text: string, domain = ''): PublishedSiren[] {
   return [...found].map(([siren, said]) => ({ siren, ...said }));
 }
 
+/** Values read on one page, and their length: the rest is not an address nor a number. */
+const READ_MAX = 500;
+const VALUE_MAX = 320;
+
 export interface PublishedPhone {
   e164: string;
   type: string;
@@ -80,8 +87,10 @@ const PHONE =
 
 export function phonesIn(page: Page, country: string): PublishedPhone[] {
   const found = new Map<string, PublishedPhone>();
+  let read = 0;
   const add = (text: string, from: PublishedPhone['from']) => {
-    const phone = readPhone(text, country);
+    if ((read += 1) > READ_MAX) return;
+    const phone = readPhone(text.slice(0, VALUE_MAX), country);
     if (phone && !found.has(phone.e164)) found.set(phone.e164, { ...phone, from });
   };
   for (const item of organizations(page)) for (const value of strings(item.telephone)) add(value, 'json-ld');
@@ -101,20 +110,24 @@ const GENERIC =
     ' ',
   );
 export const genericRank = (local: string): number => GENERIC.indexOf(local);
-const EMAIL = /[a-z0-9][a-z0-9._+-]{0,63}@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24}/giu;
+const EMAIL = /[a-z0-9][a-z0-9._+-]{0,63}@(?:[a-z0-9-]{1,63}\.){1,8}[a-z]{2,24}/giu;
 /** Written for a person, not for a machine: « contact [at] exemple.fr », « contact(arobase)exemple(point)fr ». */
-const DISGUISED = /\s*[[({]\s*(?:at|arobase|@)\s*[\])}]\s*/giu;
+const DISGUISED = /\s?[[({]\s?(?:at|arobase|@)\s?[\])}]\s?/giu;
 
 export function emailsIn(page: Page): string[] {
   const text = `${page.text} ${organizations(page)
     .flatMap((item) => strings(item.email))
+    .slice(0, READ_MAX)
+    .map((value) => value.slice(0, VALUE_MAX))
     .join(' ')}`
+    // One space at most anywhere: the patterns below never go back over a long run of them.
+    .replace(/\s+/gu, ' ')
     .replace(DISGUISED, '@')
-    .replace(/\s*[[({]\s*(?:dot|point|\.)\s*[\])}]\s*/giu, '.');
-  const links = page.links.filter(({ href }) => /^mailto:/iu.test(href)).map(({ href }) => unescaped(href.slice(7).replace(/\?.*$/u, '')));
-  const found = [...links.flatMap((value) => value.split(/[,;]/u)), ...(text.match(EMAIL) ?? [])].map((value) =>
-    normalizeEmail(value.replace(/^mailto:/iu, '')),
-  );
+    .replace(/\s?[[({]\s?(?:dot|point|\.)\s?[\])}]\s?/giu, '.');
+  const links = page.links.filter(({ href }) => /^mailto:/iu.test(href)).map(({ href }) => unescaped(href.slice(7).split('?', 1)[0]!));
+  const found = [...links.flatMap((value) => value.split(/[,;]/u)), ...(text.match(EMAIL) ?? [])]
+    .slice(0, READ_MAX)
+    .map((value) => normalizeEmail(value.replace(/^mailto:/iu, '')));
   // « logo@2x.png » is a picture.
   return [...new Set(found.filter((value): value is string => value !== null && !/\.(?:png|jpe?g|gif|svg|webp|avif|css|js)$/u.test(value)))];
 }
@@ -133,7 +146,7 @@ export function isCompanyAddress(email: string, domain: string, names: readonly 
 }
 
 const STREET =
-  /\b\d{1,4}(?:[\s,]*(?:bis|ter|quater|[a-d]\b))?[\s,]+(?:rue|avenue|av\.|boulevard|bd\.?|place|chemin|route|impasse|all[ée]e|quai|cours|square|passage|zone|parc|lieu[- ]dit|mont[ée]e|sentier|voie)\b[^\n\d]{2,80}[\s,\n-]+\d{5}\s+[\p{Lu}][\p{L}'’ -]{1,40}/giu;
+  /\b\d{1,4}(?:[\s,]{0,3}(?:bis|ter|quater|[a-d]\b))?[\s,]{1,3}(?:rue|avenue|av\.|boulevard|bd\.?|place|chemin|route|impasse|all[ée]e|quai|cours|square|passage|zone|parc|lieu[- ]dit|mont[ée]e|sentier|voie)\b[^\n\d]{2,80}[\s,\n-]{1,4}\d{5}\s{1,3}[\p{Lu}][\p{L}'’ -]{1,40}/giu;
 
 export function addressIn(page: Page, legal: boolean): string | null {
   for (const item of organizations(page)) {

@@ -16,6 +16,11 @@ export interface Page {
   data: Record<string, unknown>[];
 }
 
+/** What a page may weigh once read: beyond, it is written to tire its reader. The patterns that read it stay linear on this. */
+const TEXT_MAX = 300_000;
+const LINKS_MAX = 2_000;
+const DATA_MAX = 200;
+
 const HIDDEN = new Set(['script', 'style', 'noscript', 'template', 'svg', 'iframe', 'object']);
 const INLINE = new Set('a abbr b bdi bdo cite code em font i ins label mark q s small span strong sub sup time u var wbr'.split(' '));
 
@@ -60,7 +65,7 @@ export function readPage(html: string): Page {
     if (typeof node === 'string') {
       if (node === '</a>') {
         const done = open.pop()!;
-        done.link.text = spaced(parts.slice(done.from).join(''));
+        done.link.text = spaced(parts.slice(done.from).join('')).slice(0, 300);
       } else parts.push(node);
       continue;
     }
@@ -88,15 +93,16 @@ export function readPage(html: string): Page {
       parts.push('\n');
       stack.push('\n');
     }
-    if (tagName === 'a' && attribute(node, 'href')) {
-      const link = { href: attribute(node, 'href').trim(), text: '' };
+    if (tagName === 'a' && attribute(node, 'href') && page.links.length < LINKS_MAX) {
+      const link = { href: attribute(node, 'href').trim().slice(0, 2_000), text: '' };
       page.links.push(link);
       open.push({ link, from: parts.length });
       stack.push('</a>');
     }
     stack.push(...children(node).toReversed());
   }
-  page.text = spaced(parts.join(''));
+  page.text = spaced(parts.join('')).slice(0, TEXT_MAX);
+  page.data.splice(DATA_MAX);
   return page;
 }
 

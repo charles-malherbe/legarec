@@ -25,6 +25,8 @@ export interface SourceContext {
    * for 1: the caller says it. Null when nothing is known.
    */
   trust(field: FieldName): number | null;
+  /** The same, of what the sources confirmed alone: null for a given value that none of them has confirmed. */
+  confirmed(field: FieldName): number | null;
   /** To ask before any request towards a domain or a company the orchestrator has not seen yet (a redirect, a candidate). */
   refuses(subject: Subject): boolean;
   /** The public register records that this company refuses: the record stops there, as if it were on the opt-out list. */

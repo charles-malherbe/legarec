@@ -29,6 +29,8 @@ export const silentDns: DnsClient = {
 
 /** What a test may change of the verification of e-mails. */
 export interface VerifyParts {
+  /** Connections a day with one domain. */
+  perDay?: number;
   dns?: DnsClient;
   connect?: Connector;
   settings?: Partial<VerifierSettings>;
@@ -54,7 +56,7 @@ export function testVerifier(db: Database, digests: Digests, optOut: OptOutList,
     connect: parts.connect ?? (() => Promise.reject(new Error('no SMTP in this test'))),
     disposable: DisposableDomains.load(null),
     optOut,
-    probes: new DailyProbes(db, digests, 1000),
+    probes: new DailyProbes(db, digests, parts.perDay ?? 1000),
     settings: { ...TEST_SMTP, ...parts.settings },
     now: parts.now,
     randomLocal: parts.randomLocal,

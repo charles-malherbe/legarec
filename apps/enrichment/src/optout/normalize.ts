@@ -33,6 +33,20 @@ export function normalizeEmail(text: string): string | null {
   return domain ? `${local}@${domain}` : null;
 }
 
+/**
+ * An address as the opt-out list compares it, wider than what we would write ourselves: « "jean.dupont"@exemple.fr » is
+ * jean.dupont@exemple.fr, and a local part may carry accents (RFC 6531). What a server might accept, the list must know.
+ */
+export function comparableEmail(text: string): string | null {
+  const value = text.trim().normalize('NFC').toLowerCase();
+  const at = value.lastIndexOf('@');
+  if (at <= 0 || value.length > 320) return null;
+  const written = value.slice(0, at).trim();
+  const local = /^".*"$/su.test(written) ? written.slice(1, -1).replace(/\\(.)/gsu, '$1') : written;
+  const domain = normalizeDomain(value.slice(at + 1));
+  return domain && /^[^\s@"(),:;<>[\]\\]+$/u.test(local) ? `${local}@${domain}` : null;
+}
+
 /** Nine digits; a SIRET gives its SIREN. Spaces (non-breaking ones included) and dots are allowed between them. */
 export function normalizeSiren(text: string): string | null {
   const digits = text.replace(/[\s.]/gu, '');
@@ -42,5 +56,5 @@ export function normalizeSiren(text: string): string | null {
 }
 
 export function normalize(kind: OptOutKind, value: string): string | null {
-  return kind === 'email' ? normalizeEmail(value) : kind === 'domain' ? normalizeDomain(value) : normalizeSiren(value);
+  return kind === 'email' ? comparableEmail(value) : kind === 'domain' ? normalizeDomain(value) : normalizeSiren(value);
 }

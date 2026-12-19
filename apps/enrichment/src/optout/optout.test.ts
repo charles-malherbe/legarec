@@ -42,6 +42,18 @@ describe('OptOutList', () => {
     expect(optOut.refusals({ email: 'paul@exemple.fr', domain: 'exemple.fr' })).toEqual([]);
   });
 
+  it('is not escaped by another writing of the same address', () => {
+    const db = openDatabase(':memory:');
+    const list = new OptOutList(db, new Digests('test-only-hash-key-0123456789abcdef'));
+    list.add('email', 'jean.dupont@exemple.fr', 'k');
+    expect(list.refusesEmail('"jean.dupont"@exemple.fr')).toBe(true);
+    expect(list.refusesEmail('"jean\\.dupont"@Exemple.fr')).toBe(true);
+    expect(list.add('email', 'Jérôme@exemple.fr', 'k')).toBe(true);
+    expect(list.refusesEmail('jérôme@exemple.fr')).toBe(true);
+    list.add('domain', 'refuse.fr', 'k');
+    for (const email of ['"a b"@refuse.fr', 'é(note)@refuse.fr', 'x@mail.refuse.fr']) expect(list.refusals({ email })).toEqual(['domain']);
+  });
+
   it('refuses a company by its SIREN, given as a SIRET too', () => {
     const { list: optOut } = list();
     optOut.add('siren', '552100554', 'k');

@@ -124,6 +124,8 @@ export class RegistrySource implements Source {
   private async duplicate(context: SourceContext, unit: Unit, checkedAt: string): Promise<void> {
     const kept = unit.siren_conserve!;
     if (this.refuses(unit)) return context.refuse();
+    // Said before it is asked: the orchestrator stops there when the company kept is on the opt-out list.
+    if (context.refuses({ siren: kept })) return context.report('siren', { value: kept, method: 'duplicate-siren', confidence: 0.99, checkedAt });
     const { units, checkedAt: day } = await this.client.search(kept, { signal: context.signal });
     const target = units.find((item) => item.siren === kept);
     if (target) this.tell(context, target, { ...BY_NUMBER, method: 'duplicate-siren' }, day);
