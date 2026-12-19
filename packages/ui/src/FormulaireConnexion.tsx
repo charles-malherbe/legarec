@@ -1,6 +1,5 @@
 import { loginError, loginRequest, loginResponse, setupDone, staffLoginRequest, totpSetup, webauthnOptions, type LoginResponse } from '@legarec/contracts';
 import { api, ApiError, openExternal } from '@legarec/platform';
-import { useForm, schemaResolver } from '@mantine/form';
 import { useContext, useState } from 'react';
 import { z } from 'zod';
 import { Link } from 'react-router';
@@ -13,6 +12,7 @@ import { CodesSecours, SaisieApplication } from './DoubleAuthentification';
 import { Icone } from './Icone';
 import { PageConnexion, PORTAILS, PortailContext } from './PageConnexion';
 import css from './PageConnexion.module.css';
+import { useFormulaire } from './formulaire';
 
 type Failure = { kind: 'WRONG'; attemptsLeft: number } | { kind: 'LOCKED' | 'CODES_LOCKED' | 'TOO_MANY' | 'OFFLINE' | 'TOO_LATE' };
 type OpenSession = Extract<LoginResponse, { status: 'OK' }>['session'];
@@ -73,10 +73,7 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
   const [tries, setTries] = useState(0);
   const [backup, setBackup] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const form = useForm({
-    initialValues: { identifier: '', password: '', portal: name },
-    validate: schemaResolver(FIELDS[name] as typeof staffLoginRequest, { sync: true }),
-  });
+  const form = useFormulaire(FIELDS[name] as typeof staffLoginRequest, { identifier: '', password: '', portal: name });
 
   const restart = (next: Failure | null = null) => {
     setMethods(null);
@@ -229,7 +226,7 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
               placeholder="prénom.nom"
               help="Votre identifiant prénom.nom, ou votre adresse e-mail."
               value={form.values.identifier}
-              error={form.errors.identifier as string | undefined}
+              error={form.errors.identifier}
               onChange={(value) => form.setFieldValue('identifier', value)}
             />
           ) : (
@@ -239,7 +236,7 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
               size="lg"
               autocomplete="username"
               value={form.values.identifier}
-              error={form.errors.identifier as string | undefined}
+              error={form.errors.identifier}
               onChange={(value) => form.setFieldValue('identifier', value)}
             />
           )}
@@ -251,7 +248,7 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
             spellCheck={false}
             capsLockWarning
             value={form.values.password}
-            error={form.errors.password as string | undefined}
+            error={form.errors.password}
             onChange={(value) => form.setFieldValue('password', value)}
             action={
               <Bouton

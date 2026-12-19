@@ -22,3 +22,7 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* In the Radix popover (19/12/2026): Radix places it, so it sizes the box that Radix keeps on the screen. */
+.popover.popover {
+  position: static;
+}
