@@ -16,7 +16,7 @@ const open = (path: string) =>
     </MemoryRouter>,
   );
 const signIn = async (email: string) => {
-  await userEvent.type(await screen.findByLabelText('Adresse e-mail'), email);
+  await userEvent.type(await screen.findByLabelText('Identifiant'), email);
   await userEvent.type(screen.getByLabelText('Mot de passe'), 'motdepasse12');
   await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
 };
@@ -100,11 +100,17 @@ describe('a click made twice', () => {
   });
 });
 
-it('asks for an address that is one', async () => {
+it('asks for the identifier or the address, and sends the link to the address of the account', async () => {
   open('/mot-de-passe-oublie');
-  await userEvent.type(await screen.findByLabelText(/Adresse e-mail/), 'jean@legarec');
+  expect(await screen.findByText('Nous envoyons un lien de réinitialisation, valable 1 heure, à l’adresse e-mail de votre compte.')).toBeVisible();
+  await userEvent.type(await screen.findByLabelText(/Identifiant/), 'camille.laurent');
   await userEvent.click(screen.getByRole('button', { name: 'Envoyer le lien' }));
-  expect(await screen.findByText('Saisissez une adresse e-mail valide.')).toBeVisible();
+  expect(await screen.findByText('Si un compte correspond, un lien vient d’être envoyé à son adresse e-mail.')).toBeVisible();
+  // Never what was typed: the page says the same whatever it is.
+  expect(screen.queryByText(/camille\.laurent/)).toBeNull();
+  server.use(http.post('/api/auth/forgot-password', () => HttpResponse.json({ code: 'INVALID' }, { status: 422 })));
+  await userEvent.click(screen.getByRole('button', { name: 'Envoyer le lien' }));
+  expect(await screen.findByText('Saisissez votre identifiant ou votre adresse e-mail.')).toBeVisible();
 });
 
 describe('help before signing in', () => {
@@ -112,7 +118,7 @@ describe('help before signing in', () => {
     open('/connexion');
     await userEvent.click(await screen.findByRole('link', { name: 'Aide à la connexion' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Aide à la connexion' })).toBeVisible();
-    for (const topic of ['Mot de passe oublié', 'Compte bloqué', 'Invitation', 'Double authentification', 'Toujours bloqué ?'])
+    for (const topic of ['Identifiant', 'Mot de passe oublié', 'Compte bloqué', 'Invitation', 'Double authentification', 'Toujours bloqué ?'])
       expect(screen.getByRole('heading', { level: 2, name: topic })).toBeVisible();
     expect(screen.queryByRole('link', { name: 'Aide à la connexion' })).toBeNull();
     expect(await axeViolations(document.body)).toEqual([]);

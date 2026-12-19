@@ -289,7 +289,7 @@ describe('rights of the roles inside', () => {
       // The proof of a signature (question 449), never the digest of a code.
       'plan_signatures SELECT (case_id, code_channel, code_destination_masked, consent_text, consent_version, creditor_id, document_id, document_sha256, id, ip, plan_id, seal, signed_at, signed_document_id, signer_name, user_agent)',
       'support_tickets SELECT (created_at, id, message, number, status, subject, user_id)',
-      'users SELECT (absent_from, absent_until, anonymized_at, auto_reply, created_at, creditor_id, daily_summary, density, disabled_at, email, extension, first_name, id, invited_at, last_name, last_seen_at, menu_closed_groups, menu_collapsed, password_changed_at, quiet_hours, role, status, substitute_id, theme, two_factor_required)',
+      'users SELECT (absent_from, absent_until, anonymized_at, auto_reply, created_at, creditor_id, daily_summary, density, disabled_at, email, extension, first_name, id, invited_at, last_name, last_seen_at, login, menu_closed_groups, menu_collapsed, password_changed_at, quiet_hours, role, status, substitute_id, theme, two_factor_required)',
       // One's own line: never the role, the address, the status nor the credentials.
       'users UPDATE (absent_from, absent_until, auto_reply, daily_summary, density, menu_closed_groups, menu_collapsed, quiet_hours, substitute_id, theme)',
       'vault_secrets SELECT (created_at, decided_by, id, kind, last_used_at, name, requested_by, rotated_at, rotation, status)',
@@ -771,7 +771,7 @@ describe('rights of the roles inside', () => {
       'staff_unlock_codes SELECT (user_id)',
       'users DELETE (*)',
       'users INSERT (creditor_id, email, first_name, invited_at, invited_by, last_name, role)',
-      'users UPDATE (anonymized_at, disabled_at, disabled_by, disabled_reason, display, email, extension, first_name, invited_at, last_name, last_seen_at, password_hash, personal_mobile, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
+      'users UPDATE (anonymized_at, disabled_at, disabled_by, disabled_reason, display, email, extension, first_name, invited_at, last_name, last_seen_at, login, password_hash, personal_mobile, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
       // Written, never read.
       'vault_secrets DELETE (*)',
       'vault_secrets INSERT (id, name, rotation, value_cipher)',
@@ -789,7 +789,7 @@ describe('rights of the roles inside', () => {
       'debtor_retired_codes SELECT (code_hmac, debtor_id)',
       'vault_secrets SELECT (created_at, id, kind, name, rotated_at, status, value_cipher)',
       'notifications INSERT (action, actor_id, case_count, case_id, creditor_id, kind, plan_decision, plan_id, sending_id, target_id, ticket_id, user_id)',
-      'users SELECT (absent_from, absent_until, anonymized_at, created_at, creditor_id, disabled_at, display, email, extension, first_name, id, invited_at, invited_by, last_name, last_seen_at, password_hash, personal_mobile, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
+      'users SELECT (absent_from, absent_until, anonymized_at, created_at, creditor_id, disabled_at, display, email, extension, first_name, id, invited_at, invited_by, last_name, last_seen_at, login, password_hash, personal_mobile, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
       'debtor_access_codes SELECT (code_cipher, code_hmac, debtor_id, version)',
       'debtor_access_codes UPDATE (code_cipher, code_hmac, generated_at, generated_by, version)',
       'debtors SELECT (anonymized_at, id, kind, name, name_confirmed, siren)',
@@ -1197,6 +1197,8 @@ describe('rights on the functions', () => {
     ...[
       'account_of',
       'account_of_link',
+      // « Identifiant » of the espace (19/12/2026).
+      'staff_account_of',
       'dead_link',
       'inviter_name',
       'resume_session',
@@ -1216,6 +1218,7 @@ describe('rights on the functions', () => {
         'enable_member',
         'set_member_role',
         'change_member',
+        'set_member_login',
         'set_extension',
         'support',
       ],
@@ -1256,6 +1259,10 @@ describe('rights on the functions', () => {
     ),
     // Triggers.
     ['open_delegations', []],
+    // « prénom.nom » drawn when an account of the team is created, forgotten when it is anonymized (19/12/2026).
+    ['login_part', []],
+    ['free_login', []],
+    ['keep_login', []],
     ['tell_substitute', []],
     ['keep_account_history', []],
     ['keep_catalogue_scenarios', []],
@@ -1571,6 +1578,8 @@ describe('rights on the functions', () => {
       'forget_creditor_files',
       // Statuses and references of the invoices (17/12/2026).
       'new_invoice_reference follow_plan follow_promise keep_invoice_reference',
+      // « Identifiant » of the espace (19/12/2026).
+      'login_part free_login keep_login staff_account_of set_member_login',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
       "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' ORDER BY 1",
@@ -1866,6 +1875,65 @@ describe('migrations', () => {
         { relname: 'case_invoices', relforcerowsecurity: true },
         { relname: 'payment_plans', relforcerowsecurity: true },
       ]);
+    } finally {
+      await own.end();
+    }
+  });
+
+  it('give each collaborator already there their identifier, in the order they were created (19/12/2026)', async () => {
+    const name = `${inject('testPrefix')}logins`;
+    await test.admin.query(`CREATE DATABASE ${name} OWNER legarec_owner`);
+    const own = new pg.Client({ connectionString: Object.assign(new URL(test.adminUrl), { pathname: `/${name}` }).href });
+    await own.connect();
+    try {
+      await own.query(readFileSync(fileURLToPath(new URL('../prisma/bootstrap.sql', import.meta.url)), 'utf8'));
+      // The migrations as production had them on 19/12/2026, before the identifiers.
+      const before = mkdtempSync(join(tmpdir(), 'legarec-migrations-'));
+      for (const entry of readdirSync(directory).filter((entry) => entry !== 'migration_lock.toml' && entry < '20261219100000')) {
+        cpSync(join(directory, entry), join(before, entry), { recursive: true });
+      }
+      const url = Object.assign(new URL(test.url('owner')), { pathname: `/${name}` }).href;
+      await migrate(url, before);
+      rmSync(before, { recursive: true });
+      const creditor = (await own.query<{ id: string }>("INSERT INTO creditors (name, siren) VALUES ('Créancier', '900000001') RETURNING id")).rows[0]!.id;
+      // Created in this order: the second Jean Dupont, typed in capitals, comes after the first one.
+      const accounts: [string, string, string, string, string | null, string | null][] = [
+        ['DIRECTOR', 'Jean', 'Dupont', 'jd@legarec.fr', null, null],
+        ['CLAIMS_OFFICER', 'Jérôme', "D'Arc-Lévêque", 'ja@legarec.fr', null, null],
+        ['CLAIMS_OFFICER', 'JEAN', 'DUPONT', 'jd2@legarec.fr', null, null],
+        ['CREDITOR', 'Jean', 'Dupont', 'jean@exemple.test', creditor, null],
+        ['CLAIMS_OFFICER', 'Ancien', 'collaborateur', 'x@anonyme.invalid', null, 'now()'],
+        ['COLLECTION_MANAGER', 'Marie Claire', 'Dupont', 'mc@legarec.fr', null, null],
+      ];
+      for (const [index, [role, first, last, email, creditorId, anonymized]] of accounts.entries()) {
+        await own.query(
+          `INSERT INTO users (role, status, first_name, last_name, email, creditor_id, created_at, anonymized_at)
+           VALUES ($1, 'ACTIVE', $2, $3, $4, $5, now() - make_interval(mins => $6), ${anonymized ? 'now()' : 'NULL'})`,
+          [role, first, last, email, creditorId, 60 - index],
+        );
+      }
+
+      expect(await migrate(url, directory)).toContain('20261219100000_staff_logins');
+      const { rows: logins } = await own.query<{ email: string; login: string | null }>('SELECT email::text, login::text FROM users ORDER BY created_at');
+      expect(logins).toEqual([
+        { email: 'jd@legarec.fr', login: 'jean.dupont' },
+        { email: 'ja@legarec.fr', login: 'jerome.d-arc-leveque' },
+        { email: 'jd2@legarec.fr', login: 'jean.dupont2' },
+        { email: 'jean@exemple.test', login: null },
+        { email: 'x@anonyme.invalid', login: null },
+        { email: 'mc@legarec.fr', login: 'marie-claire.dupont' },
+      ]);
+      // And the next one, created after: the figure that follows.
+      const {
+        rows: [next],
+      } = await own.query<{ login: string }>(
+        "INSERT INTO users (role, status, first_name, last_name, email) VALUES ('CLAIMS_OFFICER', 'INVITED', 'Jean', 'Dupont', 'jd3@legarec.fr') RETURNING login::text",
+      );
+      expect(next).toEqual({ login: 'jean.dupont3' });
+      const {
+        rows: [forced],
+      } = await own.query<{ relforcerowsecurity: boolean }>("SELECT relforcerowsecurity FROM pg_class WHERE relname = 'users'");
+      expect(forced).toEqual({ relforcerowsecurity: true });
     } finally {
       await own.end();
     }

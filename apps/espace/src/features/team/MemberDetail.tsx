@@ -69,8 +69,8 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
         }
       },
     });
-  const [identity, setIdentity] = useState({ firstName: item.firstName, lastName: item.lastName, email: item.email });
-  const [identityError, setIdentityError] = useState<{ field: 'firstName' | 'lastName' | 'email'; text: string } | null>(null);
+  const [identity, setIdentity] = useState({ firstName: item.firstName, lastName: item.lastName, email: item.email, login: item.login ?? '' });
+  const [identityError, setIdentityError] = useState<{ field: 'firstName' | 'lastName' | 'email' | 'login'; text: string } | null>(null);
   // One's own account: a Director only (11/12/2026). The Director's account: the Director alone; those of the creditors: never the Developer.
   const editable =
     canManage &&
@@ -83,15 +83,21 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
   const identityChanged =
     identity.firstName.trim() !== item.firstName ||
     identity.lastName.trim() !== item.lastName ||
-    identity.email.trim().toLowerCase() !== item.email.toLowerCase();
+    identity.email.trim().toLowerCase() !== item.email.toLowerCase() ||
+    (item.login !== null && identity.login.trim() !== item.login);
   const saveIdentity = () => {
-    const parsed = memberChanges.safeParse(identity);
+    // « Identifiant de connexion »: a collaborator's only (19/12/2026); left out when it did not change.
+    const login = item.login !== null && identity.login.trim() !== item.login ? identity.login : undefined;
+    const parsed = memberChanges.safeParse({ firstName: identity.firstName, lastName: identity.lastName, email: identity.email, login });
     if (!parsed.success) {
-      const field = parsed.error.issues[0]?.path[0];
+      const issue = parsed.error.issues[0];
+      const field = issue?.path[0];
       setIdentityError(
         field === 'email'
           ? { field, text: 'Saisissez une adresse e-mail valide.' }
-          : { field: field === 'lastName' ? 'lastName' : 'firstName', text: 'Ce champ est obligatoire.' },
+          : field === 'login'
+            ? { field, text: issue?.message ?? 'Identifiant non valable.' }
+            : { field: field === 'lastName' ? 'lastName' : 'firstName', text: 'Ce champ est obligatoire.' },
       );
       return;
     }
@@ -104,6 +110,7 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
         { k: 'Compte', v: name },
         { k: 'Nouveau nom', v: personName(next.firstName, next.lastName) },
         { k: 'Adresse', v: emailText(next.email) },
+        ...(next.login ? [{ k: 'Nouvel identifiant', v: next.login }] : []),
       ],
       confirmLabel: 'Enregistrer',
       onConfirm: async () => {
@@ -112,7 +119,9 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
           toast({ message: 'Compte modifié.' });
         } catch (error) {
           if (!(error instanceof ApiError) || error.status !== 409) throw error;
-          setIdentityError({ field: 'email', text: 'Cette adresse est déjà utilisée par un compte.' });
+          if ((error.body as { code?: string } | undefined)?.code === 'LOGIN_TAKEN')
+            setIdentityError({ field: 'login', text: 'Cet identifiant est déjà utilisé par un compte.' });
+          else setIdentityError({ field: 'email', text: 'Cette adresse est déjà utilisée par un compte.' });
         }
       },
     });
@@ -330,6 +339,18 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
                     error={identityError?.field === 'email' ? identityError.text : undefined}
                     onChange={(email) => setIdentity((current) => ({ ...current, email }))}
                   />
+                  {item.login !== null && (
+                    <Champ
+                      label="Identifiant de connexion"
+                      value={identity.login}
+                      autocomplete="off"
+                      spellCheck={false}
+                      maxLength={60}
+                      help="prénom.nom : lettres sans accent, chiffres, points et traits d’union ; unique dans le cabinet. L’adresse e-mail permet toujours de se connecter."
+                      error={identityError?.field === 'login' ? identityError.text : undefined}
+                      onChange={(login) => setIdentity((current) => ({ ...current, login }))}
+                    />
+                  )}
                   <div className={css.manageActions}>
                     <Bouton
                       variant="ghost"
@@ -338,7 +359,7 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
                       onPress={() => {
                         setIdentityOpen(false);
                         setIdentityError(null);
-                        setIdentity({ firstName: item.firstName, lastName: item.lastName, email: item.email });
+                        setIdentity({ firstName: item.firstName, lastName: item.lastName, email: item.email, login: item.login ?? '' });
                       }}
                     />
                     <Bouton variant="secondary" size="sm" label="Enregistrer" disabled={!identityChanged} onPress={saveIdentity} />
@@ -357,6 +378,12 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
                         <EmailLink address={item.email} />
                       </dd>
                     </div>
+                    {item.login && (
+                      <div>
+                        <dt>Identifiant</dt>
+                        <dd>{item.login}</dd>
+                      </div>
+                    )}
                     {item.creditor && (
                       <div>
                         <dt>Créancier</dt>

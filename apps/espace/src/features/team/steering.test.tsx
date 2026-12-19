@@ -186,6 +186,41 @@ describe('members', () => {
     expect(await screen.findByText('Compte modifié.')).toBeVisible();
     expect(await screen.findByRole('button', { name: 'Gérer : Hugo BENALI-ROUX' })).toBeVisible();
   });
+  it('shows and changes the identifier of a collaborator, unique in the firm (19/12/2026)', async () => {
+    openAs('ad', '/rapports?onglet=collaborateurs');
+    expect(await screen.findByText('Identifiant : hugo.benali')).toBeVisible();
+    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo BENALI' }));
+    const card = within(screen.getByRole('region', { name: 'Compte de Hugo BENALI' }));
+    expect(card.getByText('hugo.benali')).toBeVisible();
+    await userEvent.click(card.getByRole('button', { name: 'Corriger le nom ou l’adresse' }));
+    const field = card.getByLabelText(/Identifiant de connexion/);
+    expect(field).toHaveValue('hugo.benali');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'hugo@benali');
+    await userEvent.click(card.getByRole('button', { name: 'Enregistrer' }));
+    expect(await card.findByText(/Lettres sans accent, chiffres, points et traits d’union seulement/)).toBeVisible();
+    await userEvent.clear(field);
+    await userEvent.type(field, 'Camille.Laurent');
+    await userEvent.click(card.getByRole('button', { name: 'Enregistrer' }));
+    await userEvent.click((await inDialog()).getByRole('button', { name: 'Enregistrer' }));
+    expect(await card.findByText('Cet identifiant est déjà utilisé par un compte.')).toBeVisible();
+    await userEvent.clear(field);
+    await userEvent.type(field, 'Hugo.Bénali-Roux');
+    await userEvent.click(card.getByRole('button', { name: 'Enregistrer' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText('hugo.benali-roux')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Compte modifié.')).toBeVisible();
+    expect(await screen.findByText('Identifiant : hugo.benali-roux')).toBeVisible();
+  });
+  it('gives no identifier to a creditor account', async () => {
+    openAs('ad', '/rapports?onglet=collaborateurs');
+    await userEvent.click(await screen.findByRole('tab', { name: /Créanciers/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Claire BESSON' }));
+    const card = within(screen.getByRole('region', { name: 'Compte de Claire BESSON' }));
+    await userEvent.click(card.getByRole('button', { name: 'Corriger le nom ou l’adresse' }));
+    expect(card.queryByLabelText(/Identifiant de connexion/)).toBeNull();
+  });
   it('lets nobody correct their own name, but a Director (11/12/2026)', async () => {
     openAs('cl', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Camille LAURENT' }));

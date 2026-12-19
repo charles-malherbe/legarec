@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router';
 import { useChange } from '../../app/data';
 import { useTranscription } from '../calls/TranscriptionAppel';
 import { useRecording } from '../calls/useRecording';
-import { saveProof } from '../documents/documentFiles';
+import { AcknowledgmentWindow, type Acknowledgment } from '../documents/AcknowledgmentWindow';
 import { soonAt } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
 import { TexteSuivi } from '../../shared/TexteSuivi';
@@ -52,14 +52,8 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
         toast({ message: 'Réponse envoyée dans l’espace débiteur.' });
       },
     });
-  // The signed acknowledgment of a registered letter (question 316): its file, shown once ClamAV found it clean.
-  const saveAcknowledgment = async (id: string) => {
-    try {
-      await saveProof(id);
-    } catch {
-      toast({ message: 'L’accusé de réception n’a pas pu être téléchargé. Réessayez dans un instant.' });
-    }
-  };
+  // The signed acknowledgment of a registered letter (question 316), shown once ClamAV found it clean: in a window (19/12/2026).
+  const [acknowledgment, setAcknowledgment] = useState<Acknowledgment | null>(null);
   return (
     <Carte title="Échanges avec le débiteur" padding="none">
       <div style={{ padding: 'var(--sp-3) var(--sp-5)' }} className={layout.between}>
@@ -124,7 +118,13 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
                   </span>
                 )}
                 {item.acknowledgmentId && (
-                  <Bouton variant="link" size="sm" label="Voir l’accusé de réception" onPress={() => void saveAcknowledgment(item.acknowledgmentId!)} />
+                  <Bouton
+                    variant="link"
+                    size="sm"
+                    label="Voir l’accusé de réception"
+                    haspopup="dialog"
+                    onPress={() => setAcknowledgment({ id: item.acknowledgmentId!, reference: data.reference, letter: `${item.title}, ${item.when}` })}
+                  />
                 )}
                 {/* Its conversation in E-mails or SMS, opened there (10/12/2026): its number never in the address. */}
                 {item.thread && !soonAt(THREAD_PAGES[item.thread.kind]) && (
@@ -154,6 +154,7 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
           </div>
         </div>
       )}
+      <AcknowledgmentWindow shown={acknowledgment} onClose={() => setAcknowledgment(null)} />
     </Carte>
   );
 }

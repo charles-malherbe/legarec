@@ -642,7 +642,10 @@ const signIn = (portal: 'staff' | 'partner'): Record<string, MatrixEntry> => {
   const password = () => ({ password: 'un-mot-de-passe-choisi' });
   return {
     [`POST /${portal}/auth/login`]: {
-      body: () => ({ email: email(), password: 'un-mot-de-passe', portal: portal === 'staff' ? 'espace' : 'partenaires' }),
+      body: () =>
+        portal === 'staff'
+          ? { identifier: email(), password: 'un-mot-de-passe', portal: 'espace' }
+          : { email: email(), password: 'un-mot-de-passe', portal: 'partenaires' },
       expect: everyone(401),
     },
     [`POST /${portal}/auth/two-factor`]: { body: () => ({ method: 'TOTP', code: '000000' }), expect: everyone(401) },
@@ -650,7 +653,7 @@ const signIn = (portal: 'staff' | 'partner'): Record<string, MatrixEntry> => {
     [`POST /${portal}/auth/setup/totp`]: { expect: everyone(401) },
     [`POST /${portal}/auth/setup/totp/verify`]: { body: code, expect: everyone(401) },
     [`POST /${portal}/auth/logout`]: { expect: everyone(204) },
-    [`POST /${portal}/auth/forgot-password`]: { body: () => ({ email: email() }), expect: everyone(204) },
+    [`POST /${portal}/auth/forgot-password`]: { body: () => (portal === 'staff' ? { identifier: email() } : { email: email() }), expect: everyone(204) },
     [`GET /${portal}/auth/reset/:token`]: { path: () => `/${portal}/auth/reset/${token}`, expect: everyone(410) },
     [`POST /${portal}/auth/reset/:token`]: { path: () => `/${portal}/auth/reset/${token}`, body: password, expect: everyone(410) },
     [`GET /${portal}/auth/invitation/:token`]: { path: () => `/${portal}/auth/invitation/${token}`, expect: everyone(410) },

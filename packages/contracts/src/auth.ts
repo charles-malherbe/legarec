@@ -9,6 +9,49 @@ export const loginRequest = z.object({
   password: z.string().min(1, { error: 'Saisissez votre mot de passe.' }).max(PASSWORD_MAX, atMost(PASSWORD_MAX)),
   portal: z.enum(['espace', 'partenaires']),
 });
+/**
+ * Sign-in identifier of a collaborator, « prénom.nom » (user request of 19/12/2026): lower case, without accents, a hyphen
+ * for a space or an apostrophe, `[a-z0-9.-]` only; a figure after it for a homonym (`jean.dupont2`). Drawn by PostgreSQL
+ * when the account is created (`app.free_login`), changed in « Équipe ». Never for a creditor, who signs in with their address.
+ */
+export const STAFF_LOGIN_MAX = 60;
+export const STAFF_LOGIN_SHAPE = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/u;
+const LIGATURES: Record<string, string> = { œ: 'oe', æ: 'ae', ß: 'ss', ø: 'o', ł: 'l', đ: 'd', ı: 'i' };
+/**
+ * What was typed in « Identifiant », as it is compared: an address stays an address (trimmed, lower case); anything else is
+ * written as an identifier is, whatever its accents, capitals, spaces or apostrophes (« Jérôme D'Arc » → `jerome.d-arc`).
+ */
+export function normalizeSignInId(value: string): string {
+  const typed = value.trim().toLowerCase();
+  if (typed.includes('@')) return typed;
+  return typed
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[œæßøłđı]/gu, (letter) => LIGATURES[letter] ?? letter)
+    .replace(/[\s'’ʼ_]+/gu, '-')
+    .replace(/[^a-z0-9.-]/gu, '')
+    .replace(/-{2,}/gu, '-')
+    .replace(/(^|\.)-+|-+(?=\.|$)/gu, '$1');
+}
+/** « Identifiant » of the sign-in to the espace: the identifier, or the e-mail address, as before (19/12/2026). */
+export const signInIdentifier = z.string().trim().min(1, { error: 'Saisissez votre identifiant ou votre adresse e-mail.' }).max(EMAIL_MAX, atMost(EMAIL_MAX));
+export const staffLoginRequest = z.object({
+  identifier: signInIdentifier,
+  password: loginRequest.shape.password,
+  portal: z.literal('espace'),
+});
+/** An identifier chosen in « Équipe »: typed as it may be, kept as it is compared. */
+export const staffLogin = z
+  .string()
+  .max(STAFF_LOGIN_MAX * 2, atMost(STAFF_LOGIN_MAX * 2))
+  .transform(normalizeSignInId)
+  .pipe(
+    z
+      .string()
+      .min(3, { error: 'Au moins 3 caractères.' })
+      .max(STAFF_LOGIN_MAX, atMost(STAFF_LOGIN_MAX))
+      .regex(STAFF_LOGIN_SHAPE, { error: 'Lettres sans accent, chiffres, points et traits d’union seulement (prénom.nom).' }),
+  );
 export const loginResponse = z.discriminatedUnion('status', [
   // `session` is only sent to the staff portal; the creditors' portal reads /auth/session.
   z.object({ status: z.literal('OK'), session: session.nullable() }),

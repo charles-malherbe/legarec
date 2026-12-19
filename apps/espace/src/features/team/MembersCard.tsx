@@ -169,7 +169,7 @@ export function MembersCard() {
   };
   const kinds = KINDS.filter(([id]) => id !== 'creditors' || user.role !== 'DEVELOPER');
   const test = KINDS.find(([id]) => id === kind)?.[2] ?? (() => true);
-  const rows = data.members.filter((item) => test(item) && matches(query, item.firstName, item.lastName, item.email));
+  const rows = data.members.filter((item) => test(item) && matches(query, item.firstName, item.lastName, item.email, item.login));
   const open = data.members.find((item) => item.id === openId);
   const team = data.members.filter(KINDS[0][2]);
   const active = (item: Member) => item.status === 'ACTIVE';
@@ -285,7 +285,7 @@ export function MembersCard() {
               },
             }))}
           />
-          <Champ type="search" label="Rechercher un compte" hideLabel placeholder="Nom ou e-mail" value={query} onChange={setQuery} />
+          <Champ type="search" label="Rechercher un compte" hideLabel placeholder="Nom, e-mail ou identifiant" value={query} onChange={setQuery} />
         </div>
         <Tableau
           caption="Collaborateurs"
@@ -310,6 +310,7 @@ export function MembersCard() {
                 <span className={layout.text}>
                   <span className={layout.strong}>{personName(row.firstName, row.lastName)}</span>
                   <EmailLink address={row.email} />
+                  {row.login && <span className={layout.hint}>Identifiant : {row.login}</span>}
                   {/* Told by the API to the Directors and the Responsable du recouvrement only (11/12/2026). */}
                   {row.personalMobile && (
                     <span className={layout.hint}>

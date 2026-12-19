@@ -1257,7 +1257,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Quelques jours après la distribution d’une lettre recommandée réellement envoyée, MySendingBox fournit l’accusé de réception signé. L’application le range seule dans [Documents](/documents), catégorie « Justificatifs et preuves », sous le titre « AR signé · Courrier recommandé · … », et l’historique du dossier note « Accusé de réception reçu ». Après l’analyse antivirus, la ligne de la lettre passe à « Accusé de réception reçu » et le lien « Voir l’accusé de réception » télécharge le fichier. Seuls un PDF sans contenu actif ou une image sont gardés ; tant que MySendingBox ne l’a pas fourni, l’application le redemande, jusqu’à 60 jours après l’envoi.',
+            text: 'Quelques jours après la distribution d’une lettre recommandée réellement envoyée, MySendingBox fournit l’accusé de réception signé. L’application le range seule dans [Documents](/documents), catégorie « Justificatifs et preuves », sous le titre « AR signé · Courrier recommandé · … », et l’historique du dossier note « Accusé de réception reçu ». Après l’analyse antivirus, la ligne de la lettre passe à « Accusé de réception reçu » et le lien « Voir l’accusé de réception » l’ouvre dans une fenêtre, avec « Copier le lien » et « Télécharger ». Seuls un PDF sans contenu actif ou une image sont gardés ; tant que MySendingBox ne l’a pas fourni, l’application le redemande, jusqu’à 60 jours après l’envoi.',
           },
           {
             kind: 'p',
@@ -1316,7 +1316,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'modeles-de-documents', 'passer-en-contentieux'],
-    updated: '17/12/2026',
+    updated: '19/12/2026',
   },
   // Paiements
   {
@@ -2298,7 +2298,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Les chiffres en tête comptent les courriers de la période, du type et de la recherche choisis : « Courriers », « En cours d’acheminement » (en attente ou envoyés), « Distribués » (avec ou sans accusé de réception, et combien en ont un) et « À vérifier » (non distribués, incertains ou en erreur). Ces chiffres ne se cliquent pas : pour ne voir qu’un groupe, choisissez-le dans le filtre « Statut », qui propose les mêmes groupes, puis chaque statut.',
-              'Sous le statut d’une LRAR dont l’accusé de réception signé est revenu et a passé l’antivirus, « Voir l’accusé de réception » le télécharge. Sous un courrier importé que vous pouvez dissocier : « Dissocier ».',
+              'Sous le statut d’une LRAR dont l’accusé de réception signé est revenu et a passé l’antivirus, « Voir l’accusé de réception » l’ouvre dans une fenêtre, au-dessus de la liste, sous la référence du dossier : le PDF ou l’image signé, et deux boutons. « Copier le lien » copie l’adresse de cet accusé dans Suivi des courriers : elle ne contient qu’un identifiant, ni nom ni référence, n’expire pas et n’ouvre le fichier que pour un compte connecté qui a accès au dossier ; chaque ouverture est notée au journal d’audit. « Télécharger » enregistre le fichier sous un nom neutre, « accuse-de-reception.pdf ». Échap ou « Fermer » ferment la fenêtre. Le même lien, dans l’onglet Échanges d’un dossier, ouvre la même fenêtre. Sous un courrier importé que vous pouvez dissocier : « Dissocier ».',
               '« Exporter » télécharge la liste telle qu’elle est filtrée, toutes pages comprises, en fichier Excel nommé « courriers- » suivi de la date ; l’export est noté au journal d’audit.',
               'Quand vous importez des courriers depuis MySendingBox, le cadre de l’import et les courriers à rattacher s’affichent au-dessus des filtres de la liste.',
             ],
@@ -2333,7 +2333,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'modeles-de-documents'],
-    updated: '18/12/2026',
+    updated: '19/12/2026',
   },
   {
     slug: 'modeles-de-documents',
@@ -2728,7 +2728,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Profil, ouvert en premier : prénom et nom (non modifiables : une correction se demande au Directeur), fonction, poste 3CX, « Mobile personnel » (facultatif, modifiable, puis « Enregistrer » ; vu par vous, les Directeurs et le Responsable du recouvrement dans [Rapports › Performance](/rapports?onglet=equipe), jamais par un collègue, un créancier ou un débiteur ; aucun SMS n’y part ; effacé quand le compte est désactivé), langue et fuseau horaire.',
+              'Profil, ouvert en premier : prénom et nom (non modifiables : une correction se demande au Directeur), « Identifiant » de connexion (prénom.nom, modifiable par qui gère l’équipe), fonction, poste 3CX, « Mobile personnel » (facultatif, modifiable, puis « Enregistrer » ; vu par vous, les Directeurs et le Responsable du recouvrement dans [Rapports › Performance](/rapports?onglet=equipe), jamais par un collègue, un créancier ou un débiteur ; aucun SMS n’y part ; effacé quand le compte est désactivé), langue et fuseau horaire.',
               'Directeur, carte « Mon rôle » du Profil : « Changer mon rôle » vous fait passer Responsable du recouvrement, Gestionnaire de créances ou Développeur, après confirmation et une nouvelle preuve d’identité. Refusé si vous êtes le seul Directeur actif, ou si le rôle de Responsable est déjà tenu. Vos dossiers reviennent sans gestionnaire, toutes vos sessions se ferment et vous vous reconnectez avec le nouveau rôle ; seul un autre Directeur pourra vous nommer de nouveau Directeur. Le journal d’audit le note. Aucun autre rôle ne change le sien.',
               'Activité : un calendrier de ce que vous avez fait jour par jour depuis six mois (appels qualifiés, relances et messages envoyés, paiements enregistrés) et la part atteinte de vos objectifs (appels du mois, promesses tenues sur 30 jours, encaissements du mois sur vos dossiers). Le Développeur, qui ne voit aucun dossier, n’a pas cet onglet.',
               'Sécurité et connexion : mot de passe, double authentification, [code de verrouillage](/aide/double-authentification), sessions actives.',
@@ -2739,6 +2739,22 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Le rond à vos initiales, en haut à droite, ouvre le menu du compte : le bouton « Voir mon profil », en haut à droite à côté de votre nom, mène à votre profil ; la section « Affichage » choisit le thème. Sécurité et connexion, Notifications et Préférences sont des onglets de Mon compte. Paramètres s’ouvre depuis le menu de gauche.',
+          },
+        ],
+      },
+      {
+        id: 'se-connecter',
+        title: 'Se connecter',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Sur la page de connexion, « Identifiant » attend votre identifiant prénom.nom, en minuscules et sans accent (par exemple jean.dupont ; pour un homonyme, un chiffre s’ajoute : jean.dupont2), puis votre mot de passe. Majuscules, accents, espaces et apostrophes tapés par erreur sont ramenés à cette forme (« Jérôme D’Arc » vaut jerome.d-arc).',
+              'Votre adresse e-mail fonctionne toujours à la place de l’identifiant. Elle reste celle du compte : liens de réinitialisation, invitations et notifications y arrivent.',
+              'Votre identifiant figure dans Mon compte › Profil. Il ne change pas si votre nom est corrigé ; qui gère l’équipe peut le modifier.',
+              '« Mot de passe oublié ? » accepte l’identifiant ou l’adresse : le lien part toujours à l’adresse e-mail du compte, et la page répond de la même façon qu’un compte existe ou non.',
+              'Un identifiant ou un mot de passe faux donne le même message ; après 5 échecs, par l’identifiant comme par l’adresse, le compte est bloqué 15 minutes. La double authentification suit le mot de passe, comme avant.',
+            ],
           },
         ],
       },
@@ -2789,7 +2805,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['double-authentification', 'regler-l-affichage'],
-    updated: '17/12/2026',
+    updated: '19/12/2026',
   },
   {
     slug: 'roles-et-permissions',
@@ -2908,6 +2924,10 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: 'Chaque collaborateur reçoit à la création un identifiant de connexion prénom.nom (minuscules, sans accent, un trait d’union pour une espace ou une apostrophe ; jean.dupont2 pour un homonyme). Il s’affiche dans la liste et dans la fiche du compte ; « Corriger le nom ou l’adresse » permet de le changer (lettres sans accent, chiffres, points et traits d’union, unique dans le cabinet). Le changement est inscrit au journal d’audit ; prévenez la personne, qui peut aussi se connecter avec son adresse e-mail. Un compte créancier n’a pas d’identifiant : il se connecte avec son adresse.',
+          },
+          {
+            kind: 'p',
             text: 'Directeur et Responsable : « Gérer » un gestionnaire ou le Responsable montre aussi son activité des six derniers mois et la part atteinte de ses objectifs, sur les dossiers que vous lisez.',
           },
         ],
@@ -2919,7 +2939,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              '« Gérer » ouvre la fiche du compte sous la liste, en quatre blocs : « Rôle » (changer le rôle, ou la raison pour laquelle il ne change pas), « Connexion et sécurité » (double authentification, dernière connexion, sessions ouvertes ; lien de réinitialisation, « Exiger la 2FA », réinitialisation de la double authentification, déblocage, réactivation d’un compte désactivé), « Identité » (« Corriger le nom ou l’adresse », jamais pour votre propre compte, sauf celui d’un Directeur) et « Activité récente » (avec le journal d’audit pour le Directeur et le Développeur). « Fermer » la replie.',
+              '« Gérer » ouvre la fiche du compte sous la liste, en quatre blocs : « Rôle » (changer le rôle, ou la raison pour laquelle il ne change pas), « Connexion et sécurité » (double authentification, dernière connexion, sessions ouvertes ; lien de réinitialisation, « Exiger la 2FA », réinitialisation de la double authentification, déblocage, réactivation d’un compte désactivé), « Identité » (« Corriger le nom ou l’adresse », jamais pour votre propre compte, sauf celui d’un Directeur ; pour un collaborateur, le même bouton corrige aussi son « Identifiant de connexion ») et « Activité récente » (avec le journal d’audit pour le Directeur et le Développeur). « Fermer » la replie.',
               'Le poste 3CX se modifie directement dans la liste, colonne « Poste 3CX » (« Modifier », puis « Enregistrer » ; « Annuler » dans le message qui suit), ou dans Paramètres techniques › Téléphonie, carte « Postes des utilisateurs » : de 2 à 6 chiffres, ou vide pour le standard seul. Directeur, ou Développeur avec la délégation technique.',
               '« Désactiver » : le compte est désactivé ; ses dossiers sont remis au Responsable et l’historique est conservé. Il peut être réactivé.',
               '« Supprimer » (colonne Actions, depuis le 10/12/2026) : un compte qui ne s’est jamais connecté et n’a rien fait est supprimé pour de bon ; sinon il est désactivé (dossiers remis comme pour « Désactiver »), puis anonymisé en « Ancien collaborateur » (« Ancien interlocuteur » pour un créancier) : adresse, téléphone, poste, double authentification et sessions sont effacés, et il disparaît de la liste. La confirmation dit lequel des deux cas s’applique, puis votre identité est vérifiée de nouveau. Irréversible. Mêmes droits que « Désactiver » : jamais un Directeur, jamais votre propre compte.',
@@ -2931,7 +2951,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['roles-et-permissions', 'double-authentification'],
-    updated: '17/12/2026',
+    updated: '19/12/2026',
   },
   {
     slug: 'demande-rgpd',

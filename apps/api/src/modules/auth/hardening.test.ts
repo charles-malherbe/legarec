@@ -35,7 +35,7 @@ afterAll(async () => {
 
 describe('forgotten password', () => {
   it('does the same work for an address that has no account: a task that finds nobody', async () => {
-    const ask = (email: string) => staff().post('/auth/forgot-password', { email });
+    const ask = (email: string) => staff().forgot(email);
     const count = async () => (await rows("SELECT 1 FROM outbox WHERE name = 'reset-link'")).length;
     const { email } = await newAccount(test);
     const before = await count();

@@ -132,8 +132,13 @@ const letter = { channel: 'REGISTERED_LETTER', delay: 8, months: 4, options: { t
 /** Bodies as the screens send them: the calls of the portals, and the demonstration data of the mockup. */
 const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly unknown[]> } = {
   staff: {
-    'POST /auth/login': [{ email: 'cl@legarec.fr', password: 'motdepasse12', portal: 'espace', remember: false }],
+    'POST /auth/login': [
+      { identifier: 'camille.laurent', password: 'motdepasse12', portal: 'espace', remember: false },
+      { identifier: 'cl@legarec.fr', password: 'motdepasse12', portal: 'espace', remember: false },
+    ],
     ...auth,
+    // « Identifiant » of the espace (19/12/2026).
+    'POST /auth/forgot-password': [{ identifier: 'camille.laurent' }, { identifier: 'cl@legarec.fr' }],
     'POST /auth/proof': [
       { method: 'PASSWORD', password: 'x' },
       { method: 'TOTP', code: '123456' },
@@ -475,7 +480,10 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { firstName: 'Ana', lastName: 'Costa', role: 'CLAIMS_OFFICER', email: 'ac@legarec.fr' },
       { firstName: 'Ana', lastName: 'Costa', role: 'CREDITOR', email: 'a@exemple.fr', creditorId: 'md' },
     ],
-    'PUT /members/:id': [{ firstName: 'Hugo', lastName: 'Benali', email: 'hb@legarec.fr' }],
+    'PUT /members/:id': [
+      { firstName: 'Hugo', lastName: 'Benali', email: 'hb@legarec.fr' },
+      { firstName: 'Hugo', lastName: 'Benali', email: 'hb@legarec.fr', login: 'hugo.benali-roux' },
+    ],
     'PUT /members/:id/role': [{ role: 'CLAIMS_OFFICER' }],
     'POST /members/:id/disable': [{ reason: 'Départ', cases: 12 }],
     'POST /members/:id/erase': [

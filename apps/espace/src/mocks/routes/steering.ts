@@ -1,6 +1,7 @@
 import {
   UNIQUE_ROLES,
   newMember,
+  normalizeSignInId,
   staffRole,
   canAccessBilling,
   administersOffice,
@@ -410,6 +411,8 @@ const m = (
   firstName,
   lastName,
   email,
+  // As PostgreSQL draws it (19/12/2026): prénom.nom, never for a creditor.
+  login: role === 'CREDITOR' ? null : `${normalizeSignInId(firstName)}.${normalizeSignInId(lastName)}`,
   role,
   extension,
   twoFactor,
@@ -1515,14 +1518,23 @@ export const steeringHandlers = [
       if (!item || (session.role === 'DEVELOPER' && item.role === 'CREDITOR')) return notFound();
       const parsed = memberChanges.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
-      const { firstName, lastName, email } = parsed.data;
+      const { firstName, lastName, email, login } = parsed.data;
       if (item.role === 'DIRECTOR' && session.role !== 'DIRECTOR') return forbidden();
       if (item.id === session.userId && item.role !== 'DIRECTOR') return forbidden();
       const moved = email !== item.email.toLowerCase();
       // A staff address is its mailbox: not changed here (03/12/2026).
       if (moved && item.role !== 'CREDITOR') return HttpResponse.json({ code: 'INVALID', fields: ['email'] }, { status: 422 });
-      if (!moved && firstName === item.firstName && lastName === item.lastName) return done();
+      // « Identifiant de connexion » (19/12/2026): a collaborator's, unique.
+      const renamed = login !== undefined && login !== item.login;
+      if (renamed && item.role === 'CREDITOR') return HttpResponse.json({ code: 'INVALID', fields: ['login'] }, { status: 422 });
+      if (!moved && !renamed && firstName === item.firstName && lastName === item.lastName) return done();
       if (moved && members.some((entry) => entry.email.toLowerCase() === email)) return HttpResponse.json({ code: 'EMAIL_TAKEN' }, { status: 409 });
+      if (renamed && members.some((entry) => entry !== item && entry.login === login)) return HttpResponse.json({ code: 'LOGIN_TAKEN' }, { status: 409 });
+      if (renamed) {
+        audit(session, `Identifiant de connexion modifié (${ROLE_LABELS[item.role]})`, 'ADMINISTRATIVE');
+        item.login = login;
+      }
+      if (!moved && firstName === item.firstName && lastName === item.lastName) return done();
       audit(session, `Compte modifié (${ROLE_LABELS[item.role]})`, 'ADMINISTRATIVE');
       Object.assign(item, { firstName, lastName, email: moved ? email : item.email });
       return done();

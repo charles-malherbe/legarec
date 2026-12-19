@@ -9,13 +9,13 @@ import {
   type CaseExchangeList,
   type DeliveryGroup,
 } from '@legarec/contracts';
-import { Badge, Bouton, PageHeader, Pagination, Tableau, Toolbar, useToast } from '@legarec/ui';
+import { Badge, Bouton, PageHeader, Pagination, Tableau, Toolbar } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { TexteSuivi } from '../../shared/TexteSuivi';
 import { useDebouncedValue } from '@mantine/hooks';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { api } from '../../app/api';
 import { useCreditorScope } from '../../app/creditorScope';
 import { useCurrentUser } from '../../app/session';
@@ -23,7 +23,7 @@ import { useExport } from '../../app/exportFile';
 import css from './Documents.module.css';
 import { listState } from '../../shared/listState';
 import { CHANNEL, DELIVERY } from '../cases/exchangeBadges';
-import { saveProof } from './documentFiles';
+import { ACKNOWLEDGMENT_PARAM, AcknowledgmentWindow, type Acknowledgment } from './AcknowledgmentWindow';
 import { followEvery, ImportAsk, PendingImports, useUnmatch } from './LetterImports';
 
 /**
@@ -70,7 +70,6 @@ export function LettersPage() {
   const scope = useCreditorScope();
   const imports = importsLetters(useCurrentUser());
   const unmatch = useUnmatch();
-  const toast = useToast();
   const { exporting, exportFile } = useExport();
   const [asking, setAsking] = useState(false);
   // An import asked: the page reads again for a few minutes what the worker found.
@@ -104,12 +103,23 @@ export function LettersPage() {
   const toCheck = counted(data?.counts, 'TO_CHECK') ?? 0;
   // The whole list as the screen filters it, without any page: an Excel file, the search kept out of the address.
   const exportParams = new URLSearchParams({ creditor: scope.id, channel: kind, direction: 'OUT', state, period });
-  const saveAcknowledgment = async (id: string) => {
-    try {
-      await saveProof(id);
-    } catch {
-      toast({ message: 'L’accusé de réception n’a pas pu être téléchargé. Réessayez dans un instant.' });
-    }
+  // « Voir l’accusé de réception » (19/12/2026): a window over the list; the link it copies opens it here, by the id alone.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [opened, setOpened] = useState<Acknowledgment | null>(null);
+  const linked = searchParams.get(ACKNOWLEDGMENT_PARAM);
+  const linkedRow = linked ? rows.find((row) => row.acknowledgmentId === linked) : undefined;
+  const acknowledgment: Acknowledgment | null =
+    opened ?? (linked ? { id: linked, reference: linkedRow?.reference, letter: linkedRow && `${linkedRow.title} du ${linkedRow.date}` } : null);
+  const closeAcknowledgment = () => {
+    setOpened(null);
+    if (linked)
+      setSearchParams(
+        (current) => {
+          current.delete(ACKNOWLEDGMENT_PARAM);
+          return current;
+        },
+        { replace: true },
+      );
   };
   return (
     <>
@@ -266,7 +276,8 @@ export function LettersPage() {
                         size="sm"
                         label="Voir l’accusé de réception"
                         ariaLabel={`Voir l’accusé de réception : courrier à ${row.debtor} du ${row.date}`}
-                        onPress={() => void saveAcknowledgment(row.acknowledgmentId!)}
+                        haspopup="dialog"
+                        onPress={() => setOpened({ id: row.acknowledgmentId!, reference: row.reference, letter: `${row.title} du ${row.date}` })}
                       />
                     </span>
                   )}
@@ -281,6 +292,7 @@ export function LettersPage() {
         <Pagination total={data.total} page={page} size={size} unit="courriers" label="Pagination des courriers" onPage={setPage} onSize={reset(setSize)} />
       )}
       {data?.limited && <p className={layout.hint}>Liste limitée aux envois les plus récents : choisissez une période plus courte ou un filtre.</p>}
+      <AcknowledgmentWindow shown={acknowledgment} onClose={closeAcknowledgment} />
     </>
   );
 }

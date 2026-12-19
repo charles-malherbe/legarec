@@ -46,6 +46,7 @@ export const AUDIT_ACTIONS = {
   MEMBER_ROLE_CHANGED: 'Rôle modifié : {from} → {to}',
   OWN_ROLE_CHANGED: 'Propre rôle modifié par le Directeur : {from} → {to}',
   MEMBER_EXTENSION_CHANGED: 'Poste 3CX modifié',
+  MEMBER_LOGIN_CHANGED: 'Identifiant de connexion modifié ({role})',
   RESET_LINK_SENT: 'Lien de réinitialisation envoyé',
   SECOND_FACTOR_REQUIRED: 'Double authentification exigée',
   SECOND_FACTOR_RESET: 'Double authentification réinitialisée',

@@ -47,6 +47,17 @@ export class Accounts {
     return row?.id ?? null;
   }
 
+  /**
+   * Account that may sign in to the espace with what was typed in « Identifiant »: its address, or « prénom.nom »
+   * (19/12/2026), already normalized. Its address comes with it: the failures are counted on it, whatever was typed.
+   */
+  async findStaff(typed: string): Promise<{ id: string; email: string } | null> {
+    const [row] = await this.nobody(
+      (tx) => tx.$queryRaw<{ id: string; email: string }[]>`SELECT id, email::text AS email FROM app.staff_account_of(${typed}::citext)`,
+    );
+    return row ?? null;
+  }
+
   /** Counted before the proof is checked: attempts made at the same time do not add up beyond five. */
   async takeAttempt(key: Buffer, scope: AttemptScope): Promise<{ allowed: boolean; left: number }> {
     const [row] = await this.nobody(

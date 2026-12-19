@@ -1,7 +1,8 @@
-import { loginError, loginRequest, loginResponse, setupDone, totpSetup, webauthnOptions, type LoginResponse } from '@legarec/contracts';
+import { loginError, loginRequest, loginResponse, setupDone, staffLoginRequest, totpSetup, webauthnOptions, type LoginResponse } from '@legarec/contracts';
 import { api, ApiError, openExternal } from '@legarec/platform';
 import { useForm, schemaResolver } from '@mantine/form';
 import { useContext, useState } from 'react';
+import { z } from 'zod';
 import { Link } from 'react-router';
 import { Alerte } from './Alerte';
 import { Bouton } from './Bouton';
@@ -21,7 +22,16 @@ export const TOO_MANY = 'Trop de tentatives depuis votre réseau. Réessayez dan
 export const OFFLINE = 'Le service ne répond pas. Vérifiez votre connexion et réessayez.';
 const LOCKED = 'Compte bloqué pendant 15 minutes après 5 tentatives échouées.';
 
-function messageOf(failure: Failure): string {
+/**
+ * The espace signs in with « Identifiant », prénom.nom or the address (19/12/2026); the creditors' portal with the address.
+ * One field for both, sent under the name each portal's API expects.
+ */
+const FIELDS = {
+  espace: staffLoginRequest,
+  partenaires: z.object({ identifier: loginRequest.shape.email, password: loginRequest.shape.password, portal: z.literal('partenaires') }),
+};
+
+function messageOf(failure: Failure, name: 'espace' | 'partenaires'): string {
   switch (failure.kind) {
     case 'LOCKED':
       return `${LOCKED} Vous pouvez aussi réinitialiser votre mot de passe.`;
@@ -34,7 +44,7 @@ function messageOf(failure: Failure): string {
     case 'TOO_LATE':
       return 'Votre connexion a expiré : saisissez de nouveau votre mot de passe.';
     default:
-      return `E-mail ou mot de passe incorrect. Il vous reste ${failure.attemptsLeft} tentative${failure.attemptsLeft > 1 ? 's' : ''} avant le blocage temporaire du compte.`;
+      return `${name === 'espace' ? 'Identifiant' : 'E-mail'} ou mot de passe incorrect. Il vous reste ${failure.attemptsLeft} tentative${failure.attemptsLeft > 1 ? 's' : ''} avant le blocage temporaire du compte.`;
   }
 }
 const codeOf = (error: unknown) => {
@@ -63,7 +73,10 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
   const [tries, setTries] = useState(0);
   const [backup, setBackup] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const form = useForm({ initialValues: { email: '', password: '', portal: name }, validate: schemaResolver(loginRequest, { sync: true }) });
+  const form = useForm({
+    initialValues: { identifier: '', password: '', portal: name },
+    validate: schemaResolver(FIELDS[name] as typeof staffLoginRequest, { sync: true }),
+  });
 
   const restart = (next: Failure | null = null) => {
     setMethods(null);
@@ -81,7 +94,9 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
   const submit = form.onSubmit(async (values) => {
     setBusy(true);
     try {
-      await finish(await api(loginResponse, '/auth/login', { method: 'POST', body: { ...values, remember } }));
+      const { identifier, password } = values;
+      const body = name === 'espace' ? { identifier, password, portal: name, remember } : { email: identifier, password, portal: name, remember };
+      await finish(await api(loginResponse, '/auth/login', { method: 'POST', body }));
       setFailure(null);
     } catch (error) {
       setFailure(failureOf(error));
@@ -205,15 +220,29 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
           />
         )}
         <div className={css.fields}>
-          <Champ
-            label="Adresse e-mail"
-            type="email"
-            size="lg"
-            autocomplete="username"
-            value={form.values.email}
-            error={form.errors.email as string | undefined}
-            onChange={(value) => form.setFieldValue('email', value)}
-          />
+          {name === 'espace' ? (
+            <Champ
+              label="Identifiant"
+              size="lg"
+              autocomplete="username"
+              spellCheck={false}
+              placeholder="prénom.nom"
+              help="Votre identifiant prénom.nom, ou votre adresse e-mail."
+              value={form.values.identifier}
+              error={form.errors.identifier as string | undefined}
+              onChange={(value) => form.setFieldValue('identifier', value)}
+            />
+          ) : (
+            <Champ
+              label="Adresse e-mail"
+              type="email"
+              size="lg"
+              autocomplete="username"
+              value={form.values.identifier}
+              error={form.errors.identifier as string | undefined}
+              onChange={(value) => form.setFieldValue('identifier', value)}
+            />
+          )}
           <Champ
             label="Mot de passe"
             type={visible ? 'text' : 'password'}
@@ -239,7 +268,7 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
             <Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>
           </div>
         </div>
-        {failure && <Alerte tone={failure.kind === 'WRONG' ? 'warning' : 'danger'} text={messageOf(failure)} />}
+        {failure && <Alerte tone={failure.kind === 'WRONG' ? 'warning' : 'danger'} text={messageOf(failure, name)} />}
         <div className={css.links}>
           <Bouton type="submit" size="lg" full label="Se connecter" loading={busy} disabled={locked} onPress={() => {}} />
           <span>Vous avez reçu une invitation ? Ouvrez le lien de votre e-mail pour activer votre compte.</span>

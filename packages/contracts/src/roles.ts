@@ -45,6 +45,8 @@ export const session = z.object({
   firstName: z.string(),
   lastName: z.string(),
   email: z.email(),
+  /** « Identifiant » of the sign-in, « prénom.nom » (19/12/2026). */
+  login: z.string().nullable(),
   role,
   activeDelegations: z.array(delegation),
   directorName: z.string(),

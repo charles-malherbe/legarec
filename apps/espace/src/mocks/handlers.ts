@@ -6,7 +6,9 @@ import {
   isDirectorField,
   isServiceMode,
   turnsOn,
-  loginRequest,
+  normalizeSignInId,
+  staffForgotPasswordBody,
+  staffLoginBody,
   PROOF_MINUTES,
   sensitiveAction,
   type Dashboard,
@@ -289,12 +291,17 @@ export const handlers: HttpHandler[] = [
     return done();
   }),
   http.post('/api/auth/login', async ({ request }) => {
-    const body = loginRequest.parse(await request.json());
-    const email = body.email.toLowerCase();
+    // As the API: « Identifiant », prénom.nom or the address (19/12/2026), compared once normalized; the failures counted on the
+    // address of the account, whatever was typed.
+    const parsed = staffLoginBody.safeParse(await request.json());
+    if (!parsed.success) return HttpResponse.json({ code: 'INVALID', fields: ['identifier'] }, { status: 422 });
+    const body = parsed.data;
+    const typed = normalizeSignInId(body.identifier);
+    const staff = ACCOUNTS.find((item) => item.email === typed || item.login === typed);
+    const creditor = typed === 'c.besson@materiauxdelta.example';
+    const email = staff?.email ?? typed;
     const failures = state.failures.get(email) ?? 0;
     if (failures >= MAX_FAILURES) return HttpResponse.json({ code: 'LOCKED' }, { status: 423 });
-    const staff = ACCOUNTS.find((item) => item.email === email);
-    const creditor = email === 'c.besson@materiauxdelta.example';
     if (body.password !== DEMO_PASSWORD || (!staff && !creditor)) {
       state.failures.set(email, failures + 1);
       return failures + 1 >= MAX_FAILURES
@@ -341,7 +348,10 @@ export const handlers: HttpHandler[] = [
     setAccount('none');
     return done();
   }),
-  http.post('/api/auth/forgot-password', () => done()),
+  // The same answer, whoever is asked for; refused as the API refuses it.
+  http.post('/api/auth/forgot-password', async ({ request }) =>
+    staffForgotPasswordBody.safeParse(await request.json()).success ? done() : HttpResponse.json({ code: 'INVALID', fields: ['identifier'] }, { status: 422 }),
+  ),
   http.get(
     '/api/auth/reset/:token',
     ({ params }) => gone(params.token) ?? HttpResponse.json({ email: 'cl@legarec.fr', firstName: 'Camille', twoFactorRequired: false }),

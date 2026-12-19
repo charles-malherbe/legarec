@@ -36,7 +36,7 @@ const account = async (atResend = false) => {
   await rows('UPDATE users SET email = $2 WHERE id = $1', [made.id, email]);
   return { ...made, email };
 };
-const forgot = async (email: string) => expect((await new Browser(test).post('/auth/forgot-password', { email })).status).toBe(204);
+const forgot = async (email: string) => expect((await new Browser(test).forgot(email)).status).toBe(204);
 /** The task of the reset link of that account, as the table keeps it. */
 const task = async (userId: string) =>
   (
@@ -174,7 +174,9 @@ describe('the alerts of the Director (question 247)', () => {
     expect(directorAlertDescription(1, false)).toBe(
       "Un compte de l'équipe a été dépanné par quelqu'un d'autre que son titulaire. Les détails sont dans les notifications de votre espace.",
     );
-    expect(directorAlertDescription(2, true)).toContain("2 dépannages de comptes de l'équipe ont été faits par quelqu'un d'autre que leur titulaire ; plus de 200 échecs");
+    expect(directorAlertDescription(2, true)).toContain(
+      "2 dépannages de comptes de l'équipe ont été faits par quelqu'un d'autre que leur titulaire ; plus de 200 échecs",
+    );
   });
 
   it('leave by e-mail, once for all of them, never by SMS and never for what the Director did', async () => {

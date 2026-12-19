@@ -16,10 +16,17 @@ export function SignInHelpPage() {
           <p>Les cas les plus fréquents, et qui peut vous dépanner.</p>
         </div>
         <section className={css.section}>
+          <h2>Identifiant</h2>
+          <p>
+            Votre identifiant s’écrit prénom.nom, en minuscules et sans accent (par exemple jean.dupont ; un chiffre s’ajoute pour un homonyme : jean.dupont2).
+            Il figure dans Mon compte. Votre adresse e-mail fonctionne toujours à la place de l’identifiant.
+          </p>
+        </section>
+        <section className={css.section}>
           <h2>Mot de passe oublié</h2>
           <p>
-            Choisissez « Mot de passe oublié ? » sur la page de connexion : nous vous envoyons par e-mail un lien de réinitialisation, valable 1 heure. Le mot
-            de passe compte au moins 12 caractères.
+            Choisissez « Mot de passe oublié ? » sur la page de connexion et saisissez votre identifiant ou votre adresse e-mail : nous envoyons à l’adresse
+            e-mail de votre compte un lien de réinitialisation, valable 1 heure. Le mot de passe compte au moins 12 caractères.
           </p>
         </section>
         <section className={css.section}>
@@ -31,7 +38,7 @@ export function SignInHelpPage() {
           <p>
             L’e-mail d’invitation contient un lien valable 72 heures pour choisir votre mot de passe. Seul le dernier lien reçu ou remis fonctionne. Passé ce
             délai, demandez une nouvelle invitation à la personne qui vous a invité. Si la page dit que le lien a déjà servi, votre compte est activé :
-            connectez-vous avec votre adresse e-mail et votre mot de passe.
+            connectez-vous avec votre identifiant prénom.nom (ou votre adresse e-mail) et votre mot de passe.
           </p>
         </section>
         <section className={css.section}>
