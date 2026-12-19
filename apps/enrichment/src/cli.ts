@@ -1,8 +1,11 @@
 import { runCli } from './cli/run';
+import { runWork } from './cli/work';
 import { ConfigError, readConfig } from './config/config';
 
+const io = { out: (line: string) => console.log(line), err: (line: string) => console.error(line) };
+const argv = process.argv.slice(2);
 try {
-  process.exitCode = runCli(process.argv.slice(2), readConfig(), { out: (line) => console.log(line), err: (line) => console.error(line) });
+  process.exitCode = (await runWork(argv, io, { env: process.env })) ?? runCli(argv, readConfig(), io);
 } catch (error) {
   console.error(error instanceof ConfigError ? `Configuration invalide : ${error.variables.join(', ')}` : 'Erreur inattendue.');
   process.exitCode = 1;

@@ -4,6 +4,7 @@ import type { Config } from '../config/config';
 import { webhookSecret } from '../jobs/notifier';
 import { Digests } from '../crypto/digest';
 import { OptOutList } from '../optout/optout';
+import { WORK_USAGE } from './work';
 import { openDatabase } from '../storage/database';
 
 export const USAGE = `Utilisation :
@@ -11,7 +12,8 @@ export const USAGE = `Utilisation :
   enrichment keys list
   enrichment keys revoke <identifiant ou nom>
   enrichment keys webhook-secret <identifiant ou nom>
-  enrichment optout counts`;
+  enrichment optout counts
+${WORK_USAGE}`;
 
 export interface Output {
   out: (line: string) => void;

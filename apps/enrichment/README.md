@@ -16,7 +16,7 @@ Service séparé (décision du 18/12/2026) : son propre conteneur, son propre fi
 | 6 | Téléphones | fait |
 | 7 | E-mail nominatif (formats, MX, SMTP simulé, catch-all) | à venir |
 | 8 | Jobs, CSV, webhook signé | fait |
-| 9 | CLI d'enrichissement, connecteur CRM | à venir |
+| 9 | CLI d'enrichissement, connecteur CRM | fait (connecteur Airtable) |
 | 10 | Déploiement (Compose, Caddy, sauvegardes, smoke test) | à venir, avec accord |
 | 11 | Activation du SMTP réel (HELO, A, PTR, SPF, listes noires) | à venir, avec accord |
 
@@ -106,6 +106,23 @@ Exemple fictif : [`exemples/fiches.csv`](exemples/fiches.csv) (points-virgules, 
 Avec `webhook`, une requête `POST` annonce la fin du job : `{"event":"job.finished","job":{"id":"…","total":12,"finishedAt":"…"}}`. Elle ne contient aucun résultat : le client les lit ensuite avec sa clé. L'adresse doit être sur l'origine autorisée à la création de la clé (`--webhook`), en https et publique, sinon 422 ; n8n se joint donc par son nom public, pas par son adresse Docker.
 
 Signature : en-tête `X-Legarec-Signature: t=<secondes>,v1=<HMAC-SHA-256 hexadécimal de « t.corps »>`. Le secret s'affiche à la création de la clé, ou avec `keys webhook-secret <nom>`. Le destinataire recalcule la signature et refuse une date de plus de cinq minutes. Sans réponse 2xx : quatre nouveaux essais, après 1, 5, 30 minutes puis 2 heures.
+
+### Ligne de commande
+
+```bash
+node dist/cli.js csv fiches.csv --out fiches-enrichies.csv                 # sur cette machine
+node dist/cli.js csv fiches.csv --out fiches-enrichies.csv --api https://api.legarec.fr   # par le service
+node dist/cli.js crm correspondance.json                                    # essai : montre, n'écrit rien
+node dist/cli.js crm correspondance.json --write --limit 50
+```
+
+- `csv` : `--format excel|plain`, `--overwrite`, `--columns company:Donneur d'ordre`. Un fichier existant n'est jamais écrasé. Avec `--api`, la clé vient de `ENRICHMENT_API_KEY` et le job est effacé du service une fois le fichier rapporté. Sans `--api`, la commande utilise la base du service de cette machine, donc sa liste d'opposition et son cache.
+- `crm` : lit les fiches incomplètes d'une base **Airtable** et complète les cellules vides. Modèle de correspondance : [`exemples/crm-airtable.json`](exemples/crm-airtable.json) ; la vraie se garde hors du dépôt. Jeton personnel Airtable dans `ENRICHMENT_CRM_TOKEN`, droits `data.records:read` et `data.records:write` limités à cette base.
+  - **Sans `--write`, rien n'est écrit** : les changements sont affichés.
+  - Une cellule remplie n'est jamais modifiée. La fiche est relue juste avant l'écriture, au cas où quelqu'un l'aurait complétée entre-temps.
+  - Seules les valeurs `VERIFIED` sont écrites ; `"minimum": "PROBABLE"` accepte aussi les probables.
+  - La provenance de chaque valeur va dans une colonne de texte long, au-dessus de ce qu'elle contient déjà.
+  - Un autre CRM demande une classe de plus, qui sait lire une page, relire une fiche et écrire des cellules (`src/crm/crm.ts`).
 
 ### Contrat OpenAPI
 

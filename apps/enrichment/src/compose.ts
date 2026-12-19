@@ -24,7 +24,12 @@ import { Cache } from './storage/cache';
 import type { Database } from './storage/database';
 
 /** The parts of the service, put together once: for the HTTP service and for its command line. */
-export function compose(config: Config, db: Database, logger: AppLogger, outside: { stages?: Source[][]; transport?: Transport; resolve?: Resolve } = {}) {
+export function compose(
+  config: Config,
+  db: Database,
+  logger: AppLogger,
+  outside: { stages?: Source[][]; transport?: Transport | undefined; resolve?: Resolve | undefined } = {},
+) {
   const digests = new Digests(config.ENRICHMENT_HASH_KEY);
   const cache = new Cache(db, digests, config.ENRICHMENT_CACHE_RETENTION_DAYS);
   const keys = new ApiKeys(db, digests, config.ENRICHMENT_DEFAULT_RATE_PER_MINUTE);

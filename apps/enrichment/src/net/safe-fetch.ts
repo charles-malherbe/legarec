@@ -48,7 +48,7 @@ export interface HopAnswer {
 export type Transport = (hop: Hop) => Promise<HopAnswer>;
 
 export interface SafeFetchOptions {
-  method?: 'GET' | 'HEAD' | 'POST';
+  method?: 'GET' | 'HEAD' | 'POST' | 'PATCH';
   headers?: Record<string, string>;
   body?: Buffer | string;
   /** Total time of one hop, connection included. */

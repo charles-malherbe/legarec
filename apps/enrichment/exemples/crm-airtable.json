@@ -1,0 +1,7 @@
+{
+  "airtable": { "base": "appXXXXXXXXXXXXXX", "table": "Entreprises", "view": "À compléter" },
+  "read": { "company": "Société", "siren": "SIREN", "website": "Site", "postalCode": "Code postal", "city": "Ville" },
+  "write": { "siren": "SIREN", "domain": "Site", "phone": "Téléphone", "genericEmail": "E-mail", "vatNumber": "TVA" },
+  "provenance": "Enrichissement",
+  "minimum": "VERIFIED"
+}
