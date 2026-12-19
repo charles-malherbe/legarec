@@ -35,6 +35,13 @@ const MIGRATIONS: string[] = [
      checked_at TEXT NOT NULL
    ) WITHOUT ROWID;
    CREATE INDEX cache_checked_at ON cache(checked_at);`,
+  // SMTP conversations held with a domain on a day (src/verify/limits.ts): the digest of the domain, never the domain.
+  `CREATE TABLE smtp_probes (
+     digest TEXT NOT NULL,
+     day TEXT NOT NULL,
+     count INTEGER NOT NULL,
+     PRIMARY KEY (digest, day)
+   ) WITHOUT ROWID;`,
 ];
 
 export type Database = DatabaseSync;

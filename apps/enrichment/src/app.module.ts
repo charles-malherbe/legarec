@@ -12,6 +12,8 @@ import { ApiErrorFilter, invalid } from './http/errors';
 import { LOGGER, type AppLogger } from './logging/logger';
 import { OptOutController } from './optout/optout.controller';
 import { OptOutList } from './optout/optout';
+import { MAX_BATCH, VerifyController } from './verify/verify.controller';
+import { Verifier } from './verify/verifier';
 
 export interface AppParts {
   logger: AppLogger;
@@ -21,6 +23,9 @@ export interface AppParts {
   /** Stage after stage; the sources of a stage run together. */
   stages: readonly (readonly Source[])[];
   syncTimeoutMs: number;
+  /** The verification of e-mail addresses (src/verify), and the largest batch it takes. */
+  verifier: Verifier;
+  maxVerifyBatch: number;
   limiter?: RateLimiter;
 }
 
@@ -29,7 +34,7 @@ export class AppModule {
   static with(parts: AppParts): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, OptOutController, EnrichController],
+      controllers: [HealthController, OptOutController, EnrichController, VerifyController],
       providers: [
         { provide: LOGGER, useValue: parts.logger },
         { provide: ApiKeys, useValue: parts.keys },
@@ -37,6 +42,8 @@ export class AppModule {
         { provide: RateLimiter, useValue: parts.limiter ?? new RateLimiter() },
         { provide: Enricher, useValue: new Enricher(parts.stages, parts.optOut, parts.logger) },
         { provide: SYNC_TIMEOUT, useValue: parts.syncTimeoutMs },
+        { provide: Verifier, useValue: parts.verifier },
+        { provide: MAX_BATCH, useValue: parts.maxVerifyBatch },
         { provide: NETWORKS, useValue: parts.allowed },
         { provide: APP_FILTER, useClass: ApiErrorFilter },
         { provide: APP_GUARD, useClass: KeyGuard },

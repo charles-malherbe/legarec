@@ -25,6 +25,7 @@ apps/api/src/generated/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
-apps/enrichment/data/
+apps/enrichment/data/*
+!apps/enrichment/data/disposable_domains.txt
 apps/enrichment/**/*.csv
 !apps/enrichment/exemples/*.csv
