@@ -24,12 +24,12 @@ describe('the icons of the portals (07/12/2026)', () => {
     const served = new Set<string>([...ICONS, 'site.webmanifest']);
     expect(linked).toHaveLength(3);
     for (const href of [...linked, ...listed]) {
-      expect(href).toMatch(/^\/[a-z0-9.-]+\?v=5$/u);
+      expect(href).toMatch(/^\/[a-z0-9.-]+\?v=6$/u);
       expect(served.has(href.slice(1, href.indexOf('?')))).toBe(true);
     }
   });
 
-  it('give the favicon the user gave (13/12/2026), each of its images a PNG of the size its link says', () => {
+  it('give the favicon of the emblem of the logo (19/12/2026), each of its images a PNG of the size its link says', () => {
     const bytes = readFileSync(join(MARQUE, 'favicon.ico'));
     const count = bytes.readUInt16LE(4);
     const images = Array.from({ length: count }, (_, index) => {
