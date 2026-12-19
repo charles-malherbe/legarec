@@ -176,6 +176,8 @@ function AccessForm({ initial, unknownLink, next }: { initial?: { kind: DebtorId
             }
             motif={kind === 'SIREN' ? SIREN : REFERENCE}
             printedBoxes={kind === 'REFERENCE'}
+            groups={kind === 'SIREN'}
+            centered
             accept="digits"
             value={typed[kind]}
             error={errors.value}
@@ -189,6 +191,7 @@ function AccessForm({ initial, unknownLink, next }: { initial?: { kind: DebtorId
             value={code}
             error={errors.code}
             onChange={setCode}
+            centered
           />
           <Case label="Mémoriser cet appareil pendant 30 jours" checked={remember} onToggle={setRemember} />
           {failure && <Alerte tone={failure.code === 'INVALID' ? 'warning' : 'danger'} text={FAILURES[failure.code](failure)} />}

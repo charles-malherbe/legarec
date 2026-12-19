@@ -198,6 +198,8 @@ export function Champ(props: ChampProps) {
             aria-label={shared['aria-label']}
             locale="fr"
             firstDayOfWeek={1}
+            previousIcon={<Icone icon="chevron-left" size={16} />}
+            nextIcon={<Icone icon="chevron-right" size={16} />}
             valueFormat="DD/MM/YYYY"
             dateParser={parseDate}
             placeholder={props.placeholder ?? 'jj/mm/aaaa'}

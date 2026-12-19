@@ -78,6 +78,24 @@ for (const [name, screen] of Object.entries(screens)) {
         }
       });
     }
+    test('draws only Tabler icons of the catalogue, each hidden or named (18/12/2026)', async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(url, { waitUntil: 'networkidle' });
+      await expect(page.locator('main').first()).toBeVisible();
+      const wrong = await page.evaluate(() =>
+        [...document.querySelectorAll('svg')].flatMap((svg) => {
+          // The logo is the brand and a chart is drawn by @mantine/charts: neither is an icon.
+          if (svg.hasAttribute('data-logo') || svg.matches('.recharts-surface, [class*="Chart-root"]')) return [];
+          const name = svg.getAttribute('data-icone') ?? '?';
+          if (!svg.classList.contains('tabler-icon') || !svg.hasAttribute('data-icone'))
+            return [`not an icon of the catalogue: ${svg.outerHTML.slice(0, 120)}`];
+          const hidden = svg.getAttribute('aria-hidden') === 'true' && !svg.hasAttribute('role');
+          const named = svg.getAttribute('role') === 'img' && !!svg.getAttribute('aria-label')?.trim() && !svg.hasAttribute('aria-hidden');
+          return hidden || named ? [] : [`${name}: neither aria-hidden="true" nor role="img" with a label`];
+        }),
+      );
+      expect(wrong).toEqual([]);
+    });
     test('shows no forbidden text', async ({ page }) => {
       await page.goto(url, { waitUntil: 'networkidle' });
       const text = await page.locator('body').innerText();

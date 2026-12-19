@@ -27,6 +27,13 @@ function Code(props: { length?: number; accept?: 'digits' | 'letters'; mask?: bo
 }
 
 describe('ChampCode', () => {
+  it('centres its label, boxes and help only when asked', () => {
+    const { unmount } = renderUi(<ChampCode label="Code d’accès" length={4} accept="letters" value="" onChange={() => {}} centered />);
+    expect(screen.getByText('Code d’accès').parentElement).toHaveAttribute('data-centered');
+    unmount();
+    renderUi(<Code />);
+    expect(screen.getByText('Code reçu').parentElement).not.toHaveAttribute('data-centered');
+  });
   it('labels the group and each box, links the help, and fills a box per digit', async () => {
     const user = userEvent.setup();
     const done = vi.fn();

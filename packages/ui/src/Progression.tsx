@@ -1,4 +1,5 @@
 import { Progress } from '@mantine/core';
+import { Chiffre } from './Chiffre';
 import css from './Progression.module.css';
 import type { LayoutProps } from './types';
 
@@ -17,7 +18,11 @@ export function Progression({ value, tone = 'or', label = 'Progression', size = 
       <Progress.Root unstyled className={css.track} attributes={{ root: { 'data-size': size } }}>
         <Progress.Section value={now} aria-label={label} className={css.bar} data-tone={tone} style={{ width: `${now}%` }} />
       </Progress.Root>
-      {showValue && <span className={css.value}>{now} %</span>}
+      {showValue && (
+        <span className={css.value}>
+          <Chiffre value={`${now} %`} />
+        </span>
+      )}
     </div>
   );
 }
