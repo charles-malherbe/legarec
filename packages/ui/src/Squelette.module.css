@@ -1,9 +1,9 @@
 /* The shape that breathes, on the surface of the card (shadcn's Skeleton, 19/12/2026). */
 .root {
-  flex-shrink: 0;
   border-radius: var(--r-xs);
   background-color: var(--surface-3);
 }
 .root[data-circle] {
+  flex-shrink: 0;
   border-radius: var(--r-full);
 }
