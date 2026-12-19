@@ -148,15 +148,6 @@ const letterImport = async (test: TestApp) => {
   return rows[0]!.id;
 };
 
-/** An e-mail address of the case that Hunter.io has never checked (13/12/2026). */
-const uncheckedEmail = async (test: TestApp, caseId: string, creditorId: string) => {
-  const { rows } = await test.database.admin.query<{ id: string }>(
-    "INSERT INTO case_contacts (case_id, creditor_id, kind, label, value, value_normalized, source) VALUES ($1, $2, 'EMAIL', 'x', 'compta@exemple.test', 'compta@exemple.test', 'CALL') RETURNING id",
-    [caseId, creditorId],
-  );
-  return rows[0]!.id;
-};
-
 /** A call of the manager on a case held by nobody, and its recording copied from 3CX (question 245). */
 const recordedCall = async (test: TestApp) => {
   const made = await newCase(test);
@@ -960,14 +951,6 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ status: 'VERIFIED' }),
     expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
   },
-  // « Vérifier l'adresse » (13/12/2026): whoever acts on the case, as for its coordinates; the worker asks Hunter.io.
-  'POST /staff/cases/:id/coordinates/:coordinateId/check': {
-    path: async (test) => {
-      const { id, creditorId } = await newCase(test);
-      return `/staff/cases/${id}/coordinates/${await uncheckedEmail(test, id, creditorId)}/check`;
-    },
-    expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
-  },
   // An officer: the creditors of their cases. The liar is one.
   'GET /staff/creditors': { expect: only({ director: 200, manager: 200, managerAlone: 200, developer: 200, officerA: 200, officerB: 200, liar: 200 }) },
   'GET /staff/creditors/:id': {
@@ -1059,23 +1042,6 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ calls: String(1 + (settingTurn++ % 2) * 2) }),
     // The Developer too, with their administrative delegation.
     expect: only({ director: 204, manager: 204, developer: 204 }),
-  },
-  // Paramètres techniques › Vérification des e-mails (13/12/2026): the Director and the Developer; PostgreSQL refuses the liar.
-  'GET /staff/email-checks': { expect: only({ director: 200, developer: 200, liar: 403 }) },
-  // « Vérifier les adresses existantes »: one verification left this month and one address never checked, as confirmed.
-  'POST /staff/email-checks': {
-    path: async (test) => {
-      const { id, creditorId } = await newCase(test);
-      await uncheckedEmail(test, id, creditorId);
-      await test.database.admin.query(
-        `INSERT INTO settings (key, value, updated_by) VALUES ('technical.verification.monthly', '"1"', $1)
-         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, version = settings.version + 1`,
-        [test.s.director],
-      );
-      return '/staff/email-checks';
-    },
-    body: () => ({ count: 1 }),
-    expect: only({ director: 204, developer: 204, liar: 403 }),
   },
   'GET /staff/secrets': { expect: only({ director: 200, developer: 200, liar: 200 }) },
   'POST /staff/secrets': {
@@ -2148,7 +2114,6 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/cases/:id/ai-summary/report': 404,
   'POST /staff/cases/:id/coordinates': 204,
   'POST /staff/cases/:id/bodacc-refresh': 409,
-  'POST /staff/cases/:id/coordinates/:coordinateId/check': 204,
   'POST /staff/cases/:id/creditor-requests': 409,
   'POST /staff/cases/:id/dispute/lift': 409,
   'POST /staff/cases/:id/notes': 204,

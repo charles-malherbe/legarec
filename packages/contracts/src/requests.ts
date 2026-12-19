@@ -61,7 +61,7 @@ import { AMOUNT_MAX, enteredAmount } from './money';
 import { importColumns, importOpening, newClaim, partnerPreferences, portalStatementPdfBody, staffStatementBody } from './portal';
 import { preferences } from './roles';
 import { reportPdfRequest, reportTemplateAsk, reportTemplateBody } from './reportTemplates';
-import { emailChecksBatch, firmSignerBody, newMailbox, newSecret, newServiceAccount, redirectionTarget, renewedSecret, signatureImageBody } from './settings';
+import { firmSignerBody, newMailbox, newSecret, newServiceAccount, redirectionTarget, renewedSecret, signatureImageBody } from './settings';
 import {
   billingType,
   creditorReportDraft,
@@ -546,7 +546,6 @@ export const REQUEST_BODIES = {
     'PUT /settings/:scope/:id': settingsBody,
     'POST /secrets': newSecret,
     'POST /secrets/:id/rotate': renewedSecret,
-    'POST /email-checks': emailChecksBatch,
     'POST /service-accounts': newServiceAccount,
     'POST /mailboxes': mailboxBody,
     'POST /mailboxes/:id/redirections': redirectionBody,

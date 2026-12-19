@@ -16,11 +16,6 @@
     "route": "/parametres/techniques/boites",
     "account": "dev"
   },
-  "EmailChecks": {
-    "app": "espace",
-    "route": "/parametres/techniques/verification",
-    "account": "dev"
-  },
   "SettingsSection": {
     "app": "espace",
     "route": "/parametres/cabinet"

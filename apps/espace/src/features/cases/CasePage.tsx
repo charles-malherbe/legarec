@@ -22,7 +22,6 @@ import { CaseNote } from './CaseNote';
 import { CreditorRequest, CreditorRequests } from './CreditorRequest';
 import { DebtorCorrection } from './DebtorCorrection';
 import { DisputeLift } from './DisputeLift';
-import { useEmailCheck } from './EmailCheck';
 import { ExchangesCard } from './ExchangesCard';
 import { GdprCard } from './GdprCard';
 import { InsolvencyAlert } from './InsolvencyAlert';
@@ -81,7 +80,6 @@ export function CasePage() {
 function CaseView({ data }: { data: CaseDetail }) {
   const change = useChange();
   const toast = useToast();
-  const checks = useEmailCheck(data.id);
   const [tab, setTab] = useTabParam(SLUGS, 'overview');
   // A long history (13/12/2026): the last few on the overview, the rest page by page in its tab.
   const [historyPage, setHistoryPage] = useState(1);
@@ -142,7 +140,7 @@ function CaseView({ data }: { data: CaseDetail }) {
         />
       )}
       {panel === 'dispute' && data.canAct && data.status === 'DISPUTE' && <DisputeLift data={data} onClose={() => setPanel(null)} />}
-      <CaseHeader data={data} panel={panel} open={setPanel} writeEmail={writeEmail} checks={checks}>
+      <CaseHeader data={data} panel={panel} open={setPanel} writeEmail={writeEmail}>
         <div className={layout.tabs}>
           <Onglets
             variant="underline"

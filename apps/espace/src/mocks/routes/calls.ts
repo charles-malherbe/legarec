@@ -332,7 +332,7 @@ export const callHandlers = [
       return done();
     }),
   ),
-  // « Utiliser quand même » (13/12/2026): an address set aside after Hunter.io, back in service from the page of the case.
+  // « Utiliser quand même » (13/12/2026): an address Hunter.io had set aside, back in service from the page of the case.
   http.put('/api/cases/:id/coordinates/:coordinateId', async ({ request, params }) => {
     const session = currentSession();
     const body = (await request.clone().json()) as Partial<Coordinate>;

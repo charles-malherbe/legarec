@@ -54,7 +54,6 @@ const SERVICE_MODE_ACTIONS: Record<string, readonly [AuditAction, AuditAction]> 
   'courriers.mode': ['LETTER_SERVER_SET_TO_PRODUCTION', 'LETTER_SERVER_SET_TO_TEST'],
   'smspartner.mode': ['SMS_SET_TO_PRODUCTION', 'SMS_SET_TO_SIMULATED'],
   'telephonie.mode': ['TELEPHONY_SET_TO_PRODUCTION', 'TELEPHONY_SET_TO_SIMULATED'],
-  'verification.mode': ['EMAIL_CHECKS_SET_TO_PRODUCTION', 'EMAIL_CHECKS_SET_TO_SIMULATED'],
   'banque.mode': ['BANK_FEED_SET_TO_PRODUCTION', 'BANK_FEED_SET_TO_SIMULATED'],
   'banque.pointage': ['BANK_MATCHING_SET_TO_AUTO', 'BANK_MATCHING_SET_TO_MANUAL'],
   'assistant.enabled': ['AI_SERVER_ENABLED', 'AI_SERVER_DISABLED'],
@@ -136,9 +135,7 @@ export class SettingsController {
         })),
       })),
       tables: await Promise.all(
-        (item.tables ?? []).map((table) =>
-          keys && table.id === 'tools' ? withIntegrationStates(table, keys, letters, chosen, services?.emailChecks.real) : this.table(table),
-        ),
+        (item.tables ?? []).map((table) => (keys && table.id === 'tools' ? withIntegrationStates(table, keys, letters, chosen) : this.table(table))),
       ),
       notes: item.notes ?? [],
     };
@@ -292,7 +289,6 @@ export class SettingsController {
       await this.serviceKeys(),
       services.letters ? 'production' : 'test',
       values.text('firm', 'cabinet', 'letters') === 'Production',
-      services.emailChecks.real,
     );
     const integrations = {
       status: active ? `${active} intégration${active > 1 ? 's' : ''} active${active > 1 ? 's' : ''}` : 'Aucune intégration active',
@@ -306,7 +302,6 @@ export class SettingsController {
       courriers: said(services.letters, 'Serveur en production', 'Serveur en test · aucun courrier réel'),
       smspartner: said(services.sms, 'En production', 'Simulés · aucun SMS ne part'),
       telephonie: said(services.telephony, 'En production', 'Simulée · rien n’est demandé à 3CX'),
-      verification: said(services.emailChecks.real, 'En production', 'Simulée · rien n’est demandé à Hunter.io'),
       assistant: said(aiSetup(services.ai) !== null, 'En service', 'Coupé'),
       ...this.maintenanceStatus(values),
       // The files stay on the disk of the server; with a bucket, the worker keeps a copy of them there (13/12/2026).

@@ -495,7 +495,6 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'PUT /settings/:scope/:id': [{ duration: '12 mois' }, { iban: '[IBAN DU COMPTE DÉDIÉ]' }, { dailyCap: true }],
     'POST /secrets': [{ name: 'IA_API_KEY', value: 'valeur-fictive-de-test', rotation: '90' }],
     'POST /secrets/:id/rotate': [{ value: 'valeur-fictive-de-test' }, {}],
-    'POST /email-checks': [{ count: 37 }],
     'POST /service-accounts': [{ name: 'n8n', scopes: ['STATUS'] }],
     'POST /mailboxes': [
       { local: 'ac', holderId: null, sizeMb: 5000, requestId: '646c222a-4b11-4a27-acc8-6cf1909fc115' },

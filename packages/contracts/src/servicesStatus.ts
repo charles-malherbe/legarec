@@ -6,7 +6,7 @@ import { z } from 'zod';
  * answer it, and nothing in it is secret: a state and a reason from closed lists, never a value of a setting, a key, an
  * address nor what a provider answered.
  */
-export const SERVICE_STATUS_IDS = ['APP', 'EMAILS', 'MAILBOXES', 'SMS', 'TELEPHONY', 'LETTERS', 'EMAIL_CHECKS', 'AI', 'ANTIVIRUS'] as const;
+export const SERVICE_STATUS_IDS = ['APP', 'EMAILS', 'MAILBOXES', 'SMS', 'TELEPHONY', 'LETTERS', 'AI', 'ANTIVIRUS'] as const;
 export const serviceStatusId = z.enum(SERVICE_STATUS_IDS);
 export type ServiceStatusId = z.infer<typeof serviceStatusId>;
 /** The names of the card, in its order: the five of the mockup first. */
@@ -17,7 +17,6 @@ export const SERVICE_STATUS_LABELS: Record<ServiceStatusId, string> = {
   SMS: 'Envoi des SMS (SMS Partner)',
   TELEPHONY: 'Téléphonie 3CX',
   LETTERS: 'Courriers et LRAR (MySendingBox)',
-  EMAIL_CHECKS: 'Vérification des adresses (Hunter.io)',
   AI: 'Assistant IA',
   ANTIVIRUS: 'Antivirus (ClamAV)',
 };

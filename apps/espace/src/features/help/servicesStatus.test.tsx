@@ -45,7 +45,6 @@ describe('« État des services »', () => {
       { id: 'SMS', state: 'NOT_CONFIGURED', reason: 'NO_KEY' },
       { id: 'TELEPHONY', state: 'SIMULATED', reason: 'TEST_SERVER' },
       { id: 'LETTERS', state: 'SIMULATED', reason: 'DIRECTOR_CHOICE' },
-      { id: 'EMAIL_CHECKS', state: 'OFF', reason: 'MONTH_LIMIT' },
       { id: 'AI', state: 'OFF', reason: 'TURNED_OFF' },
       { id: 'ANTIVIRUS', state: 'INCIDENT', reason: 'FILES_WAITING' },
     ]);
@@ -56,14 +55,14 @@ describe('« État des services »', () => {
     expect(summary(place)).toEqual({
       tone: 'danger',
       role: 'alert',
-      text: '2 services en incident : Messagerie (OVH), Antivirus (ClamAV)1 non configuré · 3 simulés · 2 coupés · 1 en service',
+      text: '2 services en incident : Messagerie (OVH), Antivirus (ClamAV)1 non configuré · 3 simulés · 1 coupé · 1 en service',
       icon: true,
     });
     expect(families(place)).toEqual([
       ['Application', ['Application']],
       ['Messages', ['Messagerie (OVH)', 'Envoi des SMS (SMS Partner)', 'E-mails automatiques (Resend)', 'Téléphonie 3CX']],
       ['Courriers', ['Courriers et LRAR (MySendingBox)']],
-      ['Outils', ['Antivirus (ClamAV)', 'Assistant IA', 'Vérification des adresses (Hunter.io)']],
+      ['Outils', ['Antivirus (ClamAV)', 'Assistant IA']],
     ]);
     const said = (name: string) => {
       const row = line(place, name);
@@ -81,11 +80,6 @@ describe('« État des services »', () => {
       state: 'Simulé',
       tone: 'info',
       reason: 'Production non choisie par le Directeur : rien ne part vraiment',
-    });
-    expect(said('Vérification des adresses (Hunter.io)')).toEqual({
-      state: 'Coupé',
-      tone: 'neutral',
-      reason: 'Limite du mois atteinte : reprise le mois prochain',
     });
     expect(said('Assistant IA')).toEqual({ state: 'Coupé', tone: 'neutral', reason: 'Coupé dans Paramètres techniques' });
     expect(said('Antivirus (ClamAV)')).toEqual({ state: 'Incident', tone: 'danger', reason: 'Fichiers reçus en attente d’analyse depuis 15 minutes' });
@@ -108,14 +102,14 @@ describe('« État des services »', () => {
     const second = openAs('cl', '/aide');
     place = await card();
     await place.findByText('Vérifié à 17:42');
-    expect(summary(place)).toEqual({ tone: 'info', role: 'status', text: '2 services simulés7 en service', icon: true });
+    expect(summary(place)).toEqual({ tone: 'info', role: 'status', text: '2 services simulés6 en service', icon: true });
     second.unmount();
 
     answer(SERVICE_STATUS_IDS.map((id, index): Services[number] => ({ id, state: index < 4 ? 'INCIDENT' : 'OFF', reason: null })));
     openAs('cl', '/aide');
     place = await card();
     await place.findByText('Vérifié à 17:42');
-    expect(summary(place)).toEqual({ tone: 'danger', role: 'alert', text: '4 services en incident5 coupés', icon: true });
+    expect(summary(place)).toEqual({ tone: 'danger', role: 'alert', text: '4 services en incident4 coupés', icon: true });
   });
 
   it('shows a skeleton while it reads, and nothing it does not know', async () => {
@@ -173,7 +167,7 @@ describe('« État des services »', () => {
     }));
     await userEvent.click(place.getByRole('button', { name: 'Actualiser' }));
     expect(await place.findByText('Vérifié à 17:43')).toBeVisible();
-    expect(summary(place).text).toBe('1 service en incident : E-mails automatiques (Resend)8 en service');
+    expect(summary(place).text).toBe('1 service en incident : E-mails automatiques (Resend)7 en service');
     checkedAt = '2026-12-13T16:44:00.000Z';
     act(() => {
       focusManager.setFocused(false);
@@ -200,7 +194,6 @@ describe('« État des services »', () => {
       ['Téléphonie 3CX', '/parametres/techniques/telephonie'],
       ['Courriers et LRAR (MySendingBox)', '/parametres/techniques/courriers'],
       ['Assistant IA', '/parametres/techniques/assistant'],
-      ['Vérification des adresses (Hunter.io)', '/parametres/techniques/verification'],
     ];
     expect(await links('ad')).toEqual(sections);
     expect(await links('dev')).toEqual(sections);
