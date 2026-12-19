@@ -15,7 +15,7 @@ import type { TemplateEngine } from './engine';
 import { servedZones } from './zones';
 
 /** The roles that test a template, as they import it: PostgreSQL is asked again when the task runs. */
-export const TESTERS = ['DIRECTOR', 'COLLECTION_MANAGER'];
+export const TESTERS = ['DIRECTOR', 'DEVELOPER', 'COLLECTION_MANAGER'];
 
 /** A template of the catalogue or one the firm added and kept, and the zones of its version in service. */
 export async function servedTemplate(

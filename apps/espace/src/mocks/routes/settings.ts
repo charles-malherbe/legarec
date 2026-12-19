@@ -5,7 +5,6 @@ import {
   removeMailboxBody,
   canAccessTechnicalSettings,
   firmGroups,
-  hasDelegation,
   isFirmIdentity,
   isLetterMode,
   isServiceMode,
@@ -27,6 +26,7 @@ import {
   maintenanceSettingsOf,
   maintenanceState,
   technicalGroups,
+  directs,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit, auditEntries, resetAudit } from '../audit';
@@ -88,13 +88,12 @@ const aiServing = () => {
 const SCOPES: Record<string, 'firm' | 'technical'> = { firm: 'firm', techniques: 'technical' };
 const scopeOf = (value: unknown) => SCOPES[String(value)] ?? null;
 const canRead = (scope: 'firm' | 'technical', session: Session) => (scope === 'technical' ? canAccessTechnicalSettings(session) : staff(session));
-const canEdit = (scope: 'firm' | 'technical', session: Session) =>
-  scope === 'technical' ? session.role === 'DIRECTOR' || hasDelegation(session, 'TECHNICAL') : administersTeam(session);
+const canEdit = (scope: 'firm' | 'technical', session: Session) => (scope === 'technical' ? directs(session.role) : administersTeam(session));
 const seesMembers = (session: Session) => session.role !== 'CLAIMS_OFFICER';
 /** The GDPR registry names debtors: no access for the Developer, nor beyond one's duty for officers. */
 const keepsRegistry = (session: Session) => administers(session);
 /** As the API: the erasure asked by a debtor, the Director alone (question 248). */
-const erases = (session: Session) => session.role === 'DIRECTOR';
+const erases = (session: Session) => directs(session.role);
 
 const seedSecrets = (): SecretItem[] =>
   (
@@ -164,7 +163,7 @@ const logBox = (session: Session, what: string) => {
       id: `h${boxHistory.length + 1}`,
       when: 'À l’instant',
       who: `${session.firstName} ${session.lastName}`,
-      onBehalfOf: session.role === 'DIRECTOR' ? null : session.directorName,
+      onBehalfOf: directs(session.role) ? null : session.directorName,
       what,
     },
     ...boxHistory,
@@ -318,7 +317,7 @@ export const settingsHandlers = [
   http.get(
     '/api/firm-signature',
     guarded(staff, (_info: Info, session) => {
-      const director = session.role === 'DIRECTOR';
+      const director = directs(session.role);
       // One image for all the Directors (13/12/2026), whoever put it.
       const images = imagesOf(FIRM);
       const shown = images.find((image) => image.status === 'CLEAN');
@@ -341,7 +340,7 @@ export const settingsHandlers = [
     '/api/firm-signature/signer',
     // As the API: a Director only; the signer shown when it was confirmed, or 409.
     guarded(staff, async ({ request }: Info, session) => {
-      if (session.role !== 'DIRECTOR') return forbidden();
+      if (!directs(session.role)) return forbidden();
       const body = (await request.json()) as { directorId: string; current: string | null };
       if (body.current !== firmSigner().id) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
       if (!DIRECTORS.some((item) => item.id === body.directorId)) return HttpResponse.json({ code: 'INVALID', fields: ['directorId'] }, { status: 422 });
@@ -355,7 +354,7 @@ export const settingsHandlers = [
     // As the API: a Director, for their own signature; a PNG or a JPEG.
     guarded(staff, ({ request }: Info, session) => {
       const own = DIRECTORS.find((item) => item.account === session.userId);
-      if (session.role !== 'DIRECTOR' || !own) return forbidden();
+      if (!directs(session.role) || !own) return forbidden();
       if (!['image/png', 'image/jpeg'].includes((request.headers.get('content-type') ?? '').split(';')[0]!.trim()))
         return HttpResponse.json({ code: 'REFUSED' }, { status: 415 });
       signatureImages.set(FIRM, [{ on: today(), status: 'PENDING', since: Date.now() }, ...imagesOf(FIRM)]);
@@ -367,7 +366,7 @@ export const settingsHandlers = [
     '/api/firm-signature/image',
     guarded(staff, (_info: Info, session) => {
       const own = DIRECTORS.find((item) => item.account === session.userId);
-      if (session.role !== 'DIRECTOR' || !own) return forbidden();
+      if (!directs(session.role) || !own) return forbidden();
       signatureImages.delete(FIRM);
       audit(session, 'Image de signature d’un Directeur retirée');
       return done();
@@ -410,12 +409,11 @@ export const settingsHandlers = [
       const item = groups[scope].flatMap((group) => group.items).find((entry) => entry.id === params.id);
       if (!item) return notFound();
       // Bank details and the mode of the letters: the Director only, not even under a delegation.
-      const blocks =
-        session.role === 'DIRECTOR'
-          ? item.blocks
-          : item.blocks.map((entry) =>
-              entry.id === 'bank' || entry.id === 'letters' ? { ...entry, fields: entry.fields.map((field) => ({ ...field, locked: true })) } : entry,
-            );
+      const blocks = directs(session.role)
+        ? item.blocks
+        : item.blocks.map((entry) =>
+            entry.id === 'bank' || entry.id === 'letters' ? { ...entry, fields: entry.fields.map((field) => ({ ...field, locked: true })) } : entry,
+          );
       const tables = (item.tables ?? []).map((entry) =>
         entry.id === 'audit'
           ? { ...entry, rows: [...auditEntries().map((line) => [line.date, line.who, line.onBehalfOf, line.what, '—']), ...entry.rows] }
@@ -457,13 +455,13 @@ export const settingsHandlers = [
       if (Object.keys(changes).length === 0) return done();
       const bank = Object.keys(changes).filter((key) => scope === 'firm' && isFirmIdentity(item.id, key));
       if (bank.length > 0) {
-        if (session.role !== 'DIRECTOR') return forbidden();
+        if (!directs(session.role)) return forbidden();
         // The journal names the fields, never their values.
         audit(session, `Identifiants du cabinet modifiés : ${bank.join(', ')}`);
       }
       const mode = Object.keys(changes).find((key) => scope === 'firm' && isLetterMode(item.id, key));
       if (mode !== undefined) {
-        if (session.role !== 'DIRECTOR') return forbidden();
+        if (!directs(session.role)) return forbidden();
         audit(session, `Courriers MySendingBox passés en ${changes[mode] === 'Production' ? 'production' : 'test'}`);
       }
       // The modes of the services (07/12/2026): each change said in the journal, as the API does.
@@ -514,7 +512,7 @@ export const settingsHandlers = [
     '/api/secrets/:id/:action',
     guarded<Info>(edits, async ({ params, request }, session) => {
       const item = secrets.find((entry) => entry.id === params.id);
-      if (params.action === 'keep' && session.role !== 'DIRECTOR') return forbidden();
+      if (params.action === 'keep' && !directs(session.role)) return forbidden();
       // Internal keys are drawn here: renewed without a value, never revoked.
       if (!item || (item.internal && params.action !== 'rotate')) return notFound();
       if (params.action === 'rotate') {
@@ -522,7 +520,7 @@ export const settingsHandlers = [
         if (Boolean(value) === item.internal || (value && secretValueIssue(item.name, value)))
           return HttpResponse.json({ code: 'INVALID', fields: ['value'] }, { status: 422 });
       }
-      const director = session.role === 'DIRECTOR';
+      const director = directs(session.role);
       // Revoking in production needs the Director: the Developer only asks for it.
       const next = {
         rotate: { status: 'VALID' as const, rotated: 'Aujourd’hui' },
@@ -714,7 +712,7 @@ export const settingsHandlers = [
       const count = (decision: AiJournalEntry['decision']) => AI_JOURNAL.filter((item) => item.decision === decision).length;
       return HttpResponse.json({
         // The Developer reads no case.
-        items: AI_JOURNAL.slice((page - 1) * size, page * size).map((item) => (session.role === 'DIRECTOR' ? item : { ...item, caseReference: null })),
+        items: AI_JOURNAL.slice((page - 1) * size, page * size).map((item) => (directs(session.role) ? item : { ...item, caseReference: null })),
         page,
         pageSize: size,
         total: AI_JOURNAL.length,
@@ -733,7 +731,7 @@ export const settingsHandlers = [
     '/api/ai/journal/export',
     guarded(canAccessTechnicalSettings, ({ request }, session) => {
       // Every line, as the screen shows it to this person: the Developer reads no case.
-      const items = AI_JOURNAL.map((item) => (session.role === 'DIRECTOR' ? item : { ...item, caseReference: null }));
+      const items = AI_JOURNAL.map((item) => (directs(session.role) ? item : { ...item, caseReference: null }));
       audit(session, `Export du journal de l’IA : ${items.length} lignes`);
       return exportResponse(aiJournalBlocks(items), 'journal-ia', request);
     }),

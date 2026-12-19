@@ -1,3 +1,4 @@
+import { directs } from '@legarec/contracts';
 import {
   casesBlocks,
   type Block,
@@ -341,7 +342,7 @@ export class CasesService {
     const now = dayOf(new Date());
     const main = (kind: 'PHONE' | 'EMAIL') => found.contacts.find((contact) => contact.kind === kind)?.value ?? '';
     const others = await this.others(found.debtorId, id);
-    const ledger = await this.ledgers.read(id, now, actor.role === 'DIRECTOR');
+    const ledger = await this.ledgers.read(id, now, directs(actor.role));
     const owed = ledger ? owedOf(ledger) : { principal: Number(row.amount), interest: 0, fees: 0 };
     // Principal + interest + fees = total; total − paid = left (17/12/2026): the ledger's, else the principal alone.
     const figures = ledger
@@ -413,7 +414,7 @@ export class CasesService {
       // From a case one acts on, not forgotten (the Director changes nothing from a case of someone else); the delegated
       // Developer as the manager, for the Director (question 410).
       correctable:
-        (actor.role === 'DIRECTOR' || handlesAsManager(actor)) && row.can_act && !found.anonymizedAt && !found.debtor.anonymizedAt
+        (directs(actor.role) || handlesAsManager(actor)) && row.can_act && !found.anonymizedAt && !found.debtor.anonymizedAt
           ? {
               name: found.debtor.name,
               kind: found.debtor.kind,
@@ -457,7 +458,7 @@ export class CasesService {
         })),
         // « Écouter » for the Director and the manager, as Équipe › Appels passés (question 385), and the delegated Developer
         // for the Director (question 410).
-        ...(await callExchanges(tx, id, SHOWN, actor.role === 'DIRECTOR' || handlesAsManager(actor))),
+        ...(await callExchanges(tx, id, SHOWN, directs(actor.role) || handlesAsManager(actor))),
         // The e-mail reminders, with what Resend said of each (question 226).
         ...(await reminderExchanges(tx, id, SHOWN)),
         // The letters, with what MySendingBox and La Poste said of each (06/12/2026).
@@ -520,8 +521,7 @@ export class CasesService {
     return {
       creditors,
       officers: officers.map((officer) => ({ id: officer.id, name: fullName(officer) })),
-      mayAssign:
-        actor.role === 'DIRECTOR' || hasDelegation({ role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId }, 'ADMINISTRATIVE'),
+      mayAssign: directs(actor.role) || hasDelegation({ role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId }, 'ADMINISTRATIVE'),
     };
   }
 
@@ -573,8 +573,8 @@ export class CasesService {
     const [debtor] = await tx.$queryRaw<{ id: string | null }[]>`
       SELECT app.open_debtor(${body.kind}::debtor_kind, ${body.name}, ${individual ? null : sirenOfNumber(body.number)}, ${body.legalForm || null}) AS id`;
     if (!debtor?.id) throw conflict('DEBTOR_MISMATCH');
-    // The Director opens it for themselves, then gives it up: nobody else may write in it.
-    const officerId = body.toMe || actor.role === 'DIRECTOR' ? actor.userId : null;
+    // The Director (and the Developer, 19/12/2026) opens it for themselves, then gives it up: nobody else may write in it.
+    const officerId = body.toMe || directs(actor.role) ? actor.userId : null;
     const [drawn] = await tx.$queryRaw<{ for_year: number; number: number }[]>`SELECT * FROM app.next_number('CASE')`;
     const id = randomUUID();
     const reference = `LGR-${drawn!.for_year}-${String(drawn!.number).padStart(5, '0')}`;
@@ -614,7 +614,8 @@ export class CasesService {
       `${plural(body.invoices.length)} · ${individual ? 'particulier' : (LEGAL_FORMS[body.legalForm] ?? 'entreprise')}`,
     );
     await this.codes.ensure(id);
-    if (actor.role === 'DIRECTOR' && !body.toMe) await tx.$executeRaw`SELECT app.assign_cases(ARRAY[${id}]::uuid[], NULL)`;
+    // The Developer holds no case: his is always given up.
+    if (directs(actor.role) && (!body.toMe || actor.role === 'DEVELOPER')) await tx.$executeRaw`SELECT app.assign_cases(ARRAY[${id}]::uuid[], NULL)`;
     await this.audit.log({ action: 'CASE_OPENED', entity: { type: 'case', id } });
     return { id, reference };
   }

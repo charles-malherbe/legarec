@@ -43,8 +43,8 @@ describe('case access', () => {
     expect(await names('cl')).not.toContain('Hôtel Lagarde');
     expect(await names('cl')).toContain('Paul Meunier');
     expect(await names('ad')).toHaveLength(10);
-    // The Developer reads with the administrative delegation, never the cases of a Director (question 275).
-    expect((await call('dev', searchBody, { query: '' })).status).toBe(200);
+    // The Developer reads every case, as the Director, without any delegation (19/12/2026).
+    expect(await names('dev')).toEqual(await names('ad'));
   });
   it('refuses every change outside the role', async () => {
     expect((await call('ad', '/cases/demo')).status).toBe(200);
@@ -66,7 +66,7 @@ describe('case access', () => {
     expect((await call('hb', '/cases/demo')).status).toBe(403);
     expect((await call('hb', '/cases/inconnu')).status).toBe(404);
     expect((await call('hb', '/cases/assign', { ids: ['helio'], officerId: 'hb' })).status).toBe(403);
-    // The Developer acts with the administrative delegation, for the Director (questions 275 and 410).
+    // The Developer acts in his own name, without any delegation (19/12/2026).
     expect((await call('dev', '/cases/demo')).status).toBe(200);
     expect((await call('dev', '/cases/demo/portal-messages', { text: 'Bonjour' })).status).toBe(204);
   });
@@ -79,13 +79,13 @@ describe('case access', () => {
   });
 });
 
-describe('the payments of the delegated Developer (question 410, 13/12/2026)', () => {
+describe('the payments of the Developer, in his own name (19/12/2026)', () => {
   const cheque = { method: 'CHEQUE', amount: 25000, chequeNumber: '7654321', bank: 'Banque test', receivedOn: '2026-11-24', depositedOn: null };
-  it('records and cashes a payment on a case of an officer, for the Director, as the other actions of the case', async () => {
+  it('records and cashes a payment on a case of an officer, in his own name, as the other actions of the case', async () => {
     openAs('dev', '/debiteurs/helio');
-    expect(await screen.findByText('Pour le compte du Directeur')).toBeVisible();
     // The actions of the case, as the manager has them: the plan and the payment among them.
     expect(await screen.findByRole('link', { name: 'Proposer un échéancier' })).toHaveAttribute('href', '/echeanciers?dossier=helio');
+    expect(screen.queryByText('Pour le compte du Directeur')).toBeNull();
     expect(screen.getByRole('button', { name: 'Envoyer une relance' })).toBeVisible();
     expect(screen.queryByText('Lecture seule')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer un paiement' }));
@@ -95,39 +95,40 @@ describe('the payments of the delegated Developer (question 410, 13/12/2026)', (
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le paiement' }));
     await confirmWith('Enregistrer le paiement');
     expect(await screen.findByText('Paiement enregistré.')).toBeVisible();
-    // His name in the history, and the Director's for whom he acted.
+    // His name alone in the history, never the Director's.
     const entry = (await screen.findByText('Paiement enregistré', { selector: 'strong' })).closest('li')!;
-    expect(entry).toHaveTextContent('Nora PETIT · pour le compte de Marie DUBREUIL');
+    expect(entry).toHaveTextContent('Nora PETIT');
+    expect(entry).not.toHaveTextContent('pour le compte de');
     await userEvent.click(screen.getByRole('tab', { name: /Factures/ }));
     const row = (await screen.findByText('7654321 · Banque test')).closest('tr')!;
     await userEvent.click(within(row).getByRole('button', { name: 'Encaissé' }));
     await confirmWith('Confirmer');
     expect(await screen.findByText('Paiement définitif, quittance générée.')).toBeVisible();
   });
-  it('offers them on a case of the manager too, never on a case of a Director nor without the delegation', async () => {
+  it('offers them on a case of the manager too, without any delegation, never on a case of a Director', async () => {
     const first = openAs('dev', '/debiteurs/demo');
-    expect(await screen.findByText('Pour le compte du Directeur')).toBeVisible();
     expect(await screen.findByRole('button', { name: 'Enregistrer un paiement' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Proposer un échéancier' })).toBeVisible();
+    expect(screen.queryByText('Pour le compte du Directeur')).toBeNull();
     first.unmount();
-    // A case of a Director: refused, without any action; the simulation answers as the API.
+    // A case of a Director: read, without any action; the simulation answers as the API.
     openAs('dev', '/debiteurs/lagarde');
-    expect(await screen.findByRole('heading', { name: 'Accès réservé' })).toBeVisible();
+    expect(await screen.findByText('Lecture seule')).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Accès réservé' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Enregistrer un paiement' })).toBeNull();
-    expect((await call('dev', '/cases/lagarde/payments', cheque)).status).toBe(404);
-    expect((await call('dev', '/payment-plans', { caseId: 'lagarde', months: 3, method: 'TRANSFER', expected: 1190000 })).status).toBe(404);
-    // Without the administrative delegation, nothing.
-    state.delegations = ALL_DELEGATIONS.filter((slot) => slot !== 'developer/administrative');
+    expect((await call('dev', '/cases/lagarde/payments', cheque)).status).toBe(403);
+    expect((await call('dev', '/payment-plans', { caseId: 'lagarde', months: 3, method: 'TRANSFER', expected: 1190000 })).status).toBe(403);
+    // Every delegation withdrawn, he still acts on the others.
+    state.delegations = [];
     try {
-      expect((await call('dev', '/cases/helio/payments', cheque)).status).toBe(403);
-      expect((await call('dev', '/payment-plans', { caseId: 'helio', months: 3, method: 'TRANSFER', expected: 3675000 })).status).toBe(403);
+      expect((await call('dev', '/cases/helio/payments', cheque)).status).toBe(204);
     } finally {
       state.delegations = [...ALL_DELEGATIONS];
     }
   });
 });
 
-describe('the rest of the delegated Developer, as the manager (question 410, 13/12/2026)', () => {
+describe('the rest of the Developer, in his own name (19/12/2026)', () => {
   type Detail = {
     history: { title: string; actor: string; onBehalfOf: string | null }[];
     correctable: unknown;
@@ -136,8 +137,8 @@ describe('the rest of the delegated Developer, as the manager (question 410, 13/
   const detail = async (id: string) => (await (await call('dev', `/cases/${id}`)).json()) as Detail;
   const details = { siret: '', address: '3 quai Perrache', postalCode: '69002', city: 'Lyon', contactName: '', contactTitle: '' };
 
-  it('opens a case without noting a consultation, and notes what he does there for the Director', async () => {
-    // He acts on the cases he reads for the Director: nothing to note, as the API (`app.note_consultation`).
+  it('opens a case he acts on without noting a consultation, and notes what he does there in his own name', async () => {
+    // He acts on the cases he reads: nothing to note, as the API (`app.note_consultation`).
     expect((await detail('helio')).history.some((entry) => entry.title === 'Dossier consulté')).toBe(false);
     expect((await detail('demo')).correctable).not.toBeNull();
     expect((await detail('demo')).exchanges.find((item) => item.id === 'x2')).toMatchObject({ recording: true });
@@ -148,24 +149,21 @@ describe('the rest of the delegated Developer, as the manager (question 410, 13/
       expect(
         history.find((entry) => entry.title === title),
         title,
-      ).toMatchObject({ actor: 'Nora Petit', onBehalfOf: 'Marie Dubreuil' });
+      ).toMatchObject({ actor: 'Nora Petit', onBehalfOf: null });
     // Never on a case of a Director.
-    expect((await call('dev', '/cases/lagarde/debtor-details', details, 'PUT')).status).toBe(404);
+    expect((await call('dev', '/cases/lagarde/debtor-details', details, 'PUT')).status).toBe(403);
   });
 
-  it('reads the reminders, the litigation and the uncertain sendings of the cases he handles, and settles these', async () => {
-    const agenda = (await (await call('dev', '/reminders')).json()) as { items: { canAct: boolean }[] };
-    expect(agenda.items.length).toBeGreaterThan(0);
-    expect(agenda.items.every((item) => item.canAct)).toBe(true);
-    const litigation = (await (await call('dev', '/litigation')).json()) as { cases: unknown[] };
-    expect(litigation.cases.length).toBeGreaterThan(0);
-    const uncertain = (await (await call('dev', '/sendings/uncertain')).json()) as { items: { id: string }[] };
-    expect(uncertain.items.map((item) => item.id)).toContain('u1');
-    expect((await call('dev', '/sendings/u1/settlement', { outcome: 'SENT' }, 'PUT')).status).toBe(204);
-    // Without the administrative delegation, nothing.
-    state.delegations = ALL_DELEGATIONS.filter((slot) => slot !== 'developer/administrative');
+  it('reads the reminders, the litigation and the uncertain sendings, and settles these, without any delegation', async () => {
+    state.delegations = [];
     try {
-      for (const path of ['/reminders', '/litigation', '/sendings/uncertain']) expect((await call('dev', path)).status, path).toBe(403);
+      const agenda = (await (await call('dev', '/reminders')).json()) as { items: { canAct: boolean }[] };
+      expect(agenda.items.length).toBeGreaterThan(0);
+      const litigation = (await (await call('dev', '/litigation')).json()) as { cases: unknown[] };
+      expect(litigation.cases.length).toBeGreaterThan(0);
+      const uncertain = (await (await call('dev', '/sendings/uncertain')).json()) as { items: { id: string }[] };
+      expect(uncertain.items.map((item) => item.id)).toContain('u1');
+      expect((await call('dev', '/sendings/u1/settlement', { outcome: 'SENT' }, 'PUT')).status).toBe(204);
     } finally {
       state.delegations = [...ALL_DELEGATIONS];
     }
@@ -649,7 +647,7 @@ describe('case file', () => {
     await screen.findByRole('region', { name: 'Liste des dossiers' });
     expect(screen.queryByRole('tab', { name: /Échanges/ })).toBeNull();
   });
-  it('lists the exchanges to the delegated Developer (question 410)', async () => {
+  it('lists the exchanges to the Developer (question 410, in his own name since 19/12/2026)', async () => {
     expect((await call('dev', '/cases/exchanges?period=all', { query: '' })).status).toBe(200);
   });
   /** The card « Contact principal », found by its title. */
@@ -683,22 +681,23 @@ describe('case file', () => {
     await confirmWith('Enregistrer la demande');
     expect(await screen.findByText(/registre des données personnelles/)).toBeVisible();
   });
-  it('lets the delegated Developer record a GDPR request on a case he acts on, for the Director (13/12/2026)', async () => {
+  it('lets the Developer record a GDPR request on a case he acts on, in his own name (19/12/2026)', async () => {
     const first = openAs('dev', '/debiteurs/demo');
-    expect(await screen.findByText('Pour le compte du Directeur')).toBeVisible();
     await userEvent.click(await screen.findByRole('button', { name: 'Enregistrer une demande RGPD' }));
+    expect(screen.queryByText('Pour le compte du Directeur')).toBeNull();
     await userEvent.type(within(await screen.findByRole('alertdialog')).getByLabelText(/reçue/), 'Par téléphone');
     await confirmWith('Enregistrer la demande');
     expect(await screen.findByText(/registre des données personnelles/)).toBeVisible();
     first.unmount();
-    // Never on a case of a Director: refused, without the card.
+    // Never on a case of a Director: read only, without the card.
     openAs('dev', '/debiteurs/lagarde');
-    expect(await screen.findByRole('heading', { name: 'Accès réservé' })).toBeVisible();
+    expect(await screen.findByText('Lecture seule')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Enregistrer une demande RGPD' })).toBeNull();
-    // Without the administrative delegation, nothing.
-    state.delegations = ALL_DELEGATIONS.filter((slot) => slot !== 'developer/administrative');
+    expect((await call('dev', '/gdpr/requests', { caseId: 'lagarde', kind: 'ACCESS', origin: 'Courrier' })).status).toBe(403);
+    // Every delegation withdrawn, he still records it on the others.
+    state.delegations = [];
     try {
-      expect((await call('dev', '/gdpr/requests', { caseId: 'demo', kind: 'ACCESS', origin: 'Courrier' })).status).toBe(403);
+      expect((await call('dev', '/gdpr/requests', { caseId: 'demo', kind: 'ACCESS', origin: 'Courrier' })).status).toBe(204);
     } finally {
       state.delegations = [...ALL_DELEGATIONS];
     }
@@ -862,7 +861,7 @@ it('writes to the debtor from the case file, only with the right to act on it', 
   expect(await screen.findByText('Message envoyé.')).toBeVisible();
   const body = { to: 'x@exemple.fr', subject: 'a', paragraphs: ['b'], caseId: 'demo' };
   expect((await call('ad', '/emails/messages', body)).status).toBe(403);
-  // The delegated Developer acts on the case: only the address is refused.
+  // The Developer acts on the case, in his own name: only the address is refused.
   expect((await call('dev', '/emails/messages', body)).status).toBe(422);
 });
 it('asks the creditor in its space from the case file, after a confirmation with its summary; its cancellation is confirmed', async () => {

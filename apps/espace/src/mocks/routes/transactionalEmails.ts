@@ -7,6 +7,7 @@ import {
   TRANSACTIONAL_EMAILS,
   type Session,
   type TransactionalEmailDetail,
+  directs,
 } from '@legarec/contracts';
 import { checkEmailTemplate, emailFields } from '@legarec/contracts/emailTemplateCheck';
 import { http, HttpResponse } from 'msw';
@@ -60,7 +61,7 @@ export const resetTransactionalEmails = () => {
 const today = () => new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' }).format(new Date());
 /** As the API: the whole team reads them, as the templates; a reminder by e-mail is a template of « Recouvrement », unknown here. */
 const staff = (session: Session) => session.role !== 'CREDITOR';
-const imports = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';
+const imports = (session: Session) => directs(session.role) || session.role === 'COLLECTION_MANAGER';
 const NAMES: Record<string, string> = { DIRECTOR: 'Marie Dubreuil', COLLECTION_MANAGER: 'Camille Laurent' };
 const LOCKED = () => HttpResponse.json({ code: 'EMAIL_LOCKED' }, { status: 409 });
 
@@ -91,9 +92,7 @@ const detail = (item: (typeof TRANSACTIONAL_EMAILS)[number], session: Session): 
     pending: waiting ? { fileName: waiting.fileName, accepted: waiting.accepted, checks: waiting.checks, source: waiting.source } : null,
     canImport: editable && imports(session),
     canValidate: editable && administersTeam(session),
-    validator: session.activeDelegations.includes('ADMINISTRATIVE')
-      ? `Directeur, ou ${session.role === 'DEVELOPER' ? 'Développeur' : 'Responsable'} par délégation`
-      : 'Directeur',
+    validator: session.activeDelegations.includes('ADMINISTRATIVE') ? 'Directeur ou Développeur, ou Responsable par délégation' : 'Directeur',
     versions: [
       ...[...versions].reverse().map((version) => ({
         number: version.number,

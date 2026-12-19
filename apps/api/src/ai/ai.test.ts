@@ -344,10 +344,11 @@ describe('the journal of the assistant', () => {
     expect(body.monthSpentMicro).toBeGreaterThan(0);
   });
 
-  it('gives no case to the Developer, who reads none', async () => {
-    const body = aiJournal.parse((await journal('developer')).body);
+  it('gives the Developer the cases as to the Director, who reads them all (19/12/2026)', async () => {
+    const body = aiJournal.parse((await journal('developerAlone')).body);
     expect(body.items.length).toBeGreaterThan(0);
-    expect(body.items.every((item) => item.caseReference === null)).toBe(true);
+    expect(body.items.some((item) => item.caseReference === 'LGR-2026-77001')).toBe(true);
+    expect(body).toEqual(aiJournal.parse((await journal('director')).body));
   });
 
   it('is read a page at a time', async () => {
@@ -391,10 +392,17 @@ describe('the journal of the assistant', () => {
         )
       )[0],
     ).toEqual({ actor_id: test.s.director, params: { count: total } });
-    // The Developer reads no case.
-    const developer = decode((await call('developer', 'GET', '/ai/journal/export?format=csv')).body);
+    // The Developer reads every case, as the Director (19/12/2026): the same lines, in his own name.
+    const developer = decode((await call('developerAlone', 'GET', '/ai/journal/export?format=csv')).body);
     expect(developer.split('\r\n').filter(Boolean)).toHaveLength(total + 1);
-    expect(developer).not.toContain('LGR-2026');
+    expect(developer).toContain(';LGR-2026-77001;');
+    expect(
+      (
+        await rows<{ actor_id: string; on_behalf_of_id: string | null }>(
+          "SELECT actor_id, on_behalf_of_id FROM audit_log WHERE action = 'AI_JOURNAL_EXPORTED' ORDER BY occurred_at DESC LIMIT 1",
+        )
+      )[0],
+    ).toEqual({ actor_id: test.s.developer, on_behalf_of_id: null });
   });
 });
 

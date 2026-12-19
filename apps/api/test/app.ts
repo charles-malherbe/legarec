@@ -81,10 +81,9 @@ export async function startApp(controllers: Type[] = [], { env = {}, services, n
     director: { kind: 'staff', userId: s.director, role: 'DIRECTOR', delegations: [] },
     manager: { kind: 'staff', userId: s.manager, role: 'COLLECTION_MANAGER', delegations: ['ADMINISTRATIVE'] },
     managerAlone: { kind: 'staff', userId: s.manager, role: 'COLLECTION_MANAGER', delegations: [] },
-    // Both of the Developer's: the technical one, and the administrative one, which reads cases for the Director (question 275).
-    developer: { kind: 'staff', userId: s.developer, role: 'DEVELOPER', delegations: ['TECHNICAL', 'ADMINISTRATIVE'] },
-    // Without the administrative delegation: no case at all.
-    developerAlone: { kind: 'staff', userId: s.developer, role: 'DEVELOPER', delegations: ['TECHNICAL'] },
+    // The Developer has the rights of the Director and no delegation (19/12/2026): both callers are the same, kept for older tests.
+    developer: { kind: 'staff', userId: s.developer, role: 'DEVELOPER', delegations: [] },
+    developerAlone: { kind: 'staff', userId: s.developer, role: 'DEVELOPER', delegations: [] },
     officerA: { kind: 'staff', userId: s.officerA, role: 'CLAIMS_OFFICER', delegations: [] },
     officerB: { kind: 'staff', userId: s.officerB, role: 'CLAIMS_OFFICER', delegations: [] },
     // Claims delegations the table does not give: the database must not believe it.

@@ -14,6 +14,7 @@ import {
   sirenGroups,
   todayInParis,
   type CreditorFile,
+  directs,
 } from '@legarec/contracts';
 import {
   Alerte,
@@ -69,7 +70,7 @@ const errorsOf = (issues: readonly { path: readonly PropertyKey[]; message: stri
 export function CreditorFormPage() {
   const { id } = useParams();
   const user = useCurrentUser();
-  const allowed = user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER';
+  const allowed = directs(user.role) || user.role === 'COLLECTION_MANAGER';
   const choices = useApi(creditorChoices, '/creditors/choices', { enabled: allowed });
   const file = useApi(creditorFile, `/creditors/${id}/file`, { enabled: allowed && !!id });
   if (!allowed) return <AccessDenied />;
@@ -305,7 +306,7 @@ function Create({ managers, bankAccess, rate }: { managers: { id: string; name: 
         { k: 'Échéancier sans accord', v: `${data.mandate.planMonthsWithoutConsent} mois` },
         { k: 'Convention', v: 'À déposer' },
         { k: 'Compte', v: typed ? `•••• ${account.iban.replace(/\s/gu, '').slice(-4)}, à confirmer par un autre collaborateur` : 'À saisir' },
-        ...(typed && user.role !== 'DIRECTOR' ? [{ k: 'Compte, pour le compte de', v: `${fullName(user.directorName)}, Directeur` }] : []),
+        ...(typed && !directs(user.role) ? [{ k: 'Compte, pour le compte de', v: `${fullName(user.directorName)}, Directeur` }] : []),
       ],
       confirmLabel: 'Créer le créancier',
       onConfirm: async () => {

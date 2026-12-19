@@ -29,8 +29,8 @@ describe('the PDF of the reports', () => {
     expect(auditEntries().some((entry) => entry.what === 'PDF des rapports téléchargé')).toBe(true);
   });
 
-  it('is refused to the Developer, and for a creditor unknown', async () => {
-    expect((await call('dev', '/reports/pdf', { creditor: 'all', period: 'year' })).status).toBe(403);
+  it('is downloaded by the Developer as the Director (19/12/2026), refused for a creditor unknown', async () => {
+    expect((await call('dev', '/reports/pdf', { creditor: 'all', period: 'year' })).status).toBe(200);
     expect((await call('ad', '/reports/pdf', { creditor: 'inconnu', period: 'year' })).status).toBe(404);
     expect((await call('ad', '/reports/pdf', { creditor: 'all', period: 'week' })).status).toBe(422);
   });
@@ -54,8 +54,8 @@ describe('the comment of the period', () => {
     expect(screen.getByRole('button', { name: /^Proposer un autre commentaire/u })).toBeTruthy();
   });
 
-  it('is refused to the Developer', async () => {
-    expect((await call('dev', '/reports/ai-comment', { creditor: 'all', period: 'month' })).status).toBe(403);
+  it('is proposed to the Developer too, as the Director (19/12/2026)', async () => {
+    expect((await call('dev', '/reports/ai-comment', { creditor: 'all', period: 'month' })).status).toBe(204);
   });
 });
 
@@ -89,8 +89,10 @@ describe('the written report to a creditor', () => {
     expect(auditEntries().some((entry) => entry.what === 'Rapport rédigé envoyé au créancier')).toBe(true);
   });
 
-  it('is refused to anyone but the Director, and for a month not ended', async () => {
-    for (const account of ['hb', 'dev']) expect((await call(account, `/creditor-reports?creditor=md&month=${lastMonth()}`)).status).toBe(403);
+  it('is refused to anyone but who directs, and for a month not ended', async () => {
+    expect((await call('hb', `/creditor-reports?creditor=md&month=${lastMonth()}`)).status).toBe(403);
+    // The Developer has it as the Director (19/12/2026).
+    expect((await call('dev', `/creditor-reports?creditor=md&month=${lastMonth()}`)).status).toBe(200);
     expect((await call('ad', `/creditor-reports?creditor=md&month=${todayInParis().slice(0, 7)}`)).status).toBe(404);
     expect((await call('ad', `/creditor-reports?creditor=md&month=${lastMonth()}`)).status).toBe(200);
     // Without a synthesis, nothing is sent.

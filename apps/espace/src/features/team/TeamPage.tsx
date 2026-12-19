@@ -20,13 +20,11 @@ import { useState, type ReactNode } from 'react';
 import { Link, Navigate } from 'react-router';
 import { useApi } from '../../app/data';
 import { useExport } from '../../app/exportFile';
-import { useCurrentUser } from '../../app/session';
 import layout from '@legarec/ui/layout.module.css';
 import { pageOf } from '../../shared/paging';
 import { listState, matches } from '../../shared/listState';
 import { useTranscription } from '../calls/TranscriptionAppel';
 import { useRecording } from '../calls/useRecording';
-import { MembersCard } from './MembersCard';
 import css from './Team.module.css';
 
 const PRESENCE: Record<Agent['presence'], { avatar: AvatarProps['presence']; tone: Tone }> = {
@@ -47,25 +45,15 @@ const STATS = ['Appels passés', 'Taux de joignabilité', 'Promesses obtenues', 
 const HOURS = [{ name: 'Appels', color: 'var(--data-2)' }];
 
 /**
- * `/equipe`: the accounts for the Developer, who reads no report; for the others, the section « Équipe » of « Rapports »
- * (13/12/2026), where old links and the shortcut T lead. The Gestionnaire is refused before (`canOpen`).
+ * `/equipe`: the section « Équipe » of « Rapports » (13/12/2026), where old links and the shortcut T lead; the Developer's
+ * too since he has the rights of the Director (19/12/2026). The Gestionnaire is refused before (`canOpen`).
  */
 export function TeamRoute() {
-  const user = useCurrentUser();
-  return user.role === 'DEVELOPER' ? <TeamPage /> : <Navigate to="/rapports?onglet=equipe" replace />;
+  return <Navigate to="/rapports?onglet=equipe" replace />;
 }
 
 /** `sections`: the tabs of « Rapports », shown under its header when the page is one of its sections. */
 export function TeamPage({ sections }: { sections?: ReactNode }) {
-  const user = useCurrentUser();
-  // The Developer supports accounts but sees neither activity nor calls.
-  if (user.role === 'DEVELOPER')
-    return (
-      <>
-        <PageHeader title="Équipe" description="Comptes des collaborateurs et postes 3CX" />
-        <MembersCard />
-      </>
-    );
   return <Activity sections={sections} />;
 }
 

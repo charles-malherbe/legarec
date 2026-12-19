@@ -1,4 +1,4 @@
-import { gdprErasure, gdprExport, gdprRegistry, type Delegation } from '@legarec/contracts';
+import { gdprErasure, gdprExport, gdprRegistry } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -100,18 +100,27 @@ describe('the erasure asked by a debtor', () => {
     expect(await rows('SELECT name FROM debtors WHERE id = $1', [debtor])).toEqual([{ name: 'Hélène Faure' }]);
   });
 
-  it('belongs to the Director alone, not to a holder of the administrative delegation (question 248, what the screen offers)', async () => {
-    for (const as of ['developer', 'manager', 'managerAlone']) {
+  it('belongs to the Director and the Developer, not to a holder of the administrative delegation (question 248, 19/12/2026)', async () => {
+    for (const as of ['manager', 'managerAlone']) {
       expect((await call(as, 'GET', `/gdpr/requests/${request}/erasure`)).status, as).toBe(403);
       expect((await erase(as, 2)).status, as).toBe(403);
     }
     // PostgreSQL refuses it too, whatever the API lets through.
-    for (const actor of [
-      { kind: 'staff', userId: test.s.manager, role: 'COLLECTION_MANAGER', delegations: ['ADMINISTRATIVE'], actingFor: 'ADMINISTRATIVE' },
-      { kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: ['ADMINISTRATIVE'], actingFor: 'ADMINISTRATIVE' },
-    ] as const)
-      await expect(test.pool.run(actor, (tx) => tx.$queryRaw`SELECT app.gdpr_erase(${request}::uuid, 2, '')`)).rejects.toThrow(/42501/u);
+    const manager = {
+      kind: 'staff',
+      userId: test.s.manager,
+      role: 'COLLECTION_MANAGER',
+      delegations: ['ADMINISTRATIVE'],
+      actingFor: 'ADMINISTRATIVE',
+    } as const;
+    await expect(test.pool.run(manager, (tx) => tx.$queryRaw`SELECT app.gdpr_erase(${request}::uuid, 2, '')`)).rejects.toThrow(/42501/u);
     expect((await call('director', 'GET', `/gdpr/requests/${request}/erasure`)).status).toBe(200);
+    // The Developer has the right of the Director, without any delegation: the same answer, the same refusal while a case is open.
+    expect(gdprErasure.parse((await call('developerAlone', 'GET', `/gdpr/requests/${request}/erasure`)).body)).toMatchObject({
+      cases: 2,
+      blockers: ['OPEN_CASE'],
+    });
+    expect(await erase('developerAlone', 2)).toMatchObject({ status: 409, body: { code: 'ERASURE_REFUSED', blockers: ['OPEN_CASE'] } });
   });
 
   it('waits for a payment to be remitted to its creditor (legal obligation)', async () => {
@@ -210,13 +219,11 @@ describe('the erasure asked by a debtor', () => {
   });
 });
 
-describe('the Developer under the administrative delegation (question 410, 13/12/2026)', () => {
+describe('the Developer in his own name (question 410, 19/12/2026)', () => {
   let ofManager = '';
   const asked = (target: string, origin: string, kind = 'RECTIFICATION') => call('developer', 'POST', '/gdpr/requests', { caseId: target, kind, origin });
-  /** The Developer in the database, with the delegations he holds and the one he acts with. */
-  const developer = (delegations: readonly Delegation[], actingFor?: Delegation) =>
-    ({ kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations, ...(actingFor ? { actingFor } : {}) }) as const;
-  const both = ['TECHNICAL', 'ADMINISTRATIVE'] as const;
+  /** The Developer in the database, as the API runs him: without any delegation. */
+  const developer = () => ({ kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: [] }) as const;
 
   beforeAll(async () => {
     const [debtor] = await rows<{ id: string }>("INSERT INTO debtors (kind, name) VALUES ('COMPANY', 'Garage RGPD') RETURNING id");
@@ -226,7 +233,7 @@ describe('the Developer under the administrative delegation (question 410, 13/12
     )) as [{ id: string }];
   });
 
-  it('records a request on a case of an officer or of the Responsable, on behalf of the Director', async () => {
+  it('records a request on a case of an officer or of the Responsable, in his own name', async () => {
     for (const [target, origin] of [
       [caseId, 'Appel du débiteur le 12/12'],
       [ofManager, 'Courriel du 13/12'],
@@ -236,20 +243,20 @@ describe('the Developer under the administrative delegation (question 410, 13/12
         "SELECT id, created_by, on_behalf_of_id, due_on = (received_on + interval '1 month')::date AS due FROM gdpr_requests WHERE case_id = $1 AND origin = $2",
         [target, origin],
       );
-      expect(made, origin).toMatchObject({ created_by: test.s.developer, on_behalf_of_id: test.s.director, due: true });
-      // His name and the Director's, in the history of the case and in the audit.
+      expect(made, origin).toMatchObject({ created_by: test.s.developer, on_behalf_of_id: null, due: true });
+      // His name alone, in the history of the case and in the audit.
       expect(
         await rows(
           "SELECT actor_id, on_behalf_of_id FROM case_events WHERE case_id = $1 AND kind = 'GDPR_REQUEST' AND title = 'Demande RGPD enregistrée' AND actor_id = $2",
           [target, test.s.developer],
         ),
         origin,
-      ).toEqual([{ actor_id: test.s.developer, on_behalf_of_id: test.s.director }]);
+      ).toEqual([{ actor_id: test.s.developer, on_behalf_of_id: null }]);
       expect(await rows("SELECT actor_id, on_behalf_of_id FROM audit_log WHERE action = 'GDPR_REQUEST_ADDED' AND entity_id = $1", [made!.id]), origin).toEqual([
-        { actor_id: test.s.developer, on_behalf_of_id: test.s.director },
+        { actor_id: test.s.developer, on_behalf_of_id: null },
       ]);
     }
-    // In the registry, for the Director and for the holders of the delegation.
+    // In the registry, for the Director and for the Developer.
     for (const as of ['director', 'developer']) {
       const { items } = gdprRegistry.parse((await call(as, 'GET', '/gdpr/requests')).body);
       expect(
@@ -262,36 +269,24 @@ describe('the Developer under the administrative delegation (question 410, 13/12
     }
   });
 
-  it('is refused without the delegation, and on a case of a Director', async () => {
+  it('is refused on a case of a Director, and needs no delegation', async () => {
     const before = await rows('SELECT id FROM gdpr_requests ORDER BY id');
     const request = (target: string) => (tx: Transaction) => tx.$queryRaw`SELECT app.gdpr_request(${target}::uuid, 'ACCESS'::gdpr_kind, 'Courrier')`;
-    // Without the administrative delegation: refused by the API, and by PostgreSQL whatever the API lets through.
-    expect((await call('developerAlone', 'POST', '/gdpr/requests', { caseId, kind: 'ACCESS', origin: 'Courrier' })).status).toBe(403);
-    for (const actor of [developer(['TECHNICAL']), developer(both, 'TECHNICAL')]) await expect(test.pool.run(actor, request(caseId))).rejects.toThrow(/42501/u);
-    // Withdrawn by a Director: refused at once.
-    await rows(
-      "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = $1 WHERE kind = 'ADMINISTRATIVE' AND delegate_role = 'DEVELOPER' AND withdrawn_at IS NULL",
-      [test.s.director],
-    );
-    try {
-      expect((await asked(caseId, 'Courrier')).status).toBe(403);
-    } finally {
-      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'DEVELOPER', $1)", [test.s.director]);
-    }
-    // Never on a case of a Director, as for the Responsable.
+    // Never on a case of a Director, as for the Responsable: by the API, and by PostgreSQL whatever the API lets through.
     for (const as of ['developer', 'manager'])
       expect((await call(as, 'POST', '/gdpr/requests', { caseId: test.s.cases.ofDirector, kind: 'ACCESS', origin: 'Courrier' })).status, as).toBe(403);
-    await expect(test.pool.run(developer(both, 'ADMINISTRATIVE'), request(test.s.cases.ofDirector))).rejects.toThrow(/42501/u);
+    await expect(test.pool.run(developer(), request(test.s.cases.ofDirector))).rejects.toThrow(/42501/u);
     expect(await rows('SELECT id FROM gdpr_requests ORDER BY id')).toEqual(before);
+    // On an officer's case, without any delegation (19/12/2026).
+    expect((await call('developerAlone', 'POST', '/gdpr/requests', { caseId, kind: 'ACCESS', origin: 'Courrier' })).status).toBe(204);
   });
 
-  it('leaves the erasure to the Director alone, even of a request he recorded (question 248)', async () => {
+  it('weighs the erasure as the Director, even of a request he recorded (question 248, 19/12/2026)', async () => {
     expect((await asked(ofManager, 'Courrier du 13/12', 'ERASURE')).status).toBe(204);
     const [{ id }] = (await rows<{ id: string }>("SELECT id FROM gdpr_requests WHERE case_id = $1 AND kind = 'ERASURE'", [ofManager])) as [{ id: string }];
-    expect((await call('developer', 'GET', `/gdpr/requests/${id}/erasure`)).status).toBe(403);
-    expect((await call('developer', 'POST', `/gdpr/requests/${id}/erasure`, { expectedCases: 1, expectedDigest: '0'.repeat(64) })).status).toBe(403);
-    await expect(test.pool.run(developer(both, 'ADMINISTRATIVE'), (tx) => tx.$queryRaw`SELECT app.gdpr_erase(${id}::uuid, 1, '')`)).rejects.toThrow(/42501/u);
-    // The Director sees what it would take, refused while the case is open.
-    expect(gdprErasure.parse((await call('director', 'GET', `/gdpr/requests/${id}/erasure`)).body)).toMatchObject({ cases: 1, blockers: ['OPEN_CASE'] });
+    // He sees what it would take, as the Director, refused while the case is open.
+    for (const as of ['director', 'developer'])
+      expect(gdprErasure.parse((await call(as, 'GET', `/gdpr/requests/${id}/erasure`)).body), as).toMatchObject({ cases: 1, blockers: ['OPEN_CASE'] });
+    expect((await call('developer', 'POST', `/gdpr/requests/${id}/erasure`, { expectedCases: 1, expectedDigest: '0'.repeat(64) })).status).toBe(409);
   });
 });

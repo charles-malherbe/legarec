@@ -1,4 +1,4 @@
-import { activityStart, memberActivity, reached, workedDays, type MemberActivity } from '@legarec/contracts';
+import { activityStart, memberActivity, reached, workedDays, type MemberActivity, directs } from '@legarec/contracts';
 import { Controller, Get, Inject, Param, ParseUUIDPipe } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Staff } from '../../platform/access/access';
@@ -36,7 +36,7 @@ export class ActivityController {
   @ApiOkResponse({ standardSchema: memberActivity })
   async own(): Promise<MemberActivity> {
     const read = await this.read((currentActor() as StaffActor).userId);
-    if (!read.role || read.role === 'DEVELOPER') throw forbidden();
+    if (!read.role) throw forbidden();
     return this.answer(read);
   }
 
@@ -46,7 +46,7 @@ export class ActivityController {
   async member(@Param('id', new ParseUUIDPipe({ errorHttpStatusCode: 404 })) id: string): Promise<MemberActivity> {
     const read = await this.read(id);
     // The role as PostgreSQL knows it: individual figures are for the Director and the manager alone.
-    if (read.role !== 'DIRECTOR' && read.role !== 'COLLECTION_MANAGER') throw forbidden();
+    if (!directs(read.role) && read.role !== 'COLLECTION_MANAGER') throw forbidden();
     if (!read.subject) throw notFound();
     return this.answer(read);
   }

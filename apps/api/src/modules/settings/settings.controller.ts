@@ -1,6 +1,6 @@
 import {
   administersOffice,
-  hasDelegation,
+  directs,
   integrationStates,
   isDirectorField,
   isFirmIdentity,
@@ -131,7 +131,7 @@ export class SettingsController {
           (isServiceMode(id, field.id) || (id === 'stockage' && field.id === 'bucket') || (id === 'telephonie' && field.id.startsWith('archive-')))
             ? { status: 'Sans effet hors production', statusTone: 'neutral' as const }
             : {}),
-          locked: field.locked || (actor.role !== 'DIRECTOR' && scope === 'firm' && isDirectorField(id, field.id)),
+          locked: field.locked || (!directs(actor.role) && scope === 'firm' && isDirectorField(id, field.id)),
         })),
       })),
       tables: await Promise.all(
@@ -177,7 +177,7 @@ export class SettingsController {
     if (!changes.length) return;
     const identity = changes.filter(({ field }) => scope === 'firm' && isFirmIdentity(id, field));
     const mode = changes.find(({ field }) => scope === 'firm' && isLetterMode(id, field));
-    if ((identity.length || mode) && actor.role !== 'DIRECTOR') throw forbidden();
+    if ((identity.length || mode) && !directs(actor.role)) throw forbidden();
     if (identity.length || mode) requireProof(actor);
     // The modes of the services (07/12/2026): whoever may change the technical settings, with a recent proof to put one
     // in production, as for the letters of the Director.
@@ -248,7 +248,7 @@ export class SettingsController {
 
   private canEdit(scope: Scope, actor: StaffActor): boolean {
     const who = { role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId };
-    return scope === 'technical' ? actor.role === 'DIRECTOR' || hasDelegation(who, 'TECHNICAL') : administersOffice(who);
+    return scope === 'technical' ? directs(actor.role) : administersOffice(who);
   }
 
   /** What the API knows by itself; the services tell theirs with their own lot. */

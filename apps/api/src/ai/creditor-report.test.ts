@@ -83,10 +83,11 @@ afterAll(async () => {
 
 /** « Rapport rédigé au créancier » (question 313): pre-written by the assistant, read, changed and sent by the Director. */
 describe('the written report to a creditor', () => {
-  it('is the Director’s and the manager’s under the delegation (question 431), for an ended month of a creditor that exists', async () => {
+  it('is the Director’s, the Developer’s (19/12/2026) and the manager’s under the delegation (question 431), for an ended month of a creditor that exists', async () => {
     expect(await read()).toMatchObject({ available: true, status: 'DRAFT', version: 0, attempts: 0, last: null });
-    expect((await send('manager', 'GET', `/creditor-reports?creditor=${creditor}&month=${lastMonth()}`)).status).toBe(200);
-    for (const as of ['managerAlone', 'officerA', 'developer', 'partnerA'])
+    for (const as of ['manager', 'developerAlone'])
+      expect((await send(as, 'GET', `/creditor-reports?creditor=${creditor}&month=${lastMonth()}`)).status, as).toBe(200);
+    for (const as of ['managerAlone', 'officerA', 'partnerA'])
       expect((await send(as, 'GET', `/creditor-reports?creditor=${creditor}&month=${lastMonth()}`)).status).toBe(403);
     const thisMonth = dayOf(new Date()).slice(0, 7);
     expect((await send('director', 'GET', `/creditor-reports?creditor=${creditor}&month=${thisMonth}`)).status).toBe(404);
@@ -159,7 +160,10 @@ describe('the written report to a creditor', () => {
     expect(draft.version).toBeGreaterThan(empty.version);
     // The text confirmed, or nothing.
     expect((await send('director', 'POST', '/creditor-reports/send', { creditor, month, version: empty.version })).body).toMatchObject({ code: 'CHANGED' });
-    expect((await send('developer', 'POST', '/creditor-reports/send', { creditor, month, version: draft.version })).status).toBe(403);
+    // The Developer sends it as the Director would (19/12/2026): the text confirmed, or nothing, for him too.
+    expect((await send('developerAlone', 'POST', '/creditor-reports/send', { creditor, month, version: empty.version })).body).toMatchObject({
+      code: 'CHANGED',
+    });
     // Its space open to two accounts, one still invited: only the active one hears of it.
     await rows('UPDATE creditors SET portal_enabled = true WHERE id = $1', [creditor]);
     await rows(

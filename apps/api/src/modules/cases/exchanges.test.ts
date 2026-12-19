@@ -111,7 +111,7 @@ describe('the e-mails and SMS of a case (10/12/2026)', () => {
     expect(mine.some((line) => line.text === 'Ailleurs.')).toBe(false);
   });
 
-  it('are read as the case is: the Director, the manager and the Developer for the Director, not another officer', async () => {
+  it('are read as the case is: the Director, the manager and the Developer, not another officer', async () => {
     const count = async (as: string) => {
       const lines = await exchangesOf(as, test.s.cases.ofA);
       return typeof lines === 'number' ? lines : lines.filter((line) => line.id.startsWith('exchange-')).length;
@@ -119,8 +119,8 @@ describe('the e-mails and SMS of a case (10/12/2026)', () => {
     expect(await count('director')).toBe(6);
     expect(await count('manager')).toBe(6);
     expect([403, 404]).toContain(await count('officerB'));
-    // The Developer of the tests holds the administrative delegation: he reads the case, read-only (question 275).
-    expect(await count('developer')).toBe(6);
+    // The Developer reads every case, without any delegation (19/12/2026).
+    for (const as of ['developer', 'developerAlone']) expect(await count(as), as).toBe(6);
   });
 });
 
@@ -146,10 +146,10 @@ describe('« Échanges » of Débiteurs (10/12/2026)', () => {
       author: expect.stringMatching(/\S+ \S+/u),
     });
     expect(lines[0]!.reference).toMatch(/\S/u);
-    // The manager reads both, the Director too; the Developer without the delegation none.
+    // The manager reads both, the Director too, and the Developer as the Director, without any delegation (19/12/2026).
     expect(mine(await list('manager')).some((line) => line.caseId === test.s.cases.ofB)).toBe(true);
     expect(mine(await list('director')).length).toBe(9);
-    expect(await list('developerAlone')).toBe(403);
+    expect(mine(await list('developerAlone')).length).toBe(9);
   });
 
   it('narrows by channel, direction, state and period', async () => {

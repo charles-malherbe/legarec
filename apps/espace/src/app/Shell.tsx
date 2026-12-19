@@ -11,6 +11,7 @@ import {
   searchHit,
   shellData,
   type Notification,
+  directs,
 } from '@legarec/contracts';
 import { lockSession, signOut } from '@legarec/platform';
 import {
@@ -330,16 +331,13 @@ export function Shell() {
       label: 'Pilotage',
       items: [
         { href: '/', label: 'Tableau de bord', icon: 'dashboard' },
-        // « Performance » is a section of « Rapports » (« Statistiques » from 14 to 17/12/2026); the Developer, who reads no report,
-        // keeps « Équipe ».
-        user.role === 'DEVELOPER'
-          ? { href: '/equipe', label: 'Équipe', icon: 'users', count: counts?.teamOnline, countTone: 'muted', countLabel: 'gestionnaires en ligne' }
-          : {
-              href: '/rapports',
-              label: 'Rapports',
-              icon: 'chart',
-              ...(user.role === 'CLAIMS_OFFICER' ? {} : { count: counts?.teamOnline, countTone: 'muted' as const, countLabel: 'gestionnaires en ligne' }),
-            },
+        // « Performance » is a section of « Rapports » (« Statistiques » from 14 to 17/12/2026), the Developer's too (19/12/2026).
+        {
+          href: '/rapports',
+          label: 'Rapports',
+          icon: 'chart',
+          ...(user.role === 'CLAIMS_OFFICER' ? {} : { count: counts?.teamOnline, countTone: 'muted' as const, countLabel: 'gestionnaires en ligne' }),
+        },
         { href: '/facturation', label: 'Facturation', icon: 'invoice' },
         // Comptabilité (17/12/2026): the commission invoiced each month, and the dedicated account; the rights of Facturation.
         { href: '/comptabilite', label: 'Comptabilité', icon: 'bank' },
@@ -429,7 +427,7 @@ export function Shell() {
   const acting = delegationFor(pathname, user, search);
   const typed = query.trim();
   // The moves of the search, for the role alone: what can be created, then the screens; all of them before anything is typed.
-  const creations = CREATE.filter(({ href }) => canOpen(href, user) && (href !== '/debiteurs/import' || user.role === 'DIRECTOR'));
+  const creations = CREATE.filter(({ href }) => canOpen(href, user) && (href !== '/debiteurs/import' || directs(user.role)));
   const actionHits = creations.flatMap(({ action, href }) => (action && (!typed || matchesAll(typed, action)) ? [{ action, href }] : []));
   const pageHits = PAGES.filter(([href, label]) => canOpen(href, user) && (!typed || matchesAll(typed, label)));
   const sectionHits = typed ? SETTINGS_SECTIONS.filter((item) => canOpen(item.href, user) && matchesAll(typed, item.title, item.sub)).slice(0, 4) : [];

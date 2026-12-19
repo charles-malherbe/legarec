@@ -1,4 +1,4 @@
-import { settingsHub } from '@legarec/contracts';
+import { settingsHub, directs } from '@legarec/contracts';
 import { Alerte, Bouton, Champ, EtatListe, Onglets, PageHeader, Tuile, type IconName } from '@legarec/ui';
 import { useState, type CSSProperties } from 'react';
 import { useNavigate, useParams } from 'react-router';
@@ -26,7 +26,7 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
   const navigate = useNavigate();
   const { section } = useParams();
   const base = scope === 'firm' ? '/parametres' : '/parametres/techniques';
-  const denied = scope === 'techniques' && user.role !== 'DEVELOPER' && user.role !== 'DIRECTOR';
+  const denied = scope === 'techniques' && !directs(user.role);
   const { data, error, refetch } = useApi(settingsHub, `/settings/${scope}`, { enabled: !denied });
   const [query, setQuery] = useState('');
   const header = TITLES[scope];
@@ -64,7 +64,7 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
         actions={
           scope === 'techniques'
             ? [{ label: 'Paramètres du cabinet', icon: 'building', size: 'sm', href: '/parametres' }]
-            : user.role === 'DEVELOPER' || user.role === 'DIRECTOR'
+            : user.role === 'DEVELOPER' || directs(user.role)
               ? [{ label: 'Paramètres techniques', icon: 'code', size: 'sm', href: '/parametres/techniques' }]
               : []
         }

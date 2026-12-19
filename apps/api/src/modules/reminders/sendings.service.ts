@@ -116,7 +116,7 @@ interface Line {
 /** `override`: the reason a colleague gave to go beyond the cap (question 214), used only when it is reached. */
 type Chosen = { contactId: string; template: Template; override?: string } | SendingRefusal;
 /** Who may override the cap of contacts (question 214); PostgreSQL asks it again (`app.check_cap_override`). */
-const OVERRIDERS: ReadonlySet<string> = new Set(['COLLECTION_MANAGER', 'DIRECTOR']);
+const OVERRIDERS: ReadonlySet<string> = new Set(['COLLECTION_MANAGER', 'DIRECTOR', 'DEVELOPER']);
 const currentStaffRole = () => {
   const actor = currentActor();
   return actor.kind === 'staff' ? actor.role : null;

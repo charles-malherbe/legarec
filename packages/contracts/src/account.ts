@@ -57,8 +57,8 @@ export type TotpSetup = z.infer<typeof totpSetup>;
 /** Opaque WebAuthn creation options, passed as is to the browser. */
 export const webauthnOptions = z.looseObject({ challenge: z.string() });
 /** The delegations of the Director, by the person who may hold them (04/12/2026): the name, or « aucun titulaire ». */
+/** The manager's delegation alone: the Developer has the rights of the Director by his role (19/12/2026). */
 export const delegationsData = z.object({
-  developer: z.object({ name: z.string(), technical: z.boolean(), administrative: z.boolean() }),
   manager: z.object({ name: z.string(), administrative: z.boolean() }),
 });
 export const supportTicket = z.object({

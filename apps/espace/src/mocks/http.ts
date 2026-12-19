@@ -1,4 +1,4 @@
-import { exportFormat, exportOf, holdsDelegation, type Block, type ExportList, type Session } from '@legarec/contracts';
+import { exportFormat, exportOf, type Block, type ExportList, type Session } from '@legarec/contracts';
 import { HttpResponse } from 'msw';
 import { currentSession } from './state';
 
@@ -24,6 +24,6 @@ export function guarded<Info extends { request: Request }>(
     return allow(session) ? resolve(info, session) : forbidden();
   };
 }
-export const staffWithCases = (session: Session) => session.role !== 'DEVELOPER' && session.role !== 'CREDITOR';
-/** As the API: the list and a case, the creditors, also read by the Developer for the Director with the administrative delegation (question 275). */
-export const readsCases = (session: Session) => staffWithCases(session) || (session.role === 'DEVELOPER' && holdsDelegation(session, 'ADMINISTRATIVE'));
+export const staffWithCases = (session: Session) => session.role !== 'CREDITOR';
+/** As the API: the list and a case, the creditors; the Developer reads every case, as the Director (19/12/2026). */
+export const readsCases = (session: Session) => staffWithCases(session);

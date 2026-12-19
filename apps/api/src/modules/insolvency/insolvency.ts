@@ -70,4 +70,4 @@ export async function insolvencyOf(tx: Transaction, caseId: string, siren: strin
 }
 
 /** Who may lift the suspension of a case they act on (watch of the BODACC); PostgreSQL asks it again. */
-export const INSOLVENCY_LIFTERS: ReadonlySet<string> = new Set(['COLLECTION_MANAGER', 'DIRECTOR']);
+export const INSOLVENCY_LIFTERS: ReadonlySet<string> = new Set(['COLLECTION_MANAGER', 'DIRECTOR', 'DEVELOPER']);
