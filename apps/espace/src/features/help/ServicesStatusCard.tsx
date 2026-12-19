@@ -22,14 +22,14 @@ export const SERVICES_STATUS_ANCHOR = 'etat-des-services';
 const KEY = ['/services-status'];
 const EVERY = 60_000;
 /** The tone and the icon of each state, from the most to the least urgent: never its colour alone. */
-const STATES: Record<ServiceState, { tone: NonNullable<AlerteProps['tone']>; icon: IconName; one: string; many: string }> = {
+export const SERVICE_STATE_TONES: Record<ServiceState, { tone: NonNullable<AlerteProps['tone']>; icon: IconName; one: string; many: string }> = {
   INCIDENT: { tone: 'danger', icon: 'x-circle', one: 'en incident', many: 'en incident' },
   NOT_CONFIGURED: { tone: 'warning', icon: 'alert', one: 'non configuré', many: 'non configurés' },
   SIMULATED: { tone: 'info', icon: 'info', one: 'simulé', many: 'simulés' },
   OFF: { tone: 'neutral', icon: 'pause', one: 'coupé', many: 'coupés' },
   OPERATIONAL: { tone: 'success', icon: 'check-circle', one: 'en service', many: 'en service' },
 };
-const URGENCY = Object.keys(STATES) as ServiceState[];
+const URGENCY = Object.keys(SERVICE_STATE_TONES) as ServiceState[];
 const FAMILIES = ['Application', 'Messages', 'Courriers', 'Outils'] as const;
 /**
  * Each service: its family, its icon and, for the Director and the Developer, its section of Paramètres techniques. In
@@ -49,7 +49,7 @@ const ORDER = Object.keys(PLACES) as ServiceStatusId[];
 /** What must be dealt with comes first in its family: an incident, then what is not set; the others keep their place. */
 const rank = ({ id, state }: ServiceStatus) => (state === 'INCIDENT' ? 0 : state === 'NOT_CONFIGURED' ? 1 : 2) * ORDER.length + ORDER.indexOf(id);
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' });
-const said = (state: ServiceState, count: number) => (count > 1 ? STATES[state].many : STATES[state].one);
+const said = (state: ServiceState, count: number) => (count > 1 ? SERVICE_STATE_TONES[state].many : SERVICE_STATE_TONES[state].one);
 
 /**
  * The summary at the head of the card: the most urgent state, with the names of the services to deal with (three at most),
@@ -118,7 +118,13 @@ export function ServicesStatusCard() {
         ) : (
           <div className={css.body}>
             {summary && (
-              <Alerte compact tone={STATES[summary.state].tone} icon={STATES[summary.state].icon} title={summary.title} text={summary.text || undefined} />
+              <Alerte
+                compact
+                tone={SERVICE_STATE_TONES[summary.state].tone}
+                icon={SERVICE_STATE_TONES[summary.state].icon}
+                title={summary.title}
+                text={summary.text || undefined}
+              />
             )}
             {FAMILIES.map((family) => {
               const services = shown.services.filter((item) => PLACES[item.id].family === family).sort((a, b) => rank(a) - rank(b));
@@ -148,7 +154,7 @@ export function ServicesStatusCard() {
                               )}
                             </span>
                             <span className={css.state}>
-                              <Badge label={SERVICE_STATE_LABELS[state]} tone={STATES[state].tone} icon={STATES[state].icon} />
+                              <Badge label={SERVICE_STATE_LABELS[state]} tone={SERVICE_STATE_TONES[state].tone} icon={SERVICE_STATE_TONES[state].icon} />
                             </span>
                             {/* A reason only for a service that is not simply in service. */}
                             {reason && state !== 'OPERATIONAL' && <span className={css.reason}>{SERVICE_STATE_REASONS[reason]}</span>}
