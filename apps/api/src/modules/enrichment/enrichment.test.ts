@@ -4,6 +4,7 @@ import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
+import { Vault } from '../vault/vault';
 
 const KEY = `lgr_${'a'.repeat(43)}`;
 const JOB = {
@@ -106,5 +107,21 @@ describe('Enrichissement', () => {
     const refused = await file('manager');
     expect(refused.status).toBe(expected);
     expect(refused.body).toMatchObject({ code });
+  });
+
+  it('sends the key of Secrets et clés rather than the one of the file, once it is saved', async () => {
+    const id = randomUUID();
+    const stored = `lgr_${'b'.repeat(43)}`;
+    await test.database.admin.query("INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, 'ENRICHMENT_API_KEY', $2)", [
+      id,
+      new Vault(test.config).seal(id, stored),
+    ]);
+    try {
+      expect((await test.call('GET', '/staff/enrichment/jobs', { as: 'manager' })).status).toBe(200);
+      expect(seen[0]?.headers.authorization).toBe(`Bearer ${stored}`);
+      expect(test.logs.join('')).not.toContain(stored);
+    } finally {
+      await test.database.admin.query('DELETE FROM vault_secrets WHERE id = $1', [id]);
+    }
   });
 });

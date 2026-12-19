@@ -350,7 +350,7 @@ Journaux : une ligne par requête (route modèle, statut, durée, acteur par son
 ### Enrichissement (19/12/2026)
 
 - **Module** : `src/modules/enrichment`, routes `/staff/enrichment/jobs` (liste, envoi), `/:id/file`, `DELETE /:id` ; Directeur et Responsable. L'API transmet le fichier au service `apps/enrichment` et n'en garde rien : ni table, ni fichier.
-- **Liaison** : conteneur de la même machine, réseau fermé `enrichissement`. `ENRICHMENT_URL` (Compose) et `ENRICHMENT_API_KEY` (`api.env`, facultative) : sans l'une des deux, la liste répond `connected: false` et l'envoi 409 `ENRICHMENT_OFF`. Accès interne, comme Valkey : ce n'est pas le réglage d'un service extérieur.
+- **Liaison** : conteneur de la même machine, réseau fermé `enrichissement`. `ENRICHMENT_URL` (Compose) et la clé `ENRICHMENT_API_KEY`, saisie dans Secrets et clés depuis le 19/12/2026 (lue par `app.enrichment_key()`, Directeur et Responsable, dans la transaction de la requête) ; à défaut, la même variable de `api.env`, ancienne place gardée le temps de la reprise : sans adresse ou sans clé, la liste répond `connected: false` et l'envoi 409 `ENRICHMENT_OFF`.
 - **Cloisonnement** : chaque requête porte l'identifiant du collaborateur dans `Enrichment-Owner`, pris dans la session ; le service n'en garde que l'empreinte et ne montre un fichier qu'avec la même marque.
 - **Délais** : 3 s pour la liste, 8 s pour un fichier, sous les 15 s d'une transaction ; au-delà, 503 `ENRICHMENT_UNAVAILABLE`.
 - **Audit** : `ENRICHMENT_SENT` (nombre de lignes), `ENRICHMENT_DOWNLOADED`, sans nom de fichier.

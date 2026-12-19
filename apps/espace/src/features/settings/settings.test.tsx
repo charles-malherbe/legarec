@@ -234,6 +234,21 @@ describe('settings', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Renouveler : TCX_API_CLIENT_SECRET' })).toBeNull());
     expect(screen.queryByText('Révoqué')).toBeNull();
   });
+  it('lists the keys not typed yet, revoked ones included, and saves one from its line', async () => {
+    openAs('ad', '/parametres/techniques/secrets');
+    await userEvent.click(await screen.findByRole('button', { name: 'Révoquer : TCX_API_CLIENT_SECRET' }));
+    await userEvent.click((await inDialog()).getByRole('button', { name: 'Révoquer définitivement' }));
+    // The revoked key comes back as a key to type, at its place in the catalogue.
+    await userEvent.click(await screen.findByRole('button', { name: 'Saisir : TCX_API_CLIENT_SECRET' }));
+    expect(screen.getByRole('combobox', { name: 'Nom' })).toHaveValue('TCX_API_CLIENT_SECRET');
+    expect(screen.getByRole('option', { name: 'Enrichissement (service de la machine) · ENRICHMENT_API_KEY' })).toBeInTheDocument();
+    expect(screen.getAllByText('Non saisie').length).toBeGreaterThan(0);
+    await userEvent.type(screen.getByLabelText('Valeur'), 'valeur-fictive');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer dans le coffre' }));
+    await userEvent.click((await inDialog()).getByRole('button', { name: 'Enregistrer dans le coffre' }));
+    expect(await screen.findByRole('button', { name: 'Renouveler : TCX_API_CLIENT_SECRET' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Saisir : TCX_API_CLIENT_SECRET' })).toBeNull();
+  });
   it('renews an internal key without any value', async () => {
     openAs('dev', '/parametres/techniques/secrets');
     const renew = async () => {

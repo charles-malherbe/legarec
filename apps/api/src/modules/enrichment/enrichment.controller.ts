@@ -28,7 +28,7 @@ export class EnrichmentController {
   @Get()
   @ApiOkResponse({ standardSchema: enrichmentJobs })
   async list(): Promise<EnrichmentJobs> {
-    if (!this.client.connected) return { connected: false, jobs: [] };
+    if (!(await this.client.connected())) return { connected: false, jobs: [] };
     return { connected: true, jobs: await this.client.list(owner()) };
   }
 
