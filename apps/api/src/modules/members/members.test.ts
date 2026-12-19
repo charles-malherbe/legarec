@@ -24,8 +24,9 @@ const audited = (action: string, id: string) =>
 const told = (id: string) =>
   rows<{ user_id: string; action: string; actor_id: string }>(
     // The Director, then the Developer: both are told at the same instant, and two identifiers of a millisecond have no order.
-    'SELECT user_id, action::text, actor_id FROM notifications WHERE target_id = $1 ORDER BY created_at, user_id = $2 DESC, id',
-    [id, s.director],
+    `SELECT n.user_id, n.action::text, n.actor_id FROM notifications n JOIN users u ON u.id = n.user_id WHERE n.target_id = $1
+     ORDER BY n.created_at, u.role = 'DIRECTOR' DESC, n.id`,
+    [id],
   );
 const address = (domain = 'legarec.fr') => `m${randomUUID().slice(0, 12)}@${domain}`;
 const newMember = (some: object = {}) => ({ firstName: 'Iris', lastName: 'Test', role: 'CLAIMS_OFFICER', email: address(), ...some });
