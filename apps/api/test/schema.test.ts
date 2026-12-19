@@ -325,6 +325,9 @@ describe('rights of the roles inside', () => {
       'case_comments INSERT (case_id, creditor_id, invoice_id, text)',
       'case_comments SELECT (author_id, case_id, created_at, creditor_id, deleted_at, edited_at, id, invoice_id, on_behalf_of_id, text)',
       'case_comments UPDATE (deleted_at, edited_at, text)',
+      // « Dossier remis au créancier » (question 485): asked with the comments chosen, never changed by the team.
+      'creditor_files INSERT (case_id, comment_ids, comments_digest, creditor_id)',
+      'creditor_files SELECT (case_id, comment_ids, comments_digest, created_at, creditor_id, document_id, failure, id, on_behalf_of_id, requested_by, status)',
       'case_contact_events SELECT (actor_id, actor_label, case_id, contact_id, creditor_id, id, occurred_at, what)',
       'case_contacts INSERT (case_id, created_at, created_by, creditor_id, id, is_primary, kind, label, source, status, value, value_normalized)',
       'case_contacts SELECT (case_id, created_at, created_by, creditor_id, email_check, email_check_score, email_checked_at, id, invalidated_at, is_primary, kind, label, replaced_by_id, source, status, value, value_normalized)',
@@ -502,6 +505,8 @@ describe('rights of the roles inside', () => {
       // Writes the PDF preview of a template, or why there is none.
       'billing_pdfs SELECT (commercial_id, document_id, id, requested_by, status)',
       'billing_pdfs UPDATE (failure, pdf, status)',
+      'creditor_files SELECT (case_id, id, status)',
+      'creditor_files UPDATE (document_id, failure, status)',
       'statement_pdfs SELECT (creditor_id, id, period_from, period_to, remittance_id, requested_by, status)',
       'statement_pdfs UPDATE (failure, pdf, status)',
       // The RIB of the payment space, written again when its values change (question 273).
@@ -989,6 +994,8 @@ describe('rights of the roles inside', () => {
       'creditor_request_attachments SELECT (case_id)',
       'case_comments DELETE (*)',
       'case_comments SELECT (case_id)',
+      'creditor_files DELETE (*)',
+      'creditor_files SELECT (case_id)',
       'creditor_requests DELETE (*)',
       'creditor_requests SELECT (case_id)',
       'credit_note_drafts DELETE (*)',
@@ -1181,6 +1188,8 @@ describe('rights on the functions', () => {
     ['forget_letter_imports', []],
     // « Commentaires » (17/12/2026): the trigger of the anonymization, nobody.
     ['forget_case_comments', []],
+    // « Dossier remis au créancier » (question 485): the same.
+    ['forget_creditor_files', []],
     // The names and streets compared by app.match_letter_import (14/12/2026): called by it only.
     ['name_words', []],
     ['street_key', []],
@@ -1558,6 +1567,8 @@ describe('rights on the functions', () => {
       'norm_ref invoice_left_before_transfers bank_event bank_rule_inputs bank_rules_to_try bank_rule_match bank_match_invoices bank_reject bank_list bank_unpaid_invoices bank_reconciliation tell_bank_failure purge_bank_match_events',
       // « Commentaires » of a case (17/12/2026).
       'forget_case_comments',
+      // « Dossier remis au créancier » (question 485).
+      'forget_creditor_files',
       // Statuses and references of the invoices (17/12/2026).
       'new_invoice_reference follow_plan follow_promise keep_invoice_reference',
     ].flatMap((names) => names.split(' '));
@@ -1664,6 +1675,8 @@ describe('files of the storage', () => {
   it('are written by callers that are all known, each one with a row in a column of the list above', () => {
     // A new caller of `Storage.put` keeps its key in a row of HOLDING, or adds its column to HOLDING and to the function.
     expect(calling(/\bstorage\.put\(/u)).toEqual([
+      // documents.storage_key, the file prepared for the creditor of a case (question 485)
+      'modules/cases/creditor-files.jobs.ts',
       // creditor_agreements.storage_key, the signed mandate agreement (question 198)
       'modules/creditors/agreements.ts',
       // documents.storage_key, by app.debtor_upload
@@ -1691,6 +1704,7 @@ describe('files of the storage', () => {
     ]);
     // Nobody writes to the storage by another way.
     expect(calling(/\.put\(|\bnew (Storage|Folder|Bucket)\(|\.write\(key/u)).toEqual([
+      'modules/cases/creditor-files.jobs.ts',
       'modules/creditors/agreements.ts',
       'modules/debtor-access/portal-messages.ts',
       'modules/documents/documents.service.ts',

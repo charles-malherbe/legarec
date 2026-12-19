@@ -37,6 +37,7 @@ import { statementPdfJobs } from './modules/partners/statement-pdf';
 import { templateTestJobs } from './modules/templates/template-test.jobs';
 import { followPlans, planJobs } from './modules/payments/plans.jobs';
 import { maintenanceSettingsFrom, maintenanceState } from '@legarec/contracts';
+import { creditorFileJobs } from './modules/cases/creditor-files.jobs';
 import { receiptJobs } from './modules/payments/receipts.jobs';
 import { resendEventJobs } from './modules/reminders/resend-events.jobs';
 import { letterEventJobs, sweepLetters, type LetterTracking } from './modules/reminders/letter-events.jobs';
@@ -222,6 +223,7 @@ const handlers: JobHandlers = {
     ...templatePreviewJobs(pdf, templateEngine, storage),
     ...billingPdfJobs(pdf, pdfTemplates, storage),
     ...statementPdfJobs(pdf, pdfTemplates),
+    ...creditorFileJobs(storage, pdf, pdfTemplates, vault),
     ...reportPdfJobs(pdf, pdfTemplates),
   },
   // The e-mails of the accounts leave by Resend with the key and the domain of the reminders (question 217); without the

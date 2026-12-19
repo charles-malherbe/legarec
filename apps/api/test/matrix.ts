@@ -183,6 +183,15 @@ const openRequest = async (test: TestApp) => {
   return { caseId: made.id, requestId: rows[0]!.id };
 };
 
+/** A file for the creditor asked by the manager on a case held by nobody (question 485). */
+const creditorFile = async (test: TestApp) => {
+  const made = await newCase(test);
+  const { rows } = await test.database.admin.query<{ id: string }>(
+    "INSERT INTO creditor_files (case_id, creditor_id, comments_digest, requested_by) VALUES ($1, $2, repeat('0', 64), $3) RETURNING id",
+    [made.id, made.creditorId, test.s.manager],
+  );
+  return `/staff/cases/${made.id}/creditor-files/${rows[0]!.id}`;
+};
 /** A comment of the manager on a case held by nobody (« Commentaires », 17/12/2026). */
 const managerComment = async (test: TestApp) => {
   const made = await newCase(test);
@@ -882,6 +891,16 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: async (test) => `${await managerComment(test)}/deleted`,
     body: () => ({ deleted: true }),
     expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
+  },
+  // « Dossier remis au créancier » (question 485): whoever acts on the case; the Director only reads the case of nobody.
+  'POST /staff/cases/:id/creditor-files': {
+    path: async (test) => `/staff/cases/${(await newCase(test)).id}/creditor-files`,
+    body: () => ({ comments: [] }),
+    expect: only({ director: 403, manager: 200, managerAlone: 200, developer: 200, officerA: 404, officerB: 404, liar: 404 }),
+  },
+  'GET /staff/cases/:id/creditor-files/:fileId': {
+    path: creditorFile,
+    expect: only({ director: 200, manager: 200, managerAlone: 200, developer: 200, officerA: 404, officerB: 404, liar: 404 }),
   },
   // The status of an invoice (17/12/2026): whoever acts on the case, as a note; the Director holds no case of nobody.
   'PUT /staff/cases/:id/invoices/:invoiceId/state': {

@@ -399,6 +399,6 @@ Modèles HTML du cabinet du 06/12/2026 : leur mise en page passe dans les PDF de
 ## Réponses du cabinet du 18/12/2026 : à faire
 Réponses à la page « Questions du cabinet » dont la suite n'est pas construite (DECISIONS.md, 18/12/2026) ; un lot chacune.
 - [ ] Question 466 : envoyer « Rappel avant échéance » (`reminder-0`) 5 jours avant l'échéance, dans le scénario par défaut
-- [ ] Question 485 : choisir si les commentaires internes figurent dans le dossier remis au créancier, exclus par défaut ; ce dossier n'existe pas encore : plan à valider par l'utilisateur avant le code
+- [x] Question 485 (`lot/dossier-creancier`) : « Préparer le dossier pour le créancier » dans l'onglet Documents d'un dossier, commentaires internes exclus par défaut et choisis un par un
 - [ ] Question 490 : liste des factures de chaque dossier dans l'espace créancier (statut et « Réf. facture »), en lecture seule
 - [ ] Question 493 : demande « Copie de facture » dans l'espace de paiement ; elle passe la facture en « Demande de duplicata » jusqu'au dépôt de la copie

@@ -286,7 +286,7 @@ async function documentOf(
         }),
         await tx.document.findFirst({
           where: { id: documentId, caseId },
-          select: { storageKey: true, kind: true, scanStatus: true, containsAccessCode: true },
+          select: { storageKey: true, kind: true, scanStatus: true, containsAccessCode: true, creditorFiles: { select: { id: true } } },
         }),
         await isInsolvent(tx, caseId),
       ] as const,
@@ -300,6 +300,8 @@ async function documentOf(
   if (!document) return { refusal: 'UNKNOWN_DOCUMENT' };
   if (document.scanStatus !== 'CLEAN') return { refusal: 'NOT_SCANNED' };
   if (document.containsAccessCode) return { refusal: 'CONTAINS_ACCESS_CODE' };
+  // « Dossier remis au créancier » (question 485): never to the debtor.
+  if (document.creditorFiles.length > 0) return { refusal: 'CREDITOR_FILE' };
   if (document.kind !== 'PDF') return { refusal: 'NOT_PDF' };
   const settings = await asApplication((tx) => SettingValues.read(tx));
   const firmText = (field: string) => settings.text('firm', 'cabinet', field);

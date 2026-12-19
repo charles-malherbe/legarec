@@ -615,7 +615,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'L’onglet « Commentaires » de la fiche réunit les commentaires internes de l’équipe sur le dossier ; son libellé en donne le nombre. Ils sont lus par tous ceux qui voient le dossier, et jamais par le créancier ni par le débiteur : ils n’apparaissent dans aucun courrier, e-mail, PDF ou export, ni dans ce que lit l’assistant IA.',
+            text: 'L’onglet « Commentaires » de la fiche réunit les commentaires internes de l’équipe sur le dossier ; son libellé en donne le nombre. Ils sont lus par tous ceux qui voient le dossier, et jamais par le débiteur : ils n’apparaissent dans aucun courrier, e-mail ou export, ni dans ce que lit l’assistant IA. Le créancier n’en lit aucun, sauf ceux qu’un collaborateur choisit un par un en préparant le dossier qui lui est remis ([voir](/aide/statuts-dossier#dossier-creancier)) : écrivez-les en pensant qu’ils peuvent être communiqués.',
           },
           {
             kind: 'list',
@@ -629,6 +629,25 @@ export const ARTICLES: Article[] = [
           {
             kind: 'note',
             text: 'Les commentaires suivent la conservation du dossier : ils disparaissent avec ses données, cinq ans après sa clôture ou dès un effacement demandé par le débiteur. Chaque ajout, modification, suppression et rétablissement est noté au journal d’audit, sans le texte.',
+          },
+        ],
+      },
+      {
+        id: 'dossier-creancier',
+        title: 'Préparer le dossier pour le créancier',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Dans l’onglet « Documents » d’un dossier sur lequel vous agissez, même clos, « Préparer le dossier pour le créancier » écrit un PDF : factures, paiements reçus, solde, échéancier et actions menées, celles que le créancier voit déjà dans son espace. Des valeurs du cabinet encore entre crochets l’empêchent : complétez-les dans Paramètres › Cabinet.',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Commentaires internes : aucun n’y figure par défaut. « Inclure des commentaires internes » en montre la liste, où rien n’est coché ; cochez un par un ceux que le créancier pourra lire, y compris ceux d’un collègue (100 au plus). Le PDF donne leur date et ce qu’ils concernent, jamais le nom de leur auteur ; le code d’accès du débiteur y est masqué.',
+              'Relire, puis partager : « Préparer le PDF » range le fichier dans les documents du dossier, « Non partagé », et l’ouvre. Relisez-le, puis « Partager au créancier » ; la confirmation rappelle le nombre de commentaires inclus. Il apparaît alors dans « Relevés et rapports » de son espace.',
+              'Un commentaire choisi qui change ou disparaît avant l’écriture du PDF arrête la préparation : relisez les commentaires, puis recommencez. Une fois écrit, le PDF garde leur texte, même si l’auteur les modifie ou les supprime ensuite.',
+              'Ce PDF ne part jamais au débiteur : « Envoyer » n’est pas proposé. L’historique du dossier et le journal d’audit notent la préparation et le nombre de commentaires, jamais leur texte.',
+            ],
           },
         ],
       },
@@ -750,7 +769,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['creer-un-dossier', 'envoyer-une-relance', 'enregistrer-un-paiement'],
-    updated: '17/12/2026',
+    updated: '18/12/2026',
   },
   // Créanciers
   {
@@ -2204,6 +2223,7 @@ export const ARTICLES: Article[] = [
               '« Rattacher à un dossier », dans le détail d’un fichier à classer : cherchez le dossier par débiteur, SIRET, référence ou n° de facture, parmi les dossiers ouverts sur lesquels vous agissez, puis « Rattacher » et confirmez. Le document rejoint le dossier ; l’historique du dossier (« Document rattaché au dossier »), celui du document (« Rattaché au dossier ») et le journal d’audit le notent. Un fichier à classer n’est vu que par qui l’a importé, par le Responsable du recouvrement et par le Développeur avec la délégation administrative, pour le compte du Directeur (qui le rattache aux dossiers qu’il traite, jamais à celui d’un Directeur) ; un fichier bloqué par l’antivirus ne se rattache pas.',
               '« Mettre à la corbeille », dans le détail d’un document (et dans les actions groupées du Directeur) : réservé au Directeur sur ses dossiers, au Responsable du recouvrement et au Développeur qui agit pour le Directeur avec la délégation administrative. Après confirmation, le document disparaît des listes, du dossier et des espaces créancier et débiteur ; « Annuler » le remet aussitôt. Une preuve reste toujours : courrier ou LRAR envoyé, accusé de réception, original avec code, quittance, échéancier, pièce d’un message ou d’une réponse au créancier, document comptable ; un document partagé au créancier ou visible du débiteur aussi, et un fichier en cours d’analyse attend son résultat. Le détail dit alors pourquoi.',
               '« Corbeille », sous les catégories : les documents mis à la corbeille sur les dossiers où vous agissez, avec qui les y a mis, quand, et le jour où ils seront effacés. « Restaurer » remet un document à sa place, pendant 30 jours ; ensuite il est effacé définitivement, la nuit, avec son fichier. L’historique du dossier et le journal d’audit notent chaque mise à la corbeille et chaque restauration.',
+              'Un dossier préparé pour le créancier (« dossier-creancier-… », [La fiche d’un dossier](/aide/statuts-dossier#dossier-creancier)) indique dans son détail le nombre de commentaires internes inclus ; il se partage au créancier, mais ne s’envoie jamais au débiteur.',
               '« + Nouveau courrier » ouvre [Rédiger un courrier](/documents/rediger).',
             ],
           },
@@ -3217,7 +3237,10 @@ export const ARTICLES: Article[] = [
               ],
               ['Déposer des créances', 'Une créance avec sa facture PDF, ou un lot en CSV ou Excel'],
               ['Reversements', 'Prochain reversement et historique, relevés PDF et CSV, factures et avoirs du cabinet en PDF'],
-              ['Relevés et rapports', 'Rapports mensuels, documents partagés sur ses dossiers et convention de mandat signée, à télécharger'],
+              [
+                'Relevés et rapports',
+                'Rapports mensuels, documents partagés sur ses dossiers (dont le dossier que le cabinet lui a préparé) et convention de mandat signée, à télécharger',
+              ],
             ],
           },
           {
@@ -3255,7 +3278,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['valider-un-depot', 'releve-de-reversement', 'espace-debiteur'],
-    updated: '17/12/2026',
+    updated: '18/12/2026',
   },
   {
     slug: 'espace-debiteur',
