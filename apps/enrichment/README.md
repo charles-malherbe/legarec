@@ -186,7 +186,7 @@ API Recherche d'entreprises (`recherche-entreprises.api.gouv.fr`), documentation
 
 Une entreprise cessée perd 0,2. Deux entreprises à moins de 0,15 : `AMBIGUOUS`, cinq candidats au plus dans `siren`.
 
-**Opposition inscrite au registre** : une entreprise peut y refuser la prospection commerciale (article R. 123-320 du Code de commerce) ou demander une diffusion partielle. Avec `ENRICHMENT_PURPOSE=prospecting` (par défaut), elle n'est pas traitée du tout (`refusedBy: REGISTER`). Avec `other`, si la finalité n'est pas la prospection, ce refus ne s'applique pas. Le choix dépend de la finalité écrite au registre des traitements (question 521). Notre liste d'opposition vaut dans les deux cas.
+**Opposition inscrite au registre** : une entreprise peut y refuser la prospection commerciale (article R. 123-320 du Code de commerce) ou demander une diffusion partielle. Avec `ENRICHMENT_PURPOSE=prospecting` (par défaut), elle n'est pas traitée du tout (`refusedBy: REGISTER`). Avec `other`, si la finalité n'est pas la prospection, ce refus ne s'applique pas. La production est réglée sur `other` : le service sert au recouvrement (réponse de l'utilisateur du 19/12/2026), finalité à écrire au registre des traitements. Notre liste d'opposition vaut dans les deux cas.
 
 ### TVA intracommunautaire (`vies`)
 
@@ -205,7 +205,7 @@ Le numéro est calculé (FR, clé de deux chiffres, SIREN ; clé = (12 + 3 × (S
 - Saturation (`MS_MAX_CONCURRENT_REQ`, `GLOBAL_MAX_CONCURRENT_REQ`) : deux nouveaux essais, après 1 puis 3 secondes. Blocage : plus aucune demande pendant une heure.
 - Cache : un numéro actif, la durée du cache ; un numéro inactif, un jour.
 - Le nom et l'adresse que renvoie VIES ne sont ni lus ni gardés.
-- **Conditions d'utilisation de VIES** : elles réservent le service à la vérification des clients d'une opération intracommunautaire et interdisent toute autre extraction (question 527). `ENRICHMENT_VIES_ENABLED=false` coupe la source ; `vatNumber` disparaît alors des réponses.
+- **Conditions d'utilisation de VIES** : elles réservent le service à la vérification des clients d'une opération intracommunautaire et interdisent toute autre extraction (question 527). `ENRICHMENT_VIES_ENABLED=false` coupe la source ; `vatNumber` disparaît alors des réponses. C'est le réglage de la production tant que la question est ouverte.
 
 ### Site officiel (`website`)
 
