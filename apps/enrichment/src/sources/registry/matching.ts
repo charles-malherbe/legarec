@@ -4,13 +4,14 @@ import type { Establishment, Unit } from './client';
  * Trading forms and small words: « la société Exemple SAS » and « EXEMPLE » are the same name. « SCI » is not among them: the
  * « SCI Exemple » that owns the walls is another company than « Exemple », often at the same address.
  */
-const SILENT = new Set(
+export const SILENT: ReadonlySet<string> = new Set(
   'SA SAS SASU SARL EURL SNC SCOP SCA SE SELARL SELAS SELAFA SELCA SEM GIE EARL GAEC EI EIRL ETS ETABLISSEMENTS ETABLISSEMENT STE SOCIETE CIE COMPAGNIE ET DE DU DES LA LE LES L D AU AUX EN'.split(
     ' ',
   ),
 );
 
-function plain(text: string): string[] {
+/** The words of a name, without accents, in capitals. */
+export function plain(text: string): string[] {
   return (
     text
       .replace(/œ/giu, 'oe')

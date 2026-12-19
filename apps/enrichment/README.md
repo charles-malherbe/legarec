@@ -12,8 +12,8 @@ Service séparé (décision du 18/12/2026) : son propre conteneur, son propre fi
 | 2 | Modèle de données et orchestrateur (statuts, confiance, fusion sans écrasement, résultat partiel) | fait |
 | 3 | Registre (API Recherche d'entreprises), SIREN/SIRET, NAF rév. 2 et NAF 2025 | fait |
 | 4 | TVA intracommunautaire et VIES | fait |
-| 5 | Site officiel (robots.txt, mentions légales, JSON-LD, liens `tel:` et `mailto:`) | à venir |
-| 6 | Téléphones | à venir |
+| 5 | Site officiel (robots.txt, mentions légales, JSON-LD, liens `tel:` et `mailto:`) | fait |
+| 6 | Téléphones | fait |
 | 7 | E-mail nominatif (formats, MX, SMTP simulé, catch-all) | à venir |
 | 8 | Jobs, CSV, webhook signé | à venir |
 | 9 | CLI d'enrichissement, connecteur CRM | à venir |
@@ -144,6 +144,33 @@ Le numéro est calculé (FR, clé de deux chiffres, SIREN ; clé = (12 + 3 × (S
 - Cache : un numéro actif, la durée du cache ; un numéro inactif, un jour.
 - Le nom et l'adresse que renvoie VIES ne sont ni lus ni gardés.
 - **Conditions d'utilisation de VIES** : elles réservent le service à la vérification des clients d'une opération intracommunautaire et interdisent toute autre extraction (question 527). `ENRICHMENT_VIES_ENABLED=false` coupe la source ; `vatNumber` disparaît alors des réponses.
+
+### Site officiel (`website`)
+
+Après le registre. Remplit `domain`, `phone`, `genericEmail`, et `siren` quand personne ne le connaît ; `address` seulement si le registre n'en donne pas.
+
+**Trouver le site**, dans cet ordre : le site fourni ; le domaine d'un e-mail professionnel (jamais celui d'une messagerie : Gmail, Orange, Free…) ; à défaut, si le SIREN est connu, quatre domaines au plus formés sur le nom (`monexemple.fr`, `mon-exemple.fr`, `.com`). Avec `ENRICHMENT_BRAVE_SEARCH_KEY` (vide par défaut), le moteur Brave propose ensuite trois sites au plus. Un site deviné ou proposé ne compte que si ses pages montrent le SIREN de l'entreprise.
+
+| Ce que montre le site | `domain` |
+|---|---|
+| le SIREN connu | 0,97, vérifié |
+| aucun SIREN n'était connu, et les mentions légales en donnent un seul pour l'éditeur | 0,92, vérifié ; 0,85 si un nom avait été fourni, que le registre doit encore reconnaître |
+| pas de SIREN, mais le nom de l'entreprise dans le titre | 0,85 |
+| rien de tout cela | 0,75 (site fourni), 0,70 (domaine de l'e-mail) |
+| le SIREN d'une autre entreprise | `UNKNOWN` : rien n'est repris du site |
+
+Téléphone : 0,95 dans les données structurées (JSON-LD), 0,93 dans un lien `tel:`, 0,80 dans le texte. Rien de ce que dit le site n'est plus sûr que le site. Un numéro répété sur plus de pages l'emporte ; sinon `AMBIGUOUS`. Les fax sont écartés.
+
+- **Mentions légales** : elles citent souvent d'autres sociétés. Ce qui concerne l'hébergeur est écarté ; l'éditeur est reconnu aux mots qui précèdent le numéro (« édité par », « créé par », « filiale de »…) et au nom du site. Dans le doute, les SIREN sont des candidats et aucun n'est choisi.
+- **Second passage** : quand le site donne le SIREN, le registre puis VIES sont interrogés avec ce numéro.
+- **Adresses nominatives** : jamais rendues ni gardées en clair ; seule leur empreinte HMAC sert, au lot 7, à reconnaître une adresse déjà supposée.
+- **Politesse** : `User-Agent` `LegarecEnrichment/1.0 (+https://legarec.fr)`, `robots.txt` respecté (RFC 9309, `Crawl-delay` compris), une page à la fois, 5 pages au plus (`ENRICHMENT_SITE_MAX_PAGES`), 1 Mo et 6 secondes par page, 25 secondes en tout. Pour interdire la visite : `User-agent: LegarecEnrichment` puis `Disallow: /`. Un site est relu quand son résultat sort du cache.
+- **Jamais visités** : réseaux sociaux (LinkedIn compris), annuaires et places de marché, même par une redirection. Chaque redirection vers un autre domaine repasse par la liste d'opposition, `robots.txt` et la protection SSRF.
+- **Limite** : un site qui n'affiche rien sans JavaScript, ou qui refuse les robots (403), ne donne rien ; les protections ne sont jamais contournées.
+
+### Téléphones (`numbering-plan`)
+
+`phoneE164` (« +33199001234 ») et `phoneType` (`FIXED`, `MOBILE`, `VOIP`, `SPECIAL`) du numéro fourni ou trouvé, d'après les plans de numérotation de libphonenumber ; un numéro sans indicatif est lu dans le pays de la fiche (`FR` par défaut). Un numéro fourni qui n'existe dans aucun plan est `INVALID`. Personne n'est appelé : un numéro possible n'est pas forcément attribué.
 
 ## Liste d'opposition
 

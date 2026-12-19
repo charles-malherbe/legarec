@@ -64,6 +64,10 @@ const schema = z.object({
     .enum(['true', 'false'])
     .default('true')
     .transform((value) => value === 'true'),
+  /** Pages read at most on the site of a company, robots.txt not counted. */
+  ENRICHMENT_SITE_MAX_PAGES: positive(5, 20),
+  /** Key of the Brave Search API, to find the site of a company. Empty, the default: no search engine is asked. */
+  ENRICHMENT_BRAVE_SEARCH_KEY: z.string().trim().default(''),
   /** The page that says who is asking, sent in the User-Agent of every request. */
   ENRICHMENT_CONTACT_URL: z.url({ protocol: /^https$/u }).default('https://legarec.fr'),
   /** Days a job and its results are kept, then purged. */

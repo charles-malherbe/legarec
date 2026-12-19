@@ -30,6 +30,8 @@ interface Link {
   verifies: boolean;
   /** The name given contradicts the SIREN given: nothing of that company is filled in, it is only shown. */
   doubtful?: boolean;
+  /** The SIREN comes from another source, and the register merely knows it: that is no second confirmation. */
+  echo?: boolean;
 }
 const BY_NUMBER: Link = { method: 'number-lookup', confidence: 0.99, verifies: true };
 /** Below, the name given and the name registered are two different names; above the second, the same one. */
@@ -91,10 +93,16 @@ export class RegistrySource implements Source {
     if (unit.siren_conserve && unit.siren_conserve !== unit.siren) return this.duplicate(context, unit, found.checkedAt);
 
     const { company } = context.record;
+    // A SIREN read on a site is no surer here than it was there.
+    const trust = Math.min(BY_NUMBER.confidence, context.trust('siren') ?? context.trust('siret') ?? 0);
+    const byNumber = { ...BY_NUMBER, confidence: trust, verifies: trust >= 0.9, echo: trust < BY_NUMBER.confidence };
     const similarity = company ? similarityTo(unit, company) : null;
     const doubtful = similarity !== null && similarity < DIFFERENT;
-    const link = doubtful ? { ...BY_NUMBER, method: 'number-lookup-name-mismatch', confidence: 0.5, verifies: false, doubtful } : BY_NUMBER;
-    this.tell(context, unit, link, found.checkedAt, coherent && !place ? null : place);
+    const link = doubtful ? { ...byNumber, method: 'number-lookup-name-mismatch', confidence: 0.5, verifies: false, doubtful } : byNumber;
+    // A number that was only probable, and leads to the very name the caller gave: each confirms the other.
+    const confirmed =
+      similarity !== null && similarity >= SAME && trust < 0.9 ? { ...link, method: 'number-and-name', confidence: 0.95, verifies: true, echo: false } : link;
+    this.tell(context, unit, confirmed, found.checkedAt, coherent && !place ? null : place);
     if (company && similarity !== null) {
       const sourceUrl = pageOf(unit.siren);
       const base = { sourceUrl, checkedAt: found.checkedAt };
@@ -176,7 +184,7 @@ export class RegistrySource implements Source {
     if (this.refuses(unit)) return context.refuse();
     const { method, confidence, verifies } = link;
     const provenance = { method, confidence, verifies, sourceUrl: pageOf(unit.siren), checkedAt };
-    context.report('siren', { ...provenance, value: unit.siren });
+    if (!link.echo) context.report('siren', { ...provenance, value: unit.siren });
     const { current, next } = activitiesOf(unit);
     const where = place ?? unit.siege;
     const closed =

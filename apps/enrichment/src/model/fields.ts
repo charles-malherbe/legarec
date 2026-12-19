@@ -24,6 +24,8 @@ export const FIELDS = [
   'genericEmail',
   'email',
   'phone',
+  'phoneE164',
+  'phoneType',
 ] as const;
 export type FieldName = (typeof FIELDS)[number];
 export type FieldValue = string | string[];
