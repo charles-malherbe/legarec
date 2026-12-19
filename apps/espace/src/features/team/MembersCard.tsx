@@ -79,22 +79,15 @@ export function MembersCard() {
       body:
         item.role === 'CREDITOR'
           ? 'Le compte est désactivé (jamais supprimé). Il n’accède plus au portail partenaires ; ses dossiers et l’historique sont conservés.'
-          : user.role === 'DEVELOPER'
-            ? // The Developer sees no case: someone who holds some is disabled by the Director or the manager (03/12/2026).
-              'Le compte est désactivé (jamais supprimé), le mot de passe de sa boîte OVH est retiré et l’historique est conservé. Un collaborateur qui a encore des dossiers est désactivé par le Directeur ou le Responsable, qui les réattribuent.'
-            : 'Le compte est désactivé (jamais supprimé). Ses dossiers sont réattribués par le Responsable, le mot de passe de sa boîte OVH est retiré et l’historique est conservé.',
+          : 'Le compte est désactivé (jamais supprimé). Ses dossiers sont réattribués par le Responsable, le mot de passe de sa boîte OVH est retiré et l’historique est conservé.',
       confirmLabel: 'Désactiver',
       reasonLabel: 'Motif',
       details: [
         { k: item.role === 'CREDITOR' ? 'Interlocuteur' : 'Collaborateur', v: personName(item.firstName, item.lastName) },
         { k: 'Rôle', v: ROLE_LABELS[item.role] },
-        ...(user.role === 'DEVELOPER' && item.role !== 'CREDITOR'
-          ? []
-          : [
-              item.role === 'CREDITOR'
-                ? { k: 'Créancier', v: companyName(item.creditor) }
-                : { k: 'Dossiers à réattribuer', v: `${item.cases}${manager ? ` → ${personName(manager.firstName, manager.lastName)}` : ''}` },
-            ]),
+        item.role === 'CREDITOR'
+          ? { k: 'Créancier', v: companyName(item.creditor) }
+          : { k: 'Dossiers à réattribuer', v: `${item.cases}${manager ? ` → ${personName(manager.firstName, manager.lastName)}` : ''}` },
       ],
       onConfirm: async (reason) => {
         await change(`/members/${item.id}/disable`, { body: { reason, cases: item.cases } });
@@ -118,7 +111,7 @@ export function MembersCard() {
   const remove = (item: Member) => {
     const name = personName(item.firstName, item.lastName);
     const partner = item.role === 'CREDITOR';
-    const returned = item.status === 'ACTIVE' && !partner && user.role !== 'DEVELOPER';
+    const returned = item.status === 'ACTIVE' && !partner;
     return confirm({
       tone: 'danger',
       title: `Supprimer le compte de ${name} ?`,
@@ -168,7 +161,7 @@ export function MembersCard() {
     toast({ message: 'Poste 3CX enregistré.', undo: () => void change(`/members/${editing.id}/extension`, { method: 'PUT', body: { extension: before } }) });
     setEditing(null);
   };
-  const kinds = KINDS.filter(([id]) => id !== 'creditors' || user.role !== 'DEVELOPER');
+  const kinds = KINDS;
   const test = KINDS.find(([id]) => id === kind)?.[2] ?? (() => true);
   const rows = data.members.filter((item) => test(item) && matches(query, item.firstName, item.lastName, item.email, item.login));
   const open = data.members.find((item) => item.id === openId);
@@ -195,16 +188,12 @@ export function MembersCard() {
       barTone: 'success',
       opens: 'team',
     },
-    ...(user.role === 'DEVELOPER'
-      ? []
-      : [
-          {
-            label: 'Accès créanciers',
-            value: String(partners.filter(active).length),
-            sub: partners.length ? `pour ${plural(firms, 'créancier')}` : 'aucun accès ouvert',
-            opens: 'creditors' as const,
-          },
-        ]),
+    {
+      label: 'Accès créanciers',
+      value: String(partners.filter(active).length),
+      sub: partners.length ? `pour ${plural(firms, 'créancier')}` : 'aucun accès ouvert',
+      opens: 'creditors' as const,
+    },
     {
       label: '2FA à activer',
       value: String(exposed.length),

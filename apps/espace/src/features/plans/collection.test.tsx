@@ -77,11 +77,11 @@ describe('payment plans', () => {
     expect(screen.getByText('En attente du gestionnaire')).toBeVisible();
     expect(screen.queryByRole('button', { name: /^Valider/ })).toBeNull();
   });
-  it('lets the delegated Developer act on the plans for the Director, but not validate them (question 410, 13/12/2026)', async () => {
+  it('lets the Developer act on the plans in his own name, but not validate them (question 410; 19/12/2026)', async () => {
     openAs('dev', '/echeanciers');
-    expect(await screen.findByText('Pour le compte du Directeur')).toBeVisible();
     // The validation of a long plan stays the Responsable's (question 86).
     expect(await screen.findAllByText('En attente du Responsable')).toHaveLength(2);
+    expect(screen.queryByText('Pour le compte du Directeur')).toBeNull();
     expect(screen.queryByRole('button', { name: /^Valider/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Proposer un échéancier à Fromagerie Durand' })).toBeVisible();
     expect((await call('dev', '/payment-plans/requests/q1', { decision: 'APPROVED', version: 1 }, 'PUT')).status).toBe(403);

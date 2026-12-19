@@ -9,6 +9,7 @@ import {
   type EmailThread,
   type MessageTemplate,
   type SmsThread,
+  directs,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { ACCOUNTS } from '../accounts';
@@ -409,7 +410,7 @@ let sms = seedSms();
  * « Lever le STOP », as the API: the manager, the Director on a case of their own, and the Developer for the Director on a
  * case he acts on (question 410); a number of no case stays the manager's (whoever acts on its thread).
  */
-const liftsStop = (session: Session) => session.role === 'DIRECTOR' || handlesAsManager(session);
+const liftsStop = (session: Session) => directs(session.role) || handlesAsManager(session);
 /** A reason to go beyond the cap of contacts is for the manager or the Director (question 214); the API counts the cap. */
 const mayGiveCapReason = (session: Session, reason: string | undefined) => reason === undefined || ['COLLECTION_MANAGER', 'DIRECTOR'].includes(session.role);
 /**

@@ -10,6 +10,8 @@ import {
   SERVICE_STATUS_LABELS,
   servicesStatus,
   settingsSection,
+  tcxApiOf,
+  TCX_LICENCES,
   type SettingsSection,
   type ServiceSecret,
   type ServiceStatusId,
@@ -132,11 +134,26 @@ export const DECIDED_ELSEWHERE: Record<string, string> = {
   t3: 'Se règle dans Assistant IA',
   t4: 'Toujours actif en production',
 };
+/** What the licence of 4 extensions, without the API, leaves aside (19/12/2026): said beside each line instead. */
+const WITHOUT_API: Record<string, string> = {
+  'instance-link': 'Non utilisée avec cette licence',
+  records: 'Pas avec la licence 4 postes',
+  t4: 'Pas avec la licence 4 postes',
+};
+/** The note beside an option of « Téléphonie », with the licence saved. */
+export const telephonyNote = (field: string, licence: string | undefined): string | undefined =>
+  (!tcxApiOf(licence) ? WITHOUT_API[field] : undefined) ?? DECIDED_ELSEWHERE[field];
+
+/** A line that the licence of 4 extensions does not use (19/12/2026): never asked for. */
+const UNUSED = { state: 'Non utilisées avec cette licence', tone: 'neutral' as const };
 
 function TelephonyState({ data }: { data: SettingsSection }) {
   const key = useKeys();
   const mode = savedMode(data);
-  const needed = mode === 'Production';
+  // « Licence 3CX » (19/12/2026): with 4 extensions, neither the keys nor the address are asked for.
+  const licence = savedMode(data, 'licence') || TCX_LICENCES[0];
+  const api = tcxApiOf(licence);
+  const needed = mode === 'Production' && api;
   const places = useApi(settingsSection, '/settings/techniques/secrets');
   const address = places.data ? savedMode(places.data, 'instance') : null;
   const team = useApi(membersData, '/members');
@@ -146,30 +163,46 @@ function TelephonyState({ data }: { data: SettingsSection }) {
     <StateCard service="TELEPHONY" works="Legarec est relié à 3CX." caption="Ce qu’il faut pour relier 3CX">
       {() => [
         modeLine('Mode de la téléphonie', mode),
-        key(
-          'Deux clés de l’API 3CX',
-          'Créées dans la console 3CX, avec une licence Enterprise d’au moins 8 appels simultanés.',
-          ['TCX_API_CLIENT_ID', 'TCX_API_CLIENT_SECRET'],
-          needed,
-        ),
+        { id: 'licence', label: 'Licence 3CX', hint: 'Réglage enregistré, plus bas sur cette page', state: licence, tone: 'neutral' },
+        api
+          ? key(
+              'Deux clés de l’API 3CX',
+              'Créées dans la console 3CX, avec la licence 8 postes, qui donne l’API Call Control.',
+              ['TCX_API_CLIENT_ID', 'TCX_API_CLIENT_SECRET'],
+              needed,
+            )
+          : {
+              id: 'TCX_API_CLIENT_ID,TCX_API_CLIENT_SECRET',
+              label: 'Deux clés de l’API 3CX',
+              hint: 'La licence 4 postes ne donne pas l’API Call Control : Legarec ne demande rien à 3CX.',
+              ...UNUSED,
+            },
         {
           id: 'address',
           label: 'Adresse du standard',
-          hint: (
+          hint: api ? (
             <>
               L’adresse web de votre 3CX, en https. <To to={SECRETS}>Secrets et clés</To>
+            </>
+          ) : (
+            <>
+              Avec cette licence, elle ne sert qu’au bouton « Ouvrir 3CX » de la page Appels. <To to={SECRETS}>Secrets et clés</To>
             </>
           ),
           ...(address === null
             ? { state: places.isError ? 'Non lu' : 'Lecture…', tone: 'neutral' as const }
             : address
               ? { state: 'Enregistrée', tone: 'success' as const }
-              : { state: needed ? 'À saisir' : 'Non saisie', tone: needed ? ('warning' as const) : ('neutral' as const) }),
+              : !api
+                ? { state: 'Non utilisée avec cette licence', tone: 'neutral' as const }
+                : { state: needed ? 'À saisir' : 'Non saisie', tone: needed ? ('warning' as const) : ('neutral' as const) }),
         },
         {
           id: 'extensions',
           label: 'Postes de l’équipe',
-          hint: 'Sans poste, un collaborateur ne voit ni ses appels entrants ni son état. Liste plus bas sur cette page',
+          hint: api
+            ? 'Sans poste, un collaborateur ne voit ni ses appels entrants ni son état. Liste plus bas sur cette page'
+            : 'Affiché dans la page Appels. Avec cette licence, ni appel entrant ni état des postes. Liste plus bas sur cette page',
           ...(team.data
             ? { state: `${extensions} sur ${people.length}`, tone: extensions > 0 ? ('success' as const) : ('warning' as const) }
             : { state: team.isError ? 'Non lu' : 'Lecture…', tone: 'neutral' as const }),
@@ -323,16 +356,32 @@ function TelephonyGuide() {
           ]}
         />
       </Carte>
+      <Carte title="Ce qui change selon la licence" padding="none">
+        <Cases
+          caption="Téléphonie selon la licence 3CX"
+          heads={['Licence', 'Ce que fait Legarec']}
+          rows={[
+            [
+              TCX_LICENCES[0],
+              'L’API Call Control de 3CX, avec ses deux clés et l’adresse du standard : appels entrants, état des postes, raccrochage depuis Legarec, enregistrements retrouvés et écoutés dans Legarec.',
+            ],
+            [
+              TCX_LICENCES[1],
+              'Rien n’est demandé à 3CX. L’appel part de l’application 3CX par le lien d’appel ; Legarec chronomètre l’appel et garde la fiche. Pas de fenêtre d’appel entrant, pas d’état des postes, pas de raccrochage depuis Legarec, aucun enregistrement cherché ni écouté depuis Legarec. Les clés et l’adresse ne sont pas demandées.',
+            ],
+          ]}
+        />
+      </Carte>
       <Carte title="D’un appel au dossier">
         <Steps
           items={[
             <>
               Le collaborateur appelle depuis <To to="/appels">Appels</To>, ou depuis la fiche d’un dossier : son application 3CX compose le numéro.
             </>,
-            'Un débiteur connu qui appelle ouvre la fenêtre « Appel entrant », en cinq secondes au plus.',
-            'L’état des postes (disponible, en pause, en appel, absent) est relu toutes les quinze secondes.',
+            'Avec la licence 8 postes, un débiteur connu qui appelle ouvre la fenêtre « Appel entrant », en cinq secondes au plus.',
+            'Avec la licence 8 postes, l’état des postes (disponible, en pause, en appel, absent) est relu toutes les quinze secondes.',
             'Après l’appel, la fiche enregistre le résultat dans l’historique du dossier.',
-            '3CX dépose l’enregistrement sur ce serveur. Il s’écoute dans Legarec pendant six mois, si l’appel a été annoncé comme enregistré.',
+            'Avec la licence 8 postes, 3CX dépose l’enregistrement sur ce serveur. Il s’écoute dans Legarec pendant six mois, si l’appel a été annoncé comme enregistré.',
           ]}
         />
       </Carte>

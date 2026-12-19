@@ -1,4 +1,4 @@
-import { SERVICE_STATUS_IDS, servicesStatus, type ServicesStatus, type ServiceStatus } from '@legarec/contracts';
+import { SERVICE_STATUS_IDS, servicesStatus, TCX_LICENCES, type ServicesStatus, type ServiceStatus } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { setServices, startApp, type TestApp } from '../../../test/app';
@@ -314,6 +314,32 @@ describe('the state of a service', () => {
         made.facts.ovh_keys = false;
       }),
     ).toBe('NOT_CONFIGURED NO_KEY');
+  });
+
+  it('says of 3CX with the licence of 4 extensions that it is in service, without its keys, address nor presence (19/12/2026)', () => {
+    const withoutApi = (made: StatusInput) => {
+      made.services.telephonyApi = false;
+      made.facts.telephony_keys = false;
+      made.facts.telephony_address = false;
+      made.facts.telephony_silent = true;
+    };
+    expect(of('TELEPHONY', withoutApi)).toBe('OPERATIONAL NO_API_LICENCE');
+    // Still simulated before anything else; with the API, a missing key is said as before.
+    expect(
+      of('TELEPHONY', (made) => {
+        withoutApi(made);
+        made.services.telephony = false;
+      }),
+    ).toBe('SIMULATED NOT_IN_PRODUCTION');
+    expect(
+      of('TELEPHONY', (made) => {
+        made.facts.telephony_keys = false;
+      }),
+    ).toBe('NOT_CONFIGURED NO_KEY');
+    // The licence is read from its setting: the one with the API until it is changed.
+    expect(serviceSetup(() => undefined, 'production').telephonyApi).toBe(true);
+    expect(serviceSetup((key) => (key === 'technical.telephonie.licence' ? TCX_LICENCES[1] : undefined), 'production').telephonyApi).toBe(false);
+    expect(serviceSetup((key) => (key === 'technical.telephonie.licence' ? TCX_LICENCES[0] : undefined), 'test').telephonyApi).toBe(true);
   });
 
   it('says of the assistant whether it is off, incomplete, simulated or spent', () => {

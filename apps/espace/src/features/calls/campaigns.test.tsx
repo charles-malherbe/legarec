@@ -75,20 +75,20 @@ describe('the campaigns of calls (question 242)', () => {
     );
   });
 
-  it('are created by whoever calls, the Developer for the Director too, in the simulation as in the API', async () => {
+  it('are created by whoever calls, the Developer in his own name (19/12/2026), in the simulation as in the API', async () => {
     const body = { name: 'Essai', minDaysLate: 30, minAmount: null, creditorId: null };
     expect((await call('hb', '/calls/campaigns', body)).status).toBe(201);
     expect((await call('ad', '/calls/campaigns', { ...body, name: 'Essai bis' })).status).toBe(201);
-    // Under the administrative delegation (question 410): both names, his and the Director's.
+    // As the Director, without any delegation: his name alone, never « pour le compte de ».
     const listed = (await (await call('dev', '/calls/campaigns')).json()) as { canManage: boolean };
     expect(listed.canManage).toBe(true);
     expect((await call('dev', '/calls/campaigns', { ...body, name: 'Autre essai' })).status).toBe(201);
     const { campaigns } = (await (await call('dev', '/calls/campaigns')).json()) as { campaigns: { name: string; author: string }[] };
-    expect(campaigns.find((item) => item.name === 'Autre essai')?.author).toBe('Nora PETIT pour le compte de Marie DUBREUIL');
-    // Without it, nothing.
-    state.delegations = ALL_DELEGATIONS.filter((slot) => slot !== 'developer/administrative');
+    expect(campaigns.find((item) => item.name === 'Autre essai')?.author).toBe('Nora PETIT');
+    // Every delegation withdrawn, he still creates them.
+    state.delegations = [];
     try {
-      expect((await call('dev', '/calls/campaigns', { ...body, name: 'Encore un essai' })).status).toBe(403);
+      expect((await call('dev', '/calls/campaigns', { ...body, name: 'Encore un essai' })).status).toBe(201);
     } finally {
       state.delegations = [...ALL_DELEGATIONS];
     }

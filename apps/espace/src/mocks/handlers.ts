@@ -15,6 +15,7 @@ import {
   type SearchResult,
   type Session,
   type ShellData,
+  directs,
 } from '@legarec/contracts';
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import { ACCOUNTS, DEMO_PASSWORD } from './accounts';
@@ -39,7 +40,7 @@ import { collectionHandlers } from './routes/collection';
 import { canSeeCreditor, creditorHandlers } from './routes/creditors';
 import { mayRead } from './visibility';
 import { audit } from './audit';
-import { exportResponse, done, forbidden, unauthorized } from './http';
+import { exportResponse, done, unauthorized } from './http';
 import { currentSession, setAccount, state } from './state';
 
 const MAX_FAILURES = 5;
@@ -115,7 +116,7 @@ function dashboardOf(session: Session): Dashboard {
       team: [],
       feed: base.feed.filter((item) => mayRead(session, item.text)),
     };
-  return { ...base, scope: session.role === 'DIRECTOR' ? 'GLOBAL' : 'TEAM', depositsWaiting: depositsWaiting(), priorities };
+  return { ...base, scope: directs(session.role) ? 'GLOBAL' : 'TEAM', depositsWaiting: depositsWaiting(), priorities };
 }
 
 const searchIndex = (session: NonNullable<ReturnType<typeof currentSession>>): SearchResult[] => [
@@ -177,7 +178,7 @@ const checkProof = http.all('/api/*', async ({ request }) => {
     if (!serviceOn && !Object.keys(sent).some((field) => isDirectorField(id, field))) return undefined;
   }
   const mayDo =
-    session.role === 'DIRECTOR' ||
+    directs(session.role) ||
     (serviceOn && hasDelegation(session, 'TECHNICAL')) ||
     action.includes('/account/') ||
     (action.includes('/secrets') || action.includes('/mailboxes')
@@ -372,16 +373,13 @@ export const handlers: HttpHandler[] = [
   http.get('/api/shell', () => {
     const session = currentSession();
     if (!session) return unauthorized();
-    const noCase = session.role === 'DEVELOPER';
     // As the API: among the last cases opened, those still readable, in their order.
     const index = searchIndex(session);
-    const recentCases = noCase ? [] : (state.recentCases.get(session.userId) ?? []).flatMap((id) => index.filter((hit) => hit.id === `d:${id}`));
+    const recentCases = (state.recentCases.get(session.userId) ?? []).flatMap((id) => index.filter((hit) => hit.id === `d:${id}`));
     return HttpResponse.json(
       {
-        creditors: noCase ? [] : CREDITORS.filter((item) => item.id === 'all' || canSeeCreditor(session, item.id)),
-        counts: noCase
-          ? { teamOnline: 0, remindersToday: 0, litigationUrgent: 0, callQueue: 0, unreadEmails: 0, unreadSms: 0 }
-          : { teamOnline: 3, remindersToday: 7, litigationUrgent: 2, callQueue: 24, unreadEmails: 12, unreadSms: 3 },
+        creditors: CREDITORS.filter((item) => item.id === 'all' || canSeeCreditor(session, item.id)),
+        counts: { teamOnline: 3, remindersToday: 7, litigationUrgent: 2, callQueue: 24, unreadEmails: 12, unreadSms: 3 },
         notifications: NOTIFICATIONS.filter((item) => mayRead(session, item.text)).map((item) => ({
           ...item,
           unread: item.unread && !state.readNotifications.has(item.id),
@@ -399,27 +397,25 @@ export const handlers: HttpHandler[] = [
   http.post('/api/search', async ({ request }) => {
     const session = currentSession();
     if (!session) return unauthorized();
-    if (session.role === 'DEVELOPER') return HttpResponse.json([]);
     const query = normalize(((await request.json()) as { query: string }).query);
     const digits = query.replace(/\s/g, '');
     const visible = searchIndex(session);
     return HttpResponse.json(
       visible.filter((item) => {
         const text = normalize(`${item.title} ${item.sub}`);
-        return text.includes(query) || (/^\d{3,}$/.test(digits) && text.replace(/\s/g, '').includes(digits));
+        // As the API: every word typed, in any order (19/12/2026).
+        return query.split(/\s+/u).every((word) => text.includes(word)) || (/^\d{3,}$/.test(digits) && text.replace(/\s/g, '').includes(digits));
       }),
     );
   }),
   http.get('/api/dashboard', () => {
     const session = currentSession();
     if (!session) return unauthorized();
-    if (session.role === 'DEVELOPER') return forbidden();
     return HttpResponse.json(dashboardOf(session));
   }),
   http.get('/api/dashboard/export', ({ request }) => {
     const session = currentSession();
     if (!session) return unauthorized();
-    if (session.role === 'DEVELOPER') return forbidden();
     const { period } = dashboardExportQuery.parse(Object.fromEntries(new URL(request.url).searchParams));
     audit(session, 'Export du tableau de bord');
     return exportResponse(dashboardBlocks(dashboardOf(session), period), 'tableau-de-bord', request);

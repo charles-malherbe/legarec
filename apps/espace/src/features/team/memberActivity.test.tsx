@@ -11,12 +11,12 @@ describe('the activity of a collaborator (11/12/2026)', () => {
     expect(await screen.findByRole('heading', { name: 'Activité des six derniers mois' })).toBeVisible();
     expect(screen.getByText('Promesses tenues')).toBeVisible();
   });
-  it('is never offered to the Developer', async () => {
+  it('is offered to the Developer as to the Director (19/12/2026), never to an officer for another', async () => {
     openAs('dev', '/compte?onglet=activite');
-    expect(await screen.findByRole('tab', { name: 'Profil', selected: true })).toBeVisible();
-    expect(screen.queryByRole('tab', { name: 'Activité' })).toBeNull();
-    expect((await call('dev', '/account/activity')).status).toBe(403);
-    expect((await call('dev', '/members/hb/activity')).status).toBe(403);
+    expect(await screen.findByRole('tab', { name: 'Activité', selected: true })).toBeVisible();
+    expect((await call('dev', '/account/activity')).status).toBe(200);
+    expect((await call('dev', '/members/hb/activity')).status).toBe(200);
+    expect((await call('dev', '/members/dev/activity')).status).toBe(404);
     expect((await call('hb', '/members/hb/activity')).status).toBe(403);
     expect((await call('ad', '/members/ad/activity')).status).toBe(404);
   });

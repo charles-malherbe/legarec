@@ -20,6 +20,7 @@ import {
   type LetterTemplate,
   type Session,
   todayInParis,
+  directs,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
@@ -241,7 +242,7 @@ export const resetDocuments = () => {
 /** « Corbeille » (17/12/2026): what was put there, with who did it and when. */
 const TRASH: { item: DocumentItem; on: string; by: string }[] = [];
 /** As the API (`app.may_trash`): the Director, the manager, the Developer for the Director. */
-const mayTrash = (session: Session) => session.role === 'DIRECTOR' || handlesAsManager(session);
+const mayTrash = (session: Session) => directs(session.role) || handlesAsManager(session);
 /** As `app.trash_reader`: a case one acts on, or a document to file one sees. */
 const trashReader = (session: Session, item: DocumentItem) =>
   item.caseId ? actsOn(session, item.caseId) : handlesAsManager(session) || item.author === `${session.firstName} ${session.lastName}`;
@@ -436,7 +437,7 @@ export const documentHandlers = [
           auditedReading: !item.caseId || !actsOn(session, item.caseId),
           canAct: !!item.caseId && actsOn(session, item.caseId),
           trash: trashOf(session, item),
-          ...(session.role === 'DIRECTOR' && item.id === 'd1' ? { sealedOriginal: true } : {}),
+          ...(directs(session.role) && item.id === 'd1' ? { sealedOriginal: true } : {}),
         })),
         found: shown.length,
         page: current,
@@ -689,7 +690,7 @@ export const documentHandlers = [
   http.get(
     '/api/documents/:id/original',
     guarded<Info>(readsCases, ({ params }, session) => {
-      if (session.role !== 'DIRECTOR') return forbidden();
+      if (!directs(session.role)) return forbidden();
       if (params.id !== 'd1') return notFound();
       audit(session, 'Original avec code d’accès consulté');
       return new HttpResponse('%PDF-1.4\n%%EOF\n', {
@@ -708,7 +709,7 @@ export const documentHandlers = [
         items: [
           { at: at('08:12'), title: 'Document généré', who: item.author === 'Automatique' ? null : item.author, tone: 'info' },
           { at: at('08:13'), title: 'Analysé : aucune menace', who: null, tone: 'success' },
-          ...(session.role === 'DIRECTOR' ? [{ at: at('09:40'), title: 'Téléchargé hors de ses dossiers', who: 'Directeur', tone: 'neutral' }] : []),
+          ...(directs(session.role) ? [{ at: at('09:40'), title: 'Téléchargé hors de ses dossiers', who: 'Directeur', tone: 'neutral' }] : []),
           ...(filed.has(item.id) ? [{ ...filed.get(item.id)!, title: 'Rattaché au dossier', tone: 'info' }] : []),
         ],
       });

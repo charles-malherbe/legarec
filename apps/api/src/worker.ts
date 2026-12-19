@@ -145,7 +145,12 @@ const letterTracking: LetterTracking = {
 };
 // 3CX has no test mode: simulated outside production, whatever the vault holds (lot T), and in production until
 // Paramètres techniques › Téléphonie says « Production » (11/12/2026).
-const telephony: TelephonySetup = { vault, production: config.NODE_ENV === 'production', real: () => live().telephony };
+const telephony: TelephonySetup = {
+  vault,
+  production: config.NODE_ENV === 'production',
+  real: () => live().telephony,
+  api: () => live().telephonyApi,
+};
 // SMTP and IMAP of the mailboxes of legarec.fr (lot R): OVH has no test mode, so only with the mailboxes in « Production ».
 const mail = {
   vault,

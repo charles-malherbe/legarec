@@ -10,11 +10,12 @@ import {
   type Delegation,
   type ServicesStatus,
   type Session,
+  directs,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { done, forbidden, guarded, notFound } from '../http';
-import { ALL_DELEGATIONS, currentSession, state, type DelegationSlot } from '../state';
+import { ALL_DELEGATIONS, currentSession, settingReads, state, type DelegationSlot } from '../state';
 
 type Info = { request: Request; params: Record<string, unknown> };
 const staff = (session: Session) => session.role !== 'CREDITOR';
@@ -191,6 +192,7 @@ export const accountHandlers = [
   http.delete(
     '/api/account/two-factor',
     guarded(staff, (_info, session) => {
+      // Mandatory for the Developer: never turned off.
       if (session.role === 'DEVELOPER') return forbidden();
       own(session).twoFactor = { enabled: false, method: null, mandatory: false, since: null };
       return done();
@@ -215,11 +217,11 @@ export const accountHandlers = [
       return done();
     }),
   ),
-  // Only the Director gives or withdraws a delegation: a delegate can never take one.
+  // Only the Director or the Developer gives or withdraws a delegation: a delegate can never take one.
   http.put(
     '/api/delegations/:holder/:kind',
     guarded<Info>(
-      (session) => session.role === 'DIRECTOR',
+      (session) => directs(session.role),
       async ({ params, request }, session) => {
         const { active } = (await request.json()) as { active: boolean };
         const slot = `${String(params.holder)}/${String(params.kind)}`;
@@ -235,14 +237,9 @@ export const accountHandlers = [
   http.get(
     '/api/delegations',
     guarded(
-      (session) => session.role === 'DIRECTOR',
+      (session) => directs(session.role),
       () =>
         HttpResponse.json({
-          developer: {
-            name: 'Nora Petit',
-            technical: state.delegations.includes('developer/technical'),
-            administrative: state.delegations.includes('developer/administrative'),
-          },
           manager: { name: 'Camille Laurent', administrative: state.delegations.includes('manager/administrative') },
         }),
     ),
@@ -253,7 +250,14 @@ export const accountHandlers = [
     '/api/services-status',
     guarded(
       (session) => session.role !== 'CREDITOR',
-      () => HttpResponse.json({ checkedAt: new Date().toISOString(), services: SERVICES_STATUS } satisfies ServicesStatus),
+      () =>
+        HttpResponse.json({
+          checkedAt: new Date().toISOString(),
+          // As the API: with the licence of 4 extensions (19/12/2026), neither keys nor address are looked at.
+          services: SERVICES_STATUS.map((item) =>
+            item.id === 'TELEPHONY' && !settingReads.tcxApi() ? { id: item.id, state: 'OPERATIONAL' as const, reason: 'NO_API_LICENCE' as const } : item,
+          ),
+        } satisfies ServicesStatus),
     ),
   ),
 ];

@@ -32,10 +32,10 @@ describe('reads follow the role', () => {
       for (const name of others) expect(body, `${path} shows ${name}`).not.toContain(name);
     }
   });
-  it('shows the Developer no debtor, creditor nor remittance', async () => {
-    expect(await text('dev', '/notifications')).toBe('[]');
-    expect(await text('dev', '/shell')).not.toMatch(/Bâtiplus|Matériaux Delta|38 420/);
-    expect(await text('dev', '/settings/techniques/audit')).not.toMatch(/Bâtiplus|LGR-|DOS-/);
+  it('shows the Developer the debtors, creditors and remittances, as the Director (19/12/2026)', async () => {
+    expect(await text('dev', '/notifications')).toBe(await text('ad', '/notifications'));
+    expect(await text('dev', '/notifications')).toMatch(/Bâtiplus|Matériaux Delta|38 420/);
+    expect(await text('dev', '/settings/techniques/audit')).toBe(await text('ad', '/settings/techniques/audit'));
   });
 });
 
@@ -78,12 +78,12 @@ describe('delegations and audit', () => {
     expect(body).toContain('Marie Dubreuil');
     expect(body).not.toContain('valeur-fictive');
   });
-  it('needs the Director to revoke a secret', async () => {
-    await call('dev', '/secrets/k-resend/revoke', {});
-    expect(await text('dev', '/secrets')).toContain('REVOKE_PENDING');
-    await call('ad', '/secrets/k-resend/revoke', {});
-    // Revoked by the Director, the key is deleted.
-    expect(await text('dev', '/secrets')).not.toContain('k-resend');
+  it('lets the Developer revoke a secret directly, as the Director (19/12/2026)', async () => {
+    expect(await text('dev', '/secrets')).toContain('k-resend');
+    expect((await call('dev', '/secrets/k-resend/revoke', {})).status).toBe(204);
+    // Revoked at once, without any step left to the Director, the key is deleted.
+    expect(await text('dev', '/secrets')).not.toContain('REVOKE_PENDING');
+    expect(await text('ad', '/secrets')).not.toContain('k-resend');
   });
   it('never lets the shared mailbox answer', async () => {
     expect((await call('dev', '/mailboxes/b1/auto-reply', { text: 'x', until: null }, 'PUT')).status).toBe(403);

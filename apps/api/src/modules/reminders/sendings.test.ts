@@ -243,10 +243,13 @@ describe('a reminder from a case', () => {
   it('only leaves from a case one acts on', async () => {
     const made = await eligible(test.s.officerA);
     expect((await remind('officerB', made)).status).toBe(404);
-    // The Director reads every case, and acts on theirs only; the Developer reads none.
+    // The Director reads every case, and acts on theirs only; the Developer reads every case too, and acts on those of the
+    // officers in his own name, never on a Director's (19/12/2026).
     expect((await remind('director', made)).status).toBe(403);
-    expect((await remind('developerAlone', made)).status).toBe(403);
-    expect((await remind('manager', made)).status).toBe(204);
+    const ofDirector = await eligible(test.s.director);
+    expect((await remind('developerAlone', ofDirector)).status).toBe(403);
+    expect(await sendings(ofDirector.id)).toEqual([]);
+    expect((await remind('developerAlone', made)).status).toBe(204);
     expect((await sendings(made.id)).length).toBe(1);
     await worker.run();
     worker.simulated.splice(0);
@@ -484,17 +487,12 @@ describe('an uncertain sending decided by a person', () => {
     expect(await rows('SELECT status FROM sendings WHERE id = $1', [id])).toEqual([{ status: 'UNCERTAIN' }]);
   });
 
-  it('is decided by the Developer for the Director under the administrative delegation (question 410), on the cases he acts on only', async () => {
-    /** The Developer straight in the database: acting for the Director, with a delegation, or not. */
-    const asDeveloper =
-      (actingFor?: 'ADMINISTRATIVE' | 'TECHNICAL') =>
-      <T>(work: (tx: Transaction) => Promise<T>) =>
-        test.pool
-          .run(
-            { kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: ['TECHNICAL', 'ADMINISTRATIVE'], ...(actingFor ? { actingFor } : {}) },
-            work,
-          )
-          .catch((error: unknown) => databaseCode(error) ?? String(error));
+  it('is decided by the Developer in his own name (question 410, 19/12/2026), on the cases he acts on only', async () => {
+    /** The Developer straight in the database, as the API opens it: no delegation. */
+    const asDeveloper = <T>(work: (tx: Transaction) => Promise<T>) =>
+      test.pool
+        .run({ kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: [] }, work)
+        .catch((error: unknown) => databaseCode(error) ?? String(error));
     const history = async (as: string, caseId: string) =>
       ((await call(as, 'GET', `/cases/${caseId}`)).body as { history: { title: string; actor: string; onBehalfOf: string | null }[] }).history.map((entry) => [
         entry.title,
@@ -507,38 +505,37 @@ describe('an uncertain sending decided by a person', () => {
     ] as const) {
       const made = await eligible(officer);
       const id = await uncertain(made);
-      expect((await listed('developer')).map((item) => item.id)).toContain(id);
-      expect((await settle('developer', id, 'SENT')).status).toBe(204);
+      expect((await listed('developerAlone')).map((item) => item.id)).toContain(id);
+      expect((await settle('developerAlone', id, 'SENT')).status).toBe(204);
       expect(await rows("SELECT actor_id, on_behalf_of_id FROM case_events WHERE case_id = $1 AND kind = 'REMINDER_SENT'", [made.id])).toEqual([
-        { actor_id: test.s.developer, on_behalf_of_id: test.s.director },
+        { actor_id: test.s.developer, on_behalf_of_id: null },
       ]);
       expect(await rows('SELECT action, actor_id, on_behalf_of_id FROM audit_log WHERE entity_id = $1', [id])).toEqual([
-        { action: 'SENDING_NOTED_SENT', actor_id: test.s.developer, on_behalf_of_id: test.s.director },
+        { action: 'SENDING_NOTED_SENT', actor_id: test.s.developer, on_behalf_of_id: null },
       ]);
-      expect(await history(reader, made.id)).toContainEqual(['Relance notée partie', 'Devon Test', 'Dora Test']);
+      expect(await history(reader, made.id)).toContainEqual(['Relance notée partie', 'Devon Test', null]);
     }
+    // No delegation of his: withdrawing the manager's changes nothing for him, by the API nor by PostgreSQL.
     const made = await eligible(test.s.officerA);
     const id = await uncertain(made);
-    // Without the delegation, the route lets nothing through; nor does PostgreSQL without acting for the Director.
-    expect((await call('developerAlone', 'GET', '/sendings/uncertain')).status).toBe(403);
-    expect((await settle('developerAlone', id, 'SENT')).status).toBe(403);
-    for (const actingFor of [undefined, 'TECHNICAL'] as const)
-      expect(await asDeveloper(actingFor)((tx) => tx.$executeRaw`SELECT app.settle_sending(${id}::uuid, 'SENT')`), actingFor).toBe('42501');
-    // Withdrawn by the Director: refused, though the session still names it.
     const [withdrawn] = await rows<{ granted_by: string }>(
-      "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND delegate_role = 'DEVELOPER' AND withdrawn_at IS NULL RETURNING granted_by",
+      "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND withdrawn_at IS NULL RETURNING granted_by",
     );
     try {
-      expect((await settle('developer', id, 'SENT')).status).toBe(403);
+      expect((await listed('developerAlone')).map((item) => item.id)).toContain(id);
+      expect(await asDeveloper((tx) => tx.$executeRaw`SELECT app.settle_sending(${id}::uuid, 'SENT')`)).not.toBe('42501');
     } finally {
-      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'DEVELOPER', $1)", [withdrawn!.granted_by]);
+      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'COLLECTION_MANAGER', $1)", [withdrawn!.granted_by]);
     }
     // A case of a Director: neither listed nor decided, by the API nor by PostgreSQL.
     const theirs = await uncertain(await eligible(test.s.director));
-    expect((await listed('developer')).map((item) => item.id)).not.toContain(theirs);
-    expect((await settle('developer', theirs, 'SENT')).status).toBe(403);
-    expect(await asDeveloper('ADMINISTRATIVE')((tx) => tx.$executeRaw`SELECT app.settle_sending(${theirs}::uuid, 'SENT')`)).toBe('42501');
-    expect(await rows('SELECT status FROM sendings WHERE id = ANY($1::uuid[])', [[id, theirs]])).toEqual([{ status: 'UNCERTAIN' }, { status: 'UNCERTAIN' }]);
+    expect((await listed('developerAlone')).map((item) => item.id)).not.toContain(theirs);
+    expect((await settle('developerAlone', theirs, 'SENT')).status).toBe(403);
+    expect(await asDeveloper((tx) => tx.$executeRaw`SELECT app.settle_sending(${theirs}::uuid, 'SENT')`)).toBe('42501');
+    expect(await rows('SELECT id, status FROM sendings WHERE id = ANY($1::uuid[]) ORDER BY id = $2 DESC', [[id, theirs], id])).toEqual([
+      { id, status: 'SENT' },
+      { id: theirs, status: 'UNCERTAIN' },
+    ]);
   });
 
   it('decides a registered letter as an e-mail, which never becomes the first letter of the case', async () => {
@@ -811,11 +808,12 @@ describe('reminders from the list of cases', () => {
     for (const [as, made, status] of [
       ['director', [individual], 403],
       ['officerA', [mine, theirs], 404],
-      ['developerAlone', [mine], 403],
+      // The Developer reads the case of a Director, and never acts on it (19/12/2026).
+      ['developerAlone', [directors], 403],
       ['partnerA', [mine], 403],
     ] as const)
       expect((await test.call('POST', '/staff/cases/reminders/preview', { as, body: { ids: made.map(({ id }) => id) } })).status).toBe(status);
-    expect((await batch('developerAlone', friendly(mine))).status).toBe(403);
+    expect((await batch('developerAlone', friendly(directors, mine))).status).toBe(403);
     expect((await batch('partnerA', friendly(mine))).status).toBe(403);
     // The delegation of the Director gives the manager nothing on the cases of the Director.
     expect((await batch('manager', friendly(directors))).status).toBe(404);

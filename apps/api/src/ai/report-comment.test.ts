@@ -134,8 +134,8 @@ describe('the comment of a report', () => {
     expect((await read()).available).toBe(false);
     expect(await ask()).toBe(409);
     await set('firm.ia.ia8', 'true');
-    // Nobody who does not read the reports asks one.
-    expect((await send('developer', 'POST', '/reports/ai-comment', { creditor: 'all', period: 'month' })).status).toBe(403);
+    // Nobody who does not read the reports asks one (the Developer reads them since 19/12/2026).
+    expect((await send('partnerA', 'POST', '/reports/ai-comment', { creditor: 'all', period: 'month' })).status).toBe(403);
   });
 
   it('goes into the PDF as applied, with who checked it, written as the charte says', () => {

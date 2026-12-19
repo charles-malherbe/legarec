@@ -1,3 +1,4 @@
+import { directs } from '@legarec/contracts';
 import {
   casesBlocks,
   type Block,
@@ -33,7 +34,7 @@ import { Audit } from '../../platform/audit/audit';
 import type { Actor } from '../../platform/database/actor';
 import { Database, type Transaction } from '../../platform/database/database';
 import { takenIndex } from '../../platform/database/codes';
-import { containing, nothing, sql, type Sql } from '../../platform/database/sql';
+import { containing, joined, nothing, sql, startingWith, wordsOf, type Sql } from '../../platform/database/sql';
 import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
 import { dayOf, longDay, timeOf } from '../../platform/format';
 import { callExchanges } from '../calls/recap';
@@ -341,7 +342,7 @@ export class CasesService {
     const now = dayOf(new Date());
     const main = (kind: 'PHONE' | 'EMAIL') => found.contacts.find((contact) => contact.kind === kind)?.value ?? '';
     const others = await this.others(found.debtorId, id);
-    const ledger = await this.ledgers.read(id, now, actor.role === 'DIRECTOR');
+    const ledger = await this.ledgers.read(id, now, directs(actor.role));
     const owed = ledger ? owedOf(ledger) : { principal: Number(row.amount), interest: 0, fees: 0 };
     // Principal + interest + fees = total; total − paid = left (17/12/2026): the ledger's, else the principal alone.
     const figures = ledger
@@ -413,7 +414,7 @@ export class CasesService {
       // From a case one acts on, not forgotten (the Director changes nothing from a case of someone else); the delegated
       // Developer as the manager, for the Director (question 410).
       correctable:
-        (actor.role === 'DIRECTOR' || handlesAsManager(actor)) && row.can_act && !found.anonymizedAt && !found.debtor.anonymizedAt
+        (directs(actor.role) || handlesAsManager(actor)) && row.can_act && !found.anonymizedAt && !found.debtor.anonymizedAt
           ? {
               name: found.debtor.name,
               kind: found.debtor.kind,
@@ -457,7 +458,7 @@ export class CasesService {
         })),
         // « Écouter » for the Director and the manager, as Équipe › Appels passés (question 385), and the delegated Developer
         // for the Director (question 410).
-        ...(await callExchanges(tx, id, SHOWN, actor.role === 'DIRECTOR' || handlesAsManager(actor))),
+        ...(await callExchanges(tx, id, SHOWN, directs(actor.role) || handlesAsManager(actor))),
         // The e-mail reminders, with what Resend said of each (question 226).
         ...(await reminderExchanges(tx, id, SHOWN)),
         // The letters, with what MySendingBox and La Poste said of each (06/12/2026).
@@ -520,8 +521,7 @@ export class CasesService {
     return {
       creditors,
       officers: officers.map((officer) => ({ id: officer.id, name: fullName(officer) })),
-      mayAssign:
-        actor.role === 'DIRECTOR' || hasDelegation({ role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId }, 'ADMINISTRATIVE'),
+      mayAssign: directs(actor.role) || hasDelegation({ role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId }, 'ADMINISTRATIVE'),
     };
   }
 
@@ -573,8 +573,8 @@ export class CasesService {
     const [debtor] = await tx.$queryRaw<{ id: string | null }[]>`
       SELECT app.open_debtor(${body.kind}::debtor_kind, ${body.name}, ${individual ? null : sirenOfNumber(body.number)}, ${body.legalForm || null}) AS id`;
     if (!debtor?.id) throw conflict('DEBTOR_MISMATCH');
-    // The Director opens it for themselves, then gives it up: nobody else may write in it.
-    const officerId = body.toMe || actor.role === 'DIRECTOR' ? actor.userId : null;
+    // The Director (and the Developer, 19/12/2026) opens it for themselves, then gives it up: nobody else may write in it.
+    const officerId = body.toMe || directs(actor.role) ? actor.userId : null;
     const [drawn] = await tx.$queryRaw<{ for_year: number; number: number }[]>`SELECT * FROM app.next_number('CASE')`;
     const id = randomUUID();
     const reference = `LGR-${drawn!.for_year}-${String(drawn!.number).padStart(5, '0')}`;
@@ -614,7 +614,8 @@ export class CasesService {
       `${plural(body.invoices.length)} · ${individual ? 'particulier' : (LEGAL_FORMS[body.legalForm] ?? 'entreprise')}`,
     );
     await this.codes.ensure(id);
-    if (actor.role === 'DIRECTOR' && !body.toMe) await tx.$executeRaw`SELECT app.assign_cases(ARRAY[${id}]::uuid[], NULL)`;
+    // The Developer holds no case: his is always given up.
+    if (directs(actor.role) && (!body.toMe || actor.role === 'DEVELOPER')) await tx.$executeRaw`SELECT app.assign_cases(ARRAY[${id}]::uuid[], NULL)`;
     await this.audit.log({ action: 'CASE_OPENED', entity: { type: 'case', id } });
     return { id, reference };
   }
@@ -790,33 +791,53 @@ export class CasesService {
 
   /** Name, reference, number of the company or of an invoice, creditor. Null without any query. */
   /** Under the search box; `where` keeps some of them only (the open cases one acts on, for a document to file). */
+  /**
+   * The cases a search finds (19/12/2026): every word typed must be found, in any order, in the debtor, the creditor, a
+   * reference, a SIREN or SIRET, or an invoice. PostgreSQL picks them first, so that only the cases found are read in
+   * full; a reference typed whole comes first, then a debtor whose name starts with the first word, then the latest case.
+   */
   async named(query: string, limit: number, where: Sql = nothing): Promise<CaseListItem[]> {
-    const all = await this.rows(where);
-    const matching = await this.matching(query, all);
+    const words = wordsOf(query);
+    if (words.length === 0) return [];
+    const first = words[0]!;
+    const found = await this.database.tx.$queryRaw<{ id: string }[]>`
+      SELECT c.id FROM cases c JOIN debtors d ON d.id = c.debtor_id JOIN creditors k ON k.id = c.creditor_id
+      WHERE ${joined(words.map(caseWord), ' AND ')} ${where}
+      ORDER BY (c.reference ILIKE ${query.trim()}) DESC, (unaccent(d.name) ILIKE ${startingWith(first)}) DESC, c.created_at DESC, c.id
+      LIMIT ${limit}`;
+    if (found.length === 0) return [];
+    const ids = found.map((row) => row.id);
+    const rows = new Map((await this.rows(sql`AND c.id = ANY (${ids}::uuid[])`)).map((row) => [row.id, row]));
     const now = dayOf(new Date());
-    return all
-      .filter((row) => matching?.has(row.id))
-      .slice(0, limit)
-      .map((row) => itemOf(row, now));
+    return ids.flatMap((id) => {
+      const row = rows.get(id);
+      return row ? [itemOf(row, now)] : [];
+    });
   }
 
   async invoicesNamed(query: string, limit: number) {
+    const words = wordsOf(query);
+    if (words.length === 0) return [];
     return this.database.tx.$queryRaw<{ id: string; number: string; reference: string; case_id: string; debtor: string; creditor: string; left: bigint }[]>`
       SELECT i.id, i.number, i.reference, i.case_id, d.name AS debtor, k.name AS creditor, i.principal_cents - i.principal_paid_cents AS left
       FROM case_invoices i JOIN cases c ON c.id = i.case_id JOIN debtors d ON d.id = c.debtor_id JOIN creditors k ON k.id = c.creditor_id
-      WHERE unaccent(i.number) ILIKE ${containing(query)} OR unaccent(i.external_ref) ILIKE ${containing(query)} OR i.reference ILIKE ${containing(query)} ORDER BY i.number, i.id LIMIT ${limit}`;
+      WHERE ${joined(
+        words.map(
+          (word) =>
+            sql`(unaccent(i.number) ILIKE ${containing(word)} OR unaccent(i.external_ref) ILIKE ${containing(word)} OR i.reference ILIKE ${containing(word)})`,
+        ),
+        ' AND ',
+      )}
+      ORDER BY (i.number ILIKE ${query.trim()}) DESC, i.number, i.id LIMIT ${limit}`;
   }
 
+  /** The cases of `all` that a search finds, each word anywhere (19/12/2026); null without a search. */
   private async matching(query: string, all: Row[]): Promise<Set<string> | null> {
-    const text = query.trim();
-    if (!text) return null;
-    const number = text.replace(/\s/gu, '');
+    const words = wordsOf(query);
+    if (words.length === 0) return null;
     const found = await this.database.tx.$queryRaw<{ id: string }[]>`
       SELECT c.id FROM cases c JOIN debtors d ON d.id = c.debtor_id JOIN creditors k ON k.id = c.creditor_id
-      WHERE c.id = ANY (${all.map((row) => row.id)}::uuid[]) AND (
-        unaccent(d.name) ILIKE ${containing(text)} OR c.reference ILIKE ${containing(text)} OR unaccent(c.external_reference) ILIKE ${containing(text)} OR unaccent(k.name) ILIKE ${containing(text)}
-        OR (${/^\d{3,14}$/u.test(number)} AND (d.siren LIKE ${`${number.slice(0, 9)}%`} OR c.debtor_siret LIKE ${`${number}%`}))
-        OR EXISTS (SELECT 1 FROM case_invoices i WHERE i.case_id = c.id AND (unaccent(i.number) ILIKE ${containing(text)} OR i.reference ILIKE ${containing(text)})))`;
+      WHERE c.id = ANY (${all.map((row) => row.id)}::uuid[]) AND ${joined(words.map(caseWord), ' AND ')}`;
     return new Set(found.map((row) => row.id));
   }
 
@@ -889,3 +910,13 @@ const sumOf = (all: InvoiceFigures[]): InvoiceFigures =>
     }),
     { principal: 0, interest: 0, fees: 0, total: 0, paid: 0, left: 0 },
   );
+
+/** One word of a search, anywhere in a case; digits also as the start of a SIREN or SIRET. */
+function caseWord(word: string): Sql {
+  const number = word.replace(/\s/gu, '');
+  const identifier = /^\d{3,14}$/u.test(number);
+  return sql`(unaccent(d.name) ILIKE ${containing(word)} OR c.reference ILIKE ${containing(word)} OR unaccent(c.external_reference) ILIKE ${containing(word)}
+    OR unaccent(k.name) ILIKE ${containing(word)}
+    OR (${identifier} AND (d.siren LIKE ${`${number.slice(0, 9)}%`} OR c.debtor_siret LIKE ${`${number}%`}))
+    OR EXISTS (SELECT 1 FROM case_invoices i WHERE i.case_id = c.id AND (unaccent(i.number) ILIKE ${containing(word)} OR i.reference ILIKE ${containing(word)})))`;
+}

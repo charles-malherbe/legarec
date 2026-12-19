@@ -1,4 +1,4 @@
-import { formatCents, type CaseStatus, type Dashboard } from '@legarec/contracts';
+import { formatCents, type CaseStatus, type Dashboard, directs } from '@legarec/contracts';
 import type { StaffActor } from '../account/account.service';
 
 type StaffRole = StaffActor['role'];
@@ -138,14 +138,13 @@ export class DashboardService {
           }));
 
     return {
-      scope: role === 'DIRECTOR' ? 'GLOBAL' : role === 'COLLECTION_MANAGER' ? 'TEAM' : 'PERSONAL',
+      scope: directs(role) ? 'GLOBAL' : role === 'COLLECTION_MANAGER' ? 'TEAM' : 'PERSONAL',
       date: today,
       outstanding,
       debtors: new Set(open.map((row) => row.debtor.id)).size,
       invoices: open.reduce((sum, row) => sum + row.invoices.filter((invoice) => invoice.principalPaidCents < invoice.principalCents).length, 0),
       // PostgreSQL lets the Director and the manager alone read them (question 155).
-      depositsWaiting:
-        role === 'DIRECTOR' || role === 'COLLECTION_MANAGER' ? await this.database.tx.claimDeposit.count({ where: { status: 'PENDING' } }) : null,
+      depositsWaiting: directs(role) || role === 'COLLECTION_MANAGER' ? await this.database.tx.claimDeposit.count({ where: { status: 'PENDING' } }) : null,
       overdue30: ages.filter((item) => item.days > 30).reduce((sum, item) => sum + item.amount, 0),
       overdue30Sub: plural(ages.filter((item) => item.days > 30).length, 'dossier'),
       periods: {

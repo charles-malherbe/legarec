@@ -41,7 +41,8 @@ describe('password', () => {
         login: expect.stringMatching(/^alba\.test\d*$/u) as string,
         role: 'CLAIMS_OFFICER',
         extension: null,
-        activeDelegations: ['TECHNICAL', 'ADMINISTRATIVE'],
+        // The manager's alone since 19/12/2026.
+        activeDelegations: ['ADMINISTRATIVE'],
         directorName: 'Dora Test',
         twoFactorEnabled: false,
         preferences: { theme: 'light', density: 'comfortable', display: STANDARD_DISPLAY, displayChosen: false, menuCollapsed: false, menuClosedGroups: [] },
@@ -60,14 +61,15 @@ describe('password', () => {
       const { activeDelegations, directorName } = staffSession.parse((await browser.session()).body);
       return { activeDelegations, directorName };
     };
-    expect(await read()).toEqual({ activeDelegations: ['TECHNICAL', 'ADMINISTRATIVE'], directorName: 'Dora Test' });
-    await rows("UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'TECHNICAL'");
+    // The manager's alone since 19/12/2026.
     expect(await read()).toEqual({ activeDelegations: ['ADMINISTRATIVE'], directorName: 'Dora Test' });
+    await rows("UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE'");
+    expect(await read()).toEqual({ activeDelegations: [], directorName: 'Dora Test' });
     await rows("UPDATE users SET status = 'DISABLED', disabled_at = now() WHERE id = $1", [test.s.director]);
     expect(await read()).toEqual({ activeDelegations: [], directorName: '' });
     await rows("UPDATE users SET status = 'ACTIVE', disabled_at = NULL WHERE id = $1", [test.s.director]);
-    await rows("UPDATE delegations SET withdrawn_at = NULL, withdrawn_by = NULL WHERE kind = 'TECHNICAL'");
-    expect(await read()).toEqual({ activeDelegations: ['TECHNICAL', 'ADMINISTRATIVE'], directorName: 'Dora Test' });
+    await rows("UPDATE delegations SET withdrawn_at = NULL, withdrawn_by = NULL WHERE kind = 'ADMINISTRATIVE'");
+    expect(await read()).toEqual({ activeDelegations: ['ADMINISTRATIVE'], directorName: 'Dora Test' });
   });
 
   it('opens the portal of the creditors', async () => {

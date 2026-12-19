@@ -30,7 +30,7 @@ const bodies = REQUEST_BODIES.staff;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 /** Who may change or remove any template; a Gestionnaire, their own (as PostgreSQL decides it). */
-const STEERING = ['DIRECTOR', 'COLLECTION_MANAGER'];
+const STEERING = ['DIRECTOR', 'DEVELOPER', 'COLLECTION_MANAGER'];
 
 /**
  * Templates of the reports (17/12/2026): the parts of the PDF and the sheets of the Excel file of Rapports, built from the

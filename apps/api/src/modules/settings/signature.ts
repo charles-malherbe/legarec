@@ -1,4 +1,4 @@
-import { firmSignature, REQUEST_BODIES, type FirmSignature } from '@legarec/contracts';
+import { firmSignature, REQUEST_BODIES, type FirmSignature, directs } from '@legarec/contracts';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Injectable, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { randomUUID } from 'node:crypto';
@@ -70,7 +70,7 @@ export class FirmSignatures {
   async view(): Promise<FirmSignature> {
     const { tx } = this.database;
     const actor = currentActor();
-    const director = actor.kind === 'staff' && actor.role === 'DIRECTOR';
+    const director = actor.kind === 'staff' && directs(actor.role);
     const people = await tx.user.findMany({
       where: { role: 'DIRECTOR', status: 'ACTIVE' },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],

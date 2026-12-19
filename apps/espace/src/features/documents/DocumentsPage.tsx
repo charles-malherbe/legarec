@@ -9,6 +9,7 @@ import {
   type DocumentCategory,
   type DocumentSort,
   type DocumentState,
+  directs,
 } from '@legarec/contracts';
 import { EtatListe, PageHeader, Pagination, Toolbar, type EtatListeProps, useDebouncedValue } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
@@ -34,9 +35,9 @@ export function DocumentsPage() {
   const client = useQueryClient();
   /** Group actions on the list: the Director's alone (06/12/2026). */
   const user = useCurrentUser();
-  const groups = user.role === 'DIRECTOR';
+  const groups = directs(user.role);
   /** « Corbeille » (17/12/2026): the Director, the manager, the Developer for the Director, as the API. */
-  const trashes = user.role === 'DIRECTOR' || handlesAsManager(user);
+  const trashes = directs(user.role) || handlesAsManager(user);
   const [trashOpen, setTrashOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [search] = useDebouncedValue(query, 250);

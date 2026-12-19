@@ -71,12 +71,14 @@ describe('the templates of the reports', () => {
     await waitFor(() => expect(asked.some((body) => body.includes('"template":"0193f2a0-7c00-7000-8000-000000000001"'))).toBe(true));
   });
 
-  it('are changed and removed by their author, the Director or the manager only', async () => {
+  it('are changed and removed by their author, who directs or the manager only', async () => {
     openAs('hb', '/rapports');
     const templates = await card();
     await templates.findByText('Synthèse mensuelle de l’équipe');
     expect(templates.queryByRole('button', { name: /^Supprimer le modèle/u })).toBeNull();
     expect((await call('hb', '/report-templates/0193f2a0-7c00-7000-8000-000000000001', undefined, 'DELETE')).status).toBe(403);
-    expect((await call('dev', '/report-templates')).status).toBe(403);
+    // The Developer reads and removes them as the Director (19/12/2026).
+    expect((await call('dev', '/report-templates')).status).toBe(200);
+    expect((await call('dev', '/report-templates/0193f2a0-7c00-7000-8000-000000000001', undefined, 'DELETE')).status).toBe(204);
   });
 });

@@ -120,9 +120,9 @@ beforeAll(async () => {
 afterAll(() => test.stop());
 
 describe('the billing of the firm', () => {
-  it('is read by the Director and by those acting for them, and by nobody else', async () => {
-    // The administrative delegation of the Developer reads the billing as the manager's (question 275).
-    for (const as of ['director', 'manager', 'developer']) expect((await call(as, 'GET', '/billing')).status, as).toBe(200);
+  it('is read by the Director, the Developer (19/12/2026) and those acting for them, and by nobody else', async () => {
+    // The Developer reads the billing as the Director, in his own name and without any delegation (19/12/2026).
+    for (const as of ['director', 'manager', 'developer', 'developerAlone']) expect((await call(as, 'GET', '/billing')).status, as).toBe(200);
     const body = {
       type: 'INVOICE',
       templateId: 'forfait',
@@ -131,7 +131,7 @@ describe('the billing of the firm', () => {
       terms: [],
       draft: false,
     };
-    for (const as of ['officerA', 'officerB', 'developerAlone']) {
+    for (const as of ['officerA', 'officerB']) {
       expect(await call(as, 'GET', '/billing'), as).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
       expect(await call(as, 'GET', '/billing/statistics'), as).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
       expect(await call(as, 'POST', '/billing', body), as).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
@@ -264,7 +264,8 @@ describe('the billing of the firm', () => {
       ['manager not acting', test.pool, staff(test.s.manager, 'COLLECTION_MANAGER', ['ADMINISTRATIVE']), '42501'],
       ['manager alone', test.pool, staff(test.s.manager, 'COLLECTION_MANAGER'), '42501'],
       ['claims officer', test.pool, staff(test.s.officerA, 'CLAIMS_OFFICER'), '42501'],
-      ['developer', test.pool, staff(test.s.developer, 'DEVELOPER', ['TECHNICAL']), '42501'],
+      // The Developer, as the Director, without any delegation (19/12/2026).
+      ['developer', test.pool, staff(test.s.developer, 'DEVELOPER'), 'object'],
       // A role and delegations the tables do not give.
       ['liar', test.pool, { ...staff(test.s.officerA, 'CLAIMS_OFFICER', ['ADMINISTRATIVE']), actingFor: 'ADMINISTRATIVE' }, '42501'],
       ['creditor', test.pool, { kind: 'partner', userId: test.s.partnerA, creditorId: test.s.creditorA }, '42501'],
@@ -414,45 +415,31 @@ describe('an invoice typed by hand (question 298)', () => {
     }
   });
 
-  it('is issued by the Developer for the Director under the administrative delegation (questions 275 and 410), and by nobody else', async () => {
+  it('is issued by the Developer in his own name, as the Director (19/12/2026), and by nobody else', async () => {
     const { creditor } = await creditorWith('Reliures Morel');
-    const next = (await read('developer')).nextNumbers.INVOICE;
-    const issued = await call('developer', 'POST', '/billing', invoice(creditor));
-    expect(issued, JSON.stringify(issued.body)).toMatchObject({ status: 200, body: { number: next } });
-    const { id } = issued.body as { id: string };
-    expect(await rows('SELECT created_by, on_behalf_of_id FROM billing_documents WHERE id = $1', [id])).toEqual([
-      { created_by: test.s.developer, on_behalf_of_id: test.s.director },
-    ]);
-    expect(await rows("SELECT actor_id, on_behalf_of_id FROM audit_log WHERE entity_id = $1 AND action = 'INVOICE_ISSUED'", [id])).toEqual([
-      { actor_id: test.s.developer, on_behalf_of_id: test.s.director },
-    ]);
+    for (const as of ['developer', 'developerAlone']) {
+      const next = (await read(as)).nextNumbers.INVOICE;
+      const issued = await call(as, 'POST', '/billing', invoice(creditor));
+      expect(issued, JSON.stringify(issued.body)).toMatchObject({ status: 200, body: { number: next } });
+      const { id } = issued.body as { id: string };
+      // Never on behalf of the Director.
+      expect(await rows('SELECT created_by, on_behalf_of_id FROM billing_documents WHERE id = $1', [id])).toEqual([
+        { created_by: test.s.developer, on_behalf_of_id: null },
+      ]);
+      expect(await rows("SELECT actor_id, on_behalf_of_id FROM audit_log WHERE entity_id = $1 AND action = 'INVOICE_ISSUED'", [id])).toEqual([
+        { actor_id: test.s.developer, on_behalf_of_id: null },
+      ]);
+    }
     const before = await written();
-    // Without the delegation, the route lets nothing through.
-    expect((await call('developerAlone', 'POST', '/billing', invoice(creditor))).status).toBe(403);
-    // Nor does PostgreSQL: no number of the billing without acting for the Director, nor acting with the technical delegation.
-    for (const actingFor of [undefined, 'TECHNICAL'] as const) {
-      const actor: Actor = {
-        kind: 'staff',
-        userId: test.s.developer,
-        role: 'DEVELOPER',
-        delegations: ['TECHNICAL', 'ADMINISTRATIVE'],
-        ...(actingFor ? { actingFor } : {}),
-      };
-      for (const kind of ['INVOICE', 'CREDIT_NOTE', 'QUOTE', 'CONTRACT'])
-        await expect(
-          test.pool.run(actor, (tx) => tx.$queryRaw`SELECT * FROM app.next_number(${kind})`),
-          `${actingFor} ${kind}`,
-        ).rejects.toThrow(/number refused/u);
-    }
-    // Withdrawn by the Director: refused, though the session still names it.
-    const [withdrawn] = await rows<{ granted_by: string }>(
-      "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND delegate_role = 'DEVELOPER' AND withdrawn_at IS NULL RETURNING granted_by",
-    );
-    try {
-      expect((await call('developer', 'POST', '/billing', invoice(creditor))).status).toBe(403);
-    } finally {
-      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'DEVELOPER', $1)", [withdrawn!.granted_by]);
-    }
+    // PostgreSQL gives the Developer a number without any delegation (rolled back here); the route refuses the others.
+    const developer: Actor = { kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: [] };
+    await expect(
+      test.pool.run(developer, async (tx) => {
+        await tx.$queryRaw`SELECT * FROM app.next_number('INVOICE')`;
+        throw new Error('rolled back');
+      }),
+    ).rejects.toThrow('rolled back');
+    for (const as of ['officerA', 'managerAlone']) expect((await call(as, 'POST', '/billing', invoice(creditor))).status, as).toBe(403);
     expect(await written()).toEqual(before);
   });
 
@@ -669,19 +656,19 @@ describe('quotes and contracts, the answer noted by hand (question 299)', () => 
     expect(data.stats.find((item) => item.label === 'Contrats')!.sub).toMatch(/^[1-9]\d* à renouveler, /u);
   });
 
-  it('are sent by the Developer for the Director under the administrative delegation (questions 275 and 410)', async () => {
+  it('are sent by the Developer in his own name, as the Director (19/12/2026)', async () => {
     const { creditor } = await creditorWith('Tuileries Ravel');
-    const numbers = (await read('developer')).nextNumbers;
-    const quoted = await call('developer', 'POST', '/billing', quote());
+    const numbers = (await read('developerAlone')).nextNumbers;
+    const quoted = await call('developerAlone', 'POST', '/billing', quote());
     expect(quoted, JSON.stringify(quoted.body)).toMatchObject({ status: 200, body: { number: numbers.QUOTE } });
-    const made = await call('developer', 'POST', '/billing', contract(creditor));
+    const made = await call('developerAlone', 'POST', '/billing', contract(creditor));
     expect(made, JSON.stringify(made.body)).toMatchObject({ status: 200, body: { number: numbers.CONTRACT } });
     const ids = [quoted, made].map((answer) => (answer.body as { id: string }).id);
     expect(await rows('SELECT kind, created_by, on_behalf_of_id FROM commercial_documents WHERE id = ANY($1::uuid[]) ORDER BY kind DESC', [ids])).toEqual([
-      { kind: 'QUOTE', created_by: test.s.developer, on_behalf_of_id: test.s.director },
-      { kind: 'CONTRACT', created_by: test.s.developer, on_behalf_of_id: test.s.director },
+      { kind: 'QUOTE', created_by: test.s.developer, on_behalf_of_id: null },
+      { kind: 'CONTRACT', created_by: test.s.developer, on_behalf_of_id: null },
     ]);
-    expect((await call('developerAlone', 'POST', '/billing', quote())).status).toBe(403);
+    expect((await call('officerA', 'POST', '/billing', quote())).status).toBe(403);
   });
 
   it('removes a draft of quote, and refuses a creditor that left', async () => {

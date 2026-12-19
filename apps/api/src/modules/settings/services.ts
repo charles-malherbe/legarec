@@ -9,6 +9,7 @@ import {
   SERVICE_SETTINGS,
   serviceFieldProblem,
   type ServiceSettingName,
+  tcxApiOf,
 } from '@legarec/contracts';
 import { aiSetup, type AiConfig, type AiSetup } from '../../ai/provider';
 import type { Transaction } from '../../platform/database/database';
@@ -31,6 +32,12 @@ export interface ServiceSetup {
   sms: boolean;
   /** 3CX, with its two keys and its address (Paramètres techniques › Téléphonie, 11/12/2026): simulated otherwise. */
   telephony: boolean;
+  /**
+   * The licence of 3CX (Paramètres techniques › Téléphonie, 19/12/2026): true with 8 extensions and the Call Control API
+   * (the value until it is changed), false with 4 extensions and no API, where nothing is ever asked of 3CX. The same in
+   * every environment: it says what the firm holds, not where the server runs.
+   */
+  telephonyApi: boolean;
   /** The BODACC asked for the company debtors by their SIREN (Paramètres techniques › BODACC, 17/12/2026). */
   bodacc: BodaccSetup;
   /** The dedicated account read by GoCardless Bank Account Data (Paramètres techniques › Banque, 17/12/2026): simulated otherwise. */
@@ -88,6 +95,7 @@ export function serviceSetup(stored: (key: string) => Value | undefined, nodeEnv
     letters: on('MYSENDINGBOX_ENV'),
     sms: on('SMSPARTNER_ENV'),
     telephony: on('TCX_ENV'),
+    telephonyApi: tcxApiOf(raw('TCX_LICENCE')),
     // Safe on: a debtor in collective procedure must not be pursued (art. L. 622-21 du Code de commerce); only `false` turns it off.
     bodacc: { active: raw('BODACC_ENABLED') !== false, real: production && raw('BODACC_ENABLED') !== false },
     bank: on('BANK_ENV'),

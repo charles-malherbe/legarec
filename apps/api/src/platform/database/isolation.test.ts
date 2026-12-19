@@ -45,7 +45,8 @@ describe('reading cases', () => {
     ['manager', ['ofA', 'ofB', 'unassigned']],
     ['officerA', ['ofA']],
     ['officerB', ['ofB']],
-    ['developer', []],
+    // With the rights of the Director (19/12/2026).
+    ['developer', ['ofA', 'ofB', 'ofDirector', 'unassigned']],
     ['partnerA', ['ofA', 'unassigned']],
     ['partnerB', ['ofB', 'ofDirector']],
     ['debtorA', ['ofA', 'ofB']],
@@ -88,10 +89,13 @@ describe('acting on cases', () => {
     expect((await change('manager', s.cases.unassigned)).count).toBe(1);
     expect((await change('manager', s.cases.ofDirector)).count).toBe(0);
   });
-  it('lets an officer act on their own cases only, and the Developer on none', async () => {
+  it('lets an officer act on their own cases only', async () => {
     expect((await change('officerA', s.cases.ofA)).count).toBe(1);
     expect((await change('officerA', s.cases.ofB)).count).toBe(0);
-    expect((await change('developer', s.cases.ofA)).count).toBe(0);
+  });
+  it('lets the Developer act on every case but those of a Director (19/12/2026)', async () => {
+    for (const key of ['ofA', 'ofB', 'unassigned'] as const) expect((await change('developer', s.cases[key])).count, key).toBe(1);
+    expect((await change('developer', s.cases.ofDirector)).count).toBe(0);
   });
   it('never lets anyone move a case to another officer, creditor or debtor directly', async () => {
     for (const data of [{ officerId: s.officerB }, { creditorId: s.creditorB }, { debtorId: s.debtorB }, { reference: 'LGR-2026-99999' }]) {
@@ -124,7 +128,9 @@ describe('assigning cases', () => {
     await expect(assign('manager', [s.cases.unassigned], s.officerA)).rejects.toThrow(/assignment refused/u);
     await expect(assign({ ...delegate(), actingFor: 'TECHNICAL' } as Actor, [s.cases.unassigned], s.officerA)).rejects.toThrow(/delegation withdrawn/u);
     await expect(assign('officerA', [s.cases.ofA], s.officerB)).rejects.toThrow(/assignment refused/u);
-    await expect(assign('developer', [s.cases.ofA], s.officerB)).rejects.toThrow(/assignment refused/u);
+    // The Developer assigns as the Director, in his own name (19/12/2026).
+    expect(await assign('developer', [s.cases.ofA], s.officerB)).toBe(1);
+    expect(await assign('developer', [s.cases.ofA], s.officerA)).toBe(1);
   });
   it('stops as soon as the delegation is withdrawn', async () => {
     await test.admin.query("UPDATE delegations SET withdrawn_at = now(), withdrawn_by = $1 WHERE kind = 'ADMINISTRATIVE'", [s.director]);
@@ -147,7 +153,7 @@ describe('names, creditors and debtors', () => {
     expect(await names('director')).toHaveLength(2);
     expect(await names('manager')).toHaveLength(2);
     expect(await names('officerA')).toEqual(['Créancier ALPHA-MARK']);
-    expect(await names('developer')).toEqual([]);
+    expect(await names('developer')).toHaveLength(2);
     expect(await names('partnerB')).toEqual(['Créancier BETA-MARK']);
     // A debtor reads the name of the creditors of their announced cases, and no other.
     expect(await names('debtorA')).toEqual(['Créancier ALPHA-MARK', 'Créancier BETA-MARK']);
@@ -155,7 +161,7 @@ describe('names, creditors and debtors', () => {
   });
   it('hides the debtors of other people', async () => {
     const count = (name: Name) => as<number>(name, (tx) => tx.debtor.count());
-    expect(await count('developer')).toBe(0);
+    expect(await count('developer')).toBe(await count('director'));
     expect(await count('officerA')).toBe(1);
     expect(await count('debtorA')).toBe(1);
     expect(await count('partnerA')).toBe(2);
@@ -164,7 +170,7 @@ describe('names, creditors and debtors', () => {
     const emails = async (name: Name) => (await as<{ email: string }[]>(name, (tx) => tx.user.findMany({ select: { email: true } }))).map((row) => row.email);
     expect(await emails('director')).toHaveLength(7);
     expect(await emails('officerA')).not.toContain('quentin@exemple.test');
-    expect(await emails('developer')).not.toContain('paula@exemple.test');
+    expect(await emails('developer')).toHaveLength(7);
     expect(await emails('partnerA')).toEqual(['paula@exemple.test']);
     await expect(emails('debtorA')).rejects.toThrow(/denied/u);
   });

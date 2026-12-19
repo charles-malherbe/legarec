@@ -89,9 +89,12 @@ describe('Enrichissement', () => {
   });
 
   it('asks nothing of the service for a role that may not, nor for what is no identifier', async () => {
-    for (const as of ['officerA', 'developer']) expect((await file(as)).status).toBe(403);
+    for (const as of ['officerA', 'partnerA']) expect((await file(as)).status).toBe(403);
     expect((await test.call('GET', '/staff/enrichment/jobs/x..%2Fkeys/file', { as: 'director' })).status).toBe(404);
     expect(seen).toEqual([]);
+    // The Developer may, as the Director (19/12/2026).
+    expect((await test.call('GET', '/staff/enrichment/jobs', { as: 'developerAlone' })).status).toBe(200);
+    expect(seen).toHaveLength(1);
   });
 
   it.each([

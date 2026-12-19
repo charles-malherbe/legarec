@@ -11,11 +11,13 @@ import {
   searchHit,
   shellData,
   type Notification,
+  directs,
 } from '@legarec/contracts';
 import { lockSession, signOut } from '@legarec/platform';
 import {
   AnnonceDePage,
   BandeauMaintenance,
+  ChargementDePage,
   useAffichageProfil,
   useIdle,
   SessionExpiry,
@@ -28,7 +30,7 @@ import {
   useDebouncedValue,
 } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { Suspense, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { canOpen, delegationFor } from './access';
@@ -36,6 +38,7 @@ import { api } from './api';
 import { useCreditorScope } from './creditorScope';
 import { useApi } from './data';
 import { pending, ready } from './features';
+import { loadOtherPages } from './lazyPage';
 
 import { SESSION_KEY, useCurrentUser, useUpdatePreferences } from './session';
 import { useNewNotifications } from './useNewNotifications';
@@ -250,6 +253,12 @@ export function Shell() {
   const scope = useCreditorScope();
   const updatePreferences = useUpdatePreferences();
   const online = useOnline();
+  // The first page first (19/12/2026); the others are fetched two seconds later, in production only.
+  useEffect(() => {
+    if (!import.meta.env.PROD) return;
+    const timer = setTimeout(() => void loadOtherPages(), 2_000);
+    return () => clearTimeout(timer);
+  }, []);
   const [presence, setPresence] = useState<'dispo' | 'pause' | 'absent'>('dispo');
   const [query, setQuery] = useState('');
   const [debounced] = useDebouncedValue(query.trim(), 200);
@@ -330,16 +339,13 @@ export function Shell() {
       label: 'Pilotage',
       items: [
         { href: '/', label: 'Tableau de bord', icon: 'dashboard' },
-        // « Performance » is a section of « Rapports » (« Statistiques » from 14 to 17/12/2026); the Developer, who reads no report,
-        // keeps « Équipe ».
-        user.role === 'DEVELOPER'
-          ? { href: '/equipe', label: 'Équipe', icon: 'users', count: counts?.teamOnline, countTone: 'muted', countLabel: 'gestionnaires en ligne' }
-          : {
-              href: '/rapports',
-              label: 'Rapports',
-              icon: 'chart',
-              ...(user.role === 'CLAIMS_OFFICER' ? {} : { count: counts?.teamOnline, countTone: 'muted' as const, countLabel: 'gestionnaires en ligne' }),
-            },
+        // « Performance » is a section of « Rapports » (« Statistiques » from 14 to 17/12/2026), the Developer's too (19/12/2026).
+        {
+          href: '/rapports',
+          label: 'Rapports',
+          icon: 'chart',
+          ...(user.role === 'CLAIMS_OFFICER' ? {} : { count: counts?.teamOnline, countTone: 'muted' as const, countLabel: 'gestionnaires en ligne' }),
+        },
         { href: '/facturation', label: 'Facturation', icon: 'invoice' },
         // Comptabilité (17/12/2026): the commission invoiced each month, and the dedicated account; the rights of Facturation.
         { href: '/comptabilite', label: 'Comptabilité', icon: 'bank' },
@@ -429,7 +435,7 @@ export function Shell() {
   const acting = delegationFor(pathname, user, search);
   const typed = query.trim();
   // The moves of the search, for the role alone: what can be created, then the screens; all of them before anything is typed.
-  const creations = CREATE.filter(({ href }) => canOpen(href, user) && (href !== '/debiteurs/import' || user.role === 'DIRECTOR'));
+  const creations = CREATE.filter(({ href }) => canOpen(href, user) && (href !== '/debiteurs/import' || directs(user.role)));
   const actionHits = creations.flatMap(({ action, href }) => (action && (!typed || matchesAll(typed, action)) ? [{ action, href }] : []));
   const pageHits = PAGES.filter(([href, label]) => canOpen(href, user) && (!typed || matchesAll(typed, label)));
   const sectionHits = typed ? SETTINGS_SECTIONS.filter((item) => canOpen(item.href, user) && matchesAll(typed, item.title, item.sub)).slice(0, 4) : [];
@@ -553,7 +559,13 @@ export function Shell() {
           {/* « Prévenir les utilisateurs » (17/12/2026): a scheduled maintenance, announced by the API. */}
           <BandeauMaintenance />
           {/* The technical settings show their own refusal, with the wording of the mockup. */}
-          {canOpen(pathname, user) || pathname.startsWith('/parametres/techniques') ? <Outlet /> : <AccessDenied />}
+          {canOpen(pathname, user) || pathname.startsWith('/parametres/techniques') ? (
+            <Suspense fallback={<ChargementDePage />}>
+              <Outlet />
+            </Suspense>
+          ) : (
+            <AccessDenied />
+          )}
         </main>
       </div>
       {/* Without the calls, no page asks for an incoming call; nor does whoever handles no case (the API refuses them). */}

@@ -125,8 +125,9 @@ describe('a code', () => {
     expect(await rows('SELECT 1 FROM audit_log')).toHaveLength(before.length);
     expect((await call('director', 'GET', `/cases/${mine}/access-code`)).status).toBe(403);
     expect((await call('officerB', 'GET', `/cases/${mine}/access-code`)).status).toBe(404);
-    // The Developer without the delegation; with it, he acts on this case for the Director (question 410).
-    expect((await call('developerAlone', 'GET', `/cases/${mine}/access-code`)).status).toBe(403);
+    // The Developer acts on an officer's case in his own name, without any delegation; never on a Director's (19/12/2026).
+    expect((await call('developerAlone', 'GET', `/cases/${mine}/access-code`)).status).toBe(200);
+    expect((await call('developer', 'GET', `/cases/${test.s.cases.ofDirector}/access-code`)).status).toBe(403);
     expect((await call('officerA', 'GET', `/cases/${randomUUID()}/access-code`)).status).toBe(404);
     // Nor in the file of the case.
     expect(JSON.stringify((await call('officerA', 'GET', `/cases/${mine}`)).body)).not.toContain(await code('officerA', mine));

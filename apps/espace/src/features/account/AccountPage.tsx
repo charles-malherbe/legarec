@@ -15,6 +15,7 @@ import {
   webauthnOptions,
   type AccountData,
   type AccountSession,
+  directs,
 } from '@legarec/contracts';
 import {
   Alerte,
@@ -88,8 +89,7 @@ export function AccountPage() {
   const user = useCurrentUser();
   const { data, error, refetch } = useApi(accountData, '/account');
   const [asked, setTab] = useTabParam(SLUGS, 'profil');
-  // The Developer sees no case, hence no figure of one's own.
-  const tabs = TABS.filter(([id]) => id !== 'activite' || user.role !== 'DEVELOPER');
+  const tabs = TABS;
   const tab = tabs.some(([id]) => id === asked) ? asked : 'profil';
   return (
     <>
@@ -241,7 +241,7 @@ function Profile({ data }: { data: AccountData }) {
         </Carte>
       </div>
       <div className={layout.aside}>
-        {user.role === 'DIRECTOR' && <Delegations />}
+        {directs(user.role) && <Delegations />}
         {user.role === 'DIRECTOR' && <OwnRole />}
         {user.role !== 'DEVELOPER' && (
           <Carte
@@ -288,8 +288,8 @@ function Delegations() {
   const client = useQueryClient();
   const toast = useToast();
   if (!data) return null;
-  /** `holder/kind`: the administrative delegation goes to the Developer and to the manager apart (04/12/2026). */
-  const set = async (slot: 'developer/technical' | 'developer/administrative' | 'manager/administrative', active: boolean, silent = false) => {
+  /** The administrative delegation of the manager: the Developer has the rights of the Director by his role (19/12/2026). */
+  const set = async (slot: 'manager/administrative', active: boolean, silent = false) => {
     try {
       await change(`/delegations/${slot}`, { method: 'PUT', body: { active } });
     } catch {
@@ -303,18 +303,6 @@ function Delegations() {
     <Carte title="Délégations" description="Vous gardez tous vos droits. Le retrait prend effet immédiatement." padding="none">
       <Reglage
         first
-        label="Technique (Développeur)"
-        description={`Développeur : ${fullName(data.developer.name)}. Paramètres techniques, intégrations, boîtes OVH, support des comptes.`}
-        checked={data.developer.technical}
-        onToggle={(next) => void set('developer/technical', next)}
-      />
-      <Reglage
-        label="Administrative (Développeur)"
-        description={`Développeur : ${fullName(data.developer.name)}. Comme celle du Responsable : équipe, paramètres du cabinet (hors identité et coordonnées bancaires), modèles, taux d’intérêt, créanciers (sans leurs comptes bancaires), facturation, registre RGPD, attribution des dossiers ; dossiers sans gestionnaire, des gestionnaires et du Responsable, traités comme le Responsable, jamais ceux d’un Directeur.`}
-        checked={data.developer.administrative}
-        onToggle={(next) => void set('developer/administrative', next)}
-      />
-      <Reglage
         label="Administrative (Responsable du recouvrement)"
         description={`Responsable du recouvrement : ${fullName(data.manager.name)}. Équipe, paramètres du cabinet (hors identité et coordonnées bancaires), modèles, taux d’intérêt, comptes bancaires des créanciers, facturation et reversements, registre RGPD, attribution des dossiers, rapport mensuel au créancier.`}
         checked={data.manager.administrative}

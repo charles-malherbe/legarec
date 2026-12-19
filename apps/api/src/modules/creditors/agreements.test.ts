@@ -90,12 +90,16 @@ describe('the signed mandate agreement (question 198)', () => {
     expect(await rows('SELECT count(*)::int AS n FROM creditor_agreements WHERE creditor_id = $1', [creditor])).toEqual([{ n: 3 }]);
   });
 
-  it('is never written by the team around the API: the policy keeps the Director and the manager, in their own name, unscanned', async () => {
+  it('is never written by the team around the API: the policy keeps the Director, the Developer (19/12/2026) and the manager, in their own name, unscanned', async () => {
     const [made] = await rows<{ id: string }>("INSERT INTO creditors (name) VALUES ('Convention Epsilon') RETURNING id");
     // Unknown to an officer who has no case of it.
     expect((await put('officerB', made!.id, PDF())).status).toBe(403);
     expect((await test.call('GET', `/staff/creditors/${made!.id}/agreement`, { as: 'officerB' })).status).toBe(404);
-    expect((await test.call('GET', `/staff/creditors/${made!.id}/agreement`, { as: 'developerAlone' })).status).toBe(403);
-    expect((await put('developer', made!.id, PDF())).status).toBe(403);
+    // The Developer has every right of the Director, in his own name (19/12/2026): he reads it and writes it.
+    expect((await test.call('GET', `/staff/creditors/${made!.id}/agreement`, { as: 'developerAlone' })).status).toBe(200);
+    expect((await put('developer', made!.id, PDF())).status).toBe(204);
+    expect(await rows('SELECT u.role FROM creditor_agreements a JOIN users u ON u.id = a.uploaded_by WHERE a.creditor_id = $1', [made!.id])).toEqual([
+      { role: 'DEVELOPER' },
+    ]);
   });
 });

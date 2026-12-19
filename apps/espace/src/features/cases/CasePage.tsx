@@ -7,7 +7,6 @@ import { useApi, useChange } from '../../app/data';
 import { soon } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
 import { ApiError } from '../../app/api';
-import { useCurrentUser } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
 import { AccessDenied } from '../error/ErrorPage';
 import { AccessCodeCard } from './AccessCodeCard';
@@ -51,7 +50,6 @@ const actorText = (label: string) => (/^\p{Lu}\S*(?: \p{Lu}\S*)+$/u.test(label.t
 
 export function CasePage() {
   const { id = '' } = useParams();
-  const user = useCurrentUser();
   const { data, isPending, error, refetch } = useApi(caseDetail, `/cases/${id}`);
   if (isPending)
     return (
@@ -61,11 +59,7 @@ export function CasePage() {
     );
   // A case of someone else is refused, an unknown one is not found (question 141). The Developer reads no case at all.
   if (error instanceof ApiError && error.status === 403)
-    return user.role === 'DEVELOPER' ? (
-      <AccessDenied />
-    ) : (
-      <AccessDenied text="Ce dossier est suivi par un autre collaborateur. Si vous devez y accéder, demandez-le au responsable du recouvrement." />
-    );
+    return <AccessDenied text="Ce dossier est suivi par un autre collaborateur. Si vous devez y accéder, demandez-le au responsable du recouvrement." />;
   if (error instanceof ApiError && error.status === 404) return <AccessDenied code={404} />;
   if (error || !data)
     return (

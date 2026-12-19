@@ -18,6 +18,7 @@ import {
   type CreditNoteRow,
   type CreditNoteScope,
   type CreditNotesData,
+  directs,
 } from '@legarec/contracts';
 import {
   Alerte,
@@ -286,7 +287,7 @@ function Form({
         { k: 'TVA 20 %', v: money(vat) },
         { k: 'Total TTC', v: money(gross) },
         { k: 'Suite', v: sequel },
-        ...(user.role === 'DIRECTOR' ? [] : [{ k: 'Pour le compte de', v: `${fullName(user.directorName)}, Directeur` }]),
+        ...(directs(user.role) ? [] : [{ k: 'Pour le compte de', v: `${fullName(user.directorName)}, Directeur` }]),
       ],
       onConfirm: async () => {
         try {

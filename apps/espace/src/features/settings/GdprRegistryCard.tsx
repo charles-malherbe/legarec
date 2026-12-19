@@ -1,4 +1,4 @@
-import { canAccessBilling, companyName, formatDate, GDPR_LABELS, gdprErasure, gdprExport, gdprRegistry, type GdprRequest } from '@legarec/contracts';
+import { canAccessBilling, companyName, formatDate, GDPR_LABELS, gdprErasure, gdprExport, gdprRegistry, type GdprRequest, directs } from '@legarec/contracts';
 import { saveFile } from '@legarec/platform';
 import { Badge, Bouton, Carte, EtatListe, Tableau, useConfirm, usePages, useToast } from '@legarec/ui';
 import type { z } from 'zod';
@@ -26,7 +26,7 @@ const KEPT = 'Quittances, factures, paiements, reversements et échéanciers sig
 export function GdprRegistryCard() {
   const user = useCurrentUser();
   const allowed = canAccessBilling(user);
-  const erases = user.role === 'DIRECTOR';
+  const erases = directs(user.role);
   const { data, error, refetch } = useApi(gdprRegistry, '/gdpr/requests', { enabled: allowed });
   const change = useChange();
   const confirm = useConfirm();
