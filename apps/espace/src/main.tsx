@@ -1,4 +1,3 @@
-import '@mantine/core/styles.layer.css';
 import '@legarec/tokens/styles.css';
 import '@legarec/tokens/tailwind.css';
 import { setCentsSeparator } from '@legarec/contracts';

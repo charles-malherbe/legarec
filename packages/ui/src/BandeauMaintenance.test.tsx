@@ -1,5 +1,4 @@
 import '@testing-library/jest-dom/vitest';
-import { MantineProvider } from '@mantine/core';
 import { api } from '@legarec/platform';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -28,9 +27,9 @@ it('says when the scheduled maintenance starts and when Legarec comes back', () 
 
 it('appears while the API announces a maintenance, can be closed, and passes axe (17/12/2026)', async () => {
   render(
-    <MantineProvider>
+    <>
       <BandeauMaintenance />
-    </MantineProvider>,
+    </>,
   );
   expect(screen.queryByText('Maintenance programmée')).toBeNull();
   // Far ahead, so that the end never reads « aujourd’hui » whatever the day the test runs.

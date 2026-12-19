@@ -1,6 +1,5 @@
 import type { Notification } from '@legarec/contracts';
 import { ToastProvider } from '@legarec/ui';
-import { MantineProvider } from '@mantine/core';
 import { renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -61,9 +60,9 @@ describe('the notifications received', () => {
     const open = vi.fn();
     const hook = renderHook(({ items }: { items: Notification[] | undefined }) => useNewNotifications(items, open), {
       wrapper: ({ children }) => (
-        <MantineProvider env="test">
+        <>
           <ToastProvider>{children}</ToastProvider>
-        </MantineProvider>
+        </>
       ),
       initialProps: { items: first },
     });

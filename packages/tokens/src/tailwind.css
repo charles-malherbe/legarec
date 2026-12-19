@@ -3,9 +3,12 @@
  * Every value is a variable of tokens.css: nothing new, both modes and the low-vision mode follow by themselves.
  * The default palette of Tailwind is cleared: a class copied from shadcn that names a grey or a blue of Tailwind draws
  * nothing, so the default look of shadcn never shows (as Mantine's blue before).
- * No preflight while Mantine still draws part of the components: it comes with the last lot (`lot/sans-mantine`).
+ * Preflight on since Mantine left (lot `sans-mantine`): its reset in place of Mantine's, in a layer, so tokens.css,
+ * styles.css and the CSS modules, outside any layer, always win.
  */
+@layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @import 'tw-animate-css';
 

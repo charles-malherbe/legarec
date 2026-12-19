@@ -84,8 +84,8 @@ for (const [name, screen] of Object.entries(screens)) {
       await expect(page.locator('main').first()).toBeVisible();
       const wrong = await page.evaluate(() =>
         [...document.querySelectorAll('svg')].flatMap((svg) => {
-          // The logo is the brand and a chart is drawn by @mantine/charts: neither is an icon.
-          if (svg.hasAttribute('data-logo') || svg.matches('.recharts-surface, [class*="Chart-root"]')) return [];
+          // The logo is the brand and a chart is drawn by Recharts: neither is an icon.
+          if (svg.hasAttribute('data-logo') || svg.matches('.recharts-surface')) return [];
           const name = svg.getAttribute('data-icone') ?? '?';
           if (!svg.classList.contains('tabler-icon') || !svg.hasAttribute('data-icone'))
             return [`not an icon of the catalogue: ${svg.outerHTML.slice(0, 120)}`];

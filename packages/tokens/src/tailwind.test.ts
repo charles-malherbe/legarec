@@ -27,8 +27,8 @@ describe('the theme of Tailwind (19/12/2026)', () => {
     }
   });
 
-  it('keeps the preflight of Tailwind out while Mantine still draws, and scans packages/ui alone', () => {
-    expect(css).not.toMatch(/@import ['"]tailwindcss(?:\/preflight\.css)?['"]/u);
+  it('resets the page with the preflight of Tailwind in a layer, and scans packages/ui alone', () => {
+    expect(css).toMatch(/@import ['"]tailwindcss\/preflight\.css['"] layer\(base\);/u);
     expect(css).toMatch(/@source ['"]\.\.\/\.\.\/ui\/src['"];/u);
   });
 });

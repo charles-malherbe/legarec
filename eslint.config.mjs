@@ -33,10 +33,7 @@ const OWN_TRANSACTIONS = [
 ].map((selector) => ({ selector, message: 'Use Database.tx: the transaction of the request.' }));
 
 /** Icons: Tabler only, through Icone and the catalogue of packages/ui/src/icons.ts (18/12/2026). */
-const ICON_PATHS = [
-  { name: '@tabler/icons-react', message: 'Use Icone (or the icon of Bouton) with a name of the catalogue, packages/ui/src/icons.ts.' },
-  { name: '@mantine/core', importNames: ['ActionIcon'], message: 'Use Bouton with iconOnly: its label becomes the aria-label.' },
-];
+const ICON_PATHS = [{ name: '@tabler/icons-react', message: 'Use Icone (or the icon of Bouton) with a name of the catalogue, packages/ui/src/icons.ts.' }];
 const ICON_PATTERNS = {
   group: [
     'lucide-react',
@@ -53,26 +50,11 @@ const ICON_PATTERNS = {
   ],
   message: 'Tabler only, through Icone and the catalogue of packages/ui/src/icons.ts.',
 };
-/** Mantine is replaced by shadcn/ui (19/12/2026). */
+/** Mantine is gone since the lot `sans-mantine` (19/12/2026): shadcn/ui only, everywhere. */
 const NO_MANTINE = {
   group: ['@mantine/*', '@gfazioli/mantine-*', 'mantine-*'],
   message: 'Mantine is replaced by shadcn/ui (19/12/2026): use or add a component of packages/ui built on packages/ui/src/shadcn.',
 };
-/** The files still drawn with Mantine (19/12/2026); remove each one as its lot moves it to shadcn/ui. */
-const MANTINE_LEGACY = [
-  'apps/espace/src/app/App.tsx',
-  'apps/espace/src/app/spotlight.test.tsx',
-  'apps/espace/src/main.tsx',
-  'apps/paiement/src/app/App.tsx',
-  'apps/paiement/src/main.tsx',
-  'apps/partenaires/src/app/App.tsx',
-  'apps/partenaires/src/main.tsx',
-  'packages/ui/src/BandeauMaintenance.test.tsx',
-  'packages/ui/src/PageMaintenance.test.tsx',
-  'packages/ui/src/icons.test.tsx',
-  'packages/ui/src/pages.test.tsx',
-  'packages/ui/src/testing.tsx',
-];
 
 export default tseslint.config(
   {
@@ -123,16 +105,16 @@ export default tseslint.config(
     },
   },
   {
-    // Icons: Tabler only, and only through the catalogue of packages/ui (Icone, Bouton's icon) (18/12/2026). Mantine is
-    // replaced by shadcn/ui lot by lot (19/12/2026): no new import of it, outside of the files still to move (`MANTINE_LEGACY`).
+    // Icons: Tabler only, and only through the catalogue of packages/ui (Icone, Bouton's icon) (18/12/2026). No Mantine.
     files: ['apps/{espace,partenaires,paiement}/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'],
     ignores: ['packages/ui/src/icons.ts'],
     rules: { 'no-restricted-imports': ['error', { paths: ICON_PATHS, patterns: [ICON_PATTERNS, NO_MANTINE] }] },
   },
   {
-    // The files that still draw with Mantine: the list only shrinks, lot by lot, down to none (`lot/sans-mantine`).
-    files: MANTINE_LEGACY,
-    rules: { 'no-restricted-imports': ['error', { paths: ICON_PATHS, patterns: [ICON_PATTERNS] }] },
+    // No Mantine anywhere else either (19/12/2026).
+    files: ['**/*.{ts,tsx,mts,mjs}'],
+    ignores: ['apps/{espace,partenaires,paiement}/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [NO_MANTINE] }] },
   },
   {
     files: ['apps/api/src/**/*.ts'],
@@ -158,6 +140,7 @@ export default tseslint.config(
           patterns: [
             { group: ['**/generated/prisma/**', '@prisma/*', 'pg'], message: 'Use Database: one transaction, with the rights of its actor.' },
             { group: ['bullmq', 'ioredis'], message: 'Use Outbox: the task leaves with the transaction.' },
+            NO_MANTINE,
           ],
         },
       ],
