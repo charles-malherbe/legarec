@@ -301,7 +301,6 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
           </Fragment>
         );
       })}
-      {/* Vérification des e-mails (13/12/2026): the month and the addresses never checked, under its settings. */}
       {/* The score drawn from the BODACC, in detail (19/12/2026), under its switch. */}
       {scope === 'techniques' && id === 'bodacc' && <BodaccScaleCards />}
       {/* « Signature des courriers » (questions 308 and 378): after the identity of the firm and its mode of letters. */}
