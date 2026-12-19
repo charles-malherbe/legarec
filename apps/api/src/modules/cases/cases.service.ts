@@ -803,7 +803,11 @@ export class CasesService {
     const found = await this.database.tx.$queryRaw<{ id: string }[]>`
       SELECT c.id FROM cases c JOIN debtors d ON d.id = c.debtor_id JOIN creditors k ON k.id = c.creditor_id
       WHERE ${joined(words.map(caseWord), ' AND ')} ${where}
-      ORDER BY (c.reference ILIKE ${query.trim()}) DESC, (unaccent(d.name) ILIKE ${startingWith(first)}) DESC, c.created_at DESC, c.id
+      ORDER BY (c.reference ILIKE ${query.trim()}) DESC, (unaccent(d.name) ILIKE ${containing(query)}) DESC,
+        (${joined(
+          words.map((word) => sql`unaccent(d.name) ILIKE ${containing(word)}`),
+          ' AND ',
+        )}) DESC, (unaccent(d.name) ILIKE ${startingWith(first)}) DESC, c.created_at DESC, c.id
       LIMIT ${limit}`;
     if (found.length === 0) return [];
     const ids = found.map((row) => row.id);

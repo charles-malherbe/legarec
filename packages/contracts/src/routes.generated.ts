@@ -12200,7 +12200,7 @@ export interface operations {
                             /** @enum {string} */
                             state: "OPERATIONAL" | "SIMULATED" | "NOT_CONFIGURED" | "INCIDENT" | "OFF";
                             /** @enum {string|null} */
-                            reason: "TEST_SERVER" | "NOT_IN_PRODUCTION" | "DIRECTOR_CHOICE" | "SIMULATED_ANSWERS" | "NO_KEY" | "NO_ADDRESS" | "SETTINGS_INCOMPLETE" | "TASKS_WAITING" | "KEY_REFUSED" | "PROVIDER_BUSY" | "PROVIDER_FAILING" | "MAILBOX_FAILED" | "MAILBOX_NOT_READ" | "TELEPHONY_SILENT" | "FILES_WAITING" | "ANTIVIRUS_SILENT" | "TURNED_OFF" | "MONTH_LIMIT" | null;
+                            reason: "TEST_SERVER" | "NOT_IN_PRODUCTION" | "DIRECTOR_CHOICE" | "SIMULATED_ANSWERS" | "NO_KEY" | "NO_ADDRESS" | "NO_API_LICENCE" | "SETTINGS_INCOMPLETE" | "TASKS_WAITING" | "KEY_REFUSED" | "PROVIDER_BUSY" | "PROVIDER_FAILING" | "MAILBOX_FAILED" | "MAILBOX_NOT_READ" | "TELEPHONY_SILENT" | "FILES_WAITING" | "ANTIVIRUS_SILENT" | "TURNED_OFF" | "MONTH_LIMIT" | null;
                         }[];
                     };
                 };
@@ -13882,6 +13882,8 @@ export interface operations {
                         pbxUrl: string | null;
                         /** @enum {string} */
                         tcx: "CONNECTED" | "DOWN";
+                        /** @enum {string} */
+                        licence: "WITH_API" | "WITHOUT_API";
                         aiAfterCall: boolean;
                         targets: {
                             caseId: string;
