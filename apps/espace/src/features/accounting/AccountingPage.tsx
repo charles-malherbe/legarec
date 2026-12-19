@@ -5,6 +5,8 @@ import {
   bankData,
   bankImported,
   bankMatched,
+  bankProposals,
+  bankSynced,
   COMMISSION_LINE_LABELS,
   commissionData,
   commissionIssued,
@@ -13,6 +15,7 @@ import {
   formatDate,
   MATCH_REASON_LABELS,
   searchHit,
+  todayInParis,
   type BankProposal,
   type BankStatus,
   type BankTransaction,
@@ -20,22 +23,40 @@ import {
   type CommissionLine,
 } from '@legarec/contracts';
 import { api, ApiError, upload } from '@legarec/platform';
-import { Alerte, Badge, Bouton, Carte, ChampChoix, DepotFichiers, EtatListe, Onglets, PageHeader, Tableau, useConfirm, useToast, type Tone } from '@legarec/ui';
+import {
+  Alerte,
+  Badge,
+  Bouton,
+  Carte,
+  Champ,
+  ChampChoix,
+  DepotFichiers,
+  EtatListe,
+  Onglets,
+  PageHeader,
+  Tableau,
+  useConfirm,
+  useToast,
+  type Tone,
+} from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
+import { useExport } from '../../app/exportFile';
 import { useTabParam } from '../../app/tabs';
+import { InvoiceProposals } from './InvoiceProposals';
 
 /**
  * Comptabilité (request of the user, 17/12/2026), in « Pilotage » after « Facturation », with its rights: « Commission »,
  * the commission of each creditor invoiced each month from the switch-over (Paramètres › Facturation), issued through the
  * series of Facturation; « Banque », the dedicated account read (GoCardless) or imported (CAMT.053, OFX), its credits
- * associated with the payments of the cases. Read-only at the bank: nothing here starts a payment.
+ * associated with the payments of the cases, or pointed on the invoices (« Propositions », 18/12/2026). Read-only at the
+ * bank: nothing here starts a payment.
  */
 const TABS = { commission: 'commission', bank: 'banque' } as const;
-const STATES = { TO_MATCH: 'a-associer', PENDING: 'en-cours', MATCHED: 'rapproches', OUT_OF_SCOPE: 'hors-recouvrement' } as const;
+const STATES = { PROPOSED: 'propositions', TO_MATCH: 'a-associer', PENDING: 'en-cours', MATCHED: 'rapproches', OUT_OF_SCOPE: 'hors-recouvrement' } as const;
 const STATUS_TONES: Record<BankStatus, Tone> = { TO_MATCH: 'warning', PENDING: 'info', MATCHED: 'success', OUT_OF_SCOPE: 'neutral' };
 const codeOf = (failure: ApiError) => (failure.body as { code?: string } | undefined)?.code;
 const percent = (bp: number) => `${(bp / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %`;
@@ -239,50 +260,67 @@ function Draft({ draft }: { draft: CommissionDraft }) {
 
 type BankQuery = ReturnType<typeof useApi<typeof bankData>>;
 function Bank({ query }: { query: BankQuery }) {
-  const [state, setState] = useTabParam(STATES, 'TO_MATCH', 'etat');
   const { data, error, isPending, refetch } = query;
+  const on = data !== undefined && data.matching !== 'OFF';
+  const proposals = useApi(bankProposals, '/accounting/bank/proposals', { enabled: on });
+  const [asked, setState] = useTabParam(STATES, on ? 'PROPOSED' : 'TO_MATCH', 'etat');
+  // An address kept from when the pointing was on.
+  const state = asked === 'PROPOSED' && !on ? 'TO_MATCH' : asked;
   if (error || isPending || !data) return <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />;
-  const shown = data.transactions.filter((item) => item.status === state);
+  // A credit with a proposal is dealt with in « Propositions », never shown twice.
+  const proposed = new Set(on ? (proposals.data?.credits ?? []).filter((credit) => credit.proposals.length > 0).map((credit) => credit.id) : []);
+  const of = (status: BankStatus) => data.transactions.filter((item) => item.status === status && !(status === 'TO_MATCH' && proposed.has(item.id)));
   return (
     <div className={layout.stack}>
       <Connection data={data} />
-      <StatementImport />
+      <StatementImport csv={on} />
       <Onglets
         label="État des opérations"
-        items={(Object.keys(STATES) as BankStatus[]).map((status) => ({
-          label: BANK_STATUS_LABELS[status],
-          count: data.transactions.filter((item) => item.status === status).length,
-          selected: state === status,
-          pick: () => setState(status),
-        }))}
+        items={[
+          ...(on ? [{ label: 'Propositions', count: proposed.size, selected: state === 'PROPOSED', pick: () => setState('PROPOSED') }] : []),
+          ...(['TO_MATCH', 'PENDING', 'MATCHED', 'OUT_OF_SCOPE'] as const).map((status) => ({
+            label: BANK_STATUS_LABELS[status],
+            count: of(status).length,
+            selected: state === status,
+            pick: () => setState(status),
+          })),
+        ]}
       />
-      <Carte title={BANK_STATUS_LABELS[state]} padding="none">
-        <Tableau
-          caption={`Opérations du compte dédié : ${BANK_STATUS_LABELS[state].toLowerCase()}`}
-          hideCaption
-          dense
-          tight
-          rows={shown}
-          rowId={(item) => item.id}
-          state={shown.length ? undefined : { kind: 'empty', title: 'Aucune opération', text: 'Rien dans cet état pour le moment.' }}
-          columns={[
-            { key: 'day', label: 'Date', value: (item: BankTransaction) => formatDate(item.bookedOn) },
-            {
-              key: 'amount',
-              label: 'Montant',
-              align: 'right' as const,
-              value: (item: BankTransaction) => ({ text: formatCents(item.amount), strong: true, sub: item.amount < 0 ? 'Débit' : 'Crédit' }),
-            },
-            {
-              key: 'party',
-              label: 'Émetteur et libellé',
-              value: (item: BankTransaction) => ({ text: item.counterparty || '—', sub: item.text || undefined }),
-            },
-            { key: 'match', label: 'Dossier', render: (item: BankTransaction) => <MatchCell item={item} /> },
-          ]}
-        />
-      </Carte>
+      {state === 'PROPOSED' ? <InvoiceProposals query={proposals} /> : <Operations status={state} shown={of(state)} />}
+      {on && <ReconciliationExport />}
     </div>
+  );
+}
+
+/** The operations of one state, and what each is associated with. */
+function Operations({ status: state, shown }: { status: BankStatus; shown: BankTransaction[] }) {
+  return (
+    <Carte title={BANK_STATUS_LABELS[state]} padding="none">
+      <Tableau
+        caption={`Opérations du compte dédié : ${BANK_STATUS_LABELS[state].toLowerCase()}`}
+        hideCaption
+        dense
+        tight
+        rows={shown}
+        rowId={(item) => item.id}
+        state={shown.length ? undefined : { kind: 'empty', title: 'Aucune opération', text: 'Rien dans cet état pour le moment.' }}
+        columns={[
+          { key: 'day', label: 'Date', value: (item: BankTransaction) => formatDate(item.bookedOn) },
+          {
+            key: 'amount',
+            label: 'Montant',
+            align: 'right' as const,
+            value: (item: BankTransaction) => ({ text: formatCents(item.amount), strong: true, sub: item.amount < 0 ? 'Débit' : 'Crédit' }),
+          },
+          {
+            key: 'party',
+            label: 'Émetteur et libellé',
+            value: (item: BankTransaction) => ({ text: item.counterparty || '—', sub: item.text || undefined }),
+          },
+          { key: 'match', label: 'Dossier', render: (item: BankTransaction) => <MatchCell item={item} /> },
+        ]}
+      />
+    </Carte>
   );
 }
 
@@ -292,6 +330,7 @@ function Connection({ data }: { data: z.infer<typeof bankData> }) {
   const confirm = useConfirm();
   const toast = useToast();
   const [institution, setInstitution] = useState('');
+  const [syncing, setSyncing] = useState(false);
   const current = data.connection;
   const live = current && (current.status === 'PENDING' || current.status === 'ACTIVE');
   const simulated = data.provider === 'SIMULATED';
@@ -310,6 +349,19 @@ function Connection({ data }: { data: z.infer<typeof bankData> }) {
         toast({ message: 'Connexion demandée : le lien vers la page de la banque arrive dans un instant.' });
       },
     });
+  const sync = async () => {
+    setSyncing(true);
+    try {
+      const { queued } = await change('/accounting/bank/sync', { schema: bankSynced, body: {} });
+      toast({
+        message: queued ? 'Lecture du compte demandée : les nouveaux virements arrivent dans quelques minutes.' : 'Une lecture vient déjà d’être demandée.',
+      });
+    } catch {
+      toast({ message: 'La lecture du compte n’a pas pu être demandée. Réessayez dans un instant.' });
+    } finally {
+      setSyncing(false);
+    }
+  };
   const disconnect = () =>
     current &&
     confirm({
@@ -357,6 +409,9 @@ function Connection({ data }: { data: z.infer<typeof bankData> }) {
         )}
         {live ? (
           <div className={layout.end}>
+            {data.matching !== 'OFF' && current.status === 'ACTIVE' && (
+              <Bouton label="Synchroniser maintenant" variant="secondary" loading={syncing} onPress={() => void sync()} />
+            )}
             <Bouton label="Déconnecter" variant="secondary" onPress={() => void disconnect()} />
           </div>
         ) : (
@@ -376,8 +431,9 @@ function Connection({ data }: { data: z.infer<typeof bankData> }) {
   );
 }
 
-/** « Importer un relevé »: CAMT.053 or OFX of the dedicated account; each operation once. */
-function StatementImport() {
+/** « Importer un relevé »: CAMT.053 or OFX (CSV too with the pointing on) of the dedicated account; each operation once. */
+function StatementImport({ csv }: { csv: boolean }) {
+  const formats = csv ? 'CAMT.053, OFX ou CSV' : 'CAMT.053 ou OFX';
   const client = useQueryClient();
   const toast = useToast();
   const [files, setFiles] = useState<File[]>([]);
@@ -395,12 +451,12 @@ function StatementImport() {
         message: `Relevé importé : ${done.added} opération${done.added > 1 ? 's' : ''} nouvelle${done.added > 1 ? 's' : ''}, ${done.duplicates} déjà connue${done.duplicates > 1 ? 's' : ''}.`,
       });
       // The list follows what was imported.
-      await client.invalidateQueries({ queryKey: ['/accounting/bank'] });
+      await Promise.all(['/accounting/bank', '/accounting/bank/proposals'].map((path) => client.invalidateQueries({ queryKey: [path] })));
     } catch (failure) {
       setProblem(
         failure instanceof ApiError && codeOf(failure) === 'STATEMENT_OTHER_ACCOUNT'
           ? 'Ce relevé n’est pas celui du compte dédié (Paramètres › Cabinet) : rien n’est importé.'
-          : 'Ce fichier n’est pas un relevé CAMT.053 ou OFX lisible : rien n’est importé.',
+          : `Ce fichier n’est pas un relevé ${formats} lisible : rien n’est importé.`,
       );
     } finally {
       setBusy(false);
@@ -409,13 +465,13 @@ function StatementImport() {
   return (
     <Carte
       title="Importer un relevé"
-      description="Sans connexion, ou pour compléter : relevé du compte dédié au format CAMT.053 (XML) ou OFX. Une opération déjà connue n’est jamais ajoutée deux fois."
+      description={`Sans connexion, ou pour compléter : relevé du compte dédié au format ${csv ? 'CAMT.053 (XML), OFX ou CSV' : 'CAMT.053 (XML) ou OFX'}. Une opération déjà connue n’est jamais ajoutée deux fois.`}
     >
       <div className={layout.stack}>
         <DepotFichiers
           label="Relevé bancaire"
-          hint="CAMT.053 ou OFX, 5 Mo au plus"
-          accept=".xml,.ofx,.qfx"
+          hint={`${formats}, 5 Mo au plus`}
+          accept={csv ? '.xml,.ofx,.qfx,.csv' : '.xml,.ofx,.qfx'}
           maxMb={5}
           files={files}
           onChange={setFiles}
@@ -425,6 +481,36 @@ function StatementImport() {
         <div className={layout.end}>
           <Bouton label="Importer le relevé" disabled={!files.length} loading={busy} onPress={() => void send()} />
         </div>
+      </div>
+    </Carte>
+  );
+}
+
+/** « Exporter le rapprochement » for the accountant: the operations of a period and their pointing, in CSV. */
+const EXPORT_MAX_DAYS = 400;
+function ReconciliationExport() {
+  const { exporting, exportFile } = useExport();
+  const today = todayInParis();
+  const [from, setFrom] = useState(`${today.slice(0, 7)}-01`);
+  const [to, setTo] = useState(today);
+  const days = (Date.parse(to) - Date.parse(from)) / 86_400_000;
+  const problem = !from || !to ? undefined : days < 0 ? 'La fin précède le début.' : days > EXPORT_MAX_DAYS ? `${EXPORT_MAX_DAYS} jours au plus.` : undefined;
+  return (
+    <Carte
+      title="Exporter le rapprochement"
+      description="Pour l’expert-comptable : chaque opération de la période, son dossier, ses factures, la règle suivie, qui l’a pointée et quand. Fichier CSV, sans numéro de compte."
+    >
+      <div className={layout.inline}>
+        <Champ label="Du" type="date" value={from} onChange={setFrom} />
+        <Champ label="Au" type="date" value={to} error={problem} onChange={setTo} />
+        <Bouton
+          label="Exporter le rapprochement"
+          icon="download"
+          variant="secondary"
+          disabled={!from || !to || problem !== undefined}
+          loading={exporting}
+          onPress={() => void exportFile(`/accounting/bank/export?${new URLSearchParams({ from, to }).toString()}`)}
+        />
       </div>
     </Carte>
   );

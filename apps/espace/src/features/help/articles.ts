@@ -1806,18 +1806,26 @@ export const ARTICLES: Article[] = [
               ],
               ['Plusieurs factures du même débiteur, paiement partiel, petit écart', 'Proposé, à valider ou rejeter.'],
               ['Plusieurs factures possibles', 'Jamais pointé seul : chacune est proposée, un collaborateur choisit.'],
-              ['Rien de tout cela', 'Non identifié : « Associer à un autre dossier ».'],
+              ['Rien de tout cela', 'Non identifié : dans « À associer », « Associer à un autre dossier ».'],
             ],
           },
           {
+            kind: 'p',
+            text: 'Les propositions sont dans l’onglet « Propositions » de [Comptabilité › Banque](/comptabilite?onglet=banque), avec les factures, leur reste dû, la raison et l’écart. « Valider » puis confirmez : appliqué une minute plus tard, « Annuler » dans le message. « Rejeter » ne propose plus ce dossier pour ce virement ; sans autre proposition, le virement passe dans « À associer ». Les boutons n’apparaissent que sur les dossiers où vous pouvez agir.',
+          },
+          {
+            kind: 'p',
+            text: '« Synchroniser maintenant » demande une lecture du compte sans attendre la suivante. « Exporter le rapprochement » prépare pour l’expert-comptable un fichier CSV de la période choisie (400 jours au plus) : chaque opération, son dossier, ses factures, la règle, qui l’a pointée et quand.',
+          },
+          {
             kind: 'note',
-            text: 'Les propositions par facture n’ont pas encore leur écran : « Associer » reste le geste de tous les jours. Associer un crédit retient le compte de l’émetteur pour ce débiteur (sous une empreinte) ; « Annuler » l’oublie. Chaque pointage est noté : qui, quand, quelle règle. La facture n’est marquée réglée que lorsque son reste dû tombe à zéro ; le paiement s’impute toujours selon la règle légale (intérêts, puis la facture la plus ancienne). Les Directeurs sont prévenus, par notification et par e-mail, quand la lecture de la banque échoue ou que l’accord doit être redonné.',
+            text: 'Valider une proposition ou associer un crédit retient le compte de l’émetteur pour ce débiteur (sous une empreinte) ; « Annuler » l’oublie. Chaque pointage est noté : qui, quand, quelle règle. La facture n’est marquée réglée que lorsque son reste dû tombe à zéro ; le paiement s’impute toujours selon la règle légale (intérêts, puis la facture la plus ancienne). Les Directeurs sont prévenus, par notification et par e-mail, quand la lecture de la banque échoue ou que l’accord doit être redonné.',
           },
         ],
       },
     ],
     related: ['valider-les-reversements', 'enregistrer-un-paiement', 'factures-et-avoirs'],
-    updated: '18/12/2026',
+    updated: '19/12/2026',
   },
   // Canaux
   {

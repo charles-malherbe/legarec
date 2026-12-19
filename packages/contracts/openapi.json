@@ -15412,6 +15412,14 @@
                         "SIMULATED"
                       ]
                     },
+                    "matching": {
+                      "type": "string",
+                      "enum": [
+                        "OFF",
+                        "PROPOSALS",
+                        "AUTO"
+                      ]
+                    },
                     "imports": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -15598,6 +15606,7 @@
                   "required": [
                     "connection",
                     "provider",
+                    "matching",
                     "imports",
                     "transactions"
                   ],
