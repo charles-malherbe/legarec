@@ -68,6 +68,18 @@ describe('the search', () => {
     expect((await search('officerA', 'ref-zq_7')).map((hit) => hit.kind)).toContain('INVOICE');
   });
 
+  it('finds every word, in any order and any field, and a number typed in groups (19/12/2026)', async () => {
+    const found = async (as: string, query: string) => (await search(as, query)).filter((hit) => hit.kind === 'DEBTOR').map((hit) => hit.id);
+    expect(await found('manager', 'chêne ebenisterie')).toEqual([`d:${mine}`]);
+    expect(await found('manager', 'zephyr cachee')).toEqual([`d:${theirs}`]);
+    expect(await found('manager', 'ebenisterie introuvable')).toEqual([]);
+    expect(await found('manager', '552 100 554')).toEqual([`d:${mine}`]);
+    expect((await search('manager', 'zephyr electricite')).map((hit) => hit.id)).toContain(`c:${creditor}`);
+    expect((await search('manager', '732 829 320')).map((hit) => hit.id)).toContain(`c:${creditor}`);
+    // A case of somebody else stays unseen, whatever is typed.
+    expect(await found('officerA', 'zephyr cachee')).toEqual([]);
+  });
+
   it('writes the amounts with the separator chosen by the firm (14/12/2026), and tells it to the screen', async () => {
     const answer = await call('officerA', 'POST', '/search', { query: 'zq_7' });
     expect(answer.headers.get('x-cents-separator')).toBe('point');
