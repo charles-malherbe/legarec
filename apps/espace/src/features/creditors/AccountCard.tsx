@@ -1,4 +1,4 @@
-import { bankAccountForm, bicText, companyName, formatDate, fullName, ibanText, revealedIban, type CreditorFile } from '@legarec/contracts';
+import { bankAccountForm, bicText, companyName, formatDate, fullName, ibanText, revealedIban, type CreditorFile, directs } from '@legarec/contracts';
 import { Alerte, Bouton, Carte, Champ, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
@@ -20,9 +20,9 @@ export function AccountCard({ file, onMoved }: { file: CreditorFile; onMoved: (e
   const [errors, setErrors] = useState<Record<string, string>>({});
   const account = file.bankAccount;
   const path = `/creditors/${file.id}/bank-accounts`;
-  const onBehalf = user.role === 'DIRECTOR' ? [] : [{ k: 'Pour le compte de', v: `${fullName(user.directorName)}, Directeur` }];
+  const onBehalf = directs(user.role) ? [] : [{ k: 'Pour le compte de', v: `${fullName(user.directorName)}, Directeur` }];
   const card = (body: React.ReactNode) => (
-    <Carte title="4. Compte de reversement" badge={user.role === 'DIRECTOR' ? undefined : 'Pour le compte du Directeur'}>
+    <Carte title="4. Compte de reversement" badge={directs(user.role) ? undefined : 'Pour le compte du Directeur'}>
       {body}
     </Carte>
   );

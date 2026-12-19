@@ -1,4 +1,4 @@
-import { formatCents, ROLE_LABELS, teamBlocks, teamData, teamExportQuery, teamQuery } from '@legarec/contracts';
+import { formatCents, ROLE_LABELS, teamBlocks, teamData, teamExportQuery, teamQuery, directs } from '@legarec/contracts';
 import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
@@ -103,7 +103,7 @@ export class TeamController {
           FROM users u WHERE u.status = 'ACTIVE' AND u.role IN ('CLAIMS_OFFICER', 'COLLECTION_MANAGER')) END
       ) AS data`) as [{ data: Read }];
     // The role as PostgreSQL knows it: individual figures are for the Director and the manager alone.
-    if ((data.role !== 'DIRECTOR' && data.role !== 'COLLECTION_MANAGER') || !data.agents) throw forbidden();
+    if ((!directs(data.role) && data.role !== 'COLLECTION_MANAGER') || !data.agents) throw forbidden();
     // Optional: empty, no goal is shown (as on the dashboard).
     const typed = (await SettingValues.read(this.database.tx)).text('firm', 'regles', 'monthly-goal').replace(/\s/gu, '').replace(',', '.');
     const goal = typed ? Math.round(Number(typed) * 100) || null : null;

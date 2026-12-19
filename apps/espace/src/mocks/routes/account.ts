@@ -10,6 +10,7 @@ import {
   type Delegation,
   type ServicesStatus,
   type Session,
+  directs,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
@@ -191,6 +192,7 @@ export const accountHandlers = [
   http.delete(
     '/api/account/two-factor',
     guarded(staff, (_info, session) => {
+      // Mandatory for the Developer: never turned off.
       if (session.role === 'DEVELOPER') return forbidden();
       own(session).twoFactor = { enabled: false, method: null, mandatory: false, since: null };
       return done();
@@ -215,11 +217,11 @@ export const accountHandlers = [
       return done();
     }),
   ),
-  // Only the Director gives or withdraws a delegation: a delegate can never take one.
+  // Only the Director or the Developer gives or withdraws a delegation: a delegate can never take one.
   http.put(
     '/api/delegations/:holder/:kind',
     guarded<Info>(
-      (session) => session.role === 'DIRECTOR',
+      (session) => directs(session.role),
       async ({ params, request }, session) => {
         const { active } = (await request.json()) as { active: boolean };
         const slot = `${String(params.holder)}/${String(params.kind)}`;
@@ -235,14 +237,9 @@ export const accountHandlers = [
   http.get(
     '/api/delegations',
     guarded(
-      (session) => session.role === 'DIRECTOR',
+      (session) => directs(session.role),
       () =>
         HttpResponse.json({
-          developer: {
-            name: 'Nora Petit',
-            technical: state.delegations.includes('developer/technical'),
-            administrative: state.delegations.includes('developer/administrative'),
-          },
           manager: { name: 'Camille Laurent', administrative: state.delegations.includes('manager/administrative') },
         }),
     ),

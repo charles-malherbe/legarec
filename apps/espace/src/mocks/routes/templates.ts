@@ -7,6 +7,7 @@ import {
   type TemplateDetail,
   type TemplateRender,
   type Zones,
+  directs,
 } from '@legarec/contracts';
 import {
   ACCESS_CODE_FIELD,
@@ -61,7 +62,7 @@ export const offeredTemplate = (code: string) => !hidden.has(code);
 const validates = (session: Session) => administersTeam(session);
 const today = () => new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' }).format(new Date());
 const staff = (session: Session) => session.role !== 'CREDITOR';
-const imports = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';
+const imports = (session: Session) => directs(session.role) || session.role === 'COLLECTION_MANAGER';
 const detail = (item: Stored, session: Session): TemplateDetail => {
   const state = progress[item.id] ?? { status: 'PUBLISHED', pending: null, by: '', bump: 0 };
   const version = item.version + state.bump;
@@ -83,9 +84,7 @@ const detail = (item: Stored, session: Session): TemplateDetail => {
     fields: specOf(item).fields.filter((code) => code !== ACCESS_CODE_FIELD || item.kind === 'LETTER'),
     canImport: imports(session),
     canValidate: administersTeam(session),
-    validator: session.activeDelegations.includes('ADMINISTRATIVE')
-      ? `Directeur, ou ${session.role === 'DEVELOPER' ? 'Développeur' : 'Responsable'} par délégation`
-      : 'Directeur',
+    validator: session.activeDelegations.includes('ADMINISTRATIVE') ? 'Directeur ou Développeur, ou Responsable par délégation' : 'Directeur',
     samples: SAMPLES,
     versions: [
       { number: version, what: 'Version en service', who: `${item.author} · ${item.date} · validée par Marie Dubreuil`, state: 'PUBLISHED' },

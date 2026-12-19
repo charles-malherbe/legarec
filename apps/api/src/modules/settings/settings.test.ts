@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { databaseCode } from '../../platform/database/codes';
+import type { Actor } from '../../platform/database/actor';
 import { Database } from '../../platform/database/database';
 import { Vault } from '../vault/vault';
 import { aiSetup } from '../../ai/provider';
@@ -34,7 +35,8 @@ beforeAll(async () => {
 beforeEach(async () => {
   await rows('DELETE FROM settings');
   await rows(
-    "INSERT INTO delegations (kind, delegate_role, granted_by) SELECT k::delegation_kind, r::user_role, $1 FROM (VALUES ('TECHNICAL', 'DEVELOPER'), ('ADMINISTRATIVE', 'DEVELOPER'), ('ADMINISTRATIVE', 'COLLECTION_MANAGER')) AS d (k, r) WHERE NOT EXISTS (SELECT 1 FROM delegations WHERE kind = k::delegation_kind AND delegate_role = r::user_role AND withdrawn_at IS NULL)",
+    // The manager's alone: the Developer holds none any more (19/12/2026).
+    "INSERT INTO delegations (kind, delegate_role, granted_by) SELECT k::delegation_kind, r::user_role, $1 FROM (VALUES ('ADMINISTRATIVE', 'COLLECTION_MANAGER')) AS d (k, r) WHERE NOT EXISTS (SELECT 1 FROM delegations WHERE kind = k::delegation_kind AND delegate_role = r::user_role AND withdrawn_at IS NULL)",
     [test.s.director],
   );
 });
@@ -132,54 +134,66 @@ describe('who changes what', () => {
   it.each([
     ['manager', 'firm/relances', { calls: '1' }, 204],
     ['managerAlone', 'firm/relances', { calls: '1' }, 403],
-    // With the administrative delegation of the Developer (04/12/2026); the identity stays the Director's.
+    // The Developer has every right of the Director, the identity of the firm included (19/12/2026).
     ['developer', 'firm/relances', { calls: '1' }, 204],
-    ['developer', 'firm/cabinet', { iban: IBAN }, 403],
+    ['developerAlone', 'firm/relances', { calls: '1' }, 204],
+    ['developer', 'firm/cabinet', { iban: IBAN }, 204],
     ['officerA', 'firm/relances', { calls: '1' }, 403],
     ['developer', 'techniques/securite', { x5: false }, 204],
     ['manager', 'techniques/securite', { x5: false }, 403],
     ['director', 'techniques/securite', { x5: false }, 204],
-    // Identity and account: the Director alone, with no delegate.
+    // Identity and account: the Director (and the Developer) alone, with no delegate.
     ['manager', 'firm/cabinet', { iban: IBAN }, 403],
     ['manager', 'firm/cabinet', { chequePayee: 'LEGAREC' }, 403],
     ['manager', 'firm/cabinet', { name: 'LEGAREC SAS' }, 204],
     ['director', 'firm/cabinet', { iban: IBAN }, 204],
     // The mode of the letters too (05/12/2026).
     ['manager', 'firm/cabinet', { letters: 'Production' }, 403],
-    ['developer', 'firm/cabinet', { letters: 'Production' }, 403],
+    ['developer', 'firm/cabinet', { letters: 'Production' }, 204],
   ])('%s, %s %j: %i', async (as, path, body, status) => {
     expect((await put(as, path, body)).status).toBe(status);
   });
 
   it('is checked again by PostgreSQL', async () => {
-    const staff = (id: string, role: 'COLLECTION_MANAGER' | 'DEVELOPER', actingFor: 'ADMINISTRATIVE' | 'TECHNICAL') =>
-      ({ kind: 'staff', userId: id, role, delegations: [actingFor], actingFor }) as const;
-    const save = (actor: ReturnType<typeof staff>, key: string) =>
+    const save = (actor: Actor, key: string) =>
       db.run(actor, (tx) => tx.$executeRaw`SELECT app.save_setting(${key}, '"x"'::jsonb, ${randomUUID()}::uuid, NULL)`);
-    const manager = staff(test.s.manager, 'COLLECTION_MANAGER', 'ADMINISTRATIVE');
+    const manager: Actor = { kind: 'staff', userId: test.s.manager, role: 'COLLECTION_MANAGER', delegations: ['ADMINISTRATIVE'], actingFor: 'ADMINISTRATIVE' };
     for (const key of ['firm.cabinet.iban', 'firm.cabinet.chequePayee', 'firm.cabinet.letters', 'technical.securite.x5', 'autre.x.y'])
       await expect(save(manager, key), key).rejects.toThrow();
-    // Acting for either of them, the Developer holds their administrative delegation: the firm, never its identity.
-    const developer = staff(test.s.developer, 'DEVELOPER', 'TECHNICAL');
-    await expect(save(developer, 'firm.cabinet.iban')).rejects.toThrow();
-    await save(developer, 'firm.cabinet.name');
+    // The Developer, without any delegation and in his own name (19/12/2026): the firm, its identity too, and never a key of no list.
+    const developer: Actor = { kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: [] };
+    for (const key of ['firm.cabinet.iban', 'firm.cabinet.letters', 'firm.cabinet.name', 'technical.securite.x5']) await save(developer, key);
+    await expect(save(developer, 'autre.x.y')).rejects.toThrow();
+    expect(await rows("SELECT DISTINCT updated_by, on_behalf_of_id FROM settings WHERE key IN ('firm.cabinet.iban', 'firm.cabinet.letters')")).toEqual([
+      { updated_by: test.s.developer, on_behalf_of_id: null },
+    ]);
     await save(manager, 'firm.cabinet.name');
   });
 
-  it('shows the identity locked to all but the Director', async () => {
-    expect((await field('director', 'firm/cabinet', 'iban')).locked).toBe(false);
+  it('shows the identity locked to all but the Director and the Developer (19/12/2026)', async () => {
+    for (const as of ['director', 'developerAlone']) expect((await field(as, 'firm/cabinet', 'iban')).locked, as).toBe(false);
     for (const id of ['siren', 'vat', 'iban', 'bic', 'holder', 'bankName', 'chequePayee', 'chequeAddress'])
       expect((await field('manager', 'firm/cabinet', id)).locked, id).toBe(true);
     expect((await field('manager', 'firm/cabinet', 'name')).locked).toBe(false);
   });
 
-  it('lets the Director alone choose the mode of the letters, written in the journal', async () => {
+  it('lets the Director and the Developer (19/12/2026) alone choose the mode of the letters, written in the journal', async () => {
+    const noted = async (action: string, by: string) =>
+      (await rows('SELECT 1 FROM audit_log WHERE action = $1 AND actor_id = $2 AND on_behalf_of_id IS NULL', [action, by])).length;
     expect((await field('manager', 'firm/cabinet', 'letters')).locked).toBe(true);
-    expect((await field('director', 'firm/cabinet', 'letters')).value).toBe('Test');
-    expect((await put('director', 'firm/cabinet', { letters: 'Production' })).status).toBe(204);
-    expect(await rows("SELECT 1 FROM audit_log WHERE action = 'LETTERS_SET_TO_PRODUCTION'")).toHaveLength(1);
-    expect((await put('director', 'firm/cabinet', { letters: 'Test' })).status).toBe(204);
-    expect(await rows("SELECT 1 FROM audit_log WHERE action = 'LETTERS_SET_TO_TEST'")).toHaveLength(1);
+    expect((await field('developerAlone', 'firm/cabinet', 'letters')).locked).toBe(false);
+    for (const [as, by] of [
+      ['director', test.s.director],
+      ['developerAlone', test.s.developer],
+    ] as const) {
+      await rows('DELETE FROM settings');
+      const [production, test_] = [await noted('LETTERS_SET_TO_PRODUCTION', by), await noted('LETTERS_SET_TO_TEST', by)];
+      expect((await field(as, 'firm/cabinet', 'letters')).value).toBe('Test');
+      expect((await put(as, 'firm/cabinet', { letters: 'Production' })).status).toBe(204);
+      expect(await noted('LETTERS_SET_TO_PRODUCTION', by), as).toBe(production + 1);
+      expect((await put(as, 'firm/cabinet', { letters: 'Test' })).status).toBe(204);
+      expect(await noted('LETTERS_SET_TO_TEST', by), as).toBe(test_ + 1);
+    }
   });
 
   it('keeps the technical settings from the others', async () => {
@@ -210,12 +224,19 @@ describe('what is kept of a change', () => {
   });
 
   it('is never changed nor read by the others', async () => {
-    const seen = (as: 'manager' | 'developer') =>
-      db.run({ kind: 'staff', userId: test.s[as], role: as === 'manager' ? 'COLLECTION_MANAGER' : 'DEVELOPER', delegations: [] }, (tx) =>
-        tx.settingVersion.findMany({ select: { id: true } }),
+    const seen = (as: 'manager' | 'developer' | 'director') =>
+      db.run(
+        {
+          kind: 'staff',
+          userId: test.s[as],
+          role: ({ manager: 'COLLECTION_MANAGER', developer: 'DEVELOPER', director: 'DIRECTOR' } as const)[as],
+          delegations: [],
+        },
+        (tx) => tx.settingVersion.findMany({ select: { id: true }, orderBy: { id: 'asc' } }),
       );
     expect(await seen('manager')).toEqual([]);
-    expect(await seen('developer')).toEqual([]);
+    // The Developer reads them as the Director (19/12/2026).
+    expect(await seen('developer')).toEqual(await seen('director'));
     await put('director', 'firm/cabinet', { name: 'LEGAREC SAS' });
     await expect(rows('DELETE FROM setting_versions')).rejects.toThrow();
     await expect(
@@ -255,7 +276,8 @@ it('is refused when someone else has changed the section meanwhile', async () =>
 
 describe('PostgreSQL itself', () => {
   const ROLES = { director: 'DIRECTOR', manager: 'COLLECTION_MANAGER', developer: 'DEVELOPER' } as const;
-  const DELEGATIONS = { director: undefined, manager: 'ADMINISTRATIVE', developer: 'TECHNICAL' } as const;
+  // The Developer acts under no delegation any more (19/12/2026).
+  const DELEGATIONS = { director: undefined, manager: 'ADMINISTRATIVE', developer: undefined } as const;
   const answer = (as: keyof typeof ROLES, key: string) => {
     const actingFor = DELEGATIONS[as];
     return db
@@ -266,9 +288,9 @@ describe('PostgreSQL itself', () => {
       .then(() => 'done', databaseCode);
   };
 
-  it.each(FIRM_IDENTITY_FIELDS)('keeps the identity of the firm for the Director: %s', async (name) => {
-    for (const as of ['manager', 'developer'] as const) expect(await answer(as, `firm.cabinet.${name}`), as).toBe('42501');
-    expect(await answer('director', `firm.cabinet.${name}`)).toBe('done');
+  it.each(FIRM_IDENTITY_FIELDS)('keeps the identity of the firm for the Director and the Developer (19/12/2026): %s', async (name) => {
+    expect(await answer('manager', `firm.cabinet.${name}`)).toBe('42501');
+    for (const as of ['director', 'developer'] as const) expect(await answer(as, `firm.cabinet.${name}`), as).toBe('done');
   });
 
   it('gives nobody a key that is of no list', async () => {

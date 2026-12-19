@@ -7398,11 +7398,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        developer: {
-                            name: string;
-                            technical: boolean;
-                            administrative: boolean;
-                        };
                         manager: {
                             name: string;
                             administrative: boolean;

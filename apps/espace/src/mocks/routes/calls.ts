@@ -3,7 +3,6 @@ import {
   callQualification,
   callsQuery,
   DAY_CALLS,
-  fullName,
   handlesAsManager,
   newCallCampaign,
   personName,
@@ -13,6 +12,7 @@ import {
   type CallTarget,
   type Coordinate,
   type Session,
+  directs,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { done, forbidden, guarded, notFound, readsCases } from '../http';
@@ -80,7 +80,7 @@ const CREDITORS = [
   { id: 'tl', name: 'TransAlp Leasing' },
 ];
 // Question 427: whoever calls creates and archives the campaigns; the Developer too, for the Director (question 410).
-const steersCampaigns = (session: Session) => session.role === 'DIRECTOR' || session.role === 'CLAIMS_OFFICER' || handlesAsManager(session);
+const steersCampaigns = (session: Session) => directs(session.role) || session.role === 'CLAIMS_OFFICER' || handlesAsManager(session);
 export const resetCalls = () => {
   targets = demoTargets();
   campaigns = seedCampaigns();
@@ -188,10 +188,7 @@ export const callHandlers = [
         creditorId,
         creditor: creditor?.name ?? null,
         // As the API: the delegated Developer creates it for the Director, whose name it keeps too.
-        author:
-          session.role === 'DEVELOPER'
-            ? `${personName(session.firstName, session.lastName)} pour le compte de ${fullName(session.directorName)}`
-            : personName(session.firstName, session.lastName),
+        author: personName(session.firstName, session.lastName),
         created: today,
         archived: false,
       });

@@ -57,7 +57,8 @@ export class SessionViews {
       if (!me) throw unauthorized();
       // A delegate is told those given to their role (the administrative one goes to the Developer and to the manager); the
       // others, which kinds are open. They hold while a Director is in office, whoever gave them (question 379).
-      const delegate = me.role === 'DEVELOPER' || me.role === 'COLLECTION_MANAGER';
+      // The Developer has the rights of the Director in his own name (19/12/2026): told the open kinds, as him.
+      const delegate = me.role === 'COLLECTION_MANAGER';
       const inOffice = (await tx.user.count({ where: { role: 'DIRECTOR', status: 'ACTIVE' } })) > 0;
       const open = await tx.delegation.findMany({
         where: { withdrawnAt: null, ...(inOffice ? {} : { id: { in: [] } }), ...(delegate ? { delegateRole: me.role } : {}) },

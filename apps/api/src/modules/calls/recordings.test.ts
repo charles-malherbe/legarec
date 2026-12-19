@@ -273,7 +273,7 @@ describe('the recording of a call', () => {
     expect(items.find((item) => item.id === unrecorded)).toMatchObject({ recording: false });
   });
 
-  it('is listened to, and its transcription read, by the Developer for the Director under the administrative delegation (question 410)', async () => {
+  it('is listened to, and its transcription read, by the Developer in his own name, on every case he reads, a Director’s included (question 410, 19/12/2026)', async () => {
     const vault = new Vault(test.config);
     /** A recorded call, its transcription kept as the worker keeps it, on a case of `officer`. */
     const transcribed = async (officer: string) => {
@@ -289,9 +289,9 @@ describe('the recording of a call', () => {
       await rows('UPDATE cases SET officer_id = $2 WHERE id = $1', [made.caseId, officer]);
       return made;
     };
-    const asDeveloper = (actingFor: 'ADMINISTRATIVE' | 'TECHNICAL' | undefined, callId: string) =>
+    const asDeveloper = (callId: string) =>
       test.pool.run(
-        { kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: ['TECHNICAL', 'ADMINISTRATIVE'], ...(actingFor ? { actingFor } : {}) },
+        { kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: [] },
         (tx) => tx.$queryRaw<{ id: string }[]>`SELECT id FROM app.call_transcript(${callId}::uuid)`,
       );
     const heard = (callId: string) =>
@@ -299,38 +299,33 @@ describe('the recording of a call', () => {
         "SELECT action, actor_id, on_behalf_of_id FROM audit_log WHERE entity_id = $1 AND action IN ('CALL_RECORDING_PLAYED', 'CALL_TRANSCRIPT_READ') ORDER BY occurred_at, id",
         [callId],
       );
-    for (const officer of [test.s.officerA, test.s.manager]) {
+    // Listening reads, as the Director does: a case of a Director too.
+    for (const officer of [test.s.officerA, test.s.manager, test.s.director]) {
       const { caseId, callId } = await transcribed(officer);
-      const sound = await call('developer', 'GET', `/calls/recordings/${callId}`);
+      const sound = await call('developerAlone', 'GET', `/calls/recordings/${callId}`);
       expect(sound.status).toBe(200);
       expect(sound.headers.get('content-type')).toBe('audio/wav');
-      expect((await call('developer', 'GET', `/calls/transcripts/${callId}`)).body).toEqual({ text: 'Vous : Bonjour.' });
-      // Offered on the case, as to the manager.
-      const shown = ((await call('developer', 'GET', `/cases/${caseId}`)).body as { exchanges: { id: string; recording?: boolean; transcript?: boolean }[] })
-        .exchanges;
+      expect((await call('developerAlone', 'GET', `/calls/transcripts/${callId}`)).body).toEqual({ text: 'Vous : Bonjour.' });
+      // Offered on the case, as to the Director.
+      const shown = (
+        (await call('developerAlone', 'GET', `/cases/${caseId}`)).body as { exchanges: { id: string; recording?: boolean; transcript?: boolean }[] }
+      ).exchanges;
       expect(shown.find((item) => item.id === callId)).toMatchObject({ recording: true, transcript: true });
       expect(await heard(callId)).toEqual(
-        ['CALL_RECORDING_PLAYED', 'CALL_TRANSCRIPT_READ'].map((action) => ({ action, actor_id: test.s.developer, on_behalf_of_id: test.s.director })),
+        ['CALL_RECORDING_PLAYED', 'CALL_TRANSCRIPT_READ'].map((action) => ({ action, actor_id: test.s.developer, on_behalf_of_id: null })),
       );
     }
     const { callId } = await transcribed(test.s.officerA);
-    // Without the delegation, the route lets nothing through; PostgreSQL hands the transcription only to him acting for the Director.
-    for (const path of ['recordings', 'transcripts']) expect((await call('developerAlone', 'GET', `/calls/${path}/${callId}`)).status, path).toBe(403);
-    for (const actingFor of [undefined, 'TECHNICAL'] as const) expect(await asDeveloper(actingFor, callId), actingFor).toEqual([]);
-    // Withdrawn by the Director: nothing heard nor read, though the session still names it.
+    // PostgreSQL hands him the transcription without any delegation; withdrawing the manager's changes nothing for him.
+    expect(await asDeveloper(callId)).toHaveLength(1);
     const [withdrawn] = await rows<{ granted_by: string }>(
-      "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND delegate_role = 'DEVELOPER' AND withdrawn_at IS NULL RETURNING granted_by",
+      "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND withdrawn_at IS NULL RETURNING granted_by",
     );
     try {
-      for (const path of ['recordings', 'transcripts']) expect((await call('developer', 'GET', `/calls/${path}/${callId}`)).status, path).toBe(403);
+      for (const path of ['recordings', 'transcripts']) expect((await call('developer', 'GET', `/calls/${path}/${callId}`)).status, path).toBe(200);
     } finally {
-      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'DEVELOPER', $1)", [withdrawn!.granted_by]);
+      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'COLLECTION_MANAGER', $1)", [withdrawn!.granted_by]);
     }
-    // A case of a Director: not even found, by the API nor by PostgreSQL.
-    const theirs = await transcribed(test.s.director);
-    for (const path of ['recordings', 'transcripts']) expect((await call('developer', 'GET', `/calls/${path}/${theirs.callId}`)).status, path).toBe(404);
-    expect(await asDeveloper('ADMINISTRATIVE', theirs.callId)).toEqual([]);
-    expect([...(await heard(callId)), ...(await heard(theirs.callId))]).toEqual([]);
   });
 
   it('goes with the purge of the night after 6 months: its row only, nothing erased on the server of the firm', async () => {

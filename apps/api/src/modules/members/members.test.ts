@@ -82,23 +82,23 @@ describe('team', () => {
     expect(await list('manager')).toMatchObject({ canInvite: true, canDisable: true, canSupport: true, canEditExtension: false });
     expect(await list('managerAlone')).toMatchObject({ canInvite: false, canDisable: false, canSupport: false, canEditExtension: false, creditors: [] });
     const developer = await list('developer');
-    // With their administrative delegation: the team, never the creditors (04/12/2026).
-    expect(developer).toMatchObject({ canInvite: true, canDisable: true, canSupport: true, canEditExtension: true, creditors: [] });
+    // With the rights of the Director (19/12/2026): the team and the creditors' accounts.
+    expect(developer).toMatchObject({ canInvite: true, canDisable: true, canSupport: true, canEditExtension: true });
+    expect(developer.creditors.map((creditor) => creditor.name)).toEqual(['Créancier ALPHA-MARK', 'Créancier BETA-MARK']);
     const ids = (data: typeof director) => data.members.map((member) => member.id);
     expect(ids(director)).toEqual(expect.arrayContaining([s.director, s.manager, s.developer, s.officerA, s.officerB, s.partnerA, s.partnerB]) as unknown);
-    expect(ids(developer)).toEqual(expect.arrayContaining([s.director, s.manager, s.developer, s.officerA, s.officerB]) as unknown);
-    for (const creditor of [s.partnerA, s.partnerB]) expect(ids(developer)).not.toContain(creditor);
-    expect(JSON.stringify(developer)).not.toMatch(/ALPHA-MARK|BETA-MARK/u);
+    expect(ids(developer)).toEqual(ids(director));
   });
 
-  it('counts the cases for those who may read them: none for the Developer', async () => {
+  it('counts the cases for those who may read them: all for the Developer', async () => {
     const { s } = test;
     expect((await find(s.officerA)).cases).toBe(1);
     expect((await find(s.officerA, 'manager')).cases).toBe(1);
     // Those of the Director are not read by the manager.
     expect((await find(s.director)).cases).toBe(1);
     expect((await find(s.director, 'manager')).cases).toBe(0);
-    expect((await find(s.officerA, 'developer')).cases).toBe(0);
+    expect((await find(s.officerA, 'developer')).cases).toBe(1);
+    expect((await find(s.director, 'developer')).cases).toBe(1);
   });
 
   it('shows second factor, sessions and lock', async () => {
@@ -155,8 +155,9 @@ describe('team', () => {
   it('proposes the creditors under mandate only, to those who invite', async () => {
     await rows("UPDATE creditors SET status = 'ENDED' WHERE id = $1", [test.s.creditorB]);
     try {
-      for (const as of ['director', 'manager'] as const) expect((await list(as)).creditors.map((creditor) => creditor.name)).toEqual(['Créancier ALPHA-MARK']);
-      for (const as of ['managerAlone', 'developer'] as const) expect((await list(as)).creditors).toEqual([]);
+      for (const as of ['director', 'manager', 'developer'] as const)
+        expect((await list(as)).creditors.map((creditor) => creditor.name)).toEqual(['Créancier ALPHA-MARK']);
+      expect((await list('managerAlone')).creditors).toEqual([]);
     } finally {
       await rows("UPDATE creditors SET status = 'ACTIVE' WHERE id = $1", [test.s.creditorB]);
     }
@@ -640,8 +641,8 @@ describe('changes', () => {
     expect((await nameOf(id)).email).toBe(wanted);
     const { email: taken } = await nameOf(test.s.partnerA);
     expect((await call('director', 'PUT', `/${id}`, { firstName: 'Paul', lastName: 'Test', email: taken.toUpperCase() })).status).toBe(409);
-    // Never by the Developer.
-    expect((await call('developer', 'PUT', `/${id}`, { firstName: 'Paul', lastName: 'Autre', email: wanted })).status).toBe(403);
+    // The Developer too, with the rights of the Director (19/12/2026).
+    expect((await call('developer', 'PUT', `/${id}`, { firstName: 'Paul', lastName: 'Autre', email: wanted })).status).toBe(204);
   });
 
   describe('« Identifiant de connexion » (19/12/2026)', () => {
@@ -730,11 +731,11 @@ describe('changes', () => {
 describe('telephone extension', () => {
   const set = (as: As, id: string, extension: unknown) => call(as, 'PUT', `/${id}/extension`, { extension });
 
-  it('is set by the Developer, on behalf of the Director', async () => {
+  it('is set by the Developer, in his own name (19/12/2026)', async () => {
     const { s } = test;
     expect((await set('developer', s.officerA, '118')).status).toBe(204);
     expect(await find(s.officerA)).toMatchObject({ extension: '118' });
-    expect(await audited('MEMBER_EXTENSION_CHANGED', s.officerA)).toEqual([{ actor_id: s.developer, on_behalf_of_id: s.director, params: {} }]);
+    expect(await audited('MEMBER_EXTENSION_CHANGED', s.officerA)).toEqual([{ actor_id: s.developer, on_behalf_of_id: null, params: {} }]);
     expect((await set('developer', s.officerA, null)).status).toBe(204);
     expect(await find(s.officerA)).toMatchObject({ extension: null });
   });
@@ -767,8 +768,8 @@ describe('support', () => {
   /** What each one may do for each account; whatever is not here is refused. */
   const allowed: Record<string, Partial<Record<Target, string[]>>> = {
     director: { manager: all, developer: all.filter((action) => action !== 'require-2fa'), officerB: all, partnerA: all },
-    // The Developer: the whole team, Director included, but the account of a creditor and their own.
-    developer: { director: ['reset-link', 'reset-2fa', 'unlock'], manager: all, officerB: all },
+    // The Developer, with the rights of the Director (19/12/2026): every account but their own, the creditors' included.
+    developer: { director: ['reset-link', 'reset-2fa', 'unlock'], manager: all, officerB: all, partnerA: all },
     // The manager: everyone but the Director; second factors are those of the creditors only.
     manager: { developer: ['reset-link', 'unlock'], officerB: ['reset-link', 'require-2fa', 'unlock'], partnerA: all },
     managerAlone: {},
@@ -793,13 +794,8 @@ describe('support', () => {
     await prepare(id);
     const before = (await told(id)).length;
     const may = allowed[as]![target]?.includes(action) === true;
-    // The accounts of the creditors do not exist for the Developer; what is always required of the latter is not required again.
-    const refusal =
-      as === 'developer' && target === 'partnerA'
-        ? 404
-        : target === 'developer' && action === 'require-2fa' && (as === 'director' || as === 'manager')
-          ? 409
-          : 403;
+    // What is always required of the Developer is not required again.
+    const refusal = target === 'developer' && action === 'require-2fa' && (as === 'director' || as === 'manager') ? 409 : 403;
     expect((await support(as, id, action)).status).toBe(may ? 204 : refusal);
     const notices = (await told(id)).slice(before);
     const actorId = { director: test.s.director, manager: test.s.manager, developer: test.s.developer }[as as 'director'];
@@ -809,7 +805,7 @@ describe('support', () => {
       "SELECT on_behalf_of_id FROM audit_log WHERE entity_id = $1 AND actor_id = $2 AND occurred_at > now() - interval '5 seconds' ORDER BY occurred_at DESC, id DESC LIMIT 1",
       [id, actorId ?? randomUUID()],
     );
-    if (may) expect(noted).toEqual([{ on_behalf_of_id: as === 'director' ? null : test.s.director }]);
+    if (may) expect(noted).toEqual([{ on_behalf_of_id: as === 'manager' ? test.s.director : null }]);
     await rows('UPDATE users SET two_factor_required = (role = $1) WHERE id = $2', ['DEVELOPER', id]);
     await rows('DELETE FROM second_factors WHERE user_id = $1', [id]);
   });
@@ -859,16 +855,16 @@ describe('support', () => {
     expect((await new Browser(real).login(email)).body).toEqual({ status: 'SETUP_REQUIRED' });
   });
 
-  it('sends the link to the address of the account only, and not once the delegation is withdrawn', async () => {
+  it('sends the link to the address of the account only, delegation or not', async () => {
     const { id, email } = await newAccount(test);
     await worker.run();
     await support('developer', id, 'reset-link');
     const mails = await worker.run();
     expect(mails.map(({ name, to }) => ({ name, to }))).toEqual([{ name: 'staff-password-reset', to: email }]);
-    await support('developer', id, 'reset-link');
+    // The Developer needs no delegation (19/12/2026): withdrawing the technical one changes nothing.
     await rows("UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'TECHNICAL' AND withdrawn_at IS NULL");
-    expect(await worker.run()).toEqual([]);
-    expect((await support('developer', id, 'unlock')).status).toBe(403);
+    await support('developer', id, 'reset-link');
+    expect((await worker.run()).map(({ to }) => to)).toEqual([email]);
   });
 
   it('is done once, however many clicks', async () => {
@@ -965,7 +961,7 @@ describe('removal (10/12/2026)', () => {
     expect((await remove('manager', s.director, false)).status).toBe(403);
     expect((await remove('manager', s.manager, false)).status).toBe(403);
     expect((await remove('director', invited.id, true)).status).toBe(404);
-    expect((await remove('developer', creditorAccount.id, true)).status).toBe(403);
+    expect((await remove('managerAlone', creditorAccount.id, true)).status).toBe(403);
     expect((await remove('officerA', id, true)).status).toBe(403);
     // The others are not told which accounts were never used.
     expect(await rows('SELECT 1 FROM users WHERE id = $1', [id])).toHaveLength(1);

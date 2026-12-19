@@ -11,6 +11,7 @@ import {
   todayInParis,
   type CaseStatus,
   type InvoiceState,
+  directs,
 } from '@legarec/contracts';
 import {
   Badge,
@@ -75,7 +76,7 @@ export function CreditorPage() {
         <EtatListe kind="error" onAction={() => void refetch()} />
       </div>
     );
-  const canChange = user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER';
+  const canChange = directs(user.role) || user.role === 'COLLECTION_MANAGER';
   const isOpen = (debtor: string, index: number) => open[debtor] ?? index === 0;
   const allOpen = data.portfolio.every((debtor, index) => isOpen(debtor.id, index));
   const year = todayInParis().slice(0, 4);
@@ -166,7 +167,7 @@ export function CreditorPage() {
             </p>
           </div>
           <div className={layout.inline}>
-            {user.role === 'DIRECTOR' && (
+            {directs(user.role) && (
               <Bouton variant="secondary" icon="upload" label="Importer des factures (CSV)" href={`/debiteurs/import?creancier=${data.id}`} />
             )}
             {/* The monthly report of the last whole month, as the portal serves it (question 274): those who read the billing. */}

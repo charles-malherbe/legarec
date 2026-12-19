@@ -428,24 +428,17 @@ describe('payment plans', () => {
 });
 
 // After the plans above: what they count of the plans and of the audit is theirs.
-describe('the Developer under the administrative delegation (question 410)', () => {
+describe('the Developer, in his own name (19/12/2026)', () => {
   const plans = async (as: string) => plansData.parse((await call(as, 'GET', '/payment-plans')).body);
-  /** The Developer with his rights in PostgreSQL and nothing of the API: acting for the Director, with a delegation, or not. */
-  const asDeveloper = <T>(actingFor: 'ADMINISTRATIVE' | 'TECHNICAL' | undefined, work: (tx: Transaction) => Promise<T>) => {
-    const actor: Actor = {
-      kind: 'staff',
-      userId: test.s.developer,
-      role: 'DEVELOPER',
-      delegations: ['TECHNICAL', 'ADMINISTRATIVE'],
-      ...(actingFor ? { actingFor } : {}),
-    };
+  /** The Developer with his rights in PostgreSQL and nothing of the API. */
+  const asDeveloper = <T>(work: (tx: Transaction) => Promise<T>) => {
+    const actor: Actor = { kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: [] };
     return test.app.get(Database).run(actor, work);
   };
-  /** His name, and the Director's for whom he acts: on each line of the history and of the audit of the case. */
-  const forDirector = (kinds: string[], key: 'kind' | 'action') =>
-    kinds.map((kind) => ({ [key]: kind, actor_id: test.s.developer, on_behalf_of_id: test.s.director }));
+  /** His name alone, on each line of the history and of the audit of the case. */
+  const forDirector = (kinds: string[], key: 'kind' | 'action') => kinds.map((kind) => ({ [key]: kind, actor_id: test.s.developer, on_behalf_of_id: null }));
 
-  it('records payments and changes them on a case of an officer and of the manager, on behalf of the Director', async () => {
+  it('records payments and changes them on a case of an officer and of the manager', async () => {
     for (const [officer, reader] of [
       [test.s.officerA, 'officerA'],
       [test.s.manager, 'manager'],
@@ -459,7 +452,7 @@ describe('the Developer under the administrative delegation (question 410)', () 
       expect(await set('developer', id, cashed!.id, 'CASHED')).toBe(204);
       expect(await set('developer', id, bounced!.id, 'BOUNCED')).toBe(204);
       expect(await rows('SELECT status, recorded_by, on_behalf_of_id FROM payments WHERE case_id = $1 ORDER BY created_at', [id])).toEqual(
-        ['CASHED', 'BOUNCED', 'RECONCILED'].map((status) => ({ status, recorded_by: test.s.developer, on_behalf_of_id: test.s.director })),
+        ['CASHED', 'BOUNCED', 'RECONCILED'].map((status) => ({ status, recorded_by: test.s.developer, on_behalf_of_id: null })),
       );
       expect(await rows('SELECT count(*)::int AS n FROM receipts WHERE case_id = $1', [id])).toEqual([{ n: 2 }]);
       const done = ['PAYMENT_RECORDED', 'PAYMENT_RECORDED', 'PAYMENT_RECORDED', 'PAYMENT_SETTLED', 'PAYMENT_BOUNCED'];
@@ -469,19 +462,19 @@ describe('the Developer under the administrative delegation (question 410)', () 
       expect(await rows('SELECT action, actor_id, on_behalf_of_id FROM audit_log WHERE entity_id = $1 ORDER BY occurred_at, id', [id])).toEqual(
         forDirector(done, 'action'),
       );
-      // The history of the case shows both names.
+      // The history of the case shows his name alone.
       const { history } = await detail(reader, id);
       expect(history.map((entry) => [entry.title, entry.actor, entry.onBehalfOf])).toEqual(
         expect.arrayContaining([
-          ['Paiement enregistré', 'Devon Test', 'Dora Test'],
-          ['Paiement définitif, quittance générée', 'Devon Test', 'Dora Test'],
-          ['Chèque impayé', 'Devon Test', 'Dora Test'],
+          ['Paiement enregistré', 'Devon Test', null],
+          ['Paiement définitif, quittance générée', 'Devon Test', null],
+          ['Chèque impayé', 'Devon Test', null],
         ]),
       );
     }
   });
 
-  it('asks for a plan on a case of an officer and of the manager, on behalf of the Director; the manager validates a long one', async () => {
+  it('asks for a plan on a case of an officer and of the manager; the manager validates a long one', async () => {
     for (const officer of [test.s.officerA, test.s.manager]) {
       const id = await makeCase(officer, [90_000], 'INDIVIDUAL');
       expect(planSimulation.parse((await call('developer', 'GET', `/payment-plans/simulation/${id}`)).body)).toMatchObject({
@@ -490,7 +483,7 @@ describe('the Developer under the administrative delegation (question 410)', () 
       });
       expect((await call('developer', 'POST', '/payment-plans', { caseId: id, months: 3, method: 'TRANSFER', expected: 90_000 })).status).toBe(204);
       expect(await rows('SELECT status, requested_by, on_behalf_of_id FROM payment_plans WHERE case_id = $1', [id])).toEqual([
-        { status: 'WAITING_DEBTOR', requested_by: test.s.developer, on_behalf_of_id: test.s.director },
+        { status: 'WAITING_DEBTOR', requested_by: test.s.developer, on_behalf_of_id: null },
       ]);
       expect(await rows('SELECT amount_cents FROM installments WHERE case_id = $1 ORDER BY number', [id])).toEqual(
         [30_000, 30_000, 30_000].map((amount) => ({ amount_cents: amount })),
@@ -515,58 +508,17 @@ describe('the Developer under the administrative delegation (question 410)', () 
     expect(JSON.stringify((await call('developer', 'GET', '/notifications')).body)).toContain('a validé l’échéancier');
   });
 
-  it('is refused without the delegation, once it is withdrawn, and on a case of a Director', async () => {
-    const id = await makeCase(test.s.officerA, [100_000], 'INDIVIDUAL');
-    await pay('officerA', id, cheque(1000));
-    const [payment] = await paymentsOf(id);
-    const tries = async (as: string, status: number) => {
-      await pay(as, id, cheque(1000), status);
-      expect(await set(as, id, payment!.id, 'CASHED'), as).toBe(status);
-      expect((await call(as, 'POST', '/payment-plans', { caseId: id, months: 3, method: 'TRANSFER', expected: 99_000 })).status, as).toBe(status);
-    };
-    // Without the delegation, the route lets nothing through.
-    await tries('developerAlone', 403);
-    // Nor does PostgreSQL, whatever the API lets through: without acting for the Director, or acting with the technical delegation.
-    const dates = [1, 2, 3].map((month) => addDays(today, 30 * month));
-    for (const actingFor of [undefined, 'TECHNICAL'] as const) {
-      await expect(
-        asDeveloper(actingFor, (tx) => tx.$queryRaw`SELECT app.change_payment(${id}::uuid, ${payment!.id}::uuid, 'CASHED', '', 1)`),
-        actingFor,
-      ).rejects.toThrow(/42501/u);
-      await expect(
-        asDeveloper(
-          actingFor,
-          (tx) => tx.$queryRaw`SELECT app.ask_plan(${id}::uuid, 'TRANSFER', 99000, ${[33_000, 33_000, 33_000]}::integer[], ${dates}::date[])`,
-        ),
-        actingFor,
-      ).rejects.toThrow(/42501/u);
-      await expect(
-        asDeveloper(actingFor, (tx) => tx.$queryRaw`SELECT * FROM app.next_number('RECEIPT')`),
-        actingFor,
-      ).rejects.toThrow(/number refused/u);
-    }
-    // Withdrawn by the Director: refused, though the session still names it.
-    const [withdrawn] = await rows<{ granted_by: string }>(
-      "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND delegate_role = 'DEVELOPER' AND withdrawn_at IS NULL RETURNING granted_by",
-    );
-    try {
-      await tries('developer', 403);
-    } finally {
-      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'DEVELOPER', $1)", [withdrawn!.granted_by]);
-    }
-    expect(await paymentsOf(id)).toEqual([{ id: payment!.id, status: 'RECEIVED' }]);
-    expect(await rows('SELECT 1 FROM payment_plans WHERE case_id = $1', [id])).toEqual([]);
-    // A case of a Director is not even shown to him, and PostgreSQL refuses it too.
+  it('is refused on a case of a Director', async () => {
+    // He reads a case of a Director (19/12/2026), but acts on none; PostgreSQL refuses it too.
     const theirs = await makeCase(test.s.director, [100_000], 'INDIVIDUAL');
     await pay('director', theirs, cheque(1000));
     const [received] = await paymentsOf(theirs);
-    await pay('developer', theirs, cheque(1000), 404);
-    expect(await set('developer', theirs, received!.id, 'CASHED')).toBe(404);
-    expect((await call('developer', 'GET', `/payment-plans/simulation/${theirs}`)).status).toBe(404);
-    expect((await call('developer', 'POST', '/payment-plans', { caseId: theirs, months: 3, method: 'TRANSFER', expected: 99_000 })).status).toBe(404);
-    await expect(
-      asDeveloper('ADMINISTRATIVE', (tx) => tx.$queryRaw`SELECT app.change_payment(${theirs}::uuid, ${received!.id}::uuid, 'CASHED', '', 1)`),
-    ).rejects.toThrow(/42501/u);
+    await pay('developer', theirs, cheque(1000), 403);
+    expect(await set('developer', theirs, received!.id, 'CASHED')).toBe(403);
+    expect((await call('developer', 'POST', '/payment-plans', { caseId: theirs, months: 3, method: 'TRANSFER', expected: 99_000 })).status).toBe(403);
+    await expect(asDeveloper((tx) => tx.$queryRaw`SELECT app.change_payment(${theirs}::uuid, ${received!.id}::uuid, 'CASHED', '', 1)`)).rejects.toThrow(
+      /42501/u,
+    );
     expect(await paymentsOf(theirs)).toEqual([{ id: received!.id, status: 'RECEIVED' }]);
     expect(await rows('SELECT 1 FROM payment_plans WHERE case_id = $1', [theirs])).toEqual([]);
   });

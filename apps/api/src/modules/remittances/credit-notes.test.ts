@@ -247,30 +247,23 @@ describe('a credit note', () => {
     ).toEqual([{ actor_id: test.s.manager, on_behalf_of_id: test.s.director }]);
   });
 
-  it('is issued by the Developer for the Director under the administrative delegation (questions 275 and 410), and by nobody else', async () => {
+  it('is issued by the Developer in his own name, as the Director (19/12/2026), and by nobody else', async () => {
     await fillFirm();
     const { invoice } = await settledInvoice('Développeur Delta');
-    const answer = await issue(invoice, {}, 'developer');
+    const answer = await issue(invoice, {}, 'developerAlone');
     expect(answer.status, JSON.stringify(answer.body)).toBe(200);
     const { id, number } = answer.body as { id: string; number: string };
     expect(number).toMatch(new RegExp(`^AV-${year()}-\\d{4}$`, 'u'));
+    // Never on behalf of the Director.
     expect(await rows('SELECT kind, corrected_id, created_by, on_behalf_of_id FROM billing_documents WHERE id = $1', [id])).toEqual([
-      { kind: 'CREDIT_NOTE', corrected_id: invoice.id, created_by: test.s.developer, on_behalf_of_id: test.s.director },
+      { kind: 'CREDIT_NOTE', corrected_id: invoice.id, created_by: test.s.developer, on_behalf_of_id: null },
     ]);
     expect(await rows("SELECT actor_id, on_behalf_of_id FROM audit_log WHERE action = 'CREDIT_NOTE_ISSUED' AND entity_id = $1", [id])).toEqual([
-      { actor_id: test.s.developer, on_behalf_of_id: test.s.director },
+      { actor_id: test.s.developer, on_behalf_of_id: null },
     ]);
-    // Without the delegation, or once the Director withdrew it (the session still naming it): refused, nothing written.
+    // The manager without the delegation, or an officer: refused, nothing written.
     const other = (await settledInvoice('Retrait Delta')).invoice;
-    expect((await issue(other, {}, 'developerAlone')).status).toBe(403);
-    const [withdrawn] = await rows<{ granted_by: string }>(
-      "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND delegate_role = 'DEVELOPER' AND withdrawn_at IS NULL RETURNING granted_by",
-    );
-    try {
-      expect((await issue(other, {}, 'developer')).status).toBe(403);
-    } finally {
-      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'DEVELOPER', $1)", [withdrawn!.granted_by]);
-    }
+    for (const as of ['managerAlone', 'officerA']) expect((await issue(other, {}, as)).status, as).toBe(403);
     expect(await rows('SELECT 1 FROM billing_documents WHERE corrected_id = $1', [other.id])).toEqual([]);
   });
 
@@ -374,9 +367,9 @@ describe('a credit note', () => {
     }
   });
 
-  it('is for the Director and those acting for them only', async () => {
-    expect((await call('developer', 'GET', '/credit-notes')).status).toBe(200);
-    for (const as of ['officerA', 'managerAlone', 'developerAlone']) {
+  it('is for the Director, the Developer (19/12/2026) and those acting for them only', async () => {
+    for (const as of ['developer', 'developerAlone']) expect((await call(as, 'GET', '/credit-notes')).status, as).toBe(200);
+    for (const as of ['officerA', 'managerAlone']) {
       expect((await call(as, 'GET', '/credit-notes')).status, as).toBe(403);
       expect(
         (await call(as, 'POST', '/credit-notes/drafts', { invoiceId: randomUUID(), scope: 'TOTAL', lines: [], reason: '', followUp: null })).status,

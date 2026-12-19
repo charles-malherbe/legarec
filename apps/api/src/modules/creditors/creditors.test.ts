@@ -242,19 +242,20 @@ describe('who sees what', () => {
          WHERE c.status = 'ACTIVE' AND m.starts_on <= current_date AND (m.ends_on IS NULL OR m.ends_on >= current_date)`,
       );
       expect(await figures('director')).toEqual({ year, activeMandates: expected!.count, recoveryRate: 27, meanFeeBp: expected!.mean });
+      // The Developer reads what the Director reads, in his own name (19/12/2026).
+      expect(await figures('developerAlone')).toEqual(await figures('director'));
     } finally {
       await rows('DELETE FROM mandates WHERE id = $1', [made!.id]);
     }
-    expect((await call('developerAlone', 'GET', '/figures')).status).toBe(403);
   });
 
-  it('the Developer reads none without the administrative delegation, and reads them with it (question 275)', async () => {
-    for (const path of ['', `/${test.s.creditorA}`, `/${test.s.creditorA}/file`, '/choices'])
-      expect((await call('developerAlone', 'GET', path)).status).toBe(403);
-    for (const path of ['', `/${test.s.creditorA}`, '/figures']) expect((await call('developer', 'GET', path)).status, path).toBe(200);
-    // Neither the creation nor the bank accounts.
-    for (const path of [`/${test.s.creditorA}/file`, '/choices']) expect((await call('developer', 'GET', path)).status, path).toBe(403);
-    expect(creditorDetail.parse((await call('developer', 'GET', `/${test.s.creditorA}`)).body)).toBeTruthy();
+  it('the Developer reads them all as the Director does, in his own name and without any delegation (19/12/2026)', async () => {
+    for (const as of ['developer', 'developerAlone'])
+      for (const path of ['', `/${test.s.creditorA}`, `/${test.s.creditorA}/file`, '/choices', '/figures'])
+        expect((await call(as, 'GET', path)).status, `${as} ${path}`).toBe(200);
+    expect(creditorDetail.parse((await call('developerAlone', 'GET', `/${test.s.creditorA}`)).body)).toBeTruthy();
+    // The bank accounts too, as the Director.
+    expect(creditorChoices.parse((await call('developerAlone', 'GET', '/choices')).body).bankAccess).toBe('EDIT');
   });
 
   it('the choices of the form follow the settings of the firm', async () => {
@@ -398,17 +399,25 @@ describe('the account of the remittances', () => {
     expect(everywhere).not.toContain('WEST');
   });
 
-  it('is out of reach of the manager without the delegation, of the officer and of the Developer', async () => {
+  it('is out of reach of the manager without the delegation and of the officer, and in reach of the Developer in his own name (19/12/2026)', async () => {
     const id = await create();
-    for (const as of ['managerAlone', 'officerA', 'developer'])
+    for (const as of ['managerAlone', 'officerA'])
       expect((await call(as, 'POST', `/${id}/bank-accounts`, { replaces: null, account: account() })).status, as).toBe(403);
     await call('director', 'POST', `/${id}/bank-accounts`, { replaces: null, account: account() });
     expect(await file(id, 'managerAlone')).toMatchObject({ bankAccess: 'NONE', bankAccount: null });
     const { bankAccount } = await file(id);
-    for (const as of ['managerAlone', 'officerA', 'developer']) {
+    for (const as of ['managerAlone', 'officerA']) {
       expect((await call(as, 'POST', `/${id}/bank-accounts/${bankAccount!.id}/reveal`)).status, as).toBe(403);
       expect((await call(as, 'POST', `/${id}/bank-accounts/${bankAccount!.id}/confirm`, { confirmedWith: 'x' })).status, as).toBe(403);
     }
+    // The Developer, as the Director: he reads the account, reveals it, confirms what the Director typed, and types a new one.
+    expect(await file(id, 'developerAlone')).toMatchObject({ bankAccess: 'EDIT', bankAccount: { id: bankAccount!.id } });
+    expect((await call('developerAlone', 'POST', `/${id}/bank-accounts/${bankAccount!.id}/reveal`)).body).toEqual({ iban: 'GB82 WEST 1234 5698 7654 32' });
+    expect((await call('developerAlone', 'POST', `/${id}/bank-accounts/${bankAccount!.id}/confirm`, { confirmedWith: 'x' })).status).toBe(204);
+    expect((await call('developerAlone', 'POST', `/${id}/bank-accounts`, { replaces: bankAccount!.id, account: account() })).status).toBe(204);
+    expect(await rows('SELECT created_by, on_behalf_of_id FROM creditor_bank_accounts WHERE creditor_id = $1 AND valid_until IS NULL', [id])).toEqual([
+      { created_by: test.s.developer, on_behalf_of_id: null },
+    ]);
     // PostgreSQL itself.
     const db = test.app.get(Database);
     const manager = { kind: 'staff', userId: test.s.manager, role: 'COLLECTION_MANAGER', delegations: [] } as const;
@@ -738,7 +747,9 @@ describe('PostgreSQL itself', () => {
     const reads: Work[] = [(tx) => tx.mandate.count({ where: of }), (tx) => tx.creditorContact.count({ where: of })];
     for (const work of reads) {
       expect(await answer('officerA', work)).toBe(1);
-      for (const as of ['officerB', 'developer'] as const) expect(await answer(as, work), as).toBe(0);
+      expect(await answer('officerB', work)).toBe(0);
+      // The Developer reads every creditor, as the Director (19/12/2026).
+      expect(await answer('developer', work)).toBe(1);
     }
     const changes: Work[] = [
       (tx) => tx.creditor.updateMany({ where: { id: creditorId }, data: { city: 'X' } }),
@@ -750,13 +761,11 @@ describe('PostgreSQL itself', () => {
       (tx) => tx.mandate.create({ data: { ...terms, ...of, startsOn: new Date('2099-01-01') }, select: { id: true } }),
       (tx) => tx.creditorContact.create({ data: { ...of, name: 'Y', email: 'y@exemple.test' }, select: { id: true } }),
     ];
-    for (const as of ['officerA', 'developer'] as const) {
-      for (const work of changes) expect(await answer(as, work), as).toEqual({ count: 0 });
-      for (const work of additions) expect(await answer(as, work), as).toBe('42501');
-    }
+    for (const work of changes) expect(await answer('officerA', work)).toEqual({ count: 0 });
+    for (const work of additions) expect(await answer('officerA', work)).toBe('42501');
   });
 
-  it('keeps the account of the remittances for the Director, and for their delegate in their name', async () => {
+  it('keeps the account of the remittances for the Director and the Developer (19/12/2026), and for their delegate in their name', async () => {
     const add =
       (by: string, confirmedBy: string | null = null, behalf: string | null = null): Work =>
       (tx) =>
@@ -764,7 +773,7 @@ describe('PostgreSQL itself', () => {
           VALUES (${randomUUID()}::uuid, ${test.s.creditorB}::uuid, 'x', ${Buffer.from('x')}, 'GB82 •••• •••• 5432', 'PSSTFRPPXXX', ${confirmedBy}::uuid,
             ${confirmedBy ? new Date() : null}::timestamptz, ${confirmedBy ? 'x' : null}, ${by}::uuid, ${behalf}::uuid)`;
     const close: Work = (tx) => tx.creditorBankAccount.updateMany({ where: { creditorId }, data: { validUntil: new Date() } });
-    const { director, manager, officerA } = test.s;
+    const { director, manager, officerA, developer } = test.s;
     for (const [as, by] of [
       ['manager', manager],
       ['officerA', officerA],
@@ -783,12 +792,20 @@ describe('PostgreSQL itself', () => {
     // Never confirmed as it is typed: someone else makes the call (question 142).
     expect(await answer('manager', add(manager, manager, director), 'ADMINISTRATIVE')).toBe('42501');
     expect(await answer('manager', add(manager, null, director), 'ADMINISTRATIVE')).toBe(1);
+    // The Developer, in his own name and never on behalf of the Director: he closes the current account and types the next one.
+    expect(await answer('developer', add(developer, null, director))).toBe('42501');
+    const replace: Work = async (tx) => {
+      const closed = await tx.creditorBankAccount.updateMany({ where: { creditorId: test.s.creditorB, validUntil: null }, data: { validUntil: new Date() } });
+      const added = await add(developer)(tx);
+      throw new Error(`rolled back: ${closed.count} closed, ${String(added)} added`);
+    };
+    expect(await answer('developer', replace)).toBe('Error: rolled back: 1 closed, 1 added');
     const seen: Work = (tx) => tx.creditorBankAccount.count({ where: { creditorId } });
     for (const [as, count] of [
       ['director', 1],
       ['manager', 1],
       ['officerA', 0],
-      ['developer', 0],
+      ['developer', 1],
     ] as const)
       expect(await answer(as, seen), as).toBe(count);
     await rows("UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND withdrawn_at IS NULL");

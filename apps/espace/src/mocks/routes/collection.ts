@@ -27,6 +27,7 @@ import {
   type Reminder,
   type ReminderType,
   type Session,
+  directs,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import type { z } from 'zod';
@@ -508,7 +509,7 @@ const seedUncertain = () => [
 ];
 let uncertain = seedUncertain();
 /** As the API: the Collection manager, the Director on their cases, the Developer for the Director (question 410). */
-const decides = (session: Session) => session.role === 'DIRECTOR' || handlesAsManager(session);
+const decides = (session: Session) => directs(session.role) || handlesAsManager(session);
 /**
  * « Dossiers en échéancier » of a template of the reports (question 471): the plans that run, read as the cases themselves
  * are (a creditor filter never shows another's), as the API.

@@ -1,4 +1,4 @@
-import { newSecret, renewedSecret, secretsData, secretValueIssue, SERVICE_SECRETS, type SecretItem, type ServiceSecret } from '@legarec/contracts';
+import { newSecret, renewedSecret, secretsData, secretValueIssue, SERVICE_SECRETS, type SecretItem, type ServiceSecret, directs } from '@legarec/contracts';
 import { Badge, Bouton, Carte, Champ, EtatListe, Tableau, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { useApi, useChange } from '../../app/data';
@@ -32,7 +32,7 @@ export function SecretsCard({ canEdit }: { canEdit: boolean }) {
     );
   const active = data.items.filter((item) => item.status !== 'REVOKED').length;
   const expiring = data.items.filter((item) => item.status === 'EXPIRING').length;
-  const director = user.role === 'DIRECTOR';
+  const director = directs(user.role);
   const keep = async (item: SecretItem) => {
     await change(`/secrets/${item.id}/keep`);
     toast({ message: `Révocation de ${item.name} refusée.` });

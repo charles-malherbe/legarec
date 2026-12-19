@@ -67,11 +67,8 @@ describe('settings', () => {
     expect(await screen.findByText('Lecture seule')).toBeVisible();
     expect(await screen.findByLabelText('Durée maximale sans validation')).toBeDisabled();
     expect((await call('hb', '/settings/firm/regles?version=0', { duration: '12 mois' }, 'PUT')).status).toBe(403);
-    // The Developer, with their administrative delegation (04/12/2026); refused once it is withdrawn.
+    // The Developer, with the rights of the Director and no delegation (19/12/2026).
     expect((await call('dev', '/settings/firm/regles?version=0', {}, 'PUT')).status).toBe(204);
-    await call('ad', '/delegations/developer/administrative', { active: false }, 'PUT');
-    expect((await call('dev', '/settings/firm/regles?version=0', {}, 'PUT')).status).toBe(403);
-    await call('ad', '/delegations/developer/administrative', { active: true }, 'PUT');
     expect((await call('ad', '/settings/firm/regles?version=0', { duration: '3 mois' }, 'PUT')).status).toBe(204);
   });
   it('refuses an option out of the list and never takes a text between brackets for bank details', async () => {
@@ -87,7 +84,7 @@ describe('settings', () => {
       within(row)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Non', 'Ses dossiers', 'Oui', 'Non']);
+    ).toEqual(['Sans gestionnaire, du Responsable et des gestionnaires', 'Ses dossiers', 'Oui', 'Non']);
     roles.unmount();
     openAs('ad', '/parametres/regles');
     expect(
@@ -106,13 +103,14 @@ describe('settings', () => {
     expect(tile('Créancier').getByText('Un ou plusieurs comptes par créancier · 1 actif')).toBeVisible();
     expect(roles.getByRole('link', { name: 'Comptes utilisateurs' })).toHaveAttribute('href', '/parametres/users');
     // Where each delegation stands, and where a Director changes it.
+    // The manager's alone since 19/12/2026: the Developer has the rights of the Director by his role.
     const delegations = within(await card('Délégations du Directeur'));
-    expect(within(await delegations.findByRole('list', { name: 'État de la délégation technique' })).getByText('Développeur : active')).toBeVisible();
+    expect(delegations.queryByRole('list', { name: 'État de la délégation technique' })).toBeNull();
     expect(
-      within(delegations.getByRole('list', { name: 'État de la délégation administrative' }))
+      within(await delegations.findByRole('list', { name: 'État de la délégation administrative' }))
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toEqual(['Responsable du recouvrement : active', 'Développeur : active']);
+    ).toEqual(['Responsable du recouvrement : active']);
     expect(delegations.getByRole('link', { name: 'Gérer les délégations' })).toHaveAttribute('href', '/compte?onglet=profil');
     // How to read a cell, « Par délégation » included.
     expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(['Oui', 'Périmètre', 'Par délégation', 'Non']);
@@ -141,22 +139,22 @@ describe('settings', () => {
       )
         .getAllByRole('cell')
         .map((cell) => cell.textContent);
-    // Questions 275 and 410: the Developer reads and handles, by delegation, the cases of the Responsable.
+    // The Developer, with the rights of the Director (19/12/2026): every case read, handled but a Director's.
     expect(cells('Voir les dossiers')).toEqual([
-      'Par délégation comme le Responsable, jamais ceux d’un Directeur',
+      'Tous',
       'Tous',
       'Équipe et sans gestionnaire',
       'Ses dossiers',
     ]);
     expect(cells('Traiter un dossier (relances, notes, appels)')).toEqual([
-      'Par délégation comme le Responsable, jamais ceux d’un Directeur',
+      'Sans gestionnaire, du Responsable et des gestionnaires',
       'Ses dossiers',
       'Équipe et sans gestionnaire',
       'Ses dossiers',
     ]);
-    expect(cells('Effacer les données d’un débiteur (RGPD)')).toEqual(['Non', 'Oui', 'Non', 'Non']);
+    expect(cells('Effacer les données d’un débiteur (RGPD)')).toEqual(['Oui', 'Oui', 'Non', 'Non']);
     expect(cells('Consulter les Paramètres techniques et le journal d’audit')).toEqual(['Oui', 'Oui', 'Non', 'Non']);
-    expect(cells('Comptes bancaires des créanciers')).toEqual(['Non même par délégation', 'Oui', 'Par délégation', 'Non']);
+    expect(cells('Comptes bancaires des créanciers')).toEqual(['Oui', 'Oui', 'Par délégation', 'Non']);
     // The creditor, in its own space, not as a footnote.
     const creditor = within(await card('Le créancier, dans son espace'));
     expect(creditor.getByText('Ne voit que ses propres dossiers : le serveur filtre chaque réponse.')).toBeVisible();
@@ -166,18 +164,18 @@ describe('settings', () => {
     expect(screen.getAllByRole('table')).toHaveLength(1);
     expect(await axeViolations(document.body)).toEqual([]);
   });
-  it('tells the Developer the delegations he holds, and the officer neither accounts nor delegations', async () => {
+  it('shows the Developer the delegation as to the Director (19/12/2026), and the officer neither accounts nor delegations', async () => {
     const dev = openAs('dev', '/parametres/roles');
     const delegations = within(await card('Délégations du Directeur'));
     expect(
-      within(delegations.getByRole('list', { name: 'État de la délégation technique' })).getByText('Active pour vous, donnée par Marie DUBREUIL'),
+      within(await delegations.findByRole('list', { name: 'État de la délégation administrative' })).getByText('Responsable du recouvrement : active'),
     ).toBeVisible();
-    expect(delegations.queryByRole('link', { name: 'Gérer les délégations' })).toBeNull();
+    expect(delegations.getByRole('link', { name: 'Gérer les délégations' })).toHaveAttribute('href', '/compte?onglet=profil');
     const roles = within(await card('Les rôles'));
     const tile = (name: string) => within(roles.getByRole('heading', { name, level: 3 }).closest('li')!);
     expect(await tile('Développeur').findByText('Un ou plusieurs comptes · 1 actif')).toBeVisible();
-    // The accounts of the creditors are none of the Developer's: no count for them.
-    expect(tile('Créancier').getByText('Un ou plusieurs comptes par créancier')).toBeVisible();
+    // The accounts of the creditors are counted for him too.
+    expect(tile('Créancier').getByText('Un ou plusieurs comptes par créancier · 1 actif')).toBeVisible();
     expect(screen.getByRole('columnheader', { name: 'Développeur Votre rôle' })).toBeVisible();
     dev.unmount();
     openAs('hb', '/parametres/roles');
@@ -487,7 +485,9 @@ describe('mailboxes', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Masquer définitivement' }));
     expect(screen.queryByText(password)).toBeNull();
     expect(await (await call('dev', '/mailboxes')).text()).not.toContain(password);
-    expect(await screen.findByText(/Nora PETIT, pour le compte de Marie DUBREUIL/)).toBeVisible();
+    // In his own name since 19/12/2026.
+    expect(await screen.findByText(/Nora PETIT/)).toBeVisible();
+    expect(screen.queryByText(/pour le compte de/)).toBeNull();
   });
   it('sums up the mailboxes, without a list of those to watch (13/12/2026)', async () => {
     openAs('dev', '/parametres/techniques/boites');
@@ -694,14 +694,13 @@ describe('journal of the assistant', () => {
     expect(screen.getByRole('navigation', { name: 'Pages du journal de l’IA' })).toHaveTextContent('1–6 sur 6 suggestions');
     expect(await axeViolations(document.body)).toEqual([]);
   });
-  it('gives no case to the Developer', async () => {
+  it('gives the Developer the cases, as the Director (19/12/2026)', async () => {
     openAs('dev', '/parametres/ia');
     const table = await screen.findByRole('table', { name: 'Journal de l’IA' });
-    expect(within(table).queryByText(/DOS-2026/)).toBeNull();
-    // Nor in the file.
+    expect((await within(table).findAllByText(/DOS-2026/)).length).toBeGreaterThan(0);
+    // In the file too.
     const file = await (await call('dev', '/ai/journal/export?format=csv')).text();
-    expect(file).toContain('Synthèse du dossier');
-    expect(file).not.toMatch(/DOS-2026/u);
+    expect(file).toMatch(/DOS-2026/u);
   });
   it('is refused to the other roles, on the screen and by the API', async () => {
     openAs('hb', '/parametres/ia');
@@ -775,9 +774,9 @@ describe('GDPR registry', () => {
     const { items } = (await (await call('ad', '/gdpr/requests')).json()) as { items: unknown[] };
     expect(items).toHaveLength(3);
   });
-  it('offers the erasure on an erasure request only, to the Director alone (question 248)', async () => {
+  it('offers the erasure on an erasure request only, to the Director and the Developer (question 248, 19/12/2026)', async () => {
     expect((await call('cl', '/gdpr/requests', { caseId: 'demo', kind: 'ERASURE', origin: 'Courrier' })).status).toBe(204);
-    for (const account of ['hb', 'dev', 'cl']) expect((await call(account, '/gdpr/requests/g3/erasure')).status).toBe(403);
+    for (const account of ['hb', 'cl']) expect((await call(account, '/gdpr/requests/g3/erasure')).status).toBe(403);
     expect((await call('ad', '/gdpr/requests/g1/erasure')).status).toBe(404);
     // The manager keeps the registry, without the button.
     openAs('cl', '/parametres/rgpd');
@@ -996,14 +995,16 @@ describe('templates', () => {
 });
 
 describe('account and help', () => {
-  it('lets only the Director withdraw a delegation', async () => {
+  it('lets the Director and the Developer alone withdraw the delegation of the manager (19/12/2026)', async () => {
     openAs('ad', '/compte');
     await userEvent.click(await screen.findByRole('tab', { name: 'Profil' }));
-    await userEvent.click(await screen.findByRole('switch', { name: 'Technique (Développeur)' }));
+    expect(screen.queryByRole('switch', { name: 'Technique (Développeur)' })).toBeNull();
+    await userEvent.click(await screen.findByRole('switch', { name: 'Administrative (Responsable du recouvrement)' }));
     expect(await screen.findByText('Délégation retirée.')).toBeVisible();
-    expect((await call('dev', '/settings/techniques/securite?version=0', {}, 'PUT')).status).toBe(403);
-    expect((await call('dev', '/delegations/developer/technical', { active: true }, 'PUT')).status).toBe(403);
+    expect((await call('cl', '/settings/firm/regles?version=0', {}, 'PUT')).status).toBe(403);
     expect((await call('cl', '/delegations/manager/administrative', { active: true }, 'PUT')).status).toBe(403);
+    expect((await call('dev', '/delegations/manager/administrative', { active: true }, 'PUT')).status).toBe(204);
+    expect((await call('dev', '/delegations/developer/technical', { active: true }, 'PUT')).status).toBe(404);
   });
   it('lets the Director alone change their own role, and says why it is refused (17/12/2026)', async () => {
     openAs('ad', '/compte');

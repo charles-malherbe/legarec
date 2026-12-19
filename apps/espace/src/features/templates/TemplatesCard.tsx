@@ -1,4 +1,12 @@
-import { administersOffice, CUSTOM_TEMPLATE_CHANNELS, CUSTOM_TEMPLATE_KINDS, templateCreated, templateDetail, templatesData } from '@legarec/contracts';
+import {
+  administersOffice,
+  CUSTOM_TEMPLATE_CHANNELS,
+  CUSTOM_TEMPLATE_KINDS,
+  templateCreated,
+  templateDetail,
+  templatesData,
+  directs,
+} from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, FenetreModale, Onglets, useConfirm, usePages, useToast, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -55,7 +63,7 @@ export function TemplatesCard() {
   const [adding, setAdding] = useState(false);
   const [shown, setShown] = useState<string | null>(null);
   // Who imports a file adds a template: the Director and the manager (the API checks it again).
-  const edits = user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER';
+  const edits = directs(user.role) || user.role === 'COLLECTION_MANAGER';
   // Hiding and removing take the rights of the validation of templates (05/12/2026): the Director or the administrative
   // delegate. Those the firm added alone are removed (13/12/2026); those of the catalogue are hidden (question 290).
   const validates = administersOffice(user);

@@ -11,6 +11,7 @@ import {
   type MandateVersion,
   type NewCreditor,
   type Session,
+  directs,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import type { z } from 'zod';
@@ -260,9 +261,9 @@ export const canSeeCreditor = (session: Session, id: string) => session.role !==
 
 type Info = { request: Request; params: Record<string, unknown> };
 type Stored = Omit<CreditorFile, 'bankAccess' | 'openCases'> & { iban: string };
-const manages = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';
+const manages = (session: Session) => directs(session.role) || session.role === 'COLLECTION_MANAGER';
 /** As the API: the bank accounts of the creditors, never the Developer's, even with the administrative delegation (question 275). */
-const keepsBank = (session: Session) => administers(session) && session.role !== 'DEVELOPER';
+const keepsBank = (session: Session) => administers(session);
 const compact = (value: string) => value.replace(/\s/gu, '').toUpperCase();
 const changed = () => HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
 const invalidField = (field: string) => HttpResponse.json({ code: 'INVALID', fields: [field] }, { status: 422 });

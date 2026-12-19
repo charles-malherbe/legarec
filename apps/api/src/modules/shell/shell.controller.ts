@@ -83,7 +83,7 @@ export class ShellController {
 
   private withoutCases(): boolean {
     const actor = currentActor();
-    return actor.kind !== 'staff' || actor.role === 'DEVELOPER';
+    return actor.kind !== 'staff';
   }
 }
 

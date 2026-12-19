@@ -41,7 +41,8 @@ describe('the dashboard', () => {
     expect(manager).toMatchObject({ scope: 'TEAM', outstanding: 175_000 });
     expect(manager.aging.find((item) => item.label === '31 – 60 j')).toMatchObject({ amount: 175_000, percent: 100 });
     expect((await read('director')).scope).toBe('GLOBAL');
-    expect((await test.call('GET', '/staff/dashboard', { as: 'developer' })).status).toBe(403);
+    // The Developer sees it as the Director (19/12/2026).
+    expect((await read('developer')).scope).toBe('GLOBAL');
   });
 
   it('draws no goal while the firm has typed none', async () => {

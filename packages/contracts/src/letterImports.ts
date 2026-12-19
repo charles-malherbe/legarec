@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ID_MAX } from './limits';
-import { holdsDelegation, type Session } from './roles';
+import type { Session } from './roles';
 
 /**
  * The letters sent through MySendingBox outside Legarec (request of the user, 13/12/2026: « Récupérer les courriers déjà
@@ -100,5 +100,5 @@ export const IMPORTED_LETTER_LABEL = 'Importé';
  * for the Director under the administrative delegation. The API decides, case by case.
  */
 export function importsLetters(actor: Pick<Session, 'role' | 'activeDelegations' | 'userId'>): boolean {
-  return actor.role === 'DIRECTOR' || actor.role === 'COLLECTION_MANAGER' || (actor.role === 'DEVELOPER' && holdsDelegation(actor, 'ADMINISTRATIVE'));
+  return actor.role === 'DIRECTOR' || actor.role === 'COLLECTION_MANAGER' || actor.role === 'DEVELOPER';
 }

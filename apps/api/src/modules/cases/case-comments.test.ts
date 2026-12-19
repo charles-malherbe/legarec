@@ -82,17 +82,18 @@ describe('the comments of a case', () => {
     expect((await add('director', { text: 'Du Directeur' })).status).toBe(403);
     expect((await test.call('GET', path(), { as: 'officerB' })).status).toBe(404);
     expect((await add('officerB', { text: 'Intrus' })).status).toBe(404);
-    // Without the administrative delegation, the Developer reads no case; never a case of a Director, even with it.
-    expect((await test.call('GET', path(), { as: 'developerAlone' })).status).toBe(403);
-    expect((await test.call('GET', path(test.s.cases.ofDirector), { as: 'developer' })).status).toBe(404);
+    // The Developer reads every case and writes on an officer's in his own name, never on a Director's (19/12/2026).
+    expect((await list('developerAlone')).canWrite).toBe(true);
+    expect((await list('developer', test.s.cases.ofDirector)).canWrite).toBe(false);
+    expect((await add('developer', { text: 'Chez le Directeur' }, test.s.cases.ofDirector)).status).toBe(403);
     expect((await test.call('GET', path(test.s.cases.ofDirector), { as: 'manager' })).status).toBe(404);
     expect((await test.call('GET', path(test.s.cases.ofDirector), { as: 'director' })).status).toBe(200);
   });
 
-  it('noted for the Director when the delegated Developer writes it (question 410)', async () => {
-    expect((await add('developer', { text: 'Pour le Directeur' }, test.s.cases.ofB)).status).toBe(201);
+  it('written by the Developer in his own name, for no one (19/12/2026)', async () => {
+    expect((await add('developer', { text: 'En son nom' }, test.s.cases.ofB)).status).toBe(201);
     const [item] = (await list('developer', test.s.cases.ofB)).items;
-    expect([item!.author, item!.onBehalfOf, item!.mine]).toEqual(['Devon Test', 'Dora Test', true]);
+    expect([item!.author, item!.onBehalfOf, item!.mine]).toEqual(['Devon Test', null, true]);
   });
 
   it('are changed and deleted by their author alone, a deletion undone by « Annuler »', async () => {

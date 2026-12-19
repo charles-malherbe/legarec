@@ -11,9 +11,9 @@ import { Outbox } from '../../platform/queue/outbox';
 
 const bodies = REQUEST_BODIES.staff;
 const KINDS: Record<string, Delegation> = { technical: 'TECHNICAL', administrative: 'ADMINISTRATIVE' };
-const HOLDERS: Record<string, Role> = { developer: 'DEVELOPER', manager: 'COLLECTION_MANAGER' };
+const HOLDERS: Record<string, Role> = { manager: 'COLLECTION_MANAGER' };
 
-/** The Director alone gives or withdraws a delegation, with immediate effect; a delegate never takes one back. */
+/** The Director (or the Developer, who has his rights) gives or withdraws a delegation, with immediate effect; a delegate never takes one back. */
 @ApiTags('delegations')
 @Controller('staff/delegations')
 @Staff('DIRECTOR')
@@ -30,7 +30,7 @@ export class DelegationsController {
     const { tx } = this.database;
     const open = await tx.delegation.findMany({ where: { withdrawnAt: null }, select: { kind: true, delegateRole: true } });
     const people = await tx.user.findMany({
-      where: { role: { in: ['DEVELOPER', 'COLLECTION_MANAGER'] }, status: 'ACTIVE' },
+      where: { role: 'COLLECTION_MANAGER', status: 'ACTIVE' },
       select: { role: true, firstName: true, lastName: true },
     });
     const holds = (role: Role, kind: Delegation) => open.some((delegation) => delegation.kind === kind && delegation.delegateRole === role);
@@ -39,7 +39,6 @@ export class DelegationsController {
       return person ? `${person.firstName} ${person.lastName}` : 'aucun titulaire';
     };
     return {
-      developer: { name: holder('DEVELOPER'), technical: holds('DEVELOPER', 'TECHNICAL'), administrative: holds('DEVELOPER', 'ADMINISTRATIVE') },
       manager: { name: holder('COLLECTION_MANAGER'), administrative: holds('COLLECTION_MANAGER', 'ADMINISTRATIVE') },
     };
   }
