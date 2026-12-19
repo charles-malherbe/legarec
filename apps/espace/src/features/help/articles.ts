@@ -717,7 +717,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
-            text: 'La lecture se règle dans [Paramètres techniques › BODACC](/parametres/techniques/bodacc), page ouverte au Développeur et au Directeur : elle montre aussi le calcul, le barème complet (chaque constat et ses points) et « Simuler un score », qui additionne les points des constats choisis sans rien lire ni enregistrer. Hors du serveur de production, les annonces sont simulées.',
+            text: 'La lecture se règle dans [Paramètres techniques › Score](/parametres/techniques/bodacc), page ouverte au Développeur et au Directeur : elle montre aussi le calcul, le barème complet (chaque constat et ses points) et « Simuler un score », qui additionne les points des constats choisis sans rien lire ni enregistrer. Hors du serveur de production, les annonces sont simulées.',
           },
         ],
       },
@@ -3110,7 +3110,7 @@ export const ARTICLES: Article[] = [
             head: ['Section', 'Contenu'],
             rows: [
               [
-                'Téléphonie · 3CX',
+                'Téléphonie',
                 '« Mode de la téléphonie » (Simulé : rien n’est demandé à 3CX, aucun appel ne sonne dans la page Appels, aucun enregistrement n’est cherché, et la page Appels montre des débiteurs d’exemple sous un bandeau « Démonstration », sans rien composer ni enregistrer dans un dossier ; Production : la page Appels passe par 3CX, avec ses clés et son adresse), adresse du standard, postes des utilisateurs, codes de qualification (gardés dans Legarec, jamais transmis à 3CX). La page montre l’état du service, ce qu’il manque pour relier 3CX, le parcours d’un appel, et où se décide chaque option : le numéro affiché et l’enregistrement se règlent dans 3CX',
               ],
               [
@@ -3130,11 +3130,11 @@ export const ARTICLES: Article[] = [
                 'SMS Partner : « Mode des SMS » (Simulé ou Production). La page montre l’état du service, le parcours d’un SMS, et « Mesurer un SMS » dit combien de SMS compte un texte, sans rien envoyer',
               ],
               [
-                'Banque · GoCardless',
+                'Banque',
                 'Mode de la lecture du compte dédié, pointage des virements et écart toléré. La page montre où en sont les clés et l’accord de la banque, et ce qui se passe selon le cas',
               ],
               [
-                'BODACC',
+                'Score',
                 '« BODACC » (activé par défaut) : les annonces de chaque entreprise débitrice sont lues avec son SIREN seul, à l’ouverture de son dossier, chaque semaine tant qu’un dossier est en cours, et sur « Actualiser », pour le score BODACC ; la page détaille ce score (calcul, niveaux, barème, simulation) ; coupé, rien n’est lu ni calculé pour les débiteurs, la veille quotidienne des procédures collectives continue. Hors production, les annonces sont simulées',
               ],
               ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs, suppression'],

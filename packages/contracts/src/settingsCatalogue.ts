@@ -404,8 +404,9 @@ export const technicalGroups = (): SettingGroup[] => [
     items: [
       section(
         'telephonie',
-        'Téléphonie · 3CX',
-        'Standard 3CX : postes, files, codes de qualification et options d’appel',
+        // No provider in the list (19/12/2026): the provider is named inside the page.
+        'Téléphonie',
+        'Standard : postes, files, codes de qualification et options d’appel',
         'phone',
         '',
         'neutral',
@@ -555,7 +556,7 @@ export const technicalGroups = (): SettingGroup[] => [
       ]),
       // The dedicated account read through GoCardless Bank Account Data (17/12/2026), « Simulé » until it is changed; its two
       // keys in Secrets et clés (GOCARDLESS_SECRET_ID, GOCARDLESS_SECRET_KEY). Read-only: never a payment.
-      section('banque', 'Banque · GoCardless', 'Lecture du compte dédié pour Comptabilité › Banque', 'euro', '', 'neutral', [
+      section('banque', 'Banque', 'Lecture du compte dédié pour Comptabilité › Banque', 'euro', '', 'neutral', [
         block(
           'gocardless',
           'Lecture du compte dédié · GoCardless Bank Account Data',
@@ -592,7 +593,7 @@ export const technicalGroups = (): SettingGroup[] => [
       ]),
       // The BODACC asked for each company debtor, by its SIREN alone (request of the user, 17/12/2026): on by default, since
       // it holds the reminders of a debtor in collective procedure; the daily watch of the procedures runs whatever it says.
-      section('bodacc', 'BODACC', 'Annonces légales des entreprises débitrices et score', 'search', '', 'neutral', [
+      section('bodacc', 'Score', 'Score des débiteurs, d’après les annonces légales des entreprises', 'search', '', 'neutral', [
         block(
           'bodacc',
           'BODACC · annonces des débiteurs',
