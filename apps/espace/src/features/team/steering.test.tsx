@@ -52,6 +52,14 @@ describe('« Rapports » (« Statistiques » from 14 to 17/12/2026) with the sec
     expect(await screen.findByRole('heading', { name: 'Collaborateurs' })).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Gestionnaires' })).toBeNull();
   });
+  it('never shows the personal mobile of a colleague in the list (19/12/2026)', async () => {
+    expect((await call('cl', '/account/profile', { personalMobile: '06 12 34 56 78' }, 'PUT')).status).toBe(204);
+    openAs('ad', '/rapports?onglet=collaborateurs');
+    const list = await screen.findByRole('table', { name: 'Collaborateurs' });
+    expect((await within(list).findAllByText(/^Identifiant : /u)).length).toBeGreaterThan(0);
+    expect(within(list).queryByText(/Mobile personnel/u)).toBeNull();
+    expect(within(list).queryByText(/06\s12\s34\s56\s78/u)).toBeNull();
+  });
   it('leads the old address /equipe to the section « Équipe »', async () => {
     openAs('cl', '/equipe');
     expect(await screen.findByRole('heading', { name: 'Gestionnaires' })).toBeVisible();
