@@ -1,4 +1,4 @@
-import { DOCUMENT_CATEGORIES, DOCUMENT_TRASH_DAYS, formatDate, type DocumentItem } from '@legarec/contracts';
+import { creditorFileComments, DOCUMENT_CATEGORIES, DOCUMENT_TRASH_DAYS, formatDate, type DocumentItem } from '@legarec/contracts';
 import { Badge, Bouton, Tableau, useConfirm, useToast, type EtatListeProps } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useChange } from '../../app/data';
@@ -114,6 +114,7 @@ export function GroupActions({ picked, onChosen }: { picked: DocumentItem[]; onC
   };
   const shareMany = () => {
     const items = picked;
+    const comments = items.reduce((sum, item) => sum + (item.creditorFile?.comments ?? 0), 0);
     confirm({
       title: `Partager ${counted(items.length, 'document')} au créancier ?`,
       body: 'Les documents deviennent visibles dans l’espace de leur créancier. Vérifiez qu’aucun ne contient le code d’accès du débiteur : ce code ouvre les dossiers de tous ses créanciers.',
@@ -121,6 +122,7 @@ export function GroupActions({ picked, onChosen }: { picked: DocumentItem[]; onC
       details: [
         { k: 'Documents', v: namesOf(items.map((item) => item.name)) },
         { k: 'Créanciers', v: namesOf([...new Set(items.map((item) => item.creditor))]) },
+        ...(comments > 0 ? [{ k: 'Commentaires', v: creditorFileComments(comments) }] : []),
       ],
       onConfirm: async () => {
         const { done, failed } = await eachOf(items, (item) => change(`/documents/${item.id}/share`));

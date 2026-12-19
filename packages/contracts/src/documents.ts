@@ -65,6 +65,11 @@ export const documentItem = z.object({
    * officer, the Director on a case of another).
    */
   trash: z.union([z.literal('ALLOWED'), z.enum(['NOT_SCANNED', 'COMMUNICATED', 'KEPT_AS_PROOF'])]).nullable(),
+  /**
+   * « Dossier remis au créancier » (question 485): how many internal comments it carries, said before it is shared; it never
+   * goes to the debtor. Absent from any other document.
+   */
+  creditorFile: z.object({ comments: z.number().int().min(0) }).optional(),
 });
 export type DocumentItem = z.infer<typeof documentItem>;
 export const documentSort = z.enum(['date', 'name']);
@@ -219,6 +224,7 @@ export const documentSendingRefusal = z.enum([
   'NOT_PDF',
   'FILE_TOO_LARGE',
   'UNKNOWN_DOCUMENT',
+  'CREDITOR_FILE',
 ]);
 export type DocumentSendingRefusal = z.infer<typeof documentSendingRefusal>;
 export const DOCUMENT_SENDING_REFUSALS: Record<DocumentSendingRefusal, string> = {
@@ -229,6 +235,7 @@ export const DOCUMENT_SENDING_REFUSALS: Record<DocumentSendingRefusal, string> =
   NOT_PDF: 'seul un PDF part par courrier',
   FILE_TOO_LARGE: 'le document dépasse 10 Mo',
   UNKNOWN_DOCUMENT: 'le document n’est plus dans le dossier',
+  CREDITOR_FILE: 'ce dossier est préparé pour le créancier : il ne part jamais au débiteur',
 };
 /** Reminder of the next installment of a plan (question 221): the installment shown in the confirmation. */
 export const installmentReminderBody = z.object({

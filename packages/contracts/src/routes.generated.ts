@@ -3824,6 +3824,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/cases/{id}/creditor-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CreditorFilesController_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/cases/{id}/creditor-files/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CreditorFilesController_state"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/cases/{id}/creditor-requests": {
         parameters: {
             query?: never;
@@ -13663,6 +13695,52 @@ export interface operations {
             };
         };
     };
+    CreditorFilesController_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                    };
+                };
+            };
+        };
+    };
+    CreditorFilesController_state: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "PENDING" | "READY" | "FAILED";
+                        /** @enum {string|null} */
+                        failure: "FIRM_INCOMPLETE" | "CHANGED" | null;
+                        documentId: string | null;
+                    };
+                };
+            };
+        };
+    };
     CreditorRequestsController_ask: {
         parameters: {
             query?: never;
@@ -14584,6 +14662,9 @@ export interface operations {
                             /** Format: date */
                             scannedOn: string | null;
                             trash: ("ALLOWED" | ("NOT_SCANNED" | "COMMUNICATED" | "KEPT_AS_PROOF")) | null;
+                            creditorFile?: {
+                                comments: number;
+                            };
                         }[];
                         found: number;
                         page: number;

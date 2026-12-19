@@ -33,6 +33,7 @@ import {
   commissionSwitchBody,
 } from './accounting';
 import { caseCommentBody, caseCommentChange, caseCommentDeletion } from './caseComments';
+import { creditorFileBody } from './creditorFiles';
 import { creditorRequestBody, creditorRequestCancel, portalRequestAnswer } from './creditorRequests';
 import {
   callCampaignArchive,
@@ -421,6 +422,8 @@ export const REQUEST_BODIES = {
     'POST /cases/:id/comments': caseCommentBody,
     'PUT /cases/:id/comments/:commentId': caseCommentChange,
     'PUT /cases/:id/comments/:commentId/deleted': caseCommentDeletion,
+    // « Dossier remis au créancier » (question 485): the internal comments chosen one by one, none by default.
+    'POST /cases/:id/creditor-files': creditorFileBody,
     // The status of an invoice (17/12/2026), from a case one acts on.
     'PUT /cases/:id/invoices/:invoiceId/state': invoiceStateChange,
     'POST /deposits/:id/accept': depositAcceptance,

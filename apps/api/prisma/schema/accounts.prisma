@@ -203,6 +203,8 @@ model User {
   creditorCancels      CreditorRequest[]        @relation("creditorRequestCanceller")
   caseComments         CaseComment[]            @relation("caseCommentAuthor")
   caseCommentsFor      CaseComment[]            @relation("caseCommentOnBehalfOf")
+  creditorFiles        CreditorFile[]           @relation("creditorFileRequester")
+  creditorFilesFor     CreditorFile[]           @relation("creditorFileOnBehalfOf")
 
   @@map("users")
 }
