@@ -23,7 +23,7 @@ import { ReportComment } from './ReportComment';
 import { ReportsFrame } from './ReportsFrame';
 import { ReportTemplates } from './ReportTemplates';
 import { CreditorReport } from './CreditorReport';
-import { TeamPerformance } from './TeamPerformance';
+import { TEAM_FIGURES, TeamPerformance, teamFigures } from './TeamPerformance';
 import { TeamPage } from '../team/TeamPage';
 import { MembersCard } from '../team/MembersCard';
 import { useCurrentUser } from '../../app/session';
@@ -55,11 +55,13 @@ const short = (cents: number) =>
   Math.abs(cents) >= 1_000_000 ? `${Math.round(cents / 100_000).toLocaleString('fr-FR')}\u00a0k€` : formatCents(cents, { decimals: 'never' });
 
 /** The two sections of « Rapports » (13/12/2026: the page « Équipe » merged into it; « Statistiques » from 14 to 17/12/2026), in `?onglet=`. */
-const SECTION_SLUGS = { recovery: 'recouvrement', team: 'equipe', members: 'collaborateurs' } as const;
-/** 17/12/2026: the accounts leave « Performance » for a section of their own, « Collaborateurs ». */
+const SECTION_SLUGS = { recovery: 'recouvrement', performance: 'performances', team: 'equipe', members: 'collaborateurs' } as const;
+/** 17/12/2026: the accounts leave « Activité de l’équipe » (« Performance » until 20/12/2026) for a section of their own, « Collaborateurs ». */
 const SECTIONS = [
   ['recovery', 'Recouvrement'],
-  ['team', 'Performance'],
+  // 20/12/2026: the results of the managers leave « Recouvrement » for a section of their own.
+  ['performance', 'Performances'],
+  ['team', 'Activité de l’équipe'],
   ['members', 'Collaborateurs'],
 ] as const;
 
@@ -82,10 +84,10 @@ export function ReportsPage() {
     />
   ) : undefined;
   if (section === 'members') return <MembersSection sections={sections} />;
-  return section === 'team' ? <TeamPage sections={sections} /> : <RecoveryReports sections={sections} />;
+  return section === 'team' ? <TeamPage sections={sections} /> : <RecoveryReports sections={sections} performance={section === 'performance'} />;
 }
 
-/** « Collaborateurs » (17/12/2026): the accounts of the team and of the creditors, as « Performance » showed them under the calls. */
+/** « Collaborateurs » (17/12/2026): the accounts of the team and of the creditors, as « Activité de l’équipe » showed them under the calls. */
 function MembersSection({ sections }: { sections?: ReactNode }) {
   return (
     <MembersCard>
@@ -98,7 +100,11 @@ function MembersSection({ sections }: { sections?: ReactNode }) {
   );
 }
 
-function RecoveryReports({ sections }: { sections?: ReactNode }) {
+/**
+ * « Recouvrement », and « Performances » (20/12/2026), which reads the same answer: the same actions, period and creditor,
+ * then the managers alone. A Gestionnaire, who has no section, keeps « Vos résultats » under the figures of the portfolio.
+ */
+function RecoveryReports({ sections, performance }: { sections?: ReactNode; performance: boolean }) {
   const scope = useCreditorScope();
   const user = useCurrentUser();
   const change = useChange();
@@ -133,14 +139,18 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
       description={current ? `${current.text} · ${portfolio}` : ' '}
       sections={sections}
       figures={{
-        label: 'Indicateurs de la période',
+        label: performance ? 'Indicateurs de l’équipe' : 'Indicateurs de la période',
         loading: isPending,
-        stats: (current?.kpis ?? []).map((item) => ({
-          label: item.label,
-          value: item.value,
-          sub: item.delta,
-          tone: item.tone === 'bad' ? 'danger' : 'default',
-        })),
+        stats: performance
+          ? data
+            ? teamFigures(data, period)
+            : TEAM_FIGURES.map((label) => ({ label, value: '' }))
+          : (current?.kpis ?? []).map((item) => ({
+              label: item.label,
+              value: item.value,
+              sub: item.delta,
+              tone: item.tone === 'bad' ? 'danger' : 'default',
+            })),
       }}
       actions={[
         {
@@ -184,6 +194,8 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
         <div className={layout.card}>
           <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
         </div>
+      ) : performance ? (
+        <TeamPerformance data={data} period={period} description={current?.text ?? ''} />
       ) : (
         <>
           <div className={`${layout.columns} ${layout.even}`}>
@@ -235,9 +247,8 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
               </Carte>
             </aside>
           </div>
-          {/* The figures first, then what leaves (17/12/2026): the managers' results of the same period under the portfolio,
-              the comment, the report to a creditor and the scheduled reports at the end. */}
-          <TeamPerformance data={data} period={period} description={current?.text ?? ''} />
+          {/* The results of the officer alone; those of the team have their section. */}
+          {data.scope === 'PERSONAL' && <TeamPerformance data={data} period={period} description={current?.text ?? ''} />}
           <ReportComment creditor={scope.id} period={period} />
           {/* Question 313: the Director writes the report of a month to the creditor picked. */}
           {writesCreditorReports(user) && scope.id !== 'all' && <CreditorReport key={scope.id} creditor={scope.id} creditorName={creditorName} />}

@@ -341,7 +341,7 @@ export function Shell() {
       id: 'top',
       items: [
         { href: '/', label: 'Tableau de bord', icon: 'dashboard' },
-        // « Performance » is a section of « Rapports » (« Statistiques » from 14 to 17/12/2026), the Developer's too (19/12/2026).
+        // « Activité de l’équipe » is a section of « Rapports » (« Statistiques » from 14 to 17/12/2026), the Developer's too (19/12/2026).
         {
           href: '/rapports',
           label: 'Rapports',
