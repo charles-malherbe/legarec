@@ -44,6 +44,15 @@ interface CaseHeaderProps {
  * around it: the amounts are in the tab « Factures » since the card « Montants du dossier » was removed (20/12/2026), the contacts are in « Contact principal »
  * (`DebtorContacts`).
  */
+/** « Scénario : 2 étapes sur 4 · prochaine : Relance n°3 », or why there is none. */
+const scenarioText = (steps: CaseDetail['scenario']) => {
+  if (steps.length === 0) return 'Aucun scénario de relance';
+  const done = steps.filter((step) => step.state === 'DONE').length;
+  const next = steps.find((step) => step.state === 'NEXT');
+  if (!next) return `Scénario terminé : ${done} étape${done > 1 ? 's' : ''} sur ${steps.length}`;
+  return `Scénario : ${done} étape${done > 1 ? 's' : ''} sur ${steps.length} · prochaine : ${next.label}`;
+};
+
 export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
   const debtorName = data.isIndividual ? fullName(data.name) : companyName(data.name);
   const officerName = data.officer && fullName(data.officer);
@@ -129,8 +138,10 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
       <dl className={`${layout.figures} ${layout.framed}`}>
         <div>
           <dt>Relances envoyées</dt>
+          {/* What left, then where the scenario stands (20/12/2026): never « 2 sur 0 » when the case follows no scenario. */}
           <dd>
-            {data.remindersSent} sur {data.remindersTotal}
+            <span>{data.remindersSent}</span>
+            <span className={layout.hint}>{scenarioText(data.scenario)}</span>
           </dd>
         </div>
         {data.risk && (
