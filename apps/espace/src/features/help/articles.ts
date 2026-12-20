@@ -1590,7 +1590,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['espace-debiteur', 'sms-de-relance', 'enregistrer-un-paiement'],
-    updated: '19/12/2026',
+    updated: '20/12/2026',
   },
   // Facturation
   {
@@ -1630,8 +1630,8 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Facturation](/facturation) puis « Créer depuis un modèle ».',
-              'Choisissez le type, le modèle et le client : l’aperçu se met à jour au fur et à mesure.',
-              'Ajoutez des lignes avec « + Ajouter une ligne ».',
+              'Choisissez le type (une carte par type, avec son icône ; les flèches du clavier passent de l’un à l’autre), le modèle et le client (liste où taper les premières lettres de son nom) : l’aperçu se met à jour au fur et à mesure.',
+              'Ajoutez des lignes avec « + Ajouter une ligne ». Sous les lignes, l’encadré des totaux reprend le total HT, la TVA, le total TTC et l’échéance (ou la date de validité d’un devis) ; les boutons restent visibles en bas de l’écran.',
               '« Enregistrer le brouillon », ou « Émettre la facture », « Émettre le devis », « Émettre le contrat ».',
             ],
           },
