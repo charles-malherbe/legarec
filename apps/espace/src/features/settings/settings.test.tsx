@@ -400,7 +400,7 @@ describe('firm identity', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Reprendre les informations de Batiplus' }));
     expect(screen.getByLabelText('Raison sociale')).toHaveValue('BATIPLUS');
     expect(screen.getAllByLabelText('Code postal')[0]).toHaveValue('80000');
-    expect(screen.getByLabelText('N° de TVA intracommunautaire')).toHaveValue('FR40512384920');
+    expect(screen.getByLabelText('N° de TVA intracommunautaire')).toHaveValue('FR 40 512 384 920');
     expect(screen.getByText('Conforme au SIREN')).toBeVisible();
     // And what is still to be typed of the legal notices and of the account; never the share capital (03/12/2026).
     expect(screen.getByLabelText('Forme juridique et capital')).toHaveValue('SAS au capital de [MONTANT DU CAPITAL] €');

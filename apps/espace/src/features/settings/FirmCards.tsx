@@ -160,8 +160,8 @@ export function FirmCard({ block, fields, valueOf, problems, disabled: locked, o
               label={field.label}
               hideLabel
               mono
-              maxLength={20}
-              placeholder="FR00 123456789"
+              mask="vat"
+              placeholder="FR 00 123 456 789"
               value={shown(current)}
               error={problems[field.id]}
               disabled={disabled}
@@ -233,7 +233,7 @@ export function FirmCard({ block, fields, valueOf, problems, disabled: locked, o
               label={field.label}
               hideLabel
               mono
-              maxLength={11}
+              mask="bic"
               placeholder="BNPAFRPPXXX"
               autocomplete="off"
               value={shown(current)}

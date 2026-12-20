@@ -101,7 +101,7 @@ describe('a creditor', () => {
     openAs('cl', '/creanciers/nouveau');
     await fill();
     // Follows the SIREN.
-    expect(screen.getByLabelText(/^N° de TVA/)).toHaveValue('FR75732829007');
+    expect(screen.getByLabelText(/^N° de TVA/)).toHaveValue('FR 75 732 829 007');
     await type('Titulaire', 'Boulangeries Rivaud SAS');
     await type('IBAN(?! confirmé)', IBAN);
     await type('BIC', 'PSSTFRPPXXX');

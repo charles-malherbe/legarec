@@ -147,7 +147,7 @@ function IdentityFields({
       {field('legalName', 'Raison sociale', { required: true })}
       {field('name', 'Nom affiché', { required: true })}
       {field('sector', 'Secteur', { optional: true })}
-      {field('vatNumber', 'N° de TVA', { optional: true, help: 'Calculé d’après le SIREN, modifiable' })}
+      {field('vatNumber', 'N° de TVA', { optional: true, mask: 'vat', placeholder: 'FR 00 123 456 789', help: 'Calculé d’après le SIREN, modifiable' })}
       <ChampChoix
         label="Gestionnaire du compte"
         optional
@@ -403,7 +403,7 @@ function Create({ managers, bankAccess, rate }: { managers: { id: string; name: 
             <Champ
               label="BIC"
               mono
-              maxLength={11}
+              mask="bic"
               value={account.bic}
               error={errors['account.bic']}
               autocomplete="off"
