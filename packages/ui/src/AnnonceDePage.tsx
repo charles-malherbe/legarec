@@ -28,20 +28,23 @@ export function AnnonceDePage({ section, within = 'main' }: AnnonceDePageProps) 
   useEffect(() => {
     const moved = before.current !== pathname;
     before.current = pathname;
-    let focused = false;
+    let focused: HTMLElement | null = null;
     const update = () => {
       const heading = document.querySelector<HTMLElement>(`${within} h1`);
       const text = heading?.textContent?.trim();
       if (!heading || !text) return;
       const title = titreDePage(text, section);
       if (document.title !== title) document.title = title;
-      if (moved && !focused) {
-        focused = true;
+      // A page may draw its h1 again once its data has come: the focus, gone with the first one, follows to the second.
+      if (moved && !focused?.isConnected) {
+        const first = !focused;
+        focused = heading;
         if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
         // Unless the person has already gone somewhere on the new page.
         const active = document.activeElement;
-        if (!active || active === document.body || !document.querySelector(within)?.contains(active)) heading.focus({ preventScroll: true });
-        say(title);
+        const free = !active || active === document.body;
+        if (free || (first && !document.querySelector(within)?.contains(active))) heading.focus({ preventScroll: true });
+        if (first) say(title);
       }
     };
     update();

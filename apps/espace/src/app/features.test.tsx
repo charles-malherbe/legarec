@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import contract from '../../../../packages/contracts/openapi.json?raw';
@@ -159,7 +159,8 @@ describe('without the API of these parts', () => {
       ['s', 'SMS'],
     ]) {
       await userEvent.keyboard(`g${key}`);
-      expect(await screen.findByRole('heading', { level: 1, name: page })).toBeVisible();
+      // Asked again as a whole: the page of the calls draws its title anew once its data has come.
+      await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: page })).toBeVisible());
       expect(screen.getByText('Bientôt disponible')).toBeVisible();
     }
     await userEvent.keyboard('?');
@@ -337,7 +338,8 @@ describe('with the API of these parts, or in development', () => {
       ['s', 'SMS'],
     ]) {
       await userEvent.keyboard(`g${key}`);
-      expect(await screen.findByRole('heading', { level: 1, name: page })).toBeVisible();
+      // Asked again as a whole: the page of the calls draws its title anew once its data has come.
+      await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: page })).toBeVisible());
       expect(screen.queryByText('Bientôt disponible')).toBeNull();
     }
     await userEvent.keyboard('?');
