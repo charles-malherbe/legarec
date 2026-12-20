@@ -18,6 +18,7 @@ export * from './ChampMotDePasse';
 export * from './ChampAdresse';
 export * from './ChampChoix';
 export * from './ChoixCartes';
+export * from './Bulle';
 export * from './ChampCases';
 export * from './ChampCode';
 export * from './ChampNombre';
