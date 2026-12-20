@@ -57,15 +57,11 @@ for (const [name, screen] of Object.entries(screens)) {
             }))
               root.dataset[key] = value === 'malvoyant' ? preset[key as keyof typeof preset] : standard;
           }, mode);
-          // The colours once settled: a fade of 120 ms between two themes was read half-way.
-          await page.evaluate(() =>
-            Promise.allSettled(
-              document
-                .getAnimations()
-                .filter((one) => one instanceof CSSTransition)
-                .map((one) => one.finished),
-            ),
-          );
+          // The colours once settled: a fade of 120 ms between two themes was read half-way. Ended, never waited for: a
+          // slow machine may hold one back.
+          await page.evaluate(() => {
+            for (const one of document.getAnimations()) if (one instanceof CSSTransition) one.finish();
+          });
           expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${mode}: horizontal scroll`).toBeLessThanOrEqual(0);
           // The preview of a template is a frame without any right (no script): axe cannot enter it and would wait for it until
           // the timeout. Its page is the document that leaves, rendered by the API (13/12/2026).
@@ -109,6 +105,10 @@ for (const [name, screen] of Object.entries(screens)) {
     });
     test('shows no forbidden text', async ({ page }) => {
       await page.goto(url, { waitUntil: 'networkidle' });
+      // The screen itself, not what it shows while it loads: a banned word was missed that way (20/12/2026).
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeAttached();
+      await expect(page.getByText('Chargement en cours…')).toHaveCount(0);
+      await expect(page.locator('main [role="status"][aria-busy="true"]')).toHaveCount(0);
       const text = await page.locator('body').innerText();
       expect(text).not.toMatch(/PCI-DSS|carte bancaire|prélèvement SEPA|Dirigeant|Démonstration|Voir en tant que/i);
     });

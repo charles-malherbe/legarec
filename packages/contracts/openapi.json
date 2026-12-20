@@ -17454,6 +17454,116 @@
                         "portalEnabled"
                       ],
                       "additionalProperties": false
+                    },
+                    "company": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "siren": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "active": {
+                          "type": "boolean"
+                        },
+                        "ceasedOn": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "createdOn": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "legalCategory": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "activity": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "workforce": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "size": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "PME",
+                            "ETI",
+                            "GE"
+                          ]
+                        },
+                        "siret": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "street": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "postalCode": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "city": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "managers": {
+                          "maxItems": 10,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "role": {
+                                "type": "string",
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "role"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "checkedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "siren",
+                        "name",
+                        "active",
+                        "ceasedOn",
+                        "createdOn",
+                        "legalCategory",
+                        "activity",
+                        "workforce",
+                        "size",
+                        "siret",
+                        "street",
+                        "postalCode",
+                        "city",
+                        "managers",
+                        "checkedAt"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -17481,7 +17591,8 @@
                     "mandateTerms",
                     "mandate",
                     "nextMandateOn",
-                    "contact"
+                    "contact",
+                    "company"
                   ],
                   "additionalProperties": false
                 }
@@ -18206,6 +18317,9 @@
                               "HIGH",
                               "CRITICAL"
                             ]
+                          },
+                          "companyCeased": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -18226,7 +18340,8 @@
                           "officer",
                           "canAct",
                           "bodaccScore",
-                          "bodaccLevel"
+                          "bodaccLevel",
+                          "companyCeased"
                         ],
                         "additionalProperties": false
                       }
@@ -19196,6 +19311,9 @@
                         "HIGH",
                         "CRITICAL"
                       ]
+                    },
+                    "companyCeased": {
+                      "type": "boolean"
                     },
                     "creditorRef": {
                       "type": "string"
@@ -20379,6 +20497,116 @@
                       ],
                       "additionalProperties": false
                     },
+                    "company": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "siren": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "active": {
+                          "type": "boolean"
+                        },
+                        "ceasedOn": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "createdOn": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "legalCategory": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "activity": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "workforce": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "size": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "PME",
+                            "ETI",
+                            "GE"
+                          ]
+                        },
+                        "siret": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "street": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "postalCode": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "city": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "managers": {
+                          "maxItems": 10,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "role": {
+                                "type": "string",
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "role"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "checkedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "siren",
+                        "name",
+                        "active",
+                        "ceasedOn",
+                        "createdOn",
+                        "legalCategory",
+                        "activity",
+                        "workforce",
+                        "size",
+                        "siret",
+                        "street",
+                        "postalCode",
+                        "city",
+                        "managers",
+                        "checkedAt"
+                      ],
+                      "additionalProperties": false
+                    },
                     "creditorAccounts": {
                       "type": "integer",
                       "minimum": 0,
@@ -20511,6 +20739,7 @@
                     "canAct",
                     "bodaccScore",
                     "bodaccLevel",
+                    "companyCeased",
                     "creditorRef",
                     "isIndividual",
                     "principal",
@@ -20541,6 +20770,7 @@
                     "contactLimit",
                     "insolvency",
                     "bodacc",
+                    "company",
                     "creditorAccounts",
                     "creditorContact",
                     "creditorRequests"

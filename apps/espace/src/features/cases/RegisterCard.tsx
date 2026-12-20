@@ -1,11 +1,12 @@
-import { ADDRESS_CHECK_REASONS, addressCheckText, companyName, formatDate, fullName, siretText, vatText, type CaseDetail } from '@legarec/contracts';
-import { findDebtorCompany, sameAddress, type DebtorCompany } from '@legarec/platform';
+import { ADDRESS_CHECK_REASONS, addressCheckText, companyName, formatDate, fullName, siretText, type CaseDetail } from '@legarec/contracts';
+import { companyCardOf, findDebtorCompany, sameAddress, type DebtorCompany } from '@legarec/platform';
 import { Alerte, Bouton, Carte, TexteIdentifiants, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ApiError } from '../../app/api';
 import { useChange } from '../../app/data';
+import { CompanyFacts, companySource } from '../companies/CompanyFacts';
 
 /** Letters and digits only, without accents or legal form: « SAS Batiplus » and « BATIPLUS » are the same name. */
 const plain = (text: string) =>
@@ -133,10 +134,12 @@ export function AddressCheck({ data }: { data: CaseDetail }) {
 export function RegisterCard({ data, onCorrect }: RegisterCardProps) {
   const register = data.register;
   const [asked, setAsked] = useState(register?.kind === 'COMPANY');
-  const { data: record, isFetching, isFetched } = useQuery({ ...sireneQuery(register?.siret ?? ''), enabled: !!register && asked });
-  if (!register) return null;
+  const { data: live, isFetching, isFetched } = useQuery({ ...sireneQuery(register?.siret ?? ''), enabled: !!register && asked });
+  // The register read at once, else what the worker kept of it at its last reading (19/12/2026), with its day.
+  const shown = live ?? (data.company ? companyCardOf(data.company) : null);
+  if (!register && !data.company) return null;
   const title = 'Identité de l’entreprise';
-  if (!asked)
+  if (register && !asked)
     return (
       <Carte title={title}>
         <div className={layout.stack}>
@@ -147,7 +150,7 @@ export function RegisterCard({ data, onCorrect }: RegisterCardProps) {
         </div>
       </Carte>
     );
-  if (isFetching && !record)
+  if (isFetching && !shown)
     return (
       <Carte title={title}>
         <span role="status" className={layout.hint}>
@@ -155,51 +158,38 @@ export function RegisterCard({ data, onCorrect }: RegisterCardProps) {
         </span>
       </Carte>
     );
-  if (!record)
+  if (!shown)
     return (
       <Carte title={title}>
         <span role="status" className={layout.hint}>
           <TexteIdentifiants
             text={
               isFetched
-                ? `Aucune entreprise trouvée pour le SIRET ${siretText(register.siret)} dans le répertoire Sirene, ou le répertoire ne répond pas : vérifiez le numéro.`
+                ? `Aucune entreprise trouvée pour le SIRET ${siretText(register?.siret ?? '')} dans le répertoire Sirene, ou le répertoire ne répond pas : vérifiez le numéro.`
                 : 'Lecture du répertoire Sirene…'
             }
           />
         </span>
       </Carte>
     );
-  const place = record.establishment;
-  const otherName = plain(record.name) !== plain(data.name);
+  const place = live?.establishment;
+  const otherName = plain(shown.name) !== plain(data.name);
   const known = postalCodeOf(data.mainContact.address);
   const otherPlace = !!place && !!known && place.postalCode !== '' && place.postalCode !== known;
-  // An address already written in « Contact principal » is not written twice: its line leaves the card (14/12/2026, demande
-  // de l'utilisateur).
-  const placeText = (where: { line: string; postalCode: string; city: string }) =>
-    [where.line, [where.postalCode, where.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') || '—';
-  const elsewhere = (where: { line: string; postalCode: string; city: string }) => !sameAddress(data.mainContact.address, where);
-  const facts: [string, string][] = [
-    ['Raison sociale', companyName(record.name)],
-    ['Forme juridique', record.legalForm || '—'],
-    ['Création', record.createdOn ? formatDate(record.createdOn) : '—'],
-    ['Activité', record.activity ? [record.activity, record.sector].filter(Boolean).join(' · ') : '—'],
-    ['Effectif', record.workforce || '—'],
-    ['TVA', vatText(record.vatNumber) || '—'],
-  ];
-  if (elsewhere(record)) facts.push(['Siège', placeText(record)]);
-  if (place && place.siret !== record.siret && elsewhere(place)) facts.push(['Établissement', placeText(place)]);
+  // An address already written in « Contact principal » is not written twice (14/12/2026, demande de l'utilisateur).
+  const elsewhere = place && place.siret !== shown.siret && !sameAddress(data.mainContact.address, place) ? place : undefined;
   return (
-    <Carte title={title} badge={record.active ? 'Active' : 'Cessée'} badgeTone={record.active ? 'success' : 'danger'}>
+    <Carte title={title} badge={shown.active ? 'Active' : 'Cessée'} badgeTone={shown.active ? 'success' : 'danger'}>
       <div className={layout.stack}>
-        {!record.active && (
+        {!shown.active && (
           <Alerte
             tone="danger"
             compact
             title="Entreprise cessée"
-            text={`Le répertoire la dit cessée${record.ceasedOn ? ` depuis le ${formatDate(record.ceasedOn)}` : ''} : vérifiez une éventuelle procédure avant toute relance.`}
+            text={`Le répertoire la dit cessée${shown.ceasedOn ? ` depuis le ${formatDate(shown.ceasedOn)}` : ''} : vérifiez une éventuelle procédure avant toute relance.`}
           />
         )}
-        {record.active && place && !place.active && (
+        {shown.active && place && !place.active && (
           <Alerte
             tone="warning"
             compact
@@ -207,7 +197,7 @@ export function RegisterCard({ data, onCorrect }: RegisterCardProps) {
             text={`L’établissement du SIRET ${siretText(place.siret)} est fermé${place.closedOn ? ` depuis le ${formatDate(place.closedOn)}` : ''} ; le siège reste actif.`}
           />
         )}
-        {record.active && !place && (
+        {live?.active && register && !place && (
           <Alerte tone="warning" compact text={`Le répertoire ne liste pas l’établissement du SIRET ${siretText(register.siret)} : vérifiez le numéro.`} />
         )}
         {(otherName || otherPlace) && (
@@ -216,7 +206,7 @@ export function RegisterCard({ data, onCorrect }: RegisterCardProps) {
             compact
             title="Le dossier diffère du répertoire"
             text={[
-              otherName && `Nom au répertoire : ${companyName(record.name)}.`,
+              otherName && `Nom au répertoire : ${companyName(shown.name)}.`,
               otherPlace && place && `Établissement au répertoire : ${place.postalCode} ${place.city}.`,
             ]
               .filter(Boolean)
@@ -225,17 +215,8 @@ export function RegisterCard({ data, onCorrect }: RegisterCardProps) {
             onAction={onCorrect}
           />
         )}
-        <dl className={layout.stacked}>
-          {facts.map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>
-                <TexteIdentifiants text={value} />
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <span className={layout.hint}>Source : répertoire Sirene de l’Insee (API Recherche d’entreprises). Rien n’est modifié dans le dossier.</span>
+        <CompanyFacts company={shown} knownAddress={data.mainContact.address} knownSiret={register?.siret} establishment={elsewhere} withManagers />
+        <span className={layout.hint}>{companySource(live ? undefined : data.company?.checkedAt)} Rien n’est modifié dans le dossier.</span>
       </div>
     </Carte>
   );

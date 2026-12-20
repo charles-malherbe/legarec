@@ -441,6 +441,8 @@ describe('rights of the roles inside', () => {
       'installment_notices SELECT (case_id, created_at, creditor_id, id, installment_id, kind, plan_id, sending_id)',
       // The BODACC of each company debtor and its score (17/12/2026), read by whoever reads a case of the debtor.
       'debtor_announcements SELECT (accounts_closed_on, administrator, bodacc_id, changes, court, debtor_id, family, id, kind, nature, published_on, recorded_at, registered_on, seller, summary, url)',
+      // What the register of companies says of the debtors and the creditors (19/12/2026).
+      'company_records SELECT (active, activity, ceased_on, checked_at, city, created_on, found, legal_category, managers, name, postal_code, siren, siret, size, street, workforce)',
       'debtor_bodacc SELECT (announcements, checked_at, debtor_id, factors, level, score, siren)',
     ],
     legarec_worker: [
@@ -578,6 +580,11 @@ describe('rights of the roles inside', () => {
       'debtor_announcements DELETE (*)',
       'debtor_announcements INSERT (accounts_closed_on, administrator, bodacc_id, changes, court, debtor_id, family, kind, nature, published_on, registered_on, seller, summary, url)',
       'debtor_announcements SELECT (accounts_closed_on, administrator, bodacc_id, changes, court, debtor_id, family, id, kind, nature, published_on, recorded_at, registered_on, seller, summary, url)',
+      // The register of companies, kept by the worker (19/12/2026).
+      'company_records DELETE (*)',
+      'company_records INSERT (active, activity, ceased_on, checked_at, city, created_on, found, legal_category, managers, name, postal_code, siren, siret, size, street, workforce)',
+      'company_records SELECT (active, activity, ceased_on, checked_at, city, created_on, found, legal_category, managers, name, postal_code, siren, siret, size, street, workforce)',
+      'company_records UPDATE (active, activity, ceased_on, checked_at, city, created_on, found, legal_category, managers, name, postal_code, siret, size, street, workforce)',
       'debtor_bodacc INSERT (announcements, checked_at, debtor_id, factors, level, score, siren)',
       'debtor_bodacc SELECT (announcements, checked_at, debtor_id, factors, level, score, siren)',
       'debtor_bodacc UPDATE (announcements, checked_at, factors, level, score, siren)',

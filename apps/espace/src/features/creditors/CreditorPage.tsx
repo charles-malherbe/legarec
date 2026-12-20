@@ -36,6 +36,7 @@ import { useApi } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
 import { useStatementPdf } from '../billing/billingPdf';
+import { CreditorCompanyCard } from '../companies/CompanyFacts';
 import { invoiceStateOf } from '../cases/invoiceStates';
 import { AgreementCard } from './AgreementCard';
 import { MandateCard } from './MandateTerms';
@@ -152,6 +153,7 @@ export function CreditorPage() {
             <span className={layout.inline}>
               <h1 className={layout.ficheTitle}>{companyName(data.name)}</h1>
               <Badge label={data.statusLabel} tone={data.status === 'ACTIVE' ? 'success' : 'warning'} />
+              {data.company?.active === false && <Badge label="Entreprise cessée" tone="danger" />}
             </span>
             <p className={layout.body}>
               {[data.sector, `Mandat signé le ${formatDate(data.mandateSince)}`, data.ownerName && `Gestionnaire : ${fullName(data.ownerName)}`]
@@ -416,6 +418,7 @@ export function CreditorPage() {
               <AgreementCard creditorId={data.id} creditorName={companyName(data.name)} canChange={canChange} />
               {payoutsCard}
               {contactCard}
+              <CreditorCompanyCard company={data.company} />
             </div>
           </>
         )}

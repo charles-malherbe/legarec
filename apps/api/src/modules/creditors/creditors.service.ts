@@ -19,6 +19,7 @@ import { Database, type Transaction } from '../../platform/database/database';
 import { containing, joined, sql, wordsOf } from '../../platform/database/sql';
 import { conflict, invalid, notFound } from '../../platform/errors/api-error';
 import { capitalized, ago, dayOf, moment } from '../../platform/format';
+import { companyOf } from '../companies/company-records';
 import { STATUS_LABELS } from '../cases/labels';
 import { lateDays } from './late';
 import { currentOf, dayText, hasContract, percent, signedOn, stateOf, termsOf } from './mandates';
@@ -163,6 +164,7 @@ export class CreditorsService {
         email: main?.email ?? '',
         portalEnabled: item.portalEnabled,
       },
+      company: await companyOf(this.database.tx, item.siren, 'creditor'),
     };
   }
 
