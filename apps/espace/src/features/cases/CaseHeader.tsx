@@ -1,13 +1,12 @@
 import { companyName, emailText, fullName, type CaseDetail } from '@legarec/contracts';
 import { startCall } from '@legarec/platform';
-import { Badge, Bouton, Carte, LienTelephone, MenuActions, Statut, TexteIdentifiants, TicketMontants } from '@legarec/ui';
+import { Badge, Bouton, LienTelephone, MenuActions, Statut, TexteIdentifiants } from '@legarec/ui';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ready } from '../../app/features';
 import { EmailLink } from '../../app/EmailLink';
 import layout from '@legarec/ui/layout.module.css';
 import { STATUS_TONE } from '../dashboard/DashboardPage';
-import { ticketLines } from './CaseInvoices';
 import { BodaccScore } from './BodaccCard';
 import { UseAnyway } from './UseAnyway';
 import css from './CaseHeader.module.css';
@@ -42,7 +41,7 @@ interface CaseHeaderProps {
  * The header of the case page (17/12/2026, « Améliorer entête page débiteur »): the name and its status, the actions
  * (« Appeler » first, « Enregistrer un paiement » beside it, the others in « Plus d'actions » under 1680 px), the facts
  * of the case in labelled pairs, then its figures. Since the redesign (20/12/2026) it lies on the page itself, with no card
- * around it: the amounts have their own card beside the sections (`CaseAmounts`), the contacts are in « Contact principal »
+ * around it: the amounts are in the tab « Factures » since the card « Montants du dossier » was removed (20/12/2026), the contacts are in « Contact principal »
  * (`DebtorContacts`).
  */
 export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
@@ -198,19 +197,5 @@ export function DebtorContacts({ data, writeEmail }: { data: CaseDetail; writeEm
       </ul>
       <span className={css.note}>Coordonnées synchronisées avec 3CX</span>
     </div>
-  );
-}
-
-/**
- * The amounts of the case in their own card (20/12/2026), the first thing beside the sections and, on a phone, right under
- * the header: Principal + Intérêts + Frais = Total à payer, − Total payé = Reste à payer, always with their cents.
- */
-export function CaseAmounts({ totals }: { totals: CaseDetail['totals'] }) {
-  return (
-    <Carte title="Montants du dossier">
-      <div className={css.total} data-due={totals.left > 0 || undefined}>
-        <TicketMontants caption="Montants du dossier" hideCaption lines={ticketLines(totals, { whole: true })} />
-      </div>
-    </Carte>
   );
 }

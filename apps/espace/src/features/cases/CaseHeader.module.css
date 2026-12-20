@@ -82,13 +82,6 @@
   font-size: var(--fs-2xs);
   color: var(--text-3);
 }
-/* The sum of the case (19/12/2026): what is left to pay in large type. */
-.total tr:last-child > * {
-  font-size: var(--fs-lg);
-}
-.total[data-due] tr:last-child > td {
-  color: var(--danger-fg);
-}
 @media (max-width: 1679px) {
   .wide {
     display: none;

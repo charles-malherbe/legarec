@@ -66,12 +66,13 @@ describe('the statuses of the invoices (17/12/2026)', () => {
 
 describe('the amounts of the debtor page (17/12/2026)', () => {
   it('writes Principal + Intérêts + Frais = Total à payer, then Total payé and Reste à payer, always with cents', async () => {
-    openAs('cl', '/debiteurs/demo');
+    openAs('cl', '/debiteurs/demo?onglet=factures');
     const { totals } = await detailOf('cl');
     expect(totals.total).toBe(totals.principal + totals.interest + totals.fees);
     expect(totals.left).toBe(totals.total - totals.paid);
-    // One column of amounts in the head of the page (19/12/2026), in the order of the sum.
-    const figures = await screen.findByRole('table', { name: 'Montants du dossier' });
+    // In the tab « Factures » alone since the card « Montants du dossier » was removed (20/12/2026), in the order of the sum.
+    const figures = await screen.findByRole('table', { name: /^Total des .*factures du dossier$/u });
+    expect(screen.queryByRole('heading', { name: 'Montants du dossier' })).toBeNull();
     const rows = within(figures)
       .getAllByRole('row')
       .map((row) => [within(row).getByRole('rowheader').textContent, row.lastElementChild!.textContent]);

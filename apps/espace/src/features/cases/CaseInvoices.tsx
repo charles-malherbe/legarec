@@ -16,7 +16,7 @@ const ALL = 'ALL';
 
 /**
  * The accounting ticket of an invoice or of the case (17/12/2026): Montant principal + Intérêts + Frais = Total à payer,
- * then − Total payé = Reste à payer when something was paid, or always (`whole`, the head of the page). Every amount with
+ * then − Total payé = Reste à payer when something was paid, or always (`whole`, the total of the case). Every amount with
  * its cents.
  */
 export const ticketLines = (figures: InvoiceFigures, { whole = false } = {}): LigneTicket[] => [
@@ -147,7 +147,8 @@ export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: 
         )}
         <TicketMontants
           caption={`Total des ${data.invoices.length > 1 ? `${data.invoices.length} factures` : 'factures'} du dossier`}
-          lines={ticketLines(data.totals)}
+          // Since the card « Montants du dossier » left the page (20/12/2026), what is left to pay is always written here.
+          lines={ticketLines(data.totals, { whole: true })}
         />
       </div>
     </Carte>
