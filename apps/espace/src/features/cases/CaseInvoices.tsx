@@ -1,5 +1,5 @@
 import { formatDate, INVOICE_STATE_LABELS, type CaseDetail, type InvoiceFigures, type InvoiceState } from '@legarec/contracts';
-import { Bouton, Carte, ChoixPastille, FiltrePastilles, Pastille, Tableau, TicketMontants, useToast, type LigneTicket } from '@legarec/ui';
+import { Bouton, Carte, ChoixPastille, FiltrePastilles, Identifiant, Pastille, Tableau, TicketMontants, useToast, type LigneTicket } from '@legarec/ui';
 import { useState, type ReactNode } from 'react';
 import { useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
@@ -80,8 +80,21 @@ export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: 
         activeRowId={detail ?? undefined}
         emptyTitle="Aucune facture avec ce statut"
         columns={[
-          // The number of the creditor, its Legarec reference under it (17/12/2026).
-          { key: 'number', label: 'N° facture', value: (row) => ({ text: row.number, sub: `Réf. facture ${row.reference}`, strong: true, identifier: true }) },
+          // The number of the creditor, its Legarec reference under it (17/12/2026), then its comments once it has some: their
+          // count opens the tab, filtered on the invoice (under the number since 20/12/2026, so that the row fits).
+          {
+            key: 'number',
+            label: 'N° facture',
+            render: (row) => (
+              <span className={layout.text}>
+                <strong>
+                  <Identifiant value={row.number} />
+                </strong>
+                <span className={layout.hint}>Réf. facture {row.reference}</span>
+                {comments && <span>{comments(row)}</span>}
+              </span>
+            ),
+          },
           {
             key: 'due',
             label: 'Échéance',
@@ -104,8 +117,6 @@ export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: 
                 <Pastille label={INVOICE_STATE_LABELS[row.state]} tone={INVOICE_STATE_TONES[row.state]} />
               ),
           },
-          // « Commentaires » (17/12/2026): the count of an invoice opens the tab, filtered on it; shown once one has some.
-          ...(comments ? [{ key: 'comments', label: 'Commentaires', render: comments }] : []),
           {
             key: 'detail',
             label: 'Montants',

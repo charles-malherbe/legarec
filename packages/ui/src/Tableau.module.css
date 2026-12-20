@@ -1,3 +1,4 @@
+/* `--tableau-gutter`: the room left and right of a row, 0 for a table set inside a padded card. */
 .root {
   /* Positioned: the texts hidden for the screen (position: absolute) of the cells stay inside the scroll. */
   position: relative;
@@ -18,7 +19,7 @@
 .caption {
   caption-side: top;
   text-align: left;
-  padding: var(--sp-3) var(--sp-5);
+  padding: var(--sp-3) var(--tableau-gutter, var(--sp-5));
   font-size: var(--fs-md);
   font-weight: 600;
 }
@@ -30,17 +31,21 @@
   clip-path: inset(50%);
 }
 .table th {
-  padding: var(--sp-3) var(--sp-5);
+  padding: var(--sp-3) var(--tableau-gutter, var(--sp-5));
   text-align: left;
   font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--text-3);
-  background: var(--surface-2);
+  background: var(--surface);
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
+/* White also when they stay at the top of a long table, which tokens.css greys (20/12/2026). */
+.root[data-table-scroll] thead th {
+  background: var(--surface);
+}
 .table td {
-  padding: var(--sp-3) var(--sp-5);
+  padding: var(--sp-3) var(--tableau-gutter, var(--sp-5));
   border-bottom: 1px solid var(--surface-3);
   vertical-align: middle;
 }
@@ -73,6 +78,7 @@
   border: 0;
   background: none;
   font: inherit;
+  text-align: inherit;
   letter-spacing: inherit;
   text-transform: inherit;
   color: inherit;
@@ -170,8 +176,10 @@
   width: auto;
 }
 
-/* The same cards when the box of a short table is narrow (prop narrowCards): a container query on the table's own box,
-   in rem so it also follows the text size. */
+/* The same cards when the box of a table is narrow (prop narrowCards): a container query on the table's own box, in rem so
+   it also follows the text size. Under 40rem; « wide », under 56rem, for a table with many columns or buttons, before its
+   last column is scrolled away; « medium », under 44rem, for a table set inside a list that itself turns into cards
+   below about that width (the invoices of a debtor, fiche créancier). */
 .root[data-narrow-cards] {
   container: tableau / inline-size;
 }
@@ -179,6 +187,9 @@
   .root[data-narrow-cards] .table {
     display: block;
     min-width: 0;
+  }
+  .root[data-narrow-cards] .caption {
+    display: block;
   }
   .root[data-narrow-cards] .table thead {
     position: absolute;
@@ -197,13 +208,14 @@
   .root[data-narrow-cards] .table tbody tr:last-child {
     border-bottom: 0;
   }
-  .root[data-narrow-cards] .table td {
+  /* Every label on one edge, the first and the last as the others, tight table or not. */
+  .root[data-narrow-cards] .table td:is(*, :not(:first-child):not(:last-child)) {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     gap: var(--sp-2);
     align-items: baseline;
     justify-items: start;
-    padding: var(--sp-1h) var(--sp-4);
+    padding: var(--sp-1h) var(--tableau-gutter, var(--sp-5));
     border: 0;
     text-align: left;
     overflow-wrap: anywhere;
@@ -214,22 +226,20 @@
     font-size: var(--fs-xs);
     font-weight: 600;
   }
-  .root[data-narrow-cards] .table td[data-label=''] {
+  .root[data-narrow-cards] .table td[data-label='']:is(*, :not(:first-child):not(:last-child)) {
     grid-template-columns: minmax(0, 1fr);
   }
   .root[data-narrow-cards] .table td.check {
     width: auto;
   }
-  /* A tight table: its cards keep the gutters of the others. */
-  .root[data-narrow-cards][data-tight] .table td:not(:first-child):not(:last-child) {
-    padding-inline: var(--sp-4);
-  }
 }
-/* A table with many columns or buttons (narrowCards="wide") becomes cards sooner, before its last column is scrolled away. */
 @container tableau (max-width: 56rem) {
   .root[data-narrow-cards='wide'] .table {
     display: block;
     min-width: 0;
+  }
+  .root[data-narrow-cards='wide'] .caption {
+    display: block;
   }
   .root[data-narrow-cards='wide'] .table thead {
     position: absolute;
@@ -248,13 +258,14 @@
   .root[data-narrow-cards='wide'] .table tbody tr:last-child {
     border-bottom: 0;
   }
-  .root[data-narrow-cards='wide'] .table td {
+  /* Every label on one edge, the first and the last as the others, tight table or not. */
+  .root[data-narrow-cards='wide'] .table td:is(*, :not(:first-child):not(:last-child)) {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     gap: var(--sp-2);
     align-items: baseline;
     justify-items: start;
-    padding: var(--sp-1h) var(--sp-4);
+    padding: var(--sp-1h) var(--tableau-gutter, var(--sp-5));
     border: 0;
     text-align: left;
     overflow-wrap: anywhere;
@@ -265,19 +276,20 @@
     font-size: var(--fs-xs);
     font-weight: 600;
   }
-  .root[data-narrow-cards='wide'] .table td[data-label=''] {
+  .root[data-narrow-cards='wide'] .table td[data-label='']:is(*, :not(:first-child):not(:last-child)) {
     grid-template-columns: minmax(0, 1fr);
   }
   .root[data-narrow-cards='wide'] .table td.check {
     width: auto;
   }
 }
-/* « medium » (narrowCards="medium"): cards under 44rem, for a table set inside a list that itself turns into cards
-   below about that width (the invoices of a debtor, fiche créancier). */
 @container tableau (max-width: 44rem) {
   .root[data-narrow-cards='medium'] .table {
     display: block;
     min-width: 0;
+  }
+  .root[data-narrow-cards='medium'] .caption {
+    display: block;
   }
   .root[data-narrow-cards='medium'] .table thead {
     position: absolute;
@@ -296,13 +308,14 @@
   .root[data-narrow-cards='medium'] .table tbody tr:last-child {
     border-bottom: 0;
   }
-  .root[data-narrow-cards='medium'] .table td {
+  /* Every label on one edge, the first and the last as the others, tight table or not. */
+  .root[data-narrow-cards='medium'] .table td:is(*, :not(:first-child):not(:last-child)) {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     gap: var(--sp-2);
     align-items: baseline;
     justify-items: start;
-    padding: var(--sp-1h) var(--sp-4);
+    padding: var(--sp-1h) var(--tableau-gutter, var(--sp-5));
     border: 0;
     text-align: left;
     overflow-wrap: anywhere;
@@ -313,10 +326,57 @@
     font-size: var(--fs-xs);
     font-weight: 600;
   }
-  .root[data-narrow-cards='medium'] .table td[data-label=''] {
+  .root[data-narrow-cards='medium'] .table td[data-label='']:is(*, :not(:first-child):not(:last-child)) {
     grid-template-columns: minmax(0, 1fr);
   }
   .root[data-narrow-cards='medium'] .table td.check {
     width: auto;
+  }
+}
+/* Between a phone and a whole table, each label goes above its value and the pairs share the width (20/12/2026): a row
+   takes two or three lines instead of seven. */
+@container tableau (min-width: 30rem) and (max-width: 40rem) {
+  .root[data-narrow-cards] .table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: var(--sp-3) var(--sp-4);
+    padding: var(--sp-4) var(--tableau-gutter, var(--sp-5));
+  }
+  .root[data-narrow-cards] .table td:is(*, :not(:first-child):not(:last-child)) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-1);
+    padding: 0;
+  }
+}
+@container tableau (min-width: 30rem) and (max-width: 56rem) {
+  .root[data-narrow-cards='wide'] .table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: var(--sp-3) var(--sp-4);
+    padding: var(--sp-4) var(--tableau-gutter, var(--sp-5));
+  }
+  .root[data-narrow-cards='wide'] .table td:is(*, :not(:first-child):not(:last-child)) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-1);
+    padding: 0;
+  }
+}
+@container tableau (min-width: 30rem) and (max-width: 44rem) {
+  .root[data-narrow-cards='medium'] .table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: var(--sp-3) var(--sp-4);
+    padding: var(--sp-4) var(--tableau-gutter, var(--sp-5));
+  }
+  .root[data-narrow-cards='medium'] .table td:is(*, :not(:first-child):not(:last-child)) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-1);
+    padding: 0;
   }
 }

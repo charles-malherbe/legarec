@@ -13,6 +13,7 @@ import { openExternal } from '@legarec/platform';
 import { Badge, Bouton, Carte, Jauge, ListeBarres, Tableau, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
+import css from './BodaccCard.module.css';
 import { ApiError } from '../../app/api';
 import { useChange } from '../../app/data';
 
@@ -102,60 +103,67 @@ export function BodaccCard({ data }: { data: Pick<CaseDetail, 'id' | 'bodacc'> }
         />
       )}
       {scored && (
-        <Tableau
-          caption="Détail du score BODACC"
-          tight
-          bordered={false}
-          rows={bodacc.factors}
-          rowId={(row) => row.factor}
-          rowLabel={(row) => BODACC_FACTORS[row.factor].label}
-          columns={[
-            { key: 'factor', label: 'Facteur', value: (row) => ({ text: BODACC_FACTORS[row.factor].label, sub: row.finding }) },
-            { key: 'points', label: 'Points', align: 'right', value: (row) => `${row.points} / ${BODACC_FACTORS[row.factor].max}` },
-          ]}
-        />
+        <div className={css.table}>
+          <Tableau
+            caption="Détail du score BODACC"
+            tight="fit"
+            sticky={false}
+            bordered={false}
+            rows={bodacc.factors}
+            rowId={(row) => row.factor}
+            rowLabel={(row) => BODACC_FACTORS[row.factor].label}
+            columns={[
+              { key: 'factor', label: 'Facteur', value: (row) => ({ text: BODACC_FACTORS[row.factor].label, sub: row.finding }) },
+              { key: 'points', label: 'Points', align: 'right', value: (row) => `${row.points} / ${BODACC_FACTORS[row.factor].max}` },
+            ]}
+          />
+        </div>
       )}
       {scored && bodacc.announcements.length === 0 && <span className={layout.muted}>Aucune annonce publiée au BODACC pour ce SIREN.</span>}
       {scored && bodacc.announcements.length > 0 && (
-        <Tableau
-          caption={`Annonces publiées (${bodacc.announcementCount})`}
-          tight
-          bordered={false}
-          rows={bodacc.announcements}
-          rowId={(row) => row.id}
-          rowLabel={(row) => `${ANNOUNCEMENT_FAMILIES[row.family]} du ${formatDate(row.publishedOn)}`}
-          columns={[
-            { key: 'date', label: 'Publication', value: (row) => formatDate(row.publishedOn) },
-            {
-              key: 'family',
-              label: 'Annonce',
-              value: (row) => ({
-                text: `${ANNOUNCEMENT_FAMILIES[row.family]}${row.kind === 'CORRECTION' ? ' (rectificatif)' : row.kind === 'CANCELLATION' ? ' (annulation)' : ''}`,
-                sub: [
-                  row.nature && row.nature !== 'OTHER' ? INSOLVENCY_NATURES[row.nature] : row.summary,
-                  row.court,
-                  row.administrator ? `Mandataire : ${row.administrator}` : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · '),
-              }),
-            },
-            {
-              key: 'link',
-              label: 'Avis',
-              render: (row) => (
-                <Bouton
-                  variant="link"
-                  size="sm"
-                  iconRight="external"
-                  label="Voir l’avis"
-                  ariaLabel={`Voir l’avis du ${formatDate(row.publishedOn)} au BODACC`}
-                  onPress={() => openExternal(row.url)}
-                />
-              ),
-            },
-          ]}
-        />
+        <div className={css.table}>
+          <Tableau
+            caption={`Annonces publiées (${bodacc.announcementCount})`}
+            tight="fit"
+            narrowCards
+            sticky={false}
+            bordered={false}
+            rows={bodacc.announcements}
+            rowId={(row) => row.id}
+            rowLabel={(row) => `${ANNOUNCEMENT_FAMILIES[row.family]} du ${formatDate(row.publishedOn)}`}
+            columns={[
+              { key: 'date', label: 'Publication', value: (row) => formatDate(row.publishedOn) },
+              {
+                key: 'family',
+                label: 'Annonce',
+                value: (row) => ({
+                  text: `${ANNOUNCEMENT_FAMILIES[row.family]}${row.kind === 'CORRECTION' ? ' (rectificatif)' : row.kind === 'CANCELLATION' ? ' (annulation)' : ''}`,
+                  sub: [
+                    row.nature && row.nature !== 'OTHER' ? INSOLVENCY_NATURES[row.nature] : row.summary,
+                    row.court,
+                    row.administrator ? `Mandataire : ${row.administrator}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · '),
+                }),
+              },
+              {
+                key: 'link',
+                label: 'Avis',
+                render: (row) => (
+                  <Bouton
+                    variant="link"
+                    size="sm"
+                    iconRight="external"
+                    label="Voir l’avis"
+                    ariaLabel={`Voir l’avis du ${formatDate(row.publishedOn)} au BODACC`}
+                    onPress={() => openExternal(row.url)}
+                  />
+                ),
+              },
+            ]}
+          />
+        </div>
       )}
     </Carte>
   );
