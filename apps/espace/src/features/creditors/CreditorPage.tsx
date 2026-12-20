@@ -144,7 +144,7 @@ export function CreditorPage() {
   );
   return (
     <>
-      <section aria-label="Créancier" className={layout.card}>
+      <section aria-label="Créancier" className={layout.record}>
         <div className={layout.fiche}>
           <span aria-hidden className={layout.initials} data-size="lg" data-dark>
             {data.initials}
@@ -186,7 +186,7 @@ export function CreditorPage() {
             {canChange && <Bouton label="+ Ajouter un débiteur" href={`/debiteurs/nouveau?creancier=${data.id}`} />}
           </div>
         </div>
-        <dl className={layout.figures}>
+        <dl className={`${layout.figures} ${layout.framed}`}>
           {(
             [
               ['Débiteurs', data.debtors],
@@ -204,13 +204,11 @@ export function CreditorPage() {
             </div>
           ))}
         </dl>
-        <div className={layout.tabs}>
-          <Onglets
-            variant="underline"
-            label="Sections du créancier"
-            items={TABS.map(([key, label]) => ({ label, selected: key === tab, pick: () => setTab(key) }))}
-          />
-        </div>
+        <Onglets
+          variant="underline"
+          label="Sections du créancier"
+          items={TABS.map(([key, label]) => ({ label, selected: key === tab, pick: () => setTab(key) }))}
+        />
       </section>
       <div className={layout.columns}>
         {tab !== 'mandate' && (

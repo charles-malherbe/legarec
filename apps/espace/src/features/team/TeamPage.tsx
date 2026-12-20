@@ -300,7 +300,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
                             key: 'reached',
                             label: 'Joints',
                             align: 'right' as const,
-                            value: (row: Agent) => (row.calls ? `${row.reached} · ${Math.round((row.reached / row.calls) * 100)} %` : '—'),
+                            value: (row: Agent) => (row.calls ? `${row.reached} · ${Math.round((row.reached / row.calls) * 100)}\u00a0%` : '—'),
                           },
                         ]),
                     ...(!promised

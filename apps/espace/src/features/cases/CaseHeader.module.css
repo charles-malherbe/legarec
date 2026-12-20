@@ -1,10 +1,3 @@
-/* On the page itself since the redesign (20/12/2026): the name, the facts, the figures in their frame, the tabs. */
-.root {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-  min-width: 0;
-}
 /* The header of the case page (17/12/2026, « Améliorer entête page débiteur »): identity, then actions, then the facts in
    labelled pairs; the main actions stay visible, the others go into « Plus d'actions » under 1680 px. */
 .head {
@@ -59,16 +52,6 @@
   font-size: var(--fs-sm);
   font-weight: 600;
   overflow-wrap: anywhere;
-}
-/* The figures of the case, framed as the key figures of every page header. */
-.figures {
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-}
-.figures > div {
-  padding-inline: var(--sp-5);
 }
 /* Phones and addresses with their checks, one per line. */
 .contacts {

@@ -56,7 +56,7 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
     { label: 'Envoyer un lien de paiement', onPress: () => open('link') },
   ];
   return (
-    <section aria-label="Débiteur" className={css.root}>
+    <section aria-label="Débiteur" className={layout.record}>
       <div className={css.head}>
         <div className={css.identity}>
           <span aria-hidden className={layout.initials} data-size="lg">
@@ -127,7 +127,7 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
           </div>
         </dl>
       </div>
-      <dl className={`${layout.figures} ${css.figures}`}>
+      <dl className={`${layout.figures} ${layout.framed}`}>
         <div>
           <dt>Relances envoyées</dt>
           <dd>
