@@ -23,7 +23,7 @@ const MODES: Choice[] = [
     title: 'Simulé',
     text: 'Pour découvrir la page Appels, sans 3CX.',
     points: [
-      { text: 'La page Appels montre des débiteurs d’exemple, sous un bandeau « Démonstration »' },
+      { text: 'La page Appels montre des débiteurs d’exemple, avec un bandeau qui le dit' },
       { text: 'Aucun numéro n’est composé, rien n’est enregistré dans un dossier' },
       { text: 'Ni clé ni adresse à saisir' },
     ],
