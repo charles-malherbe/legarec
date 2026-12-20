@@ -741,7 +741,7 @@ it('restricts technical settings and billing by role', () => {
     expect(canOpen(path, developer), path).toBe(true);
   expect(delegationFor('/debiteurs/demo', developer)).toBeNull();
   expect(delegationFor('/debiteurs/demo', user('COLLECTION_MANAGER', ['ADMINISTRATIVE']))).toBeNull();
-  // The section « Performance » of « Rapports » manages the team as `/equipe` did (13/12/2026); « Recouvrement » does not.
+  // The section « Activité de l’équipe » of « Rapports » manages the team as `/equipe` did (13/12/2026); « Recouvrement » does not.
   expect(delegationFor('/rapports', user('COLLECTION_MANAGER', ['ADMINISTRATIVE']), '?onglet=equipe')).toBe('administrative');
   expect(delegationFor('/rapports', user('COLLECTION_MANAGER', ['ADMINISTRATIVE']), '?periode=mois')).toBeNull();
   expect(delegationFor('/rapports', user('COLLECTION_MANAGER'), '?onglet=equipe')).toBeNull();

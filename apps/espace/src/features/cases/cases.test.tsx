@@ -641,6 +641,14 @@ describe('case file', () => {
     expect((await screen.findAllByText(/Suite à notre échange téléphonique/)).length).toBeGreaterThan(0);
     expect(window.location.search).toBe('');
   });
+  it('greys the box of the cases one only reads, instead of ignoring the click (20/12/2026)', async () => {
+    openAs('ad', '/debiteurs');
+    const boxes = await screen.findAllByRole('checkbox', { name: /^Sélectionner /u });
+    expect(boxes.some((box) => (box as HTMLInputElement).disabled)).toBe(true);
+    const free = boxes.filter((box) => !(box as HTMLInputElement).disabled);
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Tout sélectionner' }));
+    expect(boxes.filter((box) => (box as HTMLInputElement).checked)).toEqual(free);
+  });
   it('rounds the amounts of the list to the euro, without cents (20/12/2026)', async () => {
     openAs('cl', '/debiteurs');
     const row = (await screen.findByRole('link', { name: 'Bâtiplus SAS' })).closest('tr')!;

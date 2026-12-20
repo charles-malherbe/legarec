@@ -1,5 +1,5 @@
 import { formatCents, fullName, type reportsData, type TeamFigures } from '@legarec/contracts';
-import { Avatar, Carte, Chiffre, Jauge, Legende, ListeBarres, Tableau } from '@legarec/ui';
+import { Avatar, Carte, Jauge, Legende, ListeBarres, Tableau } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { Link } from 'react-router';
 import type { z } from 'zod';
@@ -9,6 +9,19 @@ type Data = z.infer<typeof reportsData>;
 type Row = Data['team'][number];
 const euros = (value: number) => formatCents(value, { decimals: 'never' });
 const count = (value: number) => value.toLocaleString('fr-FR');
+
+export const TEAM_FIGURES = ['Dossiers en cours', 'Appels', 'Promesses', 'Relances', 'Recouvré'];
+/** The key figures of « Performances » (20/12/2026): the total of the team over the period, with the cases of nobody. */
+export function teamFigures(data: Data, period: keyof Data['periods']): { label: string; value: string }[] {
+  const total = (key: keyof TeamFigures) => data.team.reduce((sum, row) => sum + row.periods[period][key], 0);
+  return [
+    { label: 'Dossiers en cours', value: count(data.team.reduce((sum, row) => sum + row.cases, 0)) },
+    { label: 'Appels', value: count(total('calls')) },
+    { label: 'Promesses', value: count(total('promises')) },
+    { label: 'Relances', value: count(total('reminders')) },
+    { label: 'Recouvré', value: euros(total('recovered') + data.unassigned[period]) },
+  ];
+}
 
 /**
  * « Performance des gestionnaires » (11/12/2026), « Vos résultats » for an officer: what each one did over the period of
@@ -56,24 +69,6 @@ export function TeamPerformance({ data, period, description }: { data: Data; per
         />
       }
     >
-      {data.team.length > 1 && (
-        <dl className={layout.figures} style={{ borderTop: 0 }}>
-          {[
-            ['Dossiers en cours', count(data.team.reduce((sum, row) => sum + row.cases, 0))],
-            ['Appels', count(total('calls'))],
-            ['Promesses', count(total('promises'))],
-            ['Relances', count(total('reminders'))],
-            ['Recouvré', euros(recovered)],
-          ].map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>
-                <Chiffre value={String(value)} />
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
       {(goal !== undefined || shares.length > 0) && (
         <div className={css.charts}>
           {goal !== undefined && (
