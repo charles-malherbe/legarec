@@ -19,15 +19,17 @@ describe('the statuses of the invoices (17/12/2026)', () => {
     const before = await detailOf('cl');
     const first = before.invoices[0]!;
     expect(within(table).getByText(`Réf. facture ${first.reference}`)).toBeVisible();
-    const select = within(table).getByRole('combobox', { name: `Statut de la facture ${first.number}` });
-    expect(select).toHaveValue('PROMISE');
+    // The pill of its status opens a menu of the six, the current one ticked (20/12/2026).
+    await userEvent.click(within(table).getByRole('button', { name: `Statut de la facture ${first.number} : Promesse de paiement` }));
+    const menu = await screen.findByRole('menu', { name: new RegExp(`^Statut de la facture ${first.number}`, 'u') });
     // The six statuses, in the words of the user.
     expect(
-      within(select)
-        .getAllByRole('option')
-        .map((option) => option.textContent),
+      within(menu)
+        .getAllByRole('menuitemradio')
+        .map((item) => item.textContent),
     ).toEqual(['À traiter', 'En cours de traitement', 'Facture réglée', 'Promesse de paiement', 'Échéancier', 'Demande de duplicata']);
-    await userEvent.selectOptions(select, 'DUPLICATE_REQUEST');
+    expect(within(menu).getByRole('menuitemradio', { name: 'Promesse de paiement' })).toHaveAttribute('aria-checked', 'true');
+    await userEvent.click(within(menu).getByRole('menuitemradio', { name: 'Demande de duplicata' }));
     expect(await screen.findByText(/Demande de duplicata\.$/u)).toBeVisible();
     expect((await detailOf('cl')).invoices[0]?.state).toBe('DUPLICATE_REQUEST');
     expect((await detailOf('cl')).history[0]).toMatchObject({ title: 'Statut de facture modifié' });
