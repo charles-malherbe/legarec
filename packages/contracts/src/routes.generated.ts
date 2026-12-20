@@ -13161,6 +13161,7 @@ export interface operations {
                         /** @enum {string|null} */
                         bodaccLevel: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | null;
                         companyCeased: boolean;
+                        path: string;
                         creditorRef: string;
                         isIndividual: boolean;
                         principal: number;

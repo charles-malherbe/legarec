@@ -77,7 +77,7 @@ describe('the file of a creditor', () => {
     openAs('cl', '/creanciers/md');
     expect(await screen.findByText(wholeText('SIREN 401 228 975'))).toBeVisible();
     expect(screen.getByText(`Recouvré en ${new Date().getFullYear()}`)).toBeVisible();
-    expect(screen.getAllByRole('link', { name: 'Modifier' })[0]).toHaveAttribute('href', '/creanciers/md/modifier');
+    expect(screen.getAllByRole('link', { name: 'Modifier' })[0]).toHaveAttribute('href', expect.stringMatching(/^\/creanciers\/\d{9}\/modifier$/u));
     await userEvent.click(screen.getByRole('link', { name: /Voir tous les débiteurs de ce créancier/ }));
     expect(await screen.findByRole('button', { name: 'Revenir à tous les créanciers' })).toBeVisible();
   });

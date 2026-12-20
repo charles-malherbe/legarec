@@ -3,6 +3,7 @@ import { startCall } from '@legarec/platform';
 import { Alerte, Bouton, Carte, EtatListe, Onglets, Pagination, SuggestionIA, TexteIdentifiants, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { useParams } from 'react-router';
+import { useKnownAddress } from '../../app/address';
 import { useApi, useChange } from '../../app/data';
 import { soon } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
@@ -33,7 +34,7 @@ import css from './CasePage.module.css';
 type Tab = 'overview' | 'invoices' | 'history' | 'exchanges' | 'documents' | 'comments';
 /** The name the API gives when no contact person is known. */
 const NO_CONTACT = 'Aucun interlocuteur';
-/** The sections in the address: `/debiteurs/<id>?onglet=factures`. */
+/** The sections in the address: `/debiteurs/<SIRET>?onglet=factures`. */
 /** Actions shown on the overview; the tab « Historique » lists them all, page by page. */
 const OVERVIEW_HISTORY = 5;
 const SLUGS: Record<Tab, string> = {
@@ -51,6 +52,7 @@ const actorText = (label: string) => (/^\p{Lu}\S*(?: \p{Lu}\S*)+$/u.test(label.t
 export function CasePage() {
   const { id = '' } = useParams();
   const { data, isPending, error, refetch } = useApi(caseDetail, `/cases/${id}`);
+  useKnownAddress(id, data?.path, { path: (key) => `/cases/${key}`, data });
   if (isPending)
     return (
       <div className={layout.card}>

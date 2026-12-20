@@ -12,6 +12,7 @@ import {
   type NewCreditor,
   type Session,
   directs,
+  creditorPath,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import type { z } from 'zod';
@@ -335,8 +336,11 @@ export const resetCreditors = () => {
   pendingSince.clear();
 };
 const listed = () => [...CREDITORS, ...added];
+/** As the API: a creditor by its identifier, or by its SIREN as corrected. */
+const answers = (item: { id: string; siren: string }, key: unknown) =>
+  item.id === (key === 'demo' ? 'md' : key) || creditorPath({ id: item.id, siren: files.get(item.id)?.siren ?? item.siren }) === key;
 const fileOf = (id: unknown): Stored | null => {
-  const item = listed().find((entry) => entry.id === (id === 'demo' ? 'md' : id));
+  const item = listed().find((entry) => answers(entry, id));
   if (!item) return null;
   const known = files.get(item.id) ?? firstFile(item);
   files.set(item.id, known);
@@ -593,7 +597,7 @@ export const creditorHandlers = [
   http.get(
     '/api/creditors/:id',
     guarded(readsCases, ({ params }: { request: Request; params: Record<string, unknown> }, session) => {
-      const item = listed().find((creditor) => creditor.id === (params.id === 'demo' ? 'md' : params.id));
+      const item = listed().find((creditor) => answers(creditor, params.id));
       if (!item || !canSeeCreditor(session, item.id)) return notFound();
       const corrected = files.get(item.id)?.siren;
       const full = { ...detail(item), ...(corrected ? { siren: corrected } : {}) };

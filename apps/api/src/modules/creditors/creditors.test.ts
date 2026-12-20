@@ -178,6 +178,15 @@ describe('who sees what', () => {
     for (const path of [`/${test.s.creditorA}/file`, '/choices']) expect((await call('officerA', 'GET', path)).status).toBe(403);
   });
 
+  it('answers to its SIREN as to its identifier, for whoever reads it (20/12/2026)', async () => {
+    const number = siren();
+    const id = await create({ siren: number });
+    expect(creditorDetail.parse((await call('director', 'GET', `/${number}`)).body).id).toBe(id);
+    expect((await call('director', 'GET', `/${number}/file`)).body).toMatchObject({ id });
+    expect((await call('officerA', 'GET', `/${number}`)).status).toBe(404);
+    expect((await call('director', 'GET', `/${siren()}`)).status).toBe(404);
+  });
+
   it('counts the cases and the invoices that the person sees, and no other', async () => {
     const { s } = test;
     const add = (caseId: string, creditorId: string, number: string, cents: number) =>

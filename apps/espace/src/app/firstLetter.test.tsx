@@ -28,7 +28,7 @@ describe('what waits for the first letter of a case', () => {
 describe('a reminder from the case', () => {
   it('without a first letter, offers the friendly one by registered letter, and nothing else', async () => {
     const detail = (await (await call('cl', '/cases/demo')).json()) as CaseDetail;
-    server.use(http.get('/api/cases/demo', () => HttpResponse.json({ ...detail, firstLetter: null })));
+    server.use(http.get('/api/cases/demo', () => HttpResponse.json({ ...detail, path: 'demo', firstLetter: null })));
     openAs('cl', '/debiteurs/demo');
     await userEvent.click(await screen.findByRole('button', { name: 'Envoyer une relance' }));
     expect(await screen.findByLabelText('Canal')).toHaveValue('REGISTERED_LETTER');
