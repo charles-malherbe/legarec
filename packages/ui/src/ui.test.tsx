@@ -581,6 +581,24 @@ describe('Sidebar', () => {
     expect(within(nav()).getByRole('button', { name: 'Agrandir le menu' })).toBeVisible();
   });
 
+  it('marks in gold only what waits for the firm, and names each page beside its icon once reduced (20/12/2026)', async () => {
+    const items: SidebarProps['groups'][number]['items'] = [
+      { href: '/relances', label: 'Relances', icon: 'agenda', count: 7, countTone: 'action', countLabel: 'relances aujourd’hui' },
+      { href: '/appels', label: 'Appels', icon: 'phone', count: 24, countLabel: 'appels en file' },
+    ];
+    renderUi(<Menu groups={[{ id: 'rec', label: 'Recouvrement', items }]} />);
+    // The figure is part of the name of the link, whatever its look.
+    const badge = (name: RegExp) => within(nav()).getByRole('link', { name }).querySelector('[data-slot="sidebar-menu-badge"]');
+    expect(badge(/^Relances\s*7\s*relances aujourd’hui$/u)).toHaveAttribute('data-tone', 'action');
+    expect(badge(/^Appels\s*24\s*appels en file$/u)).toHaveAttribute('data-tone', 'plain');
+    await userEvent.click(within(nav()).getByRole('button', { name: 'Réduire le menu' }));
+    // The same button, still with the focus, now unfolds.
+    expect(within(nav()).getByRole('button', { name: 'Agrandir le menu' })).toHaveFocus();
+    await userEvent.hover(within(nav()).getByRole('link', { name: 'Appels, 24 appels en file' }));
+    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('Appels'));
+    expect(await axeViolations(nav())).toEqual([]);
+  });
+
   it('lets the creditor be chosen with the keyboard, as in a select', async () => {
     const onCreditor = vi.fn();
     renderUi(<Menu creditorId="c1" onCreditor={onCreditor} />);

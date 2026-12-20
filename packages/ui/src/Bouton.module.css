@@ -13,7 +13,7 @@
   height: var(--b-h);
   padding: 0 var(--b-px);
   max-width: 100%;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-md);
   border: 1px solid var(--c-bd);
   background: var(--c-bg);
   color: var(--c-fg);
@@ -45,7 +45,6 @@
   --c-bg: var(--surface);
   --c-fg: var(--text);
   --c-bd: var(--border);
-  box-shadow: var(--shadow-sm);
 }
 .root[data-variant='ghost'] {
   --c-bg: transparent;

@@ -23,9 +23,9 @@ import {
   HistogrammeMensuel,
   Identifiant,
   Jauge,
-  ListeBarres,
   PageHeader,
   Progression,
+  Repartition,
   Statut,
   Tableau,
   Toolbar,
@@ -66,6 +66,8 @@ const FEED: Record<Dashboard['feed'][number]['kind'], { icon: IconName; tone: To
   ALERT: { icon: 'alert', tone: 'danger' },
   SYSTEM: { icon: 'info', tone: 'neutral' },
 };
+/** From what is not due yet to the oldest: the blues of the brand, darker with age, then red for the last step. */
+const AGES = ['var(--data-1)', 'var(--data-2)', 'var(--data-3)', 'var(--marine-text)', 'var(--danger)'];
 /** « 1 débiteur », « 64 débiteurs ». */
 const count = (value: number, one: string, many: string) => `${value}\u00a0${value > 1 ? many : one}`;
 
@@ -105,6 +107,7 @@ export function DashboardPage() {
   const date = data ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeZone: 'Europe/Paris' }).format(new Date(data.date)) : '';
   const current = data?.periods[period];
   const done = data?.priorities.filter((item) => item.done).length ?? 0;
+  const next = data?.priorities.find((item) => !item.done)?.id;
   const portfolio = data ? { GLOBAL: 'chiffres du cabinet', TEAM: scopeText, PERSONAL: 'vos dossiers' }[data.scope] : scopeText;
 
   return (
@@ -115,7 +118,7 @@ export function DashboardPage() {
         actions={[
           { label: 'Exporter', loading: exporting, onPress: () => void exportFile(`/dashboard/export?creditor=${scope.id}&period=${period}`) },
           { label: 'Démarrer ma session d’appels', href: '/appels', soon: soonAt('/appels') },
-          ...(user.role === 'CLAIMS_OFFICER' ? [] : [{ label: '+ Nouveau dossier', primary: true, kbd: 'N', href: '/debiteurs/nouveau' }]),
+          ...(user.role === 'CLAIMS_OFFICER' ? [] : [{ label: '+ Nouveau dossier', kbd: 'N', href: '/debiteurs/nouveau' }]),
         ]}
       />
       {/* Claims deposited by creditors, waiting before they become cases (question 155): the Director and the manager. */}
@@ -163,9 +166,6 @@ export function DashboardPage() {
                   {data.priorities.map((item) => (
                     <li key={item.id} className={css.priority} data-done={item.done || undefined}>
                       <Case hideLabel label={`Marquer « ${item.title} » comme fait`} checked={item.done} onToggle={(next) => void toggle(item.id, next)} />
-                      <span aria-hidden className={css.tile} data-tone={STATUS_TONE[item.tone]}>
-                        <Icone icon={item.icon === 'check' ? 'check-circle' : item.icon} size={16} />
-                      </span>
                       <div className={css.text}>
                         <span className={css.title}>{item.title}</span>
                         <span className={css.meta}>{item.meta}</span>
@@ -174,7 +174,8 @@ export function DashboardPage() {
                         <Badge label={item.tag} tone={STATUS_TONE[item.tone]} />
                       </span>
                       <Bouton
-                        variant="secondary"
+                        // The first one still to do stands out: where the day goes on (20/12/2026).
+                        variant={item.id === next ? 'primary' : 'secondary'}
                         size="sm"
                         label={item.cta}
                         ariaLabel={`${item.cta} : ${item.title}`}
@@ -222,6 +223,7 @@ export function DashboardPage() {
             />
             <ChiffresCles
               label="Indicateurs clés"
+              size="lg"
               stats={[
                 {
                   label: 'Encours total',
@@ -239,7 +241,7 @@ export function DashboardPage() {
                   value: current ? formatCents(current.recovered, { decimals: 'never' }) : '',
                   tone: 'success',
                   bar: current?.targetRatio ?? undefined,
-                  barTone: 'or',
+                  barTone: 'success',
                   sub: current?.recoveredSub ?? ' ',
                 },
                 {
@@ -260,9 +262,10 @@ export function DashboardPage() {
                 </div>
               </div>
               <div className={css.body}>
-                <ListeBarres
+                <Repartition
+                  variant="bar"
                   label="Encours par ancienneté"
-                  data={data.aging.map((item) => ({ name: item.label, value: item.amount }))}
+                  data={data.aging.map((item, index) => ({ name: item.label, value: item.amount, color: AGES[index] ?? AGES.at(-1)! }))}
                   // Two buckets of the same amount have the same share: the share of a value is that of its bucket.
                   valueFormatter={(value) =>
                     `${formatCents(value, { decimals: 'never' })} (${data.aging.find((item) => item.amount === value)?.percent ?? 0}\u00a0%)`
@@ -321,7 +324,7 @@ export function DashboardPage() {
                     return (
                       <span className={css.share}>
                         <span className={css.strong}>{formatCents(row.outstanding, { decimals: 'never' })}</span>
-                        {/* The gold bar compares the creditors; the share is written under it: drawn for the eye only. */}
+                        {/* The bar compares the creditors; the share is written under it: drawn for the eye only. */}
                         <span className={css.shareTrack} aria-hidden="true">
                           <span className={css.shareFill} style={{ '--share': length } as CSSProperties} />
                         </span>
@@ -383,7 +386,7 @@ export function DashboardPage() {
                         </span>
                         <Progression
                           value={item.calls === null ? 0 : (item.calls / item.target) * 100}
-                          tone={item.calls !== null && item.calls / item.target >= 0.75 ? 'success' : 'or'}
+                          tone={item.calls !== null && item.calls / item.target >= 0.75 ? 'success' : 'marine'}
                           label={`Appels de ${fullName(item.name)}`}
                         />
                       </span>
@@ -414,7 +417,7 @@ function MonthlyChart({ data }: { data: Dashboard }) {
           </span>
         </div>
         {ratio !== null && (
-          // Beyond the goal, the arc goes on and a gold line marks where it was reached.
+          // Beyond the goal, the arc goes on and a line marks where it was reached.
           <Jauge value={ratio} max={Math.max(100, ratio)} target={ratio > 100 ? 100 : undefined} label={`Objectif mensuel atteint à ${ratio} %`}>
             <span className={css.target}>
               {last?.label} : {ratio} % de l&apos;objectif

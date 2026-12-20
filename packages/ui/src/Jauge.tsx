@@ -71,7 +71,7 @@ export function Jauge({ value, max = 100, target, label, children, size = 56, to
               data={[{ v: 1 }]}
               startAngle={goal + GOAL_WIDTH / 2}
               endAngle={goal - GOAL_WIDTH / 2}
-              fill="var(--or)"
+              fill="var(--data-2)"
             />
           )}
         </PieChart>

@@ -11,7 +11,7 @@ export interface ProgressionProps extends LayoutProps {
   showValue?: boolean;
 }
 
-export function Progression({ value, tone = 'or', label = 'Progression', size = 'sm', showValue, layout }: ProgressionProps) {
+export function Progression({ value, tone = 'marine', label = 'Progression', size = 'sm', showValue, layout }: ProgressionProps) {
   const now = Math.max(0, Math.min(100, Math.round(value) || 0));
   return (
     <div className={css.root} style={layout}>

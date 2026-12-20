@@ -30,7 +30,7 @@ export function Indicateur({
   tone = 'default',
   subTone = 'default',
   bar,
-  barTone = 'or',
+  barTone = 'marine',
   loading,
   variant = 'tile',
   size = 'md',
