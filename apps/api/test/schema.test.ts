@@ -790,7 +790,7 @@ describe('rights of the roles inside', () => {
       'case_contact_events SELECT (actor_id, contact_id, occurred_at, what)',
       'case_contacts UPDATE (invalidated_at, is_primary, status)',
       'debtors INSERT (id, kind, legal_form_checked_at, legal_form_code, legal_form_source, name, name_confirmed, siren)',
-      'cases SELECT (address_check_sending, address_check_since, anonymized_at, closed_on, contact_name, creditor_id, debtor_address, debtor_city, debtor_id, debtor_postal_code, deposited_name, external_reference, first_letter_on, id, mandate_id, officer_id, opened_on, reference, status, version)',
+      'cases SELECT (address_check_sending, address_check_since, anonymized_at, closed_on, contact_name, creditor_id, debtor_address, debtor_city, debtor_id, debtor_postal_code, debtor_siret, deposited_name, external_reference, first_letter_on, id, mandate_id, officer_id, opened_on, reference, status, version)',
       'debtor_access_codes INSERT (code_cipher, debtor_id, generated_by)',
       'debtor_retired_codes INSERT (code_hmac, debtor_id)',
       'debtor_retired_codes SELECT (code_hmac, debtor_id)',
@@ -1281,6 +1281,8 @@ describe('rights on the functions', () => {
     ['accept_deposit', ['staff']],
     ['refuse_deposit', ['staff']],
     ['case_exists', ['staff']],
+    // The case an address by SIRET names, for an « Accès refusé » (20/12/2026): its identifier alone.
+    ['case_by_siret', ['staff']],
     // The original of a letter with the access code (question 118): the Director alone, checked inside.
     ['sealed_letter', ['staff']],
     ['correct_debtor', ['staff']],
@@ -1526,7 +1528,7 @@ describe('rights on the functions', () => {
       'debtor_link ask_code_by_sms firm_payment_settings limited_message firm_rib',
       'gdpr_request gdpr_keeper gdpr_registry gdpr_answer gdpr_export gdpr_erasure gdpr_erase',
       'anonymize_case forget_case forget_debtor erasure_blockers erasure_digest case_writable',
-      'note_ai_decision note_ai_report_decision note_report_template_change ai_key ai_spent ai_budget_alert forget_call_lines operations_alert ai_journal ai_journal_totals ai_month_spent planned_contacts sent_contacts service_ready service_key tell_sending_failed hook_secret letter_named hook_alert invalidate_unreachable_contact settle_sending keep_sending check_cap_override keep_done_reminder keep_filing_proof litigation_rules case_exists correct_debtor accept_deposit refuse_deposit remittance_core creditor_payouts creditor_reporting remittance_sources remittance_summary note_settlement remittance_draft validate_remittances mark_remittances_paid remittance_batches remittance_batch',
+      'note_ai_decision note_ai_report_decision note_report_template_change ai_key ai_spent ai_budget_alert forget_call_lines operations_alert ai_journal ai_journal_totals ai_month_spent planned_contacts sent_contacts service_ready service_key tell_sending_failed hook_secret letter_named hook_alert invalidate_unreachable_contact settle_sending keep_sending check_cap_override keep_done_reminder keep_filing_proof litigation_rules case_exists case_by_siret correct_debtor accept_deposit refuse_deposit remittance_core creditor_payouts creditor_reporting remittance_sources remittance_summary note_settlement remittance_draft validate_remittances mark_remittances_paid remittance_batches remittance_batch',
       'billing_overview billing_statistics billing_print creditor_statement remittance_statement batch_remittance credit_notes save_credit_note_draft delete_credit_note_draft issue_credit_note invoice_lines_left invoice_left invoice_settled_on check_credit_lines',
       // « Honoraires » of the reports (question 201): NULL for whoever does not read the billing.
       'report_fees',
