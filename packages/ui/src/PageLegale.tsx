@@ -40,7 +40,7 @@ const PAGES: Record<'mentions' | 'confidentialite' | 'cookies', { title: string;
       ],
       [
         'Quelles données et d’où elles viennent',
-        'Identité, coordonnées, factures, paiements, échanges et pièces du dossier. Elles sont transmises par le créancier, ou par vous lors de nos échanges. S’y ajoutent les enregistrements d’appels, lorsqu’ils sont annoncés, et les données de connexion : adresse IP, date, actions sensibles. Pour une entreprise, le cabinet consulte aussi les données publiques du répertoire Sirene de l’Insee (dénomination, adresse, état administratif) et les annonces de procédures collectives publiées au BODACC (redressement, liquidation, sauvegarde).',
+        'Identité, coordonnées, factures, paiements, échanges et pièces du dossier. Elles sont transmises par le créancier, ou par vous lors de nos échanges. S’y ajoutent les enregistrements d’appels, lorsqu’ils sont annoncés, et les données de connexion : adresse IP, date, actions sensibles. Pour une entreprise, le cabinet consulte aussi les données publiques des registres des entreprises, Sirene et RNE (dénomination, adresse du siège, état administratif, dates de création et de cessation, forme juridique, activité, effectif et taille), et les annonces de procédures collectives publiées au BODACC (redressement, liquidation, sauvegarde). Pour une société débitrice, il garde aussi le nom et la qualité de ses représentants inscrits au registre, sans leur date de naissance, afin d’adresser ses courriers à la bonne personne ; seuls les collaborateurs du cabinet les voient.',
       ],
       [
         'À qui elles sont communiquées',
@@ -49,7 +49,7 @@ const PAGES: Record<'mentions' | 'confidentialite' | 'cookies', { title: string;
       ['Transferts hors de l’Union européenne', '[PRESTATAIRES CONCERNÉS ET GARANTIES].'],
       [
         'Combien de temps',
-        'Dossiers soldés ou irrécouvrables, avec leur historique : 5 ans après leur clôture, en archive à accès restreint. Factures, quittances, paiements, reversements et pièces comptables : 10 ans. Enregistrements et transcriptions d’appels, SMS non rattachés à un dossier et messages dont l’expéditeur n’a pas été vérifié : 6 mois. Journal des actions et journal de l’assistance par IA : 1 an. Fichiers de créances importés mais jamais confirmés : 30 jours. Annonces du BODACC : tant qu’un dossier les garde ou qu’un débiteur porte le SIREN concerné.',
+        'Dossiers soldés ou irrécouvrables, avec leur historique : 5 ans après leur clôture, en archive à accès restreint. Factures, quittances, paiements, reversements et pièces comptables : 10 ans. Enregistrements et transcriptions d’appels, SMS non rattachés à un dossier et messages dont l’expéditeur n’a pas été vérifié : 6 mois. Journal des actions et journal de l’assistance par IA : 1 an. Fichiers de créances importés mais jamais confirmés : 30 jours. Annonces du BODACC : tant qu’un dossier les garde ou qu’un débiteur porte le SIREN concerné. Données des registres des entreprises : tant qu’un débiteur ou un créancier porte le SIREN concerné ; noms des représentants : tant qu’un débiteur le porte.',
       ],
       [
         'Suivi des e-mails et des courriers',

@@ -274,6 +274,9 @@ describe('PageLegale', () => {
     // Question 349: the sign-in to the payment space noted in the history of the cases.
     expect(headings).toContain('Consultation de l’espace de paiement');
     expect(screen.getByText(/le créancier ne la voit pas/u)).toBeVisible();
+    // Question 530: the representatives of a company debtor, read in the public registers.
+    expect(screen.getByText(/le nom et la qualité de ses représentants inscrits au registre, sans leur date de naissance/u)).toBeVisible();
+    expect(screen.getByText(/noms des représentants : tant qu’un débiteur le porte\./u)).toBeVisible();
   });
 
   it('stays a page of its own without the frame, its way back to the home of the portal', () => {
