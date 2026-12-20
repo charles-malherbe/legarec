@@ -10,3 +10,54 @@
 .count {
   white-space: nowrap;
 }
+
+/* The simulator (20/12/2026): the number of months between its two buttons, the usual durations, every installment. */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.months {
+  min-width: 4.5rem;
+  text-align: center;
+  font-size: var(--fs-xl);
+  font-variant-numeric: tabular-nums;
+}
+.months > span {
+  font-size: var(--fs-sm);
+  font-weight: 400;
+}
+.durations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1h);
+}
+.schedule {
+  font-size: var(--fs-sm);
+}
+.schedule summary {
+  cursor: pointer;
+  color: var(--marine-text);
+  font-weight: 500;
+}
+.schedule ol {
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  list-style: none;
+  max-height: 16rem;
+  overflow-y: auto;
+}
+.schedule li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-1h) 0;
+  border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+/* The duration chosen, as a chosen card. */
+.durations > [aria-pressed='true'] {
+  border-color: var(--data-3);
+  background: var(--bleu-pale);
+  color: var(--marine-text);
+}

@@ -30,7 +30,7 @@ import {
   Badge,
   Bouton,
   Carte,
-  Champ,
+  ChoixCartes,
   EtatListe,
   PageHeader,
   Pagination,
@@ -722,7 +722,12 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
   const [method, setMethod] = useState<'TRANSFER' | 'CHEQUE'>(revising?.method ?? 'TRANSFER');
   const amounts = splitPlan(simulation.balance, months);
   const approvals = planApprovals(months, threshold, simulation.ownedByDirector);
-  const last = `${planDates(months, todayInParis()).at(-1) ?? ''}T00:00:00Z`;
+  const dates = planDates(months, todayInParis());
+  const last = `${dates.at(-1) ?? ''}T00:00:00Z`;
+  const unit = amounts[0] ?? 0;
+  const lastAmount = amounts.at(-1) ?? 0;
+  // « 4 × 1 200.00 € », or « 3 × 1 200.00 € puis 1 150.00 € » when the last one makes up the balance.
+  const schedule = lastAmount === unit ? `${months} × ${formatExact(unit)}` : `${months - 1} × ${formatExact(unit)} puis ${formatExact(lastAmount)}`;
   const needs = approvals.length > 0;
   const submit = () =>
     confirm({
@@ -744,7 +749,8 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
         { k: 'Débiteur', v: companyName(simulation.debtor) },
         { k: 'Créancier', v: companyName(simulation.creditor) },
         { k: 'Montant', v: formatExact(simulation.balance) },
-        { k: 'Mensualités', v: `${months} × ${formatExact(amounts[0] ?? 0)}` },
+        { k: 'Mensualités', v: schedule },
+        { k: 'Échéances', v: `du ${formatDate(`${dates[0] ?? ''}T00:00:00Z`)} au ${formatDate(last)}` },
         { k: 'Mode de paiement', v: METHOD[method] },
       ],
       onConfirm: async () => {
@@ -774,7 +780,7 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
           <span className={layout.muted} id="nb-mensualites">
             Nombre de mensualités
           </span>
-          <div className={layout.inline} role="group" aria-labelledby="nb-mensualites">
+          <div className={css.stepper} role="group" aria-labelledby="nb-mensualites">
             <Bouton
               variant="secondary"
               size="lg"
@@ -784,7 +790,10 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
               disabled={months <= 2}
               onPress={() => setMonths(months - 1)}
             />
-            <strong aria-live="polite">{months}</strong>
+            <strong aria-live="polite" className={css.months}>
+              {months}
+              <span className={layout.muted}> mois</span>
+            </strong>
             <Bouton
               variant="secondary"
               size="lg"
@@ -795,17 +804,40 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
               onPress={() => setMonths(months + 1)}
             />
           </div>
+          {/* The usual durations in one click (20/12/2026); beyond the threshold they ask the creditor too. */}
+          <div className={css.durations} role="group" aria-label="Durées courantes">
+            {[3, 6, 10, 12].map((count) => (
+              <Bouton key={count} variant="secondary" size="xs" label={`${count} mois`} pressed={months === count} onPress={() => setMonths(count)} />
+            ))}
+          </div>
+          <span className={layout.hint}>Jusqu’à {threshold} mois, sans accord du créancier.</span>
         </div>
         <dl className={layout.facts}>
           <div>
             <dt>Mensualité</dt>
-            <dd>{formatExact(amounts[0] ?? 0)}</dd>
+            <dd>{lastAmount === unit ? formatExact(unit) : `${formatExact(unit)}, la dernière ${formatExact(lastAmount)}`}</dd>
+          </div>
+          <div>
+            <dt>Première échéance</dt>
+            <dd>{formatDate(`${dates[0] ?? ''}T00:00:00Z`)}</dd>
           </div>
           <div>
             <dt>Dernière échéance</dt>
             <dd>{formatDate(last)}</dd>
           </div>
         </dl>
+        {/* Every installment, as the debtor will read it (20/12/2026). */}
+        <details className={css.schedule}>
+          <summary>Voir les {months} échéances</summary>
+          <ol aria-label="Échéances du plan">
+            {dates.map((day, index) => (
+              <li key={day}>
+                <span>{formatDate(`${day}T00:00:00Z`)}</span>
+                <strong>{formatExact(amounts[index] ?? 0)}</strong>
+              </li>
+            ))}
+          </ol>
+        </details>
         {needs && (
           <Alerte
             tone="warning"
@@ -813,15 +845,15 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
             text={`Plus de ${threshold} mois : la convention de ${companyName(simulation.creditor)} exige son accord. Une demande lui sera envoyée${approvals.includes('COLLECTION_MANAGER') ? ' après validation du Responsable du recouvrement' : ''}.`}
           />
         )}
-        <Champ
+        <ChoixCartes
           label="Mode de paiement"
-          type="select"
+          layout="grid"
           value={method}
           options={[
-            { value: 'TRANSFER', label: 'Virement' },
-            { value: 'CHEQUE', label: 'Chèque' },
+            { value: 'TRANSFER', label: 'Virement', icon: 'bank' },
+            { value: 'CHEQUE', label: 'Chèque', icon: 'cheque' },
           ]}
-          onChange={(value) => setMethod(value as 'TRANSFER' | 'CHEQUE')}
+          onChange={(value) => setMethod(value === 'CHEQUE' ? 'CHEQUE' : 'TRANSFER')}
         />
         <Bouton size="lg" full label={revising ? 'Remplacer le plan' : needs ? 'Demander l’accord du créancier' : 'Proposer au débiteur'} onPress={submit} />
       </div>
