@@ -20,11 +20,12 @@ describe('the score BODACC', () => {
     const shown = await card();
     expect(shown.getByText(/Risque de ne pas recouvrer la créance d’après le BODACC : 0 = aucun signe, 100 = risque maximal/u)).toBeVisible();
     for (const factor of ['Procédure collective', 'Radiation', 'Comptes non déposés', 'Changements récents', 'Ancienneté de l’entreprise'])
-      expect(shown.getAllByText(factor)[0]).toBeVisible();
+      expect(shown.getAllByText(factor)[0]).toBeInTheDocument();
     expect(shown.getByText('60 / 90')).toBeVisible();
-    // Charts of Mantine (17/12/2026): the score as a gauge in the colour of its level, the factors that count as bars.
+    // The score on the scale of the four levels (20/12/2026); each factor once, those that count first, the others folded.
     expect(shown.getByRole('img', { name: /^Score BODACC \d+ sur 100, risque élevé$/u })).toBeInTheDocument();
-    expect(shown.getByRole('img', { name: /^Points du score BODACC par facteur : Procédure collective 60 pts/u })).toBeInTheDocument();
+    expect(shown.getByRole('region', { name: 'Détail du score BODACC' })).toHaveTextContent(/^Ce qui fait le scoreProcédure collective60 \/ 90/u);
+    expect(shown.getByText(/^\d+ facteurs? sans point$/u)).toBeVisible();
     expect(shown.getAllByText(/Mandataire : SELARL Exemple Mandataires/u)[0]).toBeVisible();
     expect(shown.getAllByRole('button', { name: /Voir l’avis du/u }).length).toBeGreaterThan(0);
   });
