@@ -46,9 +46,6 @@
   flex-shrink: 0;
   white-space: nowrap;
 }
-.head[data-open] {
-  border-bottom: 1px solid var(--surface-3);
-}
 .text {
   flex: 1 1 260px;
   min-width: 0;
@@ -81,6 +78,10 @@
 }
 .body[data-padding='md'] {
   padding: var(--sp-4) var(--sp-5);
+}
+/* The title and its content read as one block (20/12/2026): no rule between them. */
+.head[data-open] + .body {
+  padding-top: 0;
 }
 .body:empty {
   padding: 0;

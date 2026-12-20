@@ -1,6 +1,6 @@
 import { addressParts, caseDetail, companyName, formatDate, fullName, softCapitals, type CaseDetail } from '@legarec/contracts';
 import { startCall } from '@legarec/platform';
-import { Alerte, Bouton, Carte, EtatListe, LienTelephone, Onglets, Pagination, SuggestionIA, TexteIdentifiants, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Carte, EtatListe, Onglets, Pagination, SuggestionIA, TexteIdentifiants, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { useApi, useChange } from '../../app/data';
@@ -14,7 +14,7 @@ import { BodaccCard } from './BodaccCard';
 import { ALL_COMMENTS, CaseComments, commentCount, commentsByInvoice, useCaseComments } from './CaseComments';
 import { euros } from './amounts';
 import { CaseDocumentsTab } from './CaseDocumentsTab';
-import { CaseHeader, initialsOf } from './CaseHeader';
+import { CaseAmounts, CaseHeader, DebtorContacts, initialsOf } from './CaseHeader';
 import { CaseInvoices } from './CaseInvoices';
 import { CaseMessage } from './CaseMessage';
 import { CaseNote } from './CaseNote';
@@ -28,7 +28,7 @@ import { PaymentLinkForm } from './PaymentLinkForm';
 import { PaymentForm, PaymentsCard } from './Payments';
 import { AddressCheck, RegisterCard } from './RegisterCard';
 import { ReminderForm } from './ReminderForm';
-import { EmailLink } from '../../app/EmailLink';
+import css from './CasePage.module.css';
 
 type Tab = 'overview' | 'invoices' | 'history' | 'exchanges' | 'documents' | 'comments';
 /** The name the API gives when no contact person is known. */
@@ -134,255 +134,250 @@ function CaseView({ data }: { data: CaseDetail }) {
         />
       )}
       {panel === 'dispute' && data.canAct && data.status === 'DISPUTE' && <DisputeLift data={data} onClose={() => setPanel(null)} />}
-      <CaseHeader data={data} panel={panel} open={setPanel} writeEmail={writeEmail}>
-        <div className={layout.tabs}>
-          <Onglets
-            variant="underline"
-            label="Sections du dossier"
-            items={tabs.map(([key, label, count]) => ({ label, count, selected: key === tab, pick: () => setTab(key) }))}
-          />
-        </div>
+      <CaseHeader data={data} panel={panel} open={setPanel}>
+        <Onglets
+          variant="underline"
+          label="Sections du dossier"
+          items={tabs.map(([key, label, count]) => ({ label, count, selected: key === tab, pick: () => setTab(key) }))}
+        />
       </CaseHeader>
       {data.contactLimit && data.canAct && <Alerte tone="warning" text={data.contactLimit} />}
       {panel === 'reminder' && <ReminderForm data={data} onClose={() => setPanel(null)} />}
       {panel === 'payment' && <PaymentForm data={data} onClose={() => setPanel(null)} />}
       {panel === 'link' && <PaymentLinkForm data={data} onClose={() => setPanel(null)} />}
       {panel === 'debtor' && data.correctable && <DebtorCorrection data={data} onClose={() => setPanel(null)} />}
-      <div className={layout.columns}>
-        <div className={layout.wide}>
-          {tab === 'overview' && data.aiSummary && (
-            <SuggestionIA
-              title="Synthèse du dossier"
-              note="Rédigé par l’IA à partir de l’historique, des appels et des e-mails du dossier. À vérifier avant de s’y fier."
-              facts={data.aiSummary.lines}
-              factWeight="regular"
-              subtitle={`Mise à jour ${data.aiSummary.updated} · d’après ${data.aiSummary.events} événements (appels, e-mails, relances)`}
-              headerExtra={
-                data.canAct && (
-                  <span className={layout.inline}>
-                    <Bouton variant="ghost" size="sm" icon="refresh" label="Régénérer" onPress={() => void regenerate()} />
-                    <Bouton variant="ghost" size="sm" label="Signaler une erreur" onPress={() => void report()} />
+      <div className={css.frame}>
+        <div className={css.columns}>
+          <div className={css.amounts}>
+            <CaseAmounts totals={data.totals} />
+          </div>
+          <div className={`${layout.wide} ${css.sections}`}>
+            {tab === 'overview' && data.aiSummary && (
+              <SuggestionIA
+                title="Synthèse du dossier"
+                note="Rédigé par l’IA à partir de l’historique, des appels et des e-mails du dossier. À vérifier avant de s’y fier."
+                facts={data.aiSummary.lines}
+                factWeight="regular"
+                subtitle={`Mise à jour ${data.aiSummary.updated} · d’après ${data.aiSummary.events} événements (appels, e-mails, relances)`}
+                headerExtra={
+                  data.canAct && (
+                    <span className={layout.inline}>
+                      <Bouton variant="ghost" size="sm" icon="refresh" label="Régénérer" onPress={() => void regenerate()} />
+                      <Bouton variant="ghost" size="sm" label="Signaler une erreur" onPress={() => void report()} />
+                    </span>
+                  )
+                }
+              >
+                {reported && (
+                  <span role="status" className={layout.muted}>
+                    Merci : le signalement est enregistré dans le journal de l’IA et sera revu par le Responsable du recouvrement.
                   </span>
-                )
-              }
-            >
-              {reported && (
-                <span role="status" className={layout.muted}>
-                  Merci : le signalement est enregistré dans le journal de l’IA et sera revu par le Responsable du recouvrement.
+                )}
+              </SuggestionIA>
+            )}
+            {(tab === 'overview' || tab === 'invoices') && (
+              <CaseInvoices
+                data={data}
+                comments={
+                  perInvoice.size > 0
+                    ? (row) => {
+                        const count = perInvoice.get(row.number) ?? 0;
+                        const invoice = comments.data?.invoices.find((item) => item.number === row.number);
+                        return count > 0 && invoice ? (
+                          <Bouton
+                            variant="link"
+                            size="sm"
+                            label={commentCount(count)}
+                            ariaLabel={`${commentCount(count)} sur la facture ${row.number}`}
+                            onPress={() => {
+                              setCommentFilter(invoice.id);
+                              setTab('comments');
+                            }}
+                          />
+                        ) : null;
+                      }
+                    : undefined
+                }
+              />
+            )}
+            {tab === 'invoices' && <PaymentsCard data={data} />}
+            {(tab === 'overview' || tab === 'history') && (
+              <Carte title="Historique des actions" actionLabel={data.canAct && !noting ? '+ Ajouter une note' : undefined} onAction={() => setNoting(true)}>
+                {noting && <CaseNote caseId={data.id} onClose={() => setNoting(false)} />}
+                <ol className={layout.timeline}>
+                  {(tab === 'overview'
+                    ? data.history.slice(0, OVERVIEW_HISTORY)
+                    : data.history.slice((historyPage - 1) * historySize, historyPage * historySize)
+                  ).map((item) => (
+                    <li key={item.id}>
+                      <span aria-hidden className={layout.dot} data-tone={item.tone} />
+                      <span className={layout.text}>
+                        <strong className={layout.strong}>
+                          <TexteIdentifiants text={item.title} />
+                        </strong>
+                        <span className={layout.muted}>
+                          <TexteIdentifiants text={item.detail} />
+                        </span>
+                        <span className={layout.hint}>
+                          {item.date}
+                          {item.actor && ` · ${actorText(item.actor)}`}
+                          {item.onBehalfOf && ` · pour le compte de ${actorText(item.onBehalfOf)}`}
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+                {tab === 'overview' && data.history.length > OVERVIEW_HISTORY && (
+                  <Bouton variant="link" label={`Voir tout l’historique (${data.history.length})`} onPress={() => setTab('history')} />
+                )}
+                {tab === 'history' && data.history.length > historySize && (
+                  <Pagination
+                    total={data.history.length}
+                    page={historyPage}
+                    size={historySize}
+                    unit="actions"
+                    label="Pagination de l’historique"
+                    onPage={setHistoryPage}
+                    onSize={(size) => {
+                      setHistorySize(size);
+                      setHistoryPage(1);
+                    }}
+                  />
+                )}
+              </Carte>
+            )}
+            {tab === 'exchanges' && data.canAct && panel !== 'message' && (
+              <div>
+                <Bouton variant="secondary" icon="mail" label="Écrire un e-mail" onPress={() => writeEmail(null)} soon={soon('emails')} />
+              </div>
+            )}
+            {tab === 'exchanges' && panel === 'message' && <CaseMessage key={to ?? 'main'} data={data} to={to} onClose={() => setPanel(null)} />}
+            {tab === 'exchanges' && <ExchangesCard data={data} />}
+            {tab === 'documents' && <CaseDocumentsTab data={data} />}
+            {tab === 'comments' && <CaseComments caseId={data.id} filter={commentFilter} onFilter={setCommentFilter} />}
+          </div>
+          <aside className={`${layout.aside} ${css.about}`} aria-label="Informations du dossier">
+            <Carte title="Contact principal">
+              <div className={layout.stack}>
+                <div className={layout.text}>
+                  {contactName && <strong>{contactName}</strong>}
+                  {/* Nobody named: said in words, never « Aucun INTERLOCUTEUR » (11/12/2026). */}
+                  {(data.mainContact.title || !contactName) && (
+                    <span className={layout.muted}>
+                      {[data.mainContact.title, contactName ? '' : 'Contact principal non renseigné'].filter(Boolean).join(', ')}
+                    </span>
+                  )}
+                </div>
+                <DebtorContacts data={data} writeEmail={writeEmail} />
+                <dl className={layout.stacked}>
+                  <div>
+                    <dt>Adresse</dt>
+                    {/* The street, then the postal code and the town, never all in capitals (11/12/2026). */}
+                    <dd className={layout.text}>
+                      {address.address ? <span>{softCapitals(address.address)}</span> : null}
+                      {address.postalCode || address.city ? <span>{[address.postalCode, softCapitals(address.city)].filter(Boolean).join(' ')}</span> : null}
+                      {!address.address && !address.city ? '—' : null}
+                    </dd>
+                  </div>
+                </dl>
+                {data.canAct && (
+                  <div className={layout.inline}>
+                    <Bouton
+                      variant="secondary"
+                      label="Appeler"
+                      ariaLabel={`Appeler ${contactName || companyName(data.name)}`}
+                      onPress={() => startCall(data.mainContact.phone)}
+                    />
+                    <Bouton
+                      variant="secondary"
+                      label="E-mail"
+                      ariaLabel={`E-mail : ${contactName || companyName(data.name)}`}
+                      onPress={() => writeEmail(null)}
+                      soon={soon('emails')}
+                    />
+                  </div>
+                )}
+              </div>
+            </Carte>
+            <Carte title="Mandat" actionLabel="Voir le créancier →" actionVariant="link" actionHref={`/creanciers/${data.creditorId}`}>
+              <div className={layout.stack}>
+                <div className={layout.inline}>
+                  <span aria-hidden className={layout.initials}>
+                    {initialsOf(data.creditor)}
+                  </span>
+                  <div className={layout.text}>
+                    <strong>{creditorName}</strong>
+                    <span className={layout.muted}>{data.mandate.sector}</span>
+                  </div>
+                </div>
+                <dl className={layout.facts}>
+                  {data.mandate.terms.map((term) => (
+                    <div key={term.label}>
+                      <dt>{term.label}</dt>
+                      <dd>{term.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {data.canAct && (
+                  <div>
+                    <Bouton
+                      variant="secondary"
+                      size="sm"
+                      icon="mail"
+                      label="Demander au créancier"
+                      onPress={() => setPanel('creditor')}
+                      expanded={panel === 'creditor'}
+                    />
+                  </div>
+                )}
+              </div>
+            </Carte>
+            {panel === 'creditor' && data.canAct && <CreditorRequest data={data} onClose={() => setPanel(null)} />}
+            <CreditorRequests data={data} />
+            <AddressCheck data={data} />
+            <RegisterCard data={data} onCorrect={data.correctable ? () => setPanel('debtor') : undefined} />
+            {data.bodacc.status !== 'INDIVIDUAL' && <BodaccCard data={data} />}
+            {data.otherClaims.map((claim) => (
+              <section key={claim.creditor} className={layout.notice}>
+                <h2>Ce débiteur doit aussi à un autre créancier</h2>
+                <span className={layout.between}>
+                  <span>
+                    {companyName(claim.creditor)} · {claim.invoices} facture{claim.invoices > 1 ? 's' : ''}
+                  </span>
+                  <strong className={layout.num}>{euros(claim.amount)}</strong>
                 </span>
-              )}
-            </SuggestionIA>
-          )}
-          {(tab === 'overview' || tab === 'invoices') && (
-            <CaseInvoices
-              data={data}
-              comments={
-                perInvoice.size > 0
-                  ? (row) => {
-                      const count = perInvoice.get(row.number) ?? 0;
-                      const invoice = comments.data?.invoices.find((item) => item.number === row.number);
-                      return count > 0 && invoice ? (
-                        <Bouton
-                          variant="link"
-                          size="sm"
-                          label={commentCount(count)}
-                          ariaLabel={`${commentCount(count)} sur la facture ${row.number}`}
-                          onPress={() => {
-                            setCommentFilter(invoice.id);
-                            setTab('comments');
-                          }}
-                        />
-                      ) : null;
-                    }
-                  : undefined
-              }
-            />
-          )}
-          {tab === 'invoices' && <PaymentsCard data={data} />}
-          {(tab === 'overview' || tab === 'history') && (
-            <Carte title="Historique des actions" actionLabel={data.canAct && !noting ? '+ Ajouter une note' : undefined} onAction={() => setNoting(true)}>
-              {noting && <CaseNote caseId={data.id} onClose={() => setNoting(false)} />}
-              <ol className={layout.timeline}>
-                {(tab === 'overview'
-                  ? data.history.slice(0, OVERVIEW_HISTORY)
-                  : data.history.slice((historyPage - 1) * historySize, historyPage * historySize)
-                ).map((item) => (
-                  <li key={item.id}>
-                    <span aria-hidden className={layout.dot} data-tone={item.tone} />
+                <span className={layout.hint}>Les relances et les paiements restent séparés pour chaque créancier.</span>
+              </section>
+            ))}
+            <Carte title="Scénario de relance" description={data.scenarioName}>
+              <ol className={`${layout.list} ${layout.stack}`}>
+                {data.scenario.map((step, index) => (
+                  <li key={step.label} style={{ padding: 0, border: 0 }}>
+                    <span aria-hidden className={layout.step} data-state={step.state}>
+                      {index + 1}
+                    </span>
                     <span className={layout.text}>
-                      <strong className={layout.strong}>
-                        <TexteIdentifiants text={item.title} />
-                      </strong>
-                      <span className={layout.muted}>
-                        <TexteIdentifiants text={item.detail} />
-                      </span>
-                      <span className={layout.hint}>
-                        {item.date}
-                        {item.actor && ` · ${actorText(item.actor)}`}
-                        {item.onBehalfOf && ` · pour le compte de ${actorText(item.onBehalfOf)}`}
-                      </span>
+                      <span>{step.label}</span>
+                      <span className={layout.hint}>{step.when}</span>
                     </span>
                   </li>
                 ))}
               </ol>
-              {tab === 'overview' && data.history.length > OVERVIEW_HISTORY && (
-                <Bouton variant="link" label={`Voir tout l’historique (${data.history.length})`} onPress={() => setTab('history')} />
-              )}
-              {tab === 'history' && data.history.length > historySize && (
-                <Pagination
-                  total={data.history.length}
-                  page={historyPage}
-                  size={historySize}
-                  unit="actions"
-                  label="Pagination de l’historique"
-                  onPage={setHistoryPage}
-                  onSize={(size) => {
-                    setHistorySize(size);
-                    setHistoryPage(1);
-                  }}
-                />
+              {data.scenario.length === 0 && <p className={layout.hint}>Aucune étape de relance pour ce dossier.</p>}
+              {data.firstLetter ? (
+                <p className={layout.hint}>
+                  Premier courrier : {data.firstLetter.reference} du {formatDate(data.firstLetter.date)}, rappelé dans chaque relance.
+                </p>
+              ) : (
+                data.scenario.length > 0 && (
+                  <p className={layout.hint}>Aucune relance ne part avant le premier courrier du dossier, toujours une lettre recommandée.</p>
+                )
               )}
             </Carte>
-          )}
-          {tab === 'exchanges' && data.canAct && panel !== 'message' && (
-            <div>
-              <Bouton variant="secondary" icon="mail" label="Écrire un e-mail" onPress={() => writeEmail(null)} soon={soon('emails')} />
-            </div>
-          )}
-          {tab === 'exchanges' && panel === 'message' && <CaseMessage key={to ?? 'main'} data={data} to={to} onClose={() => setPanel(null)} />}
-          {tab === 'exchanges' && <ExchangesCard data={data} />}
-          {tab === 'documents' && <CaseDocumentsTab data={data} />}
-          {tab === 'comments' && <CaseComments caseId={data.id} filter={commentFilter} onFilter={setCommentFilter} />}
+            {data.canAct && <AccessCodeCard caseId={data.id} />}
+            {data.canAct && <GdprCard data={data} />}
+          </aside>
         </div>
-        <aside className={layout.aside} aria-label="Informations du dossier">
-          <Carte title="Mandat" actionLabel="Voir le créancier →" actionVariant="link" actionHref={`/creanciers/${data.creditorId}`}>
-            <div className={layout.stack}>
-              <div className={layout.inline}>
-                <span aria-hidden className={layout.initials}>
-                  {initialsOf(data.creditor)}
-                </span>
-                <div className={layout.text}>
-                  <strong>{creditorName}</strong>
-                  <span className={layout.muted}>{data.mandate.sector}</span>
-                </div>
-              </div>
-              <dl className={layout.facts}>
-                {data.mandate.terms.map((term) => (
-                  <div key={term.label}>
-                    <dt>{term.label}</dt>
-                    <dd>{term.value}</dd>
-                  </div>
-                ))}
-              </dl>
-              {data.canAct && (
-                <div>
-                  <Bouton
-                    variant="secondary"
-                    size="sm"
-                    icon="mail"
-                    label="Demander au créancier"
-                    onPress={() => setPanel('creditor')}
-                    expanded={panel === 'creditor'}
-                  />
-                </div>
-              )}
-            </div>
-          </Carte>
-          {panel === 'creditor' && data.canAct && <CreditorRequest data={data} onClose={() => setPanel(null)} />}
-          <CreditorRequests data={data} />
-          <AddressCheck data={data} />
-          <RegisterCard data={data} onCorrect={data.correctable ? () => setPanel('debtor') : undefined} />
-          {data.bodacc.status !== 'INDIVIDUAL' && <BodaccCard data={data} />}
-          {data.otherClaims.map((claim) => (
-            <section key={claim.creditor} className={layout.notice}>
-              <h2>Ce débiteur doit aussi à un autre créancier</h2>
-              <span className={layout.between}>
-                <span>
-                  {companyName(claim.creditor)} · {claim.invoices} facture{claim.invoices > 1 ? 's' : ''}
-                </span>
-                <strong className={layout.num}>{euros(claim.amount)}</strong>
-              </span>
-              <span className={layout.hint}>Les relances et les paiements restent séparés pour chaque créancier.</span>
-            </section>
-          ))}
-          <Carte title="Contact principal">
-            <div className={layout.stack}>
-              {(contactName || data.mainContact.title) && (
-                <div className={layout.text}>
-                  {contactName && <strong>{contactName}</strong>}
-                  {data.mainContact.title && <span className={layout.muted}>{data.mainContact.title}</span>}
-                </div>
-              )}
-              <dl className={layout.stacked}>
-                <div>
-                  <dt>Téléphone</dt>
-                  <dd>
-                    <LienTelephone number={data.mainContact.phone} />
-                  </dd>
-                </div>
-                <div>
-                  <dt>E-mail</dt>
-                  <dd>
-                    <EmailLink address={data.mainContact.email} />
-                  </dd>
-                </div>
-                <div>
-                  <dt>Adresse</dt>
-                  {/* The street, then the postal code and the town, never all in capitals (11/12/2026). */}
-                  <dd className={layout.text}>
-                    {address.address ? <span>{softCapitals(address.address)}</span> : null}
-                    {address.postalCode || address.city ? <span>{[address.postalCode, softCapitals(address.city)].filter(Boolean).join(' ')}</span> : null}
-                    {!address.address && !address.city ? '—' : null}
-                  </dd>
-                </div>
-              </dl>
-              {data.canAct && (
-                <div className={layout.inline}>
-                  <Bouton
-                    variant="secondary"
-                    label="Appeler"
-                    ariaLabel={`Appeler ${contactName || companyName(data.name)}`}
-                    onPress={() => startCall(data.mainContact.phone)}
-                  />
-                  <Bouton
-                    variant="secondary"
-                    label="E-mail"
-                    ariaLabel={`E-mail : ${contactName || companyName(data.name)}`}
-                    onPress={() => writeEmail(null)}
-                    soon={soon('emails')}
-                  />
-                </div>
-              )}
-            </div>
-          </Carte>
-          <Carte title="Scénario de relance" description={data.scenarioName}>
-            <ol className={`${layout.list} ${layout.stack}`}>
-              {data.scenario.map((step, index) => (
-                <li key={step.label} style={{ padding: 0, border: 0 }}>
-                  <span aria-hidden className={layout.step} data-state={step.state}>
-                    {index + 1}
-                  </span>
-                  <span className={layout.text}>
-                    <span>{step.label}</span>
-                    <span className={layout.hint}>{step.when}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-            {data.scenario.length === 0 && <p className={layout.hint}>Aucune étape de relance pour ce dossier.</p>}
-            {data.firstLetter ? (
-              <p className={layout.hint}>
-                Premier courrier : {data.firstLetter.reference} du {formatDate(data.firstLetter.date)}, rappelé dans chaque relance.
-              </p>
-            ) : (
-              data.scenario.length > 0 && (
-                <p className={layout.hint}>Aucune relance ne part avant le premier courrier du dossier, toujours une lettre recommandée.</p>
-              )
-            )}
-          </Carte>
-          {data.canAct && <AccessCodeCard caseId={data.id} />}
-          {data.canAct && <GdprCard data={data} />}
-        </aside>
       </div>
     </>
   );

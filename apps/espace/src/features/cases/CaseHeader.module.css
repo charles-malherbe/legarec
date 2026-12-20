@@ -1,10 +1,16 @@
+/* On the page itself since the redesign (20/12/2026): the name, the facts, the figures in their frame, the tabs. */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
 /* The header of the case page (17/12/2026, « Améliorer entête page débiteur »): identity, then actions, then the facts in
-   labelled pairs; the main actions stay visible, the others go into « Plus d'actions » under 1024 px. */
+   labelled pairs; the main actions stay visible, the others go into « Plus d'actions » under 1680 px. */
 .head {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-3) var(--sp-4);
-  padding: var(--sp-5) var(--sp-6);
+  gap: var(--sp-4);
   align-items: center;
 }
 /* The name keeps room for itself: the actions go under it rather than squeeze it. */
@@ -54,22 +60,29 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-/* Phones and addresses with their checks, one per line on a narrow screen. */
+/* The figures of the case, framed as the key figures of every page header. */
+.figures {
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.figures > div {
+  padding-inline: var(--sp-5);
+}
+/* Phones and addresses with their checks, one per line. */
 .contacts {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  padding: var(--sp-3) var(--sp-6);
-  border-top: 1px solid var(--surface-3);
-  background: var(--surface-2);
 }
 .contactList {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2) var(--sp-5);
+  flex-direction: column;
+  gap: var(--sp-2);
 }
 .contactList > li {
   display: flex;
@@ -86,38 +99,14 @@
   font-size: var(--fs-2xs);
   color: var(--text-3);
 }
-/* An amount stays whole on its line. */
-.amount {
-  white-space: nowrap;
-}
-/* The sum of the case (19/12/2026): two columns wide, what is left to pay in large type; the whole line on a phone. */
-.total {
-  grid-column: span 2;
-}
-.total dd {
-  max-width: 19rem;
-}
+/* The sum of the case (19/12/2026): what is left to pay in large type. */
 .total tr:last-child > * {
   font-size: var(--fs-lg);
 }
 .total[data-due] tr:last-child > td {
   color: var(--danger-fg);
 }
-@media (max-width: 480px) {
-  .total.total {
-    display: block;
-    grid-column: auto;
-  }
-  .total dd {
-    max-width: none;
-    margin-top: var(--sp-1);
-  }
-}
-@media (max-width: 1023px) {
-  .actions {
-    flex-basis: 100%;
-    justify-content: flex-start;
-  }
+@media (max-width: 1679px) {
   .wide {
     display: none;
   }
@@ -126,17 +115,10 @@
   }
 }
 @media (max-width: 599px) {
-  .head,
-  .contacts {
-    padding-inline: var(--sp-4);
-  }
   .facts {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--sp-2) var(--sp-3);
-  }
-  .contactList {
-    flex-direction: column;
   }
 }
 /* A phone or an address is a target of 24 px at least (WCAG 2.5.8), one under the other on a phone. */
@@ -145,4 +127,10 @@
   min-height: var(--sp-6);
   display: inline-flex;
   align-items: center;
+}
+@media (max-width: 767px) {
+  .actions {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
 }

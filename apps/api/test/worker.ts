@@ -464,7 +464,8 @@ export function startMailWorker(
       // A worker just started has not reached Valkey yet: publishing then would say nothing of the tasks.
       for (let i = 0; i < 300 && valkey.status !== 'ready'; i += 1) await new Promise((resolve) => setTimeout(resolve, 10));
       await publisher.publish();
-      for (let i = 0; i < 400; i += 1) {
+      // Up to 15 s: a file queues tens of tasks, which took 3.6 s here and over 4 s on a busy runner (20/12/2026).
+      for (const end = Date.now() + 15_000; Date.now() < end;) {
         const { rows } = await test.database.admin.query('SELECT 1 FROM outbox WHERE published_at IS NOT NULL AND done_at IS NULL AND failed_at IS NULL');
         if (!rows.length) return mails.splice(0);
         await new Promise((resolve) => setTimeout(resolve, 10));

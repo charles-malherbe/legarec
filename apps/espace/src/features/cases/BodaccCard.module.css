@@ -1,0 +1,10 @@
+/* A table inside the card: on its edges, not set back a second time. */
+.table {
+  --tableau-gutter: 0;
+  margin-top: var(--sp-3);
+}
+/* « 0 / 90 » on one line: the sentence of the factor gives way. */
+.table td[data-align='right'] {
+  padding-left: var(--sp-3);
+  white-space: nowrap;
+}

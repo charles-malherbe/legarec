@@ -1,12 +1,11 @@
-/* As the mockup (Dossier, Telephonie après l'appel): a violet frame with a thicker left edge, which sets a suggestion
-   of the AI apart from the cards around it at a glance (13/12/2026). */
+/* As the mockup (Dossier, Telephonie après l'appel): a violet frame and surface, which set a suggestion of the AI
+   apart from the cards around it at a glance (13/12/2026; no thicker left edge since the redesign, 20/12/2026). */
 .root {
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
   padding: var(--sp-4) var(--sp-5);
   border: 1px solid var(--violet-border);
-  border-left: var(--sp-1) solid var(--violet);
   border-radius: var(--r-lg);
   background: var(--violet-bg);
   color: var(--text);
