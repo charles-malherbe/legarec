@@ -1,6 +1,18 @@
 /* The window of the search. The page behind is neither darkened nor blurred (HANDOFF.md, « Recherche globale »): the
    window carries its own border and shadow. */
+/* The layer of the window, transparent; a click on it closes the window. */
+.inner {
+  position: fixed;
+  inset: 0;
+  z-index: 420;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: var(--modal-y-offset, 12vh) var(--sp-4) 0;
+}
 .searchModal {
+  width: min(35rem, 100%);
+  outline: none;
   display: flex;
   flex-direction: column;
   /* As tall as its results need, up to the room left on the screen under the offset of its top (13/12/2026); in rem,

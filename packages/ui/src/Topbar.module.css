@@ -164,12 +164,31 @@
   background: var(--bleu-pale);
   color: var(--marine-text);
 }
+/* A count or a presence dot over the corner of what it marks (the bell, the avatar). */
+.indicator {
+  position: relative;
+  display: inline-flex;
+}
 .unread {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  transform: translate(50%, -50%);
+  box-sizing: border-box;
+  min-width: 18px;
+  height: 18px;
   padding: 0 var(--sp-1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--surface);
+  border-radius: var(--r-full);
+  background: var(--solid-danger);
   color: var(--on-primary);
   font-size: var(--fs-2xs);
   font-weight: 700;
-  border-color: var(--surface) !important;
+  line-height: 1;
+  white-space: nowrap;
 }
 .account {
   width: 40px;
@@ -203,7 +222,15 @@
   content: attr(data-initials);
 }
 .dot {
-  border-color: var(--surface-2) !important;
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  transform: translate(50%, 50%);
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+  border: 1px solid var(--surface-2);
+  border-radius: var(--r-full);
 }
 .panel {
   box-sizing: border-box;
@@ -237,6 +264,16 @@
   font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--text-3);
+}
+/* « Créer »: its entries under the names of the menu, a line between two groups. */
+.createGroup {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--sp-1);
+}
+.createGroup + .createGroup {
+  padding-top: var(--sp-1);
+  border-top: 1px solid var(--border);
 }
 .section {
   display: flex;

@@ -10,7 +10,7 @@ afterEach(() => {
   delete document.documentElement.dataset.motion;
 });
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
-const shown = () => document.querySelector('[data-mounted]') !== null;
+const shown = () => document.querySelector('[data-shown]') !== null;
 function Reads({ answer, initial }: { answer: Promise<string>; initial?: string }) {
   useQuery({ queryKey: ['x'], queryFn: () => answer, ...(initial ? { initialData: initial } : {}) });
   return null;

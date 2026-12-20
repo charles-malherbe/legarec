@@ -464,7 +464,7 @@ export const technicalGroups = (): SettingGroup[] => [
             CALL_OUTCOMES.map((outcome) => [outcome.label, TCX_CODES[outcome.code]]),
           ),
         ],
-        ['Le secret de l’API est rangé dans Paramètres techniques › Secrets et clés.'],
+        [],
       ),
       section(
         'emails',

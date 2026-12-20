@@ -36,10 +36,10 @@ import {
   useConfirm,
   useToast,
   ChampEmail,
+  useDebouncedValue,
 } from '@legarec/ui';
 import { checkEmail } from '../../app/emailCheck';
 import layout from '@legarec/ui/layout.module.css';
-import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';

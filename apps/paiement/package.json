@@ -13,8 +13,6 @@
     "@legarec/platform": "workspace:*",
     "@legarec/tokens": "workspace:*",
     "@legarec/ui": "workspace:*",
-    "@mantine/core": "9.8.2",
-    "@mantine/hooks": "9.8.2",
     "@tanstack/react-query": "5.108.4",
     "qrcode": "1.5.4",
     "react": "19.3.1",
@@ -23,8 +21,10 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
     "@types/qrcode": "1.5.6",
-    "msw": "3.0.7"
+    "msw": "3.0.7",
+    "tailwindcss": "4.3.5"
   },
   "msw": {
     "workerDirectory": [

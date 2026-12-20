@@ -1,9 +1,10 @@
-import { Combobox, Input, TextInput, useCombobox } from '@mantine/core';
-import { useEffect, useId, useState } from 'react';
+import { Popover } from 'radix-ui';
+import { useEffect, useId, useRef, useState } from 'react';
 import champ from './Champ.module.css';
 import css from './ChampChoix.module.css';
 import { Icone } from './Icone';
 import { TexteIdentifiants } from './Identifiant';
+import { useListe } from './liste';
 import type { LayoutProps } from './types';
 
 export interface Choix {
@@ -55,8 +56,8 @@ export function filtrerChoix(options: Choix[], typed: string): Choix[] {
 }
 
 /**
- * A choice among many, found by typing (11/12/2026), on the Combobox of Mantine: a creditor, a debtor, an officer, a
- * template. Unlike the proposals of `Champ`, only an option may be chosen: what is typed and left without choosing is
+ * A choice among many, found by typing (11/12/2026; a field and a Radix popover with our own list since 19/12/2026, in
+ * place of Mantine's Combobox): a creditor, a debtor, an officer, a template. Unlike the proposals of `Champ`, only an option may be chosen: what is typed and left without choosing is
  * forgotten. Arrows and Entrée choose, Échap closes; an emptied field chooses nothing again, unless it is required.
  */
 export function ChampChoix(props: ChampChoixProps) {
@@ -66,18 +67,28 @@ export function ChampChoix(props: ChampChoixProps) {
   const [typed, setTyped] = useState<string | null>(null);
   // The option chosen last, for a list that no longer holds it.
   const [last, setLast] = useState<Choix | null>(null);
-  const combobox = useCombobox({ onDropdownClose: () => combobox.resetSelectedOption() });
+  const anchor = useRef<HTMLDivElement>(null);
   const chosen = options.find((option) => option.value === value) ?? (last?.value === value ? last : undefined);
   const chosenLabel = chosen?.label ?? (value ? props.selectedLabel : undefined) ?? '';
   const found = onSearch ? options : filtrerChoix(options, typed ?? '');
   const shown = found.slice(0, CHOIX_MAX);
   const describedBy = error ? `${id}-err` : help ? `${id}-help` : undefined;
   const keys = shown.map((option) => option.value).join('\n');
-  const { dropdownOpened, selectFirstOption } = combobox;
+  const pick = (index: number) => {
+    const option = shown[index];
+    if (!option) return;
+    setLast(option);
+    setTyped(null);
+    if (option.value !== value) props.onChange(option.value);
+    onSearch?.('');
+    liste.close();
+  };
+  const liste = useListe({ count: shown.length, onPick: pick, current: shown.findIndex((option) => option.value === value) });
+  const { open, choose } = liste;
   // What is typed chooses the first option that matches: Entrée takes it, as in the search of the Topbar.
   useEffect(() => {
-    if (dropdownOpened && typed) selectFirstOption();
-  }, [dropdownOpened, typed, keys, selectFirstOption]);
+    if (open && typed) choose(0);
+  }, [open, typed, keys, choose]);
   const note =
     shown.length === 0
       ? props.loading
@@ -87,7 +98,7 @@ export function ChampChoix(props: ChampChoixProps) {
         ? `${CHOIX_MAX} premiers résultats sur ${found.length.toLocaleString('fr-FR')} : précisez votre recherche.`
         : '';
   const leave = () => {
-    combobox.closeDropdown();
+    liste.close();
     // Emptied: nothing is chosen any more, when that is allowed.
     if (typed === '' && value && !props.required) props.onChange('');
     if (typed !== null) {
@@ -98,7 +109,7 @@ export function ChampChoix(props: ChampChoixProps) {
   return (
     <div className={champ.root} style={props.layout}>
       {!props.hideLabel && (
-        <Input.Label unstyled htmlFor={id} className={champ.label}>
+        <label htmlFor={id} className={champ.label}>
           {label}
           {props.required && (
             <span aria-hidden className={champ.required}>
@@ -107,91 +118,95 @@ export function ChampChoix(props: ChampChoixProps) {
             </span>
           )}
           {props.optional && !props.required && <span className={champ.optional}> (facultatif)</span>}
-        </Input.Label>
+        </label>
       )}
       <div className={champ.row}>
-        <Combobox
-          store={combobox}
-          unstyled
-          // Out of the card, which hides what overflows it, and above a confirmation.
-          withinPortal
-          zIndex={450}
-          transitionProps={{ duration: 0 }}
-          hideDetached={false}
-          onOptionSubmit={(picked) => {
-            setLast(options.find((option) => option.value === picked) ?? null);
-            setTyped(null);
-            if (picked !== value) props.onChange(picked);
-            onSearch?.('');
-            combobox.closeDropdown();
-          }}
-        >
-          <Combobox.Target withExpandedAttribute>
-            <TextInput
-              id={id}
-              unstyled
-              aria-autocomplete="list"
-              aria-label={props.hideLabel ? label : undefined}
-              value={typed ?? chosenLabel}
-              placeholder={props.placeholder ?? 'Choisir ou rechercher…'}
-              disabled={props.disabled}
-              required={props.required}
-              error={error ? true : undefined}
-              autoComplete="off"
-              spellCheck={false}
-              maxLength={200}
-              classNames={{ input: `${champ.input} ${css.input}`, wrapper: champ.wrapper, root: champ.wrapper }}
-              attributes={{ input: { 'data-invalid': error ? true : undefined, 'data-size': props.size ?? 'md', 'aria-describedby': describedBy } }}
-              aria-describedby={describedBy}
-              onChange={(event) => {
-                setTyped(event.currentTarget.value);
-                onSearch?.(event.currentTarget.value.trim());
-                combobox.openDropdown();
+        <Popover.Root open={open} onOpenChange={(next) => (next ? liste.show() : liste.close())}>
+          <Popover.Anchor asChild>
+            <div ref={anchor} className={champ.wrapper}>
+              <input
+                id={id}
+                {...liste.fieldProps('combobox')}
+                className={`${champ.input} ${css.input}`}
+                aria-autocomplete="list"
+                aria-label={props.hideLabel ? label : undefined}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={describedBy}
+                data-invalid={error ? true : undefined}
+                data-size={props.size ?? 'md'}
+                value={typed ?? chosenLabel}
+                placeholder={props.placeholder ?? 'Choisir ou rechercher…'}
+                disabled={props.disabled}
+                required={props.required}
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={200}
+                onChange={(event) => {
+                  setTyped(event.currentTarget.value);
+                  onSearch?.(event.currentTarget.value.trim());
+                  liste.show();
+                }}
+                onClick={liste.show}
+                onFocus={(event) => {
+                  // Typing replaces what is chosen.
+                  event.currentTarget.select();
+                  liste.show();
+                }}
+                onBlur={leave}
+              />
+            </div>
+          </Popover.Anchor>
+          {/* Out of the card, which hides what overflows it, and above a confirmation; as wide as the field. */}
+          <Popover.Portal>
+            <Popover.Content
+              // A list under a field, not a window: the role of the list is the listbox inside.
+              role="presentation"
+              className={`${champ.dropdown} ${css.popover}`}
+              align="start"
+              sideOffset={4}
+              collisionPadding={8}
+              style={{ zIndex: 450, width: 'var(--radix-popper-anchor-width)' }}
+              onOpenAutoFocus={(event) => event.preventDefault()}
+              onCloseAutoFocus={(event) => event.preventDefault()}
+              onInteractOutside={(event) => {
+                if (anchor.current?.contains(event.target as Node)) event.preventDefault();
               }}
-              onClick={() => combobox.openDropdown()}
-              onFocus={(event) => {
-                // Typing replaces what is chosen.
-                event.currentTarget.select();
-                combobox.openDropdown();
-              }}
-              onBlur={leave}
-            />
-          </Combobox.Target>
-          <Combobox.Dropdown className={champ.dropdown}>
-            <Combobox.Options aria-label={`Choix : ${label}`} {...(shown.length === 0 ? { role: 'presentation' } : {})}>
-              {shown.map((option) => (
-                <Combobox.Option
-                  key={option.value}
-                  value={option.value}
-                  active={option.value === value}
-                  aria-selected={option.value === value}
-                  className={champ.option}
-                >
-                  <span>
-                    <TexteIdentifiants text={option.label} />
-                  </span>
-                  {option.hint && (
-                    <span className={champ.optionHint}>
-                      <TexteIdentifiants text={option.hint} />
+            >
+              <div id={liste.listId} role={shown.length === 0 ? 'presentation' : 'listbox'} aria-label={`Choix : ${label}`}>
+                {shown.map((option, index) => (
+                  <div
+                    key={option.value}
+                    {...liste.optionProps(index)}
+                    aria-selected={option.value === value}
+                    data-combobox-active={option.value === value || undefined}
+                    className={champ.option}
+                  >
+                    <span>
+                      <TexteIdentifiants text={option.label} />
                     </span>
-                  )}
-                </Combobox.Option>
-              ))}
-            </Combobox.Options>
-            {note && (
-              <div aria-hidden className={css.note}>
-                {note}
+                    {option.hint && (
+                      <span className={champ.optionHint}>
+                        <TexteIdentifiants text={option.hint} />
+                      </span>
+                    )}
+                  </div>
+                ))}
               </div>
-            )}
-          </Combobox.Dropdown>
-        </Combobox>
+              {note && (
+                <div aria-hidden className={css.note}>
+                  {note}
+                </div>
+              )}
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root>
         <span aria-hidden className={css.chevron}>
           <Icone icon="chevron-down" size={16} />
         </span>
       </div>
       {/* Said as one types: what is found, and what Entrée would take. */}
       <span aria-live="polite" className={css.said}>
-        {dropdownOpened && typed ? note || `${shown.length} résultat${shown.length > 1 ? 's' : ''}. Entrée pour choisir ${shown[0]?.label ?? ''}.` : ''}
+        {open && typed ? note || `${shown.length} résultat${shown.length > 1 ? 's' : ''}. Entrée pour choisir ${shown[0]?.label ?? ''}.` : ''}
       </span>
       {help && !error && (
         <span id={`${id}-help`} className={champ.help}>

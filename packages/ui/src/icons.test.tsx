@@ -1,4 +1,3 @@
-import { MantineProvider } from '@mantine/core';
 import { render } from '@testing-library/react';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -89,15 +88,15 @@ describe('Icone and Bouton (Tabler only, 18/12/2026)', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() =>
       render(
-        <MantineProvider>
+        <>
           <Bouton label="  " icon="trash" iconOnly />
-        </MantineProvider>,
+        </>,
       ),
     ).toThrow(/libellé/u);
     const { getByRole } = render(
-      <MantineProvider>
+      <>
         <Bouton label="Supprimer" icon="trash" iconOnly />
-      </MantineProvider>,
+      </>,
     );
     expect(getByRole('button', { name: 'Supprimer' })).toBeTruthy();
   });

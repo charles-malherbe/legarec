@@ -113,18 +113,16 @@ Monorepo : TypeScript strict, pnpm + Turborepo
 Versions exactes figées : n'en mets aucune à jour sans me le proposer. Avant de figer une version, vérifie qu'elle existe
 et qu'elle est stable (npm view) ; sinon, note-le dans QUESTIONS.md.
 Front :
-- React 19.2+ (exigé par Mantine 9) et Vite ; React Router ; TanStack Query pour les appels API ; MSW pour les données simulées.
-- Mantine 9.8 : @mantine/core, hooks, form, dates, notifications, modals, dropzone, charts.
-  Mantine 9 est récent : vérifie chaque composant et chaque API avec le serveur MCP mantine,
-  pas avec ta mémoire des versions 7 ou 8.
-- Formulaires : @mantine/form + Zod. En v9, zodResolver n'est plus exporté par @mantine/form : utiliser un résolveur Zod séparé.
+- React 19.2+ et Vite ; React Router ; TanStack Query pour les appels API ; MSW pour les données simulées.
+- shadcn/ui sur Radix (paquet radix-ui) et Tailwind v4, thème tiré de tokens.css (depuis le 19/12/2026, à la place de Mantine 9.8 ;
+  voir « Fin de Mantine » dans DECISIONS.md).
+- Formulaires : useFormulaire(schema, initial) de packages/ui sur les schémas Zod des contrats.
 - Listes : TanStack Table 9 (@tanstack/react-table) en direct.
   - useTable (pas useReactTable) ; tableFeatures et modèles de lignes déclarés explicitement ; pas d'export legacy.
-  - Tout le câblage dans le composant Tableau de packages/ui, affiché avec le Table de Mantine.
+  - Tout le câblage dans le composant Tableau de packages/ui, affiché dans un <table> HTML.
 - Agenda des relances : FullCalendar en français, extensions gratuites (MIT) uniquement.
-  @mantine/schedule reste une alternative à évaluer (QUESTIONS.md).
-- Graphiques : @mantine/charts (Recharts 3) ; Recharts directement si un type manque.
-- Recherche rapide (« / ») et palette de commandes : cmdk dans une Modal Mantine.
+- Graphiques : Recharts 3 directement.
+- Recherche rapide (« / ») et palette de commandes : PaletteRecherche de packages/ui.
 - Tests : Vitest, Playwright (parcours et comparaison visuelle avec maquette/captures/), axe (accessibilité).
 - Données : packages/contracts (schémas Zod) est la seule source des types. MSW et les formulaires s'appuient dessus,
   l'API aussi plus tard : les écrans passeront de MSW à l'API sans changement.
@@ -398,7 +396,7 @@ Ce qui n'est pas dessiné dans la maquette : propose l'interface dans le plan à
 - Deux ambiances sur les mêmes composants :
   - espace : sobre et dense (lignes serrées, préférence « Densité » du compte) ;
   - partenaires et paiement : plus aérés, titres en Lora (data-brand dans la maquette).
-- Thèmes clair et sombre. Jamais le rendu par défaut de Mantine (bleu, badges en majuscules).
+- Thèmes clair et sombre. Jamais le rendu par défaut de shadcn/ui (ses gris, son bleu).
 - Polices : Inter (interface) et Lora (titres des écrans de marque, courriers), hébergées dans packages/tokens
   au format woff2. Aucune police chargée depuis Google Fonts ou un autre service externe ; les PDF utilisent
   les mêmes fichiers.

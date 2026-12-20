@@ -1,4 +1,4 @@
-import { Pill, UnstyledButton } from '@mantine/core';
+import { UnstyledButton } from './shadcn/unstyled-button';
 import { Icone } from './Icone';
 import css from './Pastille.module.css';
 import tones from './tones.module.css';
@@ -9,12 +9,12 @@ export interface PastilleProps {
   tone?: Tone;
 }
 
-/** A status as a coloured pill (Pill of Mantine, 17/12/2026): one colour per kind, drawn from the tones of the theme. */
+/** A status as a coloured pill (17/12/2026; no longer Mantine's Pill, 19/12/2026): one colour per kind, from the tones of the theme. */
 export function Pastille({ label, tone = 'neutral' }: PastilleProps) {
   return (
-    <Pill className={`${tones.tone} ${css.root}`} data-tone={tone} classNames={{ label: css.label }}>
-      {label}
-    </Pill>
+    <span className={`${tones.tone} ${css.root}`} data-tone={tone}>
+      <span className={css.label}>{label}</span>
+    </span>
   );
 }
 

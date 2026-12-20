@@ -123,27 +123,6 @@ function StateCard({
   );
 }
 
-/**
- * Options of « Téléphonie » that nothing in Legarec reads (19/12/2026, question 528): kept as they are, said beside each one
- * where it is really decided.
- */
-export const DECIDED_ELSEWHERE: Record<string, string> = {
-  shown: 'Se règle dans 3CX',
-  t1: 'Se règle dans 3CX',
-  t2: 'Sans effet pour l’instant',
-  t3: 'Se règle dans Assistant IA',
-  t4: 'Toujours actif en production',
-};
-/** What the licence of 4 extensions, without the API, leaves aside (19/12/2026): said beside each line instead. */
-const WITHOUT_API: Record<string, string> = {
-  'instance-link': 'Non utilisée avec cette licence',
-  records: 'Pas avec la licence 4 postes',
-  t4: 'Pas avec la licence 4 postes',
-};
-/** The note beside an option of « Téléphonie », with the licence saved. */
-export const telephonyNote = (field: string, licence: string | undefined): string | undefined =>
-  (!tcxApiOf(licence) ? WITHOUT_API[field] : undefined) ?? DECIDED_ELSEWHERE[field];
-
 /** A line that the licence of 4 extensions does not use (19/12/2026): never asked for. */
 const UNUSED = { state: 'Non utilisées avec cette licence', tone: 'neutral' as const };
 
@@ -162,8 +141,6 @@ function TelephonyState({ data }: { data: SettingsSection }) {
   return (
     <StateCard service="TELEPHONY" works="Legarec est relié à 3CX." caption="Ce qu’il faut pour relier 3CX">
       {() => [
-        modeLine('Mode de la téléphonie', mode),
-        { id: 'licence', label: 'Licence 3CX', hint: 'Réglage enregistré, plus bas sur cette page', state: licence, tone: 'neutral' },
         api
           ? key(
               'Deux clés de l’API 3CX',
@@ -345,33 +322,6 @@ const Cases = ({ caption, heads, rows }: { caption: string; heads: [string, stri
 function TelephonyGuide() {
   return (
     <>
-      <Carte title="Ce qui se passe selon le mode" padding="none">
-        <Cases
-          caption="Téléphonie selon le mode"
-          heads={['Mode', 'Ce qui se passe']}
-          rows={[
-            ['Production', 'L’application 3CX de chacun passe l’appel. Legarec affiche les appels entrants et l’état des postes, et peut raccrocher.'],
-            ['Simulé', 'Rien n’est demandé à 3CX. La page Appels montre des débiteurs d’exemple, sous un bandeau qui le signale.'],
-            ['Production sans clé ni adresse', 'Les appels entrants et l’état des postes ne s’affichent pas. « État du service » dit ce qui manque.'],
-          ]}
-        />
-      </Carte>
-      <Carte title="Ce qui change selon la licence" padding="none">
-        <Cases
-          caption="Téléphonie selon la licence 3CX"
-          heads={['Licence', 'Ce que fait Legarec']}
-          rows={[
-            [
-              TCX_LICENCES[0],
-              'L’API Call Control de 3CX, avec ses deux clés et l’adresse du standard : appels entrants, état des postes, raccrochage depuis Legarec, enregistrements retrouvés et écoutés dans Legarec.',
-            ],
-            [
-              TCX_LICENCES[1],
-              'Rien n’est demandé à 3CX. L’appel part de l’application 3CX par le lien d’appel ; Legarec chronomètre l’appel et garde la fiche. Pas de fenêtre d’appel entrant, pas d’état des postes, pas de raccrochage depuis Legarec, aucun enregistrement cherché ni écouté depuis Legarec. Les clés et l’adresse ne sont pas demandées.',
-            ],
-          ]}
-        />
-      </Carte>
       <Carte title="D’un appel au dossier">
         <Steps
           items={[
@@ -385,46 +335,46 @@ function TelephonyGuide() {
           ]}
         />
       </Carte>
-      <Carte title="Où se décide chaque option" description="Ces options de la carte « Téléphonie » ne commandent rien dans Legarec." padding="none">
+      {/* The five options that nothing in Legarec reads (question 528) are no longer offered here: only where each is decided. */}
+      <Carte title="Où se règle le reste" description="Ces points ne se changent pas sur cette page." padding="none">
         <Cases
-          caption="Où se décide chaque option de la téléphonie"
-          heads={['Option', 'Où elle se décide']}
+          caption="Où se règle le reste de la téléphonie"
+          heads={['Point', 'Où il se règle']}
           rows={[
-            ['Numéro affiché', 'Dans 3CX, règles d’appels sortants.'],
-            ['Enregistrer les appels', 'Dans 3CX, comme le message d’information du début d’appel.'],
-            ['Composition automatique', 'Nulle part pour l’instant : chaque appel est lancé par un collaborateur.'],
-            ['Fiche débiteur à l’appel entrant', 'Toujours active quand la téléphonie est en production.'],
-            ['Transcription des appels', 'Dans Paramètres › Assistant IA. Elle n’est faite qu’à la demande, après l’appel.'],
+            ['Numéro affiché au débiteur', 'Dans 3CX, règles d’appels sortants.'],
+            ['Enregistrement et message d’information', 'Dans 3CX. Les enregistrements sont gardés six mois sur ce serveur.'],
+            ['Appel suivant de la file', 'Toujours lancé par un collaborateur, d’un clic : jamais composé tout seul.'],
+            ['Dossier du débiteur qui appelle', 'Rien à régler : ouvert par la fenêtre « Appel entrant », avec la licence 8 postes.'],
           ]}
         />
-      </Carte>
-      <Carte title="Réglages voisins">
-        <Facts
-          items={[
-            [
-              'Plages et plafonds d’appels',
-              <>
-                <To to="/parametres/relances">Paramètres › Relances</To>.
-              </>,
-            ],
-            [
-              'Transcription et résumé',
-              <>
-                <To to="/parametres/ia">Paramètres › Assistant IA</To>.
-              </>,
-            ],
-            [
-              'Écoute des enregistrements',
-              'Directeur, Responsable du recouvrement et Développeur avec la délégation administrative. Chaque écoute est notée au journal d’audit.',
-            ],
-            [
-              'En savoir plus',
-              <>
-                <To to="/aide/qualifier-un-appel">L’aide sur les appels</To>.
-              </>,
-            ],
-          ]}
-        />
+        <div className={css.links}>
+          <Facts
+            items={[
+              [
+                'Plages et plafonds d’appels',
+                <>
+                  <To to="/parametres/relances">Paramètres › Relances</To>. Aucun appel les dimanches et jours fériés.
+                </>,
+              ],
+              [
+                'Transcription et résumé',
+                <>
+                  <To to="/parametres/ia">Paramètres › Assistant IA</To>. Faits à la demande, après l’appel.
+                </>,
+              ],
+              [
+                'Écoute des enregistrements',
+                'Directeur, Responsable du recouvrement et Développeur avec la délégation administrative. Chaque écoute est notée au journal d’audit.',
+              ],
+              [
+                'En savoir plus',
+                <>
+                  <To to="/aide/qualifier-un-appel">L’aide sur les appels</To>.
+                </>,
+              ],
+            ]}
+          />
+        </div>
       </Carte>
     </>
   );

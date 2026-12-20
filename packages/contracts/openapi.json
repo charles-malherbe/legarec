@@ -15322,6 +15322,9 @@
                         "AUTO"
                       ]
                     },
+                    "demo": {
+                      "type": "boolean"
+                    },
                     "imports": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -15509,6 +15512,7 @@
                     "connection",
                     "provider",
                     "matching",
+                    "demo",
                     "imports",
                     "transactions"
                   ],

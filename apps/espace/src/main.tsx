@@ -1,5 +1,5 @@
-import '@mantine/core/styles.layer.css';
 import '@legarec/tokens/styles.css';
+import '@legarec/tokens/tailwind.css';
 import { setCentsSeparator } from '@legarec/contracts';
 import { onCentsSeparator } from '@legarec/platform';
 import { StrictMode } from 'react';

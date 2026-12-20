@@ -19,9 +19,7 @@ Cabinet de recouvrement amiable (Paris, 01 87 88 02 98). Ce dépôt transforme u
 En cas de doute : regarder `QUESTIONS.md`. Si la réponse n'y est pas, **ajouter la question** avec une option par défaut, ne pas inventer.
 
 ## Stack (détail : `docs/stack.md`)
-TypeScript strict · pnpm + Turborepo · React 19.2 + Vite + **Mantine 9.8** · TanStack Table 9 · FullCalendar · @mantine/charts · @mantine/spotlight · TanStack Query · MSW · NestJS + PostgreSQL + Prisma · **Valkey** + BullMQ · Handlebars + Playwright (PDF, e-mails) · OVHcloud Object Storage (S3) · MySendingBox · Resend · OVH (MX Plan, API) · SMS Partner (SMS, 07/12/2026) · 3CX · IA par couche fournisseur · Docker sur VPS derrière **Caddy** · GitHub avec **GitHub Actions** (vérifications seulement).
-
-Mantine 9 est récent : consulte le serveur MCP `mantine` (déclaré dans `.mcp.json`) avant d'utiliser un composant ou une API, plutôt que ta mémoire des versions 7 ou 8.
+TypeScript strict · pnpm + Turborepo · React 19.2 + Vite + **shadcn/ui** (Radix) + **Tailwind v4** sur `tokens.css` (depuis le 19/12/2026, à la place de Mantine) · TanStack Table 9 · FullCalendar · Recharts · Zod (`useFormulaire`) · TanStack Query · MSW · NestJS + PostgreSQL + Prisma · **Valkey** + BullMQ · Handlebars + Playwright (PDF, e-mails) · OVHcloud Object Storage (S3) · MySendingBox · Resend · OVH (MX Plan, API) · SMS Partner (SMS, 07/12/2026) · 3CX · IA par couche fournisseur · Docker sur VPS derrière **Caddy** · GitHub avec **GitHub Actions** (vérifications seulement).
 
 ## Organisation
 ```
@@ -29,7 +27,7 @@ apps/espace        → espace.legarec.fr       (collaborateurs)
 apps/partenaires   → partenaires.legarec.fr  (créanciers)
 apps/paiement      → paiement.legarec.fr     (débiteurs)
 apps/api           → api.legarec.fr          (NestJS, seule porte d'accès aux données)
-packages/tokens    → tokens.css + thème Mantine, polices locales
+packages/tokens    → tokens.css + thème Tailwind, polices locales
 packages/ui        → composants Legarec (noms français, props en anglais)
 packages/contracts → schémas Zod, seule source des types (front, MSW, API)
 packages/platform  → téléphone (tel: vers 3CX), notifications, fichiers générés, liens externes
@@ -48,7 +46,7 @@ Règles détaillées chargées automatiquement selon les fichiers touchés : `.c
 - Secrets uniquement côté serveur : chiffrés en base (clés des services saisies dans Paramètres techniques > Secrets, mots de passe des boîtes OVH), ou dans `/etc/legarec/*.env` pour les seules valeurs de démarrage (accès à la base et à Valkey, clé du coffre, clé des sessions, description de la machine) ; jamais dans le code, Git, les journaux, les tests ni GitHub Actions. Tout ce qui règle un service (modes test ou production, IA, bucket, adresse de l'API) est un réglage de Paramètres techniques, jamais une variable d'environnement (07/12/2026, `DECISIONS.md`). Aucun `.env`, en développement non plus : clés de test saisies dans l'écran Secrets de l'espace de développement. Jamais de jeton dans localStorage.
 - Toute action qui engage (envoi, LRAR, désactivation, dépôt, paiement, procédure, boîte OVH) passe par `Confirm` avec récapitulatif. Action réversible : `Toast` avec « Annuler ».
 - Paramètres techniques : Développeur (et Directeur). Double authentification obligatoire pour le Développeur, proposée aux autres. Journal d'audit des actions sensibles (qui, quoi, quand, pour le compte de qui).
-- Pas de valeur de style en dur : uniquement le thème issu de `tokens.css`. Le rendu par défaut de Mantine (bleu, badges en majuscules) ne doit jamais apparaître.
+- Pas de valeur de style en dur : uniquement le thème issu de `tokens.css`. Le rendu par défaut de shadcn/ui (ses gris, son bleu) ne doit jamais apparaître.
 - Libellés, ordre des menus et règles métier sont validés : ne pas les changer sans le signaler.
 - Valeurs entre crochets (`[SIREN]`, `[IBAN DU COMPTE DÉDIÉ]`…) : en configuration, jamais inventées.
 - Aucune donnée personnelle ni code d'accès dans une URL, un nom de fichier ou un journal.

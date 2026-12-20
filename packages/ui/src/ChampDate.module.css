@@ -1,0 +1,110 @@
+/* Calendar of a date field: the Legarec look (19/12/2026, react-day-picker), never red weekends nor a blue of a library. */
+.calendar {
+  box-sizing: border-box;
+  padding: var(--sp-2h);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  color: var(--text);
+  font-family: var(--font-text);
+}
+.root {
+  position: relative;
+}
+.months,
+.month {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.nav {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.navButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-xs);
+  height: var(--control-xs);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.navButton:hover {
+  background: var(--bleu-pale);
+}
+.caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--control-xs);
+}
+.captionLabel {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.grid {
+  border-collapse: collapse;
+}
+.weekday {
+  width: var(--control-sm);
+  padding-bottom: var(--sp-1);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--text-3);
+  text-transform: capitalize;
+}
+.day {
+  padding: 1px;
+  text-align: center;
+}
+.dayButton {
+  width: var(--control-sm);
+  height: var(--control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.dayButton:hover {
+  background: var(--bleu-pale);
+}
+.dayButton:focus-visible {
+  outline: 2px solid var(--marine);
+  outline-offset: 2px;
+}
+.weekend .dayButton {
+  color: var(--text-3);
+}
+.day[data-outside] .dayButton {
+  color: var(--text-3);
+  opacity: 0.6;
+}
+.holiday .dayButton {
+  color: var(--danger-fg);
+  font-weight: 600;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.day[data-today] .dayButton {
+  box-shadow: inset 0 0 0 1px var(--marine);
+}
+.day[data-selected] .dayButton {
+  background: var(--marine);
+  color: var(--on-primary);
+}

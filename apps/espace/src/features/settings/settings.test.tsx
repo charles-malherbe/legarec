@@ -387,8 +387,8 @@ describe('firm identity', () => {
     expect(screen.getByText('Numéro vérifié · France')).toBeVisible();
     await userEvent.clear(phone);
     await userEvent.type(phone, '+35312345678');
-    // Shown in the groups of Mantine for the country; kept as the firm writes it, « +353 1 234 5678 ».
-    expect(phone).toHaveValue('+353 12 345678');
+    // Shown in the groups of its country as it is typed, and kept as the firm writes it: « +353 1 234 5678 ».
+    expect(phone).toHaveValue('+353 1 234 5678');
     expect(screen.getByRole('button', { name: 'Irlande, IE, +353' })).toBeVisible();
     expect(screen.getByText('Numéro vérifié · Irlande')).toBeVisible();
   });
@@ -1247,7 +1247,8 @@ describe('signature of the letters', () => {
     expect(document.body.textContent).not.toMatch(/Paiement en ligne|SEPA|PCI/);
     await userEvent.type(screen.getByRole('searchbox', { name: 'Rechercher un paramètre' }), 'plafonds');
     expect(screen.getByRole('link', { name: /^Relances ?Plafonds/ })).toBeVisible();
-    expect(screen.queryByRole('link', { name: /Reversements/ })).toBeNull();
+    // Of the page: the side menu has its own « Reversements » (19/12/2026).
+    expect(within(screen.getByRole('main')).queryByRole('link', { name: /Reversements/ })).toBeNull();
   });
 });
 

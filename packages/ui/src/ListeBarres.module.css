@@ -1,7 +1,9 @@
 /* The values go under their bar when the list is narrow, in em of the text: at 150 % too. */
 .liste {
   container-type: inline-size;
-  --bars-list-gap: var(--sp-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
 }
 .ligne {
   display: grid;
@@ -14,7 +16,10 @@
   position: relative;
   isolation: isolate;
   height: auto;
-  min-height: var(--bars-list-bar-height);
+  min-height: var(--control-sm);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
   padding: var(--sp-1) var(--sp-2h);
   font-size: var(--fs-sm);
   font-weight: 500;

@@ -1,5 +1,6 @@
 import { earlyDisplay } from '@legarec/tokens/vite-display.ts';
 import { siteIcons } from '@legarec/tokens/vite-icons.ts';
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { FEATURES, unknownFeatures } from './src/app/features.ts';
@@ -7,6 +8,8 @@ import { FEATURES, unknownFeatures } from './src/app/features.ts';
 export default defineConfig({
   plugins: [
     react(),
+    // The shadcn/ui components of packages/ui (19/12/2026), themed by tokens.css.
+    tailwindcss(),
     earlyDisplay(),
     siteIcons('Legarec · Espace'),
     {

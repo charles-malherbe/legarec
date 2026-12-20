@@ -1,17 +1,54 @@
 .root {
-  border-color: var(--border-strong);
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-lg);
   background: var(--surface);
   color: var(--text);
+  overflow: hidden;
+}
+.root[data-narrow] {
+  border-radius: 0;
 }
 .header {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-md);
+  padding: 0 var(--sp-3);
   background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+.root[data-narrow] .header {
+  cursor: default;
 }
 .title {
   font-size: var(--fs-sm);
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .content {
-  height: 100%;
+  flex: 1;
+  min-height: 0;
+}
+/* The corner that changes the size, at the bottom right. */
+.resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--sp-4);
+  height: var(--sp-4);
+  padding: 0;
+  border: 0;
+  background: linear-gradient(135deg, transparent 50%, var(--border-strong) 50%);
+  cursor: nwse-resize;
+  touch-action: none;
 }
 .box {
   display: flex;

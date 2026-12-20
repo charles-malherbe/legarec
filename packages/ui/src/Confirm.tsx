@@ -1,4 +1,5 @@
-import { FocusTrap, Portal } from '@mantine/core';
+import { Portal } from 'radix-ui';
+import { PiegeFocus } from './hooks';
 import { createContext, use, useCallback, useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Bouton } from './Bouton';
 import { Case } from './Case';
@@ -98,7 +99,7 @@ function ConfirmBody({
   };
 
   return (
-    <Portal>
+    <Portal.Root>
       <div
         className={css.overlay}
         data-modal-open="true"
@@ -107,7 +108,7 @@ function ConfirmBody({
           if (event.target === event.currentTarget && !pending) onCancel();
         }}
       >
-        <FocusTrap active>
+        <PiegeFocus>
           <div
             role="alertdialog"
             aria-modal="true"
@@ -185,9 +186,9 @@ function ConfirmBody({
               />
             </div>
           </div>
-        </FocusTrap>
+        </PiegeFocus>
       </div>
-    </Portal>
+    </Portal.Root>
   );
 }
 

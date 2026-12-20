@@ -1,4 +1,3 @@
-import { cssVariablesResolver, espaceTheme } from '@legarec/tokens';
 import {
   ActivationPage,
   BarreProgression,
@@ -15,7 +14,6 @@ import {
   SaufMaintenance,
   ToastProvider,
 } from '@legarec/ui';
-import { MantineProvider } from '@mantine/core';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { lazy, useState } from 'react';
 import { Navigate, Outlet, Route, Routes } from 'react-router';
@@ -99,7 +97,7 @@ function RequireSession() {
 export function App() {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } }));
   return (
-    <MantineProvider theme={espaceTheme} cssVariablesResolver={cssVariablesResolver}>
+    <>
       <QueryClientProvider client={client}>
         <BarreProgression />
         <SaufMaintenance>
@@ -161,6 +159,6 @@ export function App() {
           </LimiteErreurs>
         </SaufMaintenance>
       </QueryClientProvider>
-    </MantineProvider>
+    </>
   );
 }

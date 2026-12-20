@@ -1,5 +1,4 @@
 import '@testing-library/jest-dom/vitest';
-import { MantineProvider } from '@mantine/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
@@ -11,7 +10,7 @@ function List({ count }: { count: number }) {
   const rows = Array.from({ length: count }, (_, index) => `Ligne ${index + 1}`).filter((row) => row.includes(filter));
   const pages = usePages(rows, 'lignes', 'Pagination des lignes', filter);
   return (
-    <MantineProvider>
+    <>
       <button type="button" onClick={() => setFilter('1')}>
         Filtrer
       </button>
@@ -21,7 +20,7 @@ function List({ count }: { count: number }) {
         ))}
       </ul>
       {pages.bar}
-    </MantineProvider>
+    </>
   );
 }
 

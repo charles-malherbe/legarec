@@ -57,6 +57,15 @@ for (const [name, screen] of Object.entries(screens)) {
             }))
               root.dataset[key] = value === 'malvoyant' ? preset[key as keyof typeof preset] : standard;
           }, mode);
+          // The colours once settled: a fade of 120 ms between two themes was read half-way.
+          await page.evaluate(() =>
+            Promise.allSettled(
+              document
+                .getAnimations()
+                .filter((one) => one instanceof CSSTransition)
+                .map((one) => one.finished),
+            ),
+          );
           expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${mode}: horizontal scroll`).toBeLessThanOrEqual(0);
           // The preview of a template is a frame without any right (no script): axe cannot enter it and would wait for it until
           // the timeout. Its page is the document that leaves, rendered by the API (13/12/2026).
@@ -86,8 +95,8 @@ for (const [name, screen] of Object.entries(screens)) {
       await expect(page.locator('main').first()).toBeVisible();
       const wrong = await page.evaluate(() =>
         [...document.querySelectorAll('svg')].flatMap((svg) => {
-          // The logo is the brand and a chart is drawn by @mantine/charts: neither is an icon.
-          if (svg.hasAttribute('data-logo') || svg.matches('.recharts-surface, [class*="Chart-root"]')) return [];
+          // The logo is the brand and a chart is drawn by Recharts: neither is an icon.
+          if (svg.hasAttribute('data-logo') || svg.matches('.recharts-surface')) return [];
           const name = svg.getAttribute('data-icone') ?? '?';
           if (!svg.classList.contains('tabler-icon') || !svg.hasAttribute('data-icone'))
             return [`not an icon of the catalogue: ${svg.outerHTML.slice(0, 120)}`];

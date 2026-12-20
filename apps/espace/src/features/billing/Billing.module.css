@@ -216,3 +216,8 @@
 .target {
   scroll-margin-top: var(--sp-8);
 }
+/* The names of the series in the chart, in the colour of the text (19/12/2026). */
+.legend {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}

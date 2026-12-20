@@ -23,14 +23,14 @@ it('marks the goal only when one is given', () => {
       54 %
     </Jauge>,
   );
-  expect(plain.container.querySelectorAll('svg line')).toHaveLength(0);
+  expect(plain.container.querySelectorAll('svg path[fill="var(--or)"]')).toHaveLength(0);
   plain.unmount();
   const { container } = renderUi(
     <Jauge value={54} target={50} label="Taux de recouvrement : 54 %">
       54 %
     </Jauge>,
   );
-  expect(container.querySelectorAll('svg line')).toHaveLength(1);
+  expect(container.querySelectorAll('svg path[fill="var(--or)"]')).toHaveLength(1);
 });
 
 it('takes the colour of a level from the theme when given one', () => {

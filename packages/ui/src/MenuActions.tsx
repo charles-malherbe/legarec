@@ -1,4 +1,4 @@
-import { Menu, UnstyledButton } from '@mantine/core';
+import { DropdownMenu } from 'radix-ui';
 import { useNavigate } from 'react-router';
 import boutons from './Bouton.module.css';
 import { Icone } from './Icone';
@@ -21,30 +21,25 @@ export interface MenuActionsProps {
 }
 
 /**
- * The actions that do not fit beside the main ones (17/12/2026): a secondary button opens a menu, on the Menu of Mantine
- * (arrows, Entrée, Échap, focus back on the button), drawn with the tokens of the theme.
+ * The actions that do not fit beside the main ones (17/12/2026): a secondary button opens a menu (DropdownMenu of Radix
+ * since 19/12/2026: arrows, Entrée, Échap, focus back on the button), drawn with the tokens of the theme.
  */
 export function MenuActions({ label, items, size = 'md' }: MenuActionsProps) {
   const navigate = useNavigate();
   return (
-    <Menu position="bottom-end" offset={4} withinPortal={false} withInitialFocusPlaceholder={false} classNames={{ dropdown: css.dropdown, item: css.item }}>
-      <Menu.Target>
-        <UnstyledButton className={boutons.root} data-variant="secondary" data-size={size}>
-          <span>{label}</span>
-          <Icone icon="chevron-down" size={16} />
-        </UnstyledButton>
-      </Menu.Target>
-      <Menu.Dropdown>
+    <DropdownMenu.Root modal={false}>
+      <DropdownMenu.Trigger className={boutons.root} data-variant="secondary" data-size={size}>
+        <span>{label}</span>
+        <Icone icon="chevron-down" size={16} />
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Content className={css.dropdown} align="end" sideOffset={4} collisionPadding={8} style={{ zIndex: 300 }}>
         {items.map((item) => (
-          <Menu.Item
-            key={item.label}
-            leftSection={item.icon ? <Icone icon={item.icon} size={16} /> : undefined}
-            onClick={() => (item.href ? void navigate(item.href) : item.onPress?.())}
-          >
-            {item.label}
-          </Menu.Item>
+          <DropdownMenu.Item key={item.label} className={css.item} onSelect={() => (item.href ? void navigate(item.href) : item.onPress?.())}>
+            {item.icon && <Icone icon={item.icon} size={16} />}
+            <span>{item.label}</span>
+          </DropdownMenu.Item>
         ))}
-      </Menu.Dropdown>
-    </Menu>
+      </DropdownMenu.Content>
+    </DropdownMenu.Root>
   );
 }
