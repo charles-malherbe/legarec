@@ -61,3 +61,58 @@
   background: var(--bleu-pale);
   color: var(--marine-text);
 }
+
+/* The detail of a plan (20/12/2026): its state, what is paid, what is left and when the next one falls, then a bar. */
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.summary > :first-child {
+  align-self: flex-start;
+}
+.sums {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+.sums dt {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+.sums dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text);
+}
+/* Each installment on a line, the late ones on a tinted ground. */
+.installments {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+.installments > li {
+  display: grid;
+  /* Number, date, amount, then the badge in a column of its own: the amounts stay aligned whatever the badge says. */
+  grid-template-columns: auto minmax(0, 1fr) auto 5.5rem;
+  align-items: center;
+  justify-items: start;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-2);
+  border-bottom: 1px solid var(--border);
+}
+.installments > li > :last-child {
+  justify-self: end;
+}
+.installments > li:last-child {
+  border-bottom: 0;
+}
+.installments > li[data-state='MISSED'] {
+  background: var(--danger-bg);
+}
