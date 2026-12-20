@@ -292,7 +292,14 @@ export const addressConfirmation = z.object({ sending: z.uuid() });
 export const invoiceFigures = z.object({ principal: cents, interest: cents, fees: cents, total: cents, paid: cents, left: cents });
 export type InvoiceFigures = z.infer<typeof invoiceFigures>;
 
+/**
+ * A case in an address (20/12/2026): the SIRET of its company, followed by its reference when the reader sees several cases
+ * of this SIRET (`51233487100088-LGR-2026-00142`).
+ */
+export const CASE_KEY = /^(\d{14})(?:-(.+))?$/u;
 export const caseDetail = caseListItem.extend({
+  /** What follows `/debiteurs/` for this reader (`CASE_KEY`); the identifier for a person, a sole trader or without a SIRET. */
+  path: z.string(),
   creditorRef: z.string(),
   isIndividual: z.boolean(),
   principal: cents,

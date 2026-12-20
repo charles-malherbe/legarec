@@ -15,6 +15,7 @@ import {
   todayInParis,
   type CreditorFile,
   directs,
+  creditorPath,
 } from '@legarec/contracts';
 import {
   Alerte,
@@ -39,6 +40,7 @@ import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ApiError } from '../../app/api';
+import { useKnownAddress } from '../../app/address';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import { AccessDenied } from '../error/ErrorPage';
@@ -73,6 +75,7 @@ export function CreditorFormPage() {
   const allowed = directs(user.role) || user.role === 'COLLECTION_MANAGER';
   const choices = useApi(creditorChoices, '/creditors/choices', { enabled: allowed });
   const file = useApi(creditorFile, `/creditors/${id}/file`, { enabled: allowed && !!id });
+  useKnownAddress(id, file.data && creditorPath(file.data), { path: (key) => `/creditors/${key}/file`, data: file.data });
   if (!allowed) return <AccessDenied />;
   const error = choices.error ?? file.error;
   if (!choices.data || (id && !file.data))
@@ -536,7 +539,14 @@ function Change({ file, managers }: { file: CreditorFile; managers: { id: string
   };
   return (
     <div className={layout.stack}>
-      <Bouton label="Fiche du créancier" icon="arrow-left" variant="link" size="sm" href={`/creanciers/${file.id}`} layout={{ alignSelf: 'flex-start' }} />
+      <Bouton
+        label="Fiche du créancier"
+        icon="arrow-left"
+        variant="link"
+        size="sm"
+        href={`/creanciers/${creditorPath(file)}`}
+        layout={{ alignSelf: 'flex-start' }}
+      />
       <PageHeader
         title={`Modifier ${companyName(file.identity.name, file.identity.legalName)}`}
         description="Fiche, interlocuteurs, mandat et compte de reversement"

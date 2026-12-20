@@ -1,4 +1,4 @@
-import { directs } from '@legarec/contracts';
+import { directs, CASE_KEY } from '@legarec/contracts';
 import {
   casesBlocks,
   type Block,
@@ -299,8 +299,29 @@ export class CasesService {
     };
   }
 
-  async detail(actor: StaffActor, id: string): Promise<CaseDetail> {
+  /**
+   * The case an address names: its identifier, or the SIRET of its company, with its reference when there are several
+   * (`CASE_KEY`). Among the cases this person reads, by the SIRET alone the open one opened last; else the case of someone
+   * else, refused by `detail` (20/12/2026).
+   */
+  private async addressed(key: string): Promise<string> {
+    const [, siret, reference] = CASE_KEY.exec(key) ?? [];
+    if (!siret) return key;
+    const found = await this.database.tx.case.findFirst({
+      where: { debtorSiret: siret, ...(reference ? { reference } : {}) },
+      orderBy: [{ closedOn: { sort: 'desc', nulls: 'first' } }, { openedOn: 'desc' }, { reference: 'desc' }],
+      select: { id: true },
+    });
+    if (found) return found.id;
+    // A case of someone else, by its SIRET: « Accès refusé », as by its identifier (20/12/2026), for those told it exists.
+    const [other] = await this.database.tx.$queryRaw<{ id: string | null }[]>`SELECT app.case_by_siret(${siret}, ${reference ?? null}) AS id`;
+    if (other?.id) return other.id;
+    throw notFound();
+  }
+
+  async detail(actor: StaffActor, key: string): Promise<CaseDetail> {
     const { tx } = this.database;
+    const id = await this.addressed(key);
     const [row] = await this.rows(sql`AND c.id = ${id}::uuid`);
     if (!row) {
       // « Accès refusé » for a case of someone else, as the firm wants it (question 141): the team alone is told that it exists.
@@ -344,6 +365,12 @@ export class CasesService {
     const now = dayOf(new Date());
     const main = (kind: 'PHONE' | 'EMAIL') => found.contacts.find((contact) => contact.kind === kind)?.value ?? '';
     const others = await this.others(found.debtorId, id);
+    // The number of a person, sole trader included, never goes into an address.
+    const siret =
+      found.debtor.kind === 'COMPANY' && !found.anonymizedAt && !found.debtor.anonymizedAt && /^\d{14}$/u.test(found.debtorSiret ?? '')
+        ? found.debtorSiret
+        : null;
+    const several = siret !== null && (await tx.case.count({ where: { debtorSiret: siret } })) > 1;
     const ledger = await this.ledgers.read(id, now, directs(actor.role));
     const owed = ledger ? owedOf(ledger) : { principal: Number(row.amount), interest: 0, fees: 0 };
     // Principal + interest + fees = total; total − paid = left (17/12/2026): the ledger's, else the principal alone.
@@ -361,6 +388,7 @@ export class CasesService {
     const services = await readServices(tx, this.config.NODE_ENV);
     return {
       ...item,
+      path: siret === null ? id : several ? `${siret}-${item.reference}` : siret,
       creditorRef: found.externalReference ?? '—',
       isIndividual: row.kind === 'INDIVIDUAL',
       principal: owed.principal,

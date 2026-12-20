@@ -2,6 +2,7 @@ import {
   canAccessBilling,
   companyName,
   creditorDetail,
+  creditorPath,
   formatCents,
   formatExact,
   formatDate,
@@ -32,6 +33,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useCreditorScope } from '../../app/creditorScope';
 import { EmailLink } from '../../app/EmailLink';
+import { useKnownAddress } from '../../app/address';
 import { useApi } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
@@ -52,7 +54,7 @@ const TABS = [
   ['activity', 'Activité'],
   ['mandate', 'Convention et contacts'],
 ] as const;
-/** The sections in the address: `/creanciers/<id>?onglet=convention`. */
+/** The sections in the address: `/creanciers/<SIREN>?onglet=convention`. */
 const SLUGS: Record<(typeof TABS)[number][0], string> = { portfolio: 'portefeuille', payouts: 'reversements', activity: 'activite', mandate: 'convention' };
 const dotTone = (status: CaseStatus | null) => (status ? STATUS_TONE[status] : undefined);
 
@@ -64,6 +66,7 @@ export function CreditorPage() {
   const scope = useCreditorScope();
   const report = useStatementPdf();
   const { data, isPending, error, refetch } = useApi(creditorDetail, `/creditors/${id}`);
+  useKnownAddress(id, data && creditorPath(data), { path: (key) => `/creditors/${key}`, data });
   const payouts = usePages(data?.payouts ?? [], 'reversements', 'Pagination des reversements', id);
   if (isPending)
     return (
@@ -116,7 +119,7 @@ export function CreditorPage() {
     <Carte
       title="Interlocuteur créancier"
       actionLabel={!hasContact && canChange ? 'Ajouter' : undefined}
-      actionHref={!hasContact && canChange ? `/creanciers/${data.id}/modifier` : undefined}
+      actionHref={!hasContact && canChange ? `/creanciers/${creditorPath(data)}/modifier` : undefined}
     >
       {/* A long address goes to the next line rather than leave the card (390 px, Mode malvoyant). */}
       <div className={`${layout.stack} ${css.contact}`}>
@@ -182,7 +185,7 @@ export function CreditorPage() {
                 onPress={() => void report.fetchStatement(data.id, data.id, { from: lastMonth.from, to: lastMonth.to })}
               />
             )}
-            {canChange && <Bouton variant="secondary" label="Modifier" href={`/creanciers/${data.id}/modifier`} />}
+            {canChange && <Bouton variant="secondary" label="Modifier" href={`/creanciers/${creditorPath(data)}/modifier`} />}
             {canChange && <Bouton label="+ Ajouter un débiteur" href={`/debiteurs/nouveau?creancier=${data.id}`} />}
           </div>
         </div>

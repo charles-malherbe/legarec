@@ -122,7 +122,16 @@ export class CreditorsService {
     return found.map((item) => ({ ...item, debtors: (totals.get(item.id) ?? NONE).debtors }));
   }
 
-  async detail(actor: StaffActor, id: string): Promise<z.infer<typeof creditorDetail>> {
+  /** The creditor an address names: its identifier, or its SIREN (20/12/2026). */
+  private async addressed(key: string): Promise<string> {
+    if (!/^\d{9}$/u.test(key)) return key;
+    const found = await this.database.tx.creditor.findUnique({ where: { siren: key }, select: { id: true } });
+    if (!found) throw notFound();
+    return found.id;
+  }
+
+  async detail(actor: StaffActor, key: string): Promise<z.infer<typeof creditorDetail>> {
+    const id = await this.addressed(key);
     const item = await this.database.tx.creditor.findUnique({
       where: { id },
       select: {
@@ -185,7 +194,8 @@ export class CreditorsService {
     };
   }
 
-  async file(actor: StaffActor, id: string): Promise<CreditorFile> {
+  async file(actor: StaffActor, key: string): Promise<CreditorFile> {
+    const id = await this.addressed(key);
     const { tx } = this.database;
     const item = await tx.creditor.findUnique({
       where: { id },

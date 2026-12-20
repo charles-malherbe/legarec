@@ -191,6 +191,8 @@ export const bankAccountConfirmation = z.object({ confirmedWith: line(120, 'Indi
 
 const mandateVersion = dated.extend({ id: z.string(), state: z.enum(['CURRENT', 'TO_COME', 'ENDED']), hasContract: z.boolean() });
 export type MandateVersion = z.infer<typeof mandateVersion>;
+/** A creditor in an address (20/12/2026): its SIREN, unique among the creditors; its identifier without one. */
+export const creditorPath = (item: { id: string; siren: string }) => item.siren.replace(/\D/gu, '') || item.id;
 export const creditorDetail = creditorListItem.extend({
   mandateSince: z.iso.date(),
   ownerName: z.string(),

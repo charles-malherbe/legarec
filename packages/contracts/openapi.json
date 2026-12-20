@@ -19315,6 +19315,9 @@
                     "companyCeased": {
                       "type": "boolean"
                     },
+                    "path": {
+                      "type": "string"
+                    },
                     "creditorRef": {
                       "type": "string"
                     },
@@ -20740,6 +20743,7 @@
                     "bodaccScore",
                     "bodaccLevel",
                     "companyCeased",
+                    "path",
                     "creditorRef",
                     "isIndividual",
                     "principal",

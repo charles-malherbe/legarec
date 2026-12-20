@@ -51,6 +51,7 @@ import {
   type SendingRefusal,
   type Session,
   directs,
+  CASE_KEY,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
@@ -762,6 +763,7 @@ export const restoreCheckedEmail = (caseId: string, contactId: string, session: 
 };
 const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoices: CaseInvoice[] }, session: Session): CaseDetail => ({
   ...toItem(item, session),
+  path: pathOf(item, session),
   creditorRef: body.externalReference || '—',
   isIndividual: body.kind === 'INDIVIDUAL',
   correctable: correctableOf(item, session),
@@ -882,6 +884,21 @@ export const registerOfCase = (caseId: string): CaseDetail['register'] => {
 /** Company behind a case of the mockup, or of one opened here. */
 const sirenOf = (item: Stored) => item.identifier.replace(/\D/gu, '').slice(0, 9);
 
+/** As the API: a case by its identifier, or by the SIRET of its company, with its reference when there are several. */
+const named = (key: unknown, session: Session) => {
+  const [, siret, reference] = CASE_KEY.exec(String(key)) ?? [];
+  if (!siret) return find(key);
+  const all = cases.filter((item) => detailsOf(item).siret === siret && (!reference || item.reference === reference));
+  // A case of someone else by its SIRET: found, so that the page says « Accès refusé » as the API does (20/12/2026).
+  return all.find((item) => canReadCase(session, ownership(item))) ?? all[0];
+};
+const pathOf = (item: Stored, session: Session) => {
+  const siret = registerOf(item)?.siret;
+  if (!siret) return item.id;
+  const several = cases.filter((other) => detailsOf(other).siret === siret && canReadCase(session, ownership(other))).length > 1;
+  return several ? `${siret}-${item.reference}` : siret;
+};
+
 function detailOf(item: Stored, session: Session): CaseDetail {
   const typed = opened[item.id];
   if (typed) return openedDetail(item, typed, session);
@@ -891,6 +908,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
   const changes = extra[item.id] ?? { history: [], exchanges: [] };
   return {
     ...toItem(item, session),
+    path: pathOf(item, session),
     creditorRef: isDemo ? 'CLI-08812' : `CLI-${item.reference.slice(-4)}`,
     isIndividual: item.identifier === 'Particulier',
     correctable: correctableOf(item, session),
@@ -1617,7 +1635,7 @@ export const caseHandlers = [
   http.get(
     '/api/cases/:id',
     guarded<Info>(readsCases, ({ params }, session) => {
-      const item = find(params.id);
+      const item = named(params.id, session);
       if (!item) return notFound();
       // As the API: a case of someone else is refused, and told to exist to the team alone (question 141).
       if (!canReadCase(session, ownership(item))) return forbidden();
