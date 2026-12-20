@@ -258,14 +258,22 @@ function CaseView({ data }: { data: CaseDetail }) {
           <aside className={`${layout.aside} ${css.about}`} aria-label="Informations du dossier">
             <Carte title="Contact principal">
               <div className={layout.stack}>
-                <div className={layout.text}>
-                  {contactName && <strong>{contactName}</strong>}
-                  {/* Nobody named: said in words, never « Aucun INTERLOCUTEUR » (11/12/2026). */}
-                  {(data.mainContact.title || !contactName) && (
-                    <span className={layout.muted}>
-                      {[data.mainContact.title, contactName ? '' : 'Contact principal non renseigné'].filter(Boolean).join(', ')}
+                {/* The person to speak to, behind their initials (20/12/2026). */}
+                <div className={layout.inline}>
+                  {contactName && (
+                    <span aria-hidden className={layout.initials}>
+                      {initialsOf(contactName)}
                     </span>
                   )}
+                  <div className={layout.text}>
+                    {contactName && <strong>{contactName}</strong>}
+                    {/* Nobody named: said in words, never « Aucun INTERLOCUTEUR » (11/12/2026). */}
+                    {(data.mainContact.title || !contactName) && (
+                      <span className={layout.muted}>
+                        {[data.mainContact.title, contactName ? '' : 'Contact principal non renseigné'].filter(Boolean).join(', ')}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <DebtorContacts data={data} writeEmail={writeEmail} />
                 <dl className={layout.stacked}>

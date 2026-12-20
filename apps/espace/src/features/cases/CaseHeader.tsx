@@ -1,6 +1,6 @@
 import { companyName, emailText, fullName, type CaseDetail } from '@legarec/contracts';
 import { startCall } from '@legarec/platform';
-import { Badge, Bouton, LienTelephone, MenuActions, Statut, TexteIdentifiants } from '@legarec/ui';
+import { Badge, Bouton, Icone, LienTelephone, MenuActions, Statut, TexteIdentifiants } from '@legarec/ui';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ready } from '../../app/features';
@@ -162,39 +162,66 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
   );
 }
 
-/** Every phone and address of the debtor with its check, one per line, in the card « Contact principal » (20/12/2026). */
+/**
+ * Every phone and address of the debtor with its check, in the card « Contact principal »: phones, then e-mails, each
+ * behind its icon (20/12/2026, « Améliorer aspect interlocuteurs contact »); the addresses set aside under them.
+ */
 export function DebtorContacts({ data, writeEmail }: { data: CaseDetail; writeEmail: (address: string | null) => void }) {
+  const phones = data.contacts.filter((contact) => contact.kind === 'PHONE');
+  const emails = data.contacts.filter((contact) => contact.kind === 'EMAIL');
+  const line = (contact: CaseDetail['contacts'][number]) => (
+    <li key={contact.id}>
+      <span aria-hidden className={css.contactIcon}>
+        <Icone icon={contact.kind === 'PHONE' ? 'phone' : 'mail'} size={14} />
+      </span>
+      <span className={css.contactValue}>
+        {contact.kind === 'PHONE' ? (
+          <LienTelephone number={contact.value} className={layout.link} />
+        ) : data.canAct && ready('emails') ? (
+          <Bouton
+            variant="link"
+            size="sm"
+            label={emailText(contact.value)}
+            ariaLabel={`Écrire à ${emailText(contact.value)}`}
+            onPress={() => writeEmail(contact.value)}
+          />
+        ) : (
+          <EmailLink address={contact.value} className={layout.link} />
+        )}
+        <Statut label={contact.verified ? 'Vérifié' : 'Non vérifié'} tone={contact.verified ? 'success' : 'warning'} />
+      </span>
+    </li>
+  );
   return (
     <div aria-label="Contacts du débiteur" role="group" className={css.contacts}>
-      <ul className={css.contactList}>
-        {data.contacts.map((contact) => (
-          <li key={contact.id}>
-            {contact.kind === 'PHONE' ? (
-              <LienTelephone number={contact.value} className={layout.link} />
-            ) : data.canAct && ready('emails') ? (
-              <Bouton
-                variant="link"
-                size="sm"
-                label={emailText(contact.value)}
-                ariaLabel={`Écrire à ${emailText(contact.value)}`}
-                onPress={() => writeEmail(contact.value)}
-              />
-            ) : (
-              <EmailLink address={contact.value} className={layout.link} />
-            )}
-            <Statut label={contact.verified ? 'Vérifié' : 'Non vérifié'} tone={contact.verified ? 'success' : 'warning'} />
-          </li>
-        ))}
-        {/* Marked as wrong after Resend (question 224), or by Hunter.io before it was removed (19/12/2026): no reminder leaves for it, shown aside. */}
-        {data.invalidEmails.map((contact) => (
-          <li key={contact.id} className={css.invalid}>
-            <span>{emailText(contact.value)}</span>
-            <Statut label="Adresse invalide" tone="danger" />
-            <span>· {contact.note}</span>
-            {contact.cause === 'CHECK' && data.canAct && <UseAnyway caseId={data.id} address={contact} />}
-          </li>
-        ))}
-      </ul>
+      {phones.length > 0 && (
+        <div className={css.contactGroup}>
+          <span className={css.contactKind}>Téléphones</span>
+          <ul className={css.contactList}>{phones.map(line)}</ul>
+        </div>
+      )}
+      {(emails.length > 0 || data.invalidEmails.length > 0) && (
+        <div className={css.contactGroup}>
+          <span className={css.contactKind}>E-mails</span>
+          <ul className={css.contactList}>
+            {emails.map(line)}
+            {/* Marked as wrong after Resend (question 224), or by Hunter.io before it was removed (19/12/2026): no reminder leaves for it, shown aside. */}
+            {data.invalidEmails.map((contact) => (
+              <li key={contact.id} className={css.invalid}>
+                <span aria-hidden className={css.contactIcon}>
+                  <Icone icon="mail" size={14} />
+                </span>
+                <span className={css.contactValue}>
+                  <span className={css.struck}>{emailText(contact.value)}</span>
+                  <Statut label="Adresse invalide" tone="danger" />
+                  <span>· {contact.note}</span>
+                  {contact.cause === 'CHECK' && data.canAct && <UseAnyway caseId={data.id} address={contact} />}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <span className={css.note}>Coordonnées synchronisées avec 3CX</span>
     </div>
   );
