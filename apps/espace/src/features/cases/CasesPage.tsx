@@ -359,7 +359,7 @@ export function CasesPage() {
             assignsOnly && rows.length > 0
               ? { selected, onChange: setSelected }
               : groups && rows.some((row) => row.canAct)
-                ? { selected, onChange: (ids) => setSelected(ids.filter((id) => rows.find((row) => row.id === id)?.canAct)) }
+                ? { selected, onChange: setSelected, canSelect: (row) => row.canAct }
                 : undefined
           }
           columns={[

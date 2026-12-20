@@ -30,9 +30,12 @@ import {
   useConfirm,
   useToast,
   ChampEmail,
+  type ChiffresClesProps,
+  type PageAction,
+  type ToolbarProps,
 } from '@legarec/ui';
 import { checkEmail } from '../../app/emailCheck';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
@@ -50,8 +53,19 @@ const KINDS = [
 ] as const;
 const STAFF: Role[] = ['CLAIMS_OFFICER', 'COLLECTION_MANAGER', 'DIRECTOR', 'DEVELOPER'];
 
-/** Accounts of the firm. Unique roles are refused by the API when someone already holds them. */
-export function MembersCard() {
+/** What « Rapports › Collaborateurs » puts in its frame (20/12/2026), rather than inside the card. */
+export interface MembersParts {
+  actions: PageAction[];
+  toolbar: ToolbarProps;
+  figures: ChiffresClesProps;
+  content: ReactNode;
+}
+
+/**
+ * Accounts of the firm. Unique roles are refused by the API when someone already holds them. With a function as child,
+ * the action, the kinds, the search and the figures go to the frame of the page; alone (Paramètres), they stay in the card.
+ */
+export function MembersCard({ children }: { children?: (parts: MembersParts) => ReactNode } = {}) {
   const user = useCurrentUser();
   const change = useChange();
   const confirm = useConfirm();
@@ -65,12 +79,31 @@ export function MembersCard() {
   const [extension, setExtension] = useState('');
   // Shown once, kept nowhere: hidden for good by « Masquer définitivement » or by leaving the page.
   const [handed, setHanded] = useState<{ name: string; email: string; url: string; expiresAt: string } | null>(null);
-  if (!data)
-    return (
+  const toolbar: ToolbarProps = {
+    label: 'Type de compte et recherche',
+    tabsLabel: 'Type de compte',
+    placeholder: 'Collaborateur, e-mail, identifiant…',
+    query,
+    onQuery: setQuery,
+    tabs: KINDS.map(([id, label, match]) => ({
+      label,
+      count: data?.members.filter(match).length,
+      selected: id === kind,
+      pick: () => {
+        setKind(id);
+        setOpenId(null);
+      },
+    })),
+  };
+  if (!data) {
+    const state = (
       <div className={layout.card}>
         <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
       </div>
     );
+    const stats = error ? [] : ['Équipe active', 'Accès créanciers', '2FA à activer', 'Invitations'].map((label) => ({ label, value: '' }));
+    return children ? children({ actions: [], toolbar, figures: { label: 'Synthèse des comptes', stats, loading: true }, content: state }) : state;
+  }
   const manager = data.members.find((item) => item.role === 'COLLECTION_MANAGER' && item.status === 'ACTIVE');
   const disable = (item: Member) =>
     confirm({
@@ -161,7 +194,6 @@ export function MembersCard() {
     toast({ message: 'Poste 3CX enregistré.', undo: () => void change(`/members/${editing.id}/extension`, { method: 'PUT', body: { extension: before } }) });
     setEditing(null);
   };
-  const kinds = KINDS;
   const test = KINDS.find(([id]) => id === kind)?.[2] ?? (() => true);
   const rows = data.members.filter((item) => test(item) && matches(query, item.firstName, item.lastName, item.email, item.login));
   const open = data.members.find((item) => item.id === openId);
@@ -214,7 +246,7 @@ export function MembersCard() {
     setKind(next);
     setQuery('');
   };
-  return (
+  const content = (
     <>
       {handed && (
         <Alerte
@@ -239,44 +271,37 @@ export function MembersCard() {
           </div>
         </Alerte>
       )}
-      <section aria-label="Synthèse des comptes" className={layout.card}>
-        <div className={css.figures}>
-          {figures.map(({ opens, ...figure }) =>
-            opens ? (
-              <button key={figure.label} type="button" className={css.figure} aria-pressed={kind === opens} onClick={() => show(opens)}>
-                <Indicateur variant="cell" {...figure} />
-              </button>
-            ) : (
-              <div key={figure.label} className={css.figure}>
-                <Indicateur variant="cell" {...figure} />
-              </div>
-            ),
-          )}
-        </div>
-      </section>
+      {!children && (
+        <section aria-label="Synthèse des comptes" className={layout.card}>
+          <div className={css.figures}>
+            {figures.map(({ opens, ...figure }) =>
+              opens ? (
+                <button key={figure.label} type="button" className={css.figure} aria-pressed={kind === opens} onClick={() => show(opens)}>
+                  <Indicateur variant="cell" {...figure} />
+                </button>
+              ) : (
+                <div key={figure.label} className={css.figure}>
+                  <Indicateur variant="cell" {...figure} />
+                </div>
+              ),
+            )}
+          </div>
+        </section>
+      )}
       <Carte
         title="Collaborateurs"
         description="Rôle unique : Responsable du recouvrement"
         padding="none"
-        actionLabel={data.canInvite ? (inviting ? 'Fermer' : '+ Créer un compte') : undefined}
+        actionLabel={data.canInvite && !children ? (inviting ? 'Fermer' : '+ Créer un compte') : undefined}
         onAction={() => setInviting(!inviting)}
       >
         {inviting && <InviteForm creditors={data.creditors} onDone={() => setInviting(false)} />}
-        <div className={layout.between} style={{ padding: 'var(--sp-3) var(--sp-5)' }}>
-          <Onglets
-            label="Type de compte"
-            items={kinds.map(([id, label, match]) => ({
-              label,
-              count: data.members.filter(match).length,
-              selected: id === kind,
-              pick: () => {
-                setKind(id);
-                setOpenId(null);
-              },
-            }))}
-          />
-          <Champ type="search" label="Rechercher un compte" hideLabel placeholder="Nom, e-mail ou identifiant" value={query} onChange={setQuery} />
-        </div>
+        {!children && (
+          <div className={layout.between} style={{ padding: 'var(--sp-3) var(--sp-5)' }}>
+            <Onglets label="Type de compte" items={toolbar.tabs ?? []} />
+            <Champ type="search" label="Rechercher un compte" hideLabel placeholder="Nom, e-mail ou identifiant" value={query} onChange={setQuery} />
+          </div>
+        )}
         <Tableau
           caption="Collaborateurs"
           hideCaption
@@ -424,6 +449,13 @@ export function MembersCard() {
       )}
     </>
   );
+  if (!children) return content;
+  return children({
+    actions: data.canInvite ? [{ label: inviting ? 'Fermer' : '+ Créer un compte', primary: true, kbd: 'N', onPress: () => setInviting(!inviting) }] : [],
+    toolbar,
+    figures: { label: 'Synthèse des comptes', stats: figures.map(({ opens: _, ...figure }) => figure) },
+    content,
+  });
 }
 
 function InviteForm({ creditors, onDone }: { creditors: { id: string; name: string }[]; onDone: () => void }) {

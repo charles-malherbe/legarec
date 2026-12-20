@@ -8,11 +8,9 @@ import {
   HistogrammeGroupe,
   Identifiant,
   Legende,
-  PageHeader,
   Pagination,
   Progression,
   Tableau,
-  Toolbar,
   type AvatarProps,
   type Tone,
 } from '@legarec/ui';
@@ -23,6 +21,7 @@ import { useExport } from '../../app/exportFile';
 import layout from '@legarec/ui/layout.module.css';
 import { pageOf } from '../../shared/paging';
 import { listState, matches } from '../../shared/listState';
+import { ReportsFrame } from '../reports/ReportsFrame';
 import { useTranscription } from '../calls/TranscriptionAppel';
 import { useRecording } from '../calls/useRecording';
 import css from './Team.module.css';
@@ -117,74 +116,69 @@ function Activity({ sections }: { sections?: ReactNode }) {
   const span = period === 'day' ? `Aujourd’hui, ${today()}` : PERIODS.find(([id]) => id === period)?.[2];
   const online = agents.filter((item) => item.presence !== 'AWAY').length;
   return (
-    <>
-      <PageHeader
-        title={sections ? 'Rapports' : 'Équipe'}
-        loading={isPending}
-        description="Activité des gestionnaires et appels passés · réservé aux responsables et à la direction"
-        status={data && telephony ? { label: `${online} gestionnaires en ligne sur ${agents.length}`, tone: 'success' } : undefined}
-        statsLabel="Activité de l'équipe"
-        stats={
-          !data
-            ? // Loading: the frames of the figures, and no word under them. After an error: nothing.
-              isPending
-              ? STATS.map((label) => ({ label, value: '' }))
-              : []
-            : telephony
-              ? [
-                  {
-                    label: 'Appels passés',
-                    value: data ? `${total('calls').toLocaleString('fr-FR')} / ${total('goal').toLocaleString('fr-FR')}` : '',
-                    bar: data ? (total('calls') / Math.max(1, total('goal'))) * 100 : 0,
-                    barTone: 'marine',
-                    sub: 'objectif de l’équipe',
-                  },
-                  {
-                    label: 'Taux de joignabilité',
-                    value: data ? `${Math.round((total('reached') / Math.max(1, total('calls'))) * 100)} %` : '',
-                    sub: `${total('reached')} débiteurs joints`,
-                  },
-                  promisesStat,
-                  cashedStat,
-                  { label: 'Durée moyenne', value: data.summary?.averageDuration ?? '—', sub: 'par appel abouti' },
-                ]
-              : [
-                  { label: 'Appels passés', ...unknown },
-                  { label: 'Taux de joignabilité', ...unknown },
-                  promised ? promisesStat : { label: 'Promesses obtenues', ...unknown },
-                  cashedStat,
-                  { label: 'Durée moyenne', ...unknown },
-                ]
-        }
-        actions={[
-          { label: 'Exporter le rapport', loading: exporting, onPress: () => void exportFile(`/team/export?period=${period}`) },
-          { label: 'Objectifs de l’équipe', primary: true, kbd: 'N', href: '/parametres/regles' },
-        ]}
-      />
-      {sections}
-      <Toolbar
-        label="Période et filtres"
-        tabsLabel="Période"
-        placeholder={telephony ? 'Gestionnaire, débiteur, SIRET…' : 'Gestionnaire, créancier suivi…'}
-        query={query}
-        onQuery={setQuery}
-        tabs={PERIODS.map(([id, label]) => ({ label, selected: id === period, pick: () => setPeriod(id) }))}
-        filters={
-          telephony
+    <ReportsFrame
+      description={`${span} · activité des gestionnaires et appels passés`}
+      sections={sections}
+      actions={[
+        { label: 'Exporter le rapport', loading: exporting, onPress: () => void exportFile(`/team/export?period=${period}`) },
+        { label: 'Objectifs de l’équipe', primary: true, kbd: 'N', href: '/parametres/regles' },
+      ]}
+      figures={{
+        label: "Activité de l'équipe",
+        loading: isPending,
+        stats: !data
+          ? // Loading: the frames of the figures, and no word under them. After an error: nothing.
+            isPending
+            ? STATS.map((label) => ({ label, value: '' }))
+            : []
+          : telephony
             ? [
                 {
-                  label: 'Créancier',
-                  value: creditor,
-                  options: [
-                    { value: 'all', label: 'Tous les créanciers' },
-                    ...[...new Set((data?.calls ?? []).map((item) => item.creditor))].map((value) => ({ value, label: companyName(value) })),
-                  ],
-                  onChange: setCreditor,
+                  label: 'Appels passés',
+                  value: data ? `${total('calls').toLocaleString('fr-FR')} / ${total('goal').toLocaleString('fr-FR')}` : '',
+                  bar: data ? (total('calls') / Math.max(1, total('goal'))) * 100 : 0,
+                  barTone: 'marine',
+                  sub: 'objectif de l’équipe',
                 },
+                {
+                  label: 'Taux de joignabilité',
+                  value: data ? `${Math.round((total('reached') / Math.max(1, total('calls'))) * 100)} %` : '',
+                  sub: `${total('reached')} débiteurs joints`,
+                },
+                promisesStat,
+                cashedStat,
+                { label: 'Durée moyenne', value: data.summary?.averageDuration ?? '—', sub: 'par appel abouti' },
               ]
-            : []
-        }
-      />
+            : [
+                { label: 'Appels passés', ...unknown },
+                { label: 'Taux de joignabilité', ...unknown },
+                promised ? promisesStat : { label: 'Promesses obtenues', ...unknown },
+                cashedStat,
+                { label: 'Durée moyenne', ...unknown },
+              ],
+      }}
+      toolbar={{
+        label: 'Période et filtres',
+        tabsLabel: 'Période',
+        placeholder: telephony ? 'Gestionnaire, débiteur, SIRET…' : 'Gestionnaire, créancier suivi…',
+        query,
+        onQuery: setQuery,
+        tabs: PERIODS.map(([id, label]) => ({ label, selected: id === period, pick: () => setPeriod(id) })),
+        filters: telephony
+          ? [
+              {
+                label: 'Créancier',
+                value: creditor,
+                options: [
+                  { value: 'all', label: 'Tous les créanciers' },
+                  ...[...new Set((data?.calls ?? []).map((item) => item.creditor))].map((value) => ({ value, label: companyName(value) })),
+                ],
+                onChange: setCreditor,
+              },
+            ]
+          : [],
+      }}
+    >
       {!data ? (
         <div className={layout.card}>
           <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
@@ -194,7 +188,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
           {/* What needs acting on first (17/12/2026), above the managers and their detail. */}
           {data.alerts.length > 0 && (
             <Carte title="Points d'attention" padding="none">
-              <ul className={layout.list}>
+              <ul className={css.alerts}>
                 {data.alerts.map((text) => (
                   <li key={text}>
                     <span aria-hidden className={layout.dot} data-tone="warning" />
@@ -204,11 +198,14 @@ function Activity({ sections }: { sections?: ReactNode }) {
               </ul>
             </Carte>
           )}
-          <div className={layout.columns}>
+          <div className={`${layout.columns} ${layout.even}`}>
             <div className={layout.wide}>
               <Carte
                 title="Gestionnaires"
-                description={`${span} · cliquez sur une ligne pour le détail`}
+                fill
+                badge={telephony ? `${online} en ligne sur ${agents.length}` : undefined}
+                badgeTone="success"
+                description="Cliquez sur une ligne pour le détail"
                 padding="none"
                 footer={
                   <Legende
@@ -328,6 +325,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
               {current && (
                 <Carte
                   title={fullName(current.name)}
+                  fill
                   description={`${current.roleLabel} · ${current.scope}`}
                   badge={telephony ? current.status : undefined}
                   badgeTone={PRESENCE[current.presence].tone}
@@ -475,6 +473,6 @@ function Activity({ sections }: { sections?: ReactNode }) {
           )}
         </Carte>
       )}
-    </>
+    </ReportsFrame>
   );
 }

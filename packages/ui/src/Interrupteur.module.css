@@ -42,6 +42,10 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+/* Every button is 44 px high on a phone (tokens.css): not the track, which became a disc (20/12/2026). */
+.root .track[data-state] {
+  min-height: 0;
+}
 /* On a phone the controls are 44 px high: the switch keeps its shape, and an invisible area of that height takes the touch. */
 .track::before {
   content: '';

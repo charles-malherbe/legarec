@@ -20,6 +20,27 @@
   input[type='radio'] {
     margin: 3px 3px 0 5px;
   }
+  /* The round choices as the radio of shadcn/ui, in a blue that reads as blue (20/12/2026): a ring, then its dot. */
+  @media not (forced-colors: active) {
+    input[type='radio'] {
+      appearance: none;
+      box-sizing: border-box;
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--r-full);
+      background: var(--surface);
+      cursor: pointer;
+    }
+    input[type='radio']:checked {
+      border: 5px solid var(--data-3);
+    }
+    input[type='radio']:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
   /* The titles without a style of their own (the legal pages) keep the size of the browser. */
   h1,
   h2,

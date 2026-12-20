@@ -10,22 +10,7 @@ import {
   shellData,
   writesCreditorReports,
 } from '@legarec/contracts';
-import {
-  Bouton,
-  Carte,
-  Case,
-  Champ,
-  EtatListe,
-  HistogrammeGroupe,
-  Interrupteur,
-  Onglets,
-  PageHeader,
-  Repartition,
-  Tableau,
-  Toolbar,
-  useConfirm,
-  useToast,
-} from '@legarec/ui';
+import { Bouton, Carte, Case, Champ, EtatListe, HistogrammeGroupe, Interrupteur, Onglets, Repartition, Tableau, useConfirm, useToast } from '@legarec/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useCreditorScope } from '../../app/creditorScope';
@@ -35,6 +20,7 @@ import { useExport } from '../../app/exportFile';
 import { useTabParam } from '../../app/tabs';
 import { useReportPdf } from '../billing/billingPdf';
 import { ReportComment } from './ReportComment';
+import { ReportsFrame } from './ReportsFrame';
 import { ReportTemplates } from './ReportTemplates';
 import { CreditorReport } from './CreditorReport';
 import { TeamPerformance } from './TeamPerformance';
@@ -102,11 +88,13 @@ export function ReportsPage() {
 /** « Collaborateurs » (17/12/2026): the accounts of the team and of the creditors, as « Performance » showed them under the calls. */
 function MembersSection({ sections }: { sections?: ReactNode }) {
   return (
-    <>
-      <PageHeader title="Rapports" description="Comptes des collaborateurs et des créanciers, postes 3CX" />
-      {sections}
-      <MembersCard />
-    </>
+    <MembersCard>
+      {({ content, ...frame }) => (
+        <ReportsFrame description="Comptes des collaborateurs et des créanciers, postes 3CX" sections={sections} {...frame}>
+          {content}
+        </ReportsFrame>
+      )}
+    </MembersCard>
   );
 }
 
@@ -141,40 +129,39 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
     });
   };
   return (
-    <>
-      <PageHeader
-        title="Rapports"
-        loading={isPending}
-        description={current ? `${current.text} · ${portfolio}` : ' '}
-        statsLabel="Indicateurs de la période"
-        stats={(current?.kpis ?? []).map((item) => ({
+    <ReportsFrame
+      description={current ? `${current.text} · ${portfolio}` : ' '}
+      sections={sections}
+      figures={{
+        label: 'Indicateurs de la période',
+        loading: isPending,
+        stats: (current?.kpis ?? []).map((item) => ({
           label: item.label,
           value: item.value,
           sub: item.delta,
           tone: item.tone === 'bad' ? 'danger' : 'default',
-        }))}
-        actions={[
-          {
-            label: 'Exporter Excel',
-            loading: exporting,
-            onPress: () => void exportFile(`/reports/export?creditor=${scope.id}&period=${period}${withTemplate}`),
-          },
-          {
-            label: 'Générer le PDF',
-            primary: true,
-            kbd: 'N',
-            loading: report.pending,
-            onPress: () => void report.fetchReport(scope.id, period, chosen?.id),
-          },
-        ]}
-      />
-      {sections}
-      <Toolbar
-        label="Période et créancier"
-        tabsLabel="Période"
-        noSearch
-        tabs={PERIODS.map(([id, label]) => ({ label, selected: id === period, pick: () => setPeriod(id) }))}
-        filters={[
+        })),
+      }}
+      actions={[
+        {
+          label: 'Exporter Excel',
+          loading: exporting,
+          onPress: () => void exportFile(`/reports/export?creditor=${scope.id}&period=${period}${withTemplate}`),
+        },
+        {
+          label: 'Générer le PDF',
+          primary: true,
+          kbd: 'N',
+          loading: report.pending,
+          onPress: () => void report.fetchReport(scope.id, period, chosen?.id),
+        },
+      ]}
+      toolbar={{
+        label: 'Période et créancier',
+        tabsLabel: 'Période',
+        noSearch: true,
+        tabs: PERIODS.map(([id, label]) => ({ label, selected: id === period, pick: () => setPeriod(id) })),
+        filters: [
           {
             label: 'Modèle',
             value: chosen?.id ?? 'standard',
@@ -186,29 +173,30 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
               if (picked) setPeriod(picked.period);
             },
           },
-        ]}
-        scope={{
+        ],
+        scope: {
           name: scope.id === 'all' ? 'Tous les créanciers' : creditorName,
           onReset: scope.id === 'all' ? undefined : () => scope.setId('all'),
-        }}
-      />
+        },
+      }}
+    >
       {error || !data ? (
         <div className={layout.card}>
           <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
         </div>
       ) : (
         <>
-          <div className={layout.columns}>
+          <div className={`${layout.columns} ${layout.even}`}>
             <div className={layout.wide}>
-              <Carte title="Créances confiées et montants recouvrés">
+              <Carte title="Créances confiées et montants recouvrés" fill>
                 {/* Each amount written under its bar (13/12/2026); a line a period when the columns lack room for them. */}
                 <HistogrammeGroupe
                   label="Créances confiées et montants recouvrés"
                   series={AMOUNTS}
                   data={bars.map((item) => ({ label: item.label, values: [item.entrusted, item.recovered] }))}
                   valueFormatter={short}
-                  // The main chart of the page: bars about as tall as in the mock-up (220 px with their months).
-                  height={12}
+                  // The main chart of the page: as tall as the ring and its legend beside it.
+                  height={17}
                 />
                 {/* The same figures as a table, which can be enlarged and read without the colours (DECISIONS.md, 04/12/2026). */}
                 <details className={layout.details}>
@@ -230,7 +218,7 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
               </Carte>
             </div>
             <aside className={layout.aside} aria-label="Issue des dossiers">
-              <Carte title="Issue des dossiers clos">
+              <Carte title="Issue des dossiers clos" fill>
                 <div className={layout.stack}>
                   {/* Shares of the closed cases (13/12/2026): a ring, each share written in its legend. */}
                   <Repartition
@@ -250,18 +238,22 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
           {/* The figures first, then what leaves (17/12/2026): the managers' results of the same period under the portfolio,
               the comment, the report to a creditor and the scheduled reports at the end. */}
           <TeamPerformance data={data} period={period} description={current?.text ?? ''} />
-          <div className={layout.columns}>
-            <div className={layout.wide}>
-              <ReportComment creditor={scope.id} period={period} />
-              {templates && <ReportTemplates templates={templates.templates} ai={templates.ai} />}
-              {/* Question 313: the Director writes the report of a month to the creditor picked. */}
-              {writesCreditorReports(user) && scope.id !== 'all' && <CreditorReport key={scope.id} creditor={scope.id} creditorName={creditorName} />}
-            </div>
+          <ReportComment creditor={scope.id} period={period} />
+          {/* Question 313: the Director writes the report of a month to the creditor picked. */}
+          {writesCreditorReports(user) && scope.id !== 'all' && <CreditorReport key={scope.id} creditor={scope.id} creditorName={creditorName} />}
+          <div className={`${layout.columns} ${layout.even}`}>
+            {templates && (
+              <div className={layout.half}>
+                <ReportTemplates templates={templates.templates} ai={templates.ai} />
+              </div>
+            )}
             {data.scheduledRecipients && (
-              <aside className={layout.aside} aria-label="Rapports programmés">
+              <aside className={layout.half} aria-label="Rapports programmés">
                 <Carte
                   title="Rapports programmés"
+                  description="Envoyés par e-mail aux collaborateurs choisis."
                   padding="none"
+                  fill
                   actionLabel={editing === null ? '+ Ajouter' : undefined}
                   actionVariant="secondary"
                   onAction={() => setEditing('new')}
@@ -312,7 +304,7 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
           </div>
         </>
       )}
-    </>
+    </ReportsFrame>
   );
 }
 

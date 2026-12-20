@@ -98,3 +98,17 @@ button.figure[aria-pressed='true'] {
   font-family: var(--font-mono);
   overflow-wrap: anywhere;
 }
+/* « Points d'attention » (20/12/2026): two lines side by side when the card is wide, in half the height. */
+.alerts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: var(--sp-3) var(--sp-6);
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--sp-5) var(--sp-4);
+}
+.alerts > li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
