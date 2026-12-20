@@ -455,7 +455,7 @@ describe('billing', () => {
     expect(await screen.findByText(/La facture a changé depuis l’affichage : rien n’a été fait/)).toBeVisible();
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     // A type whose next number is not given shows no provisional number; without any creditor, a quote goes to a prospect.
-    await userEvent.click(screen.getByRole('button', { name: /^Devis/ }));
+    await userEvent.click(screen.getByRole('radio', { name: /^Devis/ }));
     expect(screen.queryByText(/\(provisoire\)/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Enregistrer le brouillon' })).toBeDisabled();
     await userEvent.type(screen.getByLabelText(/^Raison sociale/), 'Atelier Nova');

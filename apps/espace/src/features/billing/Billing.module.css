@@ -1,6 +1,7 @@
 .creator {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  /* The form takes more room than the preview, a sheet drawn smaller (20/12/2026). */
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: var(--sp-6);
   align-items: start;
 }
@@ -17,11 +18,6 @@
   padding: 0 0 var(--sp-2);
   font-size: var(--fs-sm);
   font-weight: 600;
-}
-.types {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: var(--sp-2);
 }
 .choice {
   display: flex;
@@ -51,6 +47,54 @@
 /* The label of a line on its own row, its quantity, price and total under it; the names of the columns alike. */
 .line > :first-child {
   grid-column: 1 / -1;
+}
+/* The totals, as the preview prints them, then the actions, which stay in sight at the foot of the screen. */
+.sum {
+  align-self: flex-end;
+  width: min(280px, 100%);
+  margin: var(--sp-2) 0 0;
+  padding: var(--sp-3) var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+}
+.sum > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.sum dt {
+  color: var(--text-3);
+}
+.sum dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.sumTotal {
+  padding-top: var(--sp-1h);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+.sumTotal dt {
+  color: var(--text);
+}
+.bar {
+  position: sticky;
+  bottom: var(--sp-4);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-md);
 }
 .line:not(.lineHead) + .line {
   padding-top: var(--sp-2);
