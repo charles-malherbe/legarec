@@ -4,10 +4,11 @@ import { useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetCases } from '../mocks/routes/cases';
 import { mockApi, openAs } from '../testing';
+import type * as Scope from './creditorScope';
 
 const shown = vi.hoisted(() => ({ address: '' }));
 vi.mock('./creditorScope', async (original) => {
-  const real = await original<typeof import('./creditorScope')>();
+  const real = await original<typeof Scope>();
   return {
     ...real,
     useCreditorScope: () => {
