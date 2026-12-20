@@ -87,7 +87,7 @@ const section = (
   notes: string[] = [],
 ): SettingDefinition => ({ id, title, description, icon, status, tone, blocks, tables, notes });
 
-export const firmGroups = (): SettingGroup[] => [
+const firmCatalogue = (): SettingGroup[] => [
   {
     label: 'Organisation',
     items: [
@@ -398,7 +398,7 @@ export const firmGroups = (): SettingGroup[] => [
   },
 ];
 
-export const technicalGroups = (): SettingGroup[] => [
+const technicalCatalogue = (): SettingGroup[] => [
   {
     label: 'Communication',
     items: [
@@ -848,6 +848,34 @@ export const technicalGroups = (): SettingGroup[] => [
 ];
 
 type Cell = SettingTable['rows'][number][number];
+/**
+ * The order of the cards on the two hubs (20/12/2026, « Réorganiser ordres et sections cards »): groups of a few cards each,
+ * from what is set first to what is checked last. A section the layout forgets still shows, at the end of the last group.
+ */
+const arranged = (groups: SettingGroup[], layout: [string, string[]][]): SettingGroup[] => {
+  const items = new Map(groups.flatMap((group) => group.items).map((item) => [item.id, item]));
+  const placed = new Set(layout.flatMap(([, ids]) => ids));
+  const rest = [...items.values()].filter((item) => !placed.has(item.id));
+  return layout.map(([label, ids], index) => ({
+    label,
+    items: [...ids.flatMap((id) => items.get(id) ?? []), ...(index === layout.length - 1 ? rest : [])],
+  }));
+};
+export const firmGroups = (): SettingGroup[] =>
+  arranged(firmCatalogue(), [
+    ['Cabinet et équipe', ['cabinet', 'users', 'roles']],
+    ['Recouvrement', ['scenarios', 'relances', 'regles']],
+    ['Documents et envois', ['modeles', 'sms', 'kit']],
+    ['Finances', ['reversements', 'facturation']],
+    ['Conformité et IA', ['rgpd', 'ia']],
+  ]);
+export const technicalGroups = (): SettingGroup[] =>
+  arranged(technicalCatalogue(), [
+    ['Communication', ['telephonie', 'emails', 'boites', 'courriers', 'smspartner']],
+    ['Services connectés', ['integrations', 'banque', 'bodacc', 'assistant', 'stockage']],
+    ['Sécurité et exploitation', ['securite', 'secrets', 'audit', 'maintenance']],
+  ]);
+
 const KEY_MISSING = { text: 'Clé à saisir', tone: 'warning' as Tone };
 const CONNECTED = { text: 'Connecté', tone: 'success' as Tone };
 /**

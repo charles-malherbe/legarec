@@ -3033,6 +3033,10 @@ export const ARTICLES: Article[] = [
         title: 'Les sections',
         blocks: [
           {
+            kind: 'p',
+            text: 'Les cartes sont rangées en cinq groupes : « Cabinet et équipe » (Cabinet, Comptes utilisateurs, Rôles et permissions), « Recouvrement » (Scénarios de relance, Relances, Règles et validations), « Documents et envois » (Modèles de documents, SMS, Kit média), « Finances » (Reversements, Facturation) et « Conformité et IA » (Données personnelles, Assistant IA).',
+          },
+          {
             kind: 'table',
             head: ['Section', 'Contenu'],
             rows: [
@@ -3094,7 +3098,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-techniques', 'assistant-ia', 'parametrer-un-scenario'],
-    updated: '19/12/2026',
+    updated: '20/12/2026',
   },
   {
     slug: 'parametres-techniques',
@@ -3111,7 +3115,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Ouvrez [Paramètres](/parametres) puis « Paramètres techniques ». Réservés au Développeur et au Directeur ; les autres rôles voient « Réservé au rôle Développeur ».',
+            text: 'Ouvrez [Paramètres](/parametres) puis « Paramètres techniques ». Réservés au Développeur et au Directeur ; les autres rôles voient « Réservé au rôle Développeur ». Les cartes sont rangées en trois groupes : « Communication » (Téléphonie, E-mails, Boîtes e-mail, Courriers, SMS), « Services connectés » (Intégrations et API, Banque, Score, Assistant IA, Stockage des fichiers) et « Sécurité et exploitation » (Sécurité, Secrets et clés, Journal d’audit, Maintenance).',
           },
         ],
       },
@@ -3223,7 +3227,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'roles-et-permissions'],
-    updated: '19/12/2026',
+    updated: '20/12/2026',
   },
   {
     slug: 'assistant-ia',
