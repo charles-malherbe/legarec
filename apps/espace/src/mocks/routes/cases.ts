@@ -888,7 +888,9 @@ const sirenOf = (item: Stored) => item.identifier.replace(/\D/gu, '').slice(0, 9
 const named = (key: unknown, session: Session) => {
   const [, siret, reference] = CASE_KEY.exec(String(key)) ?? [];
   if (!siret) return find(key);
-  return cases.find((item) => detailsOf(item).siret === siret && (!reference || item.reference === reference) && canReadCase(session, ownership(item)));
+  const all = cases.filter((item) => detailsOf(item).siret === siret && (!reference || item.reference === reference));
+  // A case of someone else by its SIRET: found, so that the page says « Accès refusé » as the API does (20/12/2026).
+  return all.find((item) => canReadCase(session, ownership(item))) ?? all[0];
 };
 const pathOf = (item: Stored, session: Session) => {
   const siret = registerOf(item)?.siret;
