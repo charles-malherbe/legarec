@@ -259,6 +259,7 @@ describe('the same debtor', () => {
   it('answers to the SIRET of its company, with its reference when the reader sees several, never for a sole trader (20/12/2026)', async () => {
     const number = siren();
     const siret = Array.from({ length: 100 }, (_, n) => `${number}${String(n).padStart(5, '0')}`).find((value) => isValidSiret(value))!;
+    const siretOfOther = Array.from({ length: 100 }, (_, n) => `${siren()}${String(n).padStart(5, '0')}`).find((value) => isValidSiret(value))!;
     const first = await open('manager', { number, name: 'Scierie du Lac' });
     await rows('UPDATE cases SET debtor_siret = $2 WHERE id = $1', [first.id, siret]);
     expect(await detail('manager', siret)).toMatchObject({ id: first.id, path: siret });
@@ -269,11 +270,13 @@ describe('the same debtor', () => {
       expect(await detail('manager', made.id)).toMatchObject({ id: made.id, path });
       expect(await detail('manager', path)).toMatchObject({ id: made.id, path });
     }
-    // An officer finds only their own by it, and is told nothing of the other.
-    expect((await call('officerA', 'GET', `/${siret}`)).status).toBe(404);
+    // The case of a colleague by its SIRET: « Accès refusé », as by its identifier (20/12/2026); an unknown SIRET: not found.
+    expect((await call('officerA', 'GET', `/${siret}`)).status).toBe(403);
+    const unknown = await call('officerA', 'GET', `/${siretOfOther}`);
+    expect(unknown.status, JSON.stringify(unknown.body)).toBe(404);
     await rows('UPDATE cases SET officer_id = $2 WHERE id = $1', [first.id, test.s.officerA]);
     expect(await detail('officerA', siret)).toMatchObject({ id: first.id, path: siret });
-    expect((await call('officerA', 'GET', `/${siret}-${second.reference}`)).status).toBe(404);
+    expect((await call('officerA', 'GET', `/${siret}-${second.reference}`)).status).toBe(403);
     // By the SIRET alone, the open one rather than the closed one.
     await rows("UPDATE cases SET status = 'LOST', closed_on = current_date WHERE id = $1", [second.id]);
     expect((await detail('manager', siret)).id).toBe(first.id);
