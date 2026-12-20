@@ -20,8 +20,12 @@ describe('the campaigns of calls (question 242)', () => {
     expect(await screen.findByText(/^Campagne « Appels du jour »/u)).toBeVisible();
     expect(screen.queryByText('Campagne')).toBeNull();
     await userEvent.click(within(await header()).getByRole('button', { name: 'Changer de campagne' }));
-    const list = await screen.findByRole('list', { name: 'Campagnes d’appels' });
+    // In a window over the page (20/12/2026), which a choice closes.
+    const dialog = await screen.findByRole('dialog', { name: 'Changer de campagne' });
+    const list = await within(dialog).findByRole('list', { name: 'Campagnes d’appels' });
+    expect(within(list).getByRole('button', { name: /^Appels du jour/u })).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(within(list).getByRole('button', { name: /^Retards 60 j \+/u }));
+    expect(screen.queryByRole('dialog', { name: 'Changer de campagne' })).toBeNull();
     expect(await screen.findByText(/^Campagne « Retards 60 j \+ »/u)).toBeVisible();
     const rail = screen.queryByRole('button', { name: /Afficher la file d'appels$/u });
     if (rail) await userEvent.click(rail);

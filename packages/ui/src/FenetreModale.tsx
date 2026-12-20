@@ -9,8 +9,8 @@ export interface FenetreModaleProps {
   title: string;
   /** A line under the title (the example used by a preview). */
   description?: ReactNode;
-  /** `page`: wide enough for an A4 page (documents, e-mails); `compact`: a short content (an SMS). */
-  size?: 'page' | 'compact';
+  /** `page`: wide enough for an A4 page (documents, e-mails); `form`: a choice or a short form; `compact`: a short content (an SMS). */
+  size?: 'page' | 'form' | 'compact';
   onClose: () => void;
   children: ReactNode;
 }

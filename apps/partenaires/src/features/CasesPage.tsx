@@ -180,8 +180,8 @@ export function CasesPage() {
                         </button>
                       ),
                     },
-                    { key: 'entrusted', label: 'Confié', align: 'right', render: (row) => formatExact(row.entrusted) },
-                    { key: 'recovered', label: 'Recouvré', align: 'right', render: (row) => formatExact(row.recovered) },
+                    { key: 'entrusted', label: 'Confié', align: 'right', render: (row) => formatCents(row.entrusted, { decimals: 'never' }) },
+                    { key: 'recovered', label: 'Recouvré', align: 'right', render: (row) => formatCents(row.recovered, { decimals: 'never' }) },
                     { key: 'status', label: 'Statut', render: (row) => <Badge label={PORTAL_STATUS_LABELS[row.status]} tone={TONES[row.status]} /> },
                     { key: 'last', label: 'Dernière action', render: (row) => row.last },
                   ]}
