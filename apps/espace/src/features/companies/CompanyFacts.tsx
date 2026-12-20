@@ -19,11 +19,9 @@ export interface CompanyFactsProps {
   knownSiret?: string;
   /** The establishment of the SIRET, when it is elsewhere. */
   establishment?: { line: string; postalCode: string; city: string };
-  /** Of a debtor only: to whom a formal notice is addressed. */
-  withManagers?: boolean;
 }
 /** What the register says of a company, for the page of a case and the page of a creditor (19/12/2026). */
-export function CompanyFacts({ company, knownAddress = '', knownSiret = '', establishment, withManagers = false }: CompanyFactsProps) {
+export function CompanyFacts({ company, knownAddress = '', knownSiret = '', establishment }: CompanyFactsProps) {
   const sector = useSector(company.activity);
   const facts: [string, string][] = [
     ['Raison sociale', companyName(company.name)],
@@ -33,7 +31,7 @@ export function CompanyFacts({ company, knownAddress = '', knownSiret = '', esta
     ['Effectif', company.workforce || '—'],
     ['Taille', company.size || '—'],
   ];
-  if (withManagers) facts.push(['Direction', company.managers.join(' ; ') || '—']);
+  // No « Direction » (20/12/2026, « Retirer Direction dans identité entreprise »).
   facts.push(['TVA', vatText(company.vatNumber) || '—']);
   if (placeText(company) && !sameAddress(knownAddress, company)) facts.push(['Siège', placeText(company)]);
   if (company.siret && company.siret !== knownSiret) facts.push(['SIRET du siège', siretText(company.siret)]);
@@ -52,9 +50,8 @@ export function CompanyFacts({ company, knownAddress = '', knownSiret = '', esta
   );
 }
 
-/** The source of the facts, and the day the worker read them; none for a reading of the moment. */
-export const companySource = (checkedAt?: string) =>
-  `Source : registre public des entreprises (Insee et INPI)${checkedAt ? `, lu le ${formatDate(checkedAt.slice(0, 10))}` : ''}.`;
+/** The source of the facts in a few words (20/12/2026, « Simplifier source »), and the day the worker read them. */
+export const companySource = (checkedAt?: string) => `Source : Insee et INPI${checkedAt ? ` · lu le ${formatDate(checkedAt.slice(0, 10))}` : ''}`;
 
 /** The company of a creditor, on its page: read every month with its SIREN alone, never its managers. */
 export function CreditorCompanyCard({ company }: { company: CompanyRecord | null }) {
@@ -71,7 +68,7 @@ export function CreditorCompanyCard({ company }: { company: CompanyRecord | null
           />
         )}
         <CompanyFacts company={companyCardOf(company)} />
-        <span className={layout.hint}>{companySource(company.checkedAt)} Rien n’est modifié dans la fiche.</span>
+        <span className={layout.hint}>{companySource(company.checkedAt)}</span>
       </div>
     </Carte>
   );

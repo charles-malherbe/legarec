@@ -12,7 +12,6 @@ import { useTabParam } from '../../app/tabs';
 import { AccessDenied } from '../error/ErrorPage';
 import { AccessCodeCard } from './AccessCodeCard';
 import { BodaccCard } from './BodaccCard';
-import { ALL_COMMENTS, CaseComments, commentCount, commentsByInvoice, useCaseComments } from './CaseComments';
 import { euros } from './amounts';
 import { CaseDocumentsTab } from './CaseDocumentsTab';
 import { CaseHeader, DebtorContacts, initialsOf } from './CaseHeader';
@@ -31,7 +30,8 @@ import { AddressCheck, RegisterCard } from './RegisterCard';
 import { ReminderForm } from './ReminderForm';
 import css from './CasePage.module.css';
 
-type Tab = 'overview' | 'invoices' | 'history' | 'exchanges' | 'documents' | 'comments';
+// No tab « Commentaires » since 20/12/2026 (« Supprimer sous page commentaires »): an old address opens the overview.
+type Tab = 'overview' | 'invoices' | 'history' | 'exchanges' | 'documents';
 /** The name the API gives when no contact person is known. */
 const NO_CONTACT = 'Aucun interlocuteur';
 /** The sections in the address: `/debiteurs/<SIRET>?onglet=factures`. */
@@ -43,7 +43,6 @@ const SLUGS: Record<Tab, string> = {
   history: 'historique',
   exchanges: 'echanges',
   documents: 'documents',
-  comments: 'commentaires',
 };
 
 /** A label of the history: a person's name (« Camille Laurent » → « Camille LAURENT »), else as written (« automatique »). */
@@ -83,10 +82,6 @@ function CaseView({ data }: { data: CaseDetail }) {
   const [panel, setPanel] = useState<'reminder' | 'payment' | 'message' | 'debtor' | 'creditor' | 'link' | 'dispute' | null>(null);
   const [reported, setReported] = useState(false);
   const [noting, setNoting] = useState(false);
-  // « Commentaires » (17/12/2026): their count in the tab and on each invoice; the filter that an invoice opens.
-  const comments = useCaseComments(data.id);
-  const [commentFilter, setCommentFilter] = useState(ALL_COMMENTS);
-  const perInvoice = commentsByInvoice(comments.data);
   const creditorName = companyName(data.creditor);
   const officerName = data.officer && fullName(data.officer);
   // No contact person known: the card says nothing rather than « Aucun INTERLOCUTEUR » (11/12/2026).
@@ -98,7 +93,6 @@ function CaseView({ data }: { data: CaseDetail }) {
     ['history', 'Historique', data.history.length],
     ['exchanges', 'Échanges', data.exchanges.length],
     ['documents', 'Documents', data.documentCount],
-    ['comments', 'Commentaires', comments.data?.items.length],
   ];
   const regenerate = async () => {
     await change(`/cases/${data.id}/ai-summary`);
@@ -174,31 +168,7 @@ function CaseView({ data }: { data: CaseDetail }) {
                 )}
               </SuggestionIA>
             )}
-            {(tab === 'overview' || tab === 'invoices') && (
-              <CaseInvoices
-                data={data}
-                comments={
-                  perInvoice.size > 0
-                    ? (row) => {
-                        const count = perInvoice.get(row.number) ?? 0;
-                        const invoice = comments.data?.invoices.find((item) => item.number === row.number);
-                        return count > 0 && invoice ? (
-                          <Bouton
-                            variant="link"
-                            size="sm"
-                            label={commentCount(count)}
-                            ariaLabel={`${commentCount(count)} sur la facture ${row.number}`}
-                            onPress={() => {
-                              setCommentFilter(invoice.id);
-                              setTab('comments');
-                            }}
-                          />
-                        ) : null;
-                      }
-                    : undefined
-                }
-              />
-            )}
+            {(tab === 'overview' || tab === 'invoices') && <CaseInvoices data={data} />}
             {tab === 'invoices' && <PaymentsCard data={data} />}
             {(tab === 'overview' || tab === 'history') && (
               <Carte title="Historique des actions" actionLabel={data.canAct && !noting ? '+ Ajouter une note' : undefined} onAction={() => setNoting(true)}>
@@ -253,7 +223,6 @@ function CaseView({ data }: { data: CaseDetail }) {
             {tab === 'exchanges' && panel === 'message' && <CaseMessage key={to ?? 'main'} data={data} to={to} onClose={() => setPanel(null)} />}
             {tab === 'exchanges' && <ExchangesCard data={data} />}
             {tab === 'documents' && <CaseDocumentsTab data={data} />}
-            {tab === 'comments' && <CaseComments caseId={data.id} filter={commentFilter} onFilter={setCommentFilter} />}
           </div>
           <aside className={`${layout.aside} ${css.about}`} aria-label="Informations du dossier">
             <Carte title="Contact principal">

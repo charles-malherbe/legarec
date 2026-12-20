@@ -999,7 +999,8 @@ describe('company of the debtor (Sirene register, 06/12/2026)', () => {
     expect(await within(card as HTMLElement).findByText('10 à 19 salariés')).toBeVisible();
     expect(within(card as HTMLElement).getByText('Active')).toBeVisible();
     expect(within(card as HTMLElement).getByText('02/03/2009')).toBeVisible();
-    expect(within(card as HTMLElement).getByText('Julien Ferrand, Président')).toBeVisible();
+    // No « Direction » since 20/12/2026: the managers are not shown.
+    expect(within(card as HTMLElement).queryByText('Direction')).toBeNull();
     expect(within(card as HTMLElement).getByText(/Nom au répertoire : Batiplus Renovation/)).toBeVisible();
     // Neither the SIRET of the header nor the VAT number of the card is a call link of 3CX; the phone numbers stay links.
     expect(linkedIdentifiers(document.body)).toEqual([]);
@@ -1062,7 +1063,7 @@ describe('company of the debtor (Sirene register, 06/12/2026)', () => {
     server.use(http.get(PUBLIC_DATA.companies, () => HttpResponse.error()));
     openAs('cl', '/debiteurs/nordis');
     const card = (await screen.findByRole('heading', { name: 'Identité de l’entreprise' })).closest('section') ?? document.body;
-    expect(await within(card as HTMLElement).findByText('Paul Leroux, Président de SAS')).toBeVisible();
+    expect(await within(card as HTMLElement).findByText(/Source : Insee et INPI · lu le/u)).toBeVisible();
     expect(within(card as HTMLElement).getByText(/cessée depuis le 30\/09\/2026/)).toBeVisible();
     expect(within(card as HTMLElement).getByText('6 à 9 salariés')).toBeVisible();
     expect(within(card as HTMLElement).getByText('Petite ou moyenne entreprise (PME)')).toBeVisible();

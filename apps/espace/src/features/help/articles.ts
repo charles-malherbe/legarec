@@ -586,7 +586,6 @@ export const ARTICLES: Article[] = [
               'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, « Lire la transcription » sur un appel résumé par l’assistant IA, pour le Directeur, le Responsable du recouvrement et le Développeur, chaque écoute et chaque lecture au journal d’audit) et messages de l’espace paiement, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès. « Envois automatiques » ne garde que ce qui est parti par Resend (e-mails), SMS Partner (SMS) ou MySendingBox (courriers), le nom du service sur chaque ligne ; « Preuves d’envoi » liste les fichiers qui prouvent un envoi ([Suivre un courrier](/aide/envoyer-une-relance#suivi-courrier)).',
               'Documents : les courriers, pièces et quittances du dossier, par catégorie. Un clic sur un document l’ouvre sous la liste : aperçu, statut, « Télécharger », « Partager au créancier », « Envoyer » et « Historique », comme dans [Documents](/documents) ; « Retour à la liste » le referme.',
               'Déposer des fichiers dans un dossier : au-dessus des documents d’un dossier ouvert sur lequel vous agissez, glissez des PDF ou des images dans « Déposez des fichiers dans ce dossier » (10 Mo au plus par fichier, plusieurs à la fois), ou utilisez « Choisir des fichiers », puis « Déposer ». La confirmation récapitule le dossier, chaque fichier et sa taille. Chaque fichier affiche ensuite son état : « Envoi en cours… », « Déposé », ou « Refusé » avec la raison ; la liste se met à jour. Un fichier déposé va dans ce dossier seulement, même s’il cite la facture d’un autre dossier : dans « Factures du créancier » s’il cite une seule facture du dossier (le débiteur la télécharge alors dans son espace, une fois le fichier analysé par l’antivirus), sinon dans « Justificatifs et preuves ». Le Directeur, en lecture seule sur le dossier d’un autre collaborateur, ne voit pas cette zone, et un dossier réglé ou irrécouvrable n’en a pas.',
-              'Commentaires : les commentaires internes de l’équipe, sur le débiteur ou sur une facture du dossier ([détail](/aide/statuts-dossier#commentaires)).',
             ],
           },
           {
@@ -620,29 +619,6 @@ text: 'En tête de la fiche : le nom du débiteur et son statut, les boutons d�
         ],
       },
       {
-        id: 'commentaires',
-        title: 'Commentaires internes',
-        blocks: [
-          {
-            kind: 'p',
-            text: 'L’onglet « Commentaires » de la fiche réunit les commentaires internes de l’équipe sur le dossier ; son libellé en donne le nombre. Ils sont lus par tous ceux qui voient le dossier, et jamais par le débiteur : ils n’apparaissent dans aucun courrier, e-mail ou export, ni dans ce que lit l’assistant IA. Le créancier n’en lit aucun, sauf ceux qu’un collaborateur choisit un par un en préparant le dossier qui lui est remis ([voir](/aide/statuts-dossier#dossier-creancier)) : écrivez-les en pensant qu’ils peuvent être communiqués.',
-          },
-          {
-            kind: 'list',
-            items: [
-              'Écrire : dans « Concerne », choisissez « Le débiteur » ou une facture du dossier (« Facture F-… »), écrivez le commentaire (texte simple, sans balise HTML, 2 000 caractères au plus), puis « Ajouter le commentaire ». Chaque commentaire affiche son auteur, sa date et son heure (heure de Paris), et « pour le compte du Directeur » quand le Responsable l’a écrit sous la délégation administrative. L’historique note « Commentaire interne » et ce qu’il concerne, jamais son texte.',
-              'Filtrer : « Afficher » ne garde que les commentaires sur le débiteur ou sur une facture. Dans le tableau des factures, « 2 commentaires » sur une ligne ouvre l’onglet filtré sur cette facture.',
-              'Modifier ou supprimer : seul l’auteur d’un commentaire voit « Modifier » et « Supprimer » ; un commentaire modifié porte « modifié le … ». Après « Supprimer », « Annuler » dans le message qui suit le rétablit. Personne ne modifie le commentaire d’un autre, pas même le Directeur.',
-              'Qui écrit : ceux qui agissent sur le dossier (son gestionnaire, le Responsable du recouvrement, le Directeur sur ses dossiers, le Développeur). Le Directeur lit les commentaires des dossiers des autres collaborateurs sans pouvoir en écrire.',
-            ],
-          },
-          {
-            kind: 'note',
-            text: 'Les commentaires suivent la conservation du dossier : ils disparaissent avec ses données, cinq ans après sa clôture ou dès un effacement demandé par le débiteur. Chaque ajout, modification, suppression et rétablissement est noté au journal d’audit, sans le texte.',
-          },
-        ],
-      },
-      {
         id: 'dossier-creancier',
         title: 'Préparer le dossier pour le créancier',
         blocks: [
@@ -653,7 +629,7 @@ text: 'En tête de la fiche : le nom du débiteur et son statut, les boutons d�
           {
             kind: 'list',
             items: [
-              'Commentaires internes : aucun n’y figure par défaut. « Inclure des commentaires internes » en montre la liste, où rien n’est coché ; cochez un par un ceux que le créancier pourra lire, y compris ceux d’un collègue (100 au plus). Le PDF donne leur date et ce qu’ils concernent, jamais le nom de leur auteur ; le code d’accès du débiteur y est masqué.',
+              'Commentaires internes (ceux écrits avant le retrait de l’onglet « Commentaires », le 20/12/2026) : aucun n’y figure par défaut. « Inclure des commentaires internes » en montre la liste, où rien n’est coché ; cochez un par un ceux que le créancier pourra lire, y compris ceux d’un collègue (100 au plus). Le PDF donne leur date et ce qu’ils concernent, jamais le nom de leur auteur ; le code d’accès du débiteur y est masqué.',
               'Relire, puis partager : « Préparer le PDF » range le fichier dans les documents du dossier, « Non partagé », et l’ouvre. Relisez-le, puis « Partager au créancier » ; la confirmation rappelle le nombre de commentaires inclus. Il apparaît alors dans « Relevés et rapports » de son espace.',
               'Un commentaire choisi qui change ou disparaît avant l’écriture du PDF arrête la préparation : relisez les commentaires, puis recommencez. Une fois écrit, le PDF garde leur texte, même si l’auteur les modifie ou les supprime ensuite.',
               'Ce PDF ne part jamais au débiteur : « Envoyer » n’est pas proposé. L’historique du dossier et le journal d’audit notent la préparation et le nombre de commentaires, jamais leur texte.',
