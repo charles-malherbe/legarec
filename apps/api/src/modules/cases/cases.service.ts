@@ -301,7 +301,8 @@ export class CasesService {
 
   /**
    * The case an address names: its identifier, or the SIRET of its company, with its reference when there are several
-   * (`CASE_KEY`). Only among the cases this person reads; by the SIRET alone, the open one opened last.
+   * (`CASE_KEY`). Among the cases this person reads, by the SIRET alone the open one opened last; else the case of someone
+   * else, refused by `detail` (20/12/2026).
    */
   private async addressed(key: string): Promise<string> {
     const [, siret, reference] = CASE_KEY.exec(key) ?? [];
@@ -311,8 +312,11 @@ export class CasesService {
       orderBy: [{ closedOn: { sort: 'desc', nulls: 'first' } }, { openedOn: 'desc' }, { reference: 'desc' }],
       select: { id: true },
     });
-    if (!found) throw notFound();
-    return found.id;
+    if (found) return found.id;
+    // A case of someone else, by its SIRET: « Accès refusé », as by its identifier (20/12/2026), for those told it exists.
+    const [other] = await this.database.tx.$queryRaw<{ id: string | null }[]>`SELECT app.case_by_siret(${siret}, ${reference ?? null}) AS id`;
+    if (other?.id) return other.id;
+    throw notFound();
   }
 
   async detail(actor: StaffActor, key: string): Promise<CaseDetail> {
