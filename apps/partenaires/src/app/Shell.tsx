@@ -89,7 +89,7 @@ export function Shell() {
         <Bouton label="+ Déposer des créances" href="/depot" />
         <BoutonsAffichage value={shown} onChange={(next) => void saveDisplay(next)} />
         <span className={css.creditor}>
-          <Avatar title={personName(user.firstName, user.lastName)} tone="or" size={40} />
+          <Avatar title={personName(user.firstName, user.lastName)} size={40} />
           <span className={css.lines}>
             <strong>{personName(user.firstName, user.lastName)}</strong>
             <button type="button" className={css.logout} onClick={askLogout}>

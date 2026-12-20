@@ -231,7 +231,28 @@
   display: inline-block;
   max-width: 100%;
 }
+/* Framed as the key figures of every page header, when they lie on the page itself. */
+.framed {
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.framed > div {
+  padding-inline: var(--sp-5);
+}
 
+/* The head of a debtor or of a creditor, on the page itself since the redesign (20/12/2026): the name and the actions, the
+   facts, the figures in their frame, the tabs. */
+.record {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+.record > .fiche {
+  padding: 0;
+}
 .fiche {
   display: flex;
   flex-wrap: wrap;
@@ -431,7 +452,7 @@
 }
 .rowButton[aria-current='true'] {
   background: var(--bleu-pale);
-  box-shadow: inset 3px 0 0 var(--or);
+  box-shadow: inset 3px 0 0 var(--marine-text);
 }
 .scroll {
   max-height: 68vh;

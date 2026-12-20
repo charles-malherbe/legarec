@@ -11,7 +11,7 @@ const CarteChaleur = lazy(() => import('./GraphiquesActivite').then((module) => 
 const Anneaux = lazy(() => import('./GraphiquesActivite').then((module) => ({ default: module.Anneaux })));
 
 const KINDS = Object.keys(ACTIVITY_LABELS) as ActivityKind[];
-const COLORS: Record<ActivityGoal['id'], string> = { calls: 'var(--marine)', promises: 'var(--or)', cashed: 'var(--success)' };
+const COLORS: Record<ActivityGoal['id'], string> = { calls: 'var(--marine)', promises: 'var(--info)', cashed: 'var(--success)' };
 const number = (value: number) => value.toLocaleString('fr-FR');
 const actions = (count: number) => (count === 0 ? 'aucune action' : `${number(count)} action${count > 1 ? 's' : ''}`);
 const DETAIL: Record<ActivityGoal['id'], (goal: ActivityGoal) => string> = {
