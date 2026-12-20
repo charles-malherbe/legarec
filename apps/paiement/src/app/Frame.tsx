@@ -12,7 +12,7 @@ export function Frame({ children, nav, tools, creditor }: { children: ReactNode;
       <a href="#contenu" className={css.skip}>
         Aller au contenu
       </a>
-      <EntetePublique homeHref={nav ? '/espace' : '/'} maxWidth="1128px" nav={nav}>
+      <EntetePublique subtitle="Espace paiement" homeHref={nav ? '/espace' : '/'} maxWidth="1128px" nav={nav}>
         <span className={css.secure}>
           <Icone icon="lock" size={14} />
           Espace sécurisé
@@ -26,7 +26,7 @@ export function Frame({ children, nav, tools, creditor }: { children: ReactNode;
         <BoutonsAffichage value={shown} onChange={show} />
         {tools}
       </EntetePublique>
-      <AnnonceDePage section="Espace débiteur" />
+      <AnnonceDePage section="Espace paiement" />
       <main id="contenu" className={css.main} tabIndex={-1}>
         {children}
       </main>

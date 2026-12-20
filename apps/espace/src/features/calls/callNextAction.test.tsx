@@ -74,7 +74,7 @@ describe('the next action of the call sheet', () => {
     expect(read()).toBe(`Prochaine action : ${NEW_TRY}`);
     // The SMS leaves only when its box is ticked, after the confirmation.
     await userEvent.click(screen.getByRole('checkbox', { name: /^Envoyer un SMS avec le lien/u }));
-    expect(read()).toBe(`Prochaine action : SMS avec le lien de l’espace débiteur envoyé au mobile · ${NEW_TRY}`);
+    expect(read()).toBe(`Prochaine action : SMS avec le lien de l’espace paiement envoyé au mobile · ${NEW_TRY}`);
 
     await pick('Pas de réponse', 'NON_REPONSE');
     expect(read()).toBe(`Prochaine action : ${NEW_TRY}`);

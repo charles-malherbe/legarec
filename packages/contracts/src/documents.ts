@@ -134,7 +134,7 @@ export type ComposeChannel = z.infer<typeof composeChannel>;
 export const COMPOSE_CHANNELS: Record<ComposeChannel, string> = {
   EMAIL_PDF: 'E-mail avec PDF joint',
   // The debtor space, where the proposal of a plan is signed by a one-time code (« Signer l’échéancier », question 449).
-  EMAIL_SIGNATURE: 'E-mail avec lien vers l’espace débiteur',
+  EMAIL_SIGNATURE: 'E-mail avec lien vers l’espace paiement',
   REGISTERED_LETTER: 'Lettre recommandée avec AR (MySendingBox)',
   LETTER: 'Courrier simple (MySendingBox)',
   DOWNLOAD: 'Télécharger seulement',

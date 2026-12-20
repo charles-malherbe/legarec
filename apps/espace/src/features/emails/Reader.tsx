@@ -125,12 +125,12 @@ function MessageHeading({ mail }: { mail: EmailThread }) {
                   &gt;
                 </span>
               )}
-              {portal && (mail.email ? ' · via l’espace débiteur' : 'via l’espace débiteur')}
+              {portal && (mail.email ? ' · via l’espace paiement' : 'via l’espace paiement')}
             </span>
           </span>
           <span className={layout.hint}>
             {portal ? (
-              'Espace débiteur'
+              'Espace paiement'
             ) : (
               <>
                 À : <Address value="recouvrement@legarec.fr" />

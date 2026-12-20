@@ -474,7 +474,7 @@ export class CasesService {
         ).map((message) => ({
           id: message.id,
           channel: message.side === 'DEBTOR' ? ('PORTAL_IN' as const) : ('PORTAL_OUT' as const),
-          title: message.side === 'DEBTOR' ? 'Message dans l’espace débiteur' : 'Réponse du cabinet',
+          title: message.side === 'DEBTOR' ? 'Message dans l’espace paiement' : 'Réponse du cabinet',
           text: message.text,
           when: longDay(message.createdAt),
           delivery: message.side === 'STAFF' ? ('SENT' as const) : null,

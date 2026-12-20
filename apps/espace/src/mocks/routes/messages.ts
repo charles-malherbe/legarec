@@ -119,7 +119,7 @@ const seedMails = (): EmailThread[] => [
     due: 4820000,
     time: 'Hier',
     date: 'ven. 20 nov. 2026, 17:20',
-    subject: 'Message de l’espace débiteur',
+    subject: 'Message de l’espace paiement',
     body: 'Vous trouverez ci-joint notre justificatif de virement.',
     attachment: 'justificatif.pdf',
   }),
@@ -228,7 +228,7 @@ const seedMails = (): EmailThread[] => [
       facts: [
         { k: 'Dossier rattaché', v: 'Fromagerie Durand · LGR-2026-00181' },
         { k: 'Intention', v: 'Paiement de F-2026-0902 cette semaine' },
-        { k: 'Réponse attendue', v: 'Lien vers l’espace débiteur (RIB, consignes chèque)' },
+        { k: 'Réponse attendue', v: 'Lien vers l’espace paiement (RIB, consignes chèque)' },
       ],
       actions: ['Envoyer le RIB'],
       categoryProposed: true,
@@ -473,7 +473,7 @@ const TEMPLATES: MessageTemplate[] = [
     use: 'NEW',
     name: 'Relance amiable n°1',
     subject: 'Votre dossier',
-    text: 'Bonjour,\n\nSauf erreur de notre part, votre dossier présente toujours un solde impayé. Les moyens de paiement, virement ou chèque, sont indiqués dans votre espace débiteur.',
+    text: 'Bonjour,\n\nSauf erreur de notre part, votre dossier présente toujours un solde impayé. Les moyens de paiement, virement ou chèque, sont indiqués dans votre espace paiement.',
   },
   {
     id: 'promesse',
@@ -487,7 +487,7 @@ const TEMPLATES: MessageTemplate[] = [
     use: 'BOTH',
     name: 'Proposition d’échéancier',
     subject: 'Proposition d’échéancier',
-    text: 'Bonjour,\n\nComme convenu, nous vous proposons un règlement en plusieurs mensualités. Vous pouvez consulter et signer la proposition dans votre espace débiteur.',
+    text: 'Bonjour,\n\nComme convenu, nous vous proposons un règlement en plusieurs mensualités. Vous pouvez consulter et signer la proposition dans votre espace paiement.',
   },
   {
     id: 'paiement',

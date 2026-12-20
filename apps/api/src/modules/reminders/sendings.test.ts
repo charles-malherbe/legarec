@@ -981,7 +981,7 @@ describe('the reminder leaves by the provider', () => {
     expect((await compose(without)).body).toEqual({ code: 'NO_FIRST_LETTER' });
   });
 
-  it('proposes a plan by the notice of the debtor space (Rédiger un courrier, « E-mail avec lien vers l’espace débiteur »)', async () => {
+  it('proposes a plan by the notice of the debtor space (Rédiger un courrier, « E-mail avec lien vers l’espace paiement »)', async () => {
     const compose = (made: Made, body: Record<string, unknown> = {}) =>
       call('officerA', 'POST', '/documents/compose', {
         template: 'PAYMENT_PLAN',

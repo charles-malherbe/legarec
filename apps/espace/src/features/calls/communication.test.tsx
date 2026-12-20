@@ -160,7 +160,7 @@ describe('e-mails', () => {
   });
   it('filters debtor portal messages and flags unverified ones', async () => {
     openAs('cl', '/e-mails');
-    await userEvent.click(await screen.findByRole('tab', { name: /Espace débiteur/ }));
+    await userEvent.click(await screen.findByRole('tab', { name: /Espace paiement/ }));
     expect(await screen.findByText(/« non vérifié »/)).toBeVisible();
   });
   it('composes with a signature without any mobile number', async () => {
@@ -289,7 +289,7 @@ describe('e-mails', () => {
   it('offers the account statement with an e-mail of a case only, and counts its messages in good French', async () => {
     openAs('cl', '/e-mails');
     expect(await screen.findByRole('checkbox', { name: 'Joindre le relevé de compte' })).toBeVisible();
-    await userEvent.click(screen.getByRole('tab', { name: /Espace débiteur/ }));
+    await userEvent.click(screen.getByRole('tab', { name: /Espace paiement/ }));
     expect(await screen.findByText(/^1 message( ·|$)/)).toBeVisible();
     expect(screen.queryByRole('checkbox', { name: 'Joindre le relevé de compte' })).toBeNull();
   });
@@ -359,7 +359,7 @@ describe('e-mails', () => {
     expect(within(answer).getByRole('button', { name: 'Envoyer' })).toBeVisible();
     // The address breaks at its dots on a narrow screen, and still reads whole.
     expect(screen.getByText(/^<j\.ferrand@batiplus\.example>$/)).toBeVisible();
-    await userEvent.click(screen.getByRole('tab', { name: /Espace débiteur/ }));
+    await userEvent.click(screen.getByRole('tab', { name: /Espace paiement/ }));
     expect((await screen.findByText('justificatif.pdf')).parentElement).toHaveTextContent(/^Pièce jointe : justificatif\.pdf$/);
     // An unverified message of the debtor portal is answered by e-mail, from the professional address.
     expect(screen.getByRole('region', { name: 'Répondre à Bâtiplus SAS · de cl@legarec.fr' })).toBeVisible();
@@ -385,7 +385,7 @@ describe('e-mails', () => {
   });
   it('opens on the tab and the folder named in the address (14/12/2026)', async () => {
     openAs('cl', '/e-mails?onglet=espace-debiteur');
-    expect(await screen.findByRole('tab', { name: /Espace débiteur/ })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('tab', { name: /Espace paiement/ })).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByText(/^1 message( ·|$)/)).toBeVisible();
   });
   it('opens on the archived messages with ?boite=archives (14/12/2026)', async () => {
@@ -396,7 +396,7 @@ describe('e-mails', () => {
   it('says when the filters, not the folder, leave the list empty, and clears them (14/12/2026)', async () => {
     openAs('cl', '/e-mails');
     await screen.findByRole('list', { name: 'Messages' });
-    await userEvent.click(screen.getByRole('tab', { name: /Espace débiteur/ }));
+    await userEvent.click(screen.getByRole('tab', { name: /Espace paiement/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Rebond' }));
     expect(await screen.findByText('Aucun e-mail avec ces filtres')).toBeVisible();
     expect(screen.queryByText('Boîte vide')).toBeNull();

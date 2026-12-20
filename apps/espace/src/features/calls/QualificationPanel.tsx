@@ -176,7 +176,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
       ...(recapping && recapTo ? { recapRecipient: recapTo } : {}),
     };
     const sendings = [
-      sheet.absent?.smsLink && 'SMS avec le lien de l’espace débiteur',
+      sheet.absent?.smsLink && 'SMS avec le lien de l’espace paiement',
       recapping &&
         recapTo &&
         `${state.outcome === 'PROMISE_TO_PAY' ? 'E-mail de confirmation de promesse' : 'Récapitulatif par e-mail'} à ${emailText(recapTo)}`,
@@ -269,7 +269,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
         : `rappel ${recallText}, ajouté à votre file d’appels et à l’agenda.`,
     DISPUTE: `${suspend ? 'relances suspendues · ' : ''}avis de ${companyName(target.creditor)} ${asking ? 'demandé dans son espace, onglet « Demandes ».' : 'à demander vous-même : « Demander au créancier » depuis la fiche du dossier.'}`,
     ALREADY_PAID: 'paiement à vérifier et justificatif à demander vous-même, depuis la fiche du dossier : « Enregistrer un paiement », « Écrire un e-mail ».',
-    ABSENT: `${smsLink ? 'SMS avec le lien de l’espace débiteur envoyé au mobile · ' : ''}${newTry}`,
+    ABSENT: `${smsLink ? 'SMS avec le lien de l’espace paiement envoyé au mobile · ' : ''}${newTry}`,
     NO_ANSWER: newTry,
     WRONG_NUMBER: 'appeler un autre numéro du débiteur, ou en trouver un vous-même et l’ajouter avec « Saisir le bon numéro ».',
   };
@@ -529,7 +529,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
         {state.outcome === 'ABSENT' && (
           <div className={css.box2}>
             <Case label="Message vocal laissé (sans mention du montant ni de la dette)" checked={voicemail} onToggle={setVoicemail} />
-            <Case label="Envoyer un SMS avec le lien de l’espace débiteur au mobile" checked={smsLink} onToggle={setSmsLink} />
+            <Case label="Envoyer un SMS avec le lien de l’espace paiement au mobile" checked={smsLink} onToggle={setSmsLink} />
           </div>
         )}
         {state.outcome === 'WRONG_NUMBER' && (
@@ -567,7 +567,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
         <Case
           label={
             state.outcome === 'PROMISE_TO_PAY'
-              ? 'Envoyer l’e-mail de confirmation de promesse avec le lien de l’espace débiteur'
+              ? 'Envoyer l’e-mail de confirmation de promesse avec le lien de l’espace paiement'
               : 'Envoyer un récapitulatif de l’échange par e-mail'
           }
           checked={recapping}

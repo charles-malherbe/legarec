@@ -9,7 +9,7 @@ export type AccountSession = z.infer<typeof accountSession>;
 export const NOTIFICATION_KINDS = [
   { id: 'payment', label: 'Paiement reçu', detail: 'Virement rapproché ou chèque encaissé', inApp: true, email: true },
   { id: 'promise', label: 'Promesse non tenue', detail: 'Le jour suivant la date promise', inApp: true, email: true },
-  { id: 'message', label: 'Réponse d’un débiteur', detail: 'E-mail, SMS ou message de l’espace débiteur', inApp: true, email: false },
+  { id: 'message', label: 'Réponse d’un débiteur', detail: 'E-mail, SMS ou message de l’espace paiement', inApp: true, email: false },
   { id: 'deadline', label: 'Délai judiciaire proche', detail: '10 jours, 3 jours et la veille', inApp: true, email: true },
   { id: 'creditor', label: 'Décision d’un créancier', detail: 'Accord ou refus d’échéancier, de contentieux', inApp: true, email: true },
   { id: 'failure', label: 'Échec d’envoi', detail: 'E-mail rejeté, SMS non distribué', inApp: true, email: false },

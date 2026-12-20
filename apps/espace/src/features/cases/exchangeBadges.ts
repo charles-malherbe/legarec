@@ -10,8 +10,8 @@ export const CHANNEL: Record<Exchange['channel'], { label: string; tone: Tone }>
   SMS_OUT: { label: 'SMS envoyé', tone: 'marine' },
   LETTER: { label: 'Courrier', tone: 'neutral' },
   REGISTERED_LETTER: { label: 'LRAR', tone: 'neutral' },
-  PORTAL_IN: { label: 'Espace débiteur', tone: 'teal' },
-  PORTAL_OUT: { label: 'Réponse · espace débiteur', tone: 'marine' },
+  PORTAL_IN: { label: 'Espace paiement', tone: 'teal' },
+  PORTAL_OUT: { label: 'Réponse · espace paiement', tone: 'marine' },
 };
 export const THREAD_PAGES = { EMAIL: '/e-mails', SMS: '/sms' } as const;
 export const DELIVERY: Record<NonNullable<Exchange['delivery']>, Tone> = {

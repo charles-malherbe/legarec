@@ -381,7 +381,7 @@ export type SmsThread = z.infer<typeof smsThread>;
 export const smsData = z.object({
   threads: z.array(smsThread),
   total: z.number().int(),
-  /** « Ajouter le lien de l’espace débiteur »: the address of the payment portal, as written in the SMS (`paiement.legarec.fr`). */
+  /** « Ajouter le lien de l’espace paiement »: the address of the payment portal, as written in the SMS (`paiement.legarec.fr`). */
   portalLink: z.string(),
   stopNotice: z.string(),
   /**

@@ -195,7 +195,7 @@ export function PlansPage() {
   const remindMany = () =>
     confirm({
       title: `Envoyer un rappel à ${counted(picked.length, 'débiteur')} ?`,
-      body: 'Chaque débiteur reçoit par e-mail le rappel de sa prochaine échéance, à l’adresse principale du dossier, avec le lien de l’espace débiteur.',
+      body: 'Chaque débiteur reçoit par e-mail le rappel de sa prochaine échéance, à l’adresse principale du dossier, avec le lien de l’espace paiement.',
       confirmLabel: 'Envoyer les rappels',
       details: [
         { k: 'Débiteurs', v: namesOf(picked.map(debtorName)) },
@@ -235,7 +235,7 @@ export function PlansPage() {
   const remind = (plan: PaymentPlan, due: NonNullable<ReturnType<typeof next>>) =>
     confirm({
       title: `Envoyer un rappel à ${debtorName(plan)} ?`,
-      body: 'Un e-mail rappelle la prochaine échéance à l’adresse principale du dossier, avec le lien de l’espace débiteur.',
+      body: 'Un e-mail rappelle la prochaine échéance à l’adresse principale du dossier, avec le lien de l’espace paiement.',
       confirmLabel: 'Envoyer le rappel',
       details: [
         { k: 'Débiteur', v: debtorName(plan) },
