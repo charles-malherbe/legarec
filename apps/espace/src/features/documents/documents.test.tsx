@@ -111,7 +111,7 @@ it('compares the address with the Sirene register in the confirmation of a regis
   expect(asked).toEqual(['51233487100088']);
   await userEvent.keyboard('{Escape}');
   // A plain letter, or an individual: no line.
-  await userEvent.selectOptions(screen.getByLabelText('Envoi'), 'Courrier simple (MySendingBox)');
+  await userEvent.click(screen.getByRole('radio', { name: /^Courrier simple/ }));
   await userEvent.click(screen.getByRole('button', { name: 'Générer et envoyer' }));
   expect((await inDialog()).queryByText('Répertoire Sirene')).toBeNull();
 });
@@ -123,8 +123,22 @@ it('blocks a reminder without a first letter and hides the indemnity for an indi
   expect(screen.queryByRole('switch', { name: /indemnité/ })).toBeNull();
   await userEvent.click(screen.getByRole('radio', { name: /Relance amiable/ }));
   // Before the first letter, the friendly reminder leaves by registered letter only (question 83).
-  await userEvent.selectOptions(screen.getByLabelText('Envoi'), 'Lettre recommandée avec AR (MySendingBox)');
+  await userEvent.click(screen.getByRole('radio', { name: /^Lettre recommandée avec AR/ }));
   expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeEnabled();
+});
+it('shows where the letter goes and sums it up before sending', async () => {
+  openAs('cl', '/documents/rediger');
+  await userEvent.click(await screen.findByRole('button', { name: /Paul MEUNIER/ }));
+  const chosen = screen.getByLabelText('Destinataire choisi');
+  expect(within(chosen).getByText('Adressé à')).toBeVisible();
+  expect(within(chosen).getByText('Aucun enregistré')).toBeVisible();
+  const recap = screen.getByLabelText('Récapitulatif');
+  expect(within(recap).getByText('Mise en demeure')).toBeVisible();
+  expect(within(recap).getByText('Paul MEUNIER')).toBeVisible();
+  // The channel advised for the model is marked, and choosing another one shows in the summary.
+  expect(screen.getByRole('radio', { name: /^Lettre recommandée avec AR.*conseillé/ })).toBeChecked();
+  await userEvent.click(screen.getByRole('radio', { name: /^Télécharger seulement/ }));
+  expect(within(recap).getByText('Télécharger seulement')).toBeVisible();
 });
 it('keeps the access code and bank details as placeholders', async () => {
   openAs('cl', '/documents/rediger');
