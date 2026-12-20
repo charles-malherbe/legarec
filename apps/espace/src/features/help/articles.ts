@@ -124,7 +124,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Paramètres se trouve en bas du menu. Une page que votre rôle n’ouvre pas n’est pas proposée : un Gestionnaire de créances ne voit pas la rubrique Finances. Pour écrire un courrier, « Créer › Courrier » en haut de l’écran. Le menu peut être réduit à ses icônes et chaque rubrique se replie : ces choix sont gardés dans votre profil. Sous 1024 px de large, le menu s’ouvre en tiroir.',
+            text: 'Paramètres se trouve en bas du menu. Une page que votre rôle n’ouvre pas n’est pas proposée : un Gestionnaire de créances ne voit pas la rubrique Finances. Pour écrire un courrier, « Créer › Courrier » en haut de l’écran. Un nombre sur fond or attend une action du cabinet : les relances du jour et les accords de créancier en attente au contentieux ; les autres nombres (appels en file, e-mails et SMS non lus, gestionnaires en ligne) informent seulement. Le menu peut être réduit à ses icônes, avec « Réduire le menu » ou d’un clic sur son bord droit (le nom de chaque page s’affiche alors au survol), et chaque rubrique se replie : ces choix sont gardés dans votre profil. Sous 1024 px de large, le menu s’ouvre en tiroir.',
           },
           { kind: 'note', text: SOON },
         ],
@@ -280,7 +280,7 @@ export const ARTICLES: Article[] = [
     ],
     related: ['recherche-et-raccourcis', 'regler-l-affichage', 'roles-et-permissions'],
     // « État des services » (13/12/2026), then its summary and its families (13/12/2026).
-    updated: '19/12/2026',
+    updated: '20/12/2026',
   },
   {
     slug: 'recherche-et-raccourcis',
@@ -2502,7 +2502,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'La page se lit de haut en bas, dans l’ordre de la journée. D’abord ce qui est à faire aujourd’hui : l’alerte des créances déposées à valider (Directeur et Responsable), « Priorités du jour » et, à côté, « En direct ». Puis la période (« Cette semaine », « Ce mois », l’année en cours), le créancier choisi et les quatre chiffres clés : « Encours total », « Échu à plus de 30 jours », « Recouvré » (sur la période choisie) et « Factures recouvrées ». Enfin les graphiques, « Montants recouvrés » et « Balance âgée », et les listes : « Encours par créancier », « Principaux débiteurs » et « Équipe aujourd’hui » (pas pour un Gestionnaire). Sur un écran large, les cartes d’une même rangée ont la même hauteur ; sur un écran étroit ou avec un texte agrandi, elles passent l’une sous l’autre, et « Encours par créancier » donne une fiche par créancier. Dans « Encours par créancier », le plus gros encours vient en premier ; sous chaque nom, le SIREN, le secteur, le nombre de débiteurs et de factures ; sous chaque encours, une barre or le compare au plus gros et sa part de l’encours total est écrite (« 30 % de l’encours »).',
+            text: 'La page se lit de haut en bas, dans l’ordre de la journée. D’abord ce qui est à faire aujourd’hui : l’alerte des créances déposées à valider (Directeur et Responsable), « Priorités du jour » et, à côté, « En direct ». Puis la période (« Cette semaine », « Ce mois », l’année en cours), le créancier choisi et les quatre chiffres clés : « Encours total », « Échu à plus de 30 jours », « Recouvré » (sur la période choisie) et « Factures recouvrées ». Enfin les graphiques, « Montants recouvrés » et « Balance âgée », et les listes : « Encours par créancier », « Principaux débiteurs » et « Équipe aujourd’hui » (pas pour un Gestionnaire). Sur un écran large, les cartes d’une même rangée ont la même hauteur ; sur un écran étroit ou avec un texte agrandi, elles passent l’une sous l’autre, et « Encours par créancier » donne une fiche par créancier. Dans « Encours par créancier », le plus gros encours vient en premier ; sous chaque nom, le SIREN, le secteur, le nombre de débiteurs et de factures ; sous chaque encours, une barre bleue le compare au plus gros et sa part de l’encours total est écrite (« 30 % de l’encours »).',
           },
           {
             kind: 'p',
@@ -2510,7 +2510,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les graphiques ne remplacent jamais les chiffres, toujours écrits à côté. Dans « Montants recouvrés », chaque mois a sa barre, avec le mois et son montant écrits dessous ; sur un écran étroit avec un texte agrandi, chaque mois devient une ligne, le mois avant sa barre et le montant après. Le mois en cours est en marine et le trait pointillé or marque l’objectif mensuel. Une jauge dessine la part de cet objectif atteinte le dernier mois ; au-delà de l’objectif, l’arc continue et un trait or marque l’objectif. Dans « Balance âgée », chaque ancienneté a sa barre, à la longueur de son encours, avec son montant et sa part au bout de la ligne.',
+            text: 'Les graphiques ne remplacent jamais les chiffres, toujours écrits à côté. Dans « Montants recouvrés », chaque mois a sa barre, avec le mois et son montant écrits dessous ; sur un écran étroit avec un texte agrandi, chaque mois devient une ligne, le mois avant sa barre et le montant après. Le mois en cours est en marine et le trait pointillé gris marque l’objectif mensuel. Une jauge dessine la part de cet objectif atteinte le dernier mois ; au-delà de l’objectif, l’arc continue et un trait clair marque l’objectif. Dans « Balance âgée », une seule barre partage l’encours par ancienneté, du bleu clair (non échu) au marine, puis au rouge pour le plus ancien ; dessous, chaque ancienneté a sa ligne, avec son montant et sa part. Dans « Priorités du jour », le bouton de la première action encore à faire est en marine.',
           },
         ],
       },
@@ -2554,7 +2554,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Le Directeur voit tous les gestionnaires, le Responsable son équipe, un Gestionnaire ses seuls résultats. Chaque colonne se trie d’un clic sur son titre ; sur un téléphone, chaque gestionnaire a sa carte. Pour « Mois » et tous les créanciers, l’objectif mensuel de [Paramètres › Règles et validations](/parametres/regles) s’affiche s’il est rempli, avec une jauge de la part atteinte ; au-delà de l’objectif, l’arc continue et un trait or marque l’objectif. Dès deux gestionnaires, « Recouvré par gestionnaire » dessine le recouvré de chacun sur la période, dans l’ordre des noms comme le tableau, quel que soit son tri, avec « Sans gestionnaire » pour les dossiers de personne : chaque montant est écrit au bout de sa barre. « Suivi détaillé » ouvre l’onglet [Équipe](/rapports?onglet=equipe). Ce suivi sert à organiser le travail et à former, sans classement.',
+            text: 'Le Directeur voit tous les gestionnaires, le Responsable son équipe, un Gestionnaire ses seuls résultats. Chaque colonne se trie d’un clic sur son titre ; sur un téléphone, chaque gestionnaire a sa carte. Pour « Mois » et tous les créanciers, l’objectif mensuel de [Paramètres › Règles et validations](/parametres/regles) s’affiche s’il est rempli, avec une jauge de la part atteinte ; au-delà de l’objectif, l’arc continue et un trait clair marque l’objectif. Dès deux gestionnaires, « Recouvré par gestionnaire » dessine le recouvré de chacun sur la période, dans l’ordre des noms comme le tableau, quel que soit son tri, avec « Sans gestionnaire » pour les dossiers de personne : chaque montant est écrit au bout de sa barre. « Suivi détaillé » ouvre l’onglet [Équipe](/rapports?onglet=equipe). Ce suivi sert à organiser le travail et à former, sans classement.',
           },
         ],
       },
@@ -2638,7 +2638,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'gerer-les-comptes'],
-    updated: '19/12/2026',
+    updated: '20/12/2026',
   },
   // Comptes, rôles et sécurité
   {

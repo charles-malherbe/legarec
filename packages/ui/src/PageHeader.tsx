@@ -47,14 +47,16 @@ export interface ChiffresClesProps {
   label: string;
   stats: Omit<IndicateurProps, 'variant'>[];
   loading?: boolean;
+  /** `lg`: the figures of the dashboard, read from afar; the amounts of a narrow cell keep the usual size. */
+  size?: IndicateurProps['size'];
 }
 
 /** The row of key figures of a page header, drawn on its own where a page places it lower (the dashboard, 14/12/2026). */
-export function ChiffresCles({ label, stats, loading }: ChiffresClesProps) {
+export function ChiffresCles({ label, stats, loading, size }: ChiffresClesProps) {
   return (
     <section aria-label={label} className={css.stats}>
       {stats.map((stat) => (
-        <Indicateur key={stat.label} {...stat} variant="cell" loading={loading} />
+        <Indicateur key={stat.label} {...stat} size={stat.size ?? size} variant="cell" loading={loading} />
       ))}
     </section>
   );

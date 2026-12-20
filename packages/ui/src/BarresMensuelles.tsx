@@ -38,7 +38,7 @@ export function BarresMensuelles({ data, target, rows = false }: BarresMensuelle
             <Cell key={item.label} fill={index === data.length - 1 ? 'var(--marine)' : 'var(--data-1)'} />
           ))}
         </Bar>
-        {target ? <ReferenceLine {...(rows ? { x: target } : { y: target })} stroke="var(--or)" strokeDasharray="6 4" strokeWidth={2} /> : null}
+        {target ? <ReferenceLine {...(rows ? { x: target } : { y: target })} stroke="var(--text-3)" strokeDasharray="6 4" strokeWidth={2} /> : null}
       </BarChart>
     </ResponsiveContainer>
   );

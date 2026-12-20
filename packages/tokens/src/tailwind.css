@@ -79,11 +79,19 @@
   --color-chart-4: var(--or);
   --color-chart-5: var(--ardoise);
 
+  /* The menu (shadcn « Sidebar », 20/12/2026). */
+  --color-sidebar: var(--surface);
+  --color-sidebar-foreground: var(--text);
+  --color-sidebar-accent: var(--bleu-pale);
+  --color-sidebar-accent-foreground: var(--marine-text);
+  --color-sidebar-border: var(--border);
+
   /* The colours of the brand and the tones of tokens.css, under their own names. */
   --color-marine: var(--marine);
   --color-marine-hover: var(--marine-hover);
   --color-marine-text: var(--marine-text);
   --color-nuit: var(--nuit);
+  --color-brand-marine: var(--brand-marine);
   --color-or: var(--or);
   --color-or-clair: var(--or-clair);
   --color-text: var(--text);

@@ -50,7 +50,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: var(--sp-4) var(--sp-5) var(--sp-5);
+  padding: var(--sp-2) var(--sp-5) var(--sp-5);
 }
 .heading {
   display: flex;
@@ -76,8 +76,7 @@
   justify-content: space-between;
   align-items: center;
   gap: var(--sp-3);
-  padding: var(--sp-4) var(--sp-5);
-  border-bottom: 1px solid var(--border);
+  padding: var(--sp-4) var(--sp-5) var(--sp-3);
 }
 .head a {
   font-size: var(--fs-sm);
@@ -101,8 +100,8 @@
   margin: 0;
   padding: 0;
 }
-.list li + li {
-  border-top: 1px solid var(--surface-3);
+.list li {
+  border-top: 1px solid var(--border);
 }
 .priority {
   display: flex;
@@ -116,29 +115,6 @@
 .priority[data-done] .title {
   text-decoration: line-through;
   color: var(--text-3);
-}
-.tile {
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  border-radius: var(--r-md);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--info-bg);
-  color: var(--info-fg);
-}
-.tile[data-tone='danger'] {
-  background: var(--danger-bg);
-  color: var(--danger-fg);
-}
-.tile[data-tone='warning'] {
-  background: var(--warning-bg);
-  color: var(--warning-fg);
-}
-.tile[data-tone='violet'] {
-  background: var(--violet-bg);
-  color: var(--violet-fg);
 }
 .text {
   flex: 1;
@@ -173,13 +149,16 @@
 .feed {
   list-style: none;
   margin: 0;
-  padding: var(--sp-2) var(--sp-5) var(--sp-4);
+  padding: 0 var(--sp-5) var(--sp-4);
 }
 .feed li {
   display: flex;
   gap: var(--sp-3);
   padding: var(--sp-2h) 0;
-  border-bottom: 1px solid var(--surface-3);
+  border-top: 1px solid var(--border);
+}
+.feed li:first-child {
+  border-top: 0;
 }
 .feedText {
   font-size: var(--fs-sm);
@@ -272,7 +251,7 @@
   color: var(--marine-text);
 }
 
-/* « Encours par créancier » (19/12/2026): the amount, a gold bar against the largest outstanding, and the share written. */
+/* « Encours par créancier » (19/12/2026): the amount, a bar against the largest outstanding, and the share written. */
 .share {
   display: flex;
   flex-direction: column;
@@ -294,7 +273,7 @@
   width: calc(var(--share) * 1%);
   height: 100%;
   border-radius: inherit;
-  background: var(--or);
+  background: var(--data-2);
 }
 /* One card per creditor on a narrow card (container of Tableau): the values read from the left. */
 @container tableau (max-width: 40rem) {

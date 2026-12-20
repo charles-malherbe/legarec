@@ -6,6 +6,22 @@ import { Logo } from './Logo';
 import { Icone } from './Icone';
 import type { IconName } from './icons';
 import { Identifiant } from './Identifiant';
+import {
+  Sidebar as SidebarPanel,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup as SidebarSection,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarRail,
+  SidebarSeparator,
+} from './shadcn/sidebar';
 import css from './Sidebar.module.css';
 
 export interface SidebarItem {
@@ -13,7 +29,8 @@ export interface SidebarItem {
   label: string;
   icon: IconName;
   count?: number;
-  countTone?: 'navy' | 'yellow' | 'rose' | 'muted';
+  /** `action`: it waits for someone of the firm, in gold; `plain` (by default): a figure, no more. */
+  countTone?: 'action' | 'plain';
   countLabel?: string;
   /** A page not finished yet: greyed with « Bientôt », still a link to it (DECISIONS.md, 28/11/2026). */
   soon?: boolean;
@@ -52,6 +69,7 @@ const cap = (count: number) => (count > 99 ? '99+' : String(count));
 const SEARCH_FROM = 8;
 const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
+/** The menu of the portal, built on the « Sidebar » of shadcn/ui (20/12/2026). */
 export function Sidebar({
   active,
   groups,
@@ -115,105 +133,119 @@ export function Sidebar({
     const has = !!entry.count;
     const name = `${entry.label}${entry.soon ? ', bientôt disponible' : ''}`;
     return (
-      <Link
-        key={entry.href}
-        to={entry.href}
-        className={css.link}
-        aria-current={on ? 'page' : undefined}
-        data-soon={entry.soon || undefined}
-        title={expanded ? undefined : name}
-        aria-label={expanded ? undefined : `${name}${has ? `, ${entry.count} ${entry.countLabel ?? ''}` : ''}`}
-        onClick={() => setDrawer(false)}
-      >
-        {on && <span aria-hidden className={css.marker} />}
-        <span className={css.linkIcon}>
-          <Icone icon={entry.icon} size={18} />
-        </span>
-        {expanded && <span className={css.linkLabel}>{entry.label}</span>}
-        {expanded && entry.soon && (
-          <span className={css.soon}>
-            Bientôt<span className={css.hidden}> disponible</span>
-          </span>
-        )}
-        {expanded && has && (
-          <span className={css.count} data-tone={entry.countTone ?? 'muted'}>
-            {cap(entry.count ?? 0)}
-            <span className={css.hidden}> {entry.countLabel}</span>
-          </span>
-        )}
-        {!expanded && has && entry.countTone !== 'muted' && <span aria-hidden className={css.dot} data-tone={entry.countTone} />}
-      </Link>
+      <SidebarMenuItem key={entry.href}>
+        <SidebarMenuButton asChild isActive={on} tooltip={name}>
+          <Link
+            to={entry.href}
+            aria-current={on ? 'page' : undefined}
+            data-soon={entry.soon || undefined}
+            aria-label={expanded ? undefined : `${name}${has ? `, ${entry.count} ${entry.countLabel ?? ''}` : ''}`}
+            onClick={() => setDrawer(false)}
+          >
+            <Icone icon={entry.icon} size={18} />
+            {expanded && <span className={css.linkLabel}>{entry.label}</span>}
+            {expanded && entry.soon && (
+              <span className={css.soon}>
+                Bientôt<span className={css.hidden}> disponible</span>
+              </span>
+            )}
+            {expanded && has && (
+              <SidebarMenuBadge tone={entry.countTone}>
+                {cap(entry.count ?? 0)}
+                <span className={css.hidden}> {entry.countLabel}</span>
+              </SidebarMenuBadge>
+            )}
+            {!expanded && has && entry.countTone === 'action' && <span aria-hidden className={css.dot} />}
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
     );
   };
 
   const current = creditors.find((creditor) => creditor.id === creditorId) ?? creditors[0];
   return (
-    <div ref={root} className={css.root}>
-      <section aria-label="Menu et créancier actif" className={css.mobile}>
-        <button ref={burger} type="button" className={css.burger} aria-label="Ouvrir le menu" aria-expanded={drawer} onClick={() => setDrawer(true)}>
-          <Icone icon="menu" size={18} />
-        </button>
-        <Link to="/" className={css.brand}>
-          <Logo size="sm" label="Legarec, retour au tableau de bord" />
-        </Link>
-        <span className={css.mobileScope}>{companyName(current?.name)}</span>
-      </section>
-      {drawer && <div className={css.backdrop} onClick={() => setDrawer(false)} aria-hidden />}
-      <nav ref={trap} aria-label="Navigation principale" className={css.nav} data-open={drawer || undefined} data-collapsed={!expanded || undefined}>
-        <div className={css.head}>
-          <Link to="/" className={css.brand} aria-label={expanded ? undefined : 'Legarec, retour au tableau de bord'}>
-            {/* The emblem and the name of the firm (19/12/2026); folded, the emblem alone. */}
-            {expanded ? (
-              <>
-                <Logo />
-                <span className={css.hidden}>, retour au tableau de bord</span>
-              </>
-            ) : (
-              <Logo iconOnly label="" />
-            )}
+    <SidebarProvider open={!collapsed} onOpenChange={toggleCollapsed} openMobile={drawer} onOpenMobileChange={setDrawer}>
+      <div ref={root} className={css.root}>
+        <section aria-label="Menu et créancier actif" className={css.mobile}>
+          <button ref={burger} type="button" className={css.burger} aria-label="Ouvrir le menu" aria-expanded={drawer} onClick={() => setDrawer(true)}>
+            <Icone icon="menu" size={18} />
+          </button>
+          <Link to="/" className={css.brand}>
+            <Logo size="sm" label="Legarec, retour au tableau de bord" />
           </Link>
-          <button
-            type="button"
-            className={css.close}
-            aria-label="Fermer le menu"
-            onClick={() => {
-              setDrawer(false);
-              burger.current?.focus();
-            }}
-          >
-            <Icone icon="x" size={18} />
-          </button>
-        </div>
-        {current && <Switcher creditors={creditors} creditorId={creditorId} creditorsHref={creditorsHref} expanded={expanded} onCreditor={onCreditor} />}
-        {/* Only the groups scroll: the head, the creditor and the footer stay in view (DECISIONS.md, 28/11/2026). */}
-        <div className={css.groups}>
-          {groups.map((group) => {
-            const open = !expanded || !group.label || !closed.includes(group.id);
-            return (
-              <div key={group.id} className={css.group}>
-                {!group.label ? null : expanded ? (
-                  <button type="button" className={css.groupLabel} aria-expanded={open} onClick={() => toggleGroup(group.id, open)}>
-                    {group.label}
-                    <Icone icon={open ? 'chevron-down' : 'chevron-right'} size={14} color="var(--text-3)" />
-                  </button>
+          <span className={css.mobileScope}>{companyName(current?.name)}</span>
+        </section>
+        {drawer && <div className={css.backdrop} onClick={() => setDrawer(false)} aria-hidden />}
+        <SidebarPanel ref={trap} aria-label="Navigation principale" className={css.nav}>
+          <SidebarHeader>
+            <div className={css.head}>
+              <Link to="/" className={css.brand} aria-label={expanded ? undefined : 'Legarec, retour au tableau de bord'}>
+                {/* The emblem and the name of the firm (19/12/2026); folded, the emblem alone. */}
+                {expanded ? (
+                  <>
+                    <Logo />
+                    <span className={css.hidden}>, retour au tableau de bord</span>
+                  </>
                 ) : (
-                  <span className={css.rule} />
+                  <Logo iconOnly label="" />
                 )}
-                {open && group.items.map(item)}
-              </div>
-            );
-          })}
-        </div>
-        <div className={css.footer}>
-          {footer.map(item)}
-          <span className={css.rule} />
-          <button type="button" className={css.collapse} aria-label={collapsed ? 'Agrandir le menu' : 'Réduire le menu'} onClick={toggleCollapsed}>
-            <Icone icon={collapsed ? 'sidebar-expand' : 'sidebar-collapse'} />
-            {expanded && <span>Réduire le menu</span>}
-          </button>
-        </div>
-      </nav>
-    </div>
+              </Link>
+              <button
+                type="button"
+                className={css.close}
+                aria-label="Fermer le menu"
+                onClick={() => {
+                  setDrawer(false);
+                  burger.current?.focus();
+                }}
+              >
+                <Icone icon="x" size={18} />
+              </button>
+            </div>
+            {current && <Switcher creditors={creditors} creditorId={creditorId} creditorsHref={creditorsHref} expanded={expanded} onCreditor={onCreditor} />}
+          </SidebarHeader>
+          {/* Only the groups scroll: the head, the creditor and the footer stay in view (DECISIONS.md, 28/11/2026). */}
+          <SidebarContent className={css.groups}>
+            {groups.map((group) => {
+              // Folded, the menu shows every icon, whatever was closed.
+              const open = !expanded || !group.label || !closed.includes(group.id);
+              return (
+                <SidebarSection key={group.id} open={open} onOpenChange={() => toggleGroup(group.id, open)}>
+                  {!group.label ? null : expanded ? (
+                    <SidebarGroupLabel>
+                      {group.label}
+                      <Icone icon="chevron-right" size={14} />
+                    </SidebarGroupLabel>
+                  ) : (
+                    <SidebarSeparator />
+                  )}
+                  <SidebarGroupContent>
+                    <SidebarMenu>{group.items.map(item)}</SidebarMenu>
+                  </SidebarGroupContent>
+                </SidebarSection>
+              );
+            })}
+          </SidebarContent>
+          <SidebarFooter>
+            <SidebarMenu>
+              {footer.map(item)}
+              <SidebarMenuItem className={css.collapse}>
+                <SidebarMenuButton
+                  type="button"
+                  tooltip="Agrandir le menu"
+                  aria-label={collapsed ? 'Agrandir le menu' : 'Réduire le menu'}
+                  onClick={toggleCollapsed}
+                >
+                  <Icone icon={collapsed ? 'sidebar-expand' : 'sidebar-collapse'} />
+                  {expanded && <span>Réduire le menu</span>}
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarFooter>
+          <SidebarRail className={css.rail} />
+        </SidebarPanel>
+      </div>
+    </SidebarProvider>
   );
 }
 

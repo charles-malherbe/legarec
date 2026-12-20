@@ -324,6 +324,18 @@ export function LibraryPage() {
           ]}
         />
       </Carte>
+      <Carte title="Repartition (barre)" description="Des étapes qui se suivent, en une seule barre">
+        <Repartition
+          variant="bar"
+          label="Encours par ancienneté, en une barre"
+          data={[
+            { name: 'Non échu', value: 45, color: 'var(--data-1)' },
+            { name: '0 – 30 jours', value: 23, color: 'var(--data-2)' },
+            { name: '31 – 60 jours', value: 20, color: 'var(--data-3)' },
+            { name: 'Plus de 60 jours', value: 12, color: 'var(--danger)' },
+          ]}
+        />
+      </Carte>
       <Alerte tone="info" title="Information" text="Un message d’information." />
       <Alerte tone="success" text="Un message de réussite." />
       <Alerte tone="warning" text="Un avertissement." />

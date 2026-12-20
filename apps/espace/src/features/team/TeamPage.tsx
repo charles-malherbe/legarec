@@ -286,7 +286,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
                               <span className={layout.tightStack}>
                                 <Progression
                                   value={row.goal ? (row.calls / row.goal) * 100 : 0}
-                                  tone={row.goal && row.calls / row.goal >= 0.7 ? 'success' : 'or'}
+                                  tone={row.goal && row.calls / row.goal >= 0.7 ? 'success' : 'marine'}
                                   size="md"
                                   label={`Appels de ${fullName(row.name)}`}
                                 />
