@@ -3010,13 +3010,13 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Durées de conservation, les mêmes que sur la page Confidentialité des portails : dossiers soldés ou irrécouvrables et leur historique, 5 ans après clôture ; factures, quittances, paiements, reversements et pièces comptables, 10 ans ; enregistrements et transcriptions d’appels, SMS non rattachés et messages non vérifiés, 6 mois ; journal d’audit et journal de l’IA, 1 an ; imports jamais confirmés, 30 jours. L’anonymisation est automatique à leur expiration.',
+            text: 'Durées de conservation, les mêmes que sur la page Confidentialité des portails : dossiers soldés ou irrécouvrables et leur historique, 5 ans après clôture ; factures, quittances, paiements, reversements et pièces comptables, 10 ans ; enregistrements et transcriptions d’appels, SMS non rattachés et messages non vérifiés, 6 mois ; journal d’audit et journal de l’IA, 1 an ; imports jamais confirmés, 30 jours ; informations publiques des entreprises, tant qu’un débiteur ou un créancier porte le SIREN, et noms des représentants, tant qu’un débiteur le porte. L’anonymisation est automatique à leur expiration.',
           },
         ],
       },
     ],
     related: ['parametres-du-cabinet', 'roles-et-permissions'],
-    updated: '19/12/2026',
+    updated: '20/12/2026',
   },
   // Paramètres
   {
