@@ -501,12 +501,16 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Dans un dossier, la carte « Identité de l’entreprise » montre ce que le répertoire de l’Insee dit du SIRET du débiteur : raison sociale, état (« Active » ou « Cessée »), forme juridique, date de création, activité, effectif, dirigeants, numéro de TVA, siège et établissement du SIRET. Une adresse déjà écrite dans « Contact principal » n’est pas répétée : si le siège ou l’établissement est à cette adresse, sa ligne n’apparaît pas.',
+            text: 'Dans un dossier, la carte « Identité de l’entreprise » montre ce que le répertoire de l’Insee dit du SIRET du débiteur : raison sociale, état (« Active » ou « Cessée »), forme juridique, date de création, activité, effectif, taille, direction (nom et qualité de ceux qui représentent l’entreprise, pour savoir à qui adresser une mise en demeure), numéro de TVA, siège et établissement du SIRET. Une adresse déjà écrite dans « Contact principal » n’est pas répétée : si le siège ou l’établissement est à cette adresse, sa ligne n’apparaît pas.',
           },
           {
             kind: 'list',
             items: [
               'Pour une société, la carte se remplit à l’ouverture du dossier. Pour un entrepreneur individuel, dont le numéro désigne une personne, cliquez sur « Chercher dans le répertoire Sirene ».',
+              'Legarec garde aussi ces informations pour chaque entreprise débitrice dont un dossier est ouvert, et pour chaque créancier : il les relit tous les mois, avec le SIREN seul. Si le registre ne répond pas à l’ouverture du dossier, la carte montre la dernière lecture, avec sa date. Rien de ce que vous avez saisi n’est remplacé.',
+              'Une entreprise cessée porte « Entreprise cessée » dans la liste des débiteurs et sur la page du créancier. Rien n’est bloqué : à vous de décider de la suite.',
+              'La page d’un créancier, section « Convention et contacts », montre la même carte, sans la direction.',
+              'Les particuliers et les entrepreneurs individuels débiteurs ne sont jamais interrogés ainsi ; les dates de naissance publiées par le registre ne sont ni lues ni gardées.',
               '« Entreprise cessée » ou « Établissement fermé » : vérifiez une éventuelle procédure avant toute relance.',
               '« Le dossier diffère du répertoire » : le nom ou le code postal du dossier n’est pas celui du répertoire. Rien n’est modifié de lui-même : « Modifier le débiteur » corrige le dossier après votre confirmation.',
               'Seul le SIRET part vers le répertoire. Pas de carte pour un particulier ni pour un débiteur sans SIRET.',
