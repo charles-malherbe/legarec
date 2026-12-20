@@ -388,7 +388,8 @@ export function CasesPage() {
               label: 'Montant dû',
               align: 'right',
               sortValue: (row) => row.amount,
-              value: (row) => ({ text: euros(row.amount), strong: true }),
+              // To the nearest euro, as in every list (20/12/2026): the cents are read in the case.
+              value: (row) => ({ text: formatCents(row.amount, { decimals: 'never' }), strong: true }),
             },
             {
               key: 'late',
@@ -441,7 +442,7 @@ export function CasesPage() {
       {chosen.length > 0 && (
         <div role="region" aria-label="Actions groupées" data-dark className={layout.bulk}>
           <span>
-            {chosen.length} sélectionné{plural} · {euros(total)}
+            {chosen.length} sélectionné{plural} · {formatCents(total, { decimals: 'never' })}
           </span>
           {groups && <Bouton variant="dark" size="sm" label="Envoyer une relance" onPress={() => void sendReminders()} />}
           {mayAssign && (

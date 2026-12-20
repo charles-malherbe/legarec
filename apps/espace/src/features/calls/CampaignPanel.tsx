@@ -1,6 +1,6 @@
 import { callCampaigns, DAY_CALLS, formatCents, newCallCampaign, parseCents, type CallCampaign } from '@legarec/contracts';
 import { ApiError } from '../../app/api';
-import { Alerte, Bouton, Carte, Champ, ChampChoix, ChampNombre, EtatListe, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Champ, ChampChoix, ChampNombre, EtatListe, FenetreModale, Icone, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { z } from 'zod';
@@ -18,7 +18,7 @@ export const campaignRule = (item: Pick<CallCampaign, 'minDaysLate' | 'minAmount
 
 /**
  * « Changer de campagne » (question 242): the calls of the day, or a campaign of calls, whose cases follow them in the
- * queue. The Director and the Responsable du recouvrement create and archive the campaigns; everyone who calls chooses.
+ * queue, in a window over the page (20/12/2026): a choice closes it, and the call under way stays where it was. The Director and the Responsable du recouvrement create and archive the campaigns; everyone who calls chooses.
  */
 export function CampaignPanel({ current, onChoose, onClose }: { current: string | null; onChoose: (id: string | null) => void; onClose: () => void }) {
   const { data, isPending, error, refetch } = useApi(callCampaigns, '/calls/campaigns');
@@ -41,11 +41,12 @@ export function CampaignPanel({ current, onChoose, onClose }: { current: string 
   };
 
   return (
-    <Carte
+    <FenetreModale
+      open
+      size="form"
       title="Changer de campagne"
       description="Les dossiers de la campagne suivent, dans la file, les appels du jour."
-      actionLabel="Fermer"
-      onAction={onClose}
+      onClose={onClose}
     >
       {isPending ? (
         <EtatListe kind="loading" compact />
@@ -60,6 +61,7 @@ export function CampaignPanel({ current, onChoose, onClose }: { current: string 
                   <strong>{DAY_CALLS}</strong>
                   <span className={layout.hint}>Appels manqués, appels prévus dans l’agenda, promesses non tenues et appels du jour, sans campagne.</span>
                 </span>
+                {current === null && <Chosen />}
               </button>
             </li>
             {data.campaigns.map((item) => (
@@ -72,6 +74,7 @@ export function CampaignPanel({ current, onChoose, onClose }: { current: string 
                       Créée par {item.author} le {item.created}
                     </span>
                   </span>
+                  {current === item.id && <Chosen />}
                 </button>
                 {data.canManage && (
                   <Bouton label={`Archiver la campagne ${item.name}`} icon="box" iconOnly variant="ghost" size="xs" onPress={() => void archive(item)} />
@@ -108,9 +111,12 @@ export function CampaignPanel({ current, onChoose, onClose }: { current: string 
             ))}
         </div>
       )}
-    </Carte>
+    </FenetreModale>
   );
 }
+
+/** The campaign chosen, already said by `aria-pressed`. */
+const Chosen = () => <Icone icon="check" size={18} color="var(--marine-text)" layout={{ marginLeft: 'auto' }} />;
 
 function NewCampaign({ creditors, onCancel, onCreated }: { creditors: { id: string; name: string }[]; onCancel: () => void; onCreated: (id: string) => void }) {
   const change = useChange();

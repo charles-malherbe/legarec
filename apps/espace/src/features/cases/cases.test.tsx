@@ -641,6 +641,12 @@ describe('case file', () => {
     expect((await screen.findAllByText(/Suite à notre échange téléphonique/)).length).toBeGreaterThan(0);
     expect(window.location.search).toBe('');
   });
+  it('rounds the amounts of the list to the euro, without cents (20/12/2026)', async () => {
+    openAs('cl', '/debiteurs');
+    const row = (await screen.findByRole('link', { name: 'Bâtiplus SAS' })).closest('tr')!;
+    expect(within(row).getByText(/^48\s200\s€$/u)).toBeVisible();
+    expect(row).not.toHaveTextContent(/\d[.,]\d{2}\s€/u);
+  });
   it('has no « Échanges » tab in Débiteurs: the exchanges stay on each case (11/12/2026)', async () => {
     openAs('cl', '/debiteurs');
     await screen.findByRole('region', { name: 'Liste des dossiers' });

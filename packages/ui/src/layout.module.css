@@ -450,6 +450,9 @@
 .rowButton:hover {
   background: var(--surface-2);
 }
+.rowButton[aria-pressed='true'] {
+  background: var(--bleu-pale);
+}
 .rowButton[aria-current='true'] {
   background: var(--bleu-pale);
   box-shadow: inset 3px 0 0 var(--marine-text);

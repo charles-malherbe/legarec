@@ -87,7 +87,7 @@ export function DashboardPage() {
                 label="Recouvré par mois"
                 data={data.months}
                 valueFormatter={(amount) => `${Math.round(amount / 100_000)} k€`}
-                describeValue={(amount) => formatCents(amount)}
+                describeValue={(amount) => formatCents(amount, { decimals: 'never' })}
               />
             </section>
           </div>

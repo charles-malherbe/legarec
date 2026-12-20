@@ -476,7 +476,8 @@ describe('mailboxes', () => {
     expect(screen.queryByText(password)).toBeNull();
     expect(await (await call('dev', '/mailboxes')).text()).not.toContain(password);
     // In his own name since 19/12/2026.
-    expect(await screen.findByText(/Nora PETIT/)).toBeVisible();
+    // In the page: the top bar names her too (20/12/2026).
+    expect(await within(screen.getByRole('main')).findByText(/Nora PETIT/)).toBeVisible();
     expect(screen.queryByText(/pour le compte de/)).toBeNull();
   });
   it('sums up the mailboxes, without a list of those to watch (13/12/2026)', async () => {

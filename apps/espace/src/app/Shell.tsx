@@ -23,6 +23,7 @@ import {
   SessionExpiry,
   Sidebar,
   Topbar,
+  type IconName,
   type SidebarGroup,
   type Tone,
   type TopbarProps,
@@ -48,12 +49,12 @@ import css from './Shell.module.css';
 
 /** The counters of the menu and the notifications, read again while the tab is in front (11/12/2026). */
 const SHELL_EVERY = 60_000;
-const NOTIFICATION: Record<Notification['kind'], { symbol: string; tone: Tone }> = {
-  PAYMENT: { symbol: '€', tone: 'success' },
-  MESSAGE: { symbol: '@', tone: 'info' },
-  DEADLINE: { symbol: '!', tone: 'danger' },
-  CREDITOR: { symbol: 'M', tone: 'marine' },
-  SYSTEM: { symbol: 'i', tone: 'neutral' },
+const NOTIFICATION: Record<Notification['kind'], { icon: IconName; tone: Tone }> = {
+  PAYMENT: { icon: 'euro', tone: 'success' },
+  MESSAGE: { icon: 'mail', tone: 'info' },
+  DEADLINE: { icon: 'clock', tone: 'danger' },
+  CREDITOR: { icon: 'building', tone: 'marine' },
+  SYSTEM: { icon: 'info', tone: 'neutral' },
 };
 const GO_TO: Record<string, string> = {
   d: '/',
@@ -126,12 +127,12 @@ const keyGroups = (): TopbarProps['keyGroups'] => [
 ];
 /** `action`: what the search offers too, a page of its own. `group`: as in the menu, in its order (19/12/2026). */
 const CREATE: { group: string; label: string; action?: string; href: string; icon: TopbarProps['createItems'][number]['icon']; key: string }[] = [
-  { group: 'Portefeuille', label: 'Débiteur', action: 'Nouveau débiteur', href: '/debiteurs/nouveau', icon: 'users', key: 'D' },
-  { group: 'Portefeuille', label: 'Créancier', action: 'Nouveau créancier', href: '/creanciers/nouveau', icon: 'building', key: 'M' },
-  { group: 'Portefeuille', label: 'Import de factures', action: 'Importer des factures', href: '/debiteurs/import', icon: 'upload', key: 'I' },
-  { group: 'Recouvrement', label: 'Relance planifiée', href: '/relances', icon: 'agenda', key: 'R' },
+  { group: 'Portefeuille', label: 'Débiteur', action: 'Nouveau débiteur', href: '/debiteurs/nouveau', icon: 'user-plus', key: 'D' },
+  { group: 'Portefeuille', label: 'Créancier', action: 'Nouveau créancier', href: '/creanciers/nouveau', icon: 'building-plus', key: 'M' },
+  { group: 'Portefeuille', label: 'Import de factures', action: 'Importer des factures', href: '/debiteurs/import', icon: 'import', key: 'I' },
+  { group: 'Recouvrement', label: 'Relance planifiée', href: '/relances', icon: 'calendar-plus', key: 'R' },
   { group: 'Recouvrement', label: 'Échéancier', href: '/echeanciers', icon: 'plan', key: 'E' },
-  { group: 'Communication', label: 'Courrier', href: '/documents/rediger', icon: 'newdoc', key: 'C' },
+  { group: 'Communication', label: 'Courrier', href: '/documents/rediger', icon: 'write', key: 'C' },
 ];
 const PAGES: [string, string][] = [
   ['/', 'Tableau de bord'],
