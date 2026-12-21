@@ -602,7 +602,17 @@ export const debtorDetails = z.object({
 /** A note of the team in the history of a case, never shown to the creditor (« + Ajouter une note » of the mockup). */
 /** The status of an invoice chosen from the case page (17/12/2026); « Annuler » sends back the one before. */
 export const invoiceStateChange = z.object({ state: invoiceState });
-export const caseNote = z.object({ text: z.string().trim().min(1, { error: 'Écrivez la note.' }).max(5000) });
+/**
+ * `visibleToCreditor` (21/12/2026): off, the note stays in the team; on, the creditor reads it in its space and in its monthly
+ * report. The history is append-only: once written, neither the text nor who reads it changes.
+ */
+export const caseNote = z.object({
+  text: z.string().trim().min(1, { error: 'Écrivez la note.' }).max(5000),
+  visibleToCreditor: z.boolean().default(false),
+});
+/** The kind of a note in the history, and its title: for the team, then as the creditor reads one written for it. */
+export const CASE_NOTE_KIND = 'CASE_NOTE';
+export const CASE_NOTE_TITLES = { team: 'Note', creditor: 'Note visible du créancier', portal: 'Note du cabinet' } as const;
 
 // ---------------------------------------------------------------- « Lever la contestation » (question 305, 07/12/2026)
 

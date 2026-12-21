@@ -248,6 +248,13 @@
 .steps small {
   color: var(--text-3);
 }
+/* A note of the firm, as it was written: its lines kept. */
+.note {
+  margin: var(--sp-1) 0;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
 .facts {
   margin: 0;
   display: grid;

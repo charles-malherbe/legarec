@@ -1,9 +1,9 @@
-import { formatCents, formatSiren, monthlyReportName, PORTAL_STATUS_LABELS, type PortalStatus } from '@legarec/contracts';
+import { CASE_NOTE_KIND, formatCents, formatSiren, monthlyReportName, PORTAL_STATUS_LABELS, type PortalStatus } from '@legarec/contracts';
 import { renderPage, Statement, type StatementData } from '@legarec/documents';
 import { createElement } from 'react';
 import type { Transaction } from '../../platform/database/database';
 import { conflict, notFound } from '../../platform/errors/api-error';
-import { dayOf } from '../../platform/format';
+import { dayOf, startOfDay } from '../../platform/format';
 import { charteAssets } from '../../platform/pdf/charte';
 import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
 import type { RateLimit } from '../../platform/limits/rate-limits';
@@ -156,6 +156,37 @@ export async function readWrittenReport(tx: Transaction, creditor: string, from:
   };
 }
 
+/** A note of the team written for the creditor (21/12/2026). */
+export interface CreditorNote {
+  on: string;
+  reference: string;
+  text: string;
+}
+/** More than a report ever holds: beyond, the latest ones are kept. */
+const NOTES_MAX = 200;
+
+/**
+ * The notes written for the creditor during the period, read by the application once the statement is allowed; the oldest
+ * first. None of a case anonymized since.
+ */
+export async function readCreditorNotes(tx: Transaction, creditor: string, from: string, to: string): Promise<CreditorNote[]> {
+  const next = new Date(Date.parse(`${to}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  const events = await tx.caseEvent.findMany({
+    where: {
+      creditorId: creditor,
+      kind: CASE_NOTE_KIND,
+      visibleToCreditor: true,
+      detail: { not: null },
+      occurredAt: { gte: startOfDay(from), lt: startOfDay(next) },
+      case: { anonymizedAt: null },
+    },
+    orderBy: { occurredAt: 'desc' },
+    take: NOTES_MAX,
+    select: { detail: true, occurredAt: true, case: { select: { reference: true } } },
+  });
+  return events.toReversed().map((event) => ({ on: dayOf(event.occurredAt), reference: event.case.reference, text: event.detail! }));
+}
+
 /** What the statement prints: the same lines as the CSV of the portal (question 197), after a remittance's own. */
 export function statementView(
   print: StatementPrint,
@@ -163,6 +194,7 @@ export function statementView(
   today: string,
   remittance: RemittancePrint | null = null,
   written: WrittenReport | null = null,
+  notes: readonly CreditorNote[] = [],
 ): StatementData {
   const received = print.payments.filter((item) => !item.bounced).reduce((sum, item) => sum + item.amount, 0);
   return {
@@ -198,6 +230,15 @@ export function statementView(
       state: item.bounced ? 'Impayé' : 'Reçu',
       amount: money(item.amount),
     })),
+    // In the monthly report and the statement of a period, never in that of a remittance.
+    notes: remittance
+      ? []
+      : notes.map((note) => ({
+          on: day(note.on),
+          reference: note.reference,
+          debtor: print.cases.find((item) => item.reference === note.reference)?.debtor ?? '',
+          paragraphs: paragraphs(note.text),
+        })),
     remittances: print.remittances.map((item) => ({
       on: day(item.on),
       count: String(item.count),
@@ -283,6 +324,9 @@ export const statementPdfJobs = (pdf: PdfRenderer, templates: string): Record<st
         const written = print.remittance
           ? null
           : await asApplication((tx) => readWrittenReport(tx, print.creditorId, print.period.from.slice(0, 10), print.period.to.slice(0, 10)));
+        const notes = print.remittance
+          ? []
+          : await asApplication((tx) => readCreditorNotes(tx, print.creditorId, print.period.from.slice(0, 10), print.period.to.slice(0, 10)));
         const facts = {
           print: print.period,
           remittance: print.remittance,
@@ -303,7 +347,9 @@ export const statementPdfJobs = (pdf: PdfRenderer, templates: string): Record<st
           await done({
             status: 'READY',
             pdf: await pdf.render(
-              renderPage(createElement(Statement, { data: statementView(facts.print, facts.firm, dayOf(new Date()), facts.remittance, written), assets })),
+              renderPage(
+                createElement(Statement, { data: statementView(facts.print, facts.firm, dayOf(new Date()), facts.remittance, written, notes), assets }),
+              ),
             ),
           });
         } catch (error) {

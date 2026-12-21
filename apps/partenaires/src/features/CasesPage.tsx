@@ -218,9 +218,10 @@ export function CasesPage() {
                 {current.signedPlan && <SignedPlan signedPlan={current.signedPlan} />}
                 <h2>Actions menées</h2>
                 <ol className={css.steps}>
-                  {current.steps.map((step) => (
-                    <li key={step.title}>
+                  {current.steps.map((step, index) => (
+                    <li key={index}>
                       {step.title}
+                      {step.note && <p className={css.note}>{step.note}</p>}
                       <small>{step.date}</small>
                     </li>
                   ))}

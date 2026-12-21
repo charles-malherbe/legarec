@@ -224,8 +224,8 @@ export class CasesController {
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()
-  addNote(@Param('id') id: string, @Body({ schema: bodies['POST /cases/:id/notes'] }) { text }: In<'POST /cases/:id/notes'>) {
-    return this.cases.addNote(id, text);
+  addNote(@Param('id') id: string, @Body({ schema: bodies['POST /cases/:id/notes'] }) { text, visibleToCreditor }: In<'POST /cases/:id/notes'>) {
+    return this.cases.addNote(id, text, visibleToCreditor);
   }
 
   /**

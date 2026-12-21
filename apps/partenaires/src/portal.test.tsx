@@ -329,3 +329,9 @@ it('advises on the address of a debtor, without keeping the claim from being sen
   expect(screen.getByLabelText('E-mail')).toHaveValue('contact@gmail.com');
   expect((await call('none', '/portal/email-check', { email: 'contact@gmial.com' })).status).toBe(401);
 });
+it('reads the notes the firm wrote for the creditor in the case (21/12/2026)', async () => {
+  openAs('cb', '/dossiers');
+  await userEvent.click(await screen.findByRole('button', { name: /Bâtiplus SAS/u }));
+  expect(await screen.findByText('Note du cabinet')).toBeVisible();
+  expect(screen.getByText(/Le gérant annonce un virement de 18 600 €/u)).toBeVisible();
+});

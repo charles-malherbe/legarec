@@ -182,6 +182,14 @@ describe('the other documents at the charte of the cabinet', () => {
     expect(text(report)).toContain(
       'Relevé établi par LEGAREC pour le compte de Matériaux Delta SAS. Les sommes encaissées sont reversées sur votre compte, commission retenue avec la TVA. Paiements des débiteurs par chèque ou par virement uniquement.',
     );
+    expect(text(report)).not.toContain('Notes du cabinet');
+    // The notes written for the creditor (21/12/2026), before the payments; never in the statement of a remittance.
+    const notes = [{ on: '2026-11-20', reference: 'LGR-2026-00001', text: 'Virement annoncé.\nSolde en deux fois <b>.' }];
+    const noted = statement(statementView(print, firm, '2026-12-05', null, null, notes));
+    expect(noted).toContain('&lt;b&gt;');
+    expect(text(noted)).toContain(
+      'Notes du cabinet 20/11/2026 · LGR-2026-00001 · Boulangerie Rivaud Virement annoncé. Solde en deux fois &lt;b&gt;. Encaissements',
+    );
     const remittance: RemittancePrint = {
       on: '2026-11-15',
       paid: true,
@@ -207,10 +215,11 @@ describe('the other documents at the charte of the cabinet', () => {
         },
       ],
     };
-    const ofRemittance = text(statement(statementView(print, firm, '2026-12-05', remittance)));
+    const ofRemittance = text(statement(statementView(print, firm, '2026-12-05', remittance, null, notes)));
     expect(ofRemittance).toContain(
       `${ISSUER} Relevé de reversement du 15/11/2026 Établi le 05/12/2026 pour Matériaux Delta SAS. Versé le 15/11/2026. Facture de commission n° FA-2026-0007. 400.00 € Encaissé (1 encaissements) 38.40 € Commission TTC 361.60 € Net reversé Détail du reversement`,
     );
+    expect(ofRemittance).not.toContain('Notes du cabinet');
     expect(ofRemittance).toMatch(/Net reversé 361\.60 € Période du 01\/11\/2026 au 30\/11\/2026 /u);
   });
 

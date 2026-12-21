@@ -235,7 +235,10 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { siret: '732 829 320 00074', address: '14 avenue des Tilleuls', postalCode: '69003', city: 'Lyon', contactName: 'Paul Ferrand', contactTitle: 'Gérant' },
     ],
     'POST /cases/:id/address/confirm': [{ sending: '0193a7f2-6c1e-7b3d-9f40-2b8e5d1c7a90' }],
-    'POST /cases/:id/notes': [{ text: 'Rappeler après le 5 : le gérant attend le virement d’un client.' }],
+    'POST /cases/:id/notes': [
+      { text: 'Rappeler après le 5 : le gérant attend le virement d’un client.' },
+      { text: 'Le débiteur règle sous huit jours.', visibleToCreditor: true },
+    ],
     'POST /cases/:id/comments': [
       { invoiceId: null, text: 'Préférer le téléphone le matin, avant 10 h.' },
       { invoiceId: 'demo:F-2026-0745', text: 'Avoir partiel annoncé :\ndemander la copie au créancier.' },

@@ -70,7 +70,7 @@ const file = (
   entrusted: number,
   recovered: number,
   last: string,
-  steps: [string, string][],
+  steps: [title: string, date: string, note?: string][],
 ): Owned<PortalCase> => ({
   creditorId,
   id,
@@ -82,7 +82,7 @@ const file = (
   entrusted: entrusted * 100,
   recovered: recovered * 100,
   last,
-  steps: steps.map(([title, date]) => ({ title, date })),
+  steps: steps.map(([title, date, note]) => ({ title, date, ...(note ? { note } : {}) })),
   insolvency: null,
   signedPlan: null,
   plan: null,
@@ -114,6 +114,7 @@ const seedCases = () => [
     ['Rappel amiable par e-mail', '21/09'],
     ['Relance ferme', '12/11'],
     ['Appel : promesse de paiement', '21/11'],
+    ['Note du cabinet', '22/11', 'Le gérant annonce un virement de 18 600 € et demande un échéancier pour le solde.'],
   ]),
   file('md', 'f2', 'LITIGATION', 'Charpentes Bellet', 'CLI-07740', 'LGR-2026-00109', '4 factures', 29300, 2000, 'Mise en demeure reçue le 18/11', [
     ['Relances amiables (3)', '14/09 → 28/10'],

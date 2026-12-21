@@ -524,6 +524,23 @@ describe('case file', () => {
     // Neither an officer.
     expect((await call('hb', '/cases/demo/debtor', { kind: 'COMPANY', name: 'X', seen: 'Bâti Plus Rénovation' }, 'PUT')).status).toBe(403);
   });
+  it('keeps a note in the team, or writes it for the creditor too once confirmed (21/12/2026)', async () => {
+    openAs('cl', '/debiteurs/demo?onglet=historique');
+    await userEvent.click(await screen.findByRole('button', { name: '+ Ajouter une note' }));
+    expect(screen.getByRole('checkbox', { name: /^Visible aussi du créancier/u })).not.toBeChecked();
+    await userEvent.type(screen.getByLabelText(/^Note/u), 'Rappeler lundi.');
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter la note' }));
+    expect(await screen.findByText('Note ajoutée à l’historique.')).toBeVisible();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await userEvent.click(await screen.findByRole('button', { name: '+ Ajouter une note' }));
+    await userEvent.type(screen.getByLabelText(/^Note/u), 'Virement annoncé.');
+    await userEvent.click(screen.getByRole('checkbox', { name: /^Visible aussi du créancier/u }));
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter la note' }));
+    expect(within(await screen.findByRole('alertdialog')).getByText('Matériaux Delta')).toBeVisible();
+    await confirmWith('Ajouter la note');
+    expect(await screen.findByText('Note ajoutée : le créancier peut la lire.')).toBeVisible();
+    expect(await screen.findByText('Note visible du créancier')).toBeVisible();
+  });
   it('refuses a case of someone else, and does not find an unknown one (question 141)', async () => {
     const first = openAs('hb', '/debiteurs/demo');
     expect(await screen.findByText(/Ce dossier est suivi par un autre collaborateur/)).toBeVisible();

@@ -603,6 +603,7 @@ export const ARTICLES: Article[] = [
               'Déposer des fichiers dans un dossier : au-dessus des documents d’un dossier ouvert sur lequel vous agissez, glissez des PDF ou des images dans « Déposez des fichiers dans ce dossier » (10 Mo au plus par fichier, plusieurs à la fois), ou utilisez « Choisir des fichiers », puis « Déposer ». La confirmation récapitule le dossier, chaque fichier et sa taille. Chaque fichier affiche ensuite son état : « Envoi en cours… », « Déposé », ou « Refusé » avec la raison ; la liste se met à jour. Un fichier déposé va dans ce dossier seulement, même s’il cite la facture d’un autre dossier : dans « Factures du créancier » s’il cite une seule facture du dossier (le débiteur la télécharge alors dans son espace, une fois le fichier analysé par l’antivirus), sinon dans « Justificatifs et preuves ». Le Directeur, en lecture seule sur le dossier d’un autre collaborateur, ne voit pas cette zone, et un dossier réglé ou irrécouvrable n’en a pas.',
               'Échanges : chaque échange sur une frise, derrière l’icône de son canal, ce que le débiteur a envoyé sur fond bleu ; chaque filtre dit combien il en garde.',
               'Documents : les catégories, puis la liste, et sous elle la zone pour déposer des fichiers.',
+              '« + Ajouter une note », dans l’historique : par défaut, la note reste dans l’équipe. Avec « Visible aussi du créancier », et après confirmation, le créancier la lit dans le détail du dossier de son espace (« Note du cabinet ») et dans son rapport mensuel, sans votre nom ; le code d’accès du débiteur y est masqué. Une note ne se modifie ni ne se retire.',
               'Score de risque : pour une entreprise ou un entrepreneur individuel, le score BODACC en jauge, ce qui le fait et les annonces publiées ([détail](/aide/statuts-dossier#score-bodacc)).',
             ],
           },
@@ -3346,6 +3347,10 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: 'Les notes que le cabinet a rendues visibles du créancier s’affichent dans le détail du dossier, sous « Note du cabinet », et dans le PDF « Rapport mensuel » du mois où elles ont été écrites, partie « Notes du cabinet » (date, dossier, débiteur, texte).',
+          },
+          {
+            kind: 'p',
             text: 'Quand le cabinet a envoyé le rapport rédigé du mois (Rapports › « Rapport rédigé au créancier »), le PDF « Rapport mensuel » de ce mois s’ouvre sur sa « Synthèse », ses « Actions menées », ses « Points d’attention » et ses « Recommandations et prochaines étapes », avant les dossiers, les encaissements et les reversements. À l’envoi, chaque compte actif du créancier reçoit l’e-mail « Votre rapport mensuel est disponible », qui mène à « Relevés et rapports ».',
           },
         ],
@@ -3367,7 +3372,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['valider-un-depot', 'releve-de-reversement', 'espace-debiteur'],
-    updated: '19/12/2026',
+    updated: '21/12/2026',
   },
   {
     slug: 'espace-debiteur',
