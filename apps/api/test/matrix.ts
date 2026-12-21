@@ -2009,6 +2009,17 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ reason: 'Contestation non fondée' }),
     expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
   },
+  // Whoever acts on the case holds it; the manager on one held by nobody.
+  'POST /staff/cases/:id/hold': {
+    path: async (test) => `/staff/cases/${(await newCase(test)).id}/hold`,
+    body: () => ({ reason: 'Geste commercial en cours' }),
+    expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
+  },
+  // Not held: the manager is told it changed.
+  'POST /staff/cases/:id/hold/lift': {
+    path: async (test) => `/staff/cases/${(await newCase(test)).id}/hold/lift`,
+    expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
+  },
   // « Annuler la demande »: whoever acts on the case; the Director does not act on it, the officers do not see it.
   'PUT /staff/cases/:id/creditor-requests/:requestId/cancel': {
     path: async (test) => {
@@ -2128,6 +2139,8 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/cases/:id/bodacc-refresh': 409,
   'POST /staff/cases/:id/creditor-requests': 409,
   'POST /staff/cases/:id/dispute/lift': 409,
+  'POST /staff/cases/:id/hold': 204,
+  'POST /staff/cases/:id/hold/lift': 409,
   'POST /staff/cases/:id/notes': 204,
   'POST /staff/cases/:id/payment-links': 409,
   'POST /staff/cases/:id/payments': 204,

@@ -189,7 +189,7 @@ const detail = (item: CreditorListItem): CreditorDetail => ({
             amount: 1832000,
             daysLate: 52,
             status: 'DISPUTE',
-            statusLabel: 'Litige',
+            statusLabel: 'Contesté',
             invoices: [inv('F-2026-0874', 'MD-72011', '2026-09-30', 18320, 18320, 'DUPLICATE_REQUEST')],
           },
           {

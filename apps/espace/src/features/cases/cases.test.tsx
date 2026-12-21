@@ -328,7 +328,7 @@ describe('case list', () => {
     expect(urls.some((url) => url.includes('zzz'))).toBe(false);
     server.use(http.post('/api/cases/search', () => HttpResponse.json({}, { status: 500 })));
     await userEvent.click(screen.getByRole('button', { name: 'Effacer la recherche' }));
-    await userEvent.click(screen.getByRole('tab', { name: /Litige/ }));
+    await userEvent.click(screen.getByRole('tab', { name: /Contestés/ }));
     expect(await screen.findByText('Impossible de charger les débiteurs', {}, { timeout: 4000 })).toBeVisible();
   });
   it('lets the Collection manager see cases without an officer', async () => {
@@ -931,16 +931,16 @@ it('asks the main contact by e-mail when the space of the creditor has no active
 });
 it('lifts a dispute from the case file, with a reason of the list, after a confirmation (question 305)', async () => {
   openAs('cl', '/debiteurs/mistral');
-  expect(await screen.findByText('Dossier en litige')).toBeVisible();
-  await userEvent.click(screen.getByRole('button', { name: 'Lever le litige' }));
+  expect(await screen.findByText('Créance contestée')).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Lever la contestation' }));
   await userEvent.selectOptions(screen.getByLabelText('Motif'), 'Accord trouvé avec le débiteur');
-  await userEvent.click(screen.getByRole('button', { name: 'Lever le litige' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Lever la contestation' }));
   const dialog = within(await screen.findByRole('alertdialog'));
   expect(dialog.getByText('Accord trouvé avec le débiteur')).toBeVisible();
   expect(dialog.getByText('En relance')).toBeVisible();
-  await userEvent.click(dialog.getByRole('button', { name: 'Lever le litige' }));
-  expect(await screen.findByText('Litige levé : le dossier est de nouveau en relance.')).toBeVisible();
-  await waitFor(() => expect(screen.queryByText('Dossier en litige')).not.toBeInTheDocument());
+  await userEvent.click(dialog.getByRole('button', { name: 'Lever la contestation' }));
+  expect(await screen.findByText('Contestation levée : le dossier est de nouveau en relance.')).toBeVisible();
+  await waitFor(() => expect(screen.queryByText('Créance contestée')).not.toBeInTheDocument());
   // No longer in dispute: lifted again, it is refused; the Director does not act on it.
   expect((await call('cl', '/cases/mistral/dispute/lift', { reason: 'Contestation non fondée' })).status).toBe(409);
   expect((await call('ad', '/cases/mistral/dispute/lift', { reason: 'Contestation non fondée' })).status).toBe(403);

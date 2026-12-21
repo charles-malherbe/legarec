@@ -565,11 +565,26 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Les onglets filtrent les dossiers : Tous, En retard, En relance, Promesse / échéancier, Litige, Réglés. Le Responsable voit aussi « Sans gestionnaire », et le Directeur comme le Responsable voient « Dépôts à valider » quand des créanciers ont déposé des créances.',
+            text: 'Les onglets filtrent les dossiers : Tous, En retard, En relance, Promesse / échéancier, Contestés / bloqués, Réglés. « Contestés / bloqués » réunit les dossiers Contesté, Procédure collective, Injoignable et Suspendu. Le Responsable voit aussi « Sans gestionnaire », et le Directeur comme le Responsable voient « Dépôts à valider » quand des créanciers ont déposé des créances.',
           },
           {
             kind: 'p',
             text: 'En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté, Score BODACC (Faible, Moyen, Élevé, Critique, ou « Non applicable ou non lu ») et Gestionnaire affinent la liste ; la colonne « Score BODACC » donne la note sur 100 et son niveau, « Non applicable » pour un particulier. La prochaine action ne figure pas dans la liste : elle est sur la fiche du débiteur. « Exporter » télécharge la liste filtrée, en classeur Excel (.xlsx).',
+          },
+        ],
+      },
+      {
+        id: 'blocages',
+        title: 'Contesté, Procédure collective, Injoignable, Suspendu',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              '« Contesté » (auparavant « Litige ») : le débiteur conteste la créance, depuis l’espace de paiement ou au téléphone. Relances, rappels d’échéance et liens de paiement sont arrêtés jusqu’à « Lever la contestation », sur la fiche.',
+              '« Procédure collective » : s’affiche seul dès qu’une procédure du débiteur est publiée au BODACC (sauvegarde, redressement, liquidation), et disparaît quand le Responsable ou un Directeur lève la suspension. Les relances sont arrêtées et la fiche indique la date limite pour déclarer la créance. Un dossier au contentieux garde « Contentieux ».',
+              '« Injoignable » : s’affiche seul quand tous les numéros et adresses e-mail du dossier sont invalides et que les courriers reviennent, ou qu’il n’y a pas d’adresse postale. Ajoutez un contact ou corrigez l’adresse : le dossier retrouve son statut. Un dossier où rien n’a encore été saisi n’est pas « Injoignable ».',
+              '« Suspendu » : le créancier demande d’attendre. Sur la fiche, « Autres actions » (« Plus d’actions » sur un écran moins large) puis « Suspendre à la demande du créancier », le motif dans la liste, et la confirmation. Relances, rappels d’échéance, liens de paiement et campagnes d’appels s’arrêtent, et le créancier voit « Suspendu » dans son espace. « Reprendre le recouvrement », en haut de la fiche, rend au dossier le statut qu’il avait.',
+            ],
           },
         ],
       },
@@ -1024,7 +1039,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['importer-des-creances'],
-    updated: '19/12/2026',
+    updated: '21/12/2026',
   },
   {
     slug: 'valider-un-depot',
@@ -1116,7 +1131,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Suspensions : aucune étape ne part pendant un litige ou un contentieux, tant qu’un échéancier est respecté (pas en défaut), ni jusqu’à la date d’une promesse de paiement notée dans la fiche d’un appel, ce jour compris ; le scénario n’envoie rien non plus le week-end et les jours fériés.',
+            text: 'Suspensions : aucune étape ne part quand la créance est contestée, au contentieux ou suspendue à la demande du créancier, tant qu’un échéancier est respecté (pas en défaut), ni jusqu’à la date d’une promesse de paiement notée dans la fiche d’un appel, ce jour compris ; le scénario n’envoie rien non plus le week-end et les jours fériés.',
           },
         ],
       },
@@ -1205,7 +1220,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Aucune relance ne part tant que le débiteur fait l’objet d’une procédure collective publiée au BODACC et que la suspension n’est pas levée : les étapes automatiques du scénario (e-mails, courriers, SMS) sont mises en attente, un avis de clôture ou de plan ne les reprend pas, et un collaborateur décide de la suite (voir [Comprendre les statuts d’un dossier](/aide/statuts-dossier#procedure-collective)), pendant un litige ou un contentieux, ni tant qu’un échéancier est respecté. Un échéancier en défaut (une échéance passée et impayée, chèques impayés exclus) ne suspend plus rien : les relances reprennent, et s’arrêtent de nouveau dès que le retard est rattrapé. Pour rendre au recouvrement amiable un dossier en litige, « Lever le litige » dans le bandeau « Dossier en litige » de sa fiche : choisissez le motif (« Contestation non fondée », « Avoir reçu du créancier » ou « Accord trouvé avec le débiteur ») et confirmez ; le dossier revient « En relance », l’historique note « Litige levé » avec le motif, et les relances reprennent selon le scénario. Un contentieux ne se lève pas ainsi. Une promesse de paiement notée dans la fiche d’un appel ([Appels](/appels)) suspend aussi les relances du dossier jusqu’à la date promise, ce jour compris : e-mails, courriers simples ou recommandés, rappels d’échéance, relances groupées et PDF de Rédiger un courrier. L’envoi est refusé avec son motif (« une promesse de paiement suspend les relances jusqu’à la date promise incluse ») ; une relance demandée avant la promesse et pas encore partie ne part pas. Les relances peuvent repartir le lendemain de la date promise.',
+            text: 'Aucune relance ne part tant que le débiteur fait l’objet d’une procédure collective publiée au BODACC et que la suspension n’est pas levée : les étapes automatiques du scénario (e-mails, courriers, SMS) sont mises en attente, un avis de clôture ou de plan ne les reprend pas, et un collaborateur décide de la suite (voir [Comprendre les statuts d’un dossier](/aide/statuts-dossier#procedure-collective)), pendant un litige ou un contentieux, ni tant qu’un échéancier est respecté. Un échéancier en défaut (une échéance passée et impayée, chèques impayés exclus) ne suspend plus rien : les relances reprennent, et s’arrêtent de nouveau dès que le retard est rattrapé. Pour rendre au recouvrement amiable un dossier contesté, « Lever la contestation » dans le bandeau « Créance contestée » de sa fiche : choisissez le motif (« Contestation non fondée », « Avoir reçu du créancier » ou « Accord trouvé avec le débiteur ») et confirmez ; le dossier revient « En relance », l’historique note « Contestation levée » avec le motif, et les relances reprennent selon le scénario. Un contentieux ne se lève pas ainsi. Une promesse de paiement notée dans la fiche d’un appel ([Appels](/appels)) suspend aussi les relances du dossier jusqu’à la date promise, ce jour compris : e-mails, courriers simples ou recommandés, rappels d’échéance, relances groupées et PDF de Rédiger un courrier. L’envoi est refusé avec son motif (« une promesse de paiement suspend les relances jusqu’à la date promise incluse ») ; une relance demandée avant la promesse et pas encore partie ne part pas. Les relances peuvent repartir le lendemain de la date promise.',
           },
           {
             kind: 'note',
@@ -1416,7 +1431,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Rappels automatiques : pour un plan « À jour », un e-mail rappelle chaque échéance quelques jours avant sa date (3 jours par défaut), puis, si elle n’est pas payée, un e-mail « échéance impayée » part le lendemain de sa date avec la fin de la tolérance. Une seule fois par échéance, à l’adresse principale du dossier, aux heures d’envoi, jamais pendant une maintenance, sur un dossier en litige ou au contentieux, ni avant le premier courrier postal, et dans le plafond de contacts du débiteur.',
+            text: 'Rappels automatiques : pour un plan « À jour », un e-mail rappelle chaque échéance quelques jours avant sa date (3 jours par défaut), puis, si elle n’est pas payée, un e-mail « échéance impayée » part le lendemain de sa date avec la fin de la tolérance. Une seule fois par échéance, à l’adresse principale du dossier, aux heures d’envoi, jamais pendant une maintenance, sur un dossier contesté, suspendu ou au contentieux, ni avant le premier courrier postal, et dans le plafond de contacts du débiteur.',
           },
           {
             kind: 'p',
@@ -1428,7 +1443,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Quand une règle l’empêche, le rappel ne part pas et le motif s’affiche dans le détail du plan, sous « Envoyer un rappel » (« Le rappel n’est pas parti : … ») : échéancier qui n’est plus en cours ou n’a plus d’échéance à venir, prochaine échéance changée depuis la confirmation, dossier clos, en litige ou au contentieux, aucun premier courrier postal envoyé, aucune adresse e-mail utilisable, valeurs du cabinet encore entre crochets, service d’envoi pas encore configuré, envoi hors des plages autorisées, relance du dossier encore en cours d’envoi, plafond de contacts atteint. Pour les rappels envoyés ensemble depuis les actions groupées (Directeur), le message compte les rappels non envoyés par motif, par exemple « 2 non envoyés : le dossier est clos (2) », et ces plans restent sélectionnés.',
+            text: 'Quand une règle l’empêche, le rappel ne part pas et le motif s’affiche dans le détail du plan, sous « Envoyer un rappel » (« Le rappel n’est pas parti : … ») : échéancier qui n’est plus en cours ou n’a plus d’échéance à venir, prochaine échéance changée depuis la confirmation, dossier clos, contesté, suspendu ou au contentieux, aucun premier courrier postal envoyé, aucune adresse e-mail utilisable, valeurs du cabinet encore entre crochets, service d’envoi pas encore configuré, envoi hors des plages autorisées, relance du dossier encore en cours d’envoi, plafond de contacts atteint. Pour les rappels envoyés ensemble depuis les actions groupées (Directeur), le message compte les rappels non envoyés par motif, par exemple « 2 non envoyés : le dossier est clos (2) », et ces plans restent sélectionnés.',
           },
           {
             kind: 'p',
@@ -1527,7 +1542,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['proposer-un-echeancier', 'releve-de-reversement', 'comptabilite'],
-    updated: '19/12/2026',
+    updated: '21/12/2026',
   },
   {
     slug: 'lien-de-paiement',
@@ -1572,7 +1587,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Le panneau indique la raison, par exemple : dossier clos, débiteur qui fait l’objet d’une procédure collective publiée au BODACC, dossier en litige ou au contentieux, aucun premier courrier postal envoyé, envoi hors des plages autorisées, plafond de contacts atteint. Pour le plafond, le panneau propose, selon votre rôle, d’envoyer en dérogation avec un motif.',
+            text: 'Le panneau indique la raison, par exemple : dossier clos, débiteur qui fait l’objet d’une procédure collective publiée au BODACC, créance contestée ou au contentieux, dossier suspendu à la demande du créancier, aucun premier courrier postal envoyé, envoi hors des plages autorisées, plafond de contacts atteint. Pour le plafond, le panneau propose, selon votre rôle, d’envoyer en dérogation avec un motif.',
           },
         ],
       },
@@ -1886,7 +1901,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['valider-les-reversements', 'enregistrer-un-paiement', 'factures-et-avoirs'],
-    updated: '20/12/2026',
+    updated: '21/12/2026',
   },
   // Canaux
   {
@@ -1910,7 +1925,7 @@ export const ARTICLES: Article[] = [
               'La file réunit les appels manqués de la semaine, les appels prévus dans l’agenda jusqu’à aujourd’hui, les promesses non tenues (badge « Promesse non tenue », priorité haute) et les dossiers déjà appelés aujourd’hui : c’est la campagne « Appels du jour », écrite sous le titre de la page. « Changer de campagne » ouvre une fenêtre où choisir une campagne d’appels (un choix la referme, comme la croix ou Échap) : ses dossiers s’ajoutent après les appels du jour, avec le badge « Campagne » et leur retard (« Campagne « Retards 60 j + » · 97 jours de retard »), 100 au plus, du plus grand retard au plus petit. Une campagne réunit les dossiers ouverts dont la plus ancienne facture impayée a au moins le retard choisi, pour le montant dû minimal et le créancier choisis s’il y en a, dès que le premier courrier est parti, hors litige, contentieux, échéancier en cours et promesse de paiement à venir. Le Directeur, le Responsable du recouvrement, les gestionnaires et le Développeur, créent une campagne (« Nouvelle campagne » : nom, retard minimal en jours, montant dû minimal, créancier) et l’archivent (« Annuler » dans le message la rétablit) ; chacun choisit la sienne parmi les campagnes proposées. La campagne choisie reste dans l’adresse de la page ; une campagne archivée ramène aux appels du jour. Un débiteur qui a atteint son plafond d’appels de la semaine n’y figure plus, sauf pour rappeler un appel manqué ou s’il a déjà été appelé aujourd’hui. Un débiteur qui fait l’objet d’une procédure collective publiée au BODACC n’est pas proposé, ni pour un appel prévu, ni pour rappeler un appel manqué, ni pour une promesse non tenue, tant que la suspension n’est pas levée sur son dossier.',
               'Pendant l’appel : couper le micro, « Transférer » vers un poste 3CX, clavier, raccrocher. La liste du transfert donne l’état de chaque collègue dans 3CX, relu toutes les 15 secondes : « Disponible », « En pause », « En appel » ou « Absent » (« Absent » : le collègue a choisi dans 3CX un statut d’absence du bureau ou « Ne pas déranger » ; « En pause » : tout autre statut que « Disponible »). Un collègue en appel ou absent est grisé (« Indisponible dans 3CX »). « Statut inconnu » : 3CX ne donne pas son état (téléphone non connecté, ou 3CX injoignable depuis plus d’une minute) ; le transfert reste possible.',
               'Après l’appel, choisissez le résultat (touches 1 à 8) et enregistrez (Ctrl Entrée). Le résultat et son code de qualification restent dans Legarec (appel, historique et échanges du dossier) : le code n’est pas transmis à 3CX. « Envoyer un récapitulatif de l’échange par e-mail » (pour une promesse : « Envoyer l’e-mail de confirmation de promesse avec le lien de l’espace paiement ») est décochée par défaut ; cochée, l’e-mail part de votre boîte e-mail, à l’adresse e-mail valide du dossier, après la confirmation de la fiche, et « Récapitulatif d’appel envoyé » s’ajoute à l’historique. Elle est grisée quand personne n’a répondu, sans adresse e-mail utilisable, ou quand le litige suspend les envois ; le premier courrier, les plages horaires et le plafond de contact s’appliquent comme pour le lien de paiement. Les notes de la fiche ne sont jamais reprises.',
-              'Résultat « Litige » : le motif se choisit dans la liste ; avec « Suspendre les relances automatiques le temps de l’analyse » cochée, le dossier passe en litige (relances, rappels d’échéance et liens de paiement suspendus) et son historique note le motif, sauf s’il est déjà en litige ou au contentieux ; décochée, seul l’appel est noté.',
+              'Résultat « Litige » : le motif se choisit dans la liste ; avec « Suspendre les relances automatiques le temps de l’analyse » cochée, le dossier passe en « Contesté » (relances, rappels d’échéance et liens de paiement suspendus) et son historique note le motif, sauf s’il est déjà contesté ou au contentieux ; décochée, seul l’appel est noté.',
               'Avec « Litige », « Demander l’avis du créancier dans son espace » est cochée quand l’espace du créancier a au moins un compte actif : à l’enregistrement, une confirmation récapitule l’envoi (« Demande d’avis dans l’espace créancier », avec le nombre de comptes avertis par e-mail), puis la demande attend dans l’onglet « Demandes » de son espace, sous « Autre demande », avec le motif de la contestation (jamais vos notes d’appel). Elle apparaît dans la carte « Demandes au créancier » de la fiche du dossier, comme une demande faite depuis la fiche, et l’historique note « Demande au créancier » (« Avis sur la contestation »). Sans compte actif, la case est grisée ; décochée, rien ne part, et « Demander au créancier » reste possible depuis la fiche. Si le nombre de comptes a changé entre-temps, ou si le dossier a été clos, la fiche n’est pas enregistrée et le motif s’affiche ; vos saisies sont conservées. Une fois la demande partie, la fiche ne s’annule plus : « Annuler la demande » se fait depuis la fiche du dossier.',
             ],
           },
@@ -1959,7 +1974,7 @@ export const ARTICLES: Article[] = [
               ],
               [
                 'Litige',
-                'Avec « Suspendre les relances automatiques le temps de l’analyse » cochée, le dossier passe en litige (étapes ci-dessus). Rien n’est transmis au créancier : « Demander au créancier » depuis la fiche du dossier. Pour l’en sortir, « Lever le litige » sur la fiche du dossier.',
+                'Avec « Suspendre les relances automatiques le temps de l’analyse » cochée, le dossier passe en « Contesté » (étapes ci-dessus). Rien n’est transmis au créancier : « Demander au créancier » depuis la fiche du dossier. Pour l’en sortir, « Lever la contestation » sur la fiche du dossier.',
               ],
               [
                 'Déjà payé',

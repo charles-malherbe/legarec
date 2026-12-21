@@ -37,6 +37,7 @@ const STATUS: Record<string, PortalStatus> = {
   PROMISE: 'REMINDING',
   DISPUTE: 'REMINDING',
   PLAN: 'PLAN',
+  ON_HOLD: 'ON_HOLD',
   LITIGATION: 'LITIGATION',
   SETTLED: 'SETTLED',
   LOST: 'LOST',

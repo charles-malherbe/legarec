@@ -20,6 +20,7 @@ import { CaseMessage } from './CaseMessage';
 import { CaseNote } from './CaseNote';
 import { CreditorRequest, CreditorRequests } from './CreditorRequest';
 import { DebtorCorrection } from './DebtorCorrection';
+import { canHold, CaseHold, HoldAlert } from './CaseHold';
 import { DisputeLift } from './DisputeLift';
 import { ExchangesCard } from './ExchangesCard';
 import { GdprCard } from './GdprCard';
@@ -80,7 +81,7 @@ function CaseView({ data }: { data: CaseDetail }) {
   // A long history (13/12/2026): the last few on the overview, the rest page by page in its tab.
   const [historyPage, setHistoryPage] = useState(1);
   const [historySize, setHistorySize] = useState(25);
-  const [panel, setPanel] = useState<'reminder' | 'payment' | 'message' | 'debtor' | 'creditor' | 'link' | 'dispute' | null>(null);
+  const [panel, setPanel] = useState<'reminder' | 'payment' | 'message' | 'debtor' | 'creditor' | 'link' | 'dispute' | 'hold' | null>(null);
   const [reported, setReported] = useState(false);
   const [noting, setNoting] = useState(false);
   const creditorName = companyName(data.creditor);
@@ -126,13 +127,15 @@ function CaseView({ data }: { data: CaseDetail }) {
       {data.status === 'DISPUTE' && (
         <Alerte
           tone="warning"
-          title="Dossier en litige"
-          text="Les relances, les rappels d’échéance et les liens de paiement sont suspendus jusqu’à la levée du litige."
-          actionLabel={data.canAct && panel !== 'dispute' ? 'Lever le litige' : undefined}
+          title="Créance contestée"
+          text="Les relances, les rappels d’échéance et les liens de paiement sont suspendus jusqu’à la levée de la contestation."
+          actionLabel={data.canAct && panel !== 'dispute' ? 'Lever la contestation' : undefined}
           onAction={() => setPanel('dispute')}
         />
       )}
       {panel === 'dispute' && data.canAct && data.status === 'DISPUTE' && <DisputeLift data={data} onClose={() => setPanel(null)} />}
+      <HoldAlert data={data} />
+      {panel === 'hold' && canHold(data) && <CaseHold data={data} onClose={() => setPanel(null)} />}
       <CaseHeader data={data} panel={panel} open={setPanel}>
         <Onglets
           variant="underline"

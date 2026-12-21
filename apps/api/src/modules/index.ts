@@ -19,6 +19,7 @@ import { CaseCommentsController } from './cases/case-comments';
 import { CreditorFilesController } from './cases/creditor-files';
 import { CreditorRequestsController } from './cases/creditor-requests';
 import { DisputeLiftController } from './cases/dispute-lift';
+import { CaseHoldController } from './cases/hold';
 import { PaymentLinks, PaymentLinksController } from './cases/payment-links';
 import { InsolvencyController } from './insolvency/insolvency.controller';
 import { EnrichmentClient } from './enrichment/client';
@@ -159,6 +160,7 @@ export const controllers: Type[] = [
   CreditorFilesController,
   CreditorRequestsController,
   DisputeLiftController,
+  CaseHoldController,
   PaymentLinksController,
   InsolvencyController,
   BodaccController,

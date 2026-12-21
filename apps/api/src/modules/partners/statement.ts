@@ -7,6 +7,7 @@ import { ENTRUSTED, entrustedOf } from '../payments/entrusted';
 const STATUS: Record<string, PortalStatus> = {
   NEW: 'NEW',
   PLAN: 'PLAN',
+  ON_HOLD: 'ON_HOLD',
   LITIGATION: 'LITIGATION',
   SETTLED: 'SETTLED',
   LOST: 'LOST',

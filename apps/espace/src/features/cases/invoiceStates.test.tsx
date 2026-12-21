@@ -151,7 +151,7 @@ describe('the amounts of the debtor page (17/12/2026)', () => {
       within(menu)
         .getAllByRole('menuitem', { hidden: true })
         .map((item) => item.textContent),
-    ).toEqual(['Proposer un échéancier', 'Envoyer une relance', 'Envoyer un lien de paiement', 'Modifier le débiteur']);
+    ).toEqual(['Proposer un échéancier', 'Envoyer une relance', 'Envoyer un lien de paiement', 'Modifier le débiteur', 'Suspendre à la demande du créancier']);
     // The facts of the case, each under its label.
     const facts = within(header).getByText('Gestionnaire').closest('dl')!;
     expect(within(facts).getByText('Dossier').nextElementSibling).toHaveTextContent('LGR-2026-00142');

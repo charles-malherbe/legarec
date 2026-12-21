@@ -65,7 +65,7 @@ const TABS: [CaseFilter, string][] = [
   ['overdue', 'En retard'],
   ['reminder', 'En relance'],
   ['promise', 'Promesse / échéancier'],
-  ['dispute', 'Litige'],
+  ['dispute', 'Contestés / bloqués'],
   ['settled', 'Réglés'],
 ];
 type Tab = CaseFilter | 'deposits';

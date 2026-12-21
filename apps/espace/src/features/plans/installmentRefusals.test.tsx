@@ -104,7 +104,7 @@ describe('grouped reminders of installments (Director)', () => {
     await send();
     expect(
       await screen.findByText(
-        '1 rappel d’échéance envoyé par e-mail. 3 non envoyés : le plafond de contacts de ce débiteur est atteint (2) ; le dossier est en litige ou au contentieux (1).',
+        '1 rappel d’échéance envoyé par e-mail. 3 non envoyés : le plafond de contacts de ce débiteur est atteint (2) ; la créance est contestée ou au contentieux (1).',
       ),
     ).toBeVisible();
     expect(screen.queryByText(/n’a pas pu partir/u)).toBeNull();

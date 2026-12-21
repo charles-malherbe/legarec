@@ -1379,6 +1379,7 @@ describe('what has changed between the request and the departure', () => {
     await changed((made) => rows("UPDATE debtors SET kind = 'INDIVIDUAL', siren = NULL WHERE id = $1", [made.debtor]), 'INDIVIDUAL');
     await changed((made) => rows('DELETE FROM case_invoices WHERE case_id = $1', [made.id]), 'NOTHING_DUE');
     await changed((made) => rows("UPDATE cases SET status = 'DISPUTE' WHERE id = $1", [made.id]), 'CASE_DISPUTED');
+    await changed((made) => rows("UPDATE cases SET status = 'ON_HOLD' WHERE id = $1", [made.id]), 'CASE_ON_HOLD');
     expect(asked).toEqual([]);
     expect(worker.simulated).toEqual([]);
   });
