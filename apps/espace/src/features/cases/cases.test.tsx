@@ -568,7 +568,7 @@ describe('case file', () => {
   it('lists the automatic sendings with their provider, and the proofs of sending, previewed and downloaded (11/12/2026)', async () => {
     openAs('cl', '/debiteurs/demo');
     await userEvent.click(await screen.findByRole('tab', { name: /Échanges/ }));
-    await userEvent.click(screen.getByRole('tab', { name: 'Envois automatiques' }));
+    await userEvent.click(screen.getByRole('tab', { name: /^Envois automatiques/ }));
     // Resend, SMS Partner and MySendingBox; neither the call nor the message written from a mailbox.
     expect(screen.getAllByText('Resend').length).toBeGreaterThan(0);
     expect(screen.getByText('SMS Partner')).toBeVisible();

@@ -1,18 +1,24 @@
-/* Above a list inside a card without padding: categories may scroll in their row rather than widen the page. */
-.filters {
+/* The categories and « Préparer le dossier pour le créancier » on one bar (20/12/2026); the button goes under on a phone. */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
   padding: var(--sp-3) var(--sp-5);
+  border-bottom: 1px solid var(--border);
+}
+/* Inside a card without padding: categories may scroll in their row rather than widen the page. */
+.filters {
+  min-width: 0;
+  flex: 1 1 20rem;
   overflow-x: auto;
 }
-/* « Déposez des fichiers dans ce dossier » (13/12/2026): above the documents, apart from them. */
+/* « Déposez des fichiers dans ce dossier » (13/12/2026): under the documents since 20/12/2026, apart from them. */
 .drop {
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
   padding: var(--sp-4) var(--sp-5);
-  border-bottom: 1px solid var(--border);
-}
-/* « Préparer le dossier pour le créancier » (question 485), under the zone of the files. */
-.prepare {
-  padding: var(--sp-3) var(--sp-5);
-  border-bottom: 1px solid var(--border);
+  border-top: 1px solid var(--border);
 }
