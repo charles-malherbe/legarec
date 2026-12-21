@@ -1,0 +1,22 @@
+/* The source at the foot of a company card (21/12/2026). */
+.source {
+  margin: 0;
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+.source > svg {
+  flex: none;
+}
+.provider {
+  color: var(--text-2);
+  font-weight: 500;
+}
+.read {
+  font-variant-numeric: tabular-nums;
+}

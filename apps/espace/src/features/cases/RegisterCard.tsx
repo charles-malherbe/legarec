@@ -6,7 +6,7 @@ import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query'
 import { useState } from 'react';
 import { ApiError } from '../../app/api';
 import { useChange } from '../../app/data';
-import { CompanyFacts, companySource } from '../companies/CompanyFacts';
+import { CompanyFacts, CompanySource } from '../companies/CompanyFacts';
 
 /** Letters and digits only, without accents or legal form: « SAS Batiplus » and « BATIPLUS » are the same name. */
 const plain = (text: string) =>
@@ -216,7 +216,7 @@ export function RegisterCard({ data, onCorrect }: RegisterCardProps) {
           />
         )}
         <CompanyFacts company={shown} knownAddress={data.mainContact.address} knownSiret={register?.siret} establishment={elsewhere} />
-        <span className={layout.hint}>{companySource(live ? undefined : data.company?.checkedAt)}</span>
+        <CompanySource checkedAt={live ? undefined : data.company?.checkedAt} />
       </div>
     </Carte>
   );

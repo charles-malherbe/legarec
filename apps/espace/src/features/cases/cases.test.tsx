@@ -1063,7 +1063,11 @@ describe('company of the debtor (Sirene register, 06/12/2026)', () => {
     server.use(http.get(PUBLIC_DATA.companies, () => HttpResponse.error()));
     openAs('cl', '/debiteurs/nordis');
     const card = (await screen.findByRole('heading', { name: 'Identité de l’entreprise' })).closest('section') ?? document.body;
-    expect(await within(card as HTMLElement).findByText(/Source : Insee et INPI · lu le/u)).toBeVisible();
+    expect(
+      await within(card as HTMLElement).findByText(
+        (_, node) => node?.tagName === 'P' && /^Source : Insee et INPI · lu le \d{2}\/\d{2}\/\d{4}$/u.test(node.textContent ?? ''),
+      ),
+    ).toBeVisible();
     expect(within(card as HTMLElement).getByText(/cessée depuis le 30\/09\/2026/)).toBeVisible();
     expect(within(card as HTMLElement).getByText('6 à 9 salariés')).toBeVisible();
     expect(within(card as HTMLElement).getByText('Petite ou moyenne entreprise (PME)')).toBeVisible();
