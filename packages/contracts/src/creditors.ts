@@ -132,8 +132,8 @@ export const SCENARIO_LABELS: Record<z.infer<typeof scenarioCode>, string> = {
 export const creditorIdentity = z.object({
   legalName: line(150, 'Indiquez la raison sociale.'),
   name: line(150, 'Indiquez le nom affiché.'),
-  /** Official title of the main activity (NAF rév. 2) taken from the Sirene register, or typed (05/12/2026). */
-  sector: optional(150),
+  /** Official title of the main activity (NAF rév. 2 or NAF 2025, up to 152 characters) taken from the Sirene register, or typed (18/12/2026). */
+  sector: optional(200),
   vatNumber: z
     .string()
     .trim()

@@ -85,7 +85,7 @@ export interface CompanyRecord {
   postalCode: string;
   city: string;
   vatNumber: string;
-  /** Main activity, code of the nomenclature NAF rév. 2 (« 35.11Z »); empty when the register has none. */
+  /** Main activity, code of the NAF rév. 2 (« 35.11Z ») or, from 1 January 2027, of the NAF 2025 (« 35.11Y »); empty when the register has none. */
   activity: string;
   /** Its official title, the sector of the company (« Production d’électricité »); empty when unknown. */
   sector: string;
@@ -264,13 +264,22 @@ const managerOf = (item: NonNullable<Found['dirigeants']>[number]) =>
     .filter(Boolean)
     .join(', ');
 
+/**
+ * Official title of a main activity; empty when unknown. On 1 January 2027 the register moves from the NAF rév. 2 to the
+ * NAF 2025 in the same field: the last letter of the code tells them apart (A to F and Z, then G to L and Y), never the
+ * date. The titles (732 and 747) are only loaded when a company is looked up, those of its nomenclature alone.
+ */
+export async function sectorOf(activity: string): Promise<string> {
+  if (!activity) return '';
+  const titles = /[GHJKLY]$/u.test(activity) ? (await import('./naf2025')).NAF_2025_SUBCLASSES : (await import('./naf')).NAF_SUBCLASSES;
+  return Object.hasOwn(titles, activity) ? titles[activity]! : '';
+}
+
 async function recordOf(found: Found): Promise<CompanyRecord> {
   const office = found.siege;
   const person = (found.dirigeants ?? []).find((item) => item.type_dirigeant === 'personne physique' && item.nom);
   const category = found.nature_juridique ?? '';
   const activity = found.activite_principale ?? '';
-  // The 732 titles are only loaded when a company is looked up.
-  const sector = activity ? ((await import('./naf')).NAF_SUBCLASSES[activity] ?? '') : '';
   return {
     siren: found.siren,
     siret: office.siret,
@@ -283,7 +292,7 @@ async function recordOf(found: Found): Promise<CompanyRecord> {
     ...officeOf(office),
     vatNumber: vatNumberOf(found.siren),
     activity,
-    sector,
+    sector: await sectorOf(activity),
   };
 }
 
@@ -400,8 +409,6 @@ export type CompanyCard = Pick<
   | 'city'
   | 'managers'
 >;
-/** The official title of an activity (« 43.39Z »); empty when unknown. */
-export const sectorOf = async (activity: string): Promise<string> => (await import('./naf')).NAF_SUBCLASSES[activity] ?? '';
 /** The record kept by the API (19/12/2026), in codes and capitals as the register writes them, worded for the screens. */
 export function companyCardOf(record: {
   siren: string;
