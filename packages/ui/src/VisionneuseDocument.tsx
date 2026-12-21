@@ -17,7 +17,7 @@ export interface VisionneuseDocumentProps {
 }
 
 /**
- * A PDF or an image, read on the spot (mantine-doc-viewer, 11/12/2026): pages, search, zoom, turn and full screen.
+ * A PDF or an image, read on the spot (11/12/2026; the viewer of pdf.js since 19/12/2026): pages, search, zoom, turn and full screen.
  * « Télécharger » stays with the screen around it. Its code is loaded with the first document opened.
  */
 export function VisionneuseDocument({ file, kind, name, fill, onError }: VisionneuseDocumentProps) {

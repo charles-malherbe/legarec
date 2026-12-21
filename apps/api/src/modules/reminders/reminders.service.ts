@@ -155,7 +155,10 @@ export class RemindersService {
   /** The cases one may plan a reminder on: those one acts on. */
   async targets(actor: StaffActor): Promise<z.infer<typeof reminderTargets>> {
     const rows = await this.database.tx.case.findMany({
-      where: { closedOn: null, ...(actor.role === 'DIRECTOR' ? { officerId: actor.userId } : {}) },
+      where: {
+        closedOn: null,
+        ...(actor.role === 'DIRECTOR' ? { officerId: actor.userId } : {}),
+      },
       orderBy: { reference: 'asc' },
       take: 2000,
       select: { id: true, reference: true, depositedName: true, debtor: { select: { name: true } }, creditor: { select: { name: true } } },

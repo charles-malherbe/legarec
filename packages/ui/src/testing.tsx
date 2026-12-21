@@ -1,6 +1,4 @@
 import '@testing-library/jest-dom/vitest';
-import { cssVariablesResolver, espaceTheme } from '@legarec/tokens';
-import { MantineProvider } from '@mantine/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
@@ -11,13 +9,13 @@ import { ToastProvider } from './Toast';
 
 export function renderUi(element: ReactElement, path = '/') {
   return render(
-    <MantineProvider theme={espaceTheme} cssVariablesResolver={cssVariablesResolver} env="test">
+    <>
       <MemoryRouter initialEntries={[path]}>
         <ToastProvider>
           <ConfirmProvider>{element}</ConfirmProvider>
         </ToastProvider>
       </MemoryRouter>
-    </MantineProvider>,
+    </>,
   );
 }
 

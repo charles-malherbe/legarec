@@ -240,13 +240,16 @@ describe('a reminder from a case', () => {
     for (const item of [made, individual, noLetter, wrong, closed]) expect(await sendings(item.id)).toEqual([]);
   });
 
-  it('only leaves from a case one acts on', async () => {
+  it('only leaves from a case one acts on, the Developer acting on every case', async () => {
     const made = await eligible(test.s.officerA);
     expect((await remind('officerB', made)).status).toBe(404);
-    // The Director reads every case, and acts on theirs only; the Developer reads none.
+    // The Director reads every case, and acts on theirs only; the Developer reads every case too, and acts on each in his
+    // own name, a Director's included (19/12/2026, « sans limite »).
     expect((await remind('director', made)).status).toBe(403);
-    expect((await remind('developerAlone', made)).status).toBe(403);
-    expect((await remind('manager', made)).status).toBe(204);
+    const ofDirector = await eligible(test.s.director);
+    expect((await remind('developerAlone', ofDirector)).status).toBe(204);
+    expect((await sendings(ofDirector.id)).length).toBe(1);
+    expect((await remind('developerAlone', made)).status).toBe(204);
     expect((await sendings(made.id)).length).toBe(1);
     await worker.run();
     worker.simulated.splice(0);
@@ -484,17 +487,12 @@ describe('an uncertain sending decided by a person', () => {
     expect(await rows('SELECT status FROM sendings WHERE id = $1', [id])).toEqual([{ status: 'UNCERTAIN' }]);
   });
 
-  it('is decided by the Developer for the Director under the administrative delegation (question 410), on the cases he acts on only', async () => {
-    /** The Developer straight in the database: acting for the Director, with a delegation, or not. */
-    const asDeveloper =
-      (actingFor?: 'ADMINISTRATIVE' | 'TECHNICAL') =>
-      <T>(work: (tx: Transaction) => Promise<T>) =>
-        test.pool
-          .run(
-            { kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: ['TECHNICAL', 'ADMINISTRATIVE'], ...(actingFor ? { actingFor } : {}) },
-            work,
-          )
-          .catch((error: unknown) => databaseCode(error) ?? String(error));
+  it('is decided by the Developer in his own name (question 410, 19/12/2026), on every case, a Director’s too', async () => {
+    /** The Developer straight in the database, as the API opens it: no delegation. */
+    const asDeveloper = <T>(work: (tx: Transaction) => Promise<T>) =>
+      test.pool
+        .run({ kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: [] }, work)
+        .catch((error: unknown) => databaseCode(error) ?? String(error));
     const history = async (as: string, caseId: string) =>
       ((await call(as, 'GET', `/cases/${caseId}`)).body as { history: { title: string; actor: string; onBehalfOf: string | null }[] }).history.map((entry) => [
         entry.title,
@@ -507,38 +505,39 @@ describe('an uncertain sending decided by a person', () => {
     ] as const) {
       const made = await eligible(officer);
       const id = await uncertain(made);
-      expect((await listed('developer')).map((item) => item.id)).toContain(id);
-      expect((await settle('developer', id, 'SENT')).status).toBe(204);
+      expect((await listed('developerAlone')).map((item) => item.id)).toContain(id);
+      expect((await settle('developerAlone', id, 'SENT')).status).toBe(204);
       expect(await rows("SELECT actor_id, on_behalf_of_id FROM case_events WHERE case_id = $1 AND kind = 'REMINDER_SENT'", [made.id])).toEqual([
-        { actor_id: test.s.developer, on_behalf_of_id: test.s.director },
+        { actor_id: test.s.developer, on_behalf_of_id: null },
       ]);
       expect(await rows('SELECT action, actor_id, on_behalf_of_id FROM audit_log WHERE entity_id = $1', [id])).toEqual([
-        { action: 'SENDING_NOTED_SENT', actor_id: test.s.developer, on_behalf_of_id: test.s.director },
+        { action: 'SENDING_NOTED_SENT', actor_id: test.s.developer, on_behalf_of_id: null },
       ]);
-      expect(await history(reader, made.id)).toContainEqual(['Relance notée partie', 'Devon Test', 'Dora Test']);
+      expect(await history(reader, made.id)).toContainEqual(['Relance notée partie', 'Devon Test', null]);
     }
+    // No delegation of his: withdrawing the manager's changes nothing for him, by the API nor by PostgreSQL.
     const made = await eligible(test.s.officerA);
     const id = await uncertain(made);
-    // Without the delegation, the route lets nothing through; nor does PostgreSQL without acting for the Director.
-    expect((await call('developerAlone', 'GET', '/sendings/uncertain')).status).toBe(403);
-    expect((await settle('developerAlone', id, 'SENT')).status).toBe(403);
-    for (const actingFor of [undefined, 'TECHNICAL'] as const)
-      expect(await asDeveloper(actingFor)((tx) => tx.$executeRaw`SELECT app.settle_sending(${id}::uuid, 'SENT')`), actingFor).toBe('42501');
-    // Withdrawn by the Director: refused, though the session still names it.
     const [withdrawn] = await rows<{ granted_by: string }>(
-      "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND delegate_role = 'DEVELOPER' AND withdrawn_at IS NULL RETURNING granted_by",
+      "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND withdrawn_at IS NULL RETURNING granted_by",
     );
     try {
-      expect((await settle('developer', id, 'SENT')).status).toBe(403);
+      expect((await listed('developerAlone')).map((item) => item.id)).toContain(id);
+      expect(await asDeveloper((tx) => tx.$executeRaw`SELECT app.settle_sending(${id}::uuid, 'SENT')`)).not.toBe('42501');
     } finally {
-      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'DEVELOPER', $1)", [withdrawn!.granted_by]);
+      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'COLLECTION_MANAGER', $1)", [withdrawn!.granted_by]);
     }
-    // A case of a Director: neither listed nor decided, by the API nor by PostgreSQL.
+    // A case of a Director: listed and decided as well (« sans limite »), by the API and by PostgreSQL.
     const theirs = await uncertain(await eligible(test.s.director));
-    expect((await listed('developer')).map((item) => item.id)).not.toContain(theirs);
-    expect((await settle('developer', theirs, 'SENT')).status).toBe(403);
-    expect(await asDeveloper('ADMINISTRATIVE')((tx) => tx.$executeRaw`SELECT app.settle_sending(${theirs}::uuid, 'SENT')`)).toBe('42501');
-    expect(await rows('SELECT status FROM sendings WHERE id = ANY($1::uuid[])', [[id, theirs]])).toEqual([{ status: 'UNCERTAIN' }, { status: 'UNCERTAIN' }]);
+    const also = await uncertain(await eligible(test.s.director));
+    expect((await listed('developerAlone')).map((item) => item.id)).toEqual(expect.arrayContaining([theirs, also]));
+    expect((await settle('developerAlone', theirs, 'SENT')).status).toBe(204);
+    expect(await asDeveloper((tx) => tx.$executeRaw`SELECT app.settle_sending(${also}::uuid, 'SENT')`)).not.toBe('42501');
+    expect(await rows('SELECT status FROM sendings WHERE id = ANY($1::uuid[])', [[id, theirs, also]])).toEqual([
+      { status: 'SENT' },
+      { status: 'SENT' },
+      { status: 'SENT' },
+    ]);
   });
 
   it('decides a registered letter as an e-mail, which never becomes the first letter of the case', async () => {
@@ -811,11 +810,9 @@ describe('reminders from the list of cases', () => {
     for (const [as, made, status] of [
       ['director', [individual], 403],
       ['officerA', [mine, theirs], 404],
-      ['developerAlone', [mine], 403],
       ['partnerA', [mine], 403],
     ] as const)
       expect((await test.call('POST', '/staff/cases/reminders/preview', { as, body: { ids: made.map(({ id }) => id) } })).status).toBe(status);
-    expect((await batch('developerAlone', friendly(mine))).status).toBe(403);
     expect((await batch('partnerA', friendly(mine))).status).toBe(403);
     // The delegation of the Director gives the manager nothing on the cases of the Director.
     expect((await batch('manager', friendly(directors))).status).toBe(404);
@@ -830,6 +827,14 @@ describe('reminders from the list of cases', () => {
     ]);
     expect((await batch('director', friendly(directors))).body).toEqual({ queued: 1, skipped: [] });
     await settle([directors.id, mine.id]);
+    // The Developer acts on a case of a Director too (19/12/2026, « sans limite »).
+    const alsoDirectors = await eligible(test.s.director);
+    expect((await test.call('POST', '/staff/cases/reminders/preview', { as: 'developerAlone', body: { ids: [alsoDirectors.id] } })).status).toBe(200);
+    expect((await batch('developerAlone', friendly(alsoDirectors))).body).toEqual({ queued: 1, skipped: [] });
+    expect(await rows('SELECT created_by, on_behalf_of_id FROM sendings WHERE case_id = $1', [alsoDirectors.id])).toEqual([
+      { created_by: test.s.developer, on_behalf_of_id: null },
+    ]);
+    await settle([alsoDirectors.id]);
   });
 
   it('never sends twice: a case named twice, a request repeated, a task delivered again', async () => {
@@ -976,7 +981,7 @@ describe('the reminder leaves by the provider', () => {
     expect((await compose(without)).body).toEqual({ code: 'NO_FIRST_LETTER' });
   });
 
-  it('proposes a plan by the notice of the debtor space (Rédiger un courrier, « E-mail avec lien vers l’espace débiteur »)', async () => {
+  it('proposes a plan by the notice of the debtor space (Rédiger un courrier, « E-mail avec lien vers l’espace paiement »)', async () => {
     const compose = (made: Made, body: Record<string, unknown> = {}) =>
       call('officerA', 'POST', '/documents/compose', {
         template: 'PAYMENT_PLAN',
@@ -1374,8 +1379,39 @@ describe('what has changed between the request and the departure', () => {
     await changed((made) => rows("UPDATE debtors SET kind = 'INDIVIDUAL', siren = NULL WHERE id = $1", [made.debtor]), 'INDIVIDUAL');
     await changed((made) => rows('DELETE FROM case_invoices WHERE case_id = $1', [made.id]), 'NOTHING_DUE');
     await changed((made) => rows("UPDATE cases SET status = 'DISPUTE' WHERE id = $1", [made.id]), 'CASE_DISPUTED');
+    await changed((made) => rows("UPDATE cases SET status = 'ON_HOLD' WHERE id = $1", [made.id]), 'CASE_ON_HOLD');
     expect(asked).toEqual([]);
     expect(worker.simulated).toEqual([]);
+  });
+
+  it('claims nothing of an invoice disputed, cancelled or written off, and stops when nothing else is left (21/12/2026)', async () => {
+    const other = (made: Made) =>
+      rows(
+        `INSERT INTO case_invoices (case_id, creditor_id, number, issued_on, due_on, claimed_cents, principal_cents)
+         SELECT id, creditor_id, 'F-2026-0999', '2026-08-15', '2026-09-14', 40000, 40000 FROM cases WHERE id = $1`,
+        [made.id],
+      );
+    const put = (made: Made, state: string) =>
+      rows("UPDATE case_invoices SET state = $2::invoice_state WHERE case_id = $1 AND number = 'F-2026-0712'", [made.id, state]);
+    // Alone and disputed since the request, then before it: refused at once, as a case in dispute.
+    await changed((made) => put(made, 'DISPUTED'), 'CASE_DISPUTED');
+    await changed((made) => put(made, 'WRITTEN_OFF'), 'NOTHING_DUE');
+    const held = await eligible(test.s.officerA);
+    await put(held, 'DISPUTED');
+    expect((await remind('officerA', held)).body).toEqual({ code: 'CASE_DISPUTED' });
+    // With another invoice: the reminder leaves for that one alone.
+    for (const state of ['DISPUTED', 'CREDITED']) {
+      const made = await eligible(test.s.officerA);
+      await other(made);
+      await put(made, state);
+      expect((await remind('officerA', made)).status).toBe(204);
+      await worker.run();
+      const message = JSON.parse(asked.splice(0)[0]!.body) as { html: string };
+      expect(message.html).toMatch(/400\.00\s€/u);
+      expect(message.html).toContain('F-2026-0999');
+      expect(message.html).not.toContain('F-2026-0712');
+      expect(message.html).not.toMatch(/18\s600\.00/u);
+    }
   });
 
   it('stops it while a promise of payment noted meanwhile holds, and lets it go once its sheet is taken back (question 218)', async () => {

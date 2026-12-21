@@ -311,6 +311,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /cases/:id/portal-messages': [{ text: 'Bien reçu, merci.' }],
     'POST /cases/:id/creditor-requests': [{ topic: 'MISSING_ATTACHMENT', text: 'Pouvez-vous nous transmettre le bon de livraison ?', accounts: 2 }],
     'PUT /cases/:id/creditor-requests/:requestId/cancel': [{ cancelled: true }, { cancelled: false }],
+    'POST /cases/:id/hold': [{ reason: 'Geste commercial en cours' }],
     'POST /cases/:id/dispute/lift': [{ reason: 'Contestation non fondée' }, { reason: 'Accord trouvé avec le débiteur' }],
     'POST /cases/:id/payment-links': [{ channel: 'SMS', recipient: '0612487703' }],
     'POST /cases/:id/insolvency-lift': [

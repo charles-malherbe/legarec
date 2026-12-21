@@ -317,7 +317,7 @@ export function ScenariosCard() {
       {failure && <Alerte tone="danger" text={failure} />}
       <div className={css.actions}>
         <Bouton label={current.id ? 'Enregistrer' : 'Créer le scénario'} type="submit" loading={saving} />
-        <Bouton label="Annuler" variant="ghost" onPress={() => setDraft(null)} />
+        <Bouton label="Annuler" variant="secondary" onPress={() => setDraft(null)} />
       </div>
     </form>
   );

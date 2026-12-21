@@ -34,5 +34,13 @@
   letter-spacing: 0.02em;
 }
 .presence {
-  border-color: var(--surface) !important;
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  box-sizing: border-box;
+  width: var(--dot);
+  height: var(--dot);
+  border: 2px solid var(--surface);
+  border-radius: var(--r-full);
+  transform: translate(50%, 50%);
 }

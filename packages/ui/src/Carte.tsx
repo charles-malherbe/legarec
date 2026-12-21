@@ -24,6 +24,8 @@ export interface CarteProps extends LayoutProps {
   padding?: 'none' | 'sm' | 'md';
   tone?: 'default' | 'subtle' | 'highlight' | 'danger';
   footer?: ReactNode;
+  /** As tall as the tallest card of its row (`layout.even`), its footer at the bottom. */
+  fill?: boolean;
   children?: ReactNode;
 }
 
@@ -42,11 +44,12 @@ export function Carte({
   padding = 'md',
   tone = 'default',
   footer,
+  fill,
   children,
   layout,
 }: CarteProps) {
   return (
-    <section className={css.root} data-tone={tone} style={layout}>
+    <section className={css.root} data-tone={tone} data-fill={fill || undefined} style={layout}>
       {title && (
         <div className={css.head} data-open={children ? true : undefined} data-action={actionLabel ? actionVariant : undefined}>
           <div className={css.text}>

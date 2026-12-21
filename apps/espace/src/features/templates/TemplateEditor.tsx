@@ -1,7 +1,19 @@
 import { checkLine, type TemplateCheck } from '@legarec/contracts';
-import { Alerte, Bouton, Carte, ChampChoix, Differences, EditeurCode, Icone, Interrupteur, Onglets, useConfirm, type EditeurCodeHandle } from '@legarec/ui';
+import {
+  Alerte,
+  Bouton,
+  Carte,
+  ChampChoix,
+  Differences,
+  EditeurCode,
+  Icone,
+  Interrupteur,
+  Onglets,
+  useConfirm,
+  type EditeurCodeHandle,
+  useDebouncedValue,
+} from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
-import { useDebouncedValue } from '@mantine/hooks';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import css from './Templates.module.css';

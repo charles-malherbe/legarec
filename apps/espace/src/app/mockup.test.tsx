@@ -93,15 +93,18 @@ it('manages an account and refuses a second holder of a unique role', async () =
   await userEvent.click((await inDialog()).getByRole('button', { name: 'Envoyer le lien' }));
   expect(await screen.findByText('Lien de réinitialisation envoyé.')).toBeVisible();
 });
-it('keeps creditor accounts away from the Developer and roles away from officers', async () => {
-  expect(await (await call('dev', '/members')).text()).not.toMatch(/Besson|Matériaux Delta/);
-  expect((await call('dev', '/members/cb/reset-link', {})).status).toBe(404);
-  // With their administrative delegation: the team, never a creditor, never a Director (04/12/2026).
+it('shows the Developer the creditor accounts, as the Director (19/12/2026), and keeps roles away from officers', async () => {
+  expect(await (await call('dev', '/members')).text()).toMatch(/Besson/);
+  expect((await call('dev', '/members/cb/reset-link', {})).status).toBe(204);
+  // In his own name: the team, never a creditor's role, never a Director's.
   expect((await call('dev', '/members/hb/role', { role: 'CLAIMS_OFFICER' }, 'PUT')).status).toBe(204);
   expect((await call('dev', '/members/cb/role', { role: 'CLAIMS_OFFICER' }, 'PUT')).status).toBe(403);
-  expect((await call('dev', '/members/hb/role', { role: 'DIRECTOR' }, 'PUT')).status).toBe(403);
+  expect((await call('dev', '/members/ad/role', { role: 'CLAIMS_OFFICER' }, 'PUT')).status).toBe(403);
   expect((await call('hb', '/members/sm/role', { role: 'CLAIMS_OFFICER' }, 'PUT')).status).toBe(403);
   expect((await call('cl', '/members/cl/role', { role: 'DIRECTOR' }, 'PUT')).status).toBe(403);
+  expect((await call('cl', '/members/hb/role', { role: 'DIRECTOR' }, 'PUT')).status).toBe(403);
   expect((await call('cl', '/members/cb/role', { role: 'CLAIMS_OFFICER' }, 'PUT')).status).toBe(403);
   expect((await call('cl', '/members/lp/enable', {})).status).toBe(204);
+  // Only who directs names a Director: the Director, and the Developer since 19/12/2026.
+  expect((await call('dev', '/members/hb/role', { role: 'DIRECTOR' }, 'PUT')).status).toBe(204);
 });

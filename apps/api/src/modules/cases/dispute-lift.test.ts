@@ -32,14 +32,14 @@ afterAll(async () => {
   await test.stop();
 });
 
-describe('« Lever le litige » (question 305)', () => {
+describe('« Lever la contestation » (question 305)', () => {
   it('gives a case in dispute back to « En relance », with its reason in the history, unseen by the creditor', async () => {
     const id = await disputed(test.s.officerA);
     const before = await stateOf(id);
     expect((await lift('officerA', id, 'Avoir reçu du créancier')).status).toBe(204);
     expect(await stateOf(id)).toEqual({ status: 'REMINDER', version: before!.version + 1 });
     expect(await lines(id)).toEqual([
-      { kind: 'DISPUTE_LIFTED', title: 'Litige levé', detail: 'Avoir reçu du créancier', tone: 'success', visible_to_creditor: false },
+      { kind: 'DISPUTE_LIFTED', title: 'Contestation levée', detail: 'Avoir reçu du créancier', tone: 'success', visible_to_creditor: false },
     ]);
     expect(caseDetail.parse((await test.call('GET', `/staff/cases/${id}`, { as: 'officerA' })).body).status).toBe('REMINDER');
     // Lifted already: what the confirmation showed no longer holds, nothing more is written.

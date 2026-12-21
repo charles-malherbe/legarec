@@ -12,7 +12,7 @@ describe('a new SMS', () => {
   it('adds the address of the payment portal given by the API, never a value between brackets', async () => {
     openAs('cl', '/sms');
     await userEvent.type(await screen.findByLabelText('Votre SMS'), 'Bonjour, voici votre espace :');
-    expect(screen.getByRole('checkbox', { name: 'Ajouter le lien de l’espace débiteur' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Ajouter le lien de l’espace paiement' })).toBeChecked();
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer' }));
     const dialog = await inDialog();
     expect(dialog.getByText('Bonjour, voici votre espace : paiement.legarec.fr STOP : répondez STOP')).toBeVisible();

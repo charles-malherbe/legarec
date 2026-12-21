@@ -312,10 +312,14 @@ describe('outside « Production » (Paramètres techniques › Courriers)', () =
     // The closest name first.
     expect(list.items[0]!.suggestions.map((item) => item.id)).toEqual([valmont, batiplus]);
     expect(list.items[1]!.suggestions).toEqual([]);
-    // The Director reads them all, and is offered his own cases only; whoever else is refused, and a liar sees nothing.
+    // The Director reads them all, and is offered his own cases only; the Developer (19/12/2026) the cases he acts on, never
+    // a Director's; whoever else is refused, and a liar sees nothing.
     expect(letterImports.parse((await call('director', 'GET', '/letters/imports')).body).items[0]!.suggestions).toEqual([]);
+    expect(letterImports.parse((await call('developerAlone', 'GET', '/letters/imports')).body).items[0]!.suggestions.map((item) => item.id)).toEqual([
+      valmont,
+      batiplus,
+    ]);
     expect((await call('officerA', 'GET', '/letters/imports')).status).toBe(403);
-    expect((await call('developerAlone', 'GET', '/letters/imports')).status).toBe(403);
     expect((await call('liar', 'GET', '/letters/imports')).body).toEqual({ items: [], total: 0, run: null });
     expect((await call('liar', 'POST', '/letters/imports', { since: SINCE })).status).toBe(403);
     // Never a day to come, nor before MySendingBox.

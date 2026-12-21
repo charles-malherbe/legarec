@@ -59,7 +59,7 @@ export const ENRICHMENT_REFUSALS: Record<string, string> = {
 };
 
 /** Who completes files: the Director and the Responsable du recouvrement, who already open the cases. */
-export const canEnrich = (actor: { role: string }): boolean => actor.role === 'DIRECTOR' || actor.role === 'COLLECTION_MANAGER';
+export const canEnrich = (actor: { role: string }): boolean => ['DIRECTOR', 'DEVELOPER', 'COLLECTION_MANAGER'].includes(actor.role);
 
 /**
  * An e-mail address checked while it is typed (19/12/2026), on the three portals, by the firm's own service: how it is written,

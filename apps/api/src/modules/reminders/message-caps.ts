@@ -10,7 +10,7 @@ import { SettingValues } from '../settings/values';
 import { capOf, capPeriod } from './contact-rules';
 
 /** Who may go beyond the cap of contacts (question 214); PostgreSQL asks it again (`app.check_message_cap`). */
-const OVERRIDERS: ReadonlySet<string> = new Set(['COLLECTION_MANAGER', 'DIRECTOR']);
+const OVERRIDERS: ReadonlySet<string> = new Set(['COLLECTION_MANAGER', 'DIRECTOR', 'DEVELOPER']);
 
 /**
  * The cap of contacts on an SMS or an e-mail a colleague writes to a debtor (question 241): checked once the message is

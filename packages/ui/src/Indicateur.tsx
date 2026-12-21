@@ -1,4 +1,4 @@
-import { UnstyledButton } from '@mantine/core';
+import { UnstyledButton } from './shadcn/unstyled-button';
 import { wholeEuros } from '@legarec/contracts';
 import { Chiffre } from './Chiffre';
 import { Squelette } from './Squelette';
@@ -30,7 +30,7 @@ export function Indicateur({
   tone = 'default',
   subTone = 'default',
   bar,
-  barTone = 'or',
+  barTone = 'marine',
   loading,
   variant = 'tile',
   size = 'md',

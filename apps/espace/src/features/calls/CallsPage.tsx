@@ -20,7 +20,7 @@ import { Link, useSearchParams } from 'react-router';
 import type { z } from 'zod';
 import { useCreditorScope } from '../../app/creditorScope';
 import { useApi } from '../../app/data';
-import { CallsDemo, useCallsChange } from './callsDemo';
+import { CallsDemo, CallsNoApi, useCallsChange } from './callsDemo';
 import { DEMO_LAST_DROP, DEMO_EXTENSIONS, demoCalls, demoRecordings } from './demo';
 import { RecordingsJournal, totalLength } from './RecordingsJournal';
 import layout from '@legarec/ui/layout.module.css';
@@ -113,7 +113,9 @@ export function CallsPage() {
     );
   return (
     <CallsDemo.Provider value={data.demo}>
-      <Workspace key={data.campaignId ?? 'day'} data={data} onRetry={() => void refetch()} campaignAction={change} campaignPanel={panel} />
+      <CallsNoApi.Provider value={data.demo || data.licence === 'WITHOUT_API'}>
+        <Workspace key={data.campaignId ?? 'day'} data={data} onRetry={() => void refetch()} campaignAction={change} campaignPanel={panel} />
+      </CallsNoApi.Provider>
     </CallsDemo.Provider>
   );
 }
@@ -132,12 +134,13 @@ function Workspace({
   const scope = useCreditorScope();
   const toast = useToast();
   const change = useCallsChange();
-  // The demonstration follows the firm's licence, 3CX without an API key (mock-up of 13/12/2026): the call starts in the 3CX
-  // app of the extension, Legarec times it and keeps its sheet; mute, hold and transfer stay in 3CX; no missed calls.
-  const noKey = data.demo;
+  // The licence of 4 extensions, 3CX without an API key (19/12/2026), as the demonstration shows it (mock-up of 13/12/2026):
+  // the call starts in the 3CX app of the extension, Legarec times it and keeps its sheet; mute, hold and transfer stay in
+  // 3CX; no missed calls.
+  const noKey = data.demo || data.licence === 'WITHOUT_API';
   // « Appels enregistrés », a section of the page in the demonstration only (question 463), kept in the address.
   const [params, setParams] = useSearchParams();
-  const section = noKey && params.get('onglet') === 'enregistres' ? 'recordings' : 'queue';
+  const section = data.demo && params.get('onglet') === 'enregistres' ? 'recordings' : 'queue';
   const showSection = (next: 'queue' | 'recordings') =>
     setParams(
       (before) => {
@@ -307,7 +310,7 @@ function Workspace({
     showSection('queue');
     if (index >= 0) dispatch({ type: 'pick', index });
   };
-  const sections = noKey && (
+  const sections = data.demo && (
     <Onglets
       variant="underline"
       label="Sections de la page Appels"
@@ -317,7 +320,7 @@ function Workspace({
       ]}
     />
   );
-  const demoNotice = noKey && (
+  const demoNotice = data.demo && (
     <Alerte
       tone="info"
       title="Démonstration"
@@ -384,12 +387,21 @@ function Workspace({
       {sections}
       {campaignPanel}
       {demoNotice}
-      {noKey && (
+      {data.demo ? (
         <Alerte
           tone="info"
           title="Licence 3CX 4 postes, sans clé API"
           text="L’appel part de l’application 3CX de votre poste. Legarec chronomètre l’appel et garde votre fiche ; l’enregistrement et sa transcription arrivent du serveur FTP quelques minutes après, rattachés au dossier par poste, numéro et heure."
         />
+      ) : (
+        noKey && (
+          // The firm's licence of 4 extensions (19/12/2026): said once, plainly, in place of errors.
+          <Alerte
+            tone="info"
+            title="Licence 3CX 4 postes, sans clé d’API"
+            text="L’appel part de l’application 3CX de votre poste. Legarec chronomètre l’appel et garde votre fiche, mais ne suit pas l’appel chez 3CX : pas de fenêtre d’appel entrant, pas d’état des postes, pas de raccrochage depuis Legarec, et aucun enregistrement n’est cherché ni écouté depuis Legarec."
+          />
+        )
       )}
       <Toolbar
         label="Filtrer la file d'appels"
@@ -698,9 +710,11 @@ function Workspace({
               <span>
                 Annonce de l’enregistrement faite au débiteur{' '}
                 <span className={css.muted}>
-                  {noKey
+                  {data.demo
                     ? '· obligatoire · l’enregistrement de 3CX arrive par le serveur FTP, se rattache au dossier et est conservé 6 mois'
-                    : '· obligatoire · enregistrement 3CX rattaché au dossier, conservé 6 mois'}
+                    : noKey
+                      ? '· obligatoire · l’enregistrement reste dans 3CX : Legarec ne le cherche pas et ne l’écoute pas'
+                      : '· obligatoire · enregistrement 3CX rattaché au dossier, conservé 6 mois'}
                 </span>
               </span>
             </label>
@@ -732,7 +746,7 @@ function Workspace({
                     ],
                     ['Vérifier les coordonnées', 'Confirmer le numéro et l’adresse e-mail. Corriger dans « Coordonnées du débiteur » en cas d’erreur.'],
                     ['Obtenir un engagement', 'Une date et un montant précis. Sinon, proposer un échéancier (6 mois maximum sans validation).'],
-                    ['Conclure', 'Reformuler l’engagement et annoncer l’e-mail de confirmation avec le lien de l’espace débiteur.'],
+                    ['Conclure', 'Reformuler l’engagement et annoncer l’e-mail de confirmation avec le lien de l’espace paiement.'],
                   ].map(([title, text], index) => (
                     <li key={title}>
                       <span aria-hidden className={layout.step}>

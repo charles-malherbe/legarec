@@ -87,9 +87,8 @@ describe('the signature of the letters (questions 308 and 378)', () => {
 
   it('carries the image a Director put, once clean, for all the Directors', async () => {
     expect(await onLetters()).toBe('');
-    // A Director only, a PNG or a JPEG of a reasonable size.
+    // A Director (or the Developer, below) only, a PNG or a JPEG of a reasonable size.
     expect((await put('manager', png())).status).toBe(403);
-    expect((await put('developer', png())).status).toBe(403);
     expect((await put('director', png(), 'image/jpeg')).status).toBe(415);
     expect((await put('director', new TextEncoder().encode('%PDF-1.4\n%%EOF\n'), 'application/pdf')).status).toBe(415);
     expect((await put('director', png(5000, 100))).status).toBe(415);
@@ -147,6 +146,19 @@ describe('the signature of the letters (questions 308 and 378)', () => {
     const [last] = await rows<{ storage_key: string }>('SELECT storage_key FROM director_signatures WHERE kind = $1', ['JPEG']);
     await expect(storageFor(test.config).read(last!.storage_key)).rejects.toThrow();
     expect(await audited('DIRECTOR_SIGNATURE_WITHDRAWN')).toBe(1);
+  });
+
+  it('is put and withdrawn by the Developer too, in his own name (19/12/2026)', async () => {
+    expect(await onLetters()).toBe('');
+    expect((await put('developerAlone', png(300, 80))).status).toBe(204);
+    await worker.run();
+    expect(await onLetters()).toBe(`data:image/png;base64,${Buffer.from(png(300, 80)).toString('base64')}`);
+    expect(await rows("SELECT on_behalf_of_id FROM audit_log WHERE action = 'DIRECTOR_SIGNATURE_UPLOADED' AND actor_id = $1", [test.s.developer])).toEqual([
+      { on_behalf_of_id: null },
+    ]);
+    const withdrawn = await test.call('DELETE', '/staff/firm-signature/image', { as: 'developerAlone', headers: { 'idempotency-key': randomUUID() } });
+    expect(withdrawn.status).toBe(204);
+    expect(await onLetters()).toBe('');
   });
 });
 

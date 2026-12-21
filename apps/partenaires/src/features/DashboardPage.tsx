@@ -17,6 +17,7 @@ export const STATUS_COLOR: Record<PortalStatus, string> = {
   NEW: 'var(--text-3)',
   REMINDING: 'var(--info)',
   PLAN: 'var(--warning)',
+  ON_HOLD: 'var(--violet)',
   LITIGATION: 'var(--danger)',
   SETTLED: 'var(--success)',
   LOST: 'var(--text-2)',
@@ -87,7 +88,7 @@ export function DashboardPage() {
                 label="Recouvré par mois"
                 data={data.months}
                 valueFormatter={(amount) => `${Math.round(amount / 100_000)} k€`}
-                describeValue={(amount) => formatCents(amount)}
+                describeValue={(amount) => formatCents(amount, { decimals: 'never' })}
               />
             </section>
           </div>

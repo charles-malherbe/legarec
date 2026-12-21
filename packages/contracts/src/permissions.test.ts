@@ -92,14 +92,12 @@ describe('Rôles et permissions (13/12/2026)', () => {
     expect(scope(canReadCase, 'CLAIMS_OFFICER', BOTH)).toEqual(['own']);
     expect(scope(canActOnCase, 'CLAIMS_OFFICER', BOTH)).toEqual(['own']);
     expect([read.rights.CLAIMS_OFFICER.text, act.rights.CLAIMS_OFFICER.text]).toEqual(['Ses dossiers', 'Ses dossiers']);
-    // The Developer: nothing alone; with the administrative delegation, those of the Responsable, never a Director's (questions 275 and 410).
-    expect(scope(canReadCase, 'DEVELOPER', ['TECHNICAL'])).toEqual([]);
-    expect(scope(canReadCase, 'DEVELOPER', BOTH)).toEqual(['officer', 'manager', 'unassigned']);
-    expect(scope(canActOnCase, 'DEVELOPER', BOTH)).toEqual(['officer', 'manager', 'unassigned']);
-    for (const item of [read, act]) {
-      expect(item.rights.DEVELOPER.access).toBe('delegated');
-      expect(item.rights.DEVELOPER.detail).toBe('comme le Responsable, jamais ceux d’un Directeur');
-    }
+    // The Developer, with the rights of the Director (19/12/2026): every case read and acted on, a Director's too (« sans
+    // limite »), with no delegation.
+    expect(scope(canReadCase, 'DEVELOPER', [])).toEqual(['officer', 'manager', 'unassigned', 'director']);
+    expect(scope(canActOnCase, 'DEVELOPER', [])).toEqual(['officer', 'manager', 'unassigned', 'director']);
+    expect(read.rights.DEVELOPER).toEqual(read.rights.DIRECTOR);
+    expect(act.rights.DEVELOPER).toMatchObject({ access: 'yes', text: 'Tous' });
   });
 
   it('agree with the rules of the settings, the office, the billing and the reports to the creditor', () => {
@@ -116,15 +114,15 @@ describe('Rôles et permissions (13/12/2026)', () => {
     ];
     for (const [action, rule] of rules)
       for (const role of PERMISSION_ROLES) expect(find(action).rights[role].access, `${action} · ${role}`).toBe(expected(rule, role));
-    // The technical delegation, to the Developer alone; what is never delegated, to the Director alone.
+    // The technical settings, to the Developer and the Director; what is never delegated, to them alone (19/12/2026).
     const technical = find('Modifier la configuration technique (intégrations, secrets et clés, boîtes OVH, postes 3CX, maintenance)');
-    expect(PERMISSION_ROLES.map((role) => technical.rights[role].access)).toEqual(['delegated', 'yes', 'no', 'no']);
+    expect(PERMISSION_ROLES.map((role) => technical.rights[role].access)).toEqual(['yes', 'yes', 'no', 'no']);
     for (const action of [
       'Identifiants du cabinet, compte dédié et mode des courriers',
       'Donner ou retirer une délégation',
       'Effacer les données d’un débiteur (RGPD)',
     ])
-      expect(PERMISSION_ROLES.map((role) => find(action).rights[role].access)).toEqual(['no', 'yes', 'no', 'no']);
+      expect(PERMISSION_ROLES.map((role) => find(action).rights[role].access)).toEqual(['yes', 'yes', 'no', 'no']);
   });
 
   it('count a single Responsable du recouvrement, several of each other role (07/12/2026)', () => {
@@ -135,9 +133,9 @@ describe('Rôles et permissions (13/12/2026)', () => {
     expect(permissionsTable().description).toMatch(
       /^Plusieurs comptes peuvent avoir le rôle Directeur ou Développeur ; le Responsable du recouvrement est unique\./u,
     );
-    // Each delegation names the roles that receive it.
-    expect(DELEGATE_ROLES.TECHNICAL.map((role) => DELEGATION_SCOPES.TECHNICAL.to.includes(ROLE_LABELS[role]))).toEqual([true]);
-    expect(DELEGATE_ROLES.ADMINISTRATIVE.map((role) => DELEGATION_SCOPES.ADMINISTRATIVE.to.includes(ROLE_LABELS[role]))).toEqual([true, true]);
+    // The administrative delegation names the manager, its only holder; the technical one has none since 19/12/2026.
+    expect(DELEGATE_ROLES.TECHNICAL).toEqual([]);
+    expect(DELEGATE_ROLES.ADMINISTRATIVE.map((role) => DELEGATION_SCOPES.ADMINISTRATIVE.to.includes(ROLE_LABELS[role]))).toEqual([true]);
   });
 
   it('serve the same matrix, flat, in the section of the settings', () => {
@@ -152,7 +150,7 @@ describe('Rôles et permissions (13/12/2026)', () => {
     for (const item of table.rows) expect(item).toHaveLength(5);
     expect(table.rows.find((item) => item[0] === 'Voir les dossiers')).toEqual([
       'Voir les dossiers',
-      'Par délégation (comme le Responsable, jamais ceux d’un Directeur)',
+      'Tous',
       'Tous',
       'Équipe et sans gestionnaire',
       'Ses dossiers',

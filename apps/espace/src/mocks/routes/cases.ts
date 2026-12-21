@@ -1,12 +1,15 @@
 import {
   CREDITOR_REQUEST_TOPICS,
   INVOICE_STATE_LABELS,
+  invoiceStatesFor,
+  isInvoiceClosed,
   invoiceStateChange,
   type InvoiceState,
   SCENARIO_LABELS,
   callDisputeRequest,
   type CallDisputeReason,
   creditorRequestBody,
+  caseHoldBody,
   disputeLiftBody,
   creditorRequestCancel,
   todayInParis,
@@ -50,6 +53,8 @@ import {
   type SendingOutcome,
   type SendingRefusal,
   type Session,
+  directs,
+  CASE_KEY,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
@@ -60,6 +65,7 @@ import { addGdprRequest, contactCap, relancesText, serviceReady } from './settin
 import { mayHoldCases } from './steering';
 import { noteRecentCase } from '../state';
 import { bodaccDemo } from '../bodaccDemo';
+import { debtorCompanyDemo } from '../companyDemo';
 import { caseCommentHandlers, resetCaseComments, type CommentedCase } from './caseComments';
 
 export const OFFICERS: Record<string, { name: string; role: Role }> = {
@@ -68,7 +74,7 @@ export const OFFICERS: Record<string, { name: string; role: Role }> = {
   sm: { name: 'Sarah Morel', role: 'CLAIMS_OFFICER' },
   ad: { name: 'Marie Dubreuil', role: 'DIRECTOR' },
 };
-type Stored = Omit<CaseListItem, 'canAct' | 'officer' | 'bodaccScore' | 'bodaccLevel'> & { group: CaseFilter };
+type Stored = Omit<CaseListItem, 'canAct' | 'officer' | 'bodaccScore' | 'bodaccLevel' | 'companyCeased'> & { group: CaseFilter };
 const row = (
   id: string,
   reference: string,
@@ -184,7 +190,7 @@ const seed = (): Stored[] => [
     52,
     'dispute',
     'DISPUTE',
-    'Litige',
+    'Contesté',
     'Réponse au litige',
     '22 nov.',
     'hb',
@@ -288,6 +294,7 @@ export const resetCases = () => {
   invoiceStates.clear();
   codeVersions.clear();
   disputedByCall.clear();
+  heldFrom.clear();
   promisedByCall.clear();
   cases = seed();
   opened = {};
@@ -391,11 +398,13 @@ const suspensionOf = (item: Stored): SendingRefusal | null =>
     ? 'DEBTOR_INSOLVENT'
     : disputed(item)
       ? 'CASE_DISPUTED'
-      : planRunning(item.id)
-        ? 'PLAN_RESPECTED'
-        : promisedUntil(item)
-          ? 'PROMISE_PENDING'
-          : null;
+      : item.status === 'ON_HOLD'
+        ? 'CASE_ON_HOLD'
+        : planRunning(item.id)
+          ? 'PLAN_RESPECTED'
+          : promisedUntil(item)
+            ? 'PROMISE_PENDING'
+            : null;
 const firstLetterOf = (item: Stored) => (opened[item.id] ? (firstLetters.get(item.id) ?? null) : FIRST_LETTER);
 /** The e-mail addresses of a case, as the API compares them: those typed when it was opened here, or those of the mockup. */
 const emailsOf = (item: Stored) => {
@@ -452,6 +461,7 @@ const planCaseRefusal = (item: Stored): SendingRefusal | null => {
   if (closed(item)) return 'CASE_CLOSED';
   if (insolvent(item)) return 'DEBTOR_INSOLVENT';
   if (disputed(item)) return 'CASE_DISPUTED';
+  if (item.status === 'ON_HOLD') return 'CASE_ON_HOLD';
   if (promisedUntil(item)) return 'PROMISE_PENDING';
   if (!firstLetterOf(item)) return 'NO_FIRST_LETTER';
   return emailsOf(item).length === 0 ? 'NO_EMAIL' : null;
@@ -543,12 +553,16 @@ const bodaccOfItem = (item: Stored, session: Session) =>
 const toItem = (item: Stored, session: Session): CaseListItem => {
   const { group: _group, ...rest } = item;
   const bodacc = bodaccOfItem(item, session);
+  // As `SHOWN_STATUS` of the API (21/12/2026): a procedure not lifted comes before the status stored.
+  const inProcedure = !closed(item) && item.status !== 'LITIGATION' && insolvent(item);
   return {
     ...rest,
+    ...(inProcedure ? { status: 'INSOLVENCY' as const, statusLabel: 'Procédure collective' } : {}),
     officer: item.officerId ? (OFFICERS[item.officerId]?.name ?? null) : null,
     canAct: canActOnCase(session, ownership(item)),
     bodaccScore: bodacc.score,
     bodaccLevel: bodacc.level,
+    companyCeased: debtorCompanyDemo(item.id, '')?.active === false,
   };
 };
 const find = (id: unknown) => cases.find((item) => item.id === id);
@@ -558,7 +572,8 @@ const AGE: Record<string, [number, number]> = { '0-30': [0, 30], '31-60': [31, 6
 const FIRM: Record<CaseFilter, number> = { all: 248, overdue: 86, reminder: 72, promise: 41, dispute: 14, settled: 35, unassigned: 1 };
 
 /** As the API (`app.on_behalf_of()`): the delegated Developer acts on a case for the Director, whose name the history keeps. */
-const forDirector = (session: Session) => (session.role === 'DEVELOPER' ? session.directorName : null);
+// The Developer acts in his own name since 19/12/2026: nobody acts for the Director but his delegate, the manager.
+const forDirector = (_session: Session): string | null => null;
 /** A line of the history of a case; whatever the delegated Developer does is noted for the Director (question 410). */
 const log = (
   id: string,
@@ -580,6 +595,8 @@ const log = (
   });
 };
 /** The status a sheet « Litige » of the page Appels took a case from, until its « Annuler » (`calls.status_before_dispute`). */
+/** What « Reprendre le recouvrement » gives back (`cases.status_before_hold`). */
+const heldFrom = new Map<string, Pick<Stored, 'status' | 'statusLabel' | 'group'>>();
 const disputedByCall = new Map<string, Pick<Stored, 'status' | 'statusLabel' | 'group'>>();
 /**
  * A sheet « Litige » with the reminders suspended, as `app.dispute_by_call`: the case in dispute, but one already in
@@ -590,7 +607,7 @@ export const disputeByCall = (id: string, session: Session, reason: string): boo
   if (!item || ['DISPUTE', 'LITIGATION', 'SETTLED', 'LOST'].includes(item.status)) return false;
   disputedByCall.set(id, { status: item.status, statusLabel: item.statusLabel, group: item.group });
   item.status = 'DISPUTE';
-  item.statusLabel = 'Litige';
+  item.statusLabel = 'Contesté';
   item.group = 'dispute';
   log(id, session, 'Passage en litige', reason, 'warning');
   return true;
@@ -640,6 +657,7 @@ export const recapByCall = (id: string, session: Session, disputing: boolean): S
   if (!item || closed(item)) return 'CASE_CLOSED';
   if (insolvent(item)) return 'DEBTOR_INSOLVENT';
   if (disputing || disputed(item)) return 'CASE_DISPUTED';
+  if (item.status === 'ON_HOLD') return 'CASE_ON_HOLD';
   if (!firstLetterOf(item)) return 'NO_FIRST_LETTER';
   if (contactHours(relancesText).outsideHours('EMAIL', TODAY, SENT_AT)) return 'OUTSIDE_HOURS';
   log(id, session, 'Récapitulatif d’appel envoyé', 'E-mail');
@@ -700,9 +718,15 @@ type MockInvoice = { number: string; issued: string; due: string; principal: num
 const invoicesOf = (caseId: string, rows: MockInvoice[]): Pick<CaseDetail, 'invoices' | 'totals'> => {
   const invoices = rows.map((row, index) => {
     const id = `${caseId}-f${index + 1}`;
-    const total = row.principal + row.interest + row.fees;
+    const state = invoiceStates.get(id) ?? row.state;
     // What is paid goes first to the interest, then to the principal.
-    const principalLeft = row.principal - Math.max(0, row.paid - row.interest);
+    const principalPaid = Math.max(0, row.paid - row.interest);
+    // As PostgreSQL (21/12/2026): cancelled or written off, only what was paid stays of it, without interest nor indemnity.
+    const waived = isInvoiceClosed(state) ? row.principal - principalPaid : 0;
+    const principal = row.principal - waived;
+    const [interest, fees] = isInvoiceClosed(state) ? [Math.min(row.interest, row.paid), 0] : [row.interest, row.fees];
+    const total = principal + interest + fees;
+    const principalLeft = principal - principalPaid;
     return {
       id,
       number: row.number,
@@ -711,8 +735,9 @@ const invoicesOf = (caseId: string, rows: MockInvoice[]): Pick<CaseDetail, 'invo
       due: row.due,
       amount: principalLeft,
       daysLate: lateDays(row.due),
-      state: invoiceStates.get(id) ?? row.state,
-      figures: { principal: row.principal, interest: row.interest, fees: row.fees, total, paid: row.paid, left: total - row.paid },
+      state,
+      waived,
+      figures: { principal, interest, fees, total, paid: row.paid, left: total - row.paid },
     };
   });
   const sum = (key: keyof CaseDetail['totals']) => invoices.reduce((total, invoice) => total + invoice.figures[key], 0);
@@ -758,6 +783,7 @@ export const restoreCheckedEmail = (caseId: string, contactId: string, session: 
 };
 const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoices: CaseInvoice[] }, session: Session): CaseDetail => ({
   ...toItem(item, session),
+  path: pathOf(item, session),
   creditorRef: body.externalReference || '—',
   isIndividual: body.kind === 'INDIVIDUAL',
   correctable: correctableOf(item, session),
@@ -770,6 +796,7 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   remindersTotal: 0,
   risk: null,
   bodacc: bodaccOfItem(item, session),
+  company: null,
   contacts: [
     ...body.contacts.flatMap((contact, index) =>
       contact.kind === 'PHONE' ? [{ id: `n${index}`, kind: contact.kind, value: contact.value, verified: false }] : [],
@@ -814,12 +841,12 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   creditorContact: creditorFacts.contactOf(item.creditorId),
   creditorRequests: requestsOf(item.id),
 });
-const opens = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';
+const opens = (session: Session) => directs(session.role) || session.role === 'COLLECTION_MANAGER';
 /**
  * « Modifier le débiteur », « Confirmer l'adresse », the recordings and transcriptions of the calls: the Director and the
  * manager, and the Developer for the Director under the administrative delegation (question 410), on a case they act on.
  */
-const handles = (session: Session) => session.role === 'DIRECTOR' || handlesAsManager(session);
+const handles = (session: Session) => directs(session.role) || handlesAsManager(session);
 /**
  * As `insolvencyOf` of the API: the latest notice not lifted for an open case, how many, the day the claim is declared
  * before; lifted by the manager, or by the Director on a case of their own.
@@ -877,6 +904,21 @@ export const registerOfCase = (caseId: string): CaseDetail['register'] => {
 /** Company behind a case of the mockup, or of one opened here. */
 const sirenOf = (item: Stored) => item.identifier.replace(/\D/gu, '').slice(0, 9);
 
+/** As the API: a case by its identifier, or by the SIRET of its company, with its reference when there are several. */
+const named = (key: unknown, session: Session) => {
+  const [, siret, reference] = CASE_KEY.exec(String(key)) ?? [];
+  if (!siret) return find(key);
+  const all = cases.filter((item) => detailsOf(item).siret === siret && (!reference || item.reference === reference));
+  // A case of someone else by its SIRET: found, so that the page says « Accès refusé » as the API does (20/12/2026).
+  return all.find((item) => canReadCase(session, ownership(item))) ?? all[0];
+};
+const pathOf = (item: Stored, session: Session) => {
+  const siret = registerOf(item)?.siret;
+  if (!siret) return item.id;
+  const several = cases.filter((other) => detailsOf(other).siret === siret && canReadCase(session, ownership(other))).length > 1;
+  return several ? `${siret}-${item.reference}` : siret;
+};
+
 function detailOf(item: Stored, session: Session): CaseDetail {
   const typed = opened[item.id];
   if (typed) return openedDetail(item, typed, session);
@@ -886,6 +928,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
   const changes = extra[item.id] ?? { history: [], exchanges: [] };
   return {
     ...toItem(item, session),
+    path: pathOf(item, session),
     creditorRef: isDemo ? 'CLI-08812' : `CLI-${item.reference.slice(-4)}`,
     isIndividual: item.identifier === 'Particulier',
     correctable: correctableOf(item, session),
@@ -1079,7 +1122,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       {
         id: 'x3',
         channel: 'PORTAL_IN',
-        title: 'Message de l’espace débiteur',
+        title: 'Message de l’espace paiement',
         text: 'Vous trouverez ci-joint notre justificatif de virement.',
         when: '20/11 17:20',
         delivery: null,
@@ -1135,7 +1178,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
         id: 'x6',
         channel: 'SMS_OUT',
         provider: 'SMSPARTNER',
-        title: 'Relance SMS avec lien de l’espace débiteur',
+        title: 'Relance SMS avec lien de l’espace paiement',
         text: 'Distribué. Aucun clic sur le lien.',
         when: '05/10 10:00',
         delivery: 'DELIVERED',
@@ -1220,6 +1263,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
     contactLimit: null,
     insolvency: insolvencyOf(item, session),
     bodacc: bodaccOfItem(item, session),
+    company: debtorCompanyDemo(item.id, sirenOf(item)),
     creditorAccounts: creditorFacts.accountsOf(item.creditorId),
     creditorContact: creditorFacts.contactOf(item.creditorId),
     creditorRequests: requestsOf(item.id),
@@ -1241,7 +1285,7 @@ const plainName = (name: string) =>
     .replaceAll('&', ' et ')
     .replace(/\b(?:sasu?|sarl|eurl|sa|snc|scs|sca|sci|scop|selarl|selas|ei|eirl|gie|ste|societe)\b/gu, '')
     .replace(/[^a-z0-9]/gu, '');
-const administers = (session: Session) => session.role === 'DIRECTOR' || hasDelegation(session, 'ADMINISTRATIVE');
+const administers = (session: Session) => directs(session.role) || hasDelegation(session, 'ADMINISTRATIVE');
 const bulk = (title: string, apply: (item: Stored, body: { officerId?: string; reason?: string }) => void, managerOnly = false) =>
   guarded<Info>(
     (session) => readsCases(session) && (!managerOnly || administers(session)),
@@ -1252,7 +1296,7 @@ const bulk = (title: string, apply: (item: Stored, body: { officerId?: string; r
       if (managerOnly && !mayHoldCases(body.officerId ?? '')) return HttpResponse.json({ code: 'INVALID_OFFICER' }, { status: 422 });
       // Assigning is a right of the Director, whose delegate acts on their behalf.
       if (items.some((item) => !item || !(managerOnly ? canReadCase(session, ownership(item)) : canActOnCase(session, ownership(item))))) return forbidden();
-      const onBehalfOf = managerOnly && session.role !== 'DIRECTOR' ? session.directorName : forDirector(session);
+      const onBehalfOf = managerOnly && !directs(session.role) ? session.directorName : forDirector(session);
       for (const item of items)
         if (item) {
           apply(item, body);
@@ -1277,7 +1321,7 @@ const found = (session: Session, params: URLSearchParams, query: string) => {
       (!params.get('score') ||
         (params.get('score') === 'NONE' ? bodaccOfItem(item, session).level === null : bodaccOfItem(item, session).level === params.get('score'))) &&
       (!q ||
-        normalize(`${item.name} ${item.reference} ${item.identifier} ${item.creditor}`).includes(q) ||
+        q.split(/\s+/u).every((word) => normalize(`${item.name} ${item.reference} ${item.identifier} ${item.creditor}`).includes(word)) ||
         (q.replace(/\s/g, '').length >= 3 && normalize(item.identifier).replace(/\s/g, '').includes(q.replace(/\s/g, '')))),
   );
   return { visible, list };
@@ -1611,12 +1655,12 @@ export const caseHandlers = [
   http.get(
     '/api/cases/:id',
     guarded<Info>(readsCases, ({ params }, session) => {
-      const item = find(params.id);
+      const item = named(params.id, session);
       if (!item) return notFound();
       // As the API: a case of someone else is refused, and told to exist to the team alone (question 141).
       if (!canReadCase(session, ownership(item))) return forbidden();
-      // As `app.note_consultation`: a case read without acting on it, the Director's of someone else. The delegated Developer
-      // acts on the cases he reads for the Director (question 410): nothing to note.
+      // As `app.note_consultation`: a case read without acting on it (the Director on someone else's, the Developer on a
+      // Director's, 19/12/2026); a case one acts on: nothing to note.
       if (!canActOnCase(session, ownership(item)) && !extra[item.id]?.history.some((entry) => entry.title === 'Dossier consulté'))
         log(item.id, session, 'Dossier consulté', 'Consultation par le Directeur', 'neutral');
       noteRecentCase(session.userId, item.id);
@@ -1700,13 +1744,16 @@ export const caseHandlers = [
   ),
   http.put(
     '/api/cases/:id/invoices/:invoiceId/state',
-    // As the API: whoever acts on the case; an invoice of this case only; one of the six statuses.
+    // As the API: whoever acts on the case; an invoice of this case only; one of the statuses it can be given.
     acting(async (item, session, { request, params }) => {
       const parsed = invoiceStateChange.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID', fields: parsed.error.issues.map((issue) => String(issue.path[0])) }, { status: 422 });
       const invoice = detailOf(item, session).invoices.find((entry) => entry.id === params.invoiceId);
       if (!invoice) return notFound();
       if (invoice.state === parsed.data.state) return done();
+      const paid = invoice.figures.principal - invoice.amount;
+      if (!invoiceStatesFor({ state: invoice.state, left: invoice.amount, paid }).includes(parsed.data.state))
+        return HttpResponse.json({ code: 'NOT_AVAILABLE' }, { status: 409 });
       invoiceStates.set(invoice.id, parsed.data.state);
       log(
         item.id,
@@ -1754,7 +1801,7 @@ export const caseHandlers = [
       if (channel === 'SMS') {
         // As `remindBySms` of the API (07/12/2026): « Relance SMS J+21 » to a mobile of the case, the rules of an e-mail
         // reminder but the SIREN, the hours of SMS and the cap of SMS; never a formal notice.
-        if (capOverride !== undefined && session.role !== 'COLLECTION_MANAGER' && session.role !== 'DIRECTOR') return forbidden();
+        if (capOverride !== undefined && session.role !== 'COLLECTION_MANAGER' && !directs(session.role)) return forbidden();
         if (template === 'FORMAL_NOTICE') return refuse('NOT_AVAILABLE');
         if (closed(item)) return refuse('CASE_CLOSED');
         const suspended = suspensionOf(item);
@@ -1779,7 +1826,7 @@ export const caseHandlers = [
       if (stopped) return refuse(stopped);
       if (!emailsOf(item).includes(recipient.trim().toLowerCase())) return refuse('UNKNOWN_RECIPIENT');
       // The cap of the debtor, which the manager or the Director may override with a reason (question 214).
-      if (capOverride !== undefined && session.role !== 'COLLECTION_MANAGER' && session.role !== 'DIRECTOR') return forbidden();
+      if (capOverride !== undefined && session.role !== 'COLLECTION_MANAGER' && !directs(session.role)) return forbidden();
       if (capOverride !== undefined && capOverride.trim().length < 10) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       const firm = firmRefusal();
       if (firm) return refuse(firm);
@@ -1828,7 +1875,7 @@ export const caseHandlers = [
     '/api/cases/:id/portal-messages',
     acting(async (item, session, { request }) => {
       const { text } = (await request.json()) as { text: string };
-      log(item.id, session, 'Réponse dans l’espace débiteur', '');
+      log(item.id, session, 'Réponse dans l’espace paiement', '');
       extra[item.id]?.exchanges.unshift({
         id: `out${Date.now()}`,
         channel: 'PORTAL_OUT',
@@ -1904,7 +1951,7 @@ export const caseHandlers = [
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       const body = parsed.data;
       // The cap is overridden by the manager, or the Director on their cases (question 214): asked before anything.
-      if (body.capOverride !== undefined && session.role !== 'COLLECTION_MANAGER' && session.role !== 'DIRECTOR') return forbidden();
+      if (body.capOverride !== undefined && session.role !== 'COLLECTION_MANAGER' && !directs(session.role)) return forbidden();
       const item = find(String(params.id));
       if (!item || !canReadCase(session, ownership(item))) return notFound();
       if (!canActOnCase(session, ownership(item))) return forbidden();
@@ -1914,6 +1961,7 @@ export const caseHandlers = [
       // nothing here.
       if (insolvent(item)) return refuse('DEBTOR_INSOLVENT');
       if (disputed(item)) return refuse('CASE_DISPUTED');
+      if (item.status === 'ON_HOLD') return refuse('CASE_ON_HOLD');
       // The debtor signs in with the code of the first letter: nothing before it has left (question 83).
       if (!firstLetterOf(item)) return refuse('NO_FIRST_LETTER');
       // The hours of Paramètres › Relances for this channel, at the simulated moment of every sending.
@@ -1964,7 +2012,7 @@ export const caseHandlers = [
       return done();
     }),
   ),
-  // « Lever le litige » (question 305), as app.lift_dispute: a case in dispute only, back to « En relance ».
+  // « Lever la contestation » (question 305), as app.lift_dispute: a case in dispute only, back to « En relance ».
   http.post(
     '/api/cases/:id/dispute/lift',
     acting(async (item, session, { request }) => {
@@ -1973,7 +2021,31 @@ export const caseHandlers = [
       if (item.status !== 'DISPUTE') return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
       disputedByCall.delete(item.id);
       Object.assign(item, { status: 'REMINDER', statusLabel: 'En relance', group: 'reminder' });
-      log(item.id, session, 'Litige levé', body.reason, 'success');
+      log(item.id, session, 'Contestation levée', body.reason, 'success');
+      return done();
+    }),
+  ),
+  // « Suspendre à la demande du créancier » and « Reprendre le recouvrement » (21/12/2026), as app.hold_case, app.resume_case.
+  http.post(
+    '/api/cases/:id/hold',
+    acting(async (item, session, { request }) => {
+      const body = caseHoldBody.parse(await request.json());
+      if (closed(item)) return HttpResponse.json({ code: 'CASE_CLOSED' }, { status: 409 });
+      if (item.status === 'ON_HOLD' || disputed(item)) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      heldFrom.set(item.id, { status: item.status, statusLabel: item.statusLabel, group: item.group });
+      Object.assign(item, { status: 'ON_HOLD', statusLabel: 'Suspendu', group: 'dispute' });
+      log(item.id, session, 'Dossier suspendu à la demande du créancier', body.reason, 'warning');
+      return done();
+    }),
+  ),
+  http.post(
+    '/api/cases/:id/hold/lift',
+    acting((item, session) => {
+      const before = heldFrom.get(item.id);
+      if (item.status !== 'ON_HOLD' || !before) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      heldFrom.delete(item.id);
+      Object.assign(item, before);
+      log(item.id, session, 'Recouvrement repris', '', 'success');
       return done();
     }),
   ),

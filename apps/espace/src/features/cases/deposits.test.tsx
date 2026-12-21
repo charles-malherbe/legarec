@@ -44,7 +44,9 @@ describe('claims deposited by creditors (question 155)', () => {
     openAs('hb', '/debiteurs');
     expect(await screen.findByRole('heading', { name: 'Débiteurs' })).toBeVisible();
     expect(screen.queryByText('Dépôts à valider')).toBeNull();
-    for (const account of ['hb', 'dev']) expect((await call(account, '/deposits')).status).toBe(403);
+    expect((await call('hb', '/deposits')).status).toBe(403);
+    // The Developer reads them as the Director (19/12/2026).
+    expect((await call('dev', '/deposits')).status).toBe(200);
   });
 });
 

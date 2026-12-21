@@ -2,6 +2,7 @@ import {
   canAccessBilling,
   companyName,
   creditorDetail,
+  creditorPath,
   formatCents,
   formatExact,
   formatDate,
@@ -11,6 +12,7 @@ import {
   todayInParis,
   type CaseStatus,
   type InvoiceState,
+  directs,
 } from '@legarec/contracts';
 import {
   Badge,
@@ -31,10 +33,12 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useCreditorScope } from '../../app/creditorScope';
 import { EmailLink } from '../../app/EmailLink';
+import { useKnownAddress } from '../../app/address';
 import { useApi } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
 import { useStatementPdf } from '../billing/billingPdf';
+import { CreditorCompanyCard } from '../companies/CompanyFacts';
 import { invoiceStateOf } from '../cases/invoiceStates';
 import { AgreementCard } from './AgreementCard';
 import { MandateCard } from './MandateTerms';
@@ -50,7 +54,7 @@ const TABS = [
   ['activity', 'Activité'],
   ['mandate', 'Convention et contacts'],
 ] as const;
-/** The sections in the address: `/creanciers/<id>?onglet=convention`. */
+/** The sections in the address: `/creanciers/<SIREN>?onglet=convention`. */
 const SLUGS: Record<(typeof TABS)[number][0], string> = { portfolio: 'portefeuille', payouts: 'reversements', activity: 'activite', mandate: 'convention' };
 const dotTone = (status: CaseStatus | null) => (status ? STATUS_TONE[status] : undefined);
 
@@ -62,6 +66,7 @@ export function CreditorPage() {
   const scope = useCreditorScope();
   const report = useStatementPdf();
   const { data, isPending, error, refetch } = useApi(creditorDetail, `/creditors/${id}`);
+  useKnownAddress(id, data && creditorPath(data), { path: (key) => `/creditors/${key}`, data });
   const payouts = usePages(data?.payouts ?? [], 'reversements', 'Pagination des reversements', id);
   if (isPending)
     return (
@@ -75,7 +80,7 @@ export function CreditorPage() {
         <EtatListe kind="error" onAction={() => void refetch()} />
       </div>
     );
-  const canChange = user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER';
+  const canChange = directs(user.role) || user.role === 'COLLECTION_MANAGER';
   const isOpen = (debtor: string, index: number) => open[debtor] ?? index === 0;
   const allOpen = data.portfolio.every((debtor, index) => isOpen(debtor.id, index));
   const year = todayInParis().slice(0, 4);
@@ -114,7 +119,7 @@ export function CreditorPage() {
     <Carte
       title="Interlocuteur créancier"
       actionLabel={!hasContact && canChange ? 'Ajouter' : undefined}
-      actionHref={!hasContact && canChange ? `/creanciers/${data.id}/modifier` : undefined}
+      actionHref={!hasContact && canChange ? `/creanciers/${creditorPath(data)}/modifier` : undefined}
     >
       {/* A long address goes to the next line rather than leave the card (390 px, Mode malvoyant). */}
       <div className={`${layout.stack} ${css.contact}`}>
@@ -142,7 +147,7 @@ export function CreditorPage() {
   );
   return (
     <>
-      <section aria-label="Créancier" className={layout.card}>
+      <section aria-label="Créancier" className={layout.record}>
         <div className={layout.fiche}>
           <span aria-hidden className={layout.initials} data-size="lg" data-dark>
             {data.initials}
@@ -151,6 +156,7 @@ export function CreditorPage() {
             <span className={layout.inline}>
               <h1 className={layout.ficheTitle}>{companyName(data.name)}</h1>
               <Badge label={data.statusLabel} tone={data.status === 'ACTIVE' ? 'success' : 'warning'} />
+              {data.company?.active === false && <Badge label="Entreprise cessée" tone="danger" />}
             </span>
             <p className={layout.body}>
               {[data.sector, `Mandat signé le ${formatDate(data.mandateSince)}`, data.ownerName && `Gestionnaire : ${fullName(data.ownerName)}`]
@@ -166,7 +172,7 @@ export function CreditorPage() {
             </p>
           </div>
           <div className={layout.inline}>
-            {user.role === 'DIRECTOR' && (
+            {directs(user.role) && (
               <Bouton variant="secondary" icon="upload" label="Importer des factures (CSV)" href={`/debiteurs/import?creancier=${data.id}`} />
             )}
             {/* The monthly report of the last whole month, as the portal serves it (question 274): those who read the billing. */}
@@ -179,11 +185,11 @@ export function CreditorPage() {
                 onPress={() => void report.fetchStatement(data.id, data.id, { from: lastMonth.from, to: lastMonth.to })}
               />
             )}
-            {canChange && <Bouton variant="secondary" label="Modifier" href={`/creanciers/${data.id}/modifier`} />}
+            {canChange && <Bouton variant="secondary" label="Modifier" href={`/creanciers/${creditorPath(data)}/modifier`} />}
             {canChange && <Bouton label="+ Ajouter un débiteur" href={`/debiteurs/nouveau?creancier=${data.id}`} />}
           </div>
         </div>
-        <dl className={layout.figures}>
+        <dl className={`${layout.figures} ${layout.framed}`}>
           {(
             [
               ['Débiteurs', data.debtors],
@@ -201,13 +207,11 @@ export function CreditorPage() {
             </div>
           ))}
         </dl>
-        <div className={layout.tabs}>
-          <Onglets
-            variant="underline"
-            label="Sections du créancier"
-            items={TABS.map(([key, label]) => ({ label, selected: key === tab, pick: () => setTab(key) }))}
-          />
-        </div>
+        <Onglets
+          variant="underline"
+          label="Sections du créancier"
+          items={TABS.map(([key, label]) => ({ label, selected: key === tab, pick: () => setTab(key) }))}
+        />
       </section>
       <div className={layout.columns}>
         {tab !== 'mandate' && (
@@ -415,6 +419,7 @@ export function CreditorPage() {
               <AgreementCard creditorId={data.id} creditorName={companyName(data.name)} canChange={canChange} />
               {payoutsCard}
               {contactCard}
+              <CreditorCompanyCard company={data.company} />
             </div>
           </>
         )}

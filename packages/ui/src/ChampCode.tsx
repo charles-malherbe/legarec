@@ -1,5 +1,4 @@
-import { PinInput } from '@mantine/core';
-import { useEffect, useId, useRef, type ClipboardEvent } from 'react';
+import { useId, useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { CadreChamp, describedByOf } from './CadreChamp';
 import css from './ChampCode.module.css';
 import type { LayoutProps } from './types';
@@ -28,7 +27,6 @@ export interface ChampCodeProps extends LayoutProps {
   centered?: boolean;
 }
 
-const ACCEPTED = { digits: /^[0-9]+$/u, letters: /^[a-hj-np-zA-HJ-NP-Z]+$/u };
 const NOUN = { digits: 'Chiffre', letters: 'Lettre' };
 /** The accepted characters of a text typed or pasted (« 123 456 », « kx-pm »): spaces, dashes and the rest are dropped. */
 export function codeOf(text: string, accept: 'digits' | 'letters' = 'digits') {
@@ -41,8 +39,9 @@ export function codeOf(text: string, accept: 'digits' | 'letters' = 'digits') {
 }
 
 /**
- * A code of a fixed number of characters, one box each (PinInput of Mantine, drawn with the tokens): the next box takes the
- * focus, Retour arrière goes back, the arrows move, a paste fills the boxes from the first one.
+ * A code of a fixed number of characters, one box each (19/12/2026: our own boxes, drawn with the tokens, in place of
+ * Mantine's PinInput): the next box takes the focus, Retour arrière empties a box and goes back, the arrows move, a paste
+ * fills the boxes from the first one.
  */
 export function ChampCode(props: ChampCodeProps) {
   const id = useId();
@@ -50,13 +49,8 @@ export function ChampCode(props: ChampCodeProps) {
   const root = useRef<HTMLDivElement>(null);
   const completed = useRef<string | null>(null);
   const describedBy = describedByOf(id, help, error);
-  // Each box says the help or the error: Mantine writes its own `aria-describedby` over the one given to a box.
-  useEffect(() => {
-    root.current?.querySelectorAll('input').forEach((box) => {
-      if (describedBy) box.setAttribute('aria-describedby', describedBy);
-      else box.removeAttribute('aria-describedby');
-    });
-  });
+  const code = value.slice(0, length);
+  const focus = (index: number) => root.current?.querySelectorAll('input')[Math.max(0, Math.min(index, length - 1))]?.focus();
   const change = (typed: string) => {
     const next = codeOf(typed, accept).slice(0, length);
     props.onChange(next);
@@ -65,47 +59,63 @@ export function ChampCode(props: ChampCodeProps) {
       props.onComplete?.(next);
     } else if (next.length < length) completed.current = null;
   };
-  // A paste is filtered first: « 123 456 » or « 123-456 » fill the six boxes, where PinInput would refuse them.
+  // A paste is filtered first: « 123 456 » or « 123-456 » fill the six boxes.
   const paste = (event: ClipboardEvent<HTMLInputElement>) => {
     event.preventDefault();
     if (props.disabled) return;
     const kept = codeOf(event.clipboardData.getData('text'), accept).slice(0, length);
     if (!kept) return;
     change(kept);
-    const boxes = root.current?.querySelectorAll('input');
-    boxes?.[Math.min(kept.length, length - 1)]?.focus();
+    focus(kept.length);
+  };
+  const type = (index: number, text: string) => {
+    // The last character accepted of what the box holds now: a box already filled takes the new one.
+    const char = codeOf(text, accept).slice(-1);
+    if (!char) return;
+    const at = Math.min(index, code.length);
+    change(code.slice(0, at) + char + code.slice(at + 1));
+    focus(at + 1);
+  };
+  const key = (index: number, event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Backspace') {
+      event.preventDefault();
+      // The box, or the one before when it is already empty.
+      const at = index < code.length ? index : index - 1;
+      if (at >= 0) change(code.slice(0, at) + code.slice(at + 1));
+      focus(index - 1);
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      focus(index + (event.key === 'ArrowLeft' ? -1 : 1));
+    }
   };
   return (
     <CadreChamp id={id} label={label} labelAs="span" help={help} error={error} centered={props.centered} layout={props.layout}>
-      <PinInput
-        unstyled
-        rootRef={root}
-        id={id}
-        length={length}
-        value={value.slice(0, length)}
-        onChange={change}
-        type={ACCEPTED[accept]}
-        inputMode={accept === 'digits' ? 'numeric' : 'text'}
-        inputType={props.mask ? 'password' : accept === 'digits' ? 'tel' : 'text'}
-        mask={props.mask}
-        oneTimeCode={props.oneTimeCode ?? false}
-        autoFocus={props.autoFocus}
-        disabled={props.disabled}
-        error={Boolean(error)}
-        placeholder=""
-        classNames={{ root: css.row, pinInput: css.cell, input: css.box }}
-        aria-labelledby={`${id}-label`}
-        aria-describedby={describedBy}
-        getInputProps={(index) => ({
-          'aria-label': `${NOUN[accept]} ${index + 1} sur ${length}`,
-          'aria-invalid': error ? true : undefined,
-          'data-invalid': error ? true : undefined,
-          'data-size': size,
-          autoCapitalize: accept === 'letters' ? 'characters' : 'off',
-          spellCheck: false,
-          onPaste: paste,
-        })}
-      />
+      <div ref={root} id={id} role="group" aria-labelledby={`${id}-label`} aria-describedby={describedBy} className={css.row}>
+        {Array.from({ length }, (_, index) => (
+          <div key={index} className={css.cell}>
+            <input
+              className={css.box}
+              value={code[index] ?? ''}
+              onChange={(event) => type(index, event.currentTarget.value)}
+              onKeyDown={(event) => key(index, event)}
+              onPaste={paste}
+              onFocus={(event) => event.currentTarget.select()}
+              type={props.mask ? 'password' : accept === 'digits' ? 'tel' : 'text'}
+              inputMode={accept === 'digits' ? 'numeric' : 'text'}
+              autoComplete={index === 0 && props.oneTimeCode ? 'one-time-code' : 'off'}
+              autoFocus={index === 0 && props.autoFocus}
+              disabled={props.disabled}
+              aria-label={`${NOUN[accept]} ${index + 1} sur ${length}`}
+              aria-describedby={describedBy}
+              aria-invalid={error ? true : undefined}
+              data-invalid={error ? true : undefined}
+              data-size={size}
+              autoCapitalize={accept === 'letters' ? 'characters' : 'off'}
+              spellCheck={false}
+            />
+          </div>
+        ))}
+      </div>
     </CadreChamp>
   );
 }

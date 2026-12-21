@@ -11,24 +11,27 @@ import {
   searchHit,
   shellData,
   type Notification,
+  directs,
 } from '@legarec/contracts';
 import { lockSession, signOut } from '@legarec/platform';
 import {
   AnnonceDePage,
   BandeauMaintenance,
+  ChargementDePage,
   useAffichageProfil,
   useIdle,
   SessionExpiry,
   Sidebar,
   Topbar,
+  type IconName,
   type SidebarGroup,
   type Tone,
   type TopbarProps,
   useConfirm,
+  useDebouncedValue,
 } from '@legarec/ui';
-import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { Suspense, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { canOpen, delegationFor } from './access';
@@ -36,6 +39,7 @@ import { api } from './api';
 import { useCreditorScope } from './creditorScope';
 import { useApi } from './data';
 import { pending, ready } from './features';
+import { loadOtherPages } from './lazyPage';
 
 import { SESSION_KEY, useCurrentUser, useUpdatePreferences } from './session';
 import { useNewNotifications } from './useNewNotifications';
@@ -45,12 +49,12 @@ import css from './Shell.module.css';
 
 /** The counters of the menu and the notifications, read again while the tab is in front (11/12/2026). */
 const SHELL_EVERY = 60_000;
-const NOTIFICATION: Record<Notification['kind'], { symbol: string; tone: Tone }> = {
-  PAYMENT: { symbol: '€', tone: 'success' },
-  MESSAGE: { symbol: '@', tone: 'info' },
-  DEADLINE: { symbol: '!', tone: 'danger' },
-  CREDITOR: { symbol: 'M', tone: 'marine' },
-  SYSTEM: { symbol: 'i', tone: 'neutral' },
+const NOTIFICATION: Record<Notification['kind'], { icon: IconName; tone: Tone }> = {
+  PAYMENT: { icon: 'euro', tone: 'success' },
+  MESSAGE: { icon: 'mail', tone: 'info' },
+  DEADLINE: { icon: 'clock', tone: 'danger' },
+  CREDITOR: { icon: 'building', tone: 'marine' },
+  SYSTEM: { icon: 'info', tone: 'neutral' },
 };
 const GO_TO: Record<string, string> = {
   d: '/',
@@ -121,14 +125,14 @@ const keyGroups = (): TopbarProps['keyGroups'] => [
       ]
     : []),
 ];
-/** `action`: what the search offers too, a page of its own. */
-const CREATE: { label: string; action?: string; href: string; icon: TopbarProps['createItems'][number]['icon']; key: string }[] = [
-  { label: 'Débiteur', action: 'Nouveau débiteur', href: '/debiteurs/nouveau', icon: 'users', key: 'D' },
-  { label: 'Créancier', action: 'Nouveau créancier', href: '/creanciers/nouveau', icon: 'building', key: 'M' },
-  { label: 'Relance planifiée', href: '/relances', icon: 'agenda', key: 'R' },
-  { label: 'Courrier', href: '/documents/rediger', icon: 'newdoc', key: 'C' },
-  { label: 'Échéancier', href: '/echeanciers', icon: 'plan', key: 'E' },
-  { label: 'Import de factures', action: 'Importer des factures', href: '/debiteurs/import', icon: 'upload', key: 'I' },
+/** `action`: what the search offers too, a page of its own. `group`: as in the menu, in its order (19/12/2026). */
+const CREATE: { group: string; label: string; action?: string; href: string; icon: TopbarProps['createItems'][number]['icon']; key: string }[] = [
+  { group: 'Portefeuille', label: 'Débiteur', action: 'Nouveau débiteur', href: '/debiteurs/nouveau', icon: 'user-plus', key: 'D' },
+  { group: 'Portefeuille', label: 'Créancier', action: 'Nouveau créancier', href: '/creanciers/nouveau', icon: 'building-plus', key: 'M' },
+  { group: 'Portefeuille', label: 'Import de factures', action: 'Importer des factures', href: '/debiteurs/import', icon: 'import', key: 'I' },
+  { group: 'Recouvrement', label: 'Relance planifiée', href: '/relances', icon: 'calendar-plus', key: 'R' },
+  { group: 'Recouvrement', label: 'Échéancier', href: '/echeanciers', icon: 'plan', key: 'E' },
+  { group: 'Communication', label: 'Courrier', href: '/documents/rediger', icon: 'write', key: 'C' },
 ];
 const PAGES: [string, string][] = [
   ['/', 'Tableau de bord'],
@@ -159,12 +163,12 @@ const GROUP_LABEL = { DEBTOR: 'Débiteurs', CREDITOR: 'Créanciers', INVOICE: 'F
 /** The mark of each result in the search: its colour, or its icon (13/12/2026). */
 const HIT_KIND = { DEBTOR: 'debtor', CREDITOR: 'creditor', INVOICE: 'invoice' } as const;
 const TRAILS: [string, { label: string; href?: string }[]][] = [
-  ['/rapports', [{ label: 'Pilotage' }, { label: 'Rapports' }]],
+  ['/rapports', [{ label: 'Rapports' }]],
   ['/notifications', [{ label: 'Compte' }, { label: 'Notifications' }]],
-  ['/equipe', [{ label: 'Pilotage' }, { label: 'Équipe' }]],
-  ['/facturation/reversements', [{ label: 'Pilotage' }, { label: 'Facturation', href: '/facturation' }, { label: 'Reversements' }]],
-  ['/facturation', [{ label: 'Pilotage' }, { label: 'Facturation' }]],
-  ['/comptabilite', [{ label: 'Pilotage' }, { label: 'Comptabilité' }]],
+  ['/equipe', [{ label: 'Rapports', href: '/rapports' }, { label: 'Équipe' }]],
+  ['/facturation/reversements', [{ label: 'Finances' }, { label: 'Reversements' }]],
+  ['/facturation', [{ label: 'Finances' }, { label: 'Facturation' }]],
+  ['/comptabilite', [{ label: 'Finances' }, { label: 'Comptabilité' }]],
   ['/enrichissement', [{ label: 'Portefeuille' }, { label: 'Enrichissement' }]],
   ['/creanciers/nouveau', [{ label: 'Portefeuille' }, { label: 'Créanciers', href: '/creanciers' }, { label: 'Nouveau créancier' }]],
   ['/creanciers/', [{ label: 'Portefeuille' }, { label: 'Créanciers', href: '/creanciers' }, { label: 'Fiche créancier' }]],
@@ -176,12 +180,12 @@ const TRAILS: [string, { label: string; href?: string }[]][] = [
   ['/relances', [{ label: 'Recouvrement' }, { label: 'Relances' }]],
   ['/echeanciers', [{ label: 'Recouvrement' }, { label: 'Échéanciers' }]],
   ['/contentieux', [{ label: 'Recouvrement' }, { label: 'Contentieux' }]],
-  ['/appels', [{ label: 'Communication' }, { label: 'Appels' }]],
+  ['/appels', [{ label: 'Recouvrement' }, { label: 'Appels' }]],
   ['/e-mails', [{ label: 'Communication' }, { label: 'E-mails' }]],
   ['/sms', [{ label: 'Communication' }, { label: 'SMS' }]],
-  ['/documents/rediger', [{ label: 'Documents' }, { label: 'Rédiger un courrier' }]],
-  ['/documents/courriers', [{ label: 'Documents' }, { label: 'Suivi des courriers' }]],
-  ['/documents', [{ label: 'Documents' }, { label: 'Tous les documents' }]],
+  ['/documents/rediger', [{ label: 'Communication' }, { label: 'Tous les documents', href: '/documents' }, { label: 'Rédiger un courrier' }]],
+  ['/documents/courriers', [{ label: 'Communication' }, { label: 'Suivi des courriers' }]],
+  ['/documents', [{ label: 'Communication' }, { label: 'Tous les documents' }]],
   ['/parametres/techniques/', [{ label: 'Paramètres techniques', href: '/parametres/techniques' }, { label: 'Détail' }]],
   ['/parametres/techniques', [{ label: 'Paramètres techniques' }]],
   [
@@ -198,7 +202,7 @@ const TRAILS: [string, { label: string; href?: string }[]][] = [
   ['/compte', [{ label: 'Compte' }, { label: 'Mon compte' }]],
   ['/aide/', [{ label: 'Aide', href: '/aide' }, { label: 'Article' }]],
   ['/aide', [{ label: 'Aide' }, { label: 'Centre d’aide' }]],
-  ['/', [{ label: 'Pilotage' }, { label: 'Tableau de bord' }]],
+  ['/', [{ label: 'Tableau de bord' }]],
 ];
 
 /** The title of the settings section an address opens: « /parametres/regles » → « Règles et validations ». */
@@ -250,6 +254,12 @@ export function Shell() {
   const scope = useCreditorScope();
   const updatePreferences = useUpdatePreferences();
   const online = useOnline();
+  // The first page first (19/12/2026); the others are fetched two seconds later, in production only.
+  useEffect(() => {
+    if (!import.meta.env.PROD) return;
+    const timer = setTimeout(() => void loadOtherPages(), 2_000);
+    return () => clearTimeout(timer);
+  }, []);
   const [presence, setPresence] = useState<'dispo' | 'pause' | 'absent'>('dispo');
   const [query, setQuery] = useState('');
   const [debounced] = useDebouncedValue(query.trim(), 200);
@@ -324,33 +334,28 @@ export function Shell() {
   });
 
   const counts = shell?.counts;
+  // Ordered by the work of the day (request of the user, 19/12/2026): the overview, whom it is about, what is done for them,
+  // what is written, then the money. « Rédiger un courrier » is an action: « Créer › Courrier ».
   const menu: SidebarGroup[] = [
     {
-      id: 'pil',
-      label: 'Pilotage',
+      id: 'top',
       items: [
         { href: '/', label: 'Tableau de bord', icon: 'dashboard' },
-        // « Performance » is a section of « Rapports » (« Statistiques » from 14 to 17/12/2026); the Developer, who reads no report,
-        // keeps « Équipe ».
-        user.role === 'DEVELOPER'
-          ? { href: '/equipe', label: 'Équipe', icon: 'users', count: counts?.teamOnline, countTone: 'muted', countLabel: 'gestionnaires en ligne' }
-          : {
-              href: '/rapports',
-              label: 'Rapports',
-              icon: 'chart',
-              ...(user.role === 'CLAIMS_OFFICER' ? {} : { count: counts?.teamOnline, countTone: 'muted' as const, countLabel: 'gestionnaires en ligne' }),
-            },
-        { href: '/facturation', label: 'Facturation', icon: 'invoice' },
-        // Comptabilité (17/12/2026): the commission invoiced each month, and the dedicated account; the rights of Facturation.
-        { href: '/comptabilite', label: 'Comptabilité', icon: 'bank' },
+        // « Activité de l’équipe » is a section of « Rapports » (« Statistiques » from 14 to 17/12/2026), the Developer's too (19/12/2026).
+        {
+          href: '/rapports',
+          label: 'Rapports',
+          icon: 'chart',
+          ...(user.role === 'CLAIMS_OFFICER' ? {} : { count: counts?.teamOnline, countLabel: 'gestionnaires en ligne' }),
+        },
       ],
     },
     {
       id: 'por',
       label: 'Portefeuille',
       items: [
-        { href: '/creanciers', label: 'Créanciers', icon: 'building' },
         { href: '/debiteurs', label: 'Débiteurs', icon: 'users' },
+        { href: '/creanciers', label: 'Créanciers', icon: 'building' },
         // Enrichissement (19/12/2026): files of companies and contacts completed from public sources.
         { href: '/enrichissement', label: 'Enrichissement', icon: 'upload' },
       ],
@@ -359,14 +364,15 @@ export function Shell() {
       id: 'rec',
       label: 'Recouvrement',
       items: [
-        { href: '/relances', label: 'Relances', icon: 'agenda', count: counts?.remindersToday, countTone: 'navy', countLabel: 'relances aujourd’hui' },
+        { href: '/relances', label: 'Relances', icon: 'agenda', count: counts?.remindersToday, countTone: 'action', countLabel: 'relances aujourd’hui' },
+        { href: '/appels', label: 'Appels', icon: 'phone', count: counts?.callQueue, countLabel: 'appels en file' },
         { href: '/echeanciers', label: 'Échéanciers', icon: 'plan' },
         {
           href: '/contentieux',
           label: 'Contentieux',
           icon: 'gavel',
           count: counts?.litigationUrgent,
-          countTone: 'rose',
+          countTone: 'action',
           countLabel: 'accords de créancier attendus',
         },
       ],
@@ -375,26 +381,29 @@ export function Shell() {
       id: 'com',
       label: 'Communication',
       items: [
-        { href: '/appels', label: 'Appels', icon: 'phone', count: counts?.callQueue, countTone: 'muted', countLabel: 'appels en file' },
-        { href: '/e-mails', label: 'E-mails', icon: 'mail', count: counts?.unreadEmails, countTone: 'yellow', countLabel: 'e-mails non lus' },
-        { href: '/sms', label: 'SMS', icon: 'sms', count: counts?.unreadSms, countTone: 'yellow', countLabel: 'SMS non lus' },
+        { href: '/e-mails', label: 'E-mails', icon: 'mail', count: counts?.unreadEmails, countLabel: 'e-mails non lus' },
+        { href: '/sms', label: 'SMS', icon: 'sms', count: counts?.unreadSms, countLabel: 'SMS non lus' },
+        { href: '/documents/courriers', label: 'Suivi des courriers', icon: 'lrar' },
+        { href: '/documents', label: 'Tous les documents', icon: 'file' },
       ],
     },
     {
-      id: 'doc',
-      label: 'Documents',
+      id: 'fin',
+      label: 'Finances',
       items: [
-        { href: '/documents', label: 'Tous les documents', icon: 'file' },
-        { href: '/documents/rediger', label: 'Rédiger un courrier', icon: 'newdoc' },
-        { href: '/documents/courriers', label: 'Suivi des courriers', icon: 'lrar' },
+        { href: '/facturation', label: 'Facturation', icon: 'invoice' },
+        { href: '/facturation/reversements', label: 'Reversements', icon: 'euro' },
+        // Comptabilité (17/12/2026): the commission invoiced each month, and the dedicated account; the rights of Facturation.
+        { href: '/comptabilite', label: 'Comptabilité', icon: 'bank' },
       ],
     },
   ];
   // The entries of the parts not ready stay, greyed with « Bientôt », without a counter (DECISIONS.md, 28/11/2026).
-  const groups = menu.map((group) => ({
-    ...group,
-    items: group.items.map((item) => (pending(item.href) ? { ...item, count: undefined, soon: true } : item)),
-  }));
+  // A page the role cannot open is not offered (19/12/2026): its address still says why.
+  const groups = menu.flatMap((group) => {
+    const open = group.items.filter((item) => canOpen(item.href, user));
+    return open.length ? [{ ...group, items: open.map((item) => (pending(item.href) ? { ...item, count: undefined, soon: true } : item)) }] : [];
+  });
   const items = groups.flatMap((group) => group.items.map((item) => item.href));
   const active =
     [...items, '/parametres'].filter((href) => href === pathname || (href !== '/' && pathname.startsWith(`${href}/`))).sort((a, b) => b.length - a.length)[0] ??
@@ -429,7 +438,7 @@ export function Shell() {
   const acting = delegationFor(pathname, user, search);
   const typed = query.trim();
   // The moves of the search, for the role alone: what can be created, then the screens; all of them before anything is typed.
-  const creations = CREATE.filter(({ href }) => canOpen(href, user) && (href !== '/debiteurs/import' || user.role === 'DIRECTOR'));
+  const creations = CREATE.filter(({ href }) => canOpen(href, user) && (href !== '/debiteurs/import' || directs(user.role)));
   const actionHits = creations.flatMap(({ action, href }) => (action && (!typed || matchesAll(typed, action)) ? [{ action, href }] : []));
   const pageHits = PAGES.filter(([href, label]) => canOpen(href, user) && (!typed || matchesAll(typed, label)));
   const sectionHits = typed ? SETTINGS_SECTIONS.filter((item) => canOpen(item.href, user) && matchesAll(typed, item.title, item.sub)).slice(0, 4) : [];
@@ -521,7 +530,7 @@ export function Shell() {
               })),
             ],
           }}
-          createItems={creations.map(({ label, href, icon, key }) => ({ label, href, icon, key, soon: !!pending(href) }))}
+          createItems={creations.map(({ group, label, href, icon, key }) => ({ group, label, href, icon, key, soon: !!pending(href) }))}
           notifications={{
             href: '/notifications',
             preferencesHref: '/compte?onglet=notifications',
@@ -553,7 +562,13 @@ export function Shell() {
           {/* « Prévenir les utilisateurs » (17/12/2026): a scheduled maintenance, announced by the API. */}
           <BandeauMaintenance />
           {/* The technical settings show their own refusal, with the wording of the mockup. */}
-          {canOpen(pathname, user) || pathname.startsWith('/parametres/techniques') ? <Outlet /> : <AccessDenied />}
+          {canOpen(pathname, user) || pathname.startsWith('/parametres/techniques') ? (
+            <Suspense fallback={<ChargementDePage />}>
+              <Outlet />
+            </Suspense>
+          ) : (
+            <AccessDenied />
+          )}
         </main>
       </div>
       {/* Without the calls, no page asks for an incoming call; nor does whoever handles no case (the API refuses them). */}

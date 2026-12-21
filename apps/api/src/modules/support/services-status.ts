@@ -62,8 +62,10 @@ export function servicesStatusOf({ production, services, lettersChosen, facts }:
       trouble(facts.mailboxes_trouble) ??
       (facts.ovh_keys ? OK : said('NOT_CONFIGURED', 'NO_KEY')),
     SMS: () => simulated(production, services.sms) ?? (facts.sms_key ? null : said('NOT_CONFIGURED', 'NO_KEY')) ?? trouble(facts.sms_trouble) ?? OK,
+    // The licence of 4 extensions (19/12/2026): nothing is asked of 3CX, so neither keys, address nor silence are looked at.
     TELEPHONY: () =>
       simulated(production, services.telephony) ??
+      (services.telephonyApi ? null : said('OPERATIONAL', 'NO_API_LICENCE')) ??
       (facts.telephony_keys ? null : said('NOT_CONFIGURED', 'NO_KEY')) ??
       (facts.telephony_address ? null : said('NOT_CONFIGURED', 'NO_ADDRESS')) ??
       (facts.telephony_silent ? said('INCIDENT', 'TELEPHONY_SILENT') : OK),

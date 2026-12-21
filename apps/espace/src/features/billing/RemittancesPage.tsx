@@ -67,7 +67,7 @@ function columns(
       key: 'fees',
       label: 'Honoraires TTC',
       align: 'right' as const,
-      value: (row: RemittanceRow) => (row.feesGross ? { text: `− ${formatExact(row.feesGross)}`, sub: `${formatExact(row.feesNet)} HT` } : '—'),
+      value: (row: RemittanceRow) => (row.feesGross ? { text: `−\u00a0${formatExact(row.feesGross)}`, sub: `${formatExact(row.feesNet)} HT` } : '—'),
     },
     {
       key: 'toPay',
@@ -275,7 +275,7 @@ function Clawbacks() {
             key: 'amount',
             label: 'Repris',
             align: 'right' as const,
-            value: (item: RemittanceClawback) => ({ text: `− ${formatExact(item.amount)}`, strong: true }),
+            value: (item: RemittanceClawback) => ({ text: `−\u00a0${formatExact(item.amount)}`, strong: true }),
           },
           {
             key: 'fee',

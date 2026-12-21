@@ -10,6 +10,8 @@ import {
   SERVICE_STATUS_LABELS,
   servicesStatus,
   settingsSection,
+  tcxApiOf,
+  TCX_LICENCES,
   type SettingsSection,
   type ServiceSecret,
   type ServiceStatusId,
@@ -121,22 +123,16 @@ function StateCard({
   );
 }
 
-/**
- * Options of « Téléphonie » that nothing in Legarec reads (19/12/2026, question 528): kept as they are, said beside each one
- * where it is really decided.
- */
-export const DECIDED_ELSEWHERE: Record<string, string> = {
-  shown: 'Se règle dans 3CX',
-  t1: 'Se règle dans 3CX',
-  t2: 'Sans effet pour l’instant',
-  t3: 'Se règle dans Assistant IA',
-  t4: 'Toujours actif en production',
-};
+/** A line that the licence of 4 extensions does not use (19/12/2026): never asked for. */
+const UNUSED = { state: 'Non utilisées avec cette licence', tone: 'neutral' as const };
 
 function TelephonyState({ data }: { data: SettingsSection }) {
   const key = useKeys();
   const mode = savedMode(data);
-  const needed = mode === 'Production';
+  // « Licence 3CX » (19/12/2026): with 4 extensions, neither the keys nor the address are asked for.
+  const licence = savedMode(data, 'licence') || TCX_LICENCES[0];
+  const api = tcxApiOf(licence);
+  const needed = mode === 'Production' && api;
   const places = useApi(settingsSection, '/settings/techniques/secrets');
   const address = places.data ? savedMode(places.data, 'instance') : null;
   const team = useApi(membersData, '/members');
@@ -145,31 +141,45 @@ function TelephonyState({ data }: { data: SettingsSection }) {
   return (
     <StateCard service="TELEPHONY" works="Legarec est relié à 3CX." caption="Ce qu’il faut pour relier 3CX">
       {() => [
-        modeLine('Mode de la téléphonie', mode),
-        key(
-          'Deux clés de l’API 3CX',
-          'Créées dans la console 3CX, avec une licence Enterprise d’au moins 8 appels simultanés.',
-          ['TCX_API_CLIENT_ID', 'TCX_API_CLIENT_SECRET'],
-          needed,
-        ),
+        api
+          ? key(
+              'Deux clés de l’API 3CX',
+              'Créées dans la console 3CX, avec la licence 8 postes, qui donne l’API Call Control.',
+              ['TCX_API_CLIENT_ID', 'TCX_API_CLIENT_SECRET'],
+              needed,
+            )
+          : {
+              id: 'TCX_API_CLIENT_ID,TCX_API_CLIENT_SECRET',
+              label: 'Deux clés de l’API 3CX',
+              hint: 'La licence 4 postes ne donne pas l’API Call Control : Legarec ne demande rien à 3CX.',
+              ...UNUSED,
+            },
         {
           id: 'address',
           label: 'Adresse du standard',
-          hint: (
+          hint: api ? (
             <>
               L’adresse web de votre 3CX, en https. <To to={SECRETS}>Secrets et clés</To>
+            </>
+          ) : (
+            <>
+              Avec cette licence, elle ne sert qu’au bouton « Ouvrir 3CX » de la page Appels. <To to={SECRETS}>Secrets et clés</To>
             </>
           ),
           ...(address === null
             ? { state: places.isError ? 'Non lu' : 'Lecture…', tone: 'neutral' as const }
             : address
               ? { state: 'Enregistrée', tone: 'success' as const }
-              : { state: needed ? 'À saisir' : 'Non saisie', tone: needed ? ('warning' as const) : ('neutral' as const) }),
+              : !api
+                ? { state: 'Non utilisée avec cette licence', tone: 'neutral' as const }
+                : { state: needed ? 'À saisir' : 'Non saisie', tone: needed ? ('warning' as const) : ('neutral' as const) }),
         },
         {
           id: 'extensions',
           label: 'Postes de l’équipe',
-          hint: 'Sans poste, un collaborateur ne voit ni ses appels entrants ni son état. Liste plus bas sur cette page',
+          hint: api
+            ? 'Sans poste, un collaborateur ne voit ni ses appels entrants ni son état. Liste plus bas sur cette page'
+            : 'Affiché dans la page Appels. Avec cette licence, ni appel entrant ni état des postes. Liste plus bas sur cette page',
           ...(team.data
             ? { state: `${extensions} sur ${people.length}`, tone: extensions > 0 ? ('success' as const) : ('warning' as const) }
             : { state: team.isError ? 'Non lu' : 'Lecture…', tone: 'neutral' as const }),
@@ -312,70 +322,59 @@ const Cases = ({ caption, heads, rows }: { caption: string; heads: [string, stri
 function TelephonyGuide() {
   return (
     <>
-      <Carte title="Ce qui se passe selon le mode" padding="none">
-        <Cases
-          caption="Téléphonie selon le mode"
-          heads={['Mode', 'Ce qui se passe']}
-          rows={[
-            ['Production', 'L’application 3CX de chacun passe l’appel. Legarec affiche les appels entrants et l’état des postes, et peut raccrocher.'],
-            ['Simulé', 'Rien n’est demandé à 3CX. La page Appels montre des débiteurs d’exemple, sous le bandeau « Démonstration ».'],
-            ['Production sans clé ni adresse', 'Les appels entrants et l’état des postes ne s’affichent pas. « État du service » dit ce qui manque.'],
-          ]}
-        />
-      </Carte>
       <Carte title="D’un appel au dossier">
         <Steps
           items={[
             <>
               Le collaborateur appelle depuis <To to="/appels">Appels</To>, ou depuis la fiche d’un dossier : son application 3CX compose le numéro.
             </>,
-            'Un débiteur connu qui appelle ouvre la fenêtre « Appel entrant », en cinq secondes au plus.',
-            'L’état des postes (disponible, en pause, en appel, absent) est relu toutes les quinze secondes.',
+            'Avec la licence 8 postes, un débiteur connu qui appelle ouvre la fenêtre « Appel entrant », en cinq secondes au plus.',
+            'Avec la licence 8 postes, l’état des postes (disponible, en pause, en appel, absent) est relu toutes les quinze secondes.',
             'Après l’appel, la fiche enregistre le résultat dans l’historique du dossier.',
-            '3CX dépose l’enregistrement sur ce serveur. Il s’écoute dans Legarec pendant six mois, si l’appel a été annoncé comme enregistré.',
+            'Avec la licence 8 postes, 3CX dépose l’enregistrement sur ce serveur. Il s’écoute dans Legarec pendant six mois, si l’appel a été annoncé comme enregistré.',
           ]}
         />
       </Carte>
-      <Carte title="Où se décide chaque option" description="Ces options de la carte « Téléphonie » ne commandent rien dans Legarec." padding="none">
+      {/* The five options that nothing in Legarec reads (question 528) are no longer offered here: only where each is decided. */}
+      <Carte title="Où se règle le reste" description="Ces points ne se changent pas sur cette page." padding="none">
         <Cases
-          caption="Où se décide chaque option de la téléphonie"
-          heads={['Option', 'Où elle se décide']}
+          caption="Où se règle le reste de la téléphonie"
+          heads={['Point', 'Où il se règle']}
           rows={[
-            ['Numéro affiché', 'Dans 3CX, règles d’appels sortants.'],
-            ['Enregistrer les appels', 'Dans 3CX, comme le message d’information du début d’appel.'],
-            ['Composition automatique', 'Nulle part pour l’instant : chaque appel est lancé par un collaborateur.'],
-            ['Fiche débiteur à l’appel entrant', 'Toujours active quand la téléphonie est en production.'],
-            ['Transcription des appels', 'Dans Paramètres › Assistant IA. Elle n’est faite qu’à la demande, après l’appel.'],
+            ['Numéro affiché au débiteur', 'Dans 3CX, règles d’appels sortants.'],
+            ['Enregistrement et message d’information', 'Dans 3CX. Les enregistrements sont gardés six mois sur ce serveur.'],
+            ['Appel suivant de la file', 'Toujours lancé par un collaborateur, d’un clic : jamais composé tout seul.'],
+            ['Dossier du débiteur qui appelle', 'Rien à régler : ouvert par la fenêtre « Appel entrant », avec la licence 8 postes.'],
           ]}
         />
-      </Carte>
-      <Carte title="Réglages voisins">
-        <Facts
-          items={[
-            [
-              'Plages et plafonds d’appels',
-              <>
-                <To to="/parametres/relances">Paramètres › Relances</To>.
-              </>,
-            ],
-            [
-              'Transcription et résumé',
-              <>
-                <To to="/parametres/ia">Paramètres › Assistant IA</To>.
-              </>,
-            ],
-            [
-              'Écoute des enregistrements',
-              'Directeur, Responsable du recouvrement et Développeur avec la délégation administrative. Chaque écoute est notée au journal d’audit.',
-            ],
-            [
-              'En savoir plus',
-              <>
-                <To to="/aide/qualifier-un-appel">L’aide sur les appels</To>.
-              </>,
-            ],
-          ]}
-        />
+        <div className={css.links}>
+          <Facts
+            items={[
+              [
+                'Plages et plafonds d’appels',
+                <>
+                  <To to="/parametres/relances">Paramètres › Relances</To>. Aucun appel les dimanches et jours fériés.
+                </>,
+              ],
+              [
+                'Transcription et résumé',
+                <>
+                  <To to="/parametres/ia">Paramètres › Assistant IA</To>. Faits à la demande, après l’appel.
+                </>,
+              ],
+              [
+                'Écoute des enregistrements',
+                'Directeur, Responsable du recouvrement et Développeur avec la délégation administrative. Chaque écoute est notée au journal d’audit.',
+              ],
+              [
+                'En savoir plus',
+                <>
+                  <To to="/aide/qualifier-un-appel">L’aide sur les appels</To>.
+                </>,
+              ],
+            ]}
+          />
+        </div>
       </Carte>
     </>
   );

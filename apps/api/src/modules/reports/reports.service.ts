@@ -75,8 +75,8 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
     WITH seen AS (
       SELECT c.id, c.officer_id, c.status, c.opened_on, c.closed_on FROM cases c WHERE ${only}::uuid IS NULL OR c.creditor_id = ${only}::uuid
     ), inv AS (
-      SELECT i.case_id, sum(i.principal_cents) AS entrusted, sum(i.principal_cents - i.principal_paid_cents) AS left_cents, count(*) AS invoices,
-        count(*) FILTER (WHERE i.principal_paid_cents >= i.principal_cents) AS settled
+      SELECT i.case_id, sum(i.principal_cents + CASE WHEN i.state = 'WRITTEN_OFF' THEN i.waived_cents ELSE 0 END) AS entrusted, sum(i.principal_cents - i.principal_paid_cents) AS left_cents, count(*) AS invoices,
+        count(*) FILTER (WHERE i.principal_paid_cents >= i.principal_cents AND i.state NOT IN ('CREDITED', 'WRITTEN_OFF')) AS settled
       FROM case_invoices i WHERE i.case_id IN (SELECT s.id FROM seen s) GROUP BY i.case_id
     ), pay AS (
       SELECT p.case_id, sum(p.amount_cents) AS recovered FROM payments p
@@ -121,7 +121,7 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
         WHERE p.status <> 'BOUNCED' AND p.received_on >= ${from}::date AND p.received_on <= ${today}::date AND p.case_id IN (SELECT s.id FROM seen s)
         GROUP BY p.received_on) d),
       'entrusted', (SELECT coalesce(jsonb_agg(jsonb_build_object('day', d.day, 'amount', d.amount, 'count', d.count)), '[]') FROM (
-        SELECT (i.created_at AT TIME ZONE 'Europe/Paris')::date AS day, sum(i.principal_cents) AS amount, count(*) AS count FROM case_invoices i
+        SELECT (i.created_at AT TIME ZONE 'Europe/Paris')::date AS day, sum(i.principal_cents + CASE WHEN i.state = 'WRITTEN_OFF' THEN i.waived_cents ELSE 0 END) AS amount, count(*) AS count FROM case_invoices i
         WHERE (i.created_at AT TIME ZONE 'Europe/Paris')::date >= ${from}::date AND (i.created_at AT TIME ZONE 'Europe/Paris')::date <= ${today}::date
           AND i.case_id IN (SELECT s.id FROM seen s)
         GROUP BY 1) d),
@@ -164,7 +164,7 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
       'unassigned', (SELECT jsonb_object_agg(x.name, coalesce(d.recovered, 0)) FROM spans x LEFT JOIN did d ON d.name = x.name AND d.agent IS NULL)
     ) AS data`) as [{ data: Read }];
   // The role as PostgreSQL knows it: the one that decided what was read.
-  const scope = data.role && data.role !== 'DEVELOPER' ? SCOPES[data.role] : null;
+  const scope = data.role ? SCOPES[data.role === 'DEVELOPER' ? 'DIRECTOR' : data.role] : null;
   if (!scope) throw forbidden();
   const [fees] = (await tx.$queryRaw<{ month: Fees; quarter: Fees }[]>`
     SELECT app.report_fees(${only}::uuid, ${monthStart}::date, ${today}::date) AS month,
@@ -273,9 +273,9 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
   };
 }
 
-const STEERING = ['DIRECTOR', 'COLLECTION_MANAGER'];
-/** Who may receive a scheduled report: whoever reads figures of the portfolio. The Developer reads no case. */
-export const REPORT_RECIPIENT_ROLES = ['DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER'] as const;
+const STEERING = ['DIRECTOR', 'DEVELOPER', 'COLLECTION_MANAGER'];
+/** Who may receive a scheduled report: whoever reads figures of the portfolio, the Developer too since 19/12/2026. */
+export const REPORT_RECIPIENT_ROLES = ['DIRECTOR', 'DEVELOPER', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER'] as const;
 
 @Injectable()
 export class ReportsService {

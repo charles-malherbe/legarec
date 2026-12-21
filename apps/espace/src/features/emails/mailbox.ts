@@ -25,7 +25,7 @@ export const FILTERS: readonly { id: Filter; label: string; slug: string; test: 
   { id: 'all', label: 'Tous', slug: 'tous', test: () => true },
   { id: 'unread', label: 'Non lus', slug: 'non-lus', test: (item) => item.unread },
   { id: 'todo', label: 'À traiter', slug: 'a-traiter', test: (item) => TODO.includes(item.category) },
-  { id: 'portal', label: 'Espace débiteur', slug: 'espace-debiteur', test: (item) => item.source === 'DEBTOR_PORTAL' },
+  { id: 'portal', label: 'Espace paiement', slug: 'espace-debiteur', test: (item) => item.source === 'DEBTOR_PORTAL' },
 ];
 export const FILTER_SLUGS = Object.fromEntries(FILTERS.map((item) => [item.id, item.slug])) as Record<Filter, string>;
 

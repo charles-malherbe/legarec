@@ -130,9 +130,9 @@ export class CallCampaigns {
     return this.database.tx.$queryRaw<{ caseId: string; late: number }[]>`
       SELECT c.id AS "caseId", (${today}::date - min(i.due_on))::int AS late
       FROM cases c
-      JOIN case_invoices i ON i.case_id = c.id AND i.principal_paid_cents < i.principal_cents
+      JOIN case_invoices i ON i.case_id = c.id AND i.principal_paid_cents < i.principal_cents AND i.state <> 'DISPUTED'
       WHERE c.closed_on IS NULL AND c.anonymized_at IS NULL AND c.first_letter_on IS NOT NULL
-        AND c.status NOT IN ('DISPUTE', 'LITIGATION', 'SETTLED', 'LOST')
+        AND c.status NOT IN ('DISPUTE', 'ON_HOLD', 'LITIGATION', 'SETTLED', 'LOST')
         AND (${campaign.creditorId}::uuid IS NULL OR c.creditor_id = ${campaign.creditorId}::uuid)
         AND (${director}::uuid IS NULL OR c.officer_id = ${director}::uuid)
         AND app.can_act_on_case(c.officer_id)

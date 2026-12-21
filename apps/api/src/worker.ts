@@ -43,10 +43,12 @@ import { letterEventJobs, sweepLetters, type LetterTracking } from './modules/re
 import { letterJobs, letterPreparer } from './modules/reminders/letters.jobs';
 import { importedLetterJobs, letterImportJobs } from './modules/reminders/letter-imports.jobs';
 import { sendingJobs, sweepSendings } from './modules/reminders/sendings.jobs';
+import { CompanyRegisterClient, SimulatedCompanies } from './companies/register';
 import { companyRegister } from './letters/companies';
 import { LaPosteClient } from './letters/laposte';
 import { BodaccClient, BodaccRecords, SimulatedBodacc } from './insolvency/bodacc';
 import { SIMULATED_DEBTORS } from './insolvency/bodacc.debtors.sample';
+import { companyRecordJobs, sweepCompanyRecords } from './modules/companies/company-records.jobs';
 import { bodaccDebtorJobs, sweepBodaccDebtors, type BodaccDebtorParts } from './modules/insolvency/bodacc-debtors.jobs';
 import { bodaccJobs, queueBodaccRead } from './modules/insolvency/bodacc.jobs';
 import { MySendingBoxClient, ProofDownloader, SimulatedLetterList } from './letters/mysendingbox';
@@ -145,7 +147,12 @@ const letterTracking: LetterTracking = {
 };
 // 3CX has no test mode: simulated outside production, whatever the vault holds (lot T), and in production until
 // Paramètres techniques › Téléphonie says « Production » (11/12/2026).
-const telephony: TelephonySetup = { vault, production: config.NODE_ENV === 'production', real: () => live().telephony };
+const telephony: TelephonySetup = {
+  vault,
+  production: config.NODE_ENV === 'production',
+  real: () => live().telephony,
+  api: () => live().telephonyApi,
+};
 // SMTP and IMAP of the mailboxes of legarec.fr (lot R): OVH has no test mode, so only with the mailboxes in « Production ».
 const mail = {
   vault,
@@ -179,6 +186,12 @@ const bodaccDebtors: BodaccDebtorParts = {
   setup: () => live().bodacc,
   real: new BodaccRecords((url, init) => fetch(url, { ...init, redirect: 'error' })),
   simulated: new SimulatedBodacc(SIMULATED_DEBTORS),
+  logger,
+};
+// The register of companies for the company debtors and the creditors (19/12/2026): the SIREN alone, one call a second at
+// most, never redirected; made up outside production.
+const companyRecords = {
+  directory: config.NODE_ENV === 'production' ? new CompanyRegisterClient((url, init) => fetch(url, { ...init, redirect: 'error' })) : new SimulatedCompanies(),
   logger,
 };
 // Comptabilité (17/12/2026): the dedicated account read by GoCardless Bank Account Data in « Production » of Paramètres
@@ -322,7 +335,7 @@ const handlers: JobHandlers = {
       simulate: (message) => simulated.send(message),
       // « E-mail avec PDF joint »: the letter of the level, as the post would carry it.
       letters: { prepare: letterPreparer({ database, pdf, templates: pdfTemplates, portal: config.DEBTOR_PORTAL_URL, storage }), storage },
-      // « E-mail avec lien vers l’espace débiteur »: the debtor space, where the proposal of a plan is accepted.
+      // « E-mail avec lien vers l’espace paiement »: the debtor space, where the proposal of a plan is accepted.
       portal: config.DEBTOR_PORTAL_URL,
     }),
     // The registered letters by MySendingBox (question 210): the `live_` key only with the server in « Production ».
@@ -358,7 +371,7 @@ const handlers: JobHandlers = {
     ...accountingJobs(accounting),
   },
   // The readings of the BODACC, one after the other: a slow answer holds back nothing else.
-  checks: bodaccDebtorJobs(bodaccDebtors),
+  checks: { ...bodaccDebtorJobs(bodaccDebtors), ...companyRecordJobs(companyRecords) },
   ai: {
     ...aiJobs(ai, vault),
     ...emailAiJobs(ai, vault),
@@ -504,6 +517,11 @@ async function main() {
         const queued = await sweepBodaccDebtors((work) => database.run({ kind: 'worker', job: 'bodacc-debtors-sweep' }, work), bodaccDebtors.setup);
         if (queued) logger.info({ count: queued }, 'bodacc readings queued');
       },
+      // The companies whose record is to read: a debtor or a creditor just recorded, a month passed (19/12/2026).
+      'company-records-sweep': async () => {
+        const queued = await sweepCompanyRecords((work) => database.run({ kind: 'worker', job: 'company-records-sweep' }, work));
+        if (queued) logger.info({ count: queued }, 'company readings queued');
+      },
     },
     ai: {
       // The summaries of the cases where something has happened, and the sorting of the e-mails received (docs/ia.md).
@@ -579,6 +597,9 @@ async function main() {
       ),
       // The verification of the e-mail addresses by Hunter.io, removed on 19/12/2026: its schedule lives on in Valkey until it is forgotten.
       forgetRepeated(connection, { queue: 'checks', name: 'email-checks-sweep' }).catch(() => logger.warn('former schedule not forgotten')),
+      scheduleRepeated(connection, { queue: 'checks', name: 'company-records-sweep', pattern: '2-59/5 * * * *', attempts: 1 }).catch(() =>
+        logger.warn('readings of the companies not scheduled'),
+      ),
       scheduleRepeated(connection, { queue: 'checks', name: 'bodacc-debtors-sweep', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
         logger.warn('readings of the bodacc for the debtors not scheduled'),
       ),

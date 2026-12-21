@@ -1,4 +1,4 @@
-import { companyName, formatCents, formatDate, fullName } from '@legarec/contracts';
+import { companyName, formatCents, formatDate, fullName, todayInParis, invoiceReferenceText } from '@legarec/contracts';
 import { Badge, Bouton, Chiffre, Identifiant, LienTelephone, Progression } from '@legarec/ui';
 import css from '../app/Debtor.module.css';
 import { useDebtor } from '../app/data';
@@ -31,6 +31,10 @@ export function HomePage() {
             <Badge label={item.statusLabel} tone={item.statusTone} />
           </div>
           <Progression value={(item.paid / Math.max(1, total)) * 100} tone="success" label="Part du montant total réglée" />
+          {/* What the bar says, in words (20/12/2026). */}
+          <span className={css.hint}>
+            {Math.floor((item.paid / Math.max(1, total)) * 100)} % réglé · {euros(item.paid)} sur {euros(total)}
+          </span>
           <dl className={css.lines}>
             <div>
               <dt>
@@ -109,7 +113,15 @@ export function HomePage() {
           {item.next ? (
             <>
               <strong>{euros(item.next.amount)}</strong>
-              <span className={css.hint}>à régler avant le {formatDate(item.next.date)}</span>
+              {/* A date already passed is said as such (20/12/2026), not as a deadline still to come. */}
+              {item.next.date.slice(0, 10) < todayInParis() ? (
+                <>
+                  <Badge label="Échéance dépassée" tone="danger" layout={{ alignSelf: 'flex-start' }} />
+                  <span className={css.hint}>à régler depuis le {formatDate(item.next.date)}</span>
+                </>
+              ) : (
+                <span className={css.hint}>à régler avant le {formatDate(item.next.date)}</span>
+              )}
             </>
           ) : (
             <p>Aucune échéance prévue.</p>
@@ -166,7 +178,8 @@ export function HomePage() {
                 <span className={css.text}>
                   <Identifiant value={invoice.number} />
                   <small>
-                    Réf. facture <Identifiant value={invoice.reference} /> · Échue le {formatDate(invoice.dueOn)} · {formatCents(invoice.amount)}
+                    Réf. facture <Identifiant value={invoiceReferenceText(invoice.reference)} /> · Échue le {formatDate(invoice.dueOn)} ·{' '}
+                    {formatCents(invoice.amount)}
                   </small>
                 </span>
                 <Bouton

@@ -1,4 +1,4 @@
-import { formatCents, type CaseStatus, type Dashboard } from '@legarec/contracts';
+import { formatCents, isInvoiceClosed, type CaseStatus, type Dashboard, directs } from '@legarec/contracts';
 import type { StaffActor } from '../account/account.service';
 
 type StaffRole = StaffActor['role'];
@@ -7,9 +7,11 @@ import { Database } from '../../platform/database/database';
 import { notFound } from '../../platform/errors/api-error';
 import { dayOf, timeOf } from '../../platform/format';
 import { STATUS_LABELS } from '../cases/labels';
+import { shownStatuses } from '../cases/shown-status';
 import { lateDays } from '../creditors/late';
 import { SettingValues } from '../settings/values';
 import { agedBalance, CLOSED, leftOf, oldestOf } from './aging';
+import { ENTRUSTED, entrustedOf } from '../payments/entrusted';
 
 const MONTHS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
 const plural = (count: number, word: string) => `${count.toLocaleString('fr-FR')} ${word}${count > 1 ? 's' : ''}`;
@@ -20,7 +22,10 @@ type Priority = Dashboard['priorities'][number];
 const TASKS: Partial<Record<CaseStatus, Omit<Priority, 'id' | 'title' | 'meta' | 'href' | 'done' | 'tone'> & { kind: string }>> = {
   NEW: { kind: 'first-letter', tag: 'Premier courrier', icon: 'mail', cta: 'Ouvrir' },
   PROMISE: { kind: 'promise', tag: 'Promesse', icon: 'euro', cta: 'Vérifier' },
-  DISPUTE: { kind: 'dispute', tag: 'Litige', icon: 'alert', cta: 'Traiter' },
+  DISPUTE: { kind: 'dispute', tag: 'Contesté', icon: 'alert', cta: 'Traiter' },
+  // A claim is declared to the mandataire, not called for; a debtor nobody reaches is looked for (21/12/2026).
+  INSOLVENCY: { kind: 'insolvency', tag: 'Procédure collective', icon: 'scale', cta: 'Suivre' },
+  UNREACHABLE: { kind: 'unreachable', tag: 'Injoignable', icon: 'phone', cta: 'Compléter' },
   OVERDUE: { kind: 'call', tag: 'À appeler', icon: 'phone', cta: 'Appeler' },
   FORMAL_NOTICE: { kind: 'formal-notice', tag: 'Mise en demeure', icon: 'scale', cta: 'Suivre' },
 };
@@ -47,7 +52,7 @@ export class DashboardService {
         depositedName: true,
         creditor: { select: { id: true, name: true, siren: true, sector: true } },
         debtor: { select: { id: true, name: true } },
-        invoices: { select: { principalCents: true, principalPaidCents: true, dueOn: true } },
+        invoices: { select: { ...ENTRUSTED, principalPaidCents: true, dueOn: true } },
         payments: { select: { amountCents: true, status: true, receivedOn: true } },
       },
     });
@@ -81,12 +86,18 @@ export class DashboardService {
 
     const name = (row: (typeof cases)[number]) => row.depositedName ?? row.debtor.name;
     const marks = new Set((await tx.taskMark.findMany({ where: { userId }, select: { key: true } })).map((mark) => mark.key));
+    // Shown as in « Débiteurs »; the amounts and the balance keep reading the status stored.
+    const statuses = await shownStatuses(
+      tx,
+      open.map((row) => row.id),
+    );
+    const shown = (row: { id: string; status: CaseStatus }) => statuses.get(row.id) ?? row.status;
     const priorities = open
-      .filter((row) => TASKS[row.status] && (role !== 'DIRECTOR' || row.officerId === userId) && (role !== 'CLAIMS_OFFICER' || row.officerId === userId))
+      .filter((row) => TASKS[shown(row)] && (role !== 'DIRECTOR' || row.officerId === userId) && (role !== 'CLAIMS_OFFICER' || row.officerId === userId))
       .sort((a, b) => (lateDays(oldest(b), today) ?? 0) - (lateDays(oldest(a), today) ?? 0))
       .slice(0, 8)
       .map((row) => {
-        const { kind, ...task } = TASKS[row.status]!;
+        const { kind, ...task } = TASKS[shown(row)]!;
         const id = `${kind}:${row.id}`;
         const days = lateDays(oldest(row), today);
         return {
@@ -94,7 +105,7 @@ export class DashboardService {
           id,
           title: name(row),
           meta: `${row.reference} · ${formatCents(left(row))}${days ? ` · ${plural(days, 'jour')} de retard` : ''}`,
-          tone: row.status,
+          tone: shown(row),
           // The address of a case file in the espace (the same as the search and the notifications).
           href: `/debiteurs/${row.id}`,
           done: marks.has(id),
@@ -138,14 +149,13 @@ export class DashboardService {
           }));
 
     return {
-      scope: role === 'DIRECTOR' ? 'GLOBAL' : role === 'COLLECTION_MANAGER' ? 'TEAM' : 'PERSONAL',
+      scope: directs(role) ? 'GLOBAL' : role === 'COLLECTION_MANAGER' ? 'TEAM' : 'PERSONAL',
       date: today,
       outstanding,
       debtors: new Set(open.map((row) => row.debtor.id)).size,
       invoices: open.reduce((sum, row) => sum + row.invoices.filter((invoice) => invoice.principalPaidCents < invoice.principalCents).length, 0),
       // PostgreSQL lets the Director and the manager alone read them (question 155).
-      depositsWaiting:
-        role === 'DIRECTOR' || role === 'COLLECTION_MANAGER' ? await this.database.tx.claimDeposit.count({ where: { status: 'PENDING' } }) : null,
+      depositsWaiting: directs(role) || role === 'COLLECTION_MANAGER' ? await this.database.tx.claimDeposit.count({ where: { status: 'PENDING' } }) : null,
       overdue30: ages.filter((item) => item.days > 30).reduce((sum, item) => sum + item.amount, 0),
       overdue30Sub: plural(ages.filter((item) => item.days > 30).length, 'dossier'),
       periods: {
@@ -153,7 +163,7 @@ export class DashboardService {
         month: period('month', 'Ce mois-ci', monthlyTarget),
         year: period('year', 'Cette année', monthlyTarget * 12),
       },
-      invoicesRecovered: allInvoices.filter((invoice) => invoice.principalPaidCents >= invoice.principalCents).length,
+      invoicesRecovered: allInvoices.filter((invoice) => invoice.principalPaidCents >= invoice.principalCents && !isInvoiceClosed(invoice.state)).length,
       invoicesEntrusted: allInvoices.length,
       dsoDays: dso,
       dsoSub: settled.length ? `sur ${plural(settled.length, 'dossier')} réglé${settled.length > 1 ? 's' : ''}` : 'aucun dossier réglé',
@@ -170,7 +180,7 @@ export class DashboardService {
       aging,
       creditors: [...byCreditor.values()].map((rows) => {
         const first = rows[0]!.creditor;
-        const entrusted = rows.reduce((sum, row) => sum + row.invoices.reduce((all, invoice) => all + invoice.principalCents, 0), 0);
+        const entrusted = rows.reduce((sum, row) => sum + row.invoices.reduce((all, invoice) => all + entrustedOf(invoice), 0), 0);
         const recovered = rows.reduce(
           (sum, row) => sum + row.payments.filter((payment) => payment.status !== 'BOUNCED').reduce((all, payment) => all + payment.amountCents, 0),
           0,
@@ -197,8 +207,8 @@ export class DashboardService {
           creditor: row.creditor.name,
           amount,
           daysLate: days,
-          status: row.status,
-          statusLabel: STATUS_LABELS[row.status],
+          status: shown(row),
+          statusLabel: STATUS_LABELS[shown(row)],
         })),
       team,
     };

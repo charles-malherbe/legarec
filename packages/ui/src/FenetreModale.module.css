@@ -22,6 +22,9 @@
   color: var(--text);
   animation: in 0.16s ease-out;
 }
+.dialog[data-size='form'] {
+  max-width: 640px;
+}
 .dialog[data-size='compact'] {
   max-width: 480px;
 }

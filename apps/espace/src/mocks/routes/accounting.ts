@@ -17,9 +17,10 @@ import {
   type CommissionData,
   type CommissionDraft,
   type CommissionSwitch,
-  type InvoiceProposal,
+  directs,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
+import { bankExamples, creditsOf, proposalsFor } from '../../features/accounting/bankExamples';
 import { audit } from '../audit';
 import { done, guarded, notFound } from '../http';
 
@@ -69,142 +70,7 @@ const seedDrafts = (): CommissionDraft[] => [
     },
   ]),
 ];
-const seedTransactions = (): BankTransaction[] => [
-  {
-    id: 'op-1',
-    bookedOn: '2026-12-16',
-    amount: 450_000,
-    counterparty: 'BATIPLUS SAS',
-    text: 'VIREMENT LGR-2026-00142 ECHEANCE 3',
-    source: 'FEED',
-    status: 'MATCHED',
-    version: 3,
-    failure: null,
-    match: {
-      caseId: 'demo',
-      reference: 'LGR-2026-00142',
-      debtor: 'Bâtiplus SAS',
-      kind: 'AUTO',
-      mode: 'RECONCILE',
-      applyAfter: null,
-      decidedBy: null,
-      canAct: true,
-    },
-    proposals: [],
-  },
-  {
-    id: 'op-2',
-    bookedOn: '2026-12-16',
-    amount: 120_000,
-    counterparty: 'GROUPE HELIO',
-    text: 'VIREMENT FACTURE 2026-118',
-    source: 'FEED',
-    status: 'TO_MATCH',
-    version: 1,
-    failure: null,
-    match: null,
-    proposals: [
-      {
-        caseId: 'helio',
-        reference: 'LGR-2026-00151',
-        debtor: 'Groupe Hélio',
-        creditor: 'Médiatel',
-        score: 35,
-        reasons: ['INSTALLMENT', 'NAME'],
-        mode: 'RECORD',
-        canAct: true,
-      },
-    ],
-  },
-  {
-    id: 'op-3',
-    bookedOn: '2026-12-15',
-    amount: 75_000,
-    counterparty: 'M OU MME LEROY',
-    text: 'REGLEMENT',
-    source: 'FILE',
-    status: 'TO_MATCH',
-    version: 1,
-    failure: null,
-    match: null,
-    proposals: [],
-  },
-  {
-    id: 'op-4',
-    bookedOn: '2026-12-15',
-    amount: -3_000,
-    counterparty: 'BANQUE',
-    text: 'FRAIS DE TENUE DE COMPTE',
-    source: 'FEED',
-    status: 'TO_MATCH',
-    version: 1,
-    failure: null,
-    match: null,
-    proposals: [],
-  },
-  {
-    id: 'op-5',
-    bookedOn: '2026-12-14',
-    amount: 1_650_000,
-    counterparty: 'BATIPLUS',
-    text: 'REGLEMENT FACTURES NOVEMBRE',
-    source: 'FEED',
-    status: 'TO_MATCH',
-    version: 1,
-    failure: null,
-    match: null,
-    proposals: [],
-  },
-];
-/** What the rules of pointing find for each credit: the API decides, here a fixed answer. */
-const INVOICE_PROPOSALS: Record<string, InvoiceProposal[]> = {
-  'op-2': [
-    {
-      caseId: 'helio',
-      caseReference: 'LGR-2026-00151',
-      debtor: 'Groupe Hélio',
-      creditor: 'Médiatel',
-      invoices: [{ id: 'f-helio-118', number: '2026-118', reference: 'LGR-7KQ2MZ9P', dueOn: '2026-10-15', left: 120_000 }],
-      rule: 'INVOICE_NUMBER',
-      reason: 'EXACT',
-      gap: 0,
-      sure: true,
-      mode: 'RECORD',
-      canAct: true,
-    },
-  ],
-  'op-5': [
-    {
-      caseId: 'demo',
-      caseReference: 'LGR-2026-00142',
-      debtor: 'Bâtiplus SAS',
-      creditor: 'Matériaux Delta',
-      invoices: [
-        { id: 'f-bati-1', number: 'F-2026-0712', reference: 'LGR-4HXT8WNC', dueOn: '2026-08-31', left: 1_200_000 },
-        { id: 'f-bati-2', number: 'F-2026-0748', reference: 'LGR-9PDR3VKA', dueOn: '2026-09-30', left: 450_000 },
-      ],
-      rule: 'PROPOSAL',
-      reason: 'SEVERAL_INVOICES',
-      gap: 0,
-      sure: false,
-      mode: 'RECORD',
-      canAct: true,
-    },
-    {
-      caseId: 'bati-2',
-      caseReference: 'LGR-2026-00163',
-      debtor: 'Bâtiplus SAS',
-      creditor: 'Médiatel',
-      invoices: [{ id: 'f-bati-3', number: '2026-131', reference: 'LGR-6JYB5QTE', dueOn: '2026-10-31', left: 1_800_000 }],
-      rule: 'PROPOSAL',
-      reason: 'PARTIAL',
-      gap: -150_000,
-      sure: false,
-      mode: 'RECORD',
-      canAct: false,
-    },
-  ],
-};
+const seedTransactions = () => bankExamples('2026-12-16');
 
 let switchOn: string | null = '2026-11-01';
 let drafts = seedDrafts();
@@ -221,6 +87,11 @@ let connection: BankData['connection'] = {
   failure: null,
 };
 let matching: BankMatchingMode = 'PROPOSALS';
+/** « Simulé » in production with nothing imported: the page shows its own examples. */
+let demo = false;
+export const setBankDemo = (on: boolean) => {
+  demo = on;
+};
 /** The cases rejected for a credit: `operation:case`. */
 let rejected = new Set<string>();
 let invoiceNumber = 87;
@@ -228,14 +99,14 @@ let invoiceNumber = 87;
 export const setMatching = (mode: BankMatchingMode) => {
   matching = mode;
 };
-const proposalsOf = (item: BankTransaction) =>
-  item.status === 'TO_MATCH' ? (INVOICE_PROPOSALS[item.id] ?? []).filter((proposal) => !rejected.has(`${item.id}:${proposal.caseId}`)) : [];
+const proposalsOf = (item: BankTransaction) => proposalsFor(item, rejected);
 export const resetAccounting = () => {
   switchOn = '2026-11-01';
   drafts = seedDrafts();
   issued = [];
   transactions = seedTransactions();
   matching = 'PROPOSALS';
+  demo = false;
   rejected = new Set();
   invoiceNumber = 87;
 };
@@ -277,14 +148,14 @@ export const accountingHandlers = [
         earliest: '2026-10-31',
         latest: drafts.length || issued.length ? '2026-11-04' : null,
         invoiced: drafts.length > 0 || issued.length > 0,
-        canChange: session.role === 'DIRECTOR',
+        canChange: directs(session.role),
       } satisfies CommissionSwitch),
     ),
   ),
   http.put(
     '/api/accounting/switch',
     guarded<Info>(canAccessBilling, async ({ request }, session) => {
-      if (session.role !== 'DIRECTOR') return HttpResponse.json({ code: 'FORBIDDEN' }, { status: 403 });
+      if (!directs(session.role)) return HttpResponse.json({ code: 'FORBIDDEN' }, { status: 403 });
       const parsed = commissionSwitchBody.safeParse(await json(request));
       if (!parsed.success) return invalid();
       if (parsed.data.expected !== switchOn) return conflict();
@@ -295,7 +166,16 @@ export const accountingHandlers = [
   ),
   http.get(
     '/api/accounting/bank',
-    guarded(canAccessBilling, () => HttpResponse.json({ connection, provider: 'SIMULATED', matching, imports: 1, transactions } satisfies BankData)),
+    guarded(canAccessBilling, () =>
+      HttpResponse.json({
+        connection,
+        provider: 'SIMULATED',
+        matching,
+        demo,
+        imports: demo ? 0 : 1,
+        transactions: demo ? [] : transactions,
+      } satisfies BankData),
+    ),
   ),
   http.post(
     '/api/accounting/bank/connection',
@@ -381,12 +261,7 @@ export const accountingHandlers = [
         : HttpResponse.json({
             matching,
             tolerance: 500,
-            credits: transactions
-              .filter((item) => item.status === 'TO_MATCH' && item.amount > 0)
-              .map(({ id, bookedOn, amount, counterparty, text, version, ...item }) => {
-                const proposals = proposalsOf({ id, bookedOn, amount, counterparty, text, version, ...item });
-                return { id, bookedOn, amount, counterparty, text, version, status: proposals.length ? 'PROPOSED' : 'UNIDENTIFIED', proposals };
-              }),
+            credits: creditsOf(transactions, rejected),
           } satisfies BankProposals),
     ),
   ),

@@ -15,9 +15,8 @@ import {
   type SettingsSection,
 } from '@legarec/contracts';
 import { searchCompanies, vatNumberOf, type CompanyHit } from '@legarec/platform';
-import { useDebouncedValue } from '@mantine/hooks';
 import { useEffect, useState } from 'react';
-import { Badge, Bouton, Carte, Champ, ChampAdresse, ChampTelephone, FicheSirene, Identifiant, Reglage } from '@legarec/ui';
+import { Badge, Bouton, Carte, Champ, ChampAdresse, ChampTelephone, FicheSirene, Identifiant, Reglage, useDebouncedValue } from '@legarec/ui';
 import css from './Settings.module.css';
 
 type Block = SettingsSection['blocks'][number];
@@ -161,8 +160,8 @@ export function FirmCard({ block, fields, valueOf, problems, disabled: locked, o
               label={field.label}
               hideLabel
               mono
-              maxLength={20}
-              placeholder="FR00 123456789"
+              mask="vat"
+              placeholder="FR 00 123 456 789"
               value={shown(current)}
               error={problems[field.id]}
               disabled={disabled}
@@ -234,7 +233,7 @@ export function FirmCard({ block, fields, valueOf, problems, disabled: locked, o
               label={field.label}
               hideLabel
               mono
-              maxLength={11}
+              mask="bic"
               placeholder="BNPAFRPPXXX"
               autocomplete="off"
               value={shown(current)}

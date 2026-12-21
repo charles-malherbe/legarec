@@ -10,8 +10,8 @@ import { Commits } from '../../platform/http/transaction.interceptor';
 type Body = z.infer<(typeof REQUEST_BODIES)['staff']['POST /cases/:id/dispute/lift']>;
 
 /**
- * « Lever le litige » from the case (question 305, 07/12/2026): whoever acts on a case in dispute gives it back to the
- * amicable collection, with a reason of the list. The case goes back to « En relance », the history says « Litige levé »
+ * « Lever la contestation » from the case (question 305, 07/12/2026): whoever acts on a case in dispute gives it back to the
+ * amicable collection, with a reason of the list. The case goes back to « En relance » (or on hold, if it was), the history says « Contestation levée »
  * with the reason, and the reminders resume by the scenario (app.lift_dispute). A litigation is not lifted here.
  */
 @ApiTags('cases')

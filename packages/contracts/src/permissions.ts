@@ -35,100 +35,83 @@ const yes = (text = 'Oui', detail?: string) => right('yes', text, detail);
 const limited = (text: string, detail?: string) => right('limited', text, detail);
 const delegated = (detail?: string, text = 'Par délégation') => right('delegated', text, detail);
 const no = (detail?: string) => right('no', 'Non', detail);
-const row = (action: string, [developer, director, manager, officer]: [Permission, Permission, Permission, Permission], detail?: string): PermissionRow => ({
+/**
+ * The Developer has every right of the Director (19/12/2026, « développeur > directeur », option « Tous les droits »):
+ * his column is the Director's, but on the cases, where the Director acts on his own and the Developer on all of them
+ * (« sans limite », 19/12/2026).
+ */
+const developerOf = (director: Permission): Permission => (director.access === 'limited' && director.text === OWN ? yes(DEVELOPER_CASES) : director);
+const row = (action: string, [director, manager, officer]: [Permission, Permission, Permission], detail?: string): PermissionRow => ({
   action,
   ...(detail ? { detail } : {}),
-  rights: { DEVELOPER: developer, DIRECTOR: director, COLLECTION_MANAGER: manager, CLAIMS_OFFICER: officer },
+  rights: { DEVELOPER: developerOf(director), DIRECTOR: director, COLLECTION_MANAGER: manager, CLAIMS_OFFICER: officer },
 });
 
 /** The cases of the Responsable du recouvrement: his own, those of the officers and those without officer. */
 const TEAM = 'Équipe et sans gestionnaire';
 const OWN = 'Ses dossiers';
-/** The Developer under the administrative delegation, on the cases (questions 275 and 410, 11/12/2026). */
-const AS_MANAGER = 'comme le Responsable, jamais ceux d’un Directeur';
-const NEVER_DELEGATED = 'même par délégation';
+/** The cases the Developer acts on in his own name (19/12/2026): all of them, a Director's too (« sans limite »). */
+const DEVELOPER_CASES = 'Tous';
 
 export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
   {
     id: 'configuration',
     title: 'Configuration',
     rows: [
-      row('Consulter les Paramètres techniques et le journal d’audit', [yes(), yes(), no(), no()]),
-      row('Modifier la configuration technique (intégrations, secrets et clés, boîtes OVH, postes 3CX, maintenance)', [
-        delegated('technique'),
-        yes(),
-        no(),
-        no(),
-      ]),
+      row('Consulter les Paramètres techniques et le journal d’audit', [yes(), no(), no()]),
+      row('Modifier la configuration technique (intégrations, secrets et clés, boîtes OVH, postes 3CX, maintenance)', [yes(), no(), no()]),
       row(
         'Paramètres du cabinet et seuil des échéanciers',
-        [delegated(), yes(), delegated(), no()],
+        [yes(), delegated(), no()],
         'Les modifier, taux d’intérêt compris ; tous les rôles les consultent.',
       ),
       // Question 116: the identity, the dedicated account and the mode of the letters, never under a delegation.
-      row('Identifiants du cabinet, compte dédié et mode des courriers', [no(), yes(), no(), no()], 'Jamais par délégation.'),
-      row('Valider les modèles de documents', [delegated(), yes(), delegated(), no()], 'Importer et soumettre une version : Directeur et Responsable.'),
+      row('Identifiants du cabinet, compte dédié et mode des courriers', [yes(), no(), no()], 'Jamais par délégation.'),
+      row('Valider les modèles de documents', [yes(), delegated(), no()], 'Importer et soumettre une version : Directeur et Responsable.'),
     ],
   },
   {
     id: 'team',
     title: 'Équipe et comptes',
     rows: [
-      row(
-        'Inviter, désactiver ou changer le rôle d’un compte',
-        [delegated('sans les comptes des créanciers'), yes(), delegated(), no()],
-        'Jamais un compte de Directeur ; seul un Directeur en invite un.',
-      ),
-      row('Dépanner un compte (lien de réinitialisation, déblocage, double authentification)', [
-        delegated('technique ou administrative ; jamais un créancier'),
-        yes(),
-        delegated('jamais un Directeur'),
-        no(),
-      ]),
-      row('Donner ou retirer une délégation', [no(), yes(), no(), no()]),
+      row('Inviter, désactiver ou changer le rôle d’un compte', [yes(), delegated(), no()], 'Jamais un compte de Directeur ; seul un Directeur en invite un.'),
+      row('Dépanner un compte (lien de réinitialisation, déblocage, double authentification)', [yes(), delegated('jamais un Directeur'), no()]),
+      row('Donner ou retirer une délégation', [yes(), no(), no()]),
     ],
   },
   {
     id: 'creditors',
     title: 'Créanciers',
     rows: [
-      row(
-        'Gérer les créanciers (clients)',
-        [delegated(undefined, 'Lecture, par délégation'), yes(), yes(), limited('Lecture')],
-        'Créer, modifier, déposer la convention de mandat.',
-      ),
-      row(
-        'Comptes bancaires des créanciers',
-        [no(NEVER_DELEGATED), yes(), delegated(), no()],
-        'Saisir, confirmer ou afficher en entier l’IBAN de reversement.',
-      ),
+      row('Gérer les créanciers (clients)', [yes(), yes(), limited('Lecture')], 'Créer, modifier, déposer la convention de mandat.'),
+      row('Comptes bancaires des créanciers', [yes(), delegated(), no()], 'Saisir, confirmer ou afficher en entier l’IBAN de reversement.'),
       // Question 431: never the Developer, whatever his delegation.
-      row('Rédiger et envoyer le rapport mensuel au créancier', [no(NEVER_DELEGATED), yes(), delegated(), no()]),
+      row('Rédiger et envoyer le rapport mensuel au créancier', [yes(), delegated(), no()]),
     ],
   },
   {
     id: 'cases',
     title: 'Dossiers',
     rows: [
-      row('Voir les dossiers', [delegated(AS_MANAGER), yes('Tous'), limited(TEAM), limited(OWN)]),
+      row('Voir les dossiers', [yes('Tous'), limited(TEAM), limited(OWN)]),
       row(
         'Traiter un dossier (relances, notes, appels)',
-        [delegated(AS_MANAGER), limited(OWN), limited(TEAM), limited(OWN)],
+        [limited(OWN), limited(TEAM), limited(OWN)],
         'Aussi messages, SMS, documents, paiements et contentieux.',
       ),
-      row('Ouvrir un dossier ou valider un dépôt de créancier', [no(), yes(), yes(), no()], 'Import en lot (CSV ou Excel) : Directeur seul.'),
-      row('Affecter les dossiers aux gestionnaires', [delegated(), yes(), delegated(), no()]),
+      row('Ouvrir un dossier ou valider un dépôt de créancier', [yes(), yes(), no()], 'Import en lot (CSV ou Excel) : Directeur seul.'),
+      row('Affecter les dossiers aux gestionnaires', [yes(), delegated(), no()]),
     ],
   },
   {
     id: 'approvals',
     title: 'Validations',
     rows: [
-      row('Proposer un échéancier', [delegated(AS_MANAGER), limited(OWN), limited(TEAM), limited(OWN)]),
+      row('Proposer un échéancier', [limited(OWN), limited(TEAM), limited(OWN)]),
       // Question 86: the Responsable validates; a plan on a case of a Director goes straight to the creditor.
       row(
         'Valider un échéancier, une remise ou un abandon de créance',
-        [no(), limited(OWN), yes(), no()],
+        [limited(OWN), yes(), no()],
         'Un échéancier au-delà de la durée maximale sans validation, avant l’accord du créancier.',
       ),
     ],
@@ -137,26 +120,26 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
     id: 'steering',
     title: 'Pilotage et exports',
     rows: [
-      row('Tableau de bord et rapports (encaissements, taux de recouvrement)', [no(), yes('Tout le cabinet'), limited('Son équipe'), limited(OWN)]),
+      row('Tableau de bord et rapports (encaissements, taux de recouvrement)', [yes('Tout le cabinet'), limited('Son équipe'), limited(OWN)]),
       row(
         'Exporter les listes (CSV)',
-        [delegated('Débiteurs et échanges'), yes('Tout le cabinet'), limited(TEAM), limited(OWN)],
+        [yes('Tout le cabinet'), limited(TEAM), limited(OWN)],
         'Débiteurs, échanges, tableau de bord, rapports, équipe : chacun exporte ce qu’il voit.',
       ),
-      row('Exporter les journaux d’audit et de l’IA', [yes(), yes(), no(), no()]),
+      row('Exporter les journaux d’audit et de l’IA', [yes(), no(), no()]),
     ],
   },
   {
     id: 'billing',
     title: 'Facturation et RGPD',
     rows: [
-      row('Facturation et reversements', [delegated(), yes(), delegated(), no()]),
+      row('Facturation et reversements', [yes(), delegated(), no()]),
       // Comptabilité (17/12/2026): the rights of Facturation; the switch-over of the commission, the Director alone.
-      row('Comptabilité : commission mensuelle et banque', [delegated(), yes(), delegated(), no()]),
-      row('Date de bascule de la commission', [no(), yes(), no(), no()], 'Jamais par délégation.'),
-      row('Registre des données personnelles (RGPD)', [delegated(), yes(), delegated(), no()]),
+      row('Comptabilité : commission mensuelle et banque', [yes(), delegated(), no()]),
+      row('Date de bascule de la commission', [yes(), no(), no()], 'Jamais par délégation.'),
+      row('Registre des données personnelles (RGPD)', [yes(), delegated(), no()]),
       // Question 248.
-      row('Effacer les données d’un débiteur (RGPD)', [no(), yes(), no(), no()], 'Jamais par délégation.'),
+      row('Effacer les données d’un débiteur (RGPD)', [yes(), no(), no()], 'Jamais par délégation.'),
     ],
   },
 ];
@@ -177,7 +160,7 @@ export const PERMISSION_LEGEND: Record<PermissionAccess, { term: string; text: s
 
 /** What each role is for: the words of the mockup (Réglages, « Rôles et permissions »); the creditor's, new. */
 export const ROLE_MISSIONS: Record<Role, string> = {
-  DEVELOPER: 'Administration technique de la plateforme.',
+  DEVELOPER: 'Administration technique de la plateforme, avec tous les droits du Directeur.',
   DIRECTOR: 'Pilotage global et décisions stratégiques.',
   COLLECTION_MANAGER: 'Encadrement de l’équipe et validation des actions sensibles.',
   CLAIMS_OFFICER: 'Traitement des dossiers au quotidien.',
@@ -185,8 +168,7 @@ export const ROLE_MISSIONS: Record<Role, string> = {
 };
 /** The cases each role reads and handles (CLAUDE.md, « Rôles »; questions 275 and 410). */
 export const ROLE_CASES: Record<Role, string> = {
-  DEVELOPER:
-    'Aucun, sauf avec la délégation administrative : les dossiers sans gestionnaire, des gestionnaires et du Responsable, traités comme le Responsable, jamais ceux d’un Directeur.',
+  DEVELOPER: 'Lit tous les dossiers ; agit sur ceux sans gestionnaire, des gestionnaires et du Responsable, jamais sur ceux d’un Directeur.',
   DIRECTOR: 'Lit tous les dossiers, agit sur les siens.',
   COLLECTION_MANAGER: 'Les siens, ceux des gestionnaires et les dossiers sans gestionnaire.',
   CLAIMS_OFFICER: 'Les siens.',
@@ -203,29 +185,23 @@ export function roleHolders(role: Role): string {
 export const DELEGATION_SCOPES: Record<Delegation, { title: string; to: string; text: string; byRole: { role: Role; text: string }[] }> = {
   TECHNICAL: {
     title: 'Technique',
-    to: 'Au Développeur',
+    to: 'Plus personne : le Développeur a ces droits par son rôle (19/12/2026)',
     text: 'Modifier les Paramètres techniques (intégrations, secrets et clés, boîtes OVH, postes 3CX, maintenance) ; support des comptes.',
     byRole: [],
   },
   ADMINISTRATIVE: {
     title: 'Administrative',
-    to: 'Au Responsable du recouvrement et au Développeur',
-    text: 'La même pour les deux : équipe et comptes, Paramètres du cabinet (hors identifiants et compte dédié), modèles, taux d’intérêt, facturation et reversements, registre RGPD, attribution des dossiers.',
-    byRole: [
-      { role: 'COLLECTION_MANAGER', text: 'aussi les comptes bancaires des créanciers et le rapport mensuel au créancier.' },
-      {
-        role: 'DEVELOPER',
-        text: 'aussi les dossiers sans gestionnaire, des gestionnaires et du Responsable, lus et traités comme le Responsable, jamais ceux d’un Directeur ; les créanciers en lecture, jamais leurs comptes bancaires ni les comptes de leur espace.',
-      },
-    ],
+    to: 'Au Responsable du recouvrement',
+    text: 'Équipe et comptes, Paramètres du cabinet (hors identifiants et compte dédié), modèles, taux d’intérêt, facturation et reversements, registre RGPD, attribution des dossiers.',
+    byRole: [{ role: 'COLLECTION_MANAGER', text: 'aussi les comptes bancaires des créanciers et le rapport mensuel au créancier.' }],
   },
 };
 
 /** True of both delegations. */
 export const DELEGATION_RULES = [
-  'Données par l’un des Directeurs, elles valent pour tout le cabinet tant qu’un Directeur reste actif ; tout Directeur peut les retirer.',
+  'Données par l’un des Directeurs ou des Développeurs, elles valent pour tout le cabinet tant qu’un Directeur reste actif ; tout Directeur ou Développeur peut les retirer.',
   'Le délégué agit pour le compte du Directeur : bandeau « Pour le compte du Directeur », deux noms dans l’historique.',
-  'L’effacement des données d’un débiteur reste au Directeur seul.',
+  'L’effacement des données d’un débiteur reste au Directeur et au Développeur, jamais au délégué.',
 ] as const;
 
 /** The creditor, on its own portal (Mes dossiers, Demandes, Déposer des créances, Reversements, Relevés et rapports). */
@@ -236,13 +212,13 @@ export const CREDITOR_RIGHTS = [
   'Suit ses dossiers, ses reversements, ses relevés et rapports mensuels, les factures et avoirs du cabinet.',
   'Dépose des créances (une facture PDF, ou un lot CSV ou Excel) : elles attendent dans « Dépôts à valider » le Directeur ou le Responsable du recouvrement.',
   'Répond aux demandes du cabinet (une pièce, un accord, une précision) et donne son accord aux échéanciers longs, après la validation du Responsable du recouvrement.',
-  'Son compte est créé par le Directeur ou, par délégation, par le Responsable du recouvrement ; jamais par le Développeur.',
+  'Son compte est créé par le Directeur ou le Développeur, ou, par délégation, par le Responsable du recouvrement.',
 ] as const;
 /** The note of the section, for whoever reads it without the page (`GET /staff/settings/firm/roles`). */
 export const CREDITOR_NOTE = 'Les créanciers se connectent sur partenaires.legarec.fr et ne voient que leurs propres dossiers.';
 
 export const PERMISSIONS_DESCRIPTION =
-  'Plusieurs comptes peuvent avoir le rôle Directeur ou Développeur ; le Responsable du recouvrement est unique. « Par délégation » : droit du Directeur, actif tant que la délégation n’est pas retirée.';
+  'Plusieurs comptes peuvent avoir le rôle Directeur ou Développeur ; le Responsable du recouvrement est unique. Le Développeur a tous les droits du Directeur (19/12/2026). « Par délégation » : droit du Directeur, actif tant que la délégation n’est pas retirée.';
 
 /** A cell as one text: its words, then its precision. */
 export const permissionText = (permission: Permission) => (permission.detail ? `${permission.text} (${permission.detail})` : permission.text);

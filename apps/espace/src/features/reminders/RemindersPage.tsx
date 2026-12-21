@@ -7,6 +7,7 @@ import {
   reminderType,
   type Reminder,
   type ReminderType,
+  directs,
 } from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, Icone, PageHeader, Toolbar, useConfirm, useToast, type Tone } from '@legarec/ui';
 import FullCalendar from '@fullcalendar/react';
@@ -101,7 +102,7 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
   const [query, setQuery] = useState('');
   const [officer, setOfficer] = useState('all');
   // The Director and the manager filter by colleague, among the active accounts of the firm; an officer sees their own.
-  const validates = user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER';
+  const validates = directs(user.role) || user.role === 'COLLECTION_MANAGER';
   const choices = useApi(caseChoices, '/cases/choices', { enabled: validates });
   const [planning, setPlanning] = useState(false);
   const [editing, setEditing] = useState<Reminder | null>(null);
@@ -288,7 +289,7 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
         })}
       </div>
       {/* The manager and the Director, and the Developer for the Director under the administrative delegation (question 410). */}
-      {(user.role === 'DIRECTOR' || handlesAsManager(user)) && <UncertainSendings />}
+      {(directs(user.role) || handlesAsManager(user)) && <UncertainSendings />}
       {limits.length > 0 && (
         <Alerte
           tone="warning"

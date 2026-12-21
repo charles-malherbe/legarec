@@ -9,6 +9,7 @@ import {
   caseCheck,
   caseNote,
   invoiceStateChange,
+  caseHoldBody,
   disputeLiftBody,
   debtorCorrection,
   debtorDetails,
@@ -461,6 +462,7 @@ export const REQUEST_BODIES = {
     'POST /cases/:id/portal-messages': portalMessageBody,
     'POST /cases/:id/creditor-requests': creditorRequestBody,
     'POST /cases/:id/dispute/lift': disputeLiftBody,
+    'POST /cases/:id/hold': caseHoldBody,
     'PUT /cases/:id/creditor-requests/:requestId/cancel': creditorRequestCancel,
     'POST /cases/:id/payment-links': paymentLinkBody,
     // « Lever la suspension » of a collective procedure (watch of the BODACC, 07/12/2026).

@@ -4,7 +4,7 @@ import type { SettingField, SettingsSection, SettingTable } from './settings';
 import { TCX_CODES } from './calls';
 import { CALL_OUTCOMES, checkedPhone } from './communication';
 import { CONTACT_DAYS, DEFAULT_CONTACT_HOURS, hoursProblem } from './contactHours';
-import { SERVICE_MODE_OPTIONS, serviceFieldProblem } from './serviceSettings';
+import { SERVICE_MODE_OPTIONS, serviceFieldProblem, TCX_LICENCES } from './serviceSettings';
 import { CENTS_SEPARATOR_OPTIONS } from './money';
 import { CREDITOR_NOTE, permissionsTable } from './permissions';
 import {
@@ -87,7 +87,7 @@ const section = (
   notes: string[] = [],
 ): SettingDefinition => ({ id, title, description, icon, status, tone, blocks, tables, notes });
 
-export const firmGroups = (): SettingGroup[] => [
+const firmCatalogue = (): SettingGroup[] => [
   {
     label: 'Organisation',
     items: [
@@ -398,14 +398,15 @@ export const firmGroups = (): SettingGroup[] => [
   },
 ];
 
-export const technicalGroups = (): SettingGroup[] => [
+const technicalCatalogue = (): SettingGroup[] => [
   {
     label: 'Communication',
     items: [
       section(
         'telephonie',
-        'Téléphonie · 3CX',
-        'Standard 3CX : postes, files, codes de qualification et options d’appel',
+        // No provider in the list (19/12/2026): the provider is named inside the page.
+        'Téléphonie',
+        'Standard : postes, files, codes de qualification et options d’appel',
         'phone',
         '',
         'neutral',
@@ -415,8 +416,15 @@ export const technicalGroups = (): SettingGroup[] => [
             select(
               'mode',
               'Mode de la téléphonie',
-              'Simulé : rien n’est demandé à 3CX, aucun appel ne sonne dans la page Appels et aucun enregistrement n’est cherché ; la page Appels montre des données de démonstration. Production : la page Appels passe par 3CX, avec les clés et l’adresse de Secrets et clés.',
+              'Simulé : rien n’est demandé à 3CX, aucun appel ne sonne dans la page Appels et aucun enregistrement n’est cherché ; la page Appels montre des données d’exemple. Production : la page Appels passe par 3CX selon la licence choisie, avec les clés et l’adresse de Secrets et clés pour la licence 8 postes.',
               SERVICE_MODE_OPTIONS.simulated,
+            ),
+            // The licence of the firm (request of the user, 19/12/2026): with the API by default, as before.
+            select(
+              'licence',
+              'Licence 3CX',
+              'Licence 8 postes, avec clé d’API : l’API Call Control de 3CX, avec ses deux clés et l’adresse du standard ; appels entrants, état des postes, raccrochage et enregistrements dans Legarec. Licence 4 postes, sans clé d’API : Legarec ne demande rien à 3CX ; l’appel part de l’application 3CX, sans fenêtre d’appel entrant, sans état des postes ni raccrochage depuis Legarec, et aucun enregistrement n’est cherché ni écouté depuis Legarec.',
+              [...TCX_LICENCES],
             ),
             // Typed in Secrets et clés with the two keys of 3CX (05/12/2026).
             value('instance-link', 'Adresse du standard 3CX', '', 'Se saisit dans Secrets et clés, avec les clés de 3CX'),
@@ -456,7 +464,7 @@ export const technicalGroups = (): SettingGroup[] => [
             CALL_OUTCOMES.map((outcome) => [outcome.label, TCX_CODES[outcome.code]]),
           ),
         ],
-        ['Le secret de l’API est rangé dans Paramètres techniques › Secrets et clés.'],
+        [],
       ),
       section(
         'emails',
@@ -555,7 +563,7 @@ export const technicalGroups = (): SettingGroup[] => [
       ]),
       // The dedicated account read through GoCardless Bank Account Data (17/12/2026), « Simulé » until it is changed; its two
       // keys in Secrets et clés (GOCARDLESS_SECRET_ID, GOCARDLESS_SECRET_KEY). Read-only: never a payment.
-      section('banque', 'Banque · GoCardless', 'Lecture du compte dédié pour Comptabilité › Banque', 'euro', '', 'neutral', [
+      section('banque', 'Banque', 'Lecture du compte dédié pour Comptabilité › Banque', 'euro', '', 'neutral', [
         block(
           'gocardless',
           'Lecture du compte dédié · GoCardless Bank Account Data',
@@ -592,7 +600,7 @@ export const technicalGroups = (): SettingGroup[] => [
       ]),
       // The BODACC asked for each company debtor, by its SIREN alone (request of the user, 17/12/2026): on by default, since
       // it holds the reminders of a debtor in collective procedure; the daily watch of the procedures runs whatever it says.
-      section('bodacc', 'BODACC', 'Annonces légales des entreprises débitrices et score', 'search', '', 'neutral', [
+      section('bodacc', 'Score de risque', 'Score de risque des débiteurs, d’après les annonces légales des entreprises', 'search', '', 'neutral', [
         block(
           'bodacc',
           'BODACC · annonces des débiteurs',
@@ -840,6 +848,34 @@ export const technicalGroups = (): SettingGroup[] => [
 ];
 
 type Cell = SettingTable['rows'][number][number];
+/**
+ * The order of the cards on the two hubs (20/12/2026, « Réorganiser ordres et sections cards »): groups of a few cards each,
+ * from what is set first to what is checked last. A section the layout forgets still shows, at the end of the last group.
+ */
+const arranged = (groups: SettingGroup[], layout: [string, string[]][]): SettingGroup[] => {
+  const items = new Map(groups.flatMap((group) => group.items).map((item) => [item.id, item]));
+  const placed = new Set(layout.flatMap(([, ids]) => ids));
+  const rest = [...items.values()].filter((item) => !placed.has(item.id));
+  return layout.map(([label, ids], index) => ({
+    label,
+    items: [...ids.flatMap((id) => items.get(id) ?? []), ...(index === layout.length - 1 ? rest : [])],
+  }));
+};
+export const firmGroups = (): SettingGroup[] =>
+  arranged(firmCatalogue(), [
+    ['Cabinet et équipe', ['cabinet', 'users', 'roles']],
+    ['Recouvrement', ['scenarios', 'relances', 'regles']],
+    ['Documents et envois', ['modeles', 'sms', 'kit']],
+    ['Finances', ['reversements', 'facturation']],
+    ['Conformité et IA', ['rgpd', 'ia']],
+  ]);
+export const technicalGroups = (): SettingGroup[] =>
+  arranged(technicalCatalogue(), [
+    ['Communication', ['telephonie', 'emails', 'boites', 'courriers', 'smspartner']],
+    ['Services connectés', ['integrations', 'banque', 'bodacc', 'assistant', 'stockage']],
+    ['Sécurité et exploitation', ['securite', 'secrets', 'audit', 'maintenance']],
+  ]);
+
 const KEY_MISSING = { text: 'Clé à saisir', tone: 'warning' as Tone };
 const CONNECTED = { text: 'Connecté', tone: 'success' as Tone };
 /**

@@ -9,7 +9,7 @@ export type AccountSession = z.infer<typeof accountSession>;
 export const NOTIFICATION_KINDS = [
   { id: 'payment', label: 'Paiement reçu', detail: 'Virement rapproché ou chèque encaissé', inApp: true, email: true },
   { id: 'promise', label: 'Promesse non tenue', detail: 'Le jour suivant la date promise', inApp: true, email: true },
-  { id: 'message', label: 'Réponse d’un débiteur', detail: 'E-mail, SMS ou message de l’espace débiteur', inApp: true, email: false },
+  { id: 'message', label: 'Réponse d’un débiteur', detail: 'E-mail, SMS ou message de l’espace paiement', inApp: true, email: false },
   { id: 'deadline', label: 'Délai judiciaire proche', detail: '10 jours, 3 jours et la veille', inApp: true, email: true },
   { id: 'creditor', label: 'Décision d’un créancier', detail: 'Accord ou refus d’échéancier, de contentieux', inApp: true, email: true },
   { id: 'failure', label: 'Échec d’envoi', detail: 'E-mail rejeté, SMS non distribué', inApp: true, email: false },
@@ -57,8 +57,8 @@ export type TotpSetup = z.infer<typeof totpSetup>;
 /** Opaque WebAuthn creation options, passed as is to the browser. */
 export const webauthnOptions = z.looseObject({ challenge: z.string() });
 /** The delegations of the Director, by the person who may hold them (04/12/2026): the name, or « aucun titulaire ». */
+/** The manager's delegation alone: the Developer has the rights of the Director by his role (19/12/2026). */
 export const delegationsData = z.object({
-  developer: z.object({ name: z.string(), technical: z.boolean(), administrative: z.boolean() }),
   manager: z.object({ name: z.string(), administrative: z.boolean() }),
 });
 export const supportTicket = z.object({

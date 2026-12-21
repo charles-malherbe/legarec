@@ -47,8 +47,7 @@ export const ActsOnCases = () => StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR', '
  */
 export const ActsAsManager = () => StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR', 'COLLECTION_MANAGER');
 /** The Responsable du recouvrement, or the Developer acting for the Director as them (question 410): the grouped letters, for one. */
-export const handlesAsManager = (actor: Actor) =>
-  actor.kind === 'staff' && (actor.role === 'COLLECTION_MANAGER' || (actor.role === 'DEVELOPER' && actor.actingFor === 'ADMINISTRATIVE'));
+export const handlesAsManager = (actor: Actor) => actor.kind === 'staff' && (actor.role === 'COLLECTION_MANAGER' || actor.role === 'DEVELOPER');
 /** Any signed-in collaborator. */
 export const AnyStaff = () => rule({ portal: 'staff' });
 /** Any signed-in collaborator, even behind the lock screen: who is there, and nothing else. */
@@ -85,6 +84,8 @@ export function allow(access: AccessRule, actor: Actor | null): Actor | null | f
   if (access.portal === 'service') return actor.kind === 'service' && actor.scopes.includes(access.scope) ? actor : false;
   if (access.portal !== 'staff' || actor.kind !== 'staff') return actor;
   if (!access.roles || access.roles.includes(actor.role)) return actor;
+  // The Developer has every right of the Director, in his own name (19/12/2026), and keeps what a delegation opened him.
+  if (actor.role === 'DEVELOPER' && (access.roles.includes('DIRECTOR') || access.delegations?.length)) return actor;
   const holder = { role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId };
   const held = access.delegations?.find((kind) => (access.office ? holdsDelegation(holder, kind) : hasDelegation(holder, kind)));
   return held ? { ...actor, actingFor: held } : false;

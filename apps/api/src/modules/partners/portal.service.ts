@@ -20,6 +20,7 @@ import { ApiError, conflict, notFound } from '../../platform/errors/api-error';
 import { dayOf, sizeText } from '../../platform/format';
 import { dayText } from '../creditors/mandates';
 import { portalPlan } from './portal-plan';
+import { ENTRUSTED, entrustedOf } from '../payments/entrusted';
 
 /**
  * The name the creditor reads: the one it gave, else the one known; never on a case anonymized, though its debtor, who has
@@ -36,6 +37,7 @@ const STATUS: Record<string, PortalStatus> = {
   PROMISE: 'REMINDING',
   DISPUTE: 'REMINDING',
   PLAN: 'PLAN',
+  ON_HOLD: 'ON_HOLD',
   LITIGATION: 'LITIGATION',
   SETTLED: 'SETTLED',
   LOST: 'LOST',
@@ -66,7 +68,7 @@ export class PortalService {
         depositedName: true,
         anonymizedAt: true,
         debtor: { select: { name: true } },
-        invoices: { select: { principalCents: true } },
+        invoices: { select: ENTRUSTED },
         payments: { select: { amountCents: true, status: true, receivedOn: true } },
         events: { orderBy: { occurredAt: 'desc' }, take: 20, select: { id: true, title: true, occurredAt: true, tone: true } },
         // The notices told to the case and not lifted (question 346): PostgreSQL gives those of its own cases only.
@@ -140,7 +142,7 @@ export class PortalService {
       externalReference: row.externalReference ?? '—',
       reference: row.reference,
       invoices: plural(row.invoices.length, 'facture'),
-      entrusted: row.invoices.reduce((sum, invoice) => sum + invoice.principalCents, 0),
+      entrusted: row.invoices.reduce((sum, invoice) => sum + entrustedOf(invoice), 0),
       recovered,
       last: last ? `${last.title} · ${short(dayOf(last.occurredAt))}` : 'Dossier ouvert',
       steps: row.events.map((event) => ({ title: event.title, date: dayOf(event.occurredAt) })),
@@ -213,7 +215,7 @@ export class PortalService {
     const year = dayOf(new Date()).slice(0, 4);
     const thisMonth = dayOf(new Date()).slice(0, 7);
     const ofYear = rows.filter((row) => dayText(row.openedOn).startsWith(year));
-    const entrusted = ofYear.reduce((sum, row) => sum + row.invoices.reduce((total, invoice) => total + invoice.principalCents, 0), 0);
+    const entrusted = ofYear.reduce((sum, row) => sum + row.invoices.reduce((total, invoice) => total + entrustedOf(invoice), 0), 0);
     const live = rows.flatMap((row) => row.payments.filter((payment) => payment.status !== 'BOUNCED'));
     const recovered = live.reduce((sum, payment) => sum + payment.amountCents, 0);
     const recoveredOfYear = ofYear

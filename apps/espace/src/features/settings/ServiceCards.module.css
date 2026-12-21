@@ -26,3 +26,8 @@
   gap: var(--sp-1);
   font-variant-numeric: tabular-nums;
 }
+/* Facts under a table without padding. */
+.links {
+  padding: var(--sp-4) var(--sp-5);
+  border-top: 1px solid var(--surface-3);
+}

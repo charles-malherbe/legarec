@@ -63,9 +63,26 @@ describe('the search', () => {
     const [invoice] = (await search('officerA', 'zq_7')).filter((hit) => hit.kind === 'INVOICE');
     expect(invoice).toMatchObject({ title: 'ZQ_7', href: `/debiteurs/${mine}?onglet=factures` });
     // Its Legarec reference first (17/12/2026), found as well.
-    expect(invoice!.sub).toMatch(/^LGR-[A-HJKMNP-Z2-9]{8} · Ébénisterie 100 % chêne · Électricité Zéphyr · 1\s200\.50\s€$/u);
-    expect((await search('officerA', invoice!.sub.slice(0, 12))).map((hit) => hit.id)).toContain(invoice!.id);
+    expect(invoice!.sub).toMatch(/^LGR-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4} · Ébénisterie 100 % chêne · Électricité Zéphyr · 1\s200\.50\s€$/u);
+    expect((await search('officerA', invoice!.sub.slice(0, 13))).map((hit) => hit.id)).toContain(invoice!.id);
     expect((await search('officerA', 'ref-zq_7')).map((hit) => hit.kind)).toContain('INVOICE');
+  });
+
+  it('finds every word, in any order and any field, and a number typed in groups (19/12/2026)', async () => {
+    const found = async (as: string, query: string) => (await search(as, query)).filter((hit) => hit.kind === 'DEBTOR').map((hit) => hit.id);
+    expect(await found('manager', 'chêne ebenisterie')).toEqual([`d:${mine}`]);
+    expect(await found('manager', 'zephyr cachee')).toEqual([`d:${theirs}`]);
+    expect(await found('manager', 'ebenisterie introuvable')).toEqual([]);
+    expect(await found('manager', '552 100 554')).toEqual([`d:${mine}`]);
+    expect((await search('manager', 'zephyr electricite')).map((hit) => hit.id)).toContain(`c:${creditor}`);
+    expect((await search('manager', '732 829 320')).map((hit) => hit.id)).toContain(`c:${creditor}`);
+    // The name that holds what was typed comes first, before a later case whose reference or SIREN holds the number.
+    const named = await newCase('Rang 4', '900300100', test.s.officerA, 'RANG-A');
+    await newCase('Rang neuf', '900300444', test.s.officerA, 'RANG-B');
+    expect((await found('manager', 'rang 4'))[0]).toBe(`d:${named}`);
+    expect((await found('manager', '4 rang'))[0]).toBe(`d:${named}`);
+    // A case of somebody else stays unseen, whatever is typed.
+    expect(await found('officerA', 'zephyr cachee')).toEqual([]);
   });
 
   it('writes the amounts with the separator chosen by the firm (14/12/2026), and tells it to the screen', async () => {
@@ -113,7 +130,8 @@ describe('the search', () => {
 
   it('shows nothing that the person may not read', async () => {
     for (const query of ['cachée', 'zq_8', '552081317']) expect(await search('officerA', query), query).toEqual([]);
-    expect(await search('developer', 'ebenisterie')).toEqual([]);
+    // The Developer reads as the Director (19/12/2026).
+    expect(await search('developer', 'ebenisterie')).toEqual(await search('director', 'ebenisterie'));
     expect(await search('manager', '  ')).toEqual([]);
   });
 
@@ -138,10 +156,10 @@ describe('the frame of the screens', () => {
     expect(creditors.find((item) => item.id === creditor)).toMatchObject({ count: 1, initials: 'ÉZ' });
     expect(creditors[0]!.count).toBe(creditors.slice(1).reduce((total, item) => total + item.count, 0));
   });
-  it('shows no creditor nor figure to the Developer', async () => {
-    const { creditors, counts } = await shell('developer');
-    expect(creditors).toEqual([]);
-    expect(Object.values(counts).every((count) => count === 0)).toBe(true);
+  it('shows the Developer the creditors and figures of the Director (19/12/2026)', async () => {
+    const [developer, director] = [await shell('developer'), await shell('director')];
+    expect(developer.creditors).toEqual(director.creditors);
+    expect(developer.creditors.length).toBeGreaterThan(1);
   });
   it('counts who was there in the last five minutes', async () => {
     await rows('UPDATE users SET last_seen_at = NULL');

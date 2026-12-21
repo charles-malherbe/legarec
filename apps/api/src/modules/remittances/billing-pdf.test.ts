@@ -83,11 +83,13 @@ describe('« PDF » of an invoice or a credit note', () => {
   it('is asked by those who read the billing alone, for a document that exists, and read by whoever asked alone', async () => {
     const { invoice } = await documents();
     expect((await ask('director', randomUUID())).status).toBe(404);
-    for (const as of ['officerA', 'developerAlone']) expect((await ask(as, invoice)).status).toBe(403);
+    expect((await ask('officerA', invoice)).status).toBe(403);
+    // The Developer reads the billing as the Director, in his own name (19/12/2026).
+    await asked('developerAlone', invoice);
     const id = await asked('manager', invoice);
     // Written by the worker: not before.
     expect(await file('manager', id)).toMatchObject({ status: 409, body: { code: 'NOT_READY' } });
-    expect((await file('director', id)).status).toBe(404);
+    for (const as of ['director', 'developerAlone']) expect((await file(as, id)).status, as).toBe(404);
     // Asking again removes the former one: one at most for each colleague.
     await asked('manager', invoice);
     expect((await file('manager', id)).status).toBe(404);

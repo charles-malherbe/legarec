@@ -32,6 +32,7 @@ BEGIN
   PERFORM app.log('PLAN_DISCARDED', 'case', plan.case_id, jsonb_build_object('months', least(plan.months, 999)));
 END
 $$;
+REVOKE ALL ON FUNCTION app.discard_plan(uuid, integer) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app.discard_plan(uuid, integer) TO legarec_staff;
 RESET ROLE;
 REVOKE CREATE ON SCHEMA app FROM legarec_definer;

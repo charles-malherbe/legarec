@@ -9,7 +9,7 @@ import { StaffOrDelegate } from '../../platform/access/access';
 import { Audit } from '../../platform/audit/audit';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { Database } from '../../platform/database/database';
-import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
+import { ApiError, conflict, invalid, notFound } from '../../platform/errors/api-error';
 import { dayOf, moment } from '../../platform/format';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
@@ -46,7 +46,6 @@ export class CreditorReportsController {
 
   /** An ended month of the last two years, and a creditor that exists: otherwise nothing. The Developer never writes one. */
   private async month(creditor: string, month: string): Promise<Date> {
-    if ((currentActor() as { role?: string }).role === 'DEVELOPER') throw forbidden();
     const today = dayOf(new Date()).slice(0, 7);
     const [year, number] = today.split('-').map(Number) as [number, number];
     const oldest = new Date(Date.UTC(year, number - 1 - MONTHS_BACK, 1)).toISOString().slice(0, 7);
@@ -141,7 +140,6 @@ export class CreditorReportsController {
   @ApiNoContentResponse()
   @ApiNotFoundResponse({ description: 'NOT_FOUND' })
   async decide(@Param('id') id: string, @Body({ schema: bodies['PUT /creditor-reports/ai/:id'] }) { decision }: In<'PUT /creditor-reports/ai/:id'>) {
-    if ((currentActor() as { role?: string }).role === 'DEVELOPER') throw forbidden();
     if (!UUID.test(id)) throw notFound();
     const { count } = await this.database.tx.aiReportComment.updateMany({ where: { id, outcome: 'SUGGESTED', reportId: { not: null } }, data: { decision } });
     if (count !== 1) throw notFound();

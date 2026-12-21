@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { contactHours, hoursProblem, publicHolidays, readHours } from './contactHours';
 import { settingProblems, firmGroups, technicalGroups } from './settingsCatalogue';
+import { isServiceMode, SERVICE_MODES, TCX_LICENCES, tcxApiOf, turnsOn } from './serviceSettings';
 
 const set = (values: Record<string, string>) => contactHours((field) => values[field] ?? '09:00–19:00');
 const defaults = contactHours(() => 'illisible');
@@ -64,5 +65,41 @@ describe('the address of the 3CX instance (DECISIONS.md, 28/11/2026)', () => {
       expect(settingProblems(telephonie, { instance: wrong })).toEqual({
         instance: 'Saisissez une adresse en https, par exemple https://votre-cabinet.3cx.fr.',
       });
+  });
+});
+
+describe('the licence of 3CX (request of the user, 19/12/2026)', () => {
+  const telephonie = () =>
+    technicalGroups()
+      .flatMap((group) => group.items)
+      .find((item) => item.id === 'telephonie')!;
+  const licence = () =>
+    telephonie()
+      .blocks.flatMap((block) => block.fields)
+      .find((field) => field.id === 'licence')!;
+
+  it('offers 4 extensions without the API and 8 with it, the one with the API until it is changed', () => {
+    expect(licence()).toMatchObject({ kind: 'select', label: 'Licence 3CX', value: 'Licence 8 postes, avec clé d’API' });
+    expect(licence().options).toEqual(['Licence 8 postes, avec clé d’API', 'Licence 4 postes, sans clé d’API']);
+    expect(settingProblems(telephonie(), { licence: 'Licence 4 postes, sans clé d’API' })).toEqual({});
+    expect(settingProblems(telephonie(), { licence: 'Licence 16 postes' })).toEqual({ licence: 'Choisissez une valeur de la liste.' });
+  });
+
+  it('gives the API unless the licence of 4 extensions is recorded', () => {
+    expect(tcxApiOf(undefined)).toBe(true);
+    expect(tcxApiOf(TCX_LICENCES[0])).toBe(true);
+    expect(tcxApiOf(TCX_LICENCES[1])).toBe(false);
+  });
+
+  it('is confirmed as a mode: the licence with the API turns its use on, with its own texts', () => {
+    expect(isServiceMode('telephonie', 'licence')).toBe(true);
+    expect(turnsOn(TCX_LICENCES[0])).toBe(true);
+    expect(turnsOn(TCX_LICENCES[1])).toBe(false);
+    expect(SERVICE_MODES['telephonie.licence']).toMatchObject({
+      on: 'Passer à la licence 8 postes, avec clé d’API ?',
+      off: 'Passer à la licence 4 postes, sans clé d’API ?',
+      confirmOn: 'Confirmer la licence 8 postes',
+    });
+    expect(SERVICE_MODES['telephonie.licence']!.offBody).toContain('aucun enregistrement ne sera cherché ni écouté depuis Legarec');
   });
 });

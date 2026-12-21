@@ -141,9 +141,13 @@ describe('a claim deposited by a creditor', () => {
       files: 1,
       email: 'Compta@Arnal.example',
     });
-    // Read by the Director and the manager alone; the creditor reads none of them.
-    expect((await deposits('director')).items.some((item) => item.id === waiting.id)).toBe(true);
-    for (const as of ['officerA', 'developer', 'partnerA']) expect((await call(as, 'GET', '/staff/deposits')).status, as).toBe(403);
+    // Read by the Director, the Developer as them (19/12/2026) and the manager alone; the creditor reads none of them.
+    for (const as of ['director', 'developerAlone'])
+      expect(
+        (await deposits(as)).items.some((item) => item.id === waiting.id),
+        as,
+      ).toBe(true);
+    for (const as of ['officerA', 'partnerA']) expect((await call(as, 'GET', '/staff/deposits')).status, as).toBe(403);
     expect((await call('officerA', 'POST', `/staff/deposits/${waiting.id}/accept`, { expectedTotal: 486_000 })).status).toBe(403);
     // What was shown is what is opened.
     expect((await call('manager', 'POST', `/staff/deposits/${waiting.id}/accept`, { expectedTotal: 1 })).body).toEqual({ code: 'CHANGED' });

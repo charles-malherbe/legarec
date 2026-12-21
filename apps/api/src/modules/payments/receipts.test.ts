@@ -63,7 +63,7 @@ describe('the PDF of a receipt', () => {
     await expect(rows('UPDATE receipts SET document_id = NULL WHERE case_id = $1', [id])).rejects.toThrow(/never changes/u);
   });
 
-  it('is written for a payment the delegated Developer made final, with his rights, as is the PDF of his plan (question 410)', async () => {
+  it('is written for a payment the Developer made final, with his rights, as is the PDF of his plan (19/12/2026)', async () => {
     // The values of the firm the two PDF print, out of their brackets.
     for (const [key, value] of [
       ['firm.cabinet.siren', '732829007'],
@@ -95,14 +95,14 @@ describe('the PDF of a receipt', () => {
     expect((await ask(`/staff/cases/${made!.id}/payments`, paid)).status).toBe(204);
     expect((await ask('/staff/payment-plans', { caseId: made!.id, months: 3, method: 'TRANSFER', expected: 30000 })).status).toBe(204);
     await worker.run();
-    // Run with the rights of the Developer, read again, for the Director: nothing refused.
+    // Run with the rights of the Developer, read again, in his own name (19/12/2026): nothing refused.
     expect(
       await rows("SELECT name, acting_for::text, done_at IS NOT NULL AS done, failure FROM outbox WHERE queue = 'pdf' AND actor_id = $1 ORDER BY name", [
         test.s.developer,
       ]),
     ).toEqual([
-      { name: 'plan-pdf', acting_for: 'ADMINISTRATIVE', done: true, failure: null },
-      { name: 'receipt-pdf', acting_for: 'ADMINISTRATIVE', done: true, failure: null },
+      { name: 'plan-pdf', acting_for: null, done: true, failure: null },
+      { name: 'receipt-pdf', acting_for: null, done: true, failure: null },
     ]);
     expect(await rows('SELECT document_id IS NOT NULL AS written FROM receipts WHERE case_id = $1', [made!.id])).toEqual([{ written: true }]);
     expect(await rows('SELECT document_id IS NOT NULL AS written FROM payment_plans WHERE case_id = $1', [made!.id])).toEqual([{ written: true }]);

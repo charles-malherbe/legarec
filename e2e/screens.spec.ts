@@ -24,6 +24,8 @@ for (const [name, screen] of Object.entries(screens)) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(url, { waitUntil: 'networkidle' });
         await expect(page.locator('main').first()).toBeVisible();
+        // A screen that redirects (« /equipe » → « Rapports ») loads its page after the network is idle: its title first.
+        await expect(page.getByRole('heading', { level: 1 }).first()).toBeAttached();
         await expect(page.getByText('Chargement en cours…')).toHaveCount(0);
         for (const mode of width === 1440 ? ['normal', 'malvoyant', 'sombre'] : ['normal', 'malvoyant']) {
           await page.evaluate((value) => {
@@ -55,6 +57,11 @@ for (const [name, screen] of Object.entries(screens)) {
             }))
               root.dataset[key] = value === 'malvoyant' ? preset[key as keyof typeof preset] : standard;
           }, mode);
+          // The colours once settled: a fade of 120 ms between two themes was read half-way. Ended, never waited for: a
+          // slow machine may hold one back.
+          await page.evaluate(() => {
+            for (const one of document.getAnimations()) if (one instanceof CSSTransition) one.finish();
+          });
           expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${mode}: horizontal scroll`).toBeLessThanOrEqual(0);
           // The preview of a template is a frame without any right (no script): axe cannot enter it and would wait for it until
           // the timeout. Its page is the document that leaves, rendered by the API (13/12/2026).
@@ -84,8 +91,8 @@ for (const [name, screen] of Object.entries(screens)) {
       await expect(page.locator('main').first()).toBeVisible();
       const wrong = await page.evaluate(() =>
         [...document.querySelectorAll('svg')].flatMap((svg) => {
-          // The logo is the brand and a chart is drawn by @mantine/charts: neither is an icon.
-          if (svg.hasAttribute('data-logo') || svg.matches('.recharts-surface, [class*="Chart-root"]')) return [];
+          // The logo is the brand and a chart is drawn by Recharts: neither is an icon.
+          if (svg.hasAttribute('data-logo') || svg.matches('.recharts-surface')) return [];
           const name = svg.getAttribute('data-icone') ?? '?';
           if (!svg.classList.contains('tabler-icon') || !svg.hasAttribute('data-icone'))
             return [`not an icon of the catalogue: ${svg.outerHTML.slice(0, 120)}`];
@@ -98,6 +105,10 @@ for (const [name, screen] of Object.entries(screens)) {
     });
     test('shows no forbidden text', async ({ page }) => {
       await page.goto(url, { waitUntil: 'networkidle' });
+      // The screen itself, not what it shows while it loads: a banned word was missed that way (20/12/2026).
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeAttached();
+      await expect(page.getByText('Chargement en cours…')).toHaveCount(0);
+      await expect(page.locator('main [role="status"][aria-busy="true"]')).toHaveCount(0);
       const text = await page.locator('body').innerText();
       expect(text).not.toMatch(/PCI-DSS|carte bancaire|prélèvement SEPA|Dirigeant|Démonstration|Voir en tant que/i);
     });

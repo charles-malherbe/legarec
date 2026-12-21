@@ -42,15 +42,17 @@ import {
 } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
 import { useExport } from '../../app/exportFile';
 import { useTabParam } from '../../app/tabs';
-import { InvoiceProposals } from './InvoiceProposals';
+import { BankDemoChange, useBankChange, useBankDemo } from './bankDemo';
+import { EXAMPLE_CASES } from './bankExamples';
+import { InvoiceProposals, type ProposalsView } from './InvoiceProposals';
 
 /**
- * Comptabilité (request of the user, 17/12/2026), in « Pilotage » after « Facturation », with its rights: « Commission »,
+ * Comptabilité (request of the user, 17/12/2026), in « Finances » after « Facturation », with its rights: « Commission »,
  * the commission of each creditor invoiced each month from the switch-over (Paramètres › Facturation), issued through the
  * series of Facturation; « Banque », the dedicated account read (GoCardless) or imported (CAMT.053, OFX), its credits
  * associated with the payments of the cases, or pointed on the invoices (« Propositions », 18/12/2026). Read-only at the
@@ -262,19 +264,48 @@ function Draft({ draft }: { draft: CommissionDraft }) {
 type BankQuery = ReturnType<typeof useApi<typeof bankData>>;
 function Bank({ query }: { query: BankQuery }) {
   const { data, error, isPending, refetch } = query;
-  const on = data !== undefined && data.matching !== 'OFF';
+  const on = data !== undefined && !data.demo && data.matching !== 'OFF';
   const proposals = useApi(bankProposals, '/accounting/bank/proposals', { enabled: on });
+  if (error || isPending || !data) return <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />;
+  return data.demo ? <BankDemonstration real={data} /> : <BankView data={data} proposals={proposals} />;
+}
+
+/**
+ * « Simulé » in production with nothing imported yet (19/12/2026): the same screen on fictitious operations, which can be
+ * pointed, rejected, read again… on the screen only. « Importer un relevé » stays real, and ends the demonstration.
+ */
+function BankDemonstration({ real }: { real: z.infer<typeof bankData> }) {
+  const { state, change, proposals } = useBankDemo();
+  return (
+    <BankDemoChange.Provider value={change}>
+      <BankView
+        data={{ ...real, matching: 'PROPOSALS', connection: state.connection, transactions: state.transactions }}
+        proposals={proposals}
+        csv={real.matching !== 'OFF'}
+      />
+    </BankDemoChange.Provider>
+  );
+}
+
+function BankView({ data, proposals, csv }: { data: z.infer<typeof bankData>; proposals: ProposalsView; csv?: boolean }) {
+  const on = data.matching !== 'OFF';
   const [asked, setState] = useTabParam(STATES, on ? 'PROPOSED' : 'TO_MATCH', 'etat');
   // An address kept from when the pointing was on.
   const state = asked === 'PROPOSED' && !on ? 'TO_MATCH' : asked;
-  if (error || isPending || !data) return <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />;
   // A credit with a proposal is dealt with in « Propositions », never shown twice.
   const proposed = new Set(on ? (proposals.data?.credits ?? []).filter((credit) => credit.proposals.length > 0).map((credit) => credit.id) : []);
   const of = (status: BankStatus) => data.transactions.filter((item) => item.status === status && !(status === 'TO_MATCH' && proposed.has(item.id)));
   return (
     <div className={layout.stack}>
+      {data.demo && (
+        <Alerte
+          tone="info"
+          title="Démonstration"
+          text="La lecture de la banque est en mode « Simulé » (Paramètres techniques › Banque) : les virements ci-dessous sont des exemples. Vous pouvez les pointer pour essayer : rien n’est enregistré dans un dossier. La démonstration s’arrête dès que vous importez un vrai relevé."
+        />
+      )}
       <Connection data={data} />
-      <StatementImport csv={on} />
+      <StatementImport csv={csv ?? on} />
       <Onglets
         label="État des opérations"
         items={[
@@ -288,7 +319,7 @@ function Bank({ query }: { query: BankQuery }) {
         ]}
       />
       {state === 'PROPOSED' ? <InvoiceProposals query={proposals} /> : <Operations status={state} shown={of(state)} />}
-      {on && <ReconciliationExport />}
+      {on && !data.demo && <ReconciliationExport />}
     </div>
   );
 }
@@ -327,7 +358,7 @@ function Operations({ status: state, shown }: { status: BankStatus; shown: BankT
 
 /** The connection with the bank: connect, give the consent at the bank, disconnect. */
 function Connection({ data }: { data: z.infer<typeof bankData> }) {
-  const change = useChange();
+  const change = useBankChange();
   const confirm = useConfirm();
   const toast = useToast();
   const [institution, setInstitution] = useState('');
@@ -347,7 +378,11 @@ function Connection({ data }: { data: z.infer<typeof bankData> }) {
       ],
       onConfirm: async () => {
         await change('/accounting/bank/connection', { body: { institution } });
-        toast({ message: 'Connexion demandée : le lien vers la page de la banque arrive dans un instant.' });
+        toast({
+          message: data.demo
+            ? 'Compte dédié connecté, dans la démonstration.'
+            : 'Connexion demandée : le lien vers la page de la banque arrive dans un instant.',
+        });
       },
     });
   const sync = async () => {
@@ -355,7 +390,11 @@ function Connection({ data }: { data: z.infer<typeof bankData> }) {
     try {
       const { queued } = await change('/accounting/bank/sync', { schema: bankSynced, body: {} });
       toast({
-        message: queued ? 'Lecture du compte demandée : les nouveaux virements arrivent dans quelques minutes.' : 'Une lecture vient déjà d’être demandée.',
+        message: data.demo
+          ? 'Compte relu, dans la démonstration.'
+          : queued
+            ? 'Lecture du compte demandée : les nouveaux virements arrivent dans quelques minutes.'
+            : 'Une lecture vient déjà d’être demandée.',
       });
     } catch {
       toast({ message: 'La lecture du compte n’a pas pu être demandée. Réessayez dans un instant.' });
@@ -380,9 +419,11 @@ function Connection({ data }: { data: z.infer<typeof bankData> }) {
     <Carte
       title="Connexion à la banque"
       description={
-        simulated
-          ? 'Lecture simulée : aucune banque n’est appelée. Importez un relevé, ou passez la lecture en production dans Paramètres techniques › Banque.'
-          : 'GoCardless Bank Account Data, en lecture seule.'
+        data.demo
+          ? 'Connexion fictive : aucune banque n’est appelée. Pour lire le vrai compte, passez la lecture en production dans Paramètres techniques › Banque.'
+          : simulated
+            ? 'Lecture simulée : aucune banque n’est appelée. Importez un relevé, ou passez la lecture en production dans Paramètres techniques › Banque.'
+            : 'GoCardless Bank Account Data, en lecture seule.'
       }
       badge={current ? BANK_CONNECTION_LABELS[current.status] : 'Non connectée'}
       badgeTone={
@@ -519,15 +560,16 @@ function ReconciliationExport() {
 
 /** What a line is associated with, or what to do with it. */
 function MatchCell({ item }: { item: BankTransaction }) {
-  const change = useChange();
+  const change = useBankChange();
   const confirm = useConfirm();
   const toast = useToast();
   const [other, setOther] = useState('');
   const [search, setSearch] = useState('');
+  const demo = useContext(BankDemoChange) !== null;
   const found = useQuery({
     queryKey: ['bank-case-search', search],
     queryFn: () => api(z.array(searchHit), '/search', { method: 'POST', body: { query: search } }),
-    enabled: search.trim().length >= 2,
+    enabled: !demo && search.trim().length >= 2,
   });
   const undo = (version: number) => change(`/accounting/bank/transactions/${item.id}/undo`, { body: { version } });
   const scope = (out: boolean) =>
@@ -579,7 +621,11 @@ function MatchCell({ item }: { item: BankTransaction }) {
     );
   if (item.status === 'OUT_OF_SCOPE') return <Bouton label="Remettre à associer" variant="secondary" size="sm" onPress={() => void scope(false)} />;
   if (item.status !== 'TO_MATCH') return <Badge label={BANK_STATUS_LABELS[item.status]} tone={STATUS_TONES[item.status]} />;
-  const hits = (found.data ?? []).filter((hit) => hit.kind === 'DEBTOR');
+  const hits: { id: string; title: string; sub?: string; caseId: string; reference: string }[] = demo
+    ? EXAMPLE_CASES.map((item) => ({ id: item.id, title: item.debtor, sub: item.reference, caseId: item.id, reference: item.reference }))
+    : (found.data ?? [])
+        .filter((hit) => hit.kind === 'DEBTOR')
+        .map((hit) => ({ id: hit.id, title: hit.title, sub: hit.sub, caseId: hit.href.split('/').at(-1) ?? '', reference: hit.title }));
   return (
     <div className={layout.stack}>
       {item.failure && <Alerte tone="warning" compact text={FAILURES[item.failure] ?? 'L’association n’a pas pu être appliquée : associez de nouveau.'} />}
@@ -609,7 +655,7 @@ function MatchCell({ item }: { item: BankTransaction }) {
               setOther(value);
               const hit = hits.find((candidate) => candidate.id === value);
               // A transfer announced on that case is reconciled, never recorded twice: the API refuses otherwise.
-              if (hit) associate({ caseId: hit.href.split('/').at(-1) ?? '', reference: hit.title, debtor: hit.title, mode: 'RECORD' });
+              if (hit) associate({ caseId: hit.caseId, reference: hit.reference, debtor: hit.title, mode: 'RECORD' });
             }}
             emptyText="Aucun dossier"
           />

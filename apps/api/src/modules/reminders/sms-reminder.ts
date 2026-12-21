@@ -1,7 +1,7 @@
 import { formatCents, PLACEHOLDER, type Zones } from '@legarec/contracts';
 import { TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import type { Transaction } from '../../platform/database/database';
-import { owedOf, type Ledgers } from '../payments/ledger';
+import { claimableOf, nothingToClaim, owedOf, type Ledgers } from '../payments/ledger';
 import { renderSmsText } from '../templates/engine';
 import { servedZones } from '../templates/zones';
 
@@ -28,7 +28,7 @@ export async function smsReminderText(
   tx: Transaction,
   ledgers: Ledgers,
   facts: { caseId: string; today: string; portal: string },
-): Promise<{ text: string } | { refusal: 'NOT_AVAILABLE' | 'FIRM_INCOMPLETE' | 'NOTHING_DUE' }> {
+): Promise<{ text: string } | { refusal: 'NOT_AVAILABLE' | 'FIRM_INCOMPLETE' | 'NOTHING_DUE' | 'CASE_DISPUTED' }> {
   const found = await tx.case.findUniqueOrThrow({
     where: { id: facts.caseId },
     select: {
@@ -41,9 +41,10 @@ export async function smsReminderText(
       debtor: { select: { name: true } },
     },
   });
-  const ledger = await ledgers.read(facts.caseId, facts.today);
+  const whole = await ledgers.read(facts.caseId, facts.today);
+  const ledger = whole && claimableOf(whole);
   const owed = ledger && owedOf(ledger);
-  if (!ledger || !owed || owed.principal + owed.interest + owed.fees <= 0) return { refusal: 'NOTHING_DUE' };
+  if (!ledger || !owed || owed.principal + owed.interest + owed.fees <= 0) return { refusal: nothingToClaim(whole) };
   const published = await tx.templateVersion.findFirst({
     where: { templateCode: SMS_REMINDER_TEMPLATE, state: 'PUBLISHED' },
     select: { source: true, format: true },

@@ -149,11 +149,13 @@ describe('« Dossier remis au créancier » (question 485)', () => {
     expect((await ask('officerA', [{ id: now.id, editedAt: now.editedAt }])).body).toEqual({ code: 'CHANGED' });
   });
 
-  it('is prepared by whoever acts on the case only', async () => {
+  it('is prepared by whoever acts on the case only, the Developer on every case', async () => {
     expect((await ask('director')).status).toBe(403);
     expect((await ask('officerB')).status).toBe(404);
-    expect((await ask('developerAlone')).status).toBe(403);
     for (const as of ['partnerA', 'debtorA']) expect((await ask(as)).status, as).toBe(403);
+    // The Developer prepares it in his own name on an officer's case, and on a Director's too (19/12/2026, « sans limite »).
+    idOf(await ask('developer', [], test.s.cases.ofDirector));
+    idOf(await ask('developerAlone'));
     const file = idOf(await ask('manager'));
     expect((await test.call('GET', `/staff/cases/${caseId()}/creditor-files/${file}`, { as: 'officerB' })).status).toBe(404);
     expect((await test.call('GET', `/staff/cases/${test.s.cases.ofB}/creditor-files/${file}`, { as: 'manager' })).status).toBe(404);

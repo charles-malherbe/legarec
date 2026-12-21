@@ -16,6 +16,7 @@ export * from './cases';
 export * from './servicesStatus';
 export * from './insolvency';
 export * from './bodacc';
+export * from './companies';
 export * from './caseComments';
 export * from './creditorFiles';
 export * from './creditorRequests';

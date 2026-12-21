@@ -24,13 +24,14 @@ import {
   type PlanSimulation,
   type PlanTab,
   type SendingOutcome,
+  directs,
 } from '@legarec/contracts';
 import {
   Alerte,
   Badge,
   Bouton,
   Carte,
-  Champ,
+  ChoixCartes,
   EtatListe,
   PageHeader,
   Pagination,
@@ -86,6 +87,17 @@ const isOpen = (plan: PaymentPlan) => OPEN_PLAN_STATES.includes(plan.state);
 const paid = (plan: PaymentPlan) => plan.installments.filter((item) => item.state === 'PAID').length;
 const missed = (plan: PaymentPlan) => plan.installments.filter((item) => item.state === 'MISSED').length;
 const next = (plan: PaymentPlan) => plan.installments.find((item) => item.state === 'UPCOMING');
+/** What the debtor has paid of the plan, in cents (20/12/2026). */
+const paidAmount = (plan: PaymentPlan) => plan.installments.filter((item) => item.state === 'PAID').reduce((sum, item) => sum + item.amount, 0);
+/** The state of an installment as its badge says it: one still to come whose date has passed is « En retard ». */
+const installmentBadge = (item: PaymentPlan['installments'][number], today: string): { label: string; tone: Tone } =>
+  item.state === 'PAID'
+    ? { label: 'Payée', tone: 'success' }
+    : item.state === 'MISSED'
+      ? { label: 'Impayée', tone: 'danger' }
+      : item.date < today
+        ? { label: 'En retard', tone: 'warning' }
+        : { label: 'À venir', tone: 'neutral' };
 
 export function PlansPage() {
   const scope = useCreditorScope();
@@ -106,7 +118,7 @@ export function PlansPage() {
   const [refusal, setRefusal] = useState<{ id: string; text: string } | null>(null);
   /** Group actions on the list: the Director's alone (06/12/2026). */
   const role = useCurrentUser().role;
-  const groups = role === 'DIRECTOR';
+  const groups = directs(role);
   const detail = useRef<HTMLElement>(null);
   // Under the table when the page is narrow: the detail of the plan picked is brought into view.
   const pick = (id: string) => {
@@ -195,7 +207,7 @@ export function PlansPage() {
   const remindMany = () =>
     confirm({
       title: `Envoyer un rappel à ${counted(picked.length, 'débiteur')} ?`,
-      body: 'Chaque débiteur reçoit par e-mail le rappel de sa prochaine échéance, à l’adresse principale du dossier, avec le lien de l’espace débiteur.',
+      body: 'Chaque débiteur reçoit par e-mail le rappel de sa prochaine échéance, à l’adresse principale du dossier, avec le lien de l’espace paiement.',
       confirmLabel: 'Envoyer les rappels',
       details: [
         { k: 'Débiteurs', v: namesOf(picked.map(debtorName)) },
@@ -235,7 +247,7 @@ export function PlansPage() {
   const remind = (plan: PaymentPlan, due: NonNullable<ReturnType<typeof next>>) =>
     confirm({
       title: `Envoyer un rappel à ${debtorName(plan)} ?`,
-      body: 'Un e-mail rappelle la prochaine échéance à l’adresse principale du dossier, avec le lien de l’espace débiteur.',
+      body: 'Un e-mail rappelle la prochaine échéance à l’adresse principale du dossier, avec le lien de l’espace paiement.',
       confirmLabel: 'Envoyer le rappel',
       details: [
         { k: 'Débiteur', v: debtorName(plan) },
@@ -511,8 +523,12 @@ export function PlansPage() {
                             label={`Avancement de ${debtorName(row)}`}
                             layout={{ width: 72 }}
                           />
-                          <span className={`${layout.hint} ${css.count}`}>
-                            {paid(row)} / {row.installments.length}
+                          <span className={layout.text}>
+                            <span className={`${layout.hint} ${css.count}`}>
+                              {paid(row)} / {row.installments.length}
+                            </span>
+                            {/* What is already in, under the count (20/12/2026). */}
+                            <span className={`${layout.hint} ${css.count}`}>{formatCents(paidAmount(row), { decimals: 'never' })} payés</span>
                           </span>
                         </span>
                       ),
@@ -565,19 +581,44 @@ export function PlansPage() {
               description={`${companyName(current.creditor)} · ${formatExact(current.total)} en ${current.installments.length} mensualités`}
             >
               <div className={layout.stack}>
-                <ol className={layout.list}>
-                  {current.installments.map((item) => (
-                    <li key={item.number} style={{ padding: 'var(--sp-2) 0' }}>
-                      <span aria-hidden className={layout.step} data-state={item.state === 'PAID' ? 'DONE' : undefined}>
-                        {item.number}
-                      </span>
-                      <span className={layout.grow}>{formatDate(item.date)}</span>
-                      <strong className={layout.num}>{formatExact(item.amount)}</strong>
-                      <span className={item.state === 'PAID' ? layout.success : item.state === 'MISSED' ? layout.danger : layout.hint}>
-                        {{ PAID: 'Payée', MISSED: 'Impayée', UPCOMING: 'À venir' }[item.state]}
-                      </span>
-                    </li>
-                  ))}
+                {/* Where the plan stands, before its installments (20/12/2026, « Améliorer page échéancier »). */}
+                <div className={css.summary}>
+                  <Badge label={PLAN_STATE_LABELS[current.state]} tone={TONE[current.state]} />
+                  <dl className={css.sums}>
+                    <div>
+                      <dt>Payé</dt>
+                      <dd className={layout.num}>{formatCents(paidAmount(current), { decimals: 'never' })}</dd>
+                    </div>
+                    <div>
+                      <dt>Reste</dt>
+                      <dd className={layout.num}>{formatCents(current.total - paidAmount(current), { decimals: 'never' })}</dd>
+                    </div>
+                    <div>
+                      <dt>Prochaine</dt>
+                      <dd>{next(current) ? formatDate(next(current)!.date) : '—'}</dd>
+                    </div>
+                  </dl>
+                  <Progression
+                    value={(paidAmount(current) / (current.total || 1)) * 100}
+                    tone="marine"
+                    size="md"
+                    label={`${paid(current)} mensualités payées sur ${current.installments.length}`}
+                  />
+                </div>
+                <ol className={css.installments} aria-label="Mensualités">
+                  {current.installments.map((item) => {
+                    const badge = installmentBadge(item, today);
+                    return (
+                      <li key={item.number} data-state={item.state}>
+                        <span aria-hidden className={layout.step} data-state={item.state === 'PAID' ? 'DONE' : undefined}>
+                          {item.number}
+                        </span>
+                        <span className={layout.grow}>{formatDate(item.date)}</span>
+                        <strong className={layout.num}>{formatExact(item.amount)}</strong>
+                        <Badge label={badge.label} tone={badge.tone} />
+                      </li>
+                    );
+                  })}
                 </ol>
                 <PlanFacts plan={current} />
                 {current.signature && <SignatureLine key={current.id} planId={current.id} signature={current.signature} />}
@@ -744,7 +785,12 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
   const [method, setMethod] = useState<'TRANSFER' | 'CHEQUE'>(revising?.method ?? 'TRANSFER');
   const amounts = splitPlan(simulation.balance, months);
   const approvals = planApprovals(months, threshold, simulation.ownedByDirector);
-  const last = `${planDates(months, todayInParis()).at(-1) ?? ''}T00:00:00Z`;
+  const dates = planDates(months, todayInParis());
+  const last = `${dates.at(-1) ?? ''}T00:00:00Z`;
+  const unit = amounts[0] ?? 0;
+  const lastAmount = amounts.at(-1) ?? 0;
+  // « 4 × 1 200.00 € », or « 3 × 1 200.00 € puis 1 150.00 € » when the last one makes up the balance.
+  const schedule = lastAmount === unit ? `${months} × ${formatExact(unit)}` : `${months - 1} × ${formatExact(unit)} puis ${formatExact(lastAmount)}`;
   const needs = approvals.length > 0;
   const submit = () =>
     confirm({
@@ -766,7 +812,8 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
         { k: 'Débiteur', v: companyName(simulation.debtor) },
         { k: 'Créancier', v: companyName(simulation.creditor) },
         { k: 'Montant', v: formatExact(simulation.balance) },
-        { k: 'Mensualités', v: `${months} × ${formatExact(amounts[0] ?? 0)}` },
+        { k: 'Mensualités', v: schedule },
+        { k: 'Échéances', v: `du ${formatDate(`${dates[0] ?? ''}T00:00:00Z`)} au ${formatDate(last)}` },
         { k: 'Mode de paiement', v: METHOD[method] },
       ],
       onConfirm: async () => {
@@ -796,7 +843,7 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
           <span className={layout.muted} id="nb-mensualites">
             Nombre de mensualités
           </span>
-          <div className={layout.inline} role="group" aria-labelledby="nb-mensualites">
+          <div className={css.stepper} role="group" aria-labelledby="nb-mensualites">
             <Bouton
               variant="secondary"
               size="lg"
@@ -806,7 +853,10 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
               disabled={months <= 2}
               onPress={() => setMonths(months - 1)}
             />
-            <strong aria-live="polite">{months}</strong>
+            <strong aria-live="polite" className={css.months}>
+              {months}
+              <span className={layout.muted}> mois</span>
+            </strong>
             <Bouton
               variant="secondary"
               size="lg"
@@ -817,17 +867,40 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
               onPress={() => setMonths(months + 1)}
             />
           </div>
+          {/* The usual durations in one click (20/12/2026); beyond the threshold they ask the creditor too. */}
+          <div className={css.durations} role="group" aria-label="Durées courantes">
+            {[3, 6, 10, 12].map((count) => (
+              <Bouton key={count} variant="secondary" size="xs" label={`${count} mois`} pressed={months === count} onPress={() => setMonths(count)} />
+            ))}
+          </div>
+          <span className={layout.hint}>Jusqu’à {threshold} mois, sans accord du créancier.</span>
         </div>
         <dl className={layout.facts}>
           <div>
             <dt>Mensualité</dt>
-            <dd>{formatExact(amounts[0] ?? 0)}</dd>
+            <dd>{lastAmount === unit ? formatExact(unit) : `${formatExact(unit)}, la dernière ${formatExact(lastAmount)}`}</dd>
+          </div>
+          <div>
+            <dt>Première échéance</dt>
+            <dd>{formatDate(`${dates[0] ?? ''}T00:00:00Z`)}</dd>
           </div>
           <div>
             <dt>Dernière échéance</dt>
             <dd>{formatDate(last)}</dd>
           </div>
         </dl>
+        {/* Every installment, as the debtor will read it (20/12/2026). */}
+        <details className={css.schedule}>
+          <summary>Voir les {months} échéances</summary>
+          <ol aria-label="Échéances du plan">
+            {dates.map((day, index) => (
+              <li key={day}>
+                <span>{formatDate(`${day}T00:00:00Z`)}</span>
+                <strong>{formatExact(amounts[index] ?? 0)}</strong>
+              </li>
+            ))}
+          </ol>
+        </details>
         {needs && (
           <Alerte
             tone="warning"
@@ -835,15 +908,15 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
             text={`Plus de ${threshold} mois : la convention de ${companyName(simulation.creditor)} exige son accord. Une demande lui sera envoyée${approvals.includes('COLLECTION_MANAGER') ? ' après validation du Responsable du recouvrement' : ''}.`}
           />
         )}
-        <Champ
+        <ChoixCartes
           label="Mode de paiement"
-          type="select"
+          layout="grid"
           value={method}
           options={[
-            { value: 'TRANSFER', label: 'Virement' },
-            { value: 'CHEQUE', label: 'Chèque' },
+            { value: 'TRANSFER', label: 'Virement', icon: 'bank' },
+            { value: 'CHEQUE', label: 'Chèque', icon: 'cheque' },
           ]}
-          onChange={(value) => setMethod(value as 'TRANSFER' | 'CHEQUE')}
+          onChange={(value) => setMethod(value === 'CHEQUE' ? 'CHEQUE' : 'TRANSFER')}
         />
         <Bouton size="lg" full label={revising ? 'Remplacer le plan' : needs ? 'Demander l’accord du créancier' : 'Proposer au débiteur'} onPress={submit} />
       </div>

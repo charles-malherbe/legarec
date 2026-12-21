@@ -1,5 +1,5 @@
 import { communesOf, suggestAddresses, type AddressHit } from '@legarec/platform';
-import { useDebouncedValue } from '@mantine/hooks';
+import { useDebouncedValue } from './hooks';
 import { useEffect, useRef, useState } from 'react';
 import { Champ } from './Champ';
 

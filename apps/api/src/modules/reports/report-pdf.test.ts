@@ -33,7 +33,8 @@ afterAll(async () => {
 /** « Générer le PDF » of Rapports (question 272): the figures of the screen, written by the worker, read once by whoever asked. */
 describe('the PDF of the reports', () => {
   it('is asked by whoever reads the reports, for a creditor they may read, and read once by whoever asked', async () => {
-    expect((await ask('developer', { creditor: 'all', period: 'month' })).status).toBe(403);
+    // The Developer reads the reports as the Director (19/12/2026).
+    const developers = await asked('developerAlone');
     expect((await ask('director', { creditor: randomUUID(), period: 'month' })).status).toBe(404);
     expect((await ask('director', { creditor: 'md', period: 'month' })).status).toBe(404);
     expect((await ask('director', { creditor: 'all', period: 'week' })).status).toBe(422);
@@ -53,6 +54,8 @@ describe('the PDF of the reports', () => {
     expect(await rows("SELECT actor_id FROM audit_log WHERE action = 'REPORT_PDF_DOWNLOADED' AND actor_id = $1", [test.s.officerA])).toHaveLength(1);
     // Read once: then nothing.
     expect((await file('officerA', id)).status).toBe(404);
+    expect((await file('officerA', developers)).status).toBe(404);
+    expect((await file('developerAlone', developers)).status).toBe(200);
     // Asking again removes the former request: one at most for each colleague.
     const first = await asked('manager', { creditor: 'all', period: 'year' });
     await asked('manager', { creditor: 'all', period: 'quarter' });

@@ -1,7 +1,25 @@
 import { z } from 'zod';
 import { cents } from './money';
 
-export const caseStatus = z.enum(['OVERDUE', 'PROMISE', 'REMINDER', 'DISPUTE', 'SETTLED', 'PLAN', 'FORMAL_NOTICE', 'LITIGATION', 'NEW', 'LOST']);
+/**
+ * INSOLVENCY (« Procédure collective ») and UNREACHABLE (« Injoignable ») are never stored: the API reads them from the
+ * notices of the BODACC and from the contacts (`SHOWN_STATUS`, 21/12/2026).
+ */
+export const caseStatus = z.enum([
+  'OVERDUE',
+  'PROMISE',
+  'REMINDER',
+  'DISPUTE',
+  'SETTLED',
+  'PLAN',
+  'FORMAL_NOTICE',
+  'LITIGATION',
+  'NEW',
+  'LOST',
+  'INSOLVENCY',
+  'UNREACHABLE',
+  'ON_HOLD',
+]);
 export type CaseStatus = z.infer<typeof caseStatus>;
 
 /** `targetRatio`: null without any goal in the settings (question 97). */

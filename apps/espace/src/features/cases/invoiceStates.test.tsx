@@ -1,4 +1,4 @@
-import { caseDetail, formatCents, setCentsSeparator } from '@legarec/contracts';
+import { caseDetail, formatCents, invoiceReferenceText, setCentsSeparator } from '@legarec/contracts';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -18,22 +18,57 @@ describe('the statuses of the invoices (17/12/2026)', () => {
     const table = await screen.findByRole('table', { name: 'Factures du dossier' });
     const before = await detailOf('cl');
     const first = before.invoices[0]!;
-    expect(within(table).getByText(`Réf. facture ${first.reference}`)).toBeVisible();
-    const select = within(table).getByRole('combobox', { name: `Statut de la facture ${first.number}` });
-    expect(select).toHaveValue('PROMISE');
-    // The six statuses, in the words of the user.
+    expect(within(table).getByText(`Réf. facture ${invoiceReferenceText(first.reference)}`)).toBeVisible();
+    // The pill of its status opens a menu of those it can be given, the current one ticked (20/12/2026).
+    await userEvent.click(within(table).getByRole('button', { name: `Statut de la facture ${first.number} : Promesse de paiement` }));
+    const menu = await screen.findByRole('menu', { name: new RegExp(`^Statut de la facture ${first.number}`, 'u') });
+    // In the words of the user; « Partiellement réglée » since this one received a payment (21/12/2026).
     expect(
-      within(select)
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toEqual(['À traiter', 'En cours de traitement', 'Facture réglée', 'Promesse de paiement', 'Échéancier', 'Demande de duplicata']);
-    await userEvent.selectOptions(select, 'DUPLICATE_REQUEST');
+      within(menu)
+        .getAllByRole('menuitemradio')
+        .map((item) => item.textContent),
+    ).toEqual([
+      'À traiter',
+      'En cours de traitement',
+      'Partiellement réglée',
+      'Facture réglée',
+      'Promesse de paiement',
+      'Échéancier',
+      'Demande de duplicata',
+      'Contestée',
+      'Annulée par avoir',
+      'Irrécouvrable',
+    ]);
+    expect(within(menu).getByRole('menuitemradio', { name: 'Promesse de paiement' })).toHaveAttribute('aria-checked', 'true');
+    await userEvent.click(within(menu).getByRole('menuitemradio', { name: 'Demande de duplicata' }));
     expect(await screen.findByText(/Demande de duplicata\.$/u)).toBeVisible();
     expect((await detailOf('cl')).invoices[0]?.state).toBe('DUPLICATE_REQUEST');
     expect((await detailOf('cl')).history[0]).toMatchObject({ title: 'Statut de facture modifié' });
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     await screen.findByText(/Promesse de paiement\.$/u);
     expect((await detailOf('cl')).invoices[0]?.state).toBe('PROMISE');
+  });
+
+  it('takes an invoice cancelled or written off out of what is owed, after a confirmation, and gives it back (21/12/2026)', async () => {
+    openAs('cl', '/debiteurs/demo?onglet=factures');
+    const table = await screen.findByRole('table', { name: 'Factures du dossier' });
+    const before = await detailOf('cl');
+    const first = before.invoices[0]!;
+    await userEvent.click(within(table).getByRole('button', { name: new RegExp(`^Statut de la facture ${first.number}`, 'u') }));
+    await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Irrécouvrable' }));
+    const dialog = await screen.findByRole('alertdialog', { name: `Classer la facture ${first.number} irrécouvrable ?` });
+    expect(dialog).toHaveTextContent(euros(first.amount).replace(/\s/gu, ' '));
+    expect((await detailOf('cl')).invoices[0]?.state).toBe('PROMISE');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Classer irrécouvrable' }));
+    await screen.findByText(/Irrécouvrable\.$/u);
+    const after = await detailOf('cl');
+    expect(after.invoices[0]).toMatchObject({ state: 'WRITTEN_OFF', amount: 0, waived: first.amount });
+    expect(after.invoices[0]?.figures.left).toBe(0);
+    expect(after.totals.left).toBe(before.totals.left - first.figures.left);
+    expect(await screen.findByText(`${euros(first.amount)} retirés`.replace(/\s/gu, ' '))).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    await screen.findByText(/Promesse de paiement\.$/u);
+    expect((await detailOf('cl')).totals).toEqual(before.totals);
   });
 
   it('filters the invoices by status', async () => {
@@ -66,12 +101,13 @@ describe('the statuses of the invoices (17/12/2026)', () => {
 
 describe('the amounts of the debtor page (17/12/2026)', () => {
   it('writes Principal + Intérêts + Frais = Total à payer, then Total payé and Reste à payer, always with cents', async () => {
-    openAs('cl', '/debiteurs/demo');
+    openAs('cl', '/debiteurs/demo?onglet=factures');
     const { totals } = await detailOf('cl');
     expect(totals.total).toBe(totals.principal + totals.interest + totals.fees);
     expect(totals.left).toBe(totals.total - totals.paid);
-    // One column of amounts in the head of the page (19/12/2026), in the order of the sum.
-    const figures = await screen.findByRole('table', { name: 'Montants du dossier' });
+    // In the tab « Factures » alone since the card « Montants du dossier » was removed (20/12/2026), in the order of the sum.
+    const figures = await screen.findByRole('table', { name: /^Total des .*factures du dossier$/u });
+    expect(screen.queryByRole('heading', { name: 'Montants du dossier' })).toBeNull();
     const rows = within(figures)
       .getAllByRole('row')
       .map((row) => [within(row).getByRole('rowheader').textContent, row.lastElementChild!.textContent]);
@@ -115,10 +151,27 @@ describe('the amounts of the debtor page (17/12/2026)', () => {
       within(menu)
         .getAllByRole('menuitem', { hidden: true })
         .map((item) => item.textContent),
-    ).toEqual(['Proposer un échéancier', 'Envoyer une relance', 'Envoyer un lien de paiement', 'Modifier le débiteur']);
+    ).toEqual(['Proposer un échéancier', 'Envoyer une relance', 'Envoyer un lien de paiement', 'Modifier le débiteur', 'Suspendre à la demande du créancier']);
     // The facts of the case, each under its label.
     const facts = within(header).getByText('Gestionnaire').closest('dl')!;
     expect(within(facts).getByText('Dossier').nextElementSibling).toHaveTextContent('LGR-2026-00142');
     expect(within(facts).getByText('Réf. créancier').nextElementSibling).toHaveTextContent('CLI-08812');
+  });
+});
+
+describe('the invoices in the list of debtors (20/12/2026)', () => {
+  it('opens each invoice of a debtor in place: the number, the reference Legarec, its due date, what is left and its state', async () => {
+    openAs('cl', '/debiteurs');
+    const { invoices } = await detailOf('cl');
+    await userEvent.click(await screen.findByRole('button', { name: /^\d+ factures? de Bâtiplus SAS$/u }));
+    const bubble = await screen.findByRole('dialog', { name: 'Factures de Bâtiplus SAS' });
+    const first = invoices[0]!;
+    expect(await within(bubble).findByText(first.number)).toBeVisible();
+    expect(within(bubble).getByText(`Réf. ${invoiceReferenceText(first.reference)}`)).toBeVisible();
+    expect(bubble).toHaveTextContent(/Échéance \d\d\/\d\d\/\d{4}/u);
+    expect(bubble).toHaveTextContent(/\d\.\d\d\s€/u);
+    expect(within(bubble).getByRole('link', { name: 'Ouvrir les factures du dossier' })).toHaveAttribute('href', expect.stringMatching(/\?onglet=factures$/u));
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

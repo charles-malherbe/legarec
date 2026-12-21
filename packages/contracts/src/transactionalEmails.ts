@@ -70,7 +70,7 @@ export const TRANSACTIONAL_EMAILS = [
     group: 'DEBTOR',
     to: 'Adresse principale du dossier (entreprise)',
     trigger:
-      'Un collaborateur répond au débiteur dans son espace (un avis par jour au plus ; un particulier est prévenu par SMS), ou envoie une proposition d’échéancier par Rédiger un courrier › « E-mail avec lien vers l’espace débiteur ». Rien du message : le bouton ouvre l’espace débiteur.',
+      'Un collaborateur répond au débiteur dans son espace (un avis par jour au plus ; un particulier est prévenu par SMS), ou envoie une proposition d’échéancier par Rédiger un courrier › « E-mail avec lien vers l’espace paiement ». Rien du message : le bouton ouvre l’espace paiement.',
     sent: true,
   }),
   entry({
@@ -115,7 +115,7 @@ export const TRANSACTIONAL_EMAILS = [
     name: 'Quittance',
     group: 'DEBTOR',
     to: 'Débiteur',
-    trigger: 'Prévu par le kit après l’enregistrement d’un paiement. Aujourd’hui, la quittance se télécharge dans l’espace débiteur, sans e-mail.',
+    trigger: 'Prévu par le kit après l’enregistrement d’un paiement. Aujourd’hui, la quittance se télécharge dans l’espace paiement, sans e-mail.',
     sent: false,
   }),
   entry({
@@ -139,7 +139,7 @@ export const TRANSACTIONAL_EMAILS = [
     name: 'Accusé de réception d’une demande',
     group: 'DEBTOR',
     to: 'Débiteur',
-    trigger: 'Prévu par le kit pour accuser réception d’une demande envoyée depuis l’espace débiteur.',
+    trigger: 'Prévu par le kit pour accuser réception d’une demande envoyée depuis l’espace paiement.',
     sent: false,
   }),
   entry({

@@ -1,3 +1,27 @@
+/* Where the messages show (19/12/2026): at the bottom right, or at the top in the middle when they are persistent. */
+.region {
+  position: fixed;
+  z-index: 450;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: min(480px, calc(100vw - 2 * var(--sp-4)));
+  max-height: 60vh;
+  overflow-y: auto;
+  pointer-events: none;
+}
+.region[data-place='bottom'] {
+  right: var(--sp-4);
+  bottom: var(--sp-4);
+}
+.region[data-place='top'] {
+  top: var(--sp-4);
+  left: 50%;
+  transform: translateX(-50%);
+}
+.item {
+  pointer-events: auto;
+}
 .wrap {
   display: flex;
   justify-content: flex-end;

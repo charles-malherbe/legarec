@@ -1,5 +1,4 @@
 import '@testing-library/jest-dom/vitest';
-import { MantineProvider } from '@mantine/core';
 import { act, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -11,9 +10,9 @@ afterEach(() => vi.useRealTimers());
 const show = (endsAt: string | null, onRetry = vi.fn(), more: { startsAt?: string; message?: string } = {}) => {
   render(
     <MemoryRouter>
-      <MantineProvider>
+      <>
         <PageMaintenance endsAt={endsAt} onRetry={onRetry} {...more} />
-      </MantineProvider>
+      </>
     </MemoryRouter>,
   );
   return onRetry;
