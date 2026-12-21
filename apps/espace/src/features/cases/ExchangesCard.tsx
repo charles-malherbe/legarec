@@ -21,7 +21,7 @@ const FILTERS = [
   ['all', 'Tous'],
   // What left by Resend, SMS Partner or MySendingBox (11/12/2026).
   ['automatic', 'Envois automatiques'],
-  ['portal', 'Espace débiteur'],
+  ['portal', 'Espace paiement'],
   ['proof', 'Preuves d’envoi'],
 ] as const;
 
@@ -40,7 +40,7 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
   const send = () =>
     confirm({
       title: 'Envoyer cette réponse au débiteur ?',
-      body: 'Elle apparaît dans son espace débiteur ; un e-mail l’avertit sans reprendre le contenu.',
+      body: 'Elle apparaît dans son espace paiement ; un e-mail l’avertit sans reprendre le contenu.',
       confirmLabel: 'Envoyer la réponse',
       details: [
         { k: 'Débiteur', v: data.isIndividual ? fullName(data.name) : companyName(data.name) },
@@ -49,7 +49,7 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
       onConfirm: async () => {
         await change(`/cases/${data.id}/portal-messages`, { body: { text: reply } });
         setReply('');
-        toast({ message: 'Réponse envoyée dans l’espace débiteur.' });
+        toast({ message: 'Réponse envoyée dans l’espace paiement.' });
       },
     });
   // The signed acknowledgment of a registered letter (question 316), shown once ClamAV found it clean: in a window (19/12/2026).
@@ -148,7 +148,7 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
       </ul>
       {data.canAct && (
         <div className={layout.stack} style={{ padding: 'var(--sp-4) var(--sp-5)', borderTop: '1px solid var(--surface-3)' }}>
-          <Champ label="Répondre dans l’espace débiteur" type="textarea" rows={3} value={reply} onChange={setReply} />
+          <Champ label="Répondre dans l’espace paiement" type="textarea" rows={3} value={reply} onChange={setReply} />
           <div className={layout.end}>
             <Bouton label="Envoyer la réponse" icon="send" disabled={!reply.trim()} onPress={send} />
           </div>

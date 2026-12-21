@@ -6,7 +6,7 @@ export const MERGE_FIELDS = [
   { code: 'debiteur.contact', label: 'Interlocuteur', example: 'M. Julien Garnier', group: 'Débiteur', scope: 'Recouvrement' },
   { code: 'debiteur.email', label: 'E-mail', example: 'compta@batiplus.fr', group: 'Débiteur', scope: 'Recouvrement' },
   { code: 'debiteur.telephone', label: 'Téléphone', example: '04 78 61 22 90', group: 'Débiteur', scope: 'Recouvrement' },
-  { code: 'debiteur.code_acces', label: 'Code d’accès à l’espace débiteur (4 lettres)', example: 'ABCD', group: 'Débiteur', scope: 'Recouvrement' },
+  { code: 'debiteur.code_acces', label: 'Code d’accès à l’espace paiement (4 lettres)', example: 'ABCD', group: 'Débiteur', scope: 'Recouvrement' },
   { code: 'creance.principal', label: 'Montant en principal', example: '48 200.00 €', group: 'Créance', scope: 'Recouvrement' },
   { code: 'creance.interets', label: 'Intérêts de retard', example: '1 128.40 €', group: 'Créance', scope: 'Recouvrement' },
   { code: 'creance.indemnites', label: 'Indemnités forfaitaires (40 € par facture)', example: '120.00 €', group: 'Créance', scope: 'Recouvrement' },

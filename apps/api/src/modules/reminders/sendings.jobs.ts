@@ -45,7 +45,7 @@ interface Parts {
    */
   letters?: { prepare: LetterPreparer; storage: Storage };
   /**
-   * The debtor space, where the proposal of a plan is read and accepted (« E-mail avec lien vers l’espace débiteur »). Without it,
+   * The debtor space, where the proposal of a plan is read and accepted (« E-mail avec lien vers l’espace paiement »). Without it,
    * such a line fails `NOT_AVAILABLE`.
    */
   portal?: string;

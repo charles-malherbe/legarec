@@ -94,7 +94,7 @@ function MessageRow({ item, current, onOpen }: { item: EmailThread; current: boo
             title={item.ai?.categoryProposed ? 'Catégorie proposée par l’IA' : undefined}
           />
           {item.creditor && <Badge label={companyName(item.creditor)} />}
-          {item.source === 'DEBTOR_PORTAL' && <Badge label="Espace débiteur" tone="teal" />}
+          {item.source === 'DEBTOR_PORTAL' && <Badge label="Espace paiement" tone="teal" />}
         </span>
       </span>
     </button>

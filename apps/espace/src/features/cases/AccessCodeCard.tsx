@@ -36,7 +36,7 @@ export function AccessCodeCard({ caseId }: { caseId: string }) {
       },
     });
   return (
-    <Carte title="Espace débiteur">
+    <Carte title="Espace paiement">
       {!data ? (
         <EtatListe kind={error ? 'error' : 'loading'} compact onAction={() => void refetch()} />
       ) : (

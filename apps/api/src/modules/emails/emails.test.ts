@@ -415,7 +415,7 @@ describe('the messages of a collaborator', () => {
     expect(portal(await inbox('officerB'))).toMatchObject({ unread: false, replies: [{ text: 'Nous préparons la proposition.', status: 'SENT' }] });
     // A new message of the debtor: unread again, then read from the list.
     await write('Merci, j’attends la proposition.');
-    expect(portal(await inbox('officerB'))).toMatchObject({ unread: true, category: 'OTHER', subject: 'Message de l’espace débiteur' });
+    expect(portal(await inbox('officerB'))).toMatchObject({ unread: true, category: 'OTHER', subject: 'Message de l’espace paiement' });
     expect((await call('officerB', 'POST', `/${caseId}/read`)).status).toBe(204);
     expect(portal(await inbox('officerB'))).toMatchObject({ unread: false });
   });

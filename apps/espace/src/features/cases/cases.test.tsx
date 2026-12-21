@@ -546,7 +546,7 @@ describe('case file', () => {
     await userEvent.click(await screen.findByRole('tab', { name: /Échanges/ }));
     expect(screen.getByText('non vérifié')).toBeVisible();
     expect(screen.getByText('Accusé de réception reçu')).toBeVisible();
-    await userEvent.type(screen.getByLabelText('Répondre dans l’espace débiteur'), 'Bien reçu, merci.');
+    await userEvent.type(screen.getByLabelText('Répondre dans l’espace paiement'), 'Bien reçu, merci.');
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer la réponse' }));
     await confirmWith('Envoyer la réponse');
     expect(await screen.findByText('Bien reçu, merci.')).toBeVisible();

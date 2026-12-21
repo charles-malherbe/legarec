@@ -92,7 +92,7 @@ const detail = (item: Stored, session: Session): TemplateDetail => {
         .filter((back) => version - back >= 1)
         .map((back) => ({
           number: version - back,
-          what: back === 1 ? 'Délai de paiement passé de 15 à 8 jours' : 'Ajout du lien vers l’espace débiteur',
+          what: back === 1 ? 'Délai de paiement passé de 15 à 8 jours' : 'Ajout du lien vers l’espace paiement',
           who: back === 1 ? 'Hugo Benali · 14/08/2026' : `${item.author} · 02/05/2026`,
           state: 'ARCHIVED' as const,
         })),

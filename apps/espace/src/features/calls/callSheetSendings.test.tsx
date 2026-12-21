@@ -99,7 +99,7 @@ describe('the request to the creditor of the call sheet (07/12/2026)', () => {
     expect(screen.getByText('Les envois au débiteur sont suspendus par le litige.')).toBeVisible();
     await userEvent.keyboard('1');
     expect(await screen.findByText('Code 3CX : PROMESSE')).toBeVisible();
-    const box = screen.getByRole('checkbox', { name: /^Envoyer l’e-mail de confirmation de promesse avec le lien de l’espace débiteur/u });
+    const box = screen.getByRole('checkbox', { name: /^Envoyer l’e-mail de confirmation de promesse avec le lien de l’espace paiement/u });
     expect(box).toBeEnabled();
     expect(box).not.toBeChecked();
     expect(screen.getByText('Depuis votre boîte e-mail, à compta@batiplus.example, après confirmation.')).toBeVisible();

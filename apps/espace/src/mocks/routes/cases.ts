@@ -1102,7 +1102,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       {
         id: 'x3',
         channel: 'PORTAL_IN',
-        title: 'Message de l’espace débiteur',
+        title: 'Message de l’espace paiement',
         text: 'Vous trouverez ci-joint notre justificatif de virement.',
         when: '20/11 17:20',
         delivery: null,
@@ -1158,7 +1158,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
         id: 'x6',
         channel: 'SMS_OUT',
         provider: 'SMSPARTNER',
-        title: 'Relance SMS avec lien de l’espace débiteur',
+        title: 'Relance SMS avec lien de l’espace paiement',
         text: 'Distribué. Aucun clic sur le lien.',
         when: '05/10 10:00',
         delivery: 'DELIVERED',
@@ -1852,7 +1852,7 @@ export const caseHandlers = [
     '/api/cases/:id/portal-messages',
     acting(async (item, session, { request }) => {
       const { text } = (await request.json()) as { text: string };
-      log(item.id, session, 'Réponse dans l’espace débiteur', '');
+      log(item.id, session, 'Réponse dans l’espace paiement', '');
       extra[item.id]?.exchanges.unshift({
         id: `out${Date.now()}`,
         channel: 'PORTAL_OUT',
