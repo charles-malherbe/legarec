@@ -537,7 +537,7 @@ Service de `apps/enrichment` (son README dit ce qu'il fait). **Éteint tant que 
    legarec exec enrichissement node --env-file=/run/secrets/enrichissement dist/cli.js keys create --name espace --rate 600
    ```
 
-   L'ajouter à `/etc/legarec/api.env` (`ENRICHMENT_API_KEY=lgr_…`), puis recréer l'API : `legarec up -d --force-recreate api`. `enrichment` est dans `VITE_FEATURES` depuis le 19/12/2026 : la page n'est plus grisée. Déployée avant que cette clé existe, elle dit que le service n'est pas en marche.
+   La saisir dans Paramètres techniques › Secrets et clés, ligne « Enrichissement (service de la machine) », « Saisir » (depuis le 19/12/2026 : prise en compte à la requête suivante, sans redémarrage). L'ancienne place, `/etc/legarec/api.env` (`ENRICHMENT_API_KEY=lgr_…`, puis `legarec up -d --force-recreate api`), sert encore tant que le coffre n'en a pas ; une fois la clé dans le coffre, retirer la ligne du fichier. `enrichment` est dans `VITE_FEATURES` depuis le 19/12/2026 : la page n'est plus grisée. Déployée avant que cette clé existe, elle dit que le service n'est pas en marche.
 
 ### Contrôles après chaque déploiement
 

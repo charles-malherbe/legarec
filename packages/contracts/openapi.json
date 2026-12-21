@@ -12425,6 +12425,7 @@
                               "IA_API_KEY",
                               "GOCARDLESS_SECRET_ID",
                               "GOCARDLESS_SECRET_KEY",
+                              "ENRICHMENT_API_KEY",
                               "MAILBOX_SECRETS_KEY",
                               "ACCESS_CODE_KEY",
                               "LOOKUP_KEY",

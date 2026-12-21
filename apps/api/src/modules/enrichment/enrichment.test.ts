@@ -4,6 +4,7 @@ import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
+import { Vault } from '../vault/vault';
 
 const KEY = `lgr_${'a'.repeat(43)}`;
 const JOB = {
@@ -109,6 +110,44 @@ describe('Enrichissement', () => {
     const refused = await file('manager');
     expect(refused.status).toBe(expected);
     expect(refused.body).toMatchObject({ code });
+  });
+
+  it('sends the key of Secrets et clés rather than the one of the file, once it is saved', async () => {
+    const id = randomUUID();
+    const stored = `lgr_${'b'.repeat(43)}`;
+    await test.database.admin.query("INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, 'ENRICHMENT_API_KEY', $2)", [
+      id,
+      new Vault(test.config).seal(id, stored),
+    ]);
+    try {
+      expect((await test.call('GET', '/staff/enrichment/jobs', { as: 'manager' })).status).toBe(200);
+      expect(seen[0]?.headers.authorization).toBe(`Bearer ${stored}`);
+      // An address checked as it is typed, on the three portals, by whoever types it.
+      seen = [];
+      answer = {
+        status: 200,
+        body: {
+          status: 'unknown',
+          suggestion: null,
+          checks: { syntax: true, domain_exists: true, mx_records: true, mx_hosts: [], smtp_check: 'skipped', disposable: false },
+        },
+      };
+      for (const [path, as] of [
+        ['/staff/email-check', 'officerA'],
+        ['/partner/portal/email-check', 'partnerA'],
+        ['/debtor/limited/email-check', undefined],
+      ] as const) {
+        const checked = await test.call('POST', path, {
+          ...(as ? { as } : { headers: { 'x-forwarded-for': '203.0.113.8' } }),
+          body: { email: 'a@exemple.fr' },
+        });
+        expect(checked.body).toMatchObject({ verdict: 'DOMAIN_OK' });
+      }
+      expect(seen.map((item) => item.headers.authorization)).toEqual(Array(3).fill(`Bearer ${stored}`));
+      expect(test.logs.join('')).not.toContain(stored);
+    } finally {
+      await test.database.admin.query('DELETE FROM vault_secrets WHERE id = $1', [id]);
+    }
   });
 });
 
