@@ -414,7 +414,7 @@ export class CreditorsService {
       FROM cases c LEFT JOIN LATERAL (
         SELECT count(*) FILTER (WHERE principal_paid_cents < principal_cents) AS invoices,
           sum(principal_cents - principal_paid_cents) FILTER (WHERE principal_paid_cents < principal_cents) AS amount,
-          sum(principal_cents) AS principal
+          sum(principal_cents + CASE WHEN state = 'WRITTEN_OFF' THEN waived_cents ELSE 0 END) AS principal
         FROM case_invoices WHERE case_id = c.id
       ) i ON true LEFT JOIN LATERAL (
         SELECT sum(amount_cents) FILTER (WHERE received_on >= date_trunc('year', now() AT TIME ZONE 'Europe/Paris')::date) AS year,
