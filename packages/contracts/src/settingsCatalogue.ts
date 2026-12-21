@@ -600,7 +600,7 @@ const technicalCatalogue = (): SettingGroup[] => [
       ]),
       // The BODACC asked for each company debtor, by its SIREN alone (request of the user, 17/12/2026): on by default, since
       // it holds the reminders of a debtor in collective procedure; the daily watch of the procedures runs whatever it says.
-      section('bodacc', 'Score', 'Score des débiteurs, d’après les annonces légales des entreprises', 'search', '', 'neutral', [
+      section('bodacc', 'Score de risque', 'Score de risque des débiteurs, d’après les annonces légales des entreprises', 'search', '', 'neutral', [
         block(
           'bodacc',
           'BODACC · annonces des débiteurs',
