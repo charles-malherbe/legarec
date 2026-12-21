@@ -10,7 +10,7 @@ import {
   type CaseDetail,
   type CreditorRequestItem,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, FenetreModale, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -88,7 +88,8 @@ export function CreditorRequest({ data, onClose }: { data: CaseDetail; onClose: 
     });
   };
   return (
-    <Carte title="Demander au créancier" actionLabel="Fermer" onAction={onClose}>
+    // In a window over the case (20/12/2026, « Demander au créancier dans un modal »): Escape or « Annuler » closes it.
+    <FenetreModale open size="form" title="Demander au créancier" description={`${companyName(data.creditor)} · dossier ${data.reference}`} onClose={onClose}>
       <div className={layout.stack}>
         {possible ? (
           <>
@@ -131,7 +132,7 @@ export function CreditorRequest({ data, onClose }: { data: CaseDetail; onClose: 
           <Bouton label="Envoyer la demande" icon="send" disabled={!possible} onPress={send} />
         </div>
       </div>
-    </Carte>
+    </FenetreModale>
   );
 }
 
