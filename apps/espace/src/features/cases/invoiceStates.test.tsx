@@ -123,3 +123,20 @@ describe('the amounts of the debtor page (17/12/2026)', () => {
     expect(within(facts).getByText('Réf. créancier').nextElementSibling).toHaveTextContent('CLI-08812');
   });
 });
+
+describe('the invoices in the list of debtors (20/12/2026)', () => {
+  it('opens each invoice of a debtor in place: the number, the reference Legarec, its due date, what is left and its state', async () => {
+    openAs('cl', '/debiteurs');
+    const { invoices } = await detailOf('cl');
+    await userEvent.click(await screen.findByRole('button', { name: /^\d+ factures? de Bâtiplus SAS$/u }));
+    const bubble = await screen.findByRole('dialog', { name: 'Factures de Bâtiplus SAS' });
+    const first = invoices[0]!;
+    expect(await within(bubble).findByText(first.number)).toBeVisible();
+    expect(within(bubble).getByText(`Réf. ${first.reference}`)).toBeVisible();
+    expect(bubble).toHaveTextContent(/Échéance \d\d\/\d\d\/\d{4}/u);
+    expect(bubble).toHaveTextContent(/\d\.\d\d\s€/u);
+    expect(within(bubble).getByRole('link', { name: 'Ouvrir les factures du dossier' })).toHaveAttribute('href', expect.stringMatching(/\?onglet=factures$/u));
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});

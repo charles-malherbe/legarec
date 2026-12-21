@@ -1,0 +1,40 @@
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--marine-text);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.trigger:hover {
+  text-decoration: underline;
+}
+.trigger[data-state='open'] svg {
+  transform: rotate(180deg);
+}
+.content {
+  z-index: 50;
+  box-sizing: border-box;
+  width: min(26rem, calc(100vw - 24px));
+  max-height: min(24rem, var(--radix-popover-content-available-height));
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+  font-size: var(--fs-sm);
+}
+.title {
+  font-size: var(--fs-base);
+}
