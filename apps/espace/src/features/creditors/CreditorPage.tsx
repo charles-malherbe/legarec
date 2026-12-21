@@ -11,25 +11,10 @@ import {
   sirenText,
   todayInParis,
   type CaseStatus,
-  type InvoiceState,
+  type CreditorDetail,
   directs,
 } from '@legarec/contracts';
-import {
-  Badge,
-  Bouton,
-  Carte,
-  Chiffre,
-  EtatListe,
-  Icone,
-  Identifiant,
-  LienTelephone,
-  Onglets,
-  Tableau,
-  TexteIdentifiants,
-  usePages,
-  type Tone,
-} from '@legarec/ui';
-import { useState } from 'react';
+import { Badge, Bouton, Carte, Chiffre, EtatListe, Identifiant, LienTelephone, Onglets, Tableau, TexteIdentifiants, usePages } from '@legarec/ui';
 import { Link, useParams } from 'react-router';
 import { useCreditorScope } from '../../app/creditorScope';
 import { EmailLink } from '../../app/EmailLink';
@@ -39,15 +24,16 @@ import { useCurrentUser } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
 import { useStatementPdf } from '../billing/billingPdf';
 import { CreditorCompanyCard } from '../companies/CompanyFacts';
-import { invoiceStateOf } from '../cases/invoiceStates';
+import { InvoicesBubble } from '../cases/InvoicesBubble';
 import { AgreementCard } from './AgreementCard';
 import { MandateCard } from './MandateTerms';
 import layout from '@legarec/ui/layout.module.css';
 import { STATUS_TONE } from '../dashboard/DashboardPage';
 import css from './Creditors.module.css';
 
-/** The status of each invoice (17/12/2026), in the words and colours of the case page. */
-const INVOICE = (state: InvoiceState): { label: string; tone: Tone } => invoiceStateOf(state);
+/** A person « Marie DUBREUIL », a company never all in capitals. */
+const debtorName = (row: Pick<CreditorDetail['portfolio'][number], 'name' | 'identifier'>) =>
+  row.identifier === 'Particulier' ? fullName(row.name) : companyName(row.name);
 const TABS = [
   ['portfolio', 'Portefeuille'],
   ['payouts', 'Reversements'],
@@ -62,11 +48,11 @@ export function CreditorPage() {
   const { id = '' } = useParams();
   const user = useCurrentUser();
   const [tab, setTab] = useTabParam(SLUGS, 'portfolio');
-  const [open, setOpen] = useState<Record<string, boolean>>({});
   const scope = useCreditorScope();
   const report = useStatementPdf();
   const { data, isPending, error, refetch } = useApi(creditorDetail, `/creditors/${id}`);
   useKnownAddress(id, data && creditorPath(data), { path: (key) => `/creditors/${key}`, data });
+  const debtors = usePages(data?.portfolio ?? [], 'débiteurs', 'Pagination des débiteurs', id);
   const payouts = usePages(data?.payouts ?? [], 'reversements', 'Pagination des reversements', id);
   if (isPending)
     return (
@@ -81,8 +67,6 @@ export function CreditorPage() {
       </div>
     );
   const canChange = directs(user.role) || user.role === 'COLLECTION_MANAGER';
-  const isOpen = (debtor: string, index: number) => open[debtor] ?? index === 0;
-  const allOpen = data.portfolio.every((debtor, index) => isOpen(debtor.id, index));
   const year = todayInParis().slice(0, 4);
   const lastMonth = monthlyReports(todayInParis(), 1, null)[0]!;
   const amicableFee = data.mandateTerms.find((term) => term.label === 'Honoraires amiable')?.value;
@@ -230,10 +214,8 @@ export function CreditorPage() {
             {tab === 'portfolio' && data.portfolio.length > 0 && (
               <Carte
                 title="Débiteurs et factures"
-                description="Dépliez un débiteur pour voir ses factures impayées"
+                description="Cliquez sur les factures d’un débiteur pour les voir"
                 padding="none"
-                actionLabel={allOpen ? 'Tout replier' : 'Tout déplier'}
-                onAction={() => setOpen(Object.fromEntries(data.portfolio.map((debtor) => [debtor.id, !allOpen])))}
                 footer={
                   <>
                     {data.portfolio.length} débiteurs affichés sur {data.totalDebtors} ·{' '}
@@ -243,88 +225,72 @@ export function CreditorPage() {
                   </>
                 }
               >
-                <div className={css.scroll}>
-                  <div className={css.inner}>
-                    <div className={css.row} data-head>
-                      <span>Débiteur</span>
-                      <span>Factures</span>
-                      <span className={css.right}>Montant dû</span>
-                      <span className={css.right}>Retard max.</span>
-                      <span>Statut</span>
-                    </div>
-                    {data.portfolio.map((debtor, index) => {
-                      const expanded = isOpen(debtor.id, index);
-                      return (
-                        <div key={debtor.id} className={css.debtor}>
-                          <div className={css.row}>
-                            <button
-                              type="button"
-                              className={css.toggle}
-                              aria-expanded={expanded}
-                              aria-label={`Afficher les factures de ${companyName(debtor.name)}`}
-                              onClick={() => setOpen({ ...open, [debtor.id]: !expanded })}
-                            >
-                              <Icone icon={expanded ? 'chevron-down' : 'chevron-right'} size={16} />
-                            </button>
-                            <span className={`${layout.text} ${css.name}`}>
-                              <Link to={`/debiteurs/${debtor.id}`} className={layout.strong}>
-                                {companyName(debtor.name)}
-                              </Link>
-                              {/* Three lines (14/12/2026): the name, our reference, then the SIRET, what the creditor knows the
-                                  company by (06/12/2026). */}
-                              <span className={layout.hint}>{debtor.reference}</span>
-                              {debtor.identifier && (
-                                <span className={layout.hint}>
-                                  <TexteIdentifiants text={debtor.identifier} />
-                                </span>
-                              )}
+                {/* The list of Débiteurs (21/12/2026): sorted by a click, the invoices in the same bubble. */}
+                <Tableau
+                  caption="Débiteurs et factures"
+                  hideCaption
+                  tight
+                  bordered={false}
+                  narrowCards="medium"
+                  rows={debtors.shown}
+                  rowId={(row) => row.id}
+                  rowLabel={debtorName}
+                  columns={[
+                    {
+                      key: 'name',
+                      label: 'Débiteur',
+                      sortValue: (row) => row.name,
+                      render: (row) => (
+                        <span className={layout.text}>
+                          <Link to={`/debiteurs/${row.id}`} className={layout.strong}>
+                            {debtorName(row)}
+                          </Link>
+                          {/* Three lines (14/12/2026): the name, our reference, then the SIRET, what the creditor knows the
+                              company by (06/12/2026). */}
+                          <span className={layout.hint}>{row.reference}</span>
+                          {row.identifier && (
+                            <span className={layout.hint}>
+                              <TexteIdentifiants text={row.identifier} />
                             </span>
-                            <span className={css.count}>
-                              {debtor.invoices.length} facture{debtor.invoices.length > 1 ? 's' : ''}
-                            </span>
-                            <strong className={`${css.right} ${css.amount}`}>{formatCents(debtor.amount, { decimals: 'never' })}</strong>
-                            <span className={`${css.right} ${css.late}`} data-label="Retard max.">
-                              {debtor.daysLate} j
-                            </span>
-                            <span className={css.status}>
-                              <Badge label={debtor.statusLabel} tone={STATUS_TONE[debtor.status]} />
-                            </span>
-                          </div>
-                          {expanded && (
-                            <div className={css.sub}>
-                              <Tableau
-                                caption={`Factures de ${companyName(debtor.name)}`}
-                                hideCaption
-                                dense
-                                narrowCards="medium"
-                                rows={debtor.invoices}
-                                rowId={(row) => row.number}
-                                columns={[
-                                  { key: 'number', label: 'N° facture', value: (row) => ({ text: row.number, strong: true, identifier: true }) },
-                                  { key: 'ref', label: 'Réf. créancier', value: (row) => ({ text: row.externalRef, identifier: true }) },
-                                  { key: 'due', label: 'Échéance', value: (row) => formatDate(row.due) },
-                                  { key: 'total', label: 'Montant TTC', align: 'right', value: (row) => formatCents(row.total, { decimals: 'never' }) },
-                                  {
-                                    key: 'left',
-                                    label: 'Reste dû',
-                                    align: 'right',
-                                    value: (row) => ({ text: formatCents(row.left, { decimals: 'never' }), strong: true }),
-                                  },
-                                  {
-                                    key: 'state',
-                                    label: 'État',
-                                    type: 'badge',
-                                    value: (row) => ({ text: INVOICE(row.state).label, tone: INVOICE(row.state).tone }),
-                                  },
-                                ]}
-                              />
-                            </div>
                           )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
+                        </span>
+                      ),
+                    },
+                    {
+                      key: 'invoices',
+                      label: 'Factures',
+                      sortValue: (row) => row.invoices.length,
+                      render: (row) => (
+                        <InvoicesBubble
+                          caseId={row.id}
+                          name={debtorName(row)}
+                          label={`${row.invoices.length} facture${row.invoices.length > 1 ? 's' : ''}`}
+                          creditorRefs={Object.fromEntries(row.invoices.map((invoice) => [invoice.number, invoice.externalRef]))}
+                        />
+                      ),
+                    },
+                    {
+                      key: 'amount',
+                      label: 'Montant dû',
+                      align: 'right',
+                      sortValue: (row) => row.amount,
+                      value: (row) => ({ text: formatCents(row.amount, { decimals: 'never' }), strong: true }),
+                    },
+                    {
+                      key: 'late',
+                      label: 'Retard',
+                      align: 'right',
+                      sortValue: (row) => row.daysLate,
+                      render: (row) => (
+                        <span className={row.status === 'OVERDUE' || row.status === 'FORMAL_NOTICE' ? layout.danger : undefined}>
+                          {row.daysLate > 0 ? `${row.daysLate} j` : '—'}
+                        </span>
+                      ),
+                    },
+                    { key: 'status', label: 'Statut', render: (row) => <Badge label={row.statusLabel} tone={STATUS_TONE[row.status]} /> },
+                  ]}
+                />
+                {debtors.bar}
               </Carte>
             )}
             {tab === 'payouts' && (

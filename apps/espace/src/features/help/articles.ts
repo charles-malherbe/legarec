@@ -831,7 +831,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Elle réunit « Débiteurs et factures » (sous le nom de chaque entreprise, sur deux lignes, la référence du dossier puis le SIRET, ou « SIRET à compléter » ; dépliez un débiteur pour voir ses factures ; sur un écran étroit, chaque débiteur et chaque facture s’affichent en fiche, sans rien de coupé), « Mandat et contact », les reversements et l’activité sur le portefeuille. « Rapport créancier » (Directeur, ou délégation administrative) télécharge en PDF son rapport du dernier mois entier, le même que son espace lui montre ; le téléchargement est noté au journal d’audit.',
+            text: 'Elle réunit « Débiteurs et factures » (sous le nom de chaque entreprise, sur deux lignes, la référence du dossier puis le SIRET, ou « SIRET à compléter » ; la même liste que dans [Débiteurs](/debiteurs) : un clic sur un titre de colonne trie, un clic sur « 3 factures » ouvre une bulle avec, pour chaque facture, son numéro, sa référence Legarec, celle du créancier, son échéance, son retard, ce qui reste à payer et son statut ; sur un écran étroit, chaque débiteur s’affiche en fiche), « Mandat et contact », les reversements et l’activité sur le portefeuille. « Rapport créancier » (Directeur, ou délégation administrative) télécharge en PDF son rapport du dernier mois entier, le même que son espace lui montre ; le téléchargement est noté au journal d’audit.',
           },
           { kind: 'p', text: 'Le Gestionnaire de créances consulte les créanciers sans pouvoir les modifier.' },
         ],
@@ -864,7 +864,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['releve-de-reversement', 'importer-des-creances', 'espace-creancier'],
-    updated: '14/12/2026',
+    updated: '21/12/2026',
   },
   {
     slug: 'releve-de-reversement',

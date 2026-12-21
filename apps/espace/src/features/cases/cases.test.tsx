@@ -881,12 +881,28 @@ describe('the refusals of a reminder, as the API', () => {
   });
 });
 
-it('opens the creditor file and folds invoices', async () => {
+it('opens the creditor file, its debtors listed as in Débiteurs, their invoices in a bubble (21/12/2026)', async () => {
   openAs('cl', '/creanciers');
   await userEvent.click(await screen.findByRole('link', { name: 'Matériaux Delta' }));
-  expect(await screen.findByText('F-2026-0712')).toBeVisible();
-  await userEvent.click(screen.getByRole('button', { name: 'Afficher les factures de Bâtiplus SAS' }));
+  const table = await screen.findByRole('table', { name: 'Débiteurs et factures' });
+  const names = () =>
+    within(table)
+      .getAllByRole('link')
+      .map((link) => link.textContent);
+  expect(names()[0]).toBe('Bâtiplus SAS');
+  // Sorted by what is owed, the largest first: a click on the column turns the order round, a second one back.
+  const before = names();
+  const amount = within(table).getByRole('button', { name: /Montant dû/u });
+  await userEvent.click(amount);
+  if (names()[0] === before[0]) await userEvent.click(amount);
+  expect(names()).toEqual([...before].reverse());
   expect(screen.queryByText('F-2026-0712')).toBeNull();
+  await userEvent.click(within(table).getByRole('button', { name: '3 factures de Bâtiplus SAS' }));
+  expect(await screen.findByText('F-2026-0712')).toBeVisible();
+  // The reference of the creditor, then the state of each invoice, as on the page of the debtor.
+  expect(screen.getByText('MD-71204')).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Ouvrir les factures du dossier' })).toBeVisible();
+  await userEvent.keyboard('{Escape}');
   await userEvent.click(screen.getByRole('tab', { name: 'Reversements' }));
   expect(screen.getByText('12 encaissements')).toBeVisible();
 });

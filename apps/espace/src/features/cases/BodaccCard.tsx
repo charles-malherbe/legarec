@@ -28,7 +28,7 @@ export function BodaccScore({ bodacc }: { bodacc: Pick<DebtorBodacc, 'status' | 
   return (
     <span className={layout.inline}>
       <span>{bodacc.score}/100</span>
-      <Badge label={BODACC_LEVELS[bodacc.level]} tone={BODACC_TONE[bodacc.level]} variant={bodacc.level === 'CRITICAL' ? 'solid' : 'soft'} />
+      <Badge label={BODACC_LEVELS[bodacc.level]} tone={BODACC_TONE[bodacc.level]} />
     </span>
   );
 }
@@ -90,7 +90,7 @@ export function BodaccCard({ data }: { data: Pick<CaseDetail, 'id' | 'bodacc'> }
                     {bodacc.score}
                     <span>/100</span>
                   </strong>
-                  <Badge label={BODACC_LEVELS[bodacc.level]} tone={BODACC_TONE[bodacc.level]} variant={bodacc.level === 'CRITICAL' ? 'solid' : 'soft'} />
+                  <Badge label={BODACC_LEVELS[bodacc.level]} tone={BODACC_TONE[bodacc.level]} />
                 </span>
               </Jauge>
             </div>

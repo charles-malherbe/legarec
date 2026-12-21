@@ -26,11 +26,10 @@
 .button:hover {
   border-color: var(--t-fg);
 }
-/* The filter pressed: the same colour, full (solid tones, white text). */
+/* The filter pressed: the same pastel, ringed twice as thick (21/12/2026: no pill in a dark colour). */
 .button[aria-pressed='true'] {
-  background: var(--t-solid);
-  border-color: var(--t-solid);
-  color: var(--on-primary);
+  border-color: var(--t-fg);
+  box-shadow: inset 0 0 0 1px var(--t-fg);
 }
 .filter {
   display: flex;
