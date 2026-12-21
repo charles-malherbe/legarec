@@ -343,6 +343,8 @@ export const caseDetail = caseListItem.extend({
       amount: cents,
       daysLate: z.number().int(),
       state: invoiceState,
+      /** What is no longer owed of its principal, once cancelled or written off (21/12/2026); 0 otherwise. */
+      waived: cents,
       figures: invoiceFigures,
     }),
   ),

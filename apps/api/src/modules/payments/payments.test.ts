@@ -98,13 +98,47 @@ describe('a payment', () => {
     expect(after.fees).toBe(8000);
     expect(await rows('SELECT number, principal_paid_cents, state FROM case_invoices WHERE case_id = $1 ORDER BY number', [id])).toEqual([
       { number: 'F-1', principal_paid_cents: 100_000, state: 'SETTLED' },
-      { number: 'F-2', principal_paid_cents: 20_000, state: 'IN_PROGRESS' },
+      { number: 'F-2', principal_paid_cents: 20_000, state: 'PARTIAL' },
     ]);
     // In the history, which the creditor reads.
     expect(await rows('SELECT kind, visible_to_creditor FROM case_events WHERE case_id = $1', [id])).toContainEqual({
       kind: 'PAYMENT_RECORDED',
       visible_to_creditor: true,
     });
+  });
+
+  it('is taken over an invoice written off: nothing more is owed on it, the rest is, and a bounce never brings it back (21/12/2026)', async () => {
+    const id = await makeCase(test.s.officerA, [100_000, 50_000]);
+    const interest = (await detail('officerA', id)).interest;
+    await pay('officerA', id, cheque(interest + 40_000));
+    const [first] = await rows<{ id: string }>("SELECT id FROM case_invoices WHERE case_id = $1 AND number = 'F-1'", [id]);
+    expect((await call('officerA', 'PUT', `/cases/${id}/invoices/${first!.id}/state`, { state: 'WRITTEN_OFF' })).status).toBe(204);
+    const read = async () =>
+      rows('SELECT number, principal_cents, principal_paid_cents, waived_cents, state FROM case_invoices WHERE case_id = $1 ORDER BY number', [id]);
+    expect((await read())[0]).toEqual({ number: 'F-1', principal_cents: 40_000, principal_paid_cents: 40_000, waived_cents: 60_000, state: 'WRITTEN_OFF' });
+    const after = await detail('officerA', id);
+    expect([after.principal, after.fees]).toEqual([50_000, 4000]);
+    expect(after.invoices[0]).toMatchObject({ amount: 0, waived: 60_000, figures: { interest: 0, fees: 0, left: 0 } });
+    // The cheque comes back unpaid: what it had paid is set aside with the rest.
+    const [cheque1] = await paymentsOf(id);
+    expect(
+      (
+        await call('officerA', 'PUT', `/cases/${id}/payments/${cheque1!.id}`, {
+          status: 'BOUNCED',
+          reason: 'Sans provision',
+          version: await versionOf(cheque1!.id),
+        })
+      ).status,
+    ).toBeLessThan(300);
+    expect((await read())[0]).toEqual({ number: 'F-1', principal_cents: 0, principal_paid_cents: 0, waived_cents: 100_000, state: 'WRITTEN_OFF' });
+    // Everything else paid, indemnity included, then over: the case is not « Réglé », since an invoice was given up.
+    const owed = await detail('officerA', id);
+    await pay('officerA', id, cheque(owed.totals.left + 1000));
+    expect((await detail('officerA', id)).totals.left).toBe(0);
+    expect((await rows<{ status: string }>('SELECT status FROM cases WHERE id = $1', [id]))[0]?.status).not.toBe('SETTLED');
+    // Given back to processing, it is owed in full again.
+    expect((await call('officerA', 'PUT', `/cases/${id}/invoices/${first!.id}/state`, { state: 'IN_PROGRESS' })).status).toBe(204);
+    expect((await read())[0]).toEqual({ number: 'F-1', principal_cents: 100_000, principal_paid_cents: 0, waived_cents: 0, state: 'IN_PROGRESS' });
   });
 
   it('adds up on the case page: principal + interest + fees = total, total − paid = left, by invoice and for the case (17/12/2026)', async () => {
@@ -120,7 +154,7 @@ describe('a payment', () => {
     expect(after.totals.left).toBe(after.principal + after.interest + after.fees);
     const [first, second] = after.invoices;
     expect(first).toMatchObject({ number: 'F-1', state: 'SETTLED', figures: { principal: 100_000, fees: 4000 } });
-    expect(second).toMatchObject({ number: 'F-2', state: 'IN_PROGRESS', figures: { principal: 50_000, paid: 20_000 + second!.figures.interest, fees: 4000 } });
+    expect(second).toMatchObject({ number: 'F-2', state: 'PARTIAL', figures: { principal: 50_000, paid: 20_000 + second!.figures.interest, fees: 4000 } });
     // The interest paid goes to the invoices oldest first: each one has paid its own.
     expect(first!.figures.paid).toBe(100_000 + first!.figures.interest);
     expect(first!.figures.left).toBe(4000);

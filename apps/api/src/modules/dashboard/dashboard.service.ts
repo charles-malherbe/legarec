@@ -1,4 +1,4 @@
-import { formatCents, type CaseStatus, type Dashboard, directs } from '@legarec/contracts';
+import { formatCents, isInvoiceClosed, type CaseStatus, type Dashboard, directs } from '@legarec/contracts';
 import type { StaffActor } from '../account/account.service';
 
 type StaffRole = StaffActor['role'];
@@ -10,6 +10,7 @@ import { STATUS_LABELS } from '../cases/labels';
 import { lateDays } from '../creditors/late';
 import { SettingValues } from '../settings/values';
 import { agedBalance, CLOSED, leftOf, oldestOf } from './aging';
+import { ENTRUSTED, entrustedOf } from '../payments/entrusted';
 
 const MONTHS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
 const plural = (count: number, word: string) => `${count.toLocaleString('fr-FR')} ${word}${count > 1 ? 's' : ''}`;
@@ -47,7 +48,7 @@ export class DashboardService {
         depositedName: true,
         creditor: { select: { id: true, name: true, siren: true, sector: true } },
         debtor: { select: { id: true, name: true } },
-        invoices: { select: { principalCents: true, principalPaidCents: true, dueOn: true } },
+        invoices: { select: { ...ENTRUSTED, principalPaidCents: true, dueOn: true } },
         payments: { select: { amountCents: true, status: true, receivedOn: true } },
       },
     });
@@ -152,7 +153,7 @@ export class DashboardService {
         month: period('month', 'Ce mois-ci', monthlyTarget),
         year: period('year', 'Cette année', monthlyTarget * 12),
       },
-      invoicesRecovered: allInvoices.filter((invoice) => invoice.principalPaidCents >= invoice.principalCents).length,
+      invoicesRecovered: allInvoices.filter((invoice) => invoice.principalPaidCents >= invoice.principalCents && !isInvoiceClosed(invoice.state)).length,
       invoicesEntrusted: allInvoices.length,
       dsoDays: dso,
       dsoSub: settled.length ? `sur ${plural(settled.length, 'dossier')} réglé${settled.length > 1 ? 's' : ''}` : 'aucun dossier réglé',
@@ -169,7 +170,7 @@ export class DashboardService {
       aging,
       creditors: [...byCreditor.values()].map((rows) => {
         const first = rows[0]!.creditor;
-        const entrusted = rows.reduce((sum, row) => sum + row.invoices.reduce((all, invoice) => all + invoice.principalCents, 0), 0);
+        const entrusted = rows.reduce((sum, row) => sum + row.invoices.reduce((all, invoice) => all + entrustedOf(invoice), 0), 0);
         const recovered = rows.reduce(
           (sum, row) => sum + row.payments.filter((payment) => payment.status !== 'BOUNCED').reduce((all, payment) => all + payment.amountCents, 0),
           0,

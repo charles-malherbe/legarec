@@ -12466,7 +12466,7 @@ export interface operations {
                                 total: number;
                                 left: number;
                                 /** @enum {string} */
-                                state: "TO_PROCESS" | "IN_PROGRESS" | "SETTLED" | "PROMISE" | "PLAN" | "DUPLICATE_REQUEST";
+                                state: "TO_PROCESS" | "IN_PROGRESS" | "PARTIAL" | "SETTLED" | "PROMISE" | "PLAN" | "DUPLICATE_REQUEST" | "DISPUTED" | "CREDITED" | "WRITTEN_OFF";
                             }[];
                         }[];
                         payouts: {
@@ -13215,7 +13215,8 @@ export interface operations {
                             amount: number;
                             daysLate: number;
                             /** @enum {string} */
-                            state: "TO_PROCESS" | "IN_PROGRESS" | "SETTLED" | "PROMISE" | "PLAN" | "DUPLICATE_REQUEST";
+                            state: "TO_PROCESS" | "IN_PROGRESS" | "PARTIAL" | "SETTLED" | "PROMISE" | "PLAN" | "DUPLICATE_REQUEST" | "DISPUTED" | "CREDITED" | "WRITTEN_OFF";
+                            waived: number;
                             figures: {
                                 principal: number;
                                 interest: number;

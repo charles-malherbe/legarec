@@ -19,15 +19,26 @@ describe('the statuses of the invoices (17/12/2026)', () => {
     const before = await detailOf('cl');
     const first = before.invoices[0]!;
     expect(within(table).getByText(`Réf. facture ${invoiceReferenceText(first.reference)}`)).toBeVisible();
-    // The pill of its status opens a menu of the six, the current one ticked (20/12/2026).
+    // The pill of its status opens a menu of those it can be given, the current one ticked (20/12/2026).
     await userEvent.click(within(table).getByRole('button', { name: `Statut de la facture ${first.number} : Promesse de paiement` }));
     const menu = await screen.findByRole('menu', { name: new RegExp(`^Statut de la facture ${first.number}`, 'u') });
-    // The six statuses, in the words of the user.
+    // In the words of the user; « Partiellement réglée » since this one received a payment (21/12/2026).
     expect(
       within(menu)
         .getAllByRole('menuitemradio')
         .map((item) => item.textContent),
-    ).toEqual(['À traiter', 'En cours de traitement', 'Facture réglée', 'Promesse de paiement', 'Échéancier', 'Demande de duplicata']);
+    ).toEqual([
+      'À traiter',
+      'En cours de traitement',
+      'Partiellement réglée',
+      'Facture réglée',
+      'Promesse de paiement',
+      'Échéancier',
+      'Demande de duplicata',
+      'Contestée',
+      'Annulée par avoir',
+      'Irrécouvrable',
+    ]);
     expect(within(menu).getByRole('menuitemradio', { name: 'Promesse de paiement' })).toHaveAttribute('aria-checked', 'true');
     await userEvent.click(within(menu).getByRole('menuitemradio', { name: 'Demande de duplicata' }));
     expect(await screen.findByText(/Demande de duplicata\.$/u)).toBeVisible();
@@ -36,6 +47,28 @@ describe('the statuses of the invoices (17/12/2026)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     await screen.findByText(/Promesse de paiement\.$/u);
     expect((await detailOf('cl')).invoices[0]?.state).toBe('PROMISE');
+  });
+
+  it('takes an invoice cancelled or written off out of what is owed, after a confirmation, and gives it back (21/12/2026)', async () => {
+    openAs('cl', '/debiteurs/demo?onglet=factures');
+    const table = await screen.findByRole('table', { name: 'Factures du dossier' });
+    const before = await detailOf('cl');
+    const first = before.invoices[0]!;
+    await userEvent.click(within(table).getByRole('button', { name: new RegExp(`^Statut de la facture ${first.number}`, 'u') }));
+    await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Irrécouvrable' }));
+    const dialog = await screen.findByRole('alertdialog', { name: `Classer la facture ${first.number} irrécouvrable ?` });
+    expect(dialog).toHaveTextContent(euros(first.amount).replace(/\s/gu, ' '));
+    expect((await detailOf('cl')).invoices[0]?.state).toBe('PROMISE');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Classer irrécouvrable' }));
+    await screen.findByText(/Irrécouvrable\.$/u);
+    const after = await detailOf('cl');
+    expect(after.invoices[0]).toMatchObject({ state: 'WRITTEN_OFF', amount: 0, waived: first.amount });
+    expect(after.invoices[0]?.figures.left).toBe(0);
+    expect(after.totals.left).toBe(before.totals.left - first.figures.left);
+    expect(await screen.findByText(`${euros(first.amount)} retirés`.replace(/\s/gu, ' '))).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    await screen.findByText(/Promesse de paiement\.$/u);
+    expect((await detailOf('cl')).totals).toEqual(before.totals);
   });
 
   it('filters the invoices by status', async () => {
