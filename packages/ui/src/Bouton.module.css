@@ -187,6 +187,27 @@
     padding-top: var(--sp-1h);
     padding-bottom: var(--sp-1h);
   }
+  /*
+   * In a table cell the button keeps one line (21/12/2026, « format et positionnement de tous les boutons »): the table
+   * scrolls in its own box, and « Dupliquer » no longer breaks into letters four lines high. Tables turned into cards
+   * (text at 150 %) wrap between words only.
+   */
+  :global(td) .root:not([data-icon-only]):not([data-variant='link']) {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    height: var(--b-h);
+    min-height: var(--target);
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  :global(:root[data-text-size='150']) :global(td) .root:not([data-icon-only]):not([data-variant='link']) {
+    flex-wrap: wrap;
+    white-space: normal;
+    height: auto;
+    padding-top: var(--sp-1h);
+    padding-bottom: var(--sp-1h);
+  }
   /* A link (« Tous les paramètres techniques ») wraps as well, rather than leave the screen. */
   .root[data-variant='link'] {
     max-width: 100%;

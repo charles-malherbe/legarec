@@ -74,7 +74,7 @@ export function ExtensionsCard({ title, description }: { title: string; descript
                     ariaLabel={`Enregistrer le poste de ${personName(row.firstName, row.lastName)}`}
                     onPress={() => void save()}
                   />
-                  <Bouton size="sm" variant="ghost" label="Annuler" onPress={() => setEditing(null)} />
+                  <Bouton size="sm" variant="secondary" label="Annuler" onPress={() => setEditing(null)} />
                 </span>
               ) : (
                 <span className={layout.inline}>
