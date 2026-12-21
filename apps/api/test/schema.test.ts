@@ -710,7 +710,7 @@ describe('rights of the roles inside', () => {
       'backup_codes SELECT (user_id)',
       'case_events INSERT (*)',
       'case_events SELECT (actor_id, case_id, creditor_id, kind, occurred_at, title)',
-      'cases UPDATE (address_check_sending, address_check_since, address_checked_at, closed_on, contact_name, contact_title, debtor_address, debtor_city, debtor_postal_code, debtor_siret, officer_id, status, version)',
+      'cases UPDATE (address_check_sending, address_check_since, address_checked_at, closed_on, contact_name, contact_title, debtor_address, debtor_city, debtor_postal_code, debtor_siret, officer_id, status, status_before_hold, version)',
       'claim_deposits INSERT (*)',
       'claim_deposits SELECT (*)',
       'claim_deposits UPDATE (*)',
@@ -790,7 +790,7 @@ describe('rights of the roles inside', () => {
       'case_contact_events SELECT (actor_id, contact_id, occurred_at, what)',
       'case_contacts UPDATE (invalidated_at, is_primary, status)',
       'debtors INSERT (id, kind, legal_form_checked_at, legal_form_code, legal_form_source, name, name_confirmed, siren)',
-      'cases SELECT (address_check_sending, address_check_since, anonymized_at, closed_on, contact_name, creditor_id, debtor_address, debtor_city, debtor_id, debtor_postal_code, debtor_siret, deposited_name, external_reference, first_letter_on, id, mandate_id, officer_id, opened_on, reference, status, version)',
+      'cases SELECT (address_check_sending, address_check_since, anonymized_at, closed_on, contact_name, creditor_id, debtor_address, debtor_city, debtor_id, debtor_postal_code, debtor_siret, deposited_name, external_reference, first_letter_on, id, mandate_id, officer_id, opened_on, reference, status, status_before_hold, version)',
       'debtor_access_codes INSERT (code_cipher, debtor_id, generated_by)',
       'debtor_retired_codes INSERT (code_hmac, debtor_id)',
       'debtor_retired_codes SELECT (code_hmac, debtor_id)',
@@ -1377,6 +1377,8 @@ describe('rights on the functions', () => {
     ...['dispute_by_call', 'undo_call_dispute'].map((name) => [name, ['staff']] as [string, string[]]),
     // « Lever le litige » (question 305, 07/12/2026): a case in dispute back to « En relance », by whoever acts on it.
     ['lift_dispute', ['staff']],
+    ...['hold_case', 'resume_case'].map((name) => [name, ['staff']] as [string, string[]]),
+    ['end_hold', []],
     ['service_key', ['worker']],
     // OVH mailboxes (lot R): changed by the team under the checks of each function; the keys of OVH to the worker alone.
     ...[
@@ -1553,7 +1555,7 @@ describe('rights on the functions', () => {
       'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
       'record_presence colleague_presence',
       'create_service_account renew_service_account revoke_service_account resume_service_account',
-      'dispute_by_call undo_call_dispute lift_dispute',
+      'dispute_by_call undo_call_dispute lift_dispute hold_case resume_case end_hold',
       'partner_file partner_agreement',
       // « Directeur signataire » (question 378).
       'firm_signer',

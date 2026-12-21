@@ -9,6 +9,7 @@ import {
   callDisputeRequest,
   type CallDisputeReason,
   creditorRequestBody,
+  caseHoldBody,
   disputeLiftBody,
   creditorRequestCancel,
   todayInParis,
@@ -189,7 +190,7 @@ const seed = (): Stored[] => [
     52,
     'dispute',
     'DISPUTE',
-    'Litige',
+    'Contesté',
     'Réponse au litige',
     '22 nov.',
     'hb',
@@ -293,6 +294,7 @@ export const resetCases = () => {
   invoiceStates.clear();
   codeVersions.clear();
   disputedByCall.clear();
+  heldFrom.clear();
   promisedByCall.clear();
   cases = seed();
   opened = {};
@@ -396,11 +398,13 @@ const suspensionOf = (item: Stored): SendingRefusal | null =>
     ? 'DEBTOR_INSOLVENT'
     : disputed(item)
       ? 'CASE_DISPUTED'
-      : planRunning(item.id)
-        ? 'PLAN_RESPECTED'
-        : promisedUntil(item)
-          ? 'PROMISE_PENDING'
-          : null;
+      : item.status === 'ON_HOLD'
+        ? 'CASE_ON_HOLD'
+        : planRunning(item.id)
+          ? 'PLAN_RESPECTED'
+          : promisedUntil(item)
+            ? 'PROMISE_PENDING'
+            : null;
 const firstLetterOf = (item: Stored) => (opened[item.id] ? (firstLetters.get(item.id) ?? null) : FIRST_LETTER);
 /** The e-mail addresses of a case, as the API compares them: those typed when it was opened here, or those of the mockup. */
 const emailsOf = (item: Stored) => {
@@ -457,6 +461,7 @@ const planCaseRefusal = (item: Stored): SendingRefusal | null => {
   if (closed(item)) return 'CASE_CLOSED';
   if (insolvent(item)) return 'DEBTOR_INSOLVENT';
   if (disputed(item)) return 'CASE_DISPUTED';
+  if (item.status === 'ON_HOLD') return 'CASE_ON_HOLD';
   if (promisedUntil(item)) return 'PROMISE_PENDING';
   if (!firstLetterOf(item)) return 'NO_FIRST_LETTER';
   return emailsOf(item).length === 0 ? 'NO_EMAIL' : null;
@@ -548,8 +553,11 @@ const bodaccOfItem = (item: Stored, session: Session) =>
 const toItem = (item: Stored, session: Session): CaseListItem => {
   const { group: _group, ...rest } = item;
   const bodacc = bodaccOfItem(item, session);
+  // As `SHOWN_STATUS` of the API (21/12/2026): a procedure not lifted comes before the status stored.
+  const inProcedure = !closed(item) && item.status !== 'LITIGATION' && insolvent(item);
   return {
     ...rest,
+    ...(inProcedure ? { status: 'INSOLVENCY' as const, statusLabel: 'Procédure collective' } : {}),
     officer: item.officerId ? (OFFICERS[item.officerId]?.name ?? null) : null,
     canAct: canActOnCase(session, ownership(item)),
     bodaccScore: bodacc.score,
@@ -587,6 +595,8 @@ const log = (
   });
 };
 /** The status a sheet « Litige » of the page Appels took a case from, until its « Annuler » (`calls.status_before_dispute`). */
+/** What « Reprendre le recouvrement » gives back (`cases.status_before_hold`). */
+const heldFrom = new Map<string, Pick<Stored, 'status' | 'statusLabel' | 'group'>>();
 const disputedByCall = new Map<string, Pick<Stored, 'status' | 'statusLabel' | 'group'>>();
 /**
  * A sheet « Litige » with the reminders suspended, as `app.dispute_by_call`: the case in dispute, but one already in
@@ -597,7 +607,7 @@ export const disputeByCall = (id: string, session: Session, reason: string): boo
   if (!item || ['DISPUTE', 'LITIGATION', 'SETTLED', 'LOST'].includes(item.status)) return false;
   disputedByCall.set(id, { status: item.status, statusLabel: item.statusLabel, group: item.group });
   item.status = 'DISPUTE';
-  item.statusLabel = 'Litige';
+  item.statusLabel = 'Contesté';
   item.group = 'dispute';
   log(id, session, 'Passage en litige', reason, 'warning');
   return true;
@@ -647,6 +657,7 @@ export const recapByCall = (id: string, session: Session, disputing: boolean): S
   if (!item || closed(item)) return 'CASE_CLOSED';
   if (insolvent(item)) return 'DEBTOR_INSOLVENT';
   if (disputing || disputed(item)) return 'CASE_DISPUTED';
+  if (item.status === 'ON_HOLD') return 'CASE_ON_HOLD';
   if (!firstLetterOf(item)) return 'NO_FIRST_LETTER';
   if (contactHours(relancesText).outsideHours('EMAIL', TODAY, SENT_AT)) return 'OUTSIDE_HOURS';
   log(id, session, 'Récapitulatif d’appel envoyé', 'E-mail');
@@ -1950,6 +1961,7 @@ export const caseHandlers = [
       // nothing here.
       if (insolvent(item)) return refuse('DEBTOR_INSOLVENT');
       if (disputed(item)) return refuse('CASE_DISPUTED');
+      if (item.status === 'ON_HOLD') return refuse('CASE_ON_HOLD');
       // The debtor signs in with the code of the first letter: nothing before it has left (question 83).
       if (!firstLetterOf(item)) return refuse('NO_FIRST_LETTER');
       // The hours of Paramètres › Relances for this channel, at the simulated moment of every sending.
@@ -2000,7 +2012,7 @@ export const caseHandlers = [
       return done();
     }),
   ),
-  // « Lever le litige » (question 305), as app.lift_dispute: a case in dispute only, back to « En relance ».
+  // « Lever la contestation » (question 305), as app.lift_dispute: a case in dispute only, back to « En relance ».
   http.post(
     '/api/cases/:id/dispute/lift',
     acting(async (item, session, { request }) => {
@@ -2009,7 +2021,31 @@ export const caseHandlers = [
       if (item.status !== 'DISPUTE') return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
       disputedByCall.delete(item.id);
       Object.assign(item, { status: 'REMINDER', statusLabel: 'En relance', group: 'reminder' });
-      log(item.id, session, 'Litige levé', body.reason, 'success');
+      log(item.id, session, 'Contestation levée', body.reason, 'success');
+      return done();
+    }),
+  ),
+  // « Suspendre à la demande du créancier » and « Reprendre le recouvrement » (21/12/2026), as app.hold_case, app.resume_case.
+  http.post(
+    '/api/cases/:id/hold',
+    acting(async (item, session, { request }) => {
+      const body = caseHoldBody.parse(await request.json());
+      if (closed(item)) return HttpResponse.json({ code: 'CASE_CLOSED' }, { status: 409 });
+      if (item.status === 'ON_HOLD' || disputed(item)) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      heldFrom.set(item.id, { status: item.status, statusLabel: item.statusLabel, group: item.group });
+      Object.assign(item, { status: 'ON_HOLD', statusLabel: 'Suspendu', group: 'dispute' });
+      log(item.id, session, 'Dossier suspendu à la demande du créancier', body.reason, 'warning');
+      return done();
+    }),
+  ),
+  http.post(
+    '/api/cases/:id/hold/lift',
+    acting((item, session) => {
+      const before = heldFrom.get(item.id);
+      if (item.status !== 'ON_HOLD' || !before) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      heldFrom.delete(item.id);
+      Object.assign(item, before);
+      log(item.id, session, 'Recouvrement repris', '', 'success');
       return done();
     }),
   ),

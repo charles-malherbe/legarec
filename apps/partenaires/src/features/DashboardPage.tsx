@@ -17,6 +17,7 @@ export const STATUS_COLOR: Record<PortalStatus, string> = {
   NEW: 'var(--text-3)',
   REMINDING: 'var(--info)',
   PLAN: 'var(--warning)',
+  ON_HOLD: 'var(--violet)',
   LITIGATION: 'var(--danger)',
   SETTLED: 'var(--success)',
   LOST: 'var(--text-2)',

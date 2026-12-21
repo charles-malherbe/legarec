@@ -56,6 +56,9 @@ export const STATUS_TONE: Record<CaseStatus, Tone> = {
   LITIGATION: 'danger',
   NEW: 'neutral',
   LOST: 'neutral',
+  INSOLVENCY: 'danger',
+  UNREACHABLE: 'warning',
+  ON_HOLD: 'violet',
 };
 /** Each kind of news with its icon of the catalogue (Tabler only, 18/12/2026), never a character drawn as an icon. */
 const FEED: Record<Dashboard['feed'][number]['kind'], { icon: IconName; tone: Tone }> = {

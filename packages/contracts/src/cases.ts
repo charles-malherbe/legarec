@@ -593,9 +593,19 @@ export const debtorDetails = z.object({
 export const invoiceStateChange = z.object({ state: invoiceState });
 export const caseNote = z.object({ text: z.string().trim().min(1, { error: 'Écrivez la note.' }).max(5000) });
 
-// ---------------------------------------------------------------- « Lever le litige » (question 305, 07/12/2026)
+// ---------------------------------------------------------------- « Lever la contestation » (question 305, 07/12/2026)
 
 /** Why a dispute is lifted: the history never takes a text typed, PostgreSQL checks the list again (app.lift_dispute). */
 export const DISPUTE_LIFT_REASONS = ['Contestation non fondée', 'Avoir reçu du créancier', 'Accord trouvé avec le débiteur'] as const;
 export type DisputeLiftReason = (typeof DISPUTE_LIFT_REASONS)[number];
 export const disputeLiftBody = z.object({ reason: z.enum(DISPUTE_LIFT_REASONS) });
+
+/** Why a case is held at the request of its creditor (21/12/2026): the same list in PostgreSQL (app.hold_case). */
+export const HOLD_REASONS = [
+  'Négociation directe avec le débiteur',
+  'Geste commercial en cours',
+  'Vérification par le créancier',
+  'Autre demande du créancier',
+] as const;
+export type HoldReason = (typeof HOLD_REASONS)[number];
+export const caseHoldBody = z.object({ reason: z.enum(HOLD_REASONS) });

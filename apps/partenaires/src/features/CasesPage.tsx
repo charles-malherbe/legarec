@@ -20,7 +20,15 @@ import { useSearchParams } from 'react-router';
 import css from '../app/Portal.module.css';
 import { useApi, useDownload, usePartner } from '../app/data';
 
-const TONES: Record<PortalStatus, Tone> = { NEW: 'neutral', REMINDING: 'info', PLAN: 'warning', LITIGATION: 'danger', SETTLED: 'success', LOST: 'neutral' };
+const TONES: Record<PortalStatus, Tone> = {
+  NEW: 'neutral',
+  REMINDING: 'info',
+  PLAN: 'warning',
+  ON_HOLD: 'violet',
+  LITIGATION: 'danger',
+  SETTLED: 'success',
+  LOST: 'neutral',
+};
 const cell = (text: string) => `"${(/^[=+\-@\t\r]/.test(text) ? `'${text}` : text).replaceAll('"', '""')}"`;
 const toCsv = (items: PortalCase[]) =>
   [

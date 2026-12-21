@@ -47,6 +47,7 @@ import { AccessCodes } from '../debtor-access/access-codes';
 import { currentOf, dayText, hasContract, signedOn, termsOf } from '../creditors/mandates';
 import { lateDays } from '../creditors/late';
 import { STATUS_LABELS } from './labels';
+import { SHOWN_STATUS } from './shown-status';
 import { brokenPromises, riskOf } from './risk';
 import { scenarioSteps } from './scenario';
 import { ScenariosService, type ScenarioChoice } from '../reminders/scenarios.service';
@@ -74,7 +75,8 @@ const GROUPS: Record<Exclude<CaseFilter, 'all' | 'unassigned'>, CaseListItem['st
   overdue: ['OVERDUE', 'FORMAL_NOTICE'],
   reminder: ['REMINDER'],
   promise: ['PROMISE', 'PLAN'],
-  dispute: ['DISPUTE'],
+  // What holds the collection (21/12/2026): the tab « Contestés / bloqués ».
+  dispute: ['DISPUTE', 'INSOLVENCY', 'UNREACHABLE', 'ON_HOLD'],
   settled: ['SETTLED', 'LOST'],
 };
 const FILTERS: CaseFilter[] = ['all', 'overdue', 'reminder', 'promise', 'dispute', 'settled', 'unassigned'];
@@ -291,7 +293,7 @@ export class CasesService {
         oldestDue: unpaid ? dayText(unpaid.dueOn) : null,
         firstLetter: found.firstLetterOn !== null,
         stopped: found.closedOn !== null || ['SETTLED', 'LOST', 'LITIGATION'].includes(found.status),
-        suspended: suspend?.kind === 'switch' && suspend.checked && ['PROMISE', 'PLAN', 'DISPUTE'].includes(found.status),
+        suspended: found.status === 'ON_HOLD' || (suspend?.kind === 'switch' && suspend.checked && ['PROMISE', 'PLAN', 'DISPUTE'].includes(found.status)),
         emails,
         sms: sms.map((line) => dayOf(line.occurredAt)),
         calls: calls.map((line) => dayOf(line.startedAt)),
@@ -892,7 +894,7 @@ export class CasesService {
   /** Cases that the policies show to this person, with what their invoices amount to. */
   private rows(where: Sql): Promise<Row[]> {
     return this.database.tx.$queryRaw<Row[]>`
-      SELECT c.id, c.reference, c.creditor_id, k.name AS creditor, d.name, d.kind, d.siren, c.debtor_siret AS siret, c.status, c.first_letter_on, c.officer_id, c.version,
+      SELECT c.id, c.reference, c.creditor_id, k.name AS creditor, d.name, d.kind, d.siren, c.debtor_siret AS siret, ${SHOWN_STATUS} AS status, c.first_letter_on, c.officer_id, c.version,
         CASE WHEN u.id IS NOT NULL THEN u.first_name || ' ' || u.last_name END AS officer, app.can_act_on_case(c.officer_id) AS can_act, c.anonymized_at IS NOT NULL AS anonymized,
         coalesce(i.invoices, 0)::int AS invoices, coalesce(i.amount, 0)::bigint AS amount, i.oldest,
         b.score AS bodacc_score, b.level::text AS bodacc_level, r.active IS FALSE AS company_ceased

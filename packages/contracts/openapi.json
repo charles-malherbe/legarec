@@ -5648,6 +5648,7 @@
                               "NOT_AVAILABLE",
                               "UNKNOWN_RECIPIENT",
                               "CASE_DISPUTED",
+                              "CASE_ON_HOLD",
                               "DEBTOR_INSOLVENT",
                               "PLAN_RESPECTED",
                               "PROMISE_PENDING",
@@ -9469,7 +9470,10 @@
                               "FORMAL_NOTICE",
                               "LITIGATION",
                               "NEW",
-                              "LOST"
+                              "LOST",
+                              "INSOLVENCY",
+                              "UNREACHABLE",
+                              "ON_HOLD"
                             ]
                           },
                           "icon": {
@@ -9691,7 +9695,10 @@
                               "FORMAL_NOTICE",
                               "LITIGATION",
                               "NEW",
-                              "LOST"
+                              "LOST",
+                              "INSOLVENCY",
+                              "UNREACHABLE",
+                              "ON_HOLD"
                             ]
                           },
                           "statusLabel": {
@@ -17062,7 +17069,10 @@
                               "FORMAL_NOTICE",
                               "LITIGATION",
                               "NEW",
-                              "LOST"
+                              "LOST",
+                              "INSOLVENCY",
+                              "UNREACHABLE",
+                              "ON_HOLD"
                             ]
                           },
                           "statusLabel": {
@@ -17247,7 +17257,10 @@
                               "FORMAL_NOTICE",
                               "LITIGATION",
                               "NEW",
-                              "LOST"
+                              "LOST",
+                              "INSOLVENCY",
+                              "UNREACHABLE",
+                              "ON_HOLD"
                             ]
                           }
                         },
@@ -18283,7 +18296,10 @@
                               "FORMAL_NOTICE",
                               "LITIGATION",
                               "NEW",
-                              "LOST"
+                              "LOST",
+                              "INSOLVENCY",
+                              "UNREACHABLE",
+                              "ON_HOLD"
                             ]
                           },
                           "statusLabel": {
@@ -19040,6 +19056,7 @@
                               "NOT_AVAILABLE",
                               "UNKNOWN_RECIPIENT",
                               "CASE_DISPUTED",
+                              "CASE_ON_HOLD",
                               "DEBTOR_INSOLVENT",
                               "PLAN_RESPECTED",
                               "PROMISE_PENDING",
@@ -19130,6 +19147,7 @@
                               "NOT_AVAILABLE",
                               "UNKNOWN_RECIPIENT",
                               "CASE_DISPUTED",
+                              "CASE_ON_HOLD",
                               "DEBTOR_INSOLVENT",
                               "PLAN_RESPECTED",
                               "PROMISE_PENDING",
@@ -19277,7 +19295,10 @@
                         "FORMAL_NOTICE",
                         "LITIGATION",
                         "NEW",
-                        "LOST"
+                        "LOST",
+                        "INSOLVENCY",
+                        "UNREACHABLE",
+                        "ON_HOLD"
                       ]
                     },
                     "statusLabel": {
@@ -21454,6 +21475,56 @@
     "/staff/cases/{id}/dispute/lift": {
       "post": {
         "operationId": "DisputeLiftController_lift",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/hold": {
+      "post": {
+        "operationId": "CaseHoldController_hold",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/hold/lift": {
+      "post": {
+        "operationId": "CaseHoldController_resume",
         "parameters": [],
         "responses": {
           "204": {
@@ -26848,6 +26919,7 @@
                               "NEW",
                               "REMINDING",
                               "PLAN",
+                              "ON_HOLD",
                               "LITIGATION",
                               "SETTLED",
                               "LOST"
@@ -27606,6 +27678,7 @@
                               "NEW",
                               "REMINDING",
                               "PLAN",
+                              "ON_HOLD",
                               "LITIGATION",
                               "SETTLED",
                               "LOST"
@@ -27884,6 +27957,7 @@
                         "NEW",
                         "REMINDING",
                         "PLAN",
+                        "ON_HOLD",
                         "LITIGATION",
                         "SETTLED",
                         "LOST"

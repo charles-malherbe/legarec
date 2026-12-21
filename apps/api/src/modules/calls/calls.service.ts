@@ -311,7 +311,7 @@ export class CallsService {
           WHERE k.case_id = c.id AND k.outcome = 'PROMISE_TO_PAY' AND k.promise_on IS NOT NULL
           ORDER BY k.qualified_at DESC LIMIT 1
         ) l
-        WHERE c.closed_on IS NULL AND c.anonymized_at IS NULL AND c.status NOT IN ('DISPUTE', 'LITIGATION')
+        WHERE c.closed_on IS NULL AND c.anonymized_at IS NULL AND c.status NOT IN ('DISPUTE', 'ON_HOLD', 'LITIGATION')
           AND (${director}::uuid IS NULL OR c.officer_id = ${director}::uuid)
           AND l.promise_cents IS NOT NULL
           AND l.promise_on < ${today}::date AND l.promise_on >= ${today}::date - ${PROMISE_DAYS}::int

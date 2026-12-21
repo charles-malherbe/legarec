@@ -21,6 +21,7 @@ enum CaseStatus {
   PROMISE
   PLAN
   DISPUTE
+  ON_HOLD
   LITIGATION
   SETTLED
   LOST
@@ -289,6 +290,8 @@ model Case {
   /// Shown only: computed by PostgreSQL from `closedOn`.
   purgeAfter           DateTime?  @map("purge_after") @db.Date
   /// A letter came back for want of a right address (lot 7): no letter leaves until the address is confirmed or changed.
+  /// What « Reprendre le recouvrement » gives back (21/12/2026): written by the database alone, read by nobody else.
+  statusBeforeHold     CaseStatus? @map("status_before_hold")
   addressCheckSince    DateTime?  @map("address_check_since") @db.Timestamptz(3)
   /// The letter that came back, named by « Confirmer l'adresse ».
   addressCheckSending  String?    @map("address_check_sending") @db.Uuid

@@ -21,6 +21,7 @@ import { conflict, invalid, notFound } from '../../platform/errors/api-error';
 import { capitalized, ago, dayOf, moment } from '../../platform/format';
 import { companyOf } from '../companies/company-records';
 import { STATUS_LABELS } from '../cases/labels';
+import { shownStatuses } from '../cases/shown-status';
 import { lateDays } from './late';
 import { currentOf, dayText, hasContract, percent, signedOn, stateOf, termsOf } from './mandates';
 import { SettingValues } from '../settings/values';
@@ -467,8 +468,13 @@ export class CreditorsService {
         invoices: { orderBy: { dueOn: 'asc' } },
       },
     });
+    const statuses = await shownStatuses(
+      this.database.tx,
+      cases.map((item) => item.id),
+    );
     return cases
-      .map(({ id, reference, status, debtorSiret, debtor, invoices }) => {
+      .map(({ id, reference, status: stored, debtorSiret, debtor, invoices }) => {
+        const status = statuses.get(id) ?? stored;
         const unpaid = invoices.filter((invoice) => invoice.principalPaidCents < invoice.principalCents);
         return {
           id,

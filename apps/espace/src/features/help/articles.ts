@@ -565,11 +565,26 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Les onglets filtrent les dossiers : Tous, En retard, En relance, Promesse / échéancier, Litige, Réglés. Le Responsable voit aussi « Sans gestionnaire », et le Directeur comme le Responsable voient « Dépôts à valider » quand des créanciers ont déposé des créances.',
+            text: 'Les onglets filtrent les dossiers : Tous, En retard, En relance, Promesse / échéancier, Contestés / bloqués, Réglés. « Contestés / bloqués » réunit les dossiers Contesté, Procédure collective, Injoignable et Suspendu. Le Responsable voit aussi « Sans gestionnaire », et le Directeur comme le Responsable voient « Dépôts à valider » quand des créanciers ont déposé des créances.',
           },
           {
             kind: 'p',
             text: 'En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté, Score BODACC (Faible, Moyen, Élevé, Critique, ou « Non applicable ou non lu ») et Gestionnaire affinent la liste ; la colonne « Score BODACC » donne la note sur 100 et son niveau, « Non applicable » pour un particulier. La prochaine action ne figure pas dans la liste : elle est sur la fiche du débiteur. « Exporter » télécharge la liste filtrée, en classeur Excel (.xlsx).',
+          },
+        ],
+      },
+      {
+        id: 'blocages',
+        title: 'Contesté, Procédure collective, Injoignable, Suspendu',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              '« Contesté » (auparavant « Litige ») : le débiteur conteste la créance, depuis l’espace de paiement ou au téléphone. Relances, rappels d’échéance et liens de paiement sont arrêtés jusqu’à « Lever la contestation », sur la fiche.',
+              '« Procédure collective » : s’affiche seul dès qu’une procédure du débiteur est publiée au BODACC (sauvegarde, redressement, liquidation), et disparaît quand le Responsable ou un Directeur lève la suspension. Les relances sont arrêtées et la fiche indique la date limite pour déclarer la créance. Un dossier au contentieux garde « Contentieux ».',
+              '« Injoignable » : s’affiche seul quand tous les numéros et adresses e-mail du dossier sont invalides et que les courriers reviennent, ou qu’il n’y a pas d’adresse postale. Ajoutez un contact ou corrigez l’adresse : le dossier retrouve son statut. Un dossier où rien n’a encore été saisi n’est pas « Injoignable ».',
+              '« Suspendu » : le créancier demande d’attendre. Sur la fiche, « Autres actions » (« Plus d’actions » sur un écran moins large) puis « Suspendre à la demande du créancier », le motif dans la liste, et la confirmation. Relances, rappels d’échéance, liens de paiement et campagnes d’appels s’arrêtent, et le créancier voit « Suspendu » dans son espace. « Reprendre le recouvrement », en haut de la fiche, rend au dossier le statut qu’il avait.',
+            ],
           },
         ],
       },
@@ -1024,7 +1039,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['importer-des-creances'],
-    updated: '19/12/2026',
+    updated: '21/12/2026',
   },
   {
     slug: 'valider-un-depot',
@@ -1116,7 +1131,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Suspensions : aucune étape ne part pendant un litige ou un contentieux, tant qu’un échéancier est respecté (pas en défaut), ni jusqu’à la date d’une promesse de paiement notée dans la fiche d’un appel, ce jour compris ; le scénario n’envoie rien non plus le week-end et les jours fériés.',
+            text: 'Suspensions : aucune étape ne part quand la créance est contestée, au contentieux ou suspendue à la demande du créancier, tant qu’un échéancier est respecté (pas en défaut), ni jusqu’à la date d’une promesse de paiement notée dans la fiche d’un appel, ce jour compris ; le scénario n’envoie rien non plus le week-end et les jours fériés.',
           },
         ],
       },
@@ -1527,7 +1542,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['proposer-un-echeancier', 'releve-de-reversement', 'comptabilite'],
-    updated: '19/12/2026',
+    updated: '21/12/2026',
   },
   {
     slug: 'lien-de-paiement',
@@ -1572,7 +1587,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Le panneau indique la raison, par exemple : dossier clos, débiteur qui fait l’objet d’une procédure collective publiée au BODACC, dossier en litige ou au contentieux, aucun premier courrier postal envoyé, envoi hors des plages autorisées, plafond de contacts atteint. Pour le plafond, le panneau propose, selon votre rôle, d’envoyer en dérogation avec un motif.',
+            text: 'Le panneau indique la raison, par exemple : dossier clos, débiteur qui fait l’objet d’une procédure collective publiée au BODACC, créance contestée ou au contentieux, dossier suspendu à la demande du créancier, aucun premier courrier postal envoyé, envoi hors des plages autorisées, plafond de contacts atteint. Pour le plafond, le panneau propose, selon votre rôle, d’envoyer en dérogation avec un motif.',
           },
         ],
       },
@@ -1886,7 +1901,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['valider-les-reversements', 'enregistrer-un-paiement', 'factures-et-avoirs'],
-    updated: '20/12/2026',
+    updated: '21/12/2026',
   },
   // Canaux
   {
@@ -1959,7 +1974,7 @@ export const ARTICLES: Article[] = [
               ],
               [
                 'Litige',
-                'Avec « Suspendre les relances automatiques le temps de l’analyse » cochée, le dossier passe en litige (étapes ci-dessus). Rien n’est transmis au créancier : « Demander au créancier » depuis la fiche du dossier. Pour l’en sortir, « Lever le litige » sur la fiche du dossier.',
+                'Avec « Suspendre les relances automatiques le temps de l’analyse » cochée, le dossier passe en litige (étapes ci-dessus). Rien n’est transmis au créancier : « Demander au créancier » depuis la fiche du dossier. Pour l’en sortir, « Lever la contestation » sur la fiche du dossier.',
               ],
               [
                 'Déjà payé',

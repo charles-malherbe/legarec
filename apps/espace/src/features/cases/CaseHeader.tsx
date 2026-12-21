@@ -9,10 +9,11 @@ import layout from '@legarec/ui/layout.module.css';
 import { STATUS_TONE } from '../dashboard/DashboardPage';
 import { BodaccScore } from './BodaccCard';
 import { UseAnyway } from './UseAnyway';
+import { canHold } from './CaseHold';
 import css from './CaseHeader.module.css';
 
 /** The panels opened from the header. */
-export type HeaderPanel = 'reminder' | 'payment' | 'debtor' | 'link';
+export type HeaderPanel = 'reminder' | 'payment' | 'debtor' | 'link' | 'hold';
 /** The colour of the score of risk: « Élevé » as the mockup shows it, « Moyen » in that of a warning, « Faible » plain. */
 const RISK_TONE: Record<NonNullable<CaseDetail['risk']>['level'], string | undefined> = { HIGH: layout.danger, MEDIUM: layout.warning, LOW: undefined };
 
@@ -63,6 +64,7 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
     { label: 'Envoyer une relance', onPress: () => open('reminder') },
     { label: 'Envoyer un lien de paiement', onPress: () => open('link') },
   ];
+  const hold = canHold(data) ? [{ label: 'Suspendre à la demande du créancier', onPress: () => open('hold') }] : [];
   return (
     <section aria-label="Débiteur" className={layout.record}>
       <div className={css.head}>
@@ -95,10 +97,15 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
               <Bouton variant="secondary" label="Envoyer un lien de paiement" onPress={() => open('link')} expanded={panel === 'link'} />
             </span>
             <Bouton label="Appeler" icon="phone" title="Appeler le contact principal via 3CX" onPress={() => startCall(data.mainContact.phone)} />
+            {hold.length > 0 && (
+              <span className={css.wide}>
+                <MenuActions label="Autres actions" items={hold} />
+              </span>
+            )}
             <span className={css.narrow}>
               <MenuActions
                 label="Plus d’actions"
-                items={[...secondary, ...(data.correctable ? [{ label: 'Modifier le débiteur', onPress: () => open('debtor') }] : [])]}
+                items={[...secondary, ...(data.correctable ? [{ label: 'Modifier le débiteur', onPress: () => open('debtor') }] : []), ...hold]}
               />
             </span>
           </div>

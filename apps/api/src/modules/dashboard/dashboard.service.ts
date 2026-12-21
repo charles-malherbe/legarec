@@ -7,6 +7,7 @@ import { Database } from '../../platform/database/database';
 import { notFound } from '../../platform/errors/api-error';
 import { dayOf, timeOf } from '../../platform/format';
 import { STATUS_LABELS } from '../cases/labels';
+import { shownStatuses } from '../cases/shown-status';
 import { lateDays } from '../creditors/late';
 import { SettingValues } from '../settings/values';
 import { agedBalance, CLOSED, leftOf, oldestOf } from './aging';
@@ -21,7 +22,10 @@ type Priority = Dashboard['priorities'][number];
 const TASKS: Partial<Record<CaseStatus, Omit<Priority, 'id' | 'title' | 'meta' | 'href' | 'done' | 'tone'> & { kind: string }>> = {
   NEW: { kind: 'first-letter', tag: 'Premier courrier', icon: 'mail', cta: 'Ouvrir' },
   PROMISE: { kind: 'promise', tag: 'Promesse', icon: 'euro', cta: 'Vérifier' },
-  DISPUTE: { kind: 'dispute', tag: 'Litige', icon: 'alert', cta: 'Traiter' },
+  DISPUTE: { kind: 'dispute', tag: 'Contesté', icon: 'alert', cta: 'Traiter' },
+  // A claim is declared to the mandataire, not called for; a debtor nobody reaches is looked for (21/12/2026).
+  INSOLVENCY: { kind: 'insolvency', tag: 'Procédure collective', icon: 'scale', cta: 'Suivre' },
+  UNREACHABLE: { kind: 'unreachable', tag: 'Injoignable', icon: 'phone', cta: 'Compléter' },
   OVERDUE: { kind: 'call', tag: 'À appeler', icon: 'phone', cta: 'Appeler' },
   FORMAL_NOTICE: { kind: 'formal-notice', tag: 'Mise en demeure', icon: 'scale', cta: 'Suivre' },
 };
@@ -82,12 +86,18 @@ export class DashboardService {
 
     const name = (row: (typeof cases)[number]) => row.depositedName ?? row.debtor.name;
     const marks = new Set((await tx.taskMark.findMany({ where: { userId }, select: { key: true } })).map((mark) => mark.key));
+    // Shown as in « Débiteurs »; the amounts and the balance keep reading the status stored.
+    const statuses = await shownStatuses(
+      tx,
+      open.map((row) => row.id),
+    );
+    const shown = (row: { id: string; status: CaseStatus }) => statuses.get(row.id) ?? row.status;
     const priorities = open
-      .filter((row) => TASKS[row.status] && (role !== 'DIRECTOR' || row.officerId === userId) && (role !== 'CLAIMS_OFFICER' || row.officerId === userId))
+      .filter((row) => TASKS[shown(row)] && (role !== 'DIRECTOR' || row.officerId === userId) && (role !== 'CLAIMS_OFFICER' || row.officerId === userId))
       .sort((a, b) => (lateDays(oldest(b), today) ?? 0) - (lateDays(oldest(a), today) ?? 0))
       .slice(0, 8)
       .map((row) => {
-        const { kind, ...task } = TASKS[row.status]!;
+        const { kind, ...task } = TASKS[shown(row)]!;
         const id = `${kind}:${row.id}`;
         const days = lateDays(oldest(row), today);
         return {
@@ -95,7 +105,7 @@ export class DashboardService {
           id,
           title: name(row),
           meta: `${row.reference} · ${formatCents(left(row))}${days ? ` · ${plural(days, 'jour')} de retard` : ''}`,
-          tone: row.status,
+          tone: shown(row),
           // The address of a case file in the espace (the same as the search and the notifications).
           href: `/debiteurs/${row.id}`,
           done: marks.has(id),
@@ -197,8 +207,8 @@ export class DashboardService {
           creditor: row.creditor.name,
           amount,
           daysLate: days,
-          status: row.status,
-          statusLabel: STATUS_LABELS[row.status],
+          status: shown(row),
+          statusLabel: STATUS_LABELS[shown(row)],
         })),
       team,
     };
