@@ -1,4 +1,4 @@
-import { formatDate, INVOICE_STATE_LABELS, type CaseDetail, type InvoiceFigures, type InvoiceState } from '@legarec/contracts';
+import { formatDate, INVOICE_STATE_LABELS, type CaseDetail, type InvoiceFigures, type InvoiceState, invoiceReferenceText } from '@legarec/contracts';
 import { Bouton, Carte, ChoixPastille, FiltrePastilles, Identifiant, Pastille, Tableau, TicketMontants, useToast, type LigneTicket } from '@legarec/ui';
 import { useState, type ReactNode } from 'react';
 import { useChange } from '../../app/data';
@@ -90,7 +90,7 @@ export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: 
                 <strong>
                   <Identifiant value={row.number} />
                 </strong>
-                <span className={layout.hint}>Réf. facture {row.reference}</span>
+                <span className={layout.hint}>Réf. facture {invoiceReferenceText(row.reference)}</span>
                 {comments && <span>{comments(row)}</span>}
               </span>
             ),
