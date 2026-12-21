@@ -274,6 +274,9 @@ describe('PageLegale', () => {
     // Question 349: the sign-in to the payment space noted in the history of the cases.
     expect(headings).toContain('Consultation de l’espace de paiement');
     expect(screen.getByText(/le créancier ne la voit pas/u)).toBeVisible();
+    // Question 530: the representatives of a company debtor, read in the public registers.
+    expect(screen.getByText(/le nom et la qualité de ses représentants inscrits au registre, sans leur date de naissance/u)).toBeVisible();
+    expect(screen.getByText(/noms des représentants : tant qu’un débiteur le porte\./u)).toBeVisible();
   });
 
   it('stays a page of its own without the frame, its way back to the home of the portal', () => {
@@ -387,7 +390,15 @@ describe('Tableau', () => {
   });
 });
 
-function Asker({ run, ...request }: { run: () => Promise<unknown>; reasonLabel?: string; typeToConfirm?: { label: string; expected: string } }) {
+function Asker({
+  run,
+  ...request
+}: {
+  run: () => Promise<unknown>;
+  details?: { k: string; v: string }[];
+  reasonLabel?: string;
+  typeToConfirm?: { label: string; expected: string };
+}) {
   const ask = useConfirm();
   return (
     <Bouton
@@ -398,6 +409,23 @@ function Asker({ run, ...request }: { run: () => Promise<unknown>; reasonLabel?:
 }
 
 describe('Confirm', () => {
+  it('stands two amounts or more under each other, never a lone one (19/12/2026)', async () => {
+    const lines = [
+      { k: 'Créancier', v: 'Matériaux Delta' },
+      { k: 'Commission HT', v: '2\u202f037.16\u00a0€' },
+      { k: 'TVA 20 %', v: '407.43\u00a0€' },
+      { k: 'Commentaire', v: '12 € par mois' },
+    ];
+    const { unmount } = renderUi(<Asker run={async () => undefined} details={lines} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir' }));
+    const list = (await screen.findByRole('alertdialog')).querySelector('dl')!;
+    expect(list).toHaveAttribute('data-amounts');
+    expect([...list.querySelectorAll('dd[data-amount]')].map((one) => one.textContent)).toEqual([lines[1]!.v, lines[2]!.v]);
+    unmount();
+    renderUi(<Asker run={async () => undefined} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir' }));
+    expect((await screen.findByRole('alertdialog')).querySelector('dl')).not.toHaveAttribute('data-amounts');
+  });
   it('shows the summary, requires the reason and returns focus', async () => {
     const run = vi.fn(async () => undefined);
     renderUi(<Asker run={run} reasonLabel="Motif" />);
@@ -551,6 +579,24 @@ describe('Sidebar', () => {
     renderUi(<Menu collapsed />);
     expect(nav()).toHaveAttribute('data-collapsed');
     expect(within(nav()).getByRole('button', { name: 'Agrandir le menu' })).toBeVisible();
+  });
+
+  it('marks in gold only what waits for the firm, and names each page beside its icon once reduced (20/12/2026)', async () => {
+    const items: SidebarProps['groups'][number]['items'] = [
+      { href: '/relances', label: 'Relances', icon: 'agenda', count: 7, countTone: 'action', countLabel: 'relances aujourd’hui' },
+      { href: '/appels', label: 'Appels', icon: 'phone', count: 24, countLabel: 'appels en file' },
+    ];
+    renderUi(<Menu groups={[{ id: 'rec', label: 'Recouvrement', items }]} />);
+    // The figure is part of the name of the link, whatever its look.
+    const badge = (name: RegExp) => within(nav()).getByRole('link', { name }).querySelector('[data-slot="sidebar-menu-badge"]');
+    expect(badge(/^Relances\s*7\s*relances aujourd’hui$/u)).toHaveAttribute('data-tone', 'action');
+    expect(badge(/^Appels\s*24\s*appels en file$/u)).toHaveAttribute('data-tone', 'plain');
+    await userEvent.click(within(nav()).getByRole('button', { name: 'Réduire le menu' }));
+    // The same button, still with the focus, now unfolds.
+    expect(within(nav()).getByRole('button', { name: 'Agrandir le menu' })).toHaveFocus();
+    await userEvent.hover(within(nav()).getByRole('link', { name: 'Appels, 24 appels en file' }));
+    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('Appels'));
+    expect(await axeViolations(nav())).toEqual([]);
   });
 
   it('lets the creditor be chosen with the keyboard, as in a select', async () => {

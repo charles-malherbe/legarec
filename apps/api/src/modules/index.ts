@@ -19,9 +19,11 @@ import { CaseCommentsController } from './cases/case-comments';
 import { CreditorFilesController } from './cases/creditor-files';
 import { CreditorRequestsController } from './cases/creditor-requests';
 import { DisputeLiftController } from './cases/dispute-lift';
+import { CaseHoldController } from './cases/hold';
 import { PaymentLinks, PaymentLinksController } from './cases/payment-links';
 import { InsolvencyController } from './insolvency/insolvency.controller';
 import { EnrichmentClient } from './enrichment/client';
+import { EmailCheckController } from './enrichment/email-check.controller';
 import { EnrichmentController } from './enrichment/enrichment.controller';
 import { CONFIG, type Config } from '../platform/config/config';
 import { Database } from '../platform/database/database';
@@ -95,7 +97,6 @@ import { InterestRatesController, PaymentsController, PlansController } from './
 import { Plans } from './payments/plans';
 import { PlanSignatureProofs } from './payments/plan-signatures';
 import { SettingsController } from './settings/settings.controller';
-import { EmailChecksController } from './email-checks/email-checks.controller';
 import { AccountingController } from './accounting/accounting.controller';
 import { FirmSignatureController, FirmSignatures } from './settings/signature';
 import { ShellController } from './shell/shell.controller';
@@ -151,7 +152,6 @@ export const controllers: Type[] = [
   EmailsController,
   SmsController,
   SettingsController,
-  EmailChecksController,
   AccountingController,
   ServicesStatusController,
   FirmSignatureController,
@@ -161,6 +161,7 @@ export const controllers: Type[] = [
   CreditorFilesController,
   CreditorRequestsController,
   DisputeLiftController,
+  CaseHoldController,
   PaymentLinksController,
   InsolvencyController,
   BodaccController,
@@ -177,6 +178,7 @@ export const controllers: Type[] = [
   PortalRequestsController,
   ShellController,
   EnrichmentController,
+  EmailCheckController,
 ];
 export const providers: Provider[] = [
   AuthKeys,

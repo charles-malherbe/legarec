@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import contract from '../../../../packages/contracts/openapi.json?raw';
@@ -24,26 +24,25 @@ const simulated = () => vi.stubEnv('VITE_FEATURES', undefined);
 
 const SCREENS = ['/appels', '/e-mails', '/sms', '/documents/rediger', '/parametres/techniques/boites', '/enrichissement'];
 /** The entries of the menu of these parts. */
-const WAITING = ['/enrichissement', '/appels', '/e-mails', '/sms', '/documents/rediger'];
+const WAITING = ['/enrichissement', '/appels', '/e-mails', '/sms'];
+/** The order of 19/12/2026: the overview, Portefeuille, Recouvrement, Communication, Finances. */
 const MENU = [
   '/',
   '/rapports',
-  '/facturation',
-  // Comptabilité (17/12/2026), right after Facturation.
-  '/comptabilite',
-  '/creanciers',
   '/debiteurs',
-  // Enrichissement (19/12/2026).
+  '/creanciers',
   '/enrichissement',
   '/relances',
+  '/appels',
   '/echeanciers',
   '/contentieux',
-  '/appels',
   '/e-mails',
   '/sms',
-  '/documents',
-  '/documents/rediger',
   '/documents/courriers',
+  '/documents',
+  '/facturation',
+  '/facturation/reversements',
+  '/comptabilite',
 ];
 
 /** The routes the API answers, as its contract describes them. */
@@ -160,7 +159,8 @@ describe('without the API of these parts', () => {
       ['s', 'SMS'],
     ]) {
       await userEvent.keyboard(`g${key}`);
-      expect(await screen.findByRole('heading', { level: 1, name: page })).toBeVisible();
+      // Asked again as a whole: the page of the calls draws its title anew once its data has come.
+      await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: page })).toBeVisible());
       expect(screen.getByText('Bientôt disponible')).toBeVisible();
     }
     await userEvent.keyboard('?');
@@ -308,6 +308,22 @@ describe('without the API of these parts', () => {
 });
 
 describe('with the API of these parts, or in development', () => {
+  it('offers a claims officer only what the role opens: no « Finances »', async () => {
+    simulated();
+    openAs('hb', '/');
+    expect(await menu()).toEqual(MENU.filter((href) => !/^\/(?:facturation|comptabilite|enrichissement)/u.test(href)));
+    expect(screen.queryByRole('button', { name: 'Finances' })).toBeNull();
+  });
+  it('arranges « Créer » as the menu, each letter opening its action while the list is open', async () => {
+    simulated();
+    openAs('cl', '/');
+    await userEvent.click(await screen.findByRole('button', { name: 'Créer' }));
+    const create = within(screen.getByRole('navigation', { name: 'Créer' }));
+    expect(create.getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(['Portefeuille', 'Recouvrement', 'Communication']);
+    await userEvent.keyboard('c');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Rédiger un courrier' })).toBeVisible();
+    expect(screen.queryByRole('navigation', { name: 'Créer' })).toBeNull();
+  });
   it('shows the whole menu without « Bientôt », and every page', async () => {
     simulated();
     openAs('cl', '/');
@@ -322,7 +338,8 @@ describe('with the API of these parts, or in development', () => {
       ['s', 'SMS'],
     ]) {
       await userEvent.keyboard(`g${key}`);
-      expect(await screen.findByRole('heading', { level: 1, name: page })).toBeVisible();
+      // Asked again as a whole: the page of the calls draws its title anew once its data has come.
+      await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: page })).toBeVisible());
       expect(screen.queryByText('Bientôt disponible')).toBeNull();
     }
     await userEvent.keyboard('?');

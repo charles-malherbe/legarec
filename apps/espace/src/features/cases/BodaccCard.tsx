@@ -3,6 +3,7 @@ import {
   BODACC_FACTORS,
   BODACC_LEVELS,
   BODACC_STATUS_TEXT,
+  BODACC_THRESHOLDS,
   formatDate,
   INSOLVENCY_NATURES,
   type BodaccLevel,
@@ -10,9 +11,10 @@ import {
   type DebtorBodacc,
 } from '@legarec/contracts';
 import { openExternal } from '@legarec/platform';
-import { Badge, Bouton, Carte, Jauge, ListeBarres, Tableau, useToast } from '@legarec/ui';
+import { Badge, Bouton, Carte, Jauge, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
+import css from './BodaccCard.module.css';
 import { ApiError } from '../../app/api';
 import { useChange } from '../../app/data';
 
@@ -30,6 +32,13 @@ export function BodaccScore({ bodacc }: { bodacc: Pick<DebtorBodacc, 'status' | 
     </span>
   );
 }
+
+const LEVELS = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const;
+/** The highest score of a level: one below the next level, 100 for the last. */
+const next = (level: BodaccLevel) => {
+  const after = LEVELS[LEVELS.indexOf(level) + 1];
+  return after ? BODACC_THRESHOLDS[after] - 1 : 100;
+};
 
 const time = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' });
 const day = (iso: string) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date(iso));
@@ -61,89 +70,121 @@ export function BodaccCard({ data }: { data: Pick<CaseDetail, 'id' | 'bodacc'> }
     }
   };
   const scored = bodacc.status === 'SCORED';
+  const counted = scored ? bodacc.factors.filter((row) => row.points > 0).sort((a, b) => b.points - a.points) : [];
+  const quiet = scored ? bodacc.factors.filter((row) => row.points === 0) : [];
   return (
     <Carte
       title="BODACC"
       description="Annonces légales de l’entreprise et score BODACC"
       {...(bodacc.canRefresh ? { actionLabel: 'Actualiser', actionLoading: asked, onAction: () => void refresh() } : {})}
     >
-      <div className={layout.text}>
+      <div className={css.stack}>
         {scored && bodacc.score !== null && bodacc.level ? (
-          // The score as a gauge from 0 to 100, in the colour of its level (17/12/2026); its figure written beside it.
-          <Jauge
-            value={bodacc.score}
-            label={`Score BODACC ${bodacc.score} sur 100, risque ${BODACC_LEVELS[bodacc.level].toLowerCase()}`}
-            tone={BODACC_TONE[bodacc.level]}
-            size={72}
-          >
-            <BodaccScore bodacc={bodacc} />
-          </Jauge>
+          // The score on the scale of the four levels (20/12/2026, « améliorer visuel score BODACC »): where it stands, at a glance.
+          <div className={css.head}>
+            {/* The score as a chart (20/12/2026, « Mettre charts score BODACC »): the gauge of Recharts, in the colour of its level. */}
+            <div className={css.figure}>
+              <Jauge value={bodacc.score} size={132} tone={BODACC_TONE[bodacc.level]} label={`Jauge du score BODACC : ${bodacc.score} sur 100`}>
+                <span className={css.gaugeText}>
+                  <strong className={css.score} data-level={bodacc.level}>
+                    {bodacc.score}
+                    <span>/100</span>
+                  </strong>
+                  <Badge label={BODACC_LEVELS[bodacc.level]} tone={BODACC_TONE[bodacc.level]} variant={bodacc.level === 'CRITICAL' ? 'solid' : 'soft'} />
+                </span>
+              </Jauge>
+            </div>
+            <div className={css.scale} role="img" aria-label={`Score BODACC ${bodacc.score} sur 100, risque ${BODACC_LEVELS[bodacc.level].toLowerCase()}`}>
+              {LEVELS.map((level) => (
+                <span key={level} className={css.zone} data-level={level} data-on={level === bodacc.level || undefined} />
+              ))}
+              <span aria-hidden className={css.marker} style={{ insetInlineStart: `${bodacc.score}%` }} />
+            </div>
+            <div aria-hidden className={css.legend}>
+              {LEVELS.map((level) => (
+                <span key={level} data-on={level === bodacc.level || undefined}>
+                  {BODACC_LEVELS[level]}
+                  <small>
+                    {BODACC_THRESHOLDS[level]}–{next(level)}
+                  </small>
+                </span>
+              ))}
+            </div>
+          </div>
         ) : (
           <BodaccScore bodacc={bodacc} />
         )}
         <span className={layout.hint}>
           Risque de ne pas recouvrer la créance d’après le BODACC : 0 = aucun signe, 100 = risque maximal. Indicatif, aucune décision automatique.
+          {bodacc.checkedAt && ` Lu le ${formatDate(day(bodacc.checkedAt))} à ${time.format(new Date(bodacc.checkedAt))}.`}
         </span>
-        {bodacc.checkedAt && (
-          <span className={layout.hint}>
-            Lu le {formatDate(day(bodacc.checkedAt))} à {time.format(new Date(bodacc.checkedAt))}
-          </span>
-        )}
       </div>
-      {scored && bodacc.factors.some((row) => row.points > 0) && (
-        // What makes the score, as bars (17/12/2026): the factors that count, the heaviest first; the detail stays in the table.
-        <ListeBarres
-          label="Points du score BODACC par facteur"
-          data={bodacc.factors
-            .filter((row) => row.points > 0)
-            .sort((a, b) => b.points - a.points)
-            .map((row) => ({ name: BODACC_FACTORS[row.factor].label, value: row.points }))}
-          valueFormatter={(value) => `${value} pts`}
-        />
-      )}
       {scored && (
-        <Tableau
-          caption="Détail du score BODACC"
-          tight
-          bordered={false}
-          rows={bodacc.factors}
-          rowId={(row) => row.factor}
-          rowLabel={(row) => BODACC_FACTORS[row.factor].label}
-          columns={[
-            { key: 'factor', label: 'Facteur', value: (row) => ({ text: BODACC_FACTORS[row.factor].label, sub: row.finding }) },
-            { key: 'points', label: 'Points', align: 'right', value: (row) => `${row.points} / ${BODACC_FACTORS[row.factor].max}` },
-          ]}
-        />
+        // Every factor once (20/12/2026): those that count first, each with its points on its maximum; the others folded.
+        <section className={css.block} aria-label="Détail du score BODACC">
+          <h3 className={css.subtitle}>Ce qui fait le score</h3>
+          {counted.length > 0 ? (
+            <ul className={css.factors}>
+              {counted.map((row) => (
+                <li key={row.factor}>
+                  <span className={css.factorHead}>
+                    <strong>{BODACC_FACTORS[row.factor].label}</strong>
+                    <span className={css.points}>
+                      {row.points} / {BODACC_FACTORS[row.factor].max}
+                    </span>
+                  </span>
+                  <span className={css.bar} aria-hidden>
+                    <span style={{ width: `${(row.points / BODACC_FACTORS[row.factor].max) * 100}%` }} />
+                  </span>
+                  <span className={layout.hint}>{row.finding}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <span className={layout.muted}>Aucun signe de risque publié.</span>
+          )}
+          {quiet.length > 0 && (
+            <details className={css.quiet}>
+              <summary>
+                {quiet.length} facteur{quiet.length > 1 ? 's' : ''} sans point
+              </summary>
+              <ul className={css.factors}>
+                {quiet.map((row) => (
+                  <li key={row.factor}>
+                    <span className={css.factorHead}>
+                      <span>{BODACC_FACTORS[row.factor].label}</span>
+                      <span className={css.points}>0 / {BODACC_FACTORS[row.factor].max}</span>
+                    </span>
+                    <span className={layout.hint}>{row.finding}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </section>
       )}
       {scored && bodacc.announcements.length === 0 && <span className={layout.muted}>Aucune annonce publiée au BODACC pour ce SIREN.</span>}
       {scored && bodacc.announcements.length > 0 && (
-        <Tableau
-          caption={`Annonces publiées (${bodacc.announcementCount})`}
-          tight
-          bordered={false}
-          rows={bodacc.announcements}
-          rowId={(row) => row.id}
-          rowLabel={(row) => `${ANNOUNCEMENT_FAMILIES[row.family]} du ${formatDate(row.publishedOn)}`}
-          columns={[
-            { key: 'date', label: 'Publication', value: (row) => formatDate(row.publishedOn) },
-            {
-              key: 'family',
-              label: 'Annonce',
-              value: (row) => ({
-                text: `${ANNOUNCEMENT_FAMILIES[row.family]}${row.kind === 'CORRECTION' ? ' (rectificatif)' : row.kind === 'CANCELLATION' ? ' (annulation)' : ''}`,
-                sub: [
-                  row.nature && row.nature !== 'OTHER' ? INSOLVENCY_NATURES[row.nature] : row.summary,
-                  row.court,
-                  row.administrator ? `Mandataire : ${row.administrator}` : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · '),
-              }),
-            },
-            {
-              key: 'link',
-              label: 'Avis',
-              render: (row) => (
+        // The announcements as a timeline, the latest first (20/12/2026).
+        <section className={css.block} aria-label={`Annonces publiées (${bodacc.announcementCount})`}>
+          <h3 className={css.subtitle}>Annonces publiées ({bodacc.announcementCount})</h3>
+          <ol className={css.timeline}>
+            {bodacc.announcements.map((row) => (
+              <li key={row.id}>
+                <span className={css.date}>{formatDate(row.publishedOn)}</span>
+                <strong>
+                  {ANNOUNCEMENT_FAMILIES[row.family]}
+                  {row.kind === 'CORRECTION' ? ' (rectificatif)' : row.kind === 'CANCELLATION' ? ' (annulation)' : ''}
+                </strong>
+                <span className={layout.hint}>
+                  {[
+                    row.nature && row.nature !== 'OTHER' ? INSOLVENCY_NATURES[row.nature] : row.summary,
+                    row.court,
+                    row.administrator ? `Mandataire : ${row.administrator}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
                 <Bouton
                   variant="link"
                   size="sm"
@@ -152,10 +193,10 @@ export function BodaccCard({ data }: { data: Pick<CaseDetail, 'id' | 'bodacc'> }
                   ariaLabel={`Voir l’avis du ${formatDate(row.publishedOn)} au BODACC`}
                   onPress={() => openExternal(row.url)}
                 />
-              ),
-            },
-          ]}
-        />
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
     </Carte>
   );

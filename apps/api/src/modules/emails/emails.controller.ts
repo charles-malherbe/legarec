@@ -797,7 +797,7 @@ export class EmailsController {
     if (!canAct) throw forbidden();
     if (body.statement) throw new ApiError(422, 'STATEMENT_UNAVAILABLE');
     this.caps.mayOverride(body.capOverride);
-    if (body.capOverride) throw invalid({ capOverride: 'Une réponse dans l’espace débiteur ne compte pas dans le plafond de contacts.' });
+    if (body.capOverride) throw invalid({ capOverride: 'Une réponse dans l’espace paiement ne compte pas dans le plafond de contacts.' });
     if (body.text.length > PORTAL_TEXT) throw invalid({ text: `${PORTAL_TEXT} caractères au plus.` });
     await this.portal.answer(caseId, body.text);
     await this.portal.read(caseId);
@@ -924,7 +924,7 @@ export class EmailsController {
             due: Number(found.due),
             time: listTime(last.createdAt, now),
             date: fullDate.format(last.createdAt),
-            subject: last.requestKind ? (PORTAL_SUBJECTS[last.requestKind] ?? 'Message de l’espace débiteur') : 'Message de l’espace débiteur',
+            subject: last.requestKind ? (PORTAL_SUBJECTS[last.requestKind] ?? 'Message de l’espace paiement') : 'Message de l’espace paiement',
             body: last.text,
             attachment: last.attachments[0]?.document.originalName ?? null,
             archived: false,

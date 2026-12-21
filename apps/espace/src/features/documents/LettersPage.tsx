@@ -9,10 +9,9 @@ import {
   type CaseExchangeList,
   type DeliveryGroup,
 } from '@legarec/contracts';
-import { Badge, Bouton, PageHeader, Pagination, Tableau, Toolbar } from '@legarec/ui';
+import { Badge, Bouton, PageHeader, Pagination, Tableau, Toolbar, useDebouncedValue } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { TexteSuivi } from '../../shared/TexteSuivi';
-import { useDebouncedValue } from '@mantine/hooks';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';

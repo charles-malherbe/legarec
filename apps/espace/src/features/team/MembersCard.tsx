@@ -25,13 +25,17 @@ import {
   EtatListe,
   Indicateur,
   type IndicateurProps,
-  LienTelephone,
   Onglets,
   Tableau,
   useConfirm,
   useToast,
+  ChampEmail,
+  type ChiffresClesProps,
+  type PageAction,
+  type ToolbarProps,
 } from '@legarec/ui';
-import { useState } from 'react';
+import { checkEmail } from '../../app/emailCheck';
+import { useState, type ReactNode } from 'react';
 import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
@@ -49,8 +53,19 @@ const KINDS = [
 ] as const;
 const STAFF: Role[] = ['CLAIMS_OFFICER', 'COLLECTION_MANAGER', 'DIRECTOR', 'DEVELOPER'];
 
-/** Accounts of the firm. Unique roles are refused by the API when someone already holds them. */
-export function MembersCard() {
+/** What « Rapports › Collaborateurs » puts in its frame (20/12/2026), rather than inside the card. */
+export interface MembersParts {
+  actions: PageAction[];
+  toolbar: ToolbarProps;
+  figures: ChiffresClesProps;
+  content: ReactNode;
+}
+
+/**
+ * Accounts of the firm. Unique roles are refused by the API when someone already holds them. With a function as child,
+ * the action, the kinds, the search and the figures go to the frame of the page; alone (Paramètres), they stay in the card.
+ */
+export function MembersCard({ children }: { children?: (parts: MembersParts) => ReactNode } = {}) {
   const user = useCurrentUser();
   const change = useChange();
   const confirm = useConfirm();
@@ -64,12 +79,31 @@ export function MembersCard() {
   const [extension, setExtension] = useState('');
   // Shown once, kept nowhere: hidden for good by « Masquer définitivement » or by leaving the page.
   const [handed, setHanded] = useState<{ name: string; email: string; url: string; expiresAt: string } | null>(null);
-  if (!data)
-    return (
+  const toolbar: ToolbarProps = {
+    label: 'Type de compte et recherche',
+    tabsLabel: 'Type de compte',
+    placeholder: 'Collaborateur, e-mail, identifiant…',
+    query,
+    onQuery: setQuery,
+    tabs: KINDS.map(([id, label, match]) => ({
+      label,
+      count: data?.members.filter(match).length,
+      selected: id === kind,
+      pick: () => {
+        setKind(id);
+        setOpenId(null);
+      },
+    })),
+  };
+  if (!data) {
+    const state = (
       <div className={layout.card}>
         <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
       </div>
     );
+    const stats = error ? [] : ['Équipe active', 'Accès créanciers', '2FA à activer', 'Invitations'].map((label) => ({ label, value: '' }));
+    return children ? children({ actions: [], toolbar, figures: { label: 'Synthèse des comptes', stats, loading: true }, content: state }) : state;
+  }
   const manager = data.members.find((item) => item.role === 'COLLECTION_MANAGER' && item.status === 'ACTIVE');
   const disable = (item: Member) =>
     confirm({
@@ -78,22 +112,15 @@ export function MembersCard() {
       body:
         item.role === 'CREDITOR'
           ? 'Le compte est désactivé (jamais supprimé). Il n’accède plus au portail partenaires ; ses dossiers et l’historique sont conservés.'
-          : user.role === 'DEVELOPER'
-            ? // The Developer sees no case: someone who holds some is disabled by the Director or the manager (03/12/2026).
-              'Le compte est désactivé (jamais supprimé), le mot de passe de sa boîte OVH est retiré et l’historique est conservé. Un collaborateur qui a encore des dossiers est désactivé par le Directeur ou le Responsable, qui les réattribuent.'
-            : 'Le compte est désactivé (jamais supprimé). Ses dossiers sont réattribués par le Responsable, le mot de passe de sa boîte OVH est retiré et l’historique est conservé.',
+          : 'Le compte est désactivé (jamais supprimé). Ses dossiers sont réattribués par le Responsable, le mot de passe de sa boîte OVH est retiré et l’historique est conservé.',
       confirmLabel: 'Désactiver',
       reasonLabel: 'Motif',
       details: [
         { k: item.role === 'CREDITOR' ? 'Interlocuteur' : 'Collaborateur', v: personName(item.firstName, item.lastName) },
         { k: 'Rôle', v: ROLE_LABELS[item.role] },
-        ...(user.role === 'DEVELOPER' && item.role !== 'CREDITOR'
-          ? []
-          : [
-              item.role === 'CREDITOR'
-                ? { k: 'Créancier', v: companyName(item.creditor) }
-                : { k: 'Dossiers à réattribuer', v: `${item.cases}${manager ? ` → ${personName(manager.firstName, manager.lastName)}` : ''}` },
-            ]),
+        item.role === 'CREDITOR'
+          ? { k: 'Créancier', v: companyName(item.creditor) }
+          : { k: 'Dossiers à réattribuer', v: `${item.cases}${manager ? ` → ${personName(manager.firstName, manager.lastName)}` : ''}` },
       ],
       onConfirm: async (reason) => {
         await change(`/members/${item.id}/disable`, { body: { reason, cases: item.cases } });
@@ -117,7 +144,7 @@ export function MembersCard() {
   const remove = (item: Member) => {
     const name = personName(item.firstName, item.lastName);
     const partner = item.role === 'CREDITOR';
-    const returned = item.status === 'ACTIVE' && !partner && user.role !== 'DEVELOPER';
+    const returned = item.status === 'ACTIVE' && !partner;
     return confirm({
       tone: 'danger',
       title: `Supprimer le compte de ${name} ?`,
@@ -167,7 +194,6 @@ export function MembersCard() {
     toast({ message: 'Poste 3CX enregistré.', undo: () => void change(`/members/${editing.id}/extension`, { method: 'PUT', body: { extension: before } }) });
     setEditing(null);
   };
-  const kinds = KINDS.filter(([id]) => id !== 'creditors' || user.role !== 'DEVELOPER');
   const test = KINDS.find(([id]) => id === kind)?.[2] ?? (() => true);
   const rows = data.members.filter((item) => test(item) && matches(query, item.firstName, item.lastName, item.email, item.login));
   const open = data.members.find((item) => item.id === openId);
@@ -194,16 +220,12 @@ export function MembersCard() {
       barTone: 'success',
       opens: 'team',
     },
-    ...(user.role === 'DEVELOPER'
-      ? []
-      : [
-          {
-            label: 'Accès créanciers',
-            value: String(partners.filter(active).length),
-            sub: partners.length ? `pour ${plural(firms, 'créancier')}` : 'aucun accès ouvert',
-            opens: 'creditors' as const,
-          },
-        ]),
+    {
+      label: 'Accès créanciers',
+      value: String(partners.filter(active).length),
+      sub: partners.length ? `pour ${plural(firms, 'créancier')}` : 'aucun accès ouvert',
+      opens: 'creditors' as const,
+    },
     {
       label: '2FA à activer',
       value: String(exposed.length),
@@ -224,7 +246,7 @@ export function MembersCard() {
     setKind(next);
     setQuery('');
   };
-  return (
+  const content = (
     <>
       {handed && (
         <Alerte
@@ -249,44 +271,37 @@ export function MembersCard() {
           </div>
         </Alerte>
       )}
-      <section aria-label="Synthèse des comptes" className={layout.card}>
-        <div className={css.figures}>
-          {figures.map(({ opens, ...figure }) =>
-            opens ? (
-              <button key={figure.label} type="button" className={css.figure} aria-pressed={kind === opens} onClick={() => show(opens)}>
-                <Indicateur variant="cell" {...figure} />
-              </button>
-            ) : (
-              <div key={figure.label} className={css.figure}>
-                <Indicateur variant="cell" {...figure} />
-              </div>
-            ),
-          )}
-        </div>
-      </section>
+      {!children && (
+        <section aria-label="Synthèse des comptes" className={layout.card}>
+          <div className={css.figures}>
+            {figures.map(({ opens, ...figure }) =>
+              opens ? (
+                <button key={figure.label} type="button" className={css.figure} aria-pressed={kind === opens} onClick={() => show(opens)}>
+                  <Indicateur variant="cell" {...figure} />
+                </button>
+              ) : (
+                <div key={figure.label} className={css.figure}>
+                  <Indicateur variant="cell" {...figure} />
+                </div>
+              ),
+            )}
+          </div>
+        </section>
+      )}
       <Carte
         title="Collaborateurs"
         description="Rôle unique : Responsable du recouvrement"
         padding="none"
-        actionLabel={data.canInvite ? (inviting ? 'Fermer' : '+ Créer un compte') : undefined}
+        actionLabel={data.canInvite && !children ? (inviting ? 'Fermer' : '+ Créer un compte') : undefined}
         onAction={() => setInviting(!inviting)}
       >
         {inviting && <InviteForm creditors={data.creditors} onDone={() => setInviting(false)} />}
-        <div className={layout.between} style={{ padding: 'var(--sp-3) var(--sp-5)' }}>
-          <Onglets
-            label="Type de compte"
-            items={kinds.map(([id, label, match]) => ({
-              label,
-              count: data.members.filter(match).length,
-              selected: id === kind,
-              pick: () => {
-                setKind(id);
-                setOpenId(null);
-              },
-            }))}
-          />
-          <Champ type="search" label="Rechercher un compte" hideLabel placeholder="Nom, e-mail ou identifiant" value={query} onChange={setQuery} />
-        </div>
+        {!children && (
+          <div className={layout.between} style={{ padding: 'var(--sp-3) var(--sp-5)' }}>
+            <Onglets label="Type de compte" items={toolbar.tabs ?? []} />
+            <Champ type="search" label="Rechercher un compte" hideLabel placeholder="Nom, e-mail ou identifiant" value={query} onChange={setQuery} />
+          </div>
+        )}
         <Tableau
           caption="Collaborateurs"
           hideCaption
@@ -311,12 +326,6 @@ export function MembersCard() {
                   <span className={layout.strong}>{personName(row.firstName, row.lastName)}</span>
                   <EmailLink address={row.email} />
                   {row.login && <span className={layout.hint}>Identifiant : {row.login}</span>}
-                  {/* Told by the API to the Directors and the Responsable du recouvrement only (11/12/2026). */}
-                  {row.personalMobile && (
-                    <span className={layout.hint}>
-                      Mobile personnel : <LienTelephone number={row.personalMobile} />
-                    </span>
-                  )}
                 </span>
               ),
             },
@@ -440,6 +449,13 @@ export function MembersCard() {
       )}
     </>
   );
+  if (!children) return content;
+  return children({
+    actions: data.canInvite ? [{ label: inviting ? 'Fermer' : '+ Créer un compte', primary: true, kbd: 'N', onPress: () => setInviting(!inviting) }] : [],
+    toolbar,
+    figures: { label: 'Synthèse des comptes', stats: figures.map(({ opens: _, ...figure }) => figure) },
+    content,
+  });
 }
 
 function InviteForm({ creditors, onDone }: { creditors: { id: string; name: string }[]; onDone: () => void }) {
@@ -505,9 +521,11 @@ function InviteForm({ creditors, onDone }: { creditors: { id: string; name: stri
       <div className={layout.form}>
         <Champ label="Prénom" required value={firstName} onChange={setFirstName} />
         <Champ label="Nom" required value={lastName} onChange={setLastName} />
-        <Champ
+        <ChampEmail
           label={partner ? 'Adresse e-mail' : 'Adresse professionnelle'}
-          type="email"
+          // A colleague's own box is not open yet when it is typed: only the address of a creditor is looked at.
+          check={partner ? checkEmail : undefined}
+          detailed
           required
           value={email}
           placeholder={partner ? 'nom@entreprise.fr' : 'initiales@legarec.fr'}

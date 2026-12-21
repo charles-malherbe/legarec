@@ -1,6 +1,6 @@
-import { Spotlight, useSpotlight, type SpotlightStore } from '@mantine/spotlight';
-import '@mantine/spotlight/styles.layer.css';
-import { useEffect, useId, useLayoutEffect, useReducer, useRef, type ReactNode } from 'react';
+import { Portal } from 'radix-ui';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { PiegeFocus } from './hooks';
 import { Alerte } from './Alerte';
 import { Bouton } from './Bouton';
 import { Icone } from './Icone';
@@ -20,8 +20,8 @@ export interface SearchHit {
   kind?: SearchHitKind;
 }
 export interface PaletteRechercheProps {
-  /** Opens and closes it: the shortcuts of the Topbar (« / », Ctrl+K) and its button. */
-  store: SpotlightStore;
+  /** Open: by the shortcuts of the Topbar (« / », Ctrl+K) and its button. */
+  opened: boolean;
   onClose: () => void;
   hits: SearchHit[];
   query: string;
@@ -128,16 +128,20 @@ function Marked({ text, query }: { text: string; query: string }) {
 }
 
 /**
- * The search of the whole application and the moves to its screens, on the Spotlight of Mantine (11/12/2026). What is
- * found comes ready from the API: nothing is filtered here. Spotlight moves the choice with the arrows and opens it with
- * Entrée (`data-action`); what it does not say to screen readers (a list, its options, the one chosen, how many were
- * found) is said here, hence options of our own in a list of our own, which scrolls by itself (13/12/2026).
+ * The search of the whole application and the moves to its screens (11/12/2026; our own window since 19/12/2026, in place
+ * of the Spotlight of Mantine). What is found comes ready from the API: nothing is filtered here. The arrows move the
+ * choice and Entrée opens it; the list, its options, the one chosen and how many were found are said to screen readers,
+ * and the list scrolls by itself to the one chosen (13/12/2026).
  */
-export function PaletteRecherche({ store, onClose, hits, query, onQuery, onOpen, loading, error, onRetry }: PaletteRechercheProps) {
-  const { opened, selected } = useSpotlight(store);
-  // The arrows move the choice in the store without a word to who reads it: a key pressed reads it again.
-  const [, reread] = useReducer((count: number) => count + 1, 0);
+export function PaletteRecherche({ opened, ...props }: PaletteRechercheProps) {
+  return opened ? <Palette {...props} /> : null;
+}
+
+function Palette({ onClose, hits, query, onQuery, onOpen, loading, error, onRetry }: Omit<PaletteRechercheProps, 'opened'>) {
   const id = useId();
+  // The focus goes back where it was when the window closes.
+  const [opener] = useState(() => document.activeElement as HTMLElement | null);
+  useEffect(() => () => void setTimeout(() => opener?.focus?.(), 0), [opener]);
   const listId = `palette-${id.replace(/[^\w-]/gu, '')}`;
   const list = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -147,24 +151,29 @@ export function PaletteRecherche({ store, onClose, hits, query, onQuery, onOpen,
   // In the order of the screen, which the arrows follow.
   const ordered = groups.flatMap((group) => hits.filter((hit) => hit.group === group));
   const shown = ordered.map((hit) => hit.id).join('\n');
-  // Spotlight looks for the options in the list it is told of: this one.
-  useEffect(() => {
-    store.updateState((state) => ({ ...state, listId }));
-    return () => store.updateState((state) => ({ ...state, listId: '' }));
-  }, [store, listId]);
   // The answer comes after the letters: the first of the new list is the one Entrée opens.
-  // With the list itself, before a key is pressed on it.
-  useLayoutEffect(() => {
-    if (!opened) return;
-    const options = list.current?.querySelectorAll('[data-action]') ?? [];
-    options.forEach((option, index) => option.toggleAttribute('data-selected', index === 0));
-    store.setState({ ...store.getState(), selected: options.length > 0 ? 0 : -1 });
-  }, [opened, shown, store]);
-  /** The mouse chooses as the arrows do: one result marked at a time. */
+  const [choice, setChoice] = useState({ list: shown, index: 0 });
+  const selected = ordered.length === 0 ? -1 : choice.list === shown ? Math.min(choice.index, ordered.length - 1) : 0;
   const choose = (index: number) => {
-    if (store.getState().selected === index) return;
-    list.current?.querySelectorAll('[data-action]').forEach((option, at) => option.toggleAttribute('data-selected', at === index));
-    store.setState({ ...store.getState(), selected: index });
+    setChoice({ list: shown, index });
+    document.getElementById(`${id}-${index}`)?.scrollIntoView?.({ block: 'nearest' });
+  };
+  const open = (hit: SearchHit) => {
+    onClose();
+    onQuery('');
+    onOpen(hit);
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (ordered.length === 0) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      choose((selected + step + ordered.length) % ordered.length);
+    } else if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      const hit = ordered[selected];
+      if (hit) open(hit);
+    }
   };
   const clear = () => {
     onQuery('');
@@ -182,129 +191,144 @@ export function PaletteRecherche({ store, onClose, hits, query, onQuery, onOpen,
         ? `Aucun résultat pour « ${typed} ».`
         : `${count} résultat${count > 1 ? 's' : ''}`;
   return (
-    <Spotlight.Root
-      store={store}
-      shortcut={null}
-      query={query}
-      onQueryChange={onQuery}
-      size={560}
-      yOffset="12vh"
-      zIndex={420}
-      transitionProps={{ duration: 0 }}
-      // The page is neither darkened nor blurred (HANDOFF.md, « Recherche globale »); a click beside the window closes it.
-      overlayProps={{ backgroundOpacity: 0, blur: 0 }}
-      classNames={{ inner: css.inner, content: css.searchModal, body: css.command }}
-      attributes={{ content: { 'aria-label': 'Rechercher dans Legarec' } }}
-    >
-      <div className={css.commandHead}>
-        {busy ? <span aria-hidden className={css.spinner} /> : <Icone icon="search" size={16} />}
-        <Spotlight.Search
-          ref={field}
-          unstyled
-          placeholder="Débiteur, SIRET, SIREN, facture…"
-          classNames={{ wrapper: css.commandField, input: css.commandInput }}
-          maxLength={200}
-          onKeyDown={reread}
-          data-autofocus
-          role="combobox"
-          aria-label="Rechercher dans Legarec"
-          aria-autocomplete="list"
-          aria-expanded={count > 0}
-          aria-controls={listId}
-          aria-activedescendant={chosen ? `${id}-${selected}` : undefined}
-        />
-        {query && <Bouton label="Effacer la recherche" icon="x" iconOnly variant="ghost" size="xs" onPress={clear} />}
-        {/* On a phone the window takes the whole screen: nothing beside it to click on. */}
-        <span className={css.close}>
-          <Bouton label="Fermer" variant="ghost" size="sm" onPress={onClose} />
-        </span>
-      </div>
-      {error && (
-        <Alerte
-          tone="danger"
-          compact
-          text="Les débiteurs, créanciers et factures n’ont pas pu être cherchés : le serveur n’a pas répondu."
-          actionLabel={onRetry ? 'Réessayer' : undefined}
-          onAction={() => {
-            onRetry?.();
-            field.current?.focus();
-          }}
-          layout={{ margin: 'var(--sp-2)', flex: 'none' }}
-        />
-      )}
-      {/* Always there, so that what changes is said: how many results, « Recherche… », or none. */}
-      <p role="status" className={nothing ? css.commandEmpty : css.said}>
-        {status}
-      </p>
-      {nothing && !busy && (
-        <div className={css.emptyAction}>
-          <Bouton variant="secondary" size="sm" label="Effacer la recherche" onPress={clear} />
-        </div>
-      )}
-      <div ref={list} id={listId} role="listbox" aria-label="Résultats" aria-busy={busy || undefined} hidden={count === 0} className={css.commandList}>
-        {groups.map((group, position) => (
-          <div key={group} role="group" aria-labelledby={`${id}-group-${position}`}>
-            <div id={`${id}-group-${position}`} className={css.commandHeading} role="presentation">
-              {group}
+    <Portal.Root>
+      {/* The page is neither darkened nor blurred (HANDOFF.md, « Recherche globale »); a click beside the window closes it. */}
+      <div
+        className={css.inner}
+        role="presentation"
+        data-modal-open="true"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
+      >
+        <PiegeFocus>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Rechercher dans Legarec"
+            tabIndex={-1}
+            className={css.searchModal}
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape') return;
+              event.preventDefault();
+              event.stopPropagation();
+              onClose();
+            }}
+          >
+            <div className={css.command}>
+              <div className={css.commandHead}>
+                {busy ? <span aria-hidden className={css.spinner} /> : <Icone icon="search" size={16} />}
+                <span className={css.commandField}>
+                  <input
+                    ref={field}
+                    className={css.commandInput}
+                    placeholder="Débiteur, SIRET, SIREN, facture…"
+                    value={query}
+                    onChange={(event) => onQuery(event.currentTarget.value)}
+                    maxLength={200}
+                    autoComplete="off"
+                    onKeyDown={onKeyDown}
+                    data-autofocus
+                    role="combobox"
+                    aria-label="Rechercher dans Legarec"
+                    aria-autocomplete="list"
+                    aria-expanded={count > 0}
+                    aria-controls={listId}
+                    aria-activedescendant={chosen ? `${id}-${selected}` : undefined}
+                  />
+                </span>
+                {query && <Bouton label="Effacer la recherche" icon="x" iconOnly variant="ghost" size="xs" onPress={clear} />}
+                {/* On a phone the window takes the whole screen: nothing beside it to click on. */}
+                <span className={css.close}>
+                  <Bouton label="Fermer" variant="ghost" size="sm" onPress={onClose} />
+                </span>
+              </div>
+              {error && (
+                <Alerte
+                  tone="danger"
+                  compact
+                  text="Les débiteurs, créanciers et factures n’ont pas pu être cherchés : le serveur n’a pas répondu."
+                  actionLabel={onRetry ? 'Réessayer' : undefined}
+                  onAction={() => {
+                    onRetry?.();
+                    field.current?.focus();
+                  }}
+                  layout={{ margin: 'var(--sp-2)', flex: 'none' }}
+                />
+              )}
+              {/* Always there, so that what changes is said: how many results, « Recherche… », or none. */}
+              <p role="status" className={nothing ? css.commandEmpty : css.said}>
+                {status}
+              </p>
+              {nothing && !busy && (
+                <div className={css.emptyAction}>
+                  <Bouton variant="secondary" size="sm" label="Effacer la recherche" onPress={clear} />
+                </div>
+              )}
+              <div ref={list} id={listId} role="listbox" aria-label="Résultats" aria-busy={busy || undefined} hidden={count === 0} className={css.commandList}>
+                {groups.map((group, position) => (
+                  <div key={group} role="group" aria-labelledby={`${id}-group-${position}`}>
+                    <div id={`${id}-group-${position}`} className={css.commandHeading} role="presentation">
+                      {group}
+                    </div>
+                    {hits
+                      .filter((hit) => hit.group === group)
+                      .map((hit) => {
+                        const index = ordered.indexOf(hit);
+                        const icon = hit.kind ? ICONS[hit.kind] : undefined;
+                        return (
+                          <button
+                            type="button"
+                            tabIndex={-1}
+                            data-selected={index === selected || undefined}
+                            key={hit.id}
+                            id={`${id}-${index}`}
+                            role="option"
+                            aria-selected={index === selected}
+                            className={css.commandItem}
+                            // The focus stays in the field.
+                            onMouseDown={(event) => event.preventDefault()}
+                            onPointerMove={() => index !== selected && choose(index)}
+                            onClick={() => open(hit)}
+                          >
+                            <span aria-hidden className={css.hitBadge} data-kind={hit.kind}>
+                              {icon ? <Icone icon={icon} size={16} /> : hit.initials}
+                            </span>
+                            <span className={css.grow}>
+                              <span className={css.title}>
+                                <Marked text={hit.title} query={typed} />
+                              </span>
+                              {hit.sub && (
+                                <span className={css.hint}>
+                                  <Marked text={hit.sub} query={typed} />
+                                </span>
+                              )}
+                            </span>
+                          </button>
+                        );
+                      })}
+                  </div>
+                ))}
+              </div>
+              <div className={css.commandFoot}>
+                {count > 0 && (
+                  <>
+                    <span>
+                      <kbd className={css.kbd}>↑</kbd> <kbd className={css.kbd}>↓</kbd> choisir
+                    </span>
+                    <span>
+                      <kbd className={css.kbd}>Entrée</kbd> ouvrir
+                    </span>
+                  </>
+                )}
+                <span>
+                  <kbd className={css.kbd}>Échap</kbd> fermer
+                </span>
+              </div>
             </div>
-            {hits
-              .filter((hit) => hit.group === group)
-              .map((hit) => {
-                const index = ordered.indexOf(hit);
-                const icon = hit.kind ? ICONS[hit.kind] : undefined;
-                return (
-                  <button
-                    type="button"
-                    data-action
-                    tabIndex={-1}
-                    key={hit.id}
-                    id={`${id}-${index}`}
-                    role="option"
-                    aria-selected={index === selected}
-                    className={css.commandItem}
-                    // The focus stays in the field.
-                    onMouseDown={(event) => event.preventDefault()}
-                    onPointerMove={() => choose(index)}
-                    onClick={() => {
-                      onClose();
-                      onQuery('');
-                      onOpen(hit);
-                    }}
-                  >
-                    <span aria-hidden className={css.hitBadge} data-kind={hit.kind}>
-                      {icon ? <Icone icon={icon} size={16} /> : hit.initials}
-                    </span>
-                    <span className={css.grow}>
-                      <span className={css.title}>
-                        <Marked text={hit.title} query={typed} />
-                      </span>
-                      {hit.sub && (
-                        <span className={css.hint}>
-                          <Marked text={hit.sub} query={typed} />
-                        </span>
-                      )}
-                    </span>
-                  </button>
-                );
-              })}
           </div>
-        ))}
+        </PiegeFocus>
       </div>
-      <div className={css.commandFoot}>
-        {count > 0 && (
-          <>
-            <span>
-              <kbd className={css.kbd}>↑</kbd> <kbd className={css.kbd}>↓</kbd> choisir
-            </span>
-            <span>
-              <kbd className={css.kbd}>Entrée</kbd> ouvrir
-            </span>
-          </>
-        )}
-        <span>
-          <kbd className={css.kbd}>Échap</kbd> fermer
-        </span>
-      </div>
-    </Spotlight.Root>
+    </Portal.Root>
   );
 }

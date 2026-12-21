@@ -1,29 +1,50 @@
+/* The measures of Legarec: 44 × 28 px, 36 × 22 px small; the thumb leaves 3 px all round. */
 .root {
+  --w: 44px;
+  --h: var(--control-xs);
+  --thumb: 22px;
   display: inline-flex;
-}
-.body {
   align-items: center;
   gap: var(--sp-2h);
+  cursor: pointer;
 }
-.labelWrapper {
-  padding: 0;
+.root[data-size='sm'] {
+  --w: 36px;
+  --h: 22px;
+  --thumb: 16px;
 }
 .label {
-  padding: 0;
   font-size: var(--fs-base);
   color: var(--text);
   cursor: pointer;
 }
-/* Off: the grey of Legarec; on: the marine (more specific than the rules of Mantine for its own colours). */
-.root .track.track {
-  --switch-bg: var(--border-strong);
-  border: 0;
+/* Off: the grey of Legarec; on: the marine. */
+.track {
   position: relative;
-  min-height: 0;
-  overflow: visible;
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  width: var(--w);
+  height: var(--h);
+  margin: 0;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--r-full);
+  background: var(--border-strong);
+  cursor: pointer;
+  transition: background-color 150ms ease;
 }
-.root input:checked + .track.track {
-  --switch-bg: var(--marine);
+.track[data-state='checked'] {
+  background: var(--marine);
+}
+.track:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+/* Every button is 44 px high on a phone (tokens.css): not the track, which became a disc (20/12/2026). */
+.root .track[data-state] {
+  min-height: 0;
 }
 /* On a phone the controls are 44 px high: the switch keeps its shape, and an invisible area of that height takes the touch. */
 .track::before {
@@ -32,11 +53,19 @@
   inset: calc((100% - var(--target)) / 2) 0;
 }
 .thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--thumb);
+  height: var(--thumb);
+  border-radius: var(--r-full);
   background-color: var(--white);
   box-shadow: var(--shadow-knob);
   color: var(--text-3);
-  align-items: center;
-  justify-content: center;
+  transition: transform 150ms ease;
+}
+.thumb[data-state='checked'] {
+  transform: translateX(calc(var(--w) - var(--thumb) - 6px));
 }
 .root[data-locked] .track {
   opacity: 0.6;

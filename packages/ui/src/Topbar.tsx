@@ -1,10 +1,9 @@
 import { emailText, fullName } from '@legarec/contracts';
-import { FocusTrap, Indicator, Portal } from '@mantine/core';
-import { createSpotlight } from '@mantine/spotlight';
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { Portal } from 'radix-ui';
+import { PiegeFocus } from './hooks';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import type { Affichage } from './affichage';
-import { Avatar } from './Avatar';
 import { Badge } from './Badge';
 import { Bouton } from './Bouton';
 import { Icone } from './Icone';
@@ -12,6 +11,8 @@ import { PaletteRecherche, type SearchHit } from './PaletteRecherche';
 import { toggledLowVision } from './BoutonMalvoyant';
 import type { IconName } from './icons';
 import { isShortcutBlocked } from './shortcuts';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './shadcn/tooltip';
+import tones from './tones.module.css';
 import css from './Topbar.module.css';
 import type { Tone } from './types';
 
@@ -20,7 +21,7 @@ export interface TopbarNotification {
   text: string;
   meta: string;
   href: string;
-  symbol: string;
+  icon: IconName;
   tone: Tone;
   unread: boolean;
 }
@@ -42,7 +43,7 @@ export interface TopbarProps {
     onRetry?: () => void;
   };
   /** `soon`: a page not finished yet, greyed with « Bientôt », still offered (DECISIONS.md, 28/11/2026). */
-  createItems: { label: string; href: string; icon: IconName; key: string; soon?: boolean }[];
+  createItems: { group?: string; label: string; href: string; icon: IconName; key: string; soon?: boolean }[];
   notifications: { items: TopbarNotification[]; onRead: (id: string) => void; onReadAll: () => void; href: string; preferencesHref: string };
   accountLinks: { label: string; href: string; icon: IconName; hint?: string }[];
   /** « Aa » beside the search, at every width, opens the panel « Affichage » (DECISIONS.md, 28/11/2026). */
@@ -66,14 +67,16 @@ const PRESENCE = {
   pause: ['En pause', 'Appels mis en attente'],
   absent: ['Absent', 'Appels renvoyés au remplaçant'],
 } as const;
-const THEMES = { light: 'Clair', dark: 'Sombre', system: 'Système' } as const;
+const THEMES = { light: ['Clair', 'sun'], dark: ['Sombre', 'moon'], system: ['Système', 'screen'] } as const satisfies Record<string, [string, IconName]>;
 type Panel = 'create' | 'notif' | 'account' | null;
-/** The presence on the avatar, as the Indicator of Mantine draws it (17/12/2026). */
+/** The presence on the avatar, a dot at its bottom right (17/12/2026). */
 const TOPBAR_DOT = { dispo: 'var(--success)', pause: 'var(--warning)', absent: 'var(--text-3)' } as const;
 
 export function Topbar(props: TopbarProps) {
   const [panel, setPanel] = useState<Panel>(null);
-  const [[palette, { open: openPalette, close: closePalette }]] = useState(createSpotlight);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const openPalette = useCallback(() => setPaletteOpen(true), []);
+  const closePalette = useCallback(() => setPaletteOpen(false), []);
   const [keys, setKeys] = useState(false);
   const [onlyUnread, setOnlyUnread] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -82,14 +85,20 @@ export function Topbar(props: TopbarProps) {
   const goAt = useRef(0);
   const { account, presence, display, notifications, search } = props;
   const unread = notifications.items.filter((item) => item.unread).length;
+  const shown = notifications.items.filter((item) => !onlyUnread || item.unread);
   // « Rechercher un dossier » of the page « Page introuvable » (14/12/2026): the search opens on arrival, once.
   const location = useLocation();
   const navigate = useNavigate();
+  const asked = !!(location.state as { search?: unknown } | null)?.search;
+  const [askedAt, setAskedAt] = useState<string | null>(null);
+  if (asked && askedAt !== location.key) {
+    setAskedAt(location.key);
+    setPaletteOpen(true);
+  }
   useEffect(() => {
-    if (!(location.state as { search?: unknown } | null)?.search) return;
-    openPalette();
+    if (!asked) return;
     void navigate(`${location.pathname}${location.search}${location.hash}`, { replace: true, state: null });
-  }, [location, navigate, openPalette]);
+  }, [asked, location, navigate]);
   const toggle = (next: Panel) => () => setPanel(panel === next ? null : next);
   const close = () => setPanel(null);
   const initials = account.name
@@ -136,6 +145,17 @@ export function Topbar(props: TopbarProps) {
     document.addEventListener('mousedown', outside);
     return () => document.removeEventListener('mousedown', outside);
   }, [panel]);
+
+  /** The letter beside each entry of « Créer » opens it while the list is open (shown since the mock-up, it did nothing). */
+  const createByKey = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (panel !== 'create' || event.ctrlKey || event.metaKey || event.altKey) return;
+    const item = props.createItems.find((one) => one.key === event.key.toUpperCase());
+    if (!item) return;
+    event.preventDefault();
+    event.stopPropagation();
+    close();
+    void navigate(item.href);
+  };
 
   const { onGoTo } = props;
   useEffect(() => {
@@ -207,74 +227,80 @@ export function Topbar(props: TopbarProps) {
             aria-label="Débiteur, SIRET, SIREN, facture… Rechercher dans Legarec"
             onClick={() => openPalette()}
           >
-            <Icone icon="search" size={16} />
+            <Icone icon="search" size={18} />
             <span className={css.searchText}>Débiteur, SIRET, SIREN, facture…</span>
             <kbd aria-hidden className={css.searchKbd} />
           </button>
         </div>
         <div className={css.tools}>
-          <div className={css.anchor}>
+          <div className={css.anchor} onKeyDown={createByKey}>
             <button type="button" className={css.create} aria-expanded={panel === 'create'} aria-label="Créer" onClick={toggle('create')}>
-              <Icone icon="plus" size={16} />
+              <Icone icon="plus" size={18} />
               <span className={css.createText}>Créer</span>
+              <span className={css.chevron}>
+                <Icone icon="chevron-down" size={14} />
+              </span>
             </button>
             {panel === 'create' && (
               <nav aria-label="Créer" className={css.panel} data-width="create">
-                <span className={css.panelTitle}>Créer</span>
-                {props.createItems.map((item) => (
-                  <Link key={item.label} to={item.href} className={css.entry} data-soon={item.soon || undefined} onClick={close}>
-                    <Icone icon={item.icon} size={16} color="var(--text-3)" />
-                    <span className={css.grow}>{item.label}</span>
-                    {item.soon && (
-                      <span className={css.soon}>
-                        Bientôt<span className={css.hidden}> disponible</span>
-                      </span>
-                    )}
-                    <span className={css.hint}>{item.key}</span>
-                  </Link>
+                {[...new Set(props.createItems.map((item) => item.group))].map((group) => (
+                  <div key={group ?? ''} role="group" aria-label={group ?? 'Créer'} className={css.createGroup}>
+                    <span aria-hidden className={css.panelTitle}>
+                      {group ?? 'Créer'}
+                    </span>
+                    {props.createItems
+                      .filter((item) => item.group === group)
+                      .map((item) => (
+                        <Link key={item.label} to={item.href} className={css.entry} data-soon={item.soon || undefined} onClick={close}>
+                          <Icone icon={item.icon} size={18} color="var(--marine-text)" />
+                          <span className={css.grow}>{item.label}</span>
+                          {item.soon && (
+                            <span className={css.soon}>
+                              Bientôt<span className={css.hidden}> disponible</span>
+                            </span>
+                          )}
+                          <span className={css.hint}>{item.key}</span>
+                        </Link>
+                      ))}
+                  </div>
                 ))}
               </nav>
             )}
           </div>
           <span aria-hidden className={css.divider} />
-          <Link to={props.helpHref} className={`${css.iconButton} ${css.help}`} aria-label="Centre d'aide" title="Centre d'aide">
-            <Icone icon="help" size={18} />
-            <span data-icon-label>Aide</span>
-          </Link>
+          <Named name="Centre d'aide">
+            <Link to={props.helpHref} className={`${css.iconButton} ${css.help}`} aria-label="Centre d'aide">
+              <Icone icon="help" size={20} />
+              <span data-icon-label>Aide</span>
+            </Link>
+          </Named>
           <div className={css.anchor}>
-            <button
-              type="button"
-              className={css.iconButton}
-              aria-expanded={panel === 'notif'}
-              aria-label={`Notifications, ${unread} non lues`}
-              onClick={toggle('notif')}
-            >
-              {/* Two words in the text of the button, in this order: « Notifications 4 », found as such at the start of its
+            <Named name="Notifications" keys="Maj N">
+              <button
+                type="button"
+                className={css.iconButton}
+                aria-expanded={panel === 'notif'}
+                aria-label={`Notifications, ${unread} non lues`}
+                onClick={toggle('notif')}
+              >
+                {/* Two words in the text of the button, in this order: « Notifications 4 », found as such at the start of its
                   name (WCAG 2.5.3; axe glues « Notifications4 », and read « 4Notifications » with the count first). The word
                   comes first in the text, and is drawn after the bell by `order`. */}
-              <span data-icon-label className={css.bellLabel}>
-                Notifications
-              </span>{' '}
-              {/* The count of the unread on the bell: the Indicator of Mantine (17/12/2026), hidden at 0, « 99+ » beyond. */}
-              <Indicator
-                inline
-                disabled={unread === 0}
-                label={unread}
-                maxValue={99}
-                size={18}
-                offset={2}
-                withBorder
-                color="var(--solid-danger)"
-                classNames={{ indicator: css.unread }}
-              >
-                <Icone icon="bell" size={18} />
-              </Indicator>
-            </button>
+                <span data-icon-label className={css.bellLabel}>
+                  Notifications
+                </span>{' '}
+                {/* The count of the unread on the bell (17/12/2026), hidden at 0, « 99+ » beyond. */}
+                <span className={css.indicator}>
+                  <Icone icon="bell" size={20} />
+                  {unread > 0 && <span className={css.unread}>{unread > 99 ? '99+' : unread}</span>}
+                </span>
+              </button>
+            </Named>
             {panel === 'notif' && (
               <section aria-label="Notifications" className={css.panel} data-width="notif">
                 <div className={css.notifHead}>
                   <span className={css.strong}>Notifications</span>
-                  <Bouton variant="link" size="sm" label="Tout marquer comme lu" onPress={notifications.onReadAll} />
+                  {unread > 0 && <Bouton variant="link" size="sm" label="Tout marquer comme lu" onPress={notifications.onReadAll} />}
                 </div>
                 <div role="group" aria-label="Filtrer" className={css.notifTabs}>
                   <button type="button" aria-pressed={!onlyUnread} onClick={() => setOnlyUnread(false)}>
@@ -284,33 +310,39 @@ export function Topbar(props: TopbarProps) {
                     Non lues ({unread})
                   </button>
                 </div>
+                {shown.length === 0 && (
+                  <p className={css.noNotif}>
+                    <Icone icon="bell" size={20} />
+                    {onlyUnread ? 'Aucune notification non lue' : 'Aucune notification'}
+                  </p>
+                )}
                 <ul className={css.notifs}>
-                  {notifications.items
-                    .filter((item) => !onlyUnread || item.unread)
-                    .map((item) => (
-                      <li key={item.id}>
-                        <Link
-                          to={item.href}
-                          className={css.notif}
-                          data-unread={item.unread || undefined}
-                          onClick={() => {
-                            notifications.onRead(item.id);
-                            close();
-                          }}
-                        >
-                          <Avatar initials={item.symbol} title="" size={32} tone={item.tone} />
-                          <span className={css.grow}>
-                            <span className={css.notifText}>{item.text}</span>
-                            <span className={css.hint}>{item.meta}</span>
+                  {shown.map((item) => (
+                    <li key={item.id}>
+                      <Link
+                        to={item.href}
+                        className={css.notif}
+                        data-unread={item.unread || undefined}
+                        onClick={() => {
+                          notifications.onRead(item.id);
+                          close();
+                        }}
+                      >
+                        <span aria-hidden className={`${tones.tone} ${css.mark}`} data-tone={item.tone}>
+                          <Icone icon={item.icon} size={16} />
+                        </span>
+                        <span className={css.grow}>
+                          <span className={css.notifText}>{item.text}</span>
+                          <span className={css.hint}>{item.meta}</span>
+                        </span>
+                        {item.unread && (
+                          <span className={css.notifDot}>
+                            <span className={css.hidden}>Non lue</span>
                           </span>
-                          {item.unread && (
-                            <span className={css.notifDot}>
-                              <span className={css.hidden}>Non lue</span>
-                            </span>
-                          )}
-                        </Link>
-                      </li>
-                    ))}
+                        )}
+                      </Link>
+                    </li>
+                  ))}
                 </ul>
                 <div className={css.notifFoot}>
                   <Link to={notifications.href} onClick={close}>
@@ -334,25 +366,24 @@ export function Topbar(props: TopbarProps) {
               title={`Mon compte · ${fullName(account.name)}`}
               onClick={toggle('account')}
             >
-              <Indicator inline position="bottom-end" size={11} offset={4} withBorder color={TOPBAR_DOT[presence.value]} classNames={{ indicator: css.dot }}>
+              <span className={css.indicator}>
                 <span aria-hidden className={css.initials} data-initials={initials} />
-              </Indicator>
+                <span aria-hidden className={css.dot} style={{ background: TOPBAR_DOT[presence.value] }} />
+              </span>
+              {/* The name on a wide screen (20/12/2026): whose session this is, at a glance on a shared computer. */}
+              <span className={css.accountName}>{fullName(account.name)}</span>
+              <span className={css.chevron}>
+                <Icone icon="chevron-down" size={14} />
+              </span>
             </button>
             {panel === 'account' && (
               <section ref={accountPanel} aria-label="Compte" className={css.panel} data-width="account" onKeyDown={moveInAccount}>
                 {/* « Voir mon profil », a button at the top right of the identity (14/12/2026): the profile, where the name is changed. */}
                 <div className={css.identity}>
-                  <Indicator
-                    inline
-                    position="bottom-end"
-                    size={11}
-                    offset={4}
-                    withBorder
-                    color={TOPBAR_DOT[presence.value]}
-                    classNames={{ indicator: css.dot }}
-                  >
+                  <span className={css.indicator}>
                     <span aria-hidden className={css.initials} data-size="lg" data-initials={initials} />
-                  </Indicator>
+                    <span aria-hidden className={css.dot} style={{ background: TOPBAR_DOT[presence.value] }} />
+                  </span>
                   <span className={css.grow}>
                     <span className={css.strong}>{fullName(account.name)}</span>
                     <span className={css.hint} data-ellipsis title={emailText(account.email)}>
@@ -408,7 +439,7 @@ export function Topbar(props: TopbarProps) {
                     aria-pressed={display.value.display.lowVision}
                     onClick={() => display.onChange(toggledLowVision(display.value))}
                   >
-                    <Icone icon="eye" size={16} color="var(--text-3)" />
+                    <Icone icon="eye" size={18} color="var(--text-3)" />
                     <span className={css.grow}>
                       <span>Mode malvoyant</span>
                       <span className={css.hint}>
@@ -426,7 +457,8 @@ export function Topbar(props: TopbarProps) {
                         aria-checked={display.value.theme === theme}
                         onClick={() => display.onChange({ ...display.value, theme })}
                       >
-                        {THEMES[theme]}
+                        <Icone icon={THEMES[theme][1]} size={14} />
+                        {THEMES[theme][0]}
                       </button>
                     ))}
                   </div>
@@ -440,7 +472,7 @@ export function Topbar(props: TopbarProps) {
                       setKeys(true);
                     }}
                   >
-                    <Icone icon="list" size={16} color="var(--text-3)" />
+                    <Icone icon="keyboard" size={18} color="var(--text-3)" />
                     <span className={css.grow}>Raccourcis clavier</span>
                     <kbd className={css.kbd}>?</kbd>
                   </button>
@@ -458,7 +490,7 @@ export function Topbar(props: TopbarProps) {
                             props.onLock?.();
                           }}
                         >
-                          <Icone icon="lock" size={16} color="var(--text-3)" />
+                          <Icone icon="lock" size={18} color="var(--text-3)" />
                           <span className={css.grow}>
                             <span>Verrouiller</span>
                             <span className={css.hint}>Votre code à 4 chiffres rouvre l’espace</span>
@@ -466,7 +498,7 @@ export function Topbar(props: TopbarProps) {
                         </button>
                       ) : (
                         <Link to={props.lockHref ?? '/compte'} className={css.entry} onClick={close}>
-                          <Icone icon="lock" size={16} color="var(--text-3)" />
+                          <Icone icon="lock" size={18} color="var(--text-3)" />
                           <span className={css.grow}>
                             <span>Verrouiller</span>
                             <span className={css.hint}>Choisir d’abord un code à 4 chiffres</span>
@@ -476,7 +508,7 @@ export function Topbar(props: TopbarProps) {
                     </>
                   )}
                   <button type="button" className={css.entry} data-danger onClick={props.onLogout}>
-                    <Icone icon="logout" size={16} />
+                    <Icone icon="logout" size={18} />
                     Se déconnecter
                   </button>
                 </div>
@@ -504,9 +536,24 @@ export function Topbar(props: TopbarProps) {
         </div>
       )}
 
-      <PaletteRecherche store={palette} onClose={closePalette} {...search} />
+      <PaletteRecherche opened={paletteOpen} onClose={closePalette} {...search} />
       {keys && <KeysDialog groups={props.keyGroups} onClose={() => setKeys(false)} />}
     </div>
+  );
+}
+
+/** The name of an icon button under it, with its keys (20/12/2026); its `aria-label` already says it to screen readers. */
+function Named({ name, keys, children }: { name: string; keys?: string; children: ReactNode }) {
+  return (
+    <TooltipProvider delayDuration={300}>
+      <Tooltip>
+        <TooltipTrigger asChild>{children}</TooltipTrigger>
+        <TooltipContent side="bottom">
+          {name}
+          {keys && <span className={css.tipKeys}>{keys}</span>}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 
@@ -559,7 +606,7 @@ function Dialog({
   const [opener] = useState(() => document.activeElement as HTMLElement | null);
   useEffect(() => () => void setTimeout(() => opener?.focus?.(), 0), [opener]);
   return (
-    <Portal>
+    <Portal.Root>
       <div
         role="presentation"
         data-modal-open="true"
@@ -568,7 +615,7 @@ function Dialog({
           if (event.target === event.currentTarget) onClose?.();
         }}
       >
-        <FocusTrap active>
+        <PiegeFocus>
           <div
             role={role}
             aria-modal="true"
@@ -585,9 +632,9 @@ function Dialog({
           >
             {children}
           </div>
-        </FocusTrap>
+        </PiegeFocus>
       </div>
-    </Portal>
+    </Portal.Root>
   );
 }
 

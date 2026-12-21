@@ -113,12 +113,15 @@ describe('litigation in a minimal follow-up', () => {
     expect((await open('officerA', [fresh])).body).toEqual({ code: 'ALREADY_IN_LITIGATION' });
   });
 
-  it('is read by whoever reads the case, followed only by whoever acts on it', async () => {
+  it('is read by whoever reads the case, followed only by whoever acts on it, the Developer on every case', async () => {
     const mine = await caseOf(test.s.officerA, 'Contentieux Cloison', { consent: false });
     const directors = await caseOf(test.s.director, 'Contentieux Direction', { consent: false });
     // Not on a case of another officer, nor on one the Director does not hold.
     expect((await open('officerB', [mine])).status).toBe(404);
     expect((await open('director', [mine])).status).toBe(403);
+    // The Developer opens one on a Director's case too (19/12/2026, « sans limite »).
+    const alsoDirectors = await caseOf(test.s.director, 'Contentieux Direction Bis', { consent: false });
+    expect((await open('developer', [alsoDirectors])).status).toBe(204);
     expect((await open('director', [directors])).status).toBe(204);
     expect((await open('officerA', [mine])).status).toBe(204);
     const file = (await fileOf('director', mine))!;
@@ -127,7 +130,10 @@ describe('litigation in a minimal follow-up', () => {
     expect((await fileOf('manager', mine))!.canAct).toBe(true);
     expect((await call('director', 'POST', `/litigation/${file.id}/stage`, { stage: 'PAYMENT_ORDER', version: 1 })).status).toBe(403);
     expect((await call('officerB', 'PUT', `/litigation/${file.id}`, { court: 'x', partnerName: '', version: 1 })).status).toBe(404);
-    expect((await call('developerAlone', 'GET', '/litigation')).status).toBe(403);
+    // The Developer reads it all, follows it in his own name on an officer's case and on a Director's (19/12/2026).
+    expect((await call('developerAlone', 'GET', '/litigation')).status).toBe(200);
+    expect((await fileOf('developerAlone', mine))!.canAct).toBe(true);
+    expect((await fileOf('developer', directors))!.canAct).toBe(true);
     // The rules hold in PostgreSQL too, whoever writes.
     await expect(rows("UPDATE litigation_files SET stage = 'ENFORCEABLE_TITLE', version = version + 1 WHERE id = $1", [file.id])).rejects.toThrow(
       /one step at a time/u,

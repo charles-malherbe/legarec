@@ -707,7 +707,8 @@ describe('several people at the same time', () => {
       ['debtorB', 'debtor', '/debtor/sample/cases', [unassigned]],
       ['officerA', 'staff', '/staff/sample/cases', [ofA]],
       ['officerB', 'staff', '/staff/sample/cases', [ofB]],
-      ['developer', 'staff', '/staff/sample/cases', []],
+      // The Developer reads every case, a Director's included (19/12/2026).
+      ['developer', 'staff', '/staff/sample/cases', [ofA, ofB, unassigned, ofDirector]],
       ['director', 'staff', '/staff/sample/cases', [ofA, ofB, unassigned, ofDirector]],
     ];
     const answers = await Promise.all(

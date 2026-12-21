@@ -1,0 +1,179 @@
+/*
+ * Tailwind v4 for the shadcn/ui components of packages/ui (decision of 19/12/2026, Mantine replaced lot by lot).
+ * Every value is a variable of tokens.css: nothing new, both modes and the low-vision mode follow by themselves.
+ * The default palette of Tailwind is cleared: a class copied from shadcn that names a grey or a blue of Tailwind draws
+ * nothing, so the default look of shadcn never shows (as Mantine's blue before).
+ * Preflight on since Mantine left (lot `sans-mantine`): its reset in place of Mantine's, in a layer, so tokens.css,
+ * styles.css and the CSS modules, outside any layer, always win.
+ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@import 'tw-animate-css';
+
+/* The boxes to tick keep the margin of the browser, which the preflight takes away: the screens were drawn with it. */
+@layer base {
+  input[type='checkbox'] {
+    margin: 3px 3px 3px 4px;
+  }
+  input[type='radio'] {
+    margin: 3px 3px 0 5px;
+  }
+  /* The round choices as the radio of shadcn/ui, in a blue that reads as blue (20/12/2026): a ring, then its dot. */
+  @media not (forced-colors: active) {
+    input[type='radio'] {
+      appearance: none;
+      box-sizing: border-box;
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--r-full);
+      background: var(--surface);
+      cursor: pointer;
+    }
+    input[type='radio']:checked {
+      border: 5px solid var(--data-3);
+    }
+    input[type='radio']:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+  /* The titles without a style of their own (the legal pages) keep the size of the browser. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: revert;
+    font-size: revert;
+    font-weight: revert;
+  }
+  /* A link in a text stays underlined, so that it is not told by its colour alone. */
+  a {
+    text-decoration: revert;
+  }
+  /* The lists keep their numbers, bullets and indent too: those drawn without any say so in their own CSS. */
+  ol,
+  ul {
+    list-style: revert;
+    padding: revert;
+  }
+}
+
+/* The components of the library, the only place where Tailwind classes are written. */
+@source '../../ui/src';
+
+/* Dark mode: data-theme="dark" on <html>, as tokens.css. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme inline {
+  --color-*: initial;
+  --color-white: var(--white);
+  --color-black: #000;
+
+  /* The names shadcn's components use. */
+  --color-background: var(--surface-2);
+  --color-foreground: var(--text);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--marine);
+  --color-primary-foreground: var(--on-primary);
+  --color-secondary: var(--surface-3);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--text-3);
+  --color-accent: var(--surface-3);
+  --color-accent-foreground: var(--text);
+  --color-destructive: var(--danger-fg);
+  --color-destructive-foreground: var(--on-primary);
+  --color-border: var(--border);
+  --color-input: var(--border-strong);
+  --color-ring: var(--marine);
+  --color-overlay: var(--overlay);
+  --color-chart-1: var(--data-1);
+  --color-chart-2: var(--data-2);
+  --color-chart-3: var(--data-3);
+  --color-chart-4: var(--or);
+  --color-chart-5: var(--ardoise);
+
+  /* The menu (shadcn « Sidebar », 20/12/2026). */
+  --color-sidebar: var(--surface);
+  --color-sidebar-foreground: var(--text);
+  --color-sidebar-accent: var(--bleu-pale);
+  --color-sidebar-accent-foreground: var(--marine-text);
+  --color-sidebar-border: var(--border);
+
+  /* The colours of the brand and the tones of tokens.css, under their own names. */
+  --color-marine: var(--marine);
+  --color-marine-hover: var(--marine-hover);
+  --color-marine-text: var(--marine-text);
+  --color-nuit: var(--nuit);
+  --color-brand-marine: var(--brand-marine);
+  --color-or: var(--or);
+  --color-or-clair: var(--or-clair);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-surface-dark: var(--surface-dark);
+  --color-border-strong: var(--border-strong);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-success-border: var(--success-border);
+  --color-success-fg: var(--success-fg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-border: var(--warning-border);
+  --color-warning-fg: var(--warning-fg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-border: var(--danger-border);
+  --color-danger-fg: var(--danger-fg);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-info-border: var(--info-border);
+  --color-info-fg: var(--info-fg);
+  --color-violet: var(--violet);
+  --color-violet-bg: var(--violet-bg);
+  --color-violet-border: var(--violet-border);
+  --color-violet-fg: var(--violet-fg);
+
+  --font-sans: var(--font-text);
+  --font-title: var(--font-title);
+  --font-brand: var(--font-brand);
+  --font-mono: var(--font-mono);
+
+  /* Sizes of text: those of tokens.css (line heights of Tailwind kept). */
+  --text-2xs: var(--fs-2xs);
+  --text-xs: var(--fs-xs);
+  --text-sm: var(--fs-sm);
+  --text-base: var(--fs-base);
+  --text-md: var(--fs-md);
+  --text-lg: var(--fs-lg);
+  --text-xl: var(--fs-xl);
+  --text-2xl: var(--fs-2xl);
+  --text-3xl: var(--fs-3xl);
+
+  --radius-xs: var(--r-xs);
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+  --radius-full: var(--r-full);
+
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+
+  /* The grid of 4 px of tokens.css is Tailwind's own (p-1 = 4px…). Heights of the controls by name. */
+  --spacing-control-xs: var(--control-xs);
+  --spacing-control-sm: var(--control-sm);
+  --spacing-control-md: var(--control-md);
+  --spacing-control-lg: var(--control-lg);
+  --spacing-target: var(--target);
+}

@@ -45,18 +45,18 @@ export const charteCss = (assets: CharteAssets) => `
   .title { margin: 2mm 0 0; font-size: 18pt; letter-spacing: -0.02em; }
   .title + .rule { margin: 2.4mm 0 4.5mm; }
   .meta { margin: 0 0 4mm; border-top: 0.26mm solid var(--line); border-bottom: 0.26mm solid var(--line); font-size: 9pt; }
-  .meta td { padding: 2.2mm 4mm 2.2mm 0; vertical-align: top; }
+  .meta td { padding: 1.9mm 4mm 1.9mm 0; vertical-align: top; }
   .label { display: block; margin-bottom: 0.4mm; font-weight: 500; font-size: 7.5pt; line-height: 1.3; color: var(--slate); }
   .meta .value { display: block; font-weight: 500; }
   .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin: 1mm 0 4mm; }
-  .party { padding: 3mm 4.5mm; border: 0.26mm solid var(--line); border-radius: 2.5mm; font-size: 9pt; line-height: 1.4; break-inside: avoid; }
+  .party { padding: 2.6mm 4.5mm; border: 0.26mm solid var(--line); border-radius: 2.5mm; font-size: 9pt; line-height: 1.4; break-inside: avoid; }
   .party h3 { margin: 0 0 1.4mm; font-weight: 500; font-size: 7.5pt; line-height: 1.3; letter-spacing: 0; color: var(--slate); }
   .party .name { margin-bottom: 0.6mm; font-weight: 700; font-size: 11pt; line-height: 1.3; color: var(--navy); }
-  h2 { margin: 4.5mm 0 2mm; font-size: 12.5pt; line-height: 1.25; break-after: avoid; }
+  h2 { margin: 3.6mm 0 2mm; font-size: 12.5pt; line-height: 1.25; break-after: avoid; }
   h2::after { content: ''; display: block; width: 9mm; height: 0.8mm; margin-top: 1.5mm; border-radius: 0.4mm; background: var(--gold); }
   /* Tables of lines: a pale head, a thin rule under each line, never a line cut by a page. */
   .lines th { padding: 2mm 2.6mm; background: var(--head); font-weight: 500; font-size: 7.5pt; line-height: 1.3; color: var(--slate); text-align: left; vertical-align: bottom; }
-  .lines td { padding: 1.6mm 2.6mm; border-bottom: 0.26mm solid var(--line); vertical-align: top; }
+  .lines td { padding: 1.5mm 2.6mm; border-bottom: 0.26mm solid var(--line); vertical-align: top; }
   .lines tr { break-inside: avoid; }
   .lines .num { text-align: right; }
   .lines tfoot td { border-bottom: 0; }
@@ -71,7 +71,7 @@ export const charteCss = (assets: CharteAssets) => `
   .totals td:last-child { text-align: right; white-space: nowrap; }
   .grand { display: flex; justify-content: space-between; gap: 4mm; margin-top: 0.8mm; padding: 2mm 2.6mm; background: var(--navy); color: #FFFFFF; font-weight: 700; font-size: 10.5pt; white-space: nowrap; }
   /* A box to read first (payment), a frame for the law. */
-  .box { margin: 3mm 0; padding: 2.4mm 4mm; background: var(--panel); border-left: 1mm solid var(--gold); border-radius: 0 2mm 2mm 0; break-inside: avoid; }
+  .box { margin: 2.2mm 0; padding: 2.4mm 4.5mm; background: var(--panel); border-left: 1mm solid var(--gold); border-radius: 0 2mm 2mm 0; break-inside: avoid; }
   .box p { margin: 0 0 1mm; }
   .box p:last-child { margin-bottom: 0; }
   .box b, .box strong { color: var(--navy); }
@@ -79,8 +79,10 @@ export const charteCss = (assets: CharteAssets) => `
   .frame p { margin: 0 0 1mm; }
   .frame p:last-child { margin-bottom: 0; }
   .frame b, .frame strong { color: var(--navy); }
-  .sign { display: flex; gap: 8mm; margin-top: 5mm; break-inside: avoid; }
-  .sign .slot { flex: 1; min-height: 26mm; padding: 3.5mm 4.5mm; border: 0.26mm solid var(--frame); border-radius: 2.5mm; }
+  /* A slot to sign: its words at the top, then at least 24 mm left free for the signature and the stamp. */
+  .sign { display: flex; gap: 8mm; margin-top: 4mm; break-inside: avoid; }
+  .sign .slot { flex: 1; display: flex; flex-direction: column; padding: 3.5mm 4.5mm; border: 0.26mm solid var(--frame); border-radius: 2.5mm; }
+  .sign .free { flex: 1; min-height: 24mm; }
   .small { font-size: 8pt; color: var(--slate); }
   .empty { color: var(--slate); }
   /* A reference of the firm (case, invoice) is never cut at the end of a line. */

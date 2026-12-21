@@ -1,4 +1,3 @@
-import { cssVariablesResolver, publicTheme } from '@legarec/tokens';
 import {
   ActivationPage,
   BarreProgression,
@@ -15,7 +14,6 @@ import {
   ToastProvider,
 } from '@legarec/ui';
 import { signedIn } from '@legarec/platform';
-import { MantineProvider } from '@mantine/core';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, Outlet, Route, Routes, useNavigate } from 'react-router';
@@ -71,7 +69,7 @@ function LoginPage() {
 export function App() {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } }));
   return (
-    <MantineProvider theme={publicTheme} cssVariablesResolver={cssVariablesResolver}>
+    <>
       <QueryClientProvider client={client}>
         <BarreProgression />
         <PortailContext value="partenaires">
@@ -104,6 +102,6 @@ export function App() {
           </SaufMaintenance>
         </PortailContext>
       </QueryClientProvider>
-    </MantineProvider>
+    </>
   );
 }

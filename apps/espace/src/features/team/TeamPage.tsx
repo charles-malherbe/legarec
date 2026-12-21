@@ -8,11 +8,9 @@ import {
   HistogrammeGroupe,
   Identifiant,
   Legende,
-  PageHeader,
   Pagination,
   Progression,
   Tableau,
-  Toolbar,
   type AvatarProps,
   type Tone,
 } from '@legarec/ui';
@@ -20,13 +18,12 @@ import { useState, type ReactNode } from 'react';
 import { Link, Navigate } from 'react-router';
 import { useApi } from '../../app/data';
 import { useExport } from '../../app/exportFile';
-import { useCurrentUser } from '../../app/session';
 import layout from '@legarec/ui/layout.module.css';
 import { pageOf } from '../../shared/paging';
 import { listState, matches } from '../../shared/listState';
+import { ReportsFrame } from '../reports/ReportsFrame';
 import { useTranscription } from '../calls/TranscriptionAppel';
 import { useRecording } from '../calls/useRecording';
-import { MembersCard } from './MembersCard';
 import css from './Team.module.css';
 
 const PRESENCE: Record<Agent['presence'], { avatar: AvatarProps['presence']; tone: Tone }> = {
@@ -47,25 +44,15 @@ const STATS = ['Appels passés', 'Taux de joignabilité', 'Promesses obtenues', 
 const HOURS = [{ name: 'Appels', color: 'var(--data-2)' }];
 
 /**
- * `/equipe`: the accounts for the Developer, who reads no report; for the others, the section « Équipe » of « Rapports »
- * (13/12/2026), where old links and the shortcut T lead. The Gestionnaire is refused before (`canOpen`).
+ * `/equipe`: the section « Équipe » of « Rapports » (13/12/2026), where old links and the shortcut T lead; the Developer's
+ * too since he has the rights of the Director (19/12/2026). The Gestionnaire is refused before (`canOpen`).
  */
 export function TeamRoute() {
-  const user = useCurrentUser();
-  return user.role === 'DEVELOPER' ? <TeamPage /> : <Navigate to="/rapports?onglet=equipe" replace />;
+  return <Navigate to="/rapports?onglet=equipe" replace />;
 }
 
 /** `sections`: the tabs of « Rapports », shown under its header when the page is one of its sections. */
 export function TeamPage({ sections }: { sections?: ReactNode }) {
-  const user = useCurrentUser();
-  // The Developer supports accounts but sees neither activity nor calls.
-  if (user.role === 'DEVELOPER')
-    return (
-      <>
-        <PageHeader title="Équipe" description="Comptes des collaborateurs et postes 3CX" />
-        <MembersCard />
-      </>
-    );
   return <Activity sections={sections} />;
 }
 
@@ -129,74 +116,69 @@ function Activity({ sections }: { sections?: ReactNode }) {
   const span = period === 'day' ? `Aujourd’hui, ${today()}` : PERIODS.find(([id]) => id === period)?.[2];
   const online = agents.filter((item) => item.presence !== 'AWAY').length;
   return (
-    <>
-      <PageHeader
-        title={sections ? 'Rapports' : 'Équipe'}
-        loading={isPending}
-        description="Activité des gestionnaires et appels passés · réservé aux responsables et à la direction"
-        status={data && telephony ? { label: `${online} gestionnaires en ligne sur ${agents.length}`, tone: 'success' } : undefined}
-        statsLabel="Activité de l'équipe"
-        stats={
-          !data
-            ? // Loading: the frames of the figures, and no word under them. After an error: nothing.
-              isPending
-              ? STATS.map((label) => ({ label, value: '' }))
-              : []
-            : telephony
-              ? [
-                  {
-                    label: 'Appels passés',
-                    value: data ? `${total('calls').toLocaleString('fr-FR')} / ${total('goal').toLocaleString('fr-FR')}` : '',
-                    bar: data ? (total('calls') / Math.max(1, total('goal'))) * 100 : 0,
-                    barTone: 'marine',
-                    sub: 'objectif de l’équipe',
-                  },
-                  {
-                    label: 'Taux de joignabilité',
-                    value: data ? `${Math.round((total('reached') / Math.max(1, total('calls'))) * 100)} %` : '',
-                    sub: `${total('reached')} débiteurs joints`,
-                  },
-                  promisesStat,
-                  cashedStat,
-                  { label: 'Durée moyenne', value: data.summary?.averageDuration ?? '—', sub: 'par appel abouti' },
-                ]
-              : [
-                  { label: 'Appels passés', ...unknown },
-                  { label: 'Taux de joignabilité', ...unknown },
-                  promised ? promisesStat : { label: 'Promesses obtenues', ...unknown },
-                  cashedStat,
-                  { label: 'Durée moyenne', ...unknown },
-                ]
-        }
-        actions={[
-          { label: 'Exporter le rapport', loading: exporting, onPress: () => void exportFile(`/team/export?period=${period}`) },
-          { label: 'Objectifs de l’équipe', primary: true, kbd: 'N', href: '/parametres/regles' },
-        ]}
-      />
-      {sections}
-      <Toolbar
-        label="Période et filtres"
-        tabsLabel="Période"
-        placeholder={telephony ? 'Gestionnaire, débiteur, SIRET…' : 'Gestionnaire, créancier suivi…'}
-        query={query}
-        onQuery={setQuery}
-        tabs={PERIODS.map(([id, label]) => ({ label, selected: id === period, pick: () => setPeriod(id) }))}
-        filters={
-          telephony
+    <ReportsFrame
+      description={`${span} · activité des gestionnaires et appels passés`}
+      sections={sections}
+      actions={[
+        { label: 'Exporter le rapport', loading: exporting, onPress: () => void exportFile(`/team/export?period=${period}`) },
+        { label: 'Objectifs de l’équipe', primary: true, kbd: 'N', href: '/parametres/regles' },
+      ]}
+      figures={{
+        label: "Activité de l'équipe",
+        loading: isPending,
+        stats: !data
+          ? // Loading: the frames of the figures, and no word under them. After an error: nothing.
+            isPending
+            ? STATS.map((label) => ({ label, value: '' }))
+            : []
+          : telephony
             ? [
                 {
-                  label: 'Créancier',
-                  value: creditor,
-                  options: [
-                    { value: 'all', label: 'Tous les créanciers' },
-                    ...[...new Set((data?.calls ?? []).map((item) => item.creditor))].map((value) => ({ value, label: companyName(value) })),
-                  ],
-                  onChange: setCreditor,
+                  label: 'Appels passés',
+                  value: data ? `${total('calls').toLocaleString('fr-FR')} / ${total('goal').toLocaleString('fr-FR')}` : '',
+                  bar: data ? (total('calls') / Math.max(1, total('goal'))) * 100 : 0,
+                  barTone: 'marine',
+                  sub: 'objectif de l’équipe',
                 },
+                {
+                  label: 'Taux de joignabilité',
+                  value: data ? `${Math.round((total('reached') / Math.max(1, total('calls'))) * 100)} %` : '',
+                  sub: `${total('reached')} débiteurs joints`,
+                },
+                promisesStat,
+                cashedStat,
+                { label: 'Durée moyenne', value: data.summary?.averageDuration ?? '—', sub: 'par appel abouti' },
               ]
-            : []
-        }
-      />
+            : [
+                { label: 'Appels passés', ...unknown },
+                { label: 'Taux de joignabilité', ...unknown },
+                promised ? promisesStat : { label: 'Promesses obtenues', ...unknown },
+                cashedStat,
+                { label: 'Durée moyenne', ...unknown },
+              ],
+      }}
+      toolbar={{
+        label: 'Période et filtres',
+        tabsLabel: 'Période',
+        placeholder: telephony ? 'Gestionnaire, débiteur, SIRET…' : 'Gestionnaire, créancier suivi…',
+        query,
+        onQuery: setQuery,
+        tabs: PERIODS.map(([id, label]) => ({ label, selected: id === period, pick: () => setPeriod(id) })),
+        filters: telephony
+          ? [
+              {
+                label: 'Créancier',
+                value: creditor,
+                options: [
+                  { value: 'all', label: 'Tous les créanciers' },
+                  ...[...new Set((data?.calls ?? []).map((item) => item.creditor))].map((value) => ({ value, label: companyName(value) })),
+                ],
+                onChange: setCreditor,
+              },
+            ]
+          : [],
+      }}
+    >
       {!data ? (
         <div className={layout.card}>
           <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
@@ -206,7 +188,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
           {/* What needs acting on first (17/12/2026), above the managers and their detail. */}
           {data.alerts.length > 0 && (
             <Carte title="Points d'attention" padding="none">
-              <ul className={layout.list}>
+              <ul className={css.alerts}>
                 {data.alerts.map((text) => (
                   <li key={text}>
                     <span aria-hidden className={layout.dot} data-tone="warning" />
@@ -216,11 +198,14 @@ function Activity({ sections }: { sections?: ReactNode }) {
               </ul>
             </Carte>
           )}
-          <div className={layout.columns}>
+          <div className={`${layout.columns} ${layout.even}`}>
             <div className={layout.wide}>
               <Carte
                 title="Gestionnaires"
-                description={`${span} · cliquez sur une ligne pour le détail`}
+                fill
+                badge={telephony ? `${online} en ligne sur ${agents.length}` : undefined}
+                badgeTone="success"
+                description="Cliquez sur une ligne pour le détail"
                 padding="none"
                 footer={
                   <Legende
@@ -298,7 +283,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
                               <span className={layout.tightStack}>
                                 <Progression
                                   value={row.goal ? (row.calls / row.goal) * 100 : 0}
-                                  tone={row.goal && row.calls / row.goal >= 0.7 ? 'success' : 'or'}
+                                  tone={row.goal && row.calls / row.goal >= 0.7 ? 'success' : 'marine'}
                                   size="md"
                                   label={`Appels de ${fullName(row.name)}`}
                                 />
@@ -312,7 +297,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
                             key: 'reached',
                             label: 'Joints',
                             align: 'right' as const,
-                            value: (row: Agent) => (row.calls ? `${row.reached} · ${Math.round((row.reached / row.calls) * 100)} %` : '—'),
+                            value: (row: Agent) => (row.calls ? `${row.reached} · ${Math.round((row.reached / row.calls) * 100)}\u00a0%` : '—'),
                           },
                         ]),
                     ...(!promised
@@ -340,6 +325,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
               {current && (
                 <Carte
                   title={fullName(current.name)}
+                  fill
                   description={`${current.roleLabel} · ${current.scope}`}
                   badge={telephony ? current.status : undefined}
                   badgeTone={PRESENCE[current.presence].tone}
@@ -487,6 +473,6 @@ function Activity({ sections }: { sections?: ReactNode }) {
           )}
         </Carte>
       )}
-    </>
+    </ReportsFrame>
   );
 }

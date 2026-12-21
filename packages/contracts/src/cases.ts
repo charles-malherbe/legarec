@@ -1,12 +1,12 @@
 import { z } from 'zod';
 import { checkCoordinate, coordinateKind } from './communication';
-import { emailCheckVerdict } from './emailChecks';
 import { creditorRequestItem } from './creditorRequests';
 import { invoiceState, scenarioCode } from './creditors';
 import { caseStatus } from './dashboard';
 import { isValidSiret, sirenOf } from './debtorAccess';
 import { isValidSiren } from './firm';
 import { formatDate } from './format';
+import { companyRecord } from './companies';
 import { bodaccFilter, bodaccLevel, debtorBodacc } from './bodacc';
 import { caseInsolvency } from './insolvency';
 import { atMost, ID_MAX } from './limits';
@@ -32,6 +32,8 @@ export const caseListItem = z.object({
   /** The score of the debtor drawn from the BODACC (17/12/2026), once read; null for an individual, a sole trader, or before. */
   bodaccScore: z.number().int().min(0).max(100).nullable(),
   bodaccLevel: bodaccLevel.nullable(),
+  /** The company debtor has ceased, says the register of companies at its last reading (19/12/2026). */
+  companyCeased: z.boolean(),
 });
 export type CaseListItem = z.infer<typeof caseListItem>;
 export const caseFilter = z.enum(['all', 'overdue', 'reminder', 'promise', 'dispute', 'settled', 'unassigned']);
@@ -290,7 +292,14 @@ export const addressConfirmation = z.object({ sending: z.uuid() });
 export const invoiceFigures = z.object({ principal: cents, interest: cents, fees: cents, total: cents, paid: cents, left: cents });
 export type InvoiceFigures = z.infer<typeof invoiceFigures>;
 
+/**
+ * A case in an address (20/12/2026): the SIRET of its company, followed by its reference when the reader sees several cases
+ * of this SIRET (`51233487100088-LGR-2026-00142`).
+ */
+export const CASE_KEY = /^(\d{14})(?:-(.+))?$/u;
 export const caseDetail = caseListItem.extend({
+  /** What follows `/debiteurs/` for this reader (`CASE_KEY`); the identifier for a person, a sole trader or without a SIRET. */
+  path: z.string(),
   creditorRef: z.string(),
   isIndividual: z.boolean(),
   principal: cents,
@@ -303,27 +312,21 @@ export const caseDetail = caseListItem.extend({
    * its level; never for an individual nor a sole trader.
    */
   risk: z.object({ level: z.enum(['HIGH', 'MEDIUM', 'LOW']), label: z.string(), reason: z.string() }).nullable(),
-  /**
-   * `check`: what Hunter.io said of an e-mail address (13/12/2026) and the day it said it; null while it has not been
-   * checked, and for a number.
-   */
   contacts: z.array(
     z.object({
       id: z.string(),
       kind: z.enum(['PHONE', 'EMAIL']),
       value: z.string(),
       verified: z.boolean(),
-      check: z.object({ verdict: emailCheckVerdict, on: z.iso.date() }).nullable(),
     }),
   ),
   /**
    * The e-mail addresses that the application marked as wrong and that nobody touched since, with why and when: after
-   * Resend (question 224, « rebond Resend le 12/11 », `cause` BOUNCE) or after Hunter.io (13/12/2026, `cause` CHECK).
+   * Resend (question 224, « rebond Resend le 12/11 », `cause` BOUNCE), or after Hunter.io until it was removed
+   * (19/12/2026, `cause` CHECK).
    * Never written to: a collaborator may restore one.
    */
   invalidEmails: z.array(z.object({ id: z.string(), value: z.string(), note: z.string(), cause: z.enum(['BOUNCE', 'CHECK']) })),
-  /** « Vérifier l'adresse » is offered (13/12/2026): to whoever acts on the case, while the verification is in service. */
-  canCheckEmails: z.boolean(),
   mainContact: z.object({ name: z.string(), title: z.string(), phone: z.string(), email: z.string(), address: z.string() }),
   aiSummary: z.object({ events: z.number().int(), updated: z.string(), lines: z.array(z.object({ k: z.string(), v: z.string() })) }).nullable(),
   /**
@@ -340,6 +343,8 @@ export const caseDetail = caseListItem.extend({
       amount: cents,
       daysLate: z.number().int(),
       state: invoiceState,
+      /** What is no longer owed of its principal, once cancelled or written off (21/12/2026); 0 otherwise. */
+      waived: cents,
       figures: invoiceFigures,
     }),
   ),
@@ -390,6 +395,8 @@ export const caseDetail = caseListItem.extend({
   insolvency: caseInsolvency.nullable(),
   /** The announcements of the BODACC that name the debtor, and the score drawn from them (17/12/2026). */
   bodacc: debtorBodacc,
+  /** The company debtor as the register of companies knew it at its last reading (19/12/2026); null otherwise. */
+  company: companyRecord.nullable(),
   /** « Demander au créancier » (07/12/2026): the active accounts of the creditor's space, each told by e-mail; 0, nobody could read it. */
   creditorAccounts: z.number().int().nonnegative(),
   /** The main contact of the creditor, asked by e-mail when its space has no active account (question 351); null without an address. */
@@ -586,9 +593,19 @@ export const debtorDetails = z.object({
 export const invoiceStateChange = z.object({ state: invoiceState });
 export const caseNote = z.object({ text: z.string().trim().min(1, { error: 'Écrivez la note.' }).max(5000) });
 
-// ---------------------------------------------------------------- « Lever le litige » (question 305, 07/12/2026)
+// ---------------------------------------------------------------- « Lever la contestation » (question 305, 07/12/2026)
 
 /** Why a dispute is lifted: the history never takes a text typed, PostgreSQL checks the list again (app.lift_dispute). */
 export const DISPUTE_LIFT_REASONS = ['Contestation non fondée', 'Avoir reçu du créancier', 'Accord trouvé avec le débiteur'] as const;
 export type DisputeLiftReason = (typeof DISPUTE_LIFT_REASONS)[number];
 export const disputeLiftBody = z.object({ reason: z.enum(DISPUTE_LIFT_REASONS) });
+
+/** Why a case is held at the request of its creditor (21/12/2026): the same list in PostgreSQL (app.hold_case). */
+export const HOLD_REASONS = [
+  'Négociation directe avec le débiteur',
+  'Geste commercial en cours',
+  'Vérification par le créancier',
+  'Autre demande du créancier',
+] as const;
+export type HoldReason = (typeof HOLD_REASONS)[number];
+export const caseHoldBody = z.object({ reason: z.enum(HOLD_REASONS) });

@@ -1,5 +1,5 @@
 import { emailText, fullName, issuedPassword, mailboxesData, newMailbox, redirectionTarget, type Mailbox } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, Indicateur, Progression, Tableau, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, FenetreModale, Indicateur, Progression, Tableau, useConfirm, useToast } from '@legarec/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { z } from 'zod';
 import { ApiError } from '../../app/api';
@@ -196,7 +196,16 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
         onAction={() => setCreating(true)}
         padding="none"
       >
-        {creating && <CreateForm data={data} onClose={() => setCreating(false)} onIssued={setIssued} onRefused={setRefused} />}
+        {/* « Créer une boîte » in a window over the page (19/12/2026), as the user asked. */}
+        <FenetreModale
+          open={creating}
+          title="Créer une boîte"
+          description="Une boîte OVH MX Plan du domaine legarec.fr."
+          size="compact"
+          onClose={() => setCreating(false)}
+        >
+          <CreateForm data={data} onClose={() => setCreating(false)} onIssued={setIssued} />
+        </FenetreModale>
         <Tableau
           caption="Boîtes e-mail"
           hideCaption
@@ -281,12 +290,10 @@ function CreateForm({
   data,
   onClose,
   onIssued,
-  onRefused,
 }: {
   data: { sizes: number[]; holders: { id: string; name: string }[] };
   onClose: () => void;
   onIssued: OnIssued;
-  onRefused: (text: string) => void;
 }) {
   const change = useChange();
   const confirm = useConfirm();
@@ -294,6 +301,8 @@ function CreateForm({
   const [holderId, setHolderId] = useState('');
   const [sizeMb, setSizeMb] = useState(String(data.sizes.includes(DEFAULT_SIZE) ? DEFAULT_SIZE : (data.sizes[0] ?? DEFAULT_SIZE)));
   const [error, setError] = useState('');
+  // In the window, the refusal is said in it: the page under it is covered.
+  const [refused, setRefused] = useState('');
   const submit = () => {
     const parsed = newMailbox.safeParse({ local: local.trim(), holderId: holderId || null, sizeMb: Number(sizeMb) });
     if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? '');
@@ -318,20 +327,21 @@ function CreateForm({
           // What concerns the address is said under it; the rest above the card.
           const code = failure instanceof ApiError ? (failure.body as { code?: string; fields?: string[] } | undefined) : undefined;
           if (code?.code === 'ADDRESS_TAKEN' || code?.code === 'ADDRESS_OF_MEMBER' || code?.fields?.includes('local')) setError(text);
-          else onRefused(text);
+          else setRefused(text);
         }
       },
     });
   };
   return (
     <form
-      className={`${layout.form} ${css.pad}`}
+      className={layout.form}
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
     >
-      <Champ label="Adresse" value={local} suffix="@legarec.fr" placeholder="initiales" error={error} autocomplete="off" onChange={setLocal} />
+      {refused && <Alerte tone="danger" title="Action non faite" text={refused} />}
+      <Champ label="Adresse" value={local} suffix="@legarec.fr" placeholder="initiales" error={error} autocomplete="off" autoFocus onChange={setLocal} />
       <Champ
         label="Collaborateur"
         type="select"

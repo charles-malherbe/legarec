@@ -1,5 +1,6 @@
 import { companyName, emailText, forwardRecipients, fullName, type EmailThread } from '@legarec/contracts';
-import { Alerte, Bouton, Champ, ChampChoix, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Champ, ChampChoix, useConfirm, useToast, ChampEmail } from '@legarec/ui';
+import { checkEmail } from '../../app/emailCheck';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { useApi, useChange } from '../../app/data';
@@ -104,9 +105,10 @@ export function ForwardMessage({ mail, from, onClose }: { mail: EmailThread; fro
         )
       ) : (
         <>
-          <Champ
+          <ChampEmail
             label="Adresse e-mail"
-            type="email"
+            check={checkEmail}
+            detailed
             value={address}
             onChange={setAddress}
             maxLength={254}

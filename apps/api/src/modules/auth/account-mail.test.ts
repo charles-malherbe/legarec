@@ -183,18 +183,38 @@ describe('the alerts of the Director (question 247)', () => {
     const worker = await start();
     await rows("UPDATE notifications SET emailed_at = now() WHERE kind IN ('SUPPORT_ACTION', 'DEBTOR_ACCESS_ALERT') AND emailed_at IS NULL");
     const [director] = await rows<{ email: string }>('SELECT email FROM users WHERE id = $1', [test.s.director]);
+    const [developer] = await rows<{ email: string }>('SELECT email FROM users WHERE id = $1', [test.s.developer]);
     await support(test.s.director, test.s.manager);
     await support(test.s.director, test.s.developer);
     await support(test.s.director, test.s.director);
     await rows("INSERT INTO notifications (user_id, kind, actor_id, target_id) VALUES ($1, 'DEBTOR_ACCESS_ALERT', $1, $1)", [test.s.director]);
+    // The copies say who really did it: the manager and the Director, never the Developer in their place.
+    expect(
+      (
+        await rows<{ actor: string }>("SELECT actor_id AS actor FROM notifications WHERE user_id = $1 AND kind = 'SUPPORT_ACTION' AND emailed_at IS NULL", [
+          test.s.developer,
+        ])
+      )
+        .map(({ actor }) => actor)
+        .sort(),
+    ).toEqual([test.s.manager, test.s.director].sort());
     const sms = worker.smsApi.sent.length;
-    expect(await queueDirectorAlerts(worker.asWorker)).toBe(1);
+    // Copied to the Developer, who is e-mailed too (19/12/2026, « sans limite »): what the manager and the Director did, not
+    // what he did himself.
+    expect(await queueDirectorAlerts(worker.asWorker)).toBe(2);
     const mails = await worker.run();
-    expect(mails.map(({ name, to }) => [name, to])).toEqual([['ops-alert', director!.email]]);
-    expect(mails[0]!.data).toMatchObject({
-      alert: { title: 'Alerte de sécurité', description: directorAlertDescription(2, true), is_critical: true, severity_label: 'Sécurité' },
-    });
-    expect(mails[0]!.html).not.toContain(test.s.officerA);
+    expect(mails.map(({ name, to }) => [name, to]).sort()).toEqual(
+      [
+        ['ops-alert', director!.email],
+        ['ops-alert', developer!.email],
+      ].sort(),
+    );
+    for (const mail of mails) {
+      expect(mail.data).toMatchObject({
+        alert: { title: 'Alerte de sécurité', description: directorAlertDescription(2, true), is_critical: true, severity_label: 'Sécurité' },
+      });
+      expect(mail.html).not.toContain(test.s.officerA);
+    }
     expect(worker.smsApi.sent).toHaveLength(sms);
     // Taken once.
     expect(await queueDirectorAlerts(worker.asWorker)).toBe(0);
@@ -207,10 +227,11 @@ describe('the alerts of the Director (question 247)', () => {
     try {
       await support(test.s.director, test.s.manager);
       await support(second.id, test.s.manager);
-      expect(await queueDirectorAlerts(worker.asWorker)).toBe(2);
+      // And the Developer, who was copied both (19/12/2026, « sans limite »).
+      expect(await queueDirectorAlerts(worker.asWorker)).toBe(3);
       await rows("UPDATE users SET role = 'CLAIMS_OFFICER' WHERE id = $1", [second.id]);
       const mails = await worker.run();
-      expect(mails.map(({ name }) => name)).toEqual(['ops-alert']);
+      expect(mails.map(({ name }) => name)).toEqual(['ops-alert', 'ops-alert']);
     } finally {
       await rows('DELETE FROM notifications WHERE user_id = $1', [second.id]);
       await rows("UPDATE users SET role = 'CLAIMS_OFFICER' WHERE id = $1", [second.id]);

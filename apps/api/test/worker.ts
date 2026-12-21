@@ -64,14 +64,13 @@ import { Database, type Transaction } from '../src/platform/database/database';
 import { createLogger } from '../src/platform/logging/logger';
 import { BodaccClient, BodaccRecords, SimulatedBodacc, type BodaccFetch } from '../src/insolvency/bodacc';
 import { SIMULATED_DEBTORS } from '../src/insolvency/bodacc.debtors.sample';
+import { SimulatedCompanies } from '../src/companies/register';
+import { companyRecordJobs } from '../src/modules/companies/company-records.jobs';
 import { bodaccDebtorJobs } from '../src/modules/insolvency/bodacc-debtors.jobs';
-import { HunterClient, SimulatedVerifier, type HunterFetch } from '../src/emails/hunter';
-import { emailCheckJobs } from '../src/modules/email-checks/email-checks.jobs';
 import { accountingJobs, ibanDigester, type AccountingParts } from '../src/modules/accounting/accounting.jobs';
 import { SimulatedBankFeed, type BankFeed } from '../src/modules/accounting/bank-feed';
 import { Ledgers } from '../src/modules/payments/ledger';
 import { Audit } from '../src/platform/audit/audit';
-import type { EmailChecksSetup } from '../src/modules/settings/services';
 import { bodaccJobs } from '../src/modules/insolvency/bodacc.jobs';
 import { startWorkers } from '../src/platform/queue/jobs';
 import { operationsAlert } from '../src/platform/queue/maintenance';
@@ -111,7 +110,6 @@ export function startMailWorker(
     companies,
     bodacc,
     telephony,
-    hunter,
     bank,
   }: {
     ai?: AiSetup;
@@ -138,8 +136,6 @@ export function startMailWorker(
     };
     /** Stands for 3CX: without it, the simulated telephony answers, with a short silence for every recording. */
     telephony?: Telephony;
-    /** Stands for Hunter.io, the verification « Production »: without it, the answer is drawn from the address itself. */
-    hunter?: HunterFetch;
     /** Stands for GoCardless, the reading of the bank « Production »: without it, the simulated provider answers. */
     bank?: BankFeed;
   } = {},
@@ -209,11 +205,6 @@ export function startMailWorker(
   const mailServer = new SimulatedMailServer();
   /** The SMS account of SMS Partner, as the worker sees it outside « Production » of the SMS. */
   const smsApi = new SimulatedSmsApi();
-  /**
-   * Paramètres techniques › Vérification des e-mails as the worker reads it (13/12/2026), changed by a test: outside
-   * production, the answer drawn from the address itself; Hunter.io when the test stands for it.
-   */
-  const checks = { setup: { real: Boolean(hunter), active: true, monthly: 100, automatic: true } as EmailChecksSetup, simulated: new SimulatedVerifier() };
   const bankFeed = new SimulatedBankFeed();
   const accounting: AccountingParts = {
     vault,
@@ -402,14 +393,8 @@ export function startMailWorker(
     },
     documents: documentJobs(storageFor(test.config), new SimulatedScanner()),
     checks: {
-      ...emailCheckJobs({
-        vault,
-        setup: () => checks.setup,
-        // No wait between two calls: the tests ask a few at a time.
-        hunter: new HunterClient(hunter ?? (() => Promise.reject(new Error('a test never reaches a provider'))), 1_000, 0),
-        simulated: checks.simulated,
-        logger,
-      }),
+      // The register of companies (19/12/2026): made up.
+      ...companyRecordJobs({ directory: new SimulatedCompanies(), logger }),
       // The BODACC of each company debtor (17/12/2026): made up, unless a test stands for the DILA.
       ...bodaccDebtorJobs({
         setup: () => ({ active: true, real: Boolean(bodacc?.records) }),
@@ -467,8 +452,6 @@ export function startMailWorker(
     /** What left by SMTP and arrives by IMAP. */
     mailServer,
     smsApi,
-    /** The verification of the e-mails (Hunter.io): its settings, changed by a test, and the simulated answers. */
-    checks,
     /** Comptabilité: the bank read (`syncBank`), the simulated provider whose lines a test writes. */
     accounting,
     bankFeed,
@@ -481,7 +464,8 @@ export function startMailWorker(
       // A worker just started has not reached Valkey yet: publishing then would say nothing of the tasks.
       for (let i = 0; i < 300 && valkey.status !== 'ready'; i += 1) await new Promise((resolve) => setTimeout(resolve, 10));
       await publisher.publish();
-      for (let i = 0; i < 400; i += 1) {
+      // Up to 15 s: a file queues tens of tasks, which took 3.6 s here and over 4 s on a busy runner (20/12/2026).
+      for (const end = Date.now() + 15_000; Date.now() < end;) {
         const { rows } = await test.database.admin.query('SELECT 1 FROM outbox WHERE published_at IS NOT NULL AND done_at IS NULL AND failed_at IS NULL');
         if (!rows.length) return mails.splice(0);
         await new Promise((resolve) => setTimeout(resolve, 10));

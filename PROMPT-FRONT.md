@@ -72,22 +72,22 @@ Développeur, Directeur, Responsable du recouvrement, Gestionnaire de créances,
 - Responsable du recouvrement (unique) : voit et traite ses dossiers, ceux de tous les gestionnaires
   et les dossiers sans gestionnaire (après un import, par exemple), qu'il attribue. Tableau de bord de l'équipe.
 - Gestionnaire de créances (un ou plusieurs) : ses dossiers uniquement ; tableau de bord personnel.
-- Développeur (un ou plusieurs depuis le 07/12/2026) : administration technique et support des collaborateurs.
-  Aucun accès aux dossiers, sauf avec la délégation administrative du Directeur (décision de l'utilisateur du
-  07/12/2026, question 275), qui lui ouvre, comme au Responsable, créanciers (sans leurs comptes bancaires),
-  facturation, reversements, registre RGPD et attribution des dossiers, et la lecture seule des dossiers sans
-  gestionnaire, des gestionnaires et du Responsable (jamais ceux d'un Directeur, aucune action sur un dossier).
+- Développeur (un ou plusieurs depuis le 07/12/2026) : administration technique et, depuis le 19/12/2026
+  (décision de l'utilisateur, « développeur > directeur », option « Tous les droits »), tous les droits du Directeur,
+  en son nom et sans délégation : lecture de tous les dossiers et actions sur tous, ceux d'un Directeur compris,
+  comptes bancaires des créanciers, effacement RGPD, signature, délégation du Responsable, comptes des Directeurs,
+  rapports, imports. Depuis le 19/12/2026 (« sans limite ») : ce qui est adressé aux Directeurs (notifications,
+  alertes par e-mail) lui est aussi adressé ; ses actions de support ne sont plus signalées aux Directeurs.
 - Créancier : portail partenaires, ses dossiers uniquement.
 - Rôles uniques : l'API refuse d'attribuer Directeur, Responsable du recouvrement ou Développeur à une deuxième
   personne ; pour changer de titulaire, retirer d'abord le rôle à l'actuel.
 - Pas de rattachement gestionnaire → responsable : avec un seul Responsable, il voit tous les gestionnaires.
 - Délégations du Directeur, actives dès la mise en service (le Directeur n'a rien à configurer) :
-  - technique → Développeur : Paramètres techniques, intégrations (Resend, OVH, 3CX, MySendingBox), mots de passe
-    des boîtes OVH, sauvegardes, alertes, support des comptes (déblocage, double authentification, nouvel appareil) ;
-  - administratif → Responsable du recouvrement et Développeur (le même pour les deux depuis le 07/12/2026) :
+  - technique : sans titulaire depuis le 19/12/2026 (le Développeur a ces droits par son rôle) ;
+  - administratif → Responsable du recouvrement (le Développeur n'en a plus besoin depuis le 19/12/2026) :
     Facturation et reversements, validation des modèles, invitations des créanciers et des collaborateurs,
     attribution des dossiers, seuil des échéanciers, paramètres du cabinet, registre RGPD (l'effacement des données
-    d'un débiteur reste au Directeur seul, question 248).
+    d'un débiteur reste au Directeur et au Développeur, question 248).
   - Une délégation, donnée par l'un des Directeurs, reste valable tant qu'un Directeur est actif ; elle tombe quand
     plus aucun ne l'est (question 379).
   - Le Directeur garde tous ses droits pendant une délégation ; il retire ou redonne chaque délégation en un clic
@@ -113,18 +113,16 @@ Monorepo : TypeScript strict, pnpm + Turborepo
 Versions exactes figées : n'en mets aucune à jour sans me le proposer. Avant de figer une version, vérifie qu'elle existe
 et qu'elle est stable (npm view) ; sinon, note-le dans QUESTIONS.md.
 Front :
-- React 19.2+ (exigé par Mantine 9) et Vite ; React Router ; TanStack Query pour les appels API ; MSW pour les données simulées.
-- Mantine 9.8 : @mantine/core, hooks, form, dates, notifications, modals, dropzone, charts.
-  Mantine 9 est récent : vérifie chaque composant et chaque API avec le serveur MCP mantine,
-  pas avec ta mémoire des versions 7 ou 8.
-- Formulaires : @mantine/form + Zod. En v9, zodResolver n'est plus exporté par @mantine/form : utiliser un résolveur Zod séparé.
+- React 19.2+ et Vite ; React Router ; TanStack Query pour les appels API ; MSW pour les données simulées.
+- shadcn/ui sur Radix (paquet radix-ui) et Tailwind v4, thème tiré de tokens.css (depuis le 19/12/2026, à la place de Mantine 9.8 ;
+  voir « Fin de Mantine » dans DECISIONS.md).
+- Formulaires : useFormulaire(schema, initial) de packages/ui sur les schémas Zod des contrats.
 - Listes : TanStack Table 9 (@tanstack/react-table) en direct.
   - useTable (pas useReactTable) ; tableFeatures et modèles de lignes déclarés explicitement ; pas d'export legacy.
-  - Tout le câblage dans le composant Tableau de packages/ui, affiché avec le Table de Mantine.
+  - Tout le câblage dans le composant Tableau de packages/ui, affiché dans un <table> HTML.
 - Agenda des relances : FullCalendar en français, extensions gratuites (MIT) uniquement.
-  @mantine/schedule reste une alternative à évaluer (QUESTIONS.md).
-- Graphiques : @mantine/charts (Recharts 3) ; Recharts directement si un type manque.
-- Recherche rapide (« / ») et palette de commandes : cmdk dans une Modal Mantine.
+- Graphiques : Recharts 3 directement.
+- Recherche rapide (« / ») et palette de commandes : PaletteRecherche de packages/ui.
 - Tests : Vitest, Playwright (parcours et comparaison visuelle avec maquette/captures/), axe (accessibilité).
 - Données : packages/contracts (schémas Zod) est la seule source des types. MSW et les formulaires s'appuient dessus,
   l'API aussi plus tard : les écrans passeront de MSW à l'API sans changement.
@@ -398,7 +396,7 @@ Ce qui n'est pas dessiné dans la maquette : propose l'interface dans le plan à
 - Deux ambiances sur les mêmes composants :
   - espace : sobre et dense (lignes serrées, préférence « Densité » du compte) ;
   - partenaires et paiement : plus aérés, titres en Lora (data-brand dans la maquette).
-- Thèmes clair et sombre. Jamais le rendu par défaut de Mantine (bleu, badges en majuscules).
+- Thèmes clair et sombre. Jamais le rendu par défaut de shadcn/ui (ses gris, son bleu).
 - Polices : Inter (interface) et Lora (titres des écrans de marque, courriers), hébergées dans packages/tokens
   au format woff2. Aucune police chargée depuis Google Fonts ou un autre service externe ; les PDF utilisent
   les mêmes fichiers.

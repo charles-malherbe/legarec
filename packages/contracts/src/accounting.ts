@@ -7,7 +7,7 @@ import { cents } from './money';
  * Comptabilité (request of the user, 17/12/2026; answers in DECISIONS.md): « Commission », the commission invoiced apart
  * from a switch-over chosen by the Director, monthly by creditor; « Banque », the dedicated account read (GoCardless Bank
  * Account Data, or a statement imported) and its credits associated with the payments of the cases. Page `/comptabilite`,
- * group « Pilotage », the same rights as Facturation.
+ * group « Finances », the same rights as Facturation.
  */
 export const ACCOUNTING_TABS = [
   { key: 'commission', label: 'Commission' },
@@ -189,6 +189,11 @@ export const bankData = z.object({
   provider: z.enum(['GOCARDLESS', 'SIMULATED']),
   /** « Pointage des virements »: the screen shows the proposals and what comes with them unless « Désactivé » (18/12/2026). */
   matching: bankMatchingMode,
+  /**
+   * « Simulé » in production with no operation read nor imported yet: the page shows its examples (19/12/2026), as the page
+   * Appels. False as soon as there is an operation of the firm to show.
+   */
+  demo: z.boolean(),
   imports: z.number().int(),
   transactions: z.array(bankTransaction),
 });

@@ -1,21 +1,19 @@
 import { companyName, emailText, fullName, type CaseDetail } from '@legarec/contracts';
 import { startCall } from '@legarec/platform';
-import { Badge, Bouton, Chiffre, LienTelephone, MenuActions, Statut, TexteIdentifiants } from '@legarec/ui';
+import { Badge, Bouton, Icone, LienTelephone, MenuActions, Statut, TexteIdentifiants } from '@legarec/ui';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ready } from '../../app/features';
 import { EmailLink } from '../../app/EmailLink';
 import layout from '@legarec/ui/layout.module.css';
 import { STATUS_TONE } from '../dashboard/DashboardPage';
-import { euros } from './amounts';
 import { BodaccScore } from './BodaccCard';
-import { addressStates, Checking, EmailCheckButton, mayCheck, UseAnyway, type useEmailCheck } from './EmailCheck';
+import { UseAnyway } from './UseAnyway';
+import { canHold } from './CaseHold';
 import css from './CaseHeader.module.css';
 
 /** The panels opened from the header. */
-export type HeaderPanel = 'reminder' | 'payment' | 'debtor' | 'link';
-/** The name the API gives when no contact person is known. */
-const NO_CONTACT = 'Aucun interlocuteur';
+export type HeaderPanel = 'reminder' | 'payment' | 'debtor' | 'link' | 'hold';
 /** The colour of the score of risk: « Élevé » as the mockup shows it, « Moyen » in that of a warning, « Faible » plain. */
 const RISK_TONE: Record<NonNullable<CaseDetail['risk']>['level'], string | undefined> = { HIGH: layout.danger, MEDIUM: layout.warning, LOW: undefined };
 
@@ -36,33 +34,39 @@ interface CaseHeaderProps {
   data: CaseDetail;
   panel: string | null;
   open: (panel: HeaderPanel) => void;
-  writeEmail: (address: string | null) => void;
-  checks: ReturnType<typeof useEmailCheck>;
-  /** The tabs of the page, at the foot of the card. */
+  /** The tabs of the page, under the figures. */
   children: ReactNode;
 }
 
 /**
  * The header of the case page (17/12/2026, « Améliorer entête page débiteur »): the name and its status, the actions
- * (« Appeler » first, « Enregistrer un paiement » beside it, the others in « Plus d'actions » under 1024 px), the facts
- * of the case in labelled pairs, the contacts one per line on a phone, and the amounts: Principal + Intérêts + Frais =
- * Total à payer, then Total payé and Reste à payer, always with their cents.
+ * (« Appeler » first, « Enregistrer un paiement » beside it, the others in « Plus d'actions » under 1680 px), the facts
+ * of the case in labelled pairs, then its figures. Since the redesign (20/12/2026) it lies on the page itself, with no card
+ * around it: the amounts are in the tab « Factures » since the card « Montants du dossier » was removed (20/12/2026), the contacts are in « Contact principal »
+ * (`DebtorContacts`).
  */
-export function CaseHeader({ data, panel, open, writeEmail, checks, children }: CaseHeaderProps) {
+/** « Scénario : 2 étapes sur 4 · prochaine : Relance n°3 », or why there is none. */
+const scenarioText = (steps: CaseDetail['scenario']) => {
+  if (steps.length === 0) return 'Aucun scénario de relance';
+  const done = steps.filter((step) => step.state === 'DONE').length;
+  const next = steps.find((step) => step.state === 'NEXT');
+  if (!next) return `Scénario terminé : ${done} étape${done > 1 ? 's' : ''} sur ${steps.length}`;
+  return `Scénario : ${done} étape${done > 1 ? 's' : ''} sur ${steps.length} · prochaine : ${next.label}`;
+};
+
+export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
   const debtorName = data.isIndividual ? fullName(data.name) : companyName(data.name);
   const officerName = data.officer && fullName(data.officer);
-  // No contact person known: the card says nothing rather than « Aucun INTERLOCUTEUR » (11/12/2026).
-  const contactName = data.mainContact.name === NO_CONTACT ? '' : fullName(data.mainContact.name);
   const [identifierLabel, identifierValue] = identifierFact(data.identifier);
-  const totals = data.totals;
-  // The labels of the validated header, in their order; « Modifier le débiteur » goes with them under 1024 px.
+  // The labels of the validated header, in their order; « Modifier le débiteur » goes with them under 1680 px.
   const secondary = [
     { label: 'Proposer un échéancier', href: `/echeanciers?dossier=${data.id}` },
     { label: 'Envoyer une relance', onPress: () => open('reminder') },
     { label: 'Envoyer un lien de paiement', onPress: () => open('link') },
   ];
+  const hold = canHold(data) ? [{ label: 'Suspendre à la demande du créancier', onPress: () => open('hold') }] : [];
   return (
-    <section aria-label="Débiteur" className={layout.card}>
+    <section aria-label="Débiteur" className={layout.record}>
       <div className={css.head}>
         <div className={css.identity}>
           <span aria-hidden className={layout.initials} data-size="lg">
@@ -75,7 +79,7 @@ export function CaseHeader({ data, panel, open, writeEmail, checks, children }: 
         </div>
         {data.canAct && (
           <div className={css.actions}>
-            {/* Every action from 1024 px, in the validated order; under it, « Enregistrer un paiement » and « Appeler » stay, the
+            {/* Every action from 1680 px, in the validated order; under it, « Enregistrer un paiement » and « Appeler » stay, the
                 others go into « Plus d'actions » (each button once in the page, so that the keyboard meets it once). */}
             {data.correctable && (
               <span className={css.wide}>
@@ -93,10 +97,15 @@ export function CaseHeader({ data, panel, open, writeEmail, checks, children }: 
               <Bouton variant="secondary" label="Envoyer un lien de paiement" onPress={() => open('link')} expanded={panel === 'link'} />
             </span>
             <Bouton label="Appeler" icon="phone" title="Appeler le contact principal via 3CX" onPress={() => startCall(data.mainContact.phone)} />
+            {hold.length > 0 && (
+              <span className={css.wide}>
+                <MenuActions label="Autres actions" items={hold} />
+              </span>
+            )}
             <span className={css.narrow}>
               <MenuActions
                 label="Plus d’actions"
-                items={[...secondary, ...(data.correctable ? [{ label: 'Modifier le débiteur', onPress: () => open('debtor') }] : [])]}
+                items={[...secondary, ...(data.correctable ? [{ label: 'Modifier le débiteur', onPress: () => open('debtor') }] : []), ...hold]}
               />
             </span>
           </div>
@@ -133,96 +142,13 @@ export function CaseHeader({ data, panel, open, writeEmail, checks, children }: 
           </div>
         </dl>
       </div>
-      <div aria-label="Contacts du débiteur" role="group" className={css.contacts} data-contacts>
-        <span>
-          {contactName && <strong>{contactName}</strong>}{' '}
-          <span className={layout.muted}>
-            {contactName ? '· ' : ''}
-            {[data.mainContact.title, contactName ? 'contact principal' : 'Contact principal non renseigné'].filter(Boolean).join(', ')}
-          </span>
-        </span>
-        <ul className={css.contactList}>
-          {data.contacts.map((contact) => (
-            <li key={contact.id}>
-              {contact.kind === 'PHONE' ? (
-                <LienTelephone number={contact.value} className={layout.link} />
-              ) : data.canAct && ready('emails') ? (
-                <Bouton
-                  variant="link"
-                  size="sm"
-                  label={emailText(contact.value)}
-                  ariaLabel={`Écrire à ${emailText(contact.value)}`}
-                  onPress={() => writeEmail(contact.value)}
-                />
-              ) : (
-                <EmailLink address={contact.value} className={layout.link} />
-              )}
-              {/* What Hunter.io said of an address (13/12/2026), said aloud when it arrives. */}
-              <span role={contact.kind === 'EMAIL' ? 'status' : undefined} className={layout.inline}>
-                {checks.waiting(contact) ? (
-                  <Checking />
-                ) : (
-                  addressStates(contact).map((state) => <Statut key={state.label} label={state.label} tone={state.tone} />)
-                )}
-              </span>
-              {contact.kind === 'EMAIL' && contact.check?.verdict === 'INVALID' && !contact.verified && (
-                <span className={layout.muted}>· utilisée quand même</span>
-              )}
-              {data.canCheckEmails && mayCheck(contact) && !checks.waiting(contact) && (
-                <EmailCheckButton caseId={data.id} contact={contact} onAsked={() => checks.asked(contact)} />
-              )}
-            </li>
-          ))}
-          {/* Marked as wrong after Resend (question 224) or Hunter.io (13/12/2026): no reminder leaves for it, shown aside. */}
-          {data.invalidEmails.map((contact) => (
-            <li key={contact.id} className={css.invalid}>
-              <span>{emailText(contact.value)}</span>
-              <Statut label="Adresse invalide" tone="danger" />
-              <span>· {contact.note}</span>
-              {contact.cause === 'CHECK' && data.canAct && <UseAnyway caseId={data.id} address={contact} />}
-            </li>
-          ))}
-        </ul>
-        <span role="status" className={layout.hidden}>
-          {checks.setAside(data)}
-        </span>
-        <span className={css.note}>Coordonnées synchronisées avec 3CX</span>
-      </div>
-      <dl className={layout.figures}>
-        <div>
-          <dt>Total à payer</dt>
-          <dd>
-            <span className={css.amount}>
-              <Chiffre value={euros(totals.total)} />
-            </span>
-            {/* Principal + Intérêts + Frais = Total à payer (17/12/2026). */}
-            <span className={layout.hint}>
-              Principal <span className={css.amount}>{euros(totals.principal)}</span> + Intérêts <span className={css.amount}>{euros(totals.interest)}</span> +
-              Frais <span className={css.amount}>{euros(totals.fees)}</span>
-            </span>
-          </dd>
-        </div>
-        <div>
-          <dt>Total payé</dt>
-          <dd>
-            <span className={css.amount}>
-              <Chiffre value={euros(totals.paid)} />
-            </span>
-          </dd>
-        </div>
-        <div>
-          <dt>Reste à payer</dt>
-          <dd>
-            <span className={`${css.amount} ${totals.left > 0 ? layout.danger : ''}`}>
-              <Chiffre value={euros(totals.left)} />
-            </span>
-            <span className={layout.hint}>Total à payer − Total payé</span>
-          </dd>
-        </div>
+      <dl className={`${layout.figures} ${layout.framed}`}>
         <div>
           <dt>Relances envoyées</dt>
+          {/* What left, then where the scenario stands (20/12/2026): never « 2 sur 0 » when the case follows no scenario. */}
           <dd>
-            {data.remindersSent} sur {data.remindersTotal}
+            <span>{data.remindersSent}</span>
+            <span className={layout.hint}>{scenarioText(data.scenario)}</span>
           </dd>
         </div>
         {data.risk && (
@@ -251,5 +177,70 @@ export function CaseHeader({ data, panel, open, writeEmail, checks, children }: 
       </dl>
       {children}
     </section>
+  );
+}
+
+/**
+ * Every phone and address of the debtor with its check, in the card « Contact principal »: phones, then e-mails, each
+ * behind its icon (20/12/2026, « Améliorer aspect interlocuteurs contact »); the addresses set aside under them.
+ */
+export function DebtorContacts({ data, writeEmail }: { data: CaseDetail; writeEmail: (address: string | null) => void }) {
+  const phones = data.contacts.filter((contact) => contact.kind === 'PHONE');
+  const emails = data.contacts.filter((contact) => contact.kind === 'EMAIL');
+  const line = (contact: CaseDetail['contacts'][number]) => (
+    <li key={contact.id}>
+      <span aria-hidden className={css.contactIcon}>
+        <Icone icon={contact.kind === 'PHONE' ? 'phone' : 'mail'} size={14} />
+      </span>
+      <span className={css.contactValue}>
+        {contact.kind === 'PHONE' ? (
+          <LienTelephone number={contact.value} className={layout.link} />
+        ) : data.canAct && ready('emails') ? (
+          <Bouton
+            variant="link"
+            size="sm"
+            label={emailText(contact.value)}
+            ariaLabel={`Écrire à ${emailText(contact.value)}`}
+            onPress={() => writeEmail(contact.value)}
+          />
+        ) : (
+          <EmailLink address={contact.value} className={layout.link} />
+        )}
+        <Statut label={contact.verified ? 'Vérifié' : 'Non vérifié'} tone={contact.verified ? 'success' : 'warning'} />
+      </span>
+    </li>
+  );
+  return (
+    <div aria-label="Contacts du débiteur" role="group" className={css.contacts}>
+      {phones.length > 0 && (
+        <div className={css.contactGroup}>
+          <span className={css.contactKind}>Téléphones</span>
+          <ul className={css.contactList}>{phones.map(line)}</ul>
+        </div>
+      )}
+      {(emails.length > 0 || data.invalidEmails.length > 0) && (
+        <div className={css.contactGroup}>
+          <span className={css.contactKind}>E-mails</span>
+          <ul className={css.contactList}>
+            {emails.map(line)}
+            {/* Marked as wrong after Resend (question 224), or by Hunter.io before it was removed (19/12/2026): no reminder leaves for it, shown aside. */}
+            {data.invalidEmails.map((contact) => (
+              <li key={contact.id} className={css.invalid}>
+                <span aria-hidden className={css.contactIcon}>
+                  <Icone icon="mail" size={14} />
+                </span>
+                <span className={css.contactValue}>
+                  <span className={css.struck}>{emailText(contact.value)}</span>
+                  <Statut label="Adresse invalide" tone="danger" />
+                  <span>· {contact.note}</span>
+                  {contact.cause === 'CHECK' && data.canAct && <UseAnyway caseId={data.id} address={contact} />}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <span className={css.note}>Coordonnées synchronisées avec 3CX</span>
+    </div>
   );
 }

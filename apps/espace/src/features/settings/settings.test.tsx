@@ -67,11 +67,8 @@ describe('settings', () => {
     expect(await screen.findByText('Lecture seule')).toBeVisible();
     expect(await screen.findByLabelText('Durée maximale sans validation')).toBeDisabled();
     expect((await call('hb', '/settings/firm/regles?version=0', { duration: '12 mois' }, 'PUT')).status).toBe(403);
-    // The Developer, with their administrative delegation (04/12/2026); refused once it is withdrawn.
+    // The Developer, with the rights of the Director and no delegation (19/12/2026).
     expect((await call('dev', '/settings/firm/regles?version=0', {}, 'PUT')).status).toBe(204);
-    await call('ad', '/delegations/developer/administrative', { active: false }, 'PUT');
-    expect((await call('dev', '/settings/firm/regles?version=0', {}, 'PUT')).status).toBe(403);
-    await call('ad', '/delegations/developer/administrative', { active: true }, 'PUT');
     expect((await call('ad', '/settings/firm/regles?version=0', { duration: '3 mois' }, 'PUT')).status).toBe(204);
   });
   it('refuses an option out of the list and never takes a text between brackets for bank details', async () => {
@@ -87,7 +84,7 @@ describe('settings', () => {
       within(row)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Non', 'Ses dossiers', 'Oui', 'Non']);
+    ).toEqual(['Tous', 'Ses dossiers', 'Oui', 'Non']);
     roles.unmount();
     openAs('ad', '/parametres/regles');
     expect(
@@ -106,13 +103,14 @@ describe('settings', () => {
     expect(tile('Créancier').getByText('Un ou plusieurs comptes par créancier · 1 actif')).toBeVisible();
     expect(roles.getByRole('link', { name: 'Comptes utilisateurs' })).toHaveAttribute('href', '/parametres/users');
     // Where each delegation stands, and where a Director changes it.
+    // The manager's alone since 19/12/2026: the Developer has the rights of the Director by his role.
     const delegations = within(await card('Délégations du Directeur'));
-    expect(within(await delegations.findByRole('list', { name: 'État de la délégation technique' })).getByText('Développeur : active')).toBeVisible();
+    expect(delegations.queryByRole('list', { name: 'État de la délégation technique' })).toBeNull();
     expect(
-      within(delegations.getByRole('list', { name: 'État de la délégation administrative' }))
+      within(await delegations.findByRole('list', { name: 'État de la délégation administrative' }))
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toEqual(['Responsable du recouvrement : active', 'Développeur : active']);
+    ).toEqual(['Responsable du recouvrement : active']);
     expect(delegations.getByRole('link', { name: 'Gérer les délégations' })).toHaveAttribute('href', '/compte?onglet=profil');
     // How to read a cell, « Par délégation » included.
     expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(['Oui', 'Périmètre', 'Par délégation', 'Non']);
@@ -141,22 +139,12 @@ describe('settings', () => {
       )
         .getAllByRole('cell')
         .map((cell) => cell.textContent);
-    // Questions 275 and 410: the Developer reads and handles, by delegation, the cases of the Responsable.
-    expect(cells('Voir les dossiers')).toEqual([
-      'Par délégation comme le Responsable, jamais ceux d’un Directeur',
-      'Tous',
-      'Équipe et sans gestionnaire',
-      'Ses dossiers',
-    ]);
-    expect(cells('Traiter un dossier (relances, notes, appels)')).toEqual([
-      'Par délégation comme le Responsable, jamais ceux d’un Directeur',
-      'Ses dossiers',
-      'Équipe et sans gestionnaire',
-      'Ses dossiers',
-    ]);
-    expect(cells('Effacer les données d’un débiteur (RGPD)')).toEqual(['Non', 'Oui', 'Non', 'Non']);
+    // The Developer, with the rights of the Director (19/12/2026): every case read, handled but a Director's.
+    expect(cells('Voir les dossiers')).toEqual(['Tous', 'Tous', 'Équipe et sans gestionnaire', 'Ses dossiers']);
+    expect(cells('Traiter un dossier (relances, notes, appels)')).toEqual(['Tous', 'Ses dossiers', 'Équipe et sans gestionnaire', 'Ses dossiers']);
+    expect(cells('Effacer les données d’un débiteur (RGPD)')).toEqual(['Oui', 'Oui', 'Non', 'Non']);
     expect(cells('Consulter les Paramètres techniques et le journal d’audit')).toEqual(['Oui', 'Oui', 'Non', 'Non']);
-    expect(cells('Comptes bancaires des créanciers')).toEqual(['Non même par délégation', 'Oui', 'Par délégation', 'Non']);
+    expect(cells('Comptes bancaires des créanciers')).toEqual(['Oui', 'Oui', 'Par délégation', 'Non']);
     // The creditor, in its own space, not as a footnote.
     const creditor = within(await card('Le créancier, dans son espace'));
     expect(creditor.getByText('Ne voit que ses propres dossiers : le serveur filtre chaque réponse.')).toBeVisible();
@@ -166,18 +154,18 @@ describe('settings', () => {
     expect(screen.getAllByRole('table')).toHaveLength(1);
     expect(await axeViolations(document.body)).toEqual([]);
   });
-  it('tells the Developer the delegations he holds, and the officer neither accounts nor delegations', async () => {
+  it('shows the Developer the delegation as to the Director (19/12/2026), and the officer neither accounts nor delegations', async () => {
     const dev = openAs('dev', '/parametres/roles');
     const delegations = within(await card('Délégations du Directeur'));
     expect(
-      within(delegations.getByRole('list', { name: 'État de la délégation technique' })).getByText('Active pour vous, donnée par Marie DUBREUIL'),
+      within(await delegations.findByRole('list', { name: 'État de la délégation administrative' })).getByText('Responsable du recouvrement : active'),
     ).toBeVisible();
-    expect(delegations.queryByRole('link', { name: 'Gérer les délégations' })).toBeNull();
+    expect(delegations.getByRole('link', { name: 'Gérer les délégations' })).toHaveAttribute('href', '/compte?onglet=profil');
     const roles = within(await card('Les rôles'));
     const tile = (name: string) => within(roles.getByRole('heading', { name, level: 3 }).closest('li')!);
     expect(await tile('Développeur').findByText('Un ou plusieurs comptes · 1 actif')).toBeVisible();
-    // The accounts of the creditors are none of the Developer's: no count for them.
-    expect(tile('Créancier').getByText('Un ou plusieurs comptes par créancier')).toBeVisible();
+    // The accounts of the creditors are counted for him too.
+    expect(tile('Créancier').getByText('Un ou plusieurs comptes par créancier · 1 actif')).toBeVisible();
     expect(screen.getByRole('columnheader', { name: 'Développeur Votre rôle' })).toBeVisible();
     dev.unmount();
     openAs('hb', '/parametres/roles');
@@ -196,10 +184,10 @@ describe('settings', () => {
     expect((await call('cl', '/mailboxes')).status).toBe(403);
     expect((await call('ad', '/secrets')).status).toBe(200);
   });
-  it('lays the technical hub in as many columns as groups, and its tables out of any inner scroll box', async () => {
+  it('lays the technical hub in as many columns as groups, three at most, and its tables out of any inner scroll box', async () => {
     const hub = openAs('dev', '/parametres/techniques');
-    const group = await screen.findByRole('region', { name: 'Plateforme' });
-    expect(group.parentElement?.style.getPropertyValue('--groups')).toBe('2');
+    const group = await screen.findByRole('region', { name: 'Sécurité et exploitation' });
+    expect(group.parentElement?.style.getPropertyValue('--groups')).toBe('3');
     hub.unmount();
     openAs('dev', '/parametres/techniques/secrets');
     const secrets = await screen.findByRole('group', { name: 'Secrets enregistrés' });
@@ -414,8 +402,8 @@ describe('firm identity', () => {
     expect(screen.getByText('Numéro vérifié · France')).toBeVisible();
     await userEvent.clear(phone);
     await userEvent.type(phone, '+35312345678');
-    // Shown in the groups of Mantine for the country; kept as the firm writes it, « +353 1 234 5678 ».
-    expect(phone).toHaveValue('+353 12 345678');
+    // Shown in the groups of its country as it is typed, and kept as the firm writes it: « +353 1 234 5678 ».
+    expect(phone).toHaveValue('+353 1 234 5678');
     expect(screen.getByRole('button', { name: 'Irlande, IE, +353' })).toBeVisible();
     expect(screen.getByText('Numéro vérifié · Irlande')).toBeVisible();
   });
@@ -427,7 +415,7 @@ describe('firm identity', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Reprendre les informations de Batiplus' }));
     expect(screen.getByLabelText('Raison sociale')).toHaveValue('BATIPLUS');
     expect(screen.getAllByLabelText('Code postal')[0]).toHaveValue('80000');
-    expect(screen.getByLabelText('N° de TVA intracommunautaire')).toHaveValue('FR40512384920');
+    expect(screen.getByLabelText('N° de TVA intracommunautaire')).toHaveValue('FR 40 512 384 920');
     expect(screen.getByText('Conforme au SIREN')).toBeVisible();
     // And what is still to be typed of the legal notices and of the account; never the share capital (03/12/2026).
     expect(screen.getByLabelText('Forme juridique et capital')).toHaveValue('SAS au capital de [MONTANT DU CAPITAL] €');
@@ -502,7 +490,10 @@ describe('mailboxes', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Masquer définitivement' }));
     expect(screen.queryByText(password)).toBeNull();
     expect(await (await call('dev', '/mailboxes')).text()).not.toContain(password);
-    expect(await screen.findByText(/Nora PETIT, pour le compte de Marie DUBREUIL/)).toBeVisible();
+    // In his own name since 19/12/2026.
+    // In the page: the top bar names her too (20/12/2026).
+    expect(await within(screen.getByRole('main')).findByText(/Nora PETIT/)).toBeVisible();
+    expect(screen.queryByText(/pour le compte de/)).toBeNull();
   });
   it('sums up the mailboxes, without a list of those to watch (13/12/2026)', async () => {
     openAs('dev', '/parametres/techniques/boites');
@@ -542,7 +533,10 @@ describe('mailboxes', () => {
   it('says in French why a mailbox is refused, and offers no collaborator twice', async () => {
     openAs('dev', '/parametres/techniques/boites');
     await userEvent.click(await screen.findByRole('button', { name: /Créer une boîte/ }));
-    const holder = screen.getByLabelText(/Collaborateur/);
+    // In a window over the page (19/12/2026), the address field first.
+    const window = screen.getByRole('dialog', { name: 'Créer une boîte' });
+    expect(within(window).getByLabelText(/^Adresse/)).toHaveFocus();
+    const holder = within(window).getByLabelText(/Collaborateur/);
     expect(within(holder).queryByRole('option', { name: /Lucas/ })).toBeNull();
     server.use(http.post('/api/mailboxes', () => HttpResponse.json({ code: 'HOLDER_HAS_MAILBOX' }, { status: 409 })));
     await userEvent.type(screen.getByLabelText(/^Adresse/), 'nf');
@@ -709,14 +703,13 @@ describe('journal of the assistant', () => {
     expect(screen.getByRole('navigation', { name: 'Pages du journal de l’IA' })).toHaveTextContent('1–6 sur 6 suggestions');
     expect(await axeViolations(document.body)).toEqual([]);
   });
-  it('gives no case to the Developer', async () => {
+  it('gives the Developer the cases, as the Director (19/12/2026)', async () => {
     openAs('dev', '/parametres/ia');
     const table = await screen.findByRole('table', { name: 'Journal de l’IA' });
-    expect(within(table).queryByText(/DOS-2026/)).toBeNull();
-    // Nor in the file.
+    expect((await within(table).findAllByText(/DOS-2026/)).length).toBeGreaterThan(0);
+    // In the file too.
     const file = await (await call('dev', '/ai/journal/export?format=csv')).text();
-    expect(file).toContain('Synthèse du dossier');
-    expect(file).not.toMatch(/DOS-2026/u);
+    expect(file).toMatch(/DOS-2026/u);
   });
   it('is refused to the other roles, on the screen and by the API', async () => {
     openAs('hb', '/parametres/ia');
@@ -790,9 +783,9 @@ describe('GDPR registry', () => {
     const { items } = (await (await call('ad', '/gdpr/requests')).json()) as { items: unknown[] };
     expect(items).toHaveLength(3);
   });
-  it('offers the erasure on an erasure request only, to the Director alone (question 248)', async () => {
+  it('offers the erasure on an erasure request only, to the Director and the Developer (question 248, 19/12/2026)', async () => {
     expect((await call('cl', '/gdpr/requests', { caseId: 'demo', kind: 'ERASURE', origin: 'Courrier' })).status).toBe(204);
-    for (const account of ['hb', 'dev', 'cl']) expect((await call(account, '/gdpr/requests/g3/erasure')).status).toBe(403);
+    for (const account of ['hb', 'cl']) expect((await call(account, '/gdpr/requests/g3/erasure')).status).toBe(403);
     expect((await call('ad', '/gdpr/requests/g1/erasure')).status).toBe(404);
     // The manager keeps the registry, without the button.
     openAs('cl', '/parametres/rgpd');
@@ -1011,14 +1004,16 @@ describe('templates', () => {
 });
 
 describe('account and help', () => {
-  it('lets only the Director withdraw a delegation', async () => {
+  it('lets the Director and the Developer alone withdraw the delegation of the manager (19/12/2026)', async () => {
     openAs('ad', '/compte');
     await userEvent.click(await screen.findByRole('tab', { name: 'Profil' }));
-    await userEvent.click(await screen.findByRole('switch', { name: 'Technique (Développeur)' }));
+    expect(screen.queryByRole('switch', { name: 'Technique (Développeur)' })).toBeNull();
+    await userEvent.click(await screen.findByRole('switch', { name: 'Administrative (Responsable du recouvrement)' }));
     expect(await screen.findByText('Délégation retirée.')).toBeVisible();
-    expect((await call('dev', '/settings/techniques/securite?version=0', {}, 'PUT')).status).toBe(403);
-    expect((await call('dev', '/delegations/developer/technical', { active: true }, 'PUT')).status).toBe(403);
+    expect((await call('cl', '/settings/firm/regles?version=0', {}, 'PUT')).status).toBe(403);
     expect((await call('cl', '/delegations/manager/administrative', { active: true }, 'PUT')).status).toBe(403);
+    expect((await call('dev', '/delegations/manager/administrative', { active: true }, 'PUT')).status).toBe(204);
+    expect((await call('dev', '/delegations/developer/technical', { active: true }, 'PUT')).status).toBe(404);
   });
   it('lets the Director alone change their own role, and says why it is refused (17/12/2026)', async () => {
     openAs('ad', '/compte');
@@ -1099,7 +1094,7 @@ describe('account and help', () => {
     expect(await screen.findByText('Mot de passe modifié. Vos autres sessions ont été fermées.')).toBeVisible();
     expect(next).toHaveValue('');
   });
-  it('keeps a personal mobile, seen by the Director in the team (11/12/2026)', async () => {
+  it('keeps a personal mobile, never shown in the list of the team (19/12/2026)', async () => {
     openAs('cl', '/compte');
     const mobile = await screen.findByLabelText(/^Mobile personnel/);
     await userEvent.type(mobile, '06 12 34');
@@ -1111,7 +1106,7 @@ describe('account and help', () => {
     expect(await screen.findByText('Profil enregistré.')).toBeVisible();
     openAs('ad', '/rapports?onglet=collaborateurs');
     const row = (await screen.findByText('cl@legarec.fr')).closest('tr')!;
-    expect(within(row).getByRole('link', { name: '06 12 34 56 78' })).toBeVisible();
+    expect(within(row).queryByText('06 12 34 56 78')).toBeNull();
   });
   it('chooses a lock code in four masked boxes, typed twice (12/12/2026)', async () => {
     openAs('cl', '/compte');
@@ -1233,44 +1228,6 @@ describe('telephony settings', () => {
   });
 });
 
-describe('verification of the e-mail addresses (Hunter.io, 13/12/2026)', () => {
-  it('shows the month, then checks the addresses never checked once the number is confirmed', async () => {
-    openAs('dev', '/parametres/techniques/verification');
-    expect(await screen.findByLabelText('Mode de la vérification')).toHaveValue('Simulée');
-    expect(screen.getByLabelText('Vérifications par mois')).toHaveValue('100');
-    const card = within((await screen.findByRole('heading', { name: 'Vérifications du mois' })).closest('section') ?? document.body);
-    const before = (await (await call('dev', '/email-checks')).json()) as { unchecked: number };
-    expect(before.unchecked).toBeGreaterThan(0);
-    expect(await card.findByText(/0 vérification sur 100 ce mois-ci/)).toBeVisible();
-    await userEvent.click(card.getByRole('button', { name: 'Vérifier les adresses existantes' }));
-    const dialog = await inDialog();
-    expect(dialog.getByText(`${Math.min(before.unchecked, 100)} adresse${Math.min(before.unchecked, 100) > 1 ? 's' : ''}`)).toBeVisible();
-    expect(dialog.getByText('Simulée')).toBeVisible();
-    await userEvent.click(dialog.getByRole('button', { name: 'Vérifier les adresses' }));
-    expect(await screen.findByText(/en cours de vérification : chaque dossier affiche le résultat\.$/)).toBeVisible();
-    expect(await card.findByText('Toutes les adresses des dossiers ouverts ont été vérifiées.')).toBeVisible();
-    expect(card.getByRole('button', { name: 'Vérifier les adresses existantes' })).toBeDisabled();
-    expect(await axeViolations(document.body)).toEqual([]);
-  });
-  it('refuses a number that has changed, and leaves the run to those who change the technical settings', async () => {
-    const { unchecked } = (await (await call('ad', '/email-checks')).json()) as { unchecked: number };
-    expect((await call('ad', '/email-checks', { count: unchecked + 1 })).status).toBe(409);
-    expect((await call('ad', '/email-checks', { count: 0 })).status).toBe(422);
-    expect((await call('cl', '/email-checks')).status).toBe(403);
-    expect((await call('cl', '/email-checks', { count: 1 })).status).toBe(403);
-  });
-  it('asks a confirmation to put the verification in production', async () => {
-    openAs('ad', '/parametres/techniques/verification');
-    await userEvent.selectOptions(await screen.findByLabelText('Mode de la vérification'), 'Production');
-    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    const dialog = await inDialog();
-    expect(dialog.getByText('Passer la vérification des e-mails en production ?')).toBeVisible();
-    expect(dialog.getByText('Vérification des e-mails (Hunter.io)')).toBeVisible();
-    await userEvent.click(dialog.getByRole('button', { name: 'Confirmer la mise en production' }));
-    expect(await screen.findByText('« Vérification des e-mails · Hunter.io » enregistré.')).toBeVisible();
-  });
-});
-
 describe('signature of the letters', () => {
   it('lets a Director choose the Directeur signataire and put the signature of the firm (questions 308 and 378)', async () => {
     openAs('ad', '/parametres/cabinet');
@@ -1306,7 +1263,8 @@ describe('signature of the letters', () => {
     expect(document.body.textContent).not.toMatch(/Paiement en ligne|SEPA|PCI/);
     await userEvent.type(screen.getByRole('searchbox', { name: 'Rechercher un paramètre' }), 'plafonds');
     expect(screen.getByRole('link', { name: /^Relances ?Plafonds/ })).toBeVisible();
-    expect(screen.queryByRole('link', { name: /Reversements/ })).toBeNull();
+    // Of the page: the side menu has its own « Reversements » (19/12/2026).
+    expect(within(screen.getByRole('main')).queryByRole('link', { name: /Reversements/ })).toBeNull();
   });
 });
 

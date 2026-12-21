@@ -77,13 +77,17 @@
   gap: var(--sp-2);
   height: var(--control-md);
   padding: 0 var(--sp-2h);
-  border: 1px solid transparent;
+  border: 1px solid var(--border);
   border-radius: var(--r-md);
-  background: var(--surface-3);
+  background: var(--surface-2);
   color: var(--text-3);
   font: inherit;
   font-size: var(--fs-base);
   cursor: text;
+}
+.search:hover {
+  border-color: var(--border-strong);
+  background: var(--surface);
 }
 /* One frame on focus, as the other search fields (13/12/2026). */
 :root:not([data-strong-focus='true'], [data-a11y='malvoyant']) .search:focus-visible {
@@ -123,7 +127,7 @@
 .create {
   height: var(--control-md);
   padding: 0 var(--sp-3);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-md);
   border: 0;
   background: var(--marine);
   color: var(--on-primary);
@@ -135,6 +139,14 @@
   align-items: center;
   gap: var(--sp-1h);
   box-shadow: var(--shadow-sm);
+}
+.create:is(:hover, [aria-expanded='true']) {
+  background: var(--marine-hover);
+}
+/* It opens a list: said by its chevron, where there is room. */
+.chevron {
+  display: inline-flex;
+  opacity: 0.75;
 }
 .divider {
   width: 1px;
@@ -157,31 +169,74 @@
   align-items: center;
   justify-content: center;
 }
-.iconButton[aria-expanded='true'] {
+.iconButton:is(:hover, [aria-expanded='true']) {
   background: var(--surface-3);
+  color: var(--marine-text);
 }
 .iconButton[data-lowvision] {
   background: var(--bleu-pale);
   color: var(--marine-text);
 }
+/* A count or a presence dot over the corner of what it marks (the bell, the avatar). */
+.indicator {
+  position: relative;
+  display: inline-flex;
+}
 .unread {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  transform: translate(50%, -50%);
+  box-sizing: border-box;
+  min-width: 18px;
+  height: 18px;
   padding: 0 var(--sp-1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--surface);
+  border-radius: var(--r-full);
+  background: var(--solid-danger);
   color: var(--on-primary);
   font-size: var(--fs-2xs);
   font-weight: 700;
-  border-color: var(--surface) !important;
+  line-height: 1;
+  white-space: nowrap;
 }
 .account {
-  width: 40px;
+  box-sizing: border-box;
+  min-width: 40px;
   height: var(--control-md);
   border-radius: var(--r-full);
   border: 0;
-  padding: 0;
+  padding: 0 var(--sp-0h);
+  font: inherit;
+  color: var(--text-2);
   cursor: pointer;
   background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: var(--sp-2);
+}
+.account:is(:hover, [aria-expanded='true']) {
+  background: var(--surface-3);
+}
+.accountName {
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text);
+}
+.account .chevron {
+  padding-right: var(--sp-1);
+}
+.tipKeys {
+  margin-left: var(--sp-2);
+  opacity: 0.75;
 }
 .searchKbd::before {
   content: '/';
@@ -203,7 +258,15 @@
   content: attr(data-initials);
 }
 .dot {
-  border-color: var(--surface-2) !important;
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  transform: translate(50%, 50%);
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+  border: 1px solid var(--surface-2);
+  border-radius: var(--r-full);
 }
 .panel {
   box-sizing: border-box;
@@ -237,6 +300,16 @@
   font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--text-3);
+}
+/* « Créer »: its entries under the names of the menu, a line between two groups. */
+.createGroup {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--sp-1);
+}
+.createGroup + .createGroup {
+  padding-top: var(--sp-1);
+  border-top: 1px solid var(--border);
 }
 .section {
   display: flex;
@@ -435,6 +508,31 @@
 .notif[data-unread] .notifText {
   font-weight: 600;
 }
+/* What the notification is about, as an icon in the colour of its kind: no letter stands for an icon (20/12/2026). */
+.mark {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-full);
+  background: var(--t-bg);
+  color: var(--t-fg);
+}
+.notif:hover {
+  background: var(--surface-3);
+}
+.noNotif {
+  margin: 0;
+  padding: var(--sp-6) var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
 .notifDot {
   width: 8px;
   height: 8px;
@@ -549,9 +647,20 @@
   gap: var(--sp-1);
   flex-shrink: 0;
 }
+/* The name beside the avatar from 1440 px only: under it, the room goes to the breadcrumb and to the search. */
+@media (max-width: 1439px) {
+  .accountName,
+  .account .chevron {
+    display: none;
+  }
+  .account {
+    padding: 0;
+  }
+}
 /* Below 1180 px the search and « Créer » keep their icon (their names stay the same): the room goes to the breadcrumb. */
 @media (max-width: 1179px) {
   .createText,
+  .chevron,
   .divider,
   .searchKbd,
   .searchText {

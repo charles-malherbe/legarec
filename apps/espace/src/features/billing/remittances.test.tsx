@@ -62,11 +62,11 @@ describe('remittances', () => {
   it('takes back a cheque unpaid after its remittance, and prepares the credit note of its commission', async () => {
     openAs('ad', '/facturation/reversements');
     const lot = await screen.findByRole('table', { name: 'Reversements du lot à valider' });
-    expect(await within(lot).findByRole('row', { name: /Matériaux Delta/u })).toHaveTextContent(/après 1\s200\s€ de reprise/u);
+    expect(await within(lot).findByRole('row', { name: /Matériaux Delta/u })).toHaveTextContent(/après 1\s200\.00\s€ de reprise/u);
     const reprises = await screen.findByRole('table', { name: 'Reprises sur les reversements' });
     const row = await within(reprises).findByRole('row', { name: /LGR-2026-01218/u });
     expect(row).toHaveTextContent('À reprendre');
-    expect(row).toHaveTextContent(/− 1\s200\s€/u);
+    expect(row).toHaveTextContent(/− 1\s200\.00\s€/u);
     // The reprise is in the summary of the validation.
     await userEvent.click(await screen.findByRole('button', { name: /Valider le lot/u }));
     expect((await inDialog()).getByText('Reprises')).toBeVisible();

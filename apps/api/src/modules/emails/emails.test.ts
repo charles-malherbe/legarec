@@ -91,8 +91,13 @@ describe('the messages of a collaborator', () => {
     expect(data.threads).toEqual([]);
   });
 
-  it('are refused to the Developer and to the creditors', async () => {
-    for (const as of ['developerAlone', 'partnerA', 'debtorA']) expect([401, 403]).toContain((await call(as, 'GET', '')).status);
+  it('are refused to the creditors and the debtors; the Developer reads them as the Director does (19/12/2026)', async () => {
+    for (const as of ['partnerA', 'debtorA']) expect([401, 403]).toContain((await call(as, 'GET', '')).status);
+    const director = await inbox('director');
+    const developer = await inbox('developerAlone');
+    // The same conversations, through the cases both read; his own name, never the Director's.
+    expect(developer.threads.map((thread) => thread.id)).toEqual(director.threads.map((thread) => thread.id));
+    expect(developer.sender).toMatchObject({ name: 'Devon TEST' });
   });
 
   it('show what arrived, once, in the case whose contact wrote, to whoever reads the case', async () => {
@@ -410,7 +415,7 @@ describe('the messages of a collaborator', () => {
     expect(portal(await inbox('officerB'))).toMatchObject({ unread: false, replies: [{ text: 'Nous préparons la proposition.', status: 'SENT' }] });
     // A new message of the debtor: unread again, then read from the list.
     await write('Merci, j’attends la proposition.');
-    expect(portal(await inbox('officerB'))).toMatchObject({ unread: true, category: 'OTHER', subject: 'Message de l’espace débiteur' });
+    expect(portal(await inbox('officerB'))).toMatchObject({ unread: true, category: 'OTHER', subject: 'Message de l’espace paiement' });
     expect((await call('officerB', 'POST', `/${caseId}/read`)).status).toBe(204);
     expect(portal(await inbox('officerB'))).toMatchObject({ unread: false });
   });

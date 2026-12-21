@@ -87,6 +87,14 @@
   font-weight: 500;
   overflow-wrap: anywhere;
 }
+.detail dd[data-amount] {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* Amounts that add up stand in one column, units under units (19/12/2026). */
+.details[data-amounts] .detail dd[data-amount] {
+  text-align: right;
+}
 .field {
   margin: var(--sp-4) var(--sp-5) 0;
 }

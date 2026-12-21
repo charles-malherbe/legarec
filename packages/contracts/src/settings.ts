@@ -68,8 +68,6 @@ export const SERVICE_SECRETS = {
   TCX_API_CLIENT_ID: '3CX (API Call Control)',
   TCX_API_CLIENT_SECRET: '3CX (API Call Control)',
   IA_API_KEY: 'IA',
-  /** The verification of the e-mail addresses of the debtors (13/12/2026), sent in the header `X-API-KEY`, never in an address. */
-  HUNTER_API_KEY: 'Hunter.io (vérification des e-mails)',
   /** The dedicated account read through GoCardless Bank Account Data (17/12/2026): read-only, never a payment. */
   GOCARDLESS_SECRET_ID: 'GoCardless Bank Account Data (lecture du compte dédié)',
   GOCARDLESS_SECRET_KEY: 'GoCardless Bank Account Data (lecture du compte dédié)',
@@ -134,37 +132,6 @@ export const newSecret = z
 
 /** The new value, created at the service and pasted here (question 109); none for an internal key, which the API draws. */
 export const renewedSecret = z.object({ value: secretValue.optional() });
-
-/**
- * The verification of the e-mail addresses of the debtors by Hunter.io (13/12/2026), as Paramètres techniques ›
- * Vérification des e-mails shows it to the Director and the Developer: the verifications of the month, and the addresses
- * never checked. Numbers only.
- */
-export const emailChecksState = z.object({
-  /**
-   * REAL: Hunter.io is asked. SIMULATED: outside production, the answer comes from the address itself. OFF: production in
-   * « Simulée ». NO_KEY: « Production » without its key in Secrets et clés, nothing is checked either.
-   */
-  mode: z.enum(['REAL', 'SIMULATED', 'OFF', 'NO_KEY']),
-  /** « Vérifications par mois ». */
-  monthly: z.number().int(),
-  /** Verdicts recorded this month (Paris). */
-  used: z.number().int(),
-  /** Hunter.io said that the credits of the month were spent: nothing more is asked of it until the next month. */
-  exhausted: z.boolean(),
-  /** In service, of a case still open, never checked: what « Vérifier les adresses existantes » sends, within the month. */
-  unchecked: z.number().int(),
-  /** The Director, or the Developer with the technical delegation. */
-  canRun: z.boolean(),
-});
-export type EmailChecksState = z.infer<typeof emailChecksState>;
-/** The most addresses « Vérifier les adresses existantes » sends at once: some two minutes of Hunter.io. */
-export const EMAIL_CHECKS_BATCH_MAX = 500;
-/** What « Vérifier les adresses existantes » sends now: the addresses never checked, within what the month has left. */
-export const emailChecksToRun = ({ mode, monthly, used, exhausted, unchecked }: EmailChecksState) =>
-  mode === 'OFF' || mode === 'NO_KEY' || exhausted ? 0 : Math.max(0, Math.min(unchecked, monthly - used, EMAIL_CHECKS_BATCH_MAX));
-/** The number of addresses the confirmation announced: refused when it has changed since. */
-export const emailChecksBatch = z.object({ count: z.number().int().min(1).max(EMAIL_CHECKS_BATCH_MAX) });
 
 /**
  * What a service account may do (lot X, 07/12/2026): a closed list, one scope per family of `/service` routes. `STATUS`

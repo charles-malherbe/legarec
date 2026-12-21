@@ -3964,26 +3964,6 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "developer": {
-                      "type": "object",
-                      "properties": {
-                        "name": {
-                          "type": "string"
-                        },
-                        "technical": {
-                          "type": "boolean"
-                        },
-                        "administrative": {
-                          "type": "boolean"
-                        }
-                      },
-                      "required": [
-                        "name",
-                        "technical",
-                        "administrative"
-                      ],
-                      "additionalProperties": false
-                    },
                     "manager": {
                       "type": "object",
                       "properties": {
@@ -4002,7 +3982,6 @@
                     }
                   },
                   "required": [
-                    "developer",
                     "manager"
                   ],
                   "additionalProperties": false
@@ -5669,6 +5648,7 @@
                               "NOT_AVAILABLE",
                               "UNKNOWN_RECIPIENT",
                               "CASE_DISPUTED",
+                              "CASE_ON_HOLD",
                               "DEBTOR_INSOLVENT",
                               "PLAN_RESPECTED",
                               "PROMISE_PENDING",
@@ -9490,7 +9470,10 @@
                               "FORMAL_NOTICE",
                               "LITIGATION",
                               "NEW",
-                              "LOST"
+                              "LOST",
+                              "INSOLVENCY",
+                              "UNREACHABLE",
+                              "ON_HOLD"
                             ]
                           },
                           "icon": {
@@ -9712,7 +9695,10 @@
                               "FORMAL_NOTICE",
                               "LITIGATION",
                               "NEW",
-                              "LOST"
+                              "LOST",
+                              "INSOLVENCY",
+                              "UNREACHABLE",
+                              "ON_HOLD"
                             ]
                           },
                           "statusLabel": {
@@ -12437,7 +12423,6 @@
                               "TCX_API_CLIENT_ID",
                               "TCX_API_CLIENT_SECRET",
                               "IA_API_KEY",
-                              "HUNTER_API_KEY",
                               "GOCARDLESS_SECRET_ID",
                               "GOCARDLESS_SECRET_KEY",
                               "ENRICHMENT_API_KEY",
@@ -14909,122 +14894,6 @@
         }
       }
     },
-    "/staff/cases/{id}/coordinates/{coordinateId}/check": {
-      "post": {
-        "operationId": "EmailChecksController_check",
-        "parameters": [],
-        "responses": {
-          "204": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "email-checks"
-        ],
-        "x-access": {
-          "portal": "staff",
-          "roles": [
-            "DIRECTOR",
-            "COLLECTION_MANAGER",
-            "CLAIMS_OFFICER"
-          ],
-          "delegations": [
-            "ADMINISTRATIVE"
-          ]
-        }
-      }
-    },
-    "/staff/email-checks": {
-      "get": {
-        "operationId": "EmailChecksController_state",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "mode": {
-                      "type": "string",
-                      "enum": [
-                        "REAL",
-                        "SIMULATED",
-                        "OFF",
-                        "NO_KEY"
-                      ]
-                    },
-                    "monthly": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "used": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "exhausted": {
-                      "type": "boolean"
-                    },
-                    "unchecked": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "canRun": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "mode",
-                    "monthly",
-                    "used",
-                    "exhausted",
-                    "unchecked",
-                    "canRun"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "email-checks"
-        ],
-        "x-access": {
-          "portal": "staff",
-          "roles": [
-            "DIRECTOR",
-            "DEVELOPER"
-          ]
-        }
-      },
-      "post": {
-        "operationId": "EmailChecksController_run",
-        "parameters": [],
-        "responses": {
-          "204": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "email-checks"
-        ],
-        "x-access": {
-          "portal": "staff",
-          "roles": [
-            "DIRECTOR"
-          ],
-          "delegations": [
-            "TECHNICAL"
-          ],
-          "office": true
-        }
-      }
-    },
     "/staff/accounting/commissions": {
       "get": {
         "operationId": "AccountingController_commissions",
@@ -15461,6 +15330,9 @@
                         "AUTO"
                       ]
                     },
+                    "demo": {
+                      "type": "boolean"
+                    },
                     "imports": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -15648,6 +15520,7 @@
                     "connection",
                     "provider",
                     "matching",
+                    "demo",
                     "imports",
                     "transactions"
                   ],
@@ -16520,7 +16393,7 @@
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
                     },
                     "services": {
-                      "maxItems": 9,
+                      "maxItems": 8,
                       "type": "array",
                       "items": {
                         "type": "object",
@@ -16534,7 +16407,6 @@
                               "SMS",
                               "TELEPHONY",
                               "LETTERS",
-                              "EMAIL_CHECKS",
                               "AI",
                               "ANTIVIRUS"
                             ]
@@ -16559,6 +16431,7 @@
                               "SIMULATED_ANSWERS",
                               "NO_KEY",
                               "NO_ADDRESS",
+                              "NO_API_LICENCE",
                               "SETTINGS_INCOMPLETE",
                               "TASKS_WAITING",
                               "KEY_REFUSED",
@@ -17197,7 +17070,10 @@
                               "FORMAL_NOTICE",
                               "LITIGATION",
                               "NEW",
-                              "LOST"
+                              "LOST",
+                              "INSOLVENCY",
+                              "UNREACHABLE",
+                              "ON_HOLD"
                             ]
                           },
                           "statusLabel": {
@@ -17237,10 +17113,14 @@
                                   "enum": [
                                     "TO_PROCESS",
                                     "IN_PROGRESS",
+                                    "PARTIAL",
                                     "SETTLED",
                                     "PROMISE",
                                     "PLAN",
-                                    "DUPLICATE_REQUEST"
+                                    "DUPLICATE_REQUEST",
+                                    "DISPUTED",
+                                    "CREDITED",
+                                    "WRITTEN_OFF"
                                   ]
                                 }
                               },
@@ -17378,7 +17258,10 @@
                               "FORMAL_NOTICE",
                               "LITIGATION",
                               "NEW",
-                              "LOST"
+                              "LOST",
+                              "INSOLVENCY",
+                              "UNREACHABLE",
+                              "ON_HOLD"
                             ]
                           }
                         },
@@ -17589,6 +17472,116 @@
                         "portalEnabled"
                       ],
                       "additionalProperties": false
+                    },
+                    "company": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "siren": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "active": {
+                          "type": "boolean"
+                        },
+                        "ceasedOn": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "createdOn": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "legalCategory": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "activity": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "workforce": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "size": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "PME",
+                            "ETI",
+                            "GE"
+                          ]
+                        },
+                        "siret": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "street": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "postalCode": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "city": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "managers": {
+                          "maxItems": 10,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "role": {
+                                "type": "string",
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "role"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "checkedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "siren",
+                        "name",
+                        "active",
+                        "ceasedOn",
+                        "createdOn",
+                        "legalCategory",
+                        "activity",
+                        "workforce",
+                        "size",
+                        "siret",
+                        "street",
+                        "postalCode",
+                        "city",
+                        "managers",
+                        "checkedAt"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -17616,7 +17609,8 @@
                     "mandateTerms",
                     "mandate",
                     "nextMandateOn",
-                    "contact"
+                    "contact",
+                    "company"
                   ],
                   "additionalProperties": false
                 }
@@ -18303,7 +18297,10 @@
                               "FORMAL_NOTICE",
                               "LITIGATION",
                               "NEW",
-                              "LOST"
+                              "LOST",
+                              "INSOLVENCY",
+                              "UNREACHABLE",
+                              "ON_HOLD"
                             ]
                           },
                           "statusLabel": {
@@ -18341,6 +18338,9 @@
                               "HIGH",
                               "CRITICAL"
                             ]
+                          },
+                          "companyCeased": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -18361,7 +18361,8 @@
                           "officer",
                           "canAct",
                           "bodaccScore",
-                          "bodaccLevel"
+                          "bodaccLevel",
+                          "companyCeased"
                         ],
                         "additionalProperties": false
                       }
@@ -19056,6 +19057,7 @@
                               "NOT_AVAILABLE",
                               "UNKNOWN_RECIPIENT",
                               "CASE_DISPUTED",
+                              "CASE_ON_HOLD",
                               "DEBTOR_INSOLVENT",
                               "PLAN_RESPECTED",
                               "PROMISE_PENDING",
@@ -19146,6 +19148,7 @@
                               "NOT_AVAILABLE",
                               "UNKNOWN_RECIPIENT",
                               "CASE_DISPUTED",
+                              "CASE_ON_HOLD",
                               "DEBTOR_INSOLVENT",
                               "PLAN_RESPECTED",
                               "PROMISE_PENDING",
@@ -19293,7 +19296,10 @@
                         "FORMAL_NOTICE",
                         "LITIGATION",
                         "NEW",
-                        "LOST"
+                        "LOST",
+                        "INSOLVENCY",
+                        "UNREACHABLE",
+                        "ON_HOLD"
                       ]
                     },
                     "statusLabel": {
@@ -19331,6 +19337,12 @@
                         "HIGH",
                         "CRITICAL"
                       ]
+                    },
+                    "companyCeased": {
+                      "type": "boolean"
+                    },
+                    "path": {
+                      "type": "string"
                     },
                     "creditorRef": {
                       "type": "string"
@@ -19409,40 +19421,13 @@
                           },
                           "verified": {
                             "type": "boolean"
-                          },
-                          "check": {
-                            "nullable": true,
-                            "type": "object",
-                            "properties": {
-                              "verdict": {
-                                "type": "string",
-                                "enum": [
-                                  "VALID",
-                                  "INVALID",
-                                  "RISKY",
-                                  "DISPOSABLE",
-                                  "UNKNOWN"
-                                ]
-                              },
-                              "on": {
-                                "type": "string",
-                                "format": "date",
-                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                              }
-                            },
-                            "required": [
-                              "verdict",
-                              "on"
-                            ],
-                            "additionalProperties": false
                           }
                         },
                         "required": [
                           "id",
                           "kind",
                           "value",
-                          "verified",
-                          "check"
+                          "verified"
                         ],
                         "additionalProperties": false
                       }
@@ -19477,9 +19462,6 @@
                         ],
                         "additionalProperties": false
                       }
-                    },
-                    "canCheckEmails": {
-                      "type": "boolean"
                     },
                     "mainContact": {
                       "type": "object",
@@ -19587,11 +19569,20 @@
                             "enum": [
                               "TO_PROCESS",
                               "IN_PROGRESS",
+                              "PARTIAL",
                               "SETTLED",
                               "PROMISE",
                               "PLAN",
-                              "DUPLICATE_REQUEST"
+                              "DUPLICATE_REQUEST",
+                              "DISPUTED",
+                              "CREDITED",
+                              "WRITTEN_OFF"
                             ]
+                          },
+                          "waived": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           },
                           "figures": {
                             "type": "object",
@@ -19647,6 +19638,7 @@
                           "amount",
                           "daysLate",
                           "state",
+                          "waived",
                           "figures"
                         ],
                         "additionalProperties": false
@@ -20544,6 +20536,116 @@
                       ],
                       "additionalProperties": false
                     },
+                    "company": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "siren": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "active": {
+                          "type": "boolean"
+                        },
+                        "ceasedOn": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "createdOn": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "legalCategory": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "activity": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "workforce": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "size": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "PME",
+                            "ETI",
+                            "GE"
+                          ]
+                        },
+                        "siret": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "street": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "postalCode": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "city": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "managers": {
+                          "maxItems": 10,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "role": {
+                                "type": "string",
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "role"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "checkedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "siren",
+                        "name",
+                        "active",
+                        "ceasedOn",
+                        "createdOn",
+                        "legalCategory",
+                        "activity",
+                        "workforce",
+                        "size",
+                        "siret",
+                        "street",
+                        "postalCode",
+                        "city",
+                        "managers",
+                        "checkedAt"
+                      ],
+                      "additionalProperties": false
+                    },
                     "creditorAccounts": {
                       "type": "integer",
                       "minimum": 0,
@@ -20676,6 +20778,8 @@
                     "canAct",
                     "bodaccScore",
                     "bodaccLevel",
+                    "companyCeased",
+                    "path",
                     "creditorRef",
                     "isIndividual",
                     "principal",
@@ -20686,7 +20790,6 @@
                     "risk",
                     "contacts",
                     "invalidEmails",
-                    "canCheckEmails",
                     "mainContact",
                     "aiSummary",
                     "invoices",
@@ -20707,6 +20810,7 @@
                     "contactLimit",
                     "insolvency",
                     "bodacc",
+                    "company",
                     "creditorAccounts",
                     "creditorContact",
                     "creditorRequests"
@@ -21394,6 +21498,56 @@
         }
       }
     },
+    "/staff/cases/{id}/hold": {
+      "post": {
+        "operationId": "CaseHoldController_hold",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/hold/lift": {
+      "post": {
+        "operationId": "CaseHoldController_resume",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
     "/staff/cases/{id}/payment-links": {
       "post": {
         "operationId": "PaymentLinksController_send",
@@ -21522,6 +21676,13 @@
                       "enum": [
                         "CONNECTED",
                         "DOWN"
+                      ]
+                    },
+                    "licence": {
+                      "type": "string",
+                      "enum": [
+                        "WITH_API",
+                        "WITHOUT_API"
                       ]
                     },
                     "aiAfterCall": {
@@ -21974,6 +22135,7 @@
                     "extension",
                     "pbxUrl",
                     "tcx",
+                    "licence",
                     "aiAfterCall",
                     "targets",
                     "active",
@@ -26758,6 +26920,7 @@
                               "NEW",
                               "REMINDING",
                               "PLAN",
+                              "ON_HOLD",
                               "LITIGATION",
                               "SETTLED",
                               "LOST"
@@ -27516,6 +27679,7 @@
                               "NEW",
                               "REMINDING",
                               "PLAN",
+                              "ON_HOLD",
                               "LITIGATION",
                               "SETTLED",
                               "LOST"
@@ -27794,6 +27958,7 @@
                         "NEW",
                         "REMINDING",
                         "PLAN",
+                        "ON_HOLD",
                         "LITIGATION",
                         "SETTLED",
                         "LOST"
@@ -28849,6 +29014,145 @@
             "DIRECTOR",
             "COLLECTION_MANAGER"
           ]
+        }
+      }
+    },
+    "/staff/email-check": {
+      "post": {
+        "operationId": "EmailCheckController_staff",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "DELIVERABLE",
+                        "DOMAIN_OK",
+                        "NO_MAIL",
+                        "REFUSED",
+                        "DISPOSABLE",
+                        "UNKNOWN"
+                      ]
+                    },
+                    "suggestion": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "suggestion"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "enrichment"
+        ],
+        "x-access": {
+          "portal": "staff"
+        }
+      }
+    },
+    "/partner/portal/email-check": {
+      "post": {
+        "operationId": "EmailCheckController_partner",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "DELIVERABLE",
+                        "DOMAIN_OK",
+                        "NO_MAIL",
+                        "REFUSED",
+                        "DISPOSABLE",
+                        "UNKNOWN"
+                      ]
+                    },
+                    "suggestion": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "suggestion"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "enrichment"
+        ],
+        "x-access": {
+          "portal": "partner"
+        }
+      }
+    },
+    "/debtor/limited/email-check": {
+      "post": {
+        "operationId": "EmailCheckController_debtor",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "DELIVERABLE",
+                        "DOMAIN_OK",
+                        "NO_MAIL",
+                        "REFUSED",
+                        "DISPOSABLE",
+                        "UNKNOWN"
+                      ]
+                    },
+                    "suggestion": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "suggestion"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "enrichment"
+        ],
+        "x-access": {
+          "portal": "debtor",
+          "anonymous": true
         }
       }
     }

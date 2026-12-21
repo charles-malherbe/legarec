@@ -1,9 +1,9 @@
-import type { bankProposals } from '@legarec/contracts';
 import {
   BANK_RULE_LABELS,
   bankMatched,
   companyName,
   formatCents,
+  formatExact,
   formatDate,
   PROPOSAL_REASON_LABELS,
   type BankProposals,
@@ -11,8 +11,7 @@ import {
 } from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Carte, EtatListe, Identifiant, Tableau, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
-import type { useApi } from '../../app/data';
-import { useChange } from '../../app/data';
+import { useBankChange } from './bankDemo';
 
 /**
  * « Propositions » of Comptabilité › Banque (request of the user, 18/12/2026): each credit that the rules of pointing lead to
@@ -20,14 +19,20 @@ import { useChange } from '../../app/data';
  * Validated as « Associer »: applied a minute later, « Annuler » until then.
  */
 type Credit = BankProposals['credits'][number];
-export type ProposalsQuery = ReturnType<typeof useApi<typeof bankProposals>>;
+/** What was read of the proposals, or the examples of the demonstration. */
+export interface ProposalsView {
+  data: BankProposals | undefined;
+  error: unknown;
+  isPending: boolean;
+  refetch: () => unknown;
+}
 
 /** What was paid against what is left of the invoices named. */
 const gapText = (gap: number) =>
   gap === 0 ? 'Égal au reste dû' : gap > 0 ? `${formatCents(gap)} de plus que le reste dû` : `${formatCents(-gap)} de moins que le reste dû`;
 const why = (proposal: InvoiceProposal) => (proposal.sure ? BANK_RULE_LABELS[proposal.rule] : PROPOSAL_REASON_LABELS[proposal.reason]);
 
-export function InvoiceProposals({ query }: { query: ProposalsQuery }) {
+export function InvoiceProposals({ query }: { query: ProposalsView }) {
   const { data, error, isPending, refetch } = query;
   if (error || isPending || !data) return <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />;
   const credits = data.credits.filter((credit) => credit.proposals.length > 0);
@@ -49,7 +54,7 @@ export function InvoiceProposals({ query }: { query: ProposalsQuery }) {
         state={credits.length ? undefined : { kind: 'empty', title: 'Aucune proposition', text: 'Les crédits sans facture reconnue sont dans « À associer ».' }}
         columns={[
           { key: 'day', label: 'Date', value: (credit: Credit) => formatDate(credit.bookedOn) },
-          { key: 'amount', label: 'Montant', align: 'right' as const, value: (credit: Credit) => ({ text: formatCents(credit.amount), strong: true }) },
+          { key: 'amount', label: 'Montant', align: 'right' as const, value: (credit: Credit) => ({ text: formatExact(credit.amount), strong: true }) },
           {
             key: 'party',
             label: 'Émetteur et libellé',
@@ -74,7 +79,7 @@ function Choices({ credit }: { credit: Credit }) {
 }
 
 function Choice({ credit, proposal }: { credit: Credit; proposal: InvoiceProposal }) {
-  const change = useChange();
+  const change = useBankChange();
   const confirm = useConfirm();
   const toast = useToast();
   const numbers = proposal.invoices.map((invoice) => invoice.number).join(', ');

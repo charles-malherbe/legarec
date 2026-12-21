@@ -1,4 +1,5 @@
-import { FocusTrap, Portal } from '@mantine/core';
+import { Portal } from 'radix-ui';
+import { PiegeFocus } from './hooks';
 import { createContext, use, useCallback, useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Bouton } from './Bouton';
 import { Case } from './Case';
@@ -6,6 +7,9 @@ import { Champ } from './Champ';
 import css from './Confirm.module.css';
 import { Icone } from './Icone';
 import { TexteIdentifiants } from './Identifiant';
+
+/** An amount alone (« 1 250.00 € », « − 120.00 € »): two of them or more are written one under the other, to be added up. */
+const AMOUNT = /^[−-]?\s*\d[\d\s\u00a0\u202f]*(?:[.,]\d{2})?[\s\u00a0\u202f]*€$/u;
 
 export interface ConfirmDetail {
   k: string;
@@ -95,7 +99,7 @@ function ConfirmBody({
   };
 
   return (
-    <Portal>
+    <Portal.Root>
       <div
         className={css.overlay}
         data-modal-open="true"
@@ -104,7 +108,7 @@ function ConfirmBody({
           if (event.target === event.currentTarget && !pending) onCancel();
         }}
       >
-        <FocusTrap active>
+        <PiegeFocus>
           <div
             role="alertdialog"
             aria-modal="true"
@@ -129,11 +133,11 @@ function ConfirmBody({
               </div>
             </div>
             {details.length > 0 && (
-              <dl className={css.details}>
+              <dl className={css.details} data-amounts={details.filter((detail) => AMOUNT.test(detail.v)).length > 1 || undefined}>
                 {details.map((detail) => (
                   <div key={detail.k} className={css.detail}>
                     <dt>{detail.k}</dt>
-                    <dd>
+                    <dd data-amount={AMOUNT.test(detail.v) || undefined}>
                       <TexteIdentifiants text={detail.v} values={detail.identifiers} />
                     </dd>
                   </div>
@@ -182,9 +186,9 @@ function ConfirmBody({
               />
             </div>
           </div>
-        </FocusTrap>
+        </PiegeFocus>
       </div>
-    </Portal>
+    </Portal.Root>
   );
 }
 

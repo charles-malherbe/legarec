@@ -9,6 +9,7 @@ import {
   type EmailThread,
   type MessageTemplate,
   type SmsThread,
+  directs,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { ACCOUNTS } from '../accounts';
@@ -118,7 +119,7 @@ const seedMails = (): EmailThread[] => [
     due: 4820000,
     time: 'Hier',
     date: 'ven. 20 nov. 2026, 17:20',
-    subject: 'Message de l’espace débiteur',
+    subject: 'Message de l’espace paiement',
     body: 'Vous trouverez ci-joint notre justificatif de virement.',
     attachment: 'justificatif.pdf',
   }),
@@ -227,7 +228,7 @@ const seedMails = (): EmailThread[] => [
       facts: [
         { k: 'Dossier rattaché', v: 'Fromagerie Durand · LGR-2026-00181' },
         { k: 'Intention', v: 'Paiement de F-2026-0902 cette semaine' },
-        { k: 'Réponse attendue', v: 'Lien vers l’espace débiteur (RIB, consignes chèque)' },
+        { k: 'Réponse attendue', v: 'Lien vers l’espace paiement (RIB, consignes chèque)' },
       ],
       actions: ['Envoyer le RIB'],
       categoryProposed: true,
@@ -409,7 +410,7 @@ let sms = seedSms();
  * « Lever le STOP », as the API: the manager, the Director on a case of their own, and the Developer for the Director on a
  * case he acts on (question 410); a number of no case stays the manager's (whoever acts on its thread).
  */
-const liftsStop = (session: Session) => session.role === 'DIRECTOR' || handlesAsManager(session);
+const liftsStop = (session: Session) => directs(session.role) || handlesAsManager(session);
 /** A reason to go beyond the cap of contacts is for the manager or the Director (question 214); the API counts the cap. */
 const mayGiveCapReason = (session: Session, reason: string | undefined) => reason === undefined || ['COLLECTION_MANAGER', 'DIRECTOR'].includes(session.role);
 /**
@@ -472,7 +473,7 @@ const TEMPLATES: MessageTemplate[] = [
     use: 'NEW',
     name: 'Relance amiable n°1',
     subject: 'Votre dossier',
-    text: 'Bonjour,\n\nSauf erreur de notre part, votre dossier présente toujours un solde impayé. Les moyens de paiement, virement ou chèque, sont indiqués dans votre espace débiteur.',
+    text: 'Bonjour,\n\nSauf erreur de notre part, votre dossier présente toujours un solde impayé. Les moyens de paiement, virement ou chèque, sont indiqués dans votre espace paiement.',
   },
   {
     id: 'promesse',
@@ -486,7 +487,7 @@ const TEMPLATES: MessageTemplate[] = [
     use: 'BOTH',
     name: 'Proposition d’échéancier',
     subject: 'Proposition d’échéancier',
-    text: 'Bonjour,\n\nComme convenu, nous vous proposons un règlement en plusieurs mensualités. Vous pouvez consulter et signer la proposition dans votre espace débiteur.',
+    text: 'Bonjour,\n\nComme convenu, nous vous proposons un règlement en plusieurs mensualités. Vous pouvez consulter et signer la proposition dans votre espace paiement.',
   },
   {
     id: 'paiement',

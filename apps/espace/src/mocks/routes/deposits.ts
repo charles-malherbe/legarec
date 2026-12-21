@@ -1,4 +1,4 @@
-import { IMPORT_COLUMNS, type DepositItem, type ImportColumn, type ImportReport } from '@legarec/contracts';
+import { IMPORT_COLUMNS, type DepositItem, type ImportColumn, type ImportReport, directs } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { done, forbidden, notFound } from '../http';
 import { currentSession } from '../state';
@@ -87,10 +87,10 @@ export const depositsWaiting = () => waiting.length;
 
 const validates = () => {
   const session = currentSession();
-  return session?.role === 'DIRECTOR' || session?.role === 'COLLECTION_MANAGER';
+  return directs(session?.role) || session?.role === 'COLLECTION_MANAGER';
 };
 
-const director = () => currentSession()?.role === 'DIRECTOR';
+const director = () => directs(currentSession()?.role);
 
 export const depositHandlers = [
   // The same answers as the API: the file read for the creditor chosen, then each debtor opened at once.

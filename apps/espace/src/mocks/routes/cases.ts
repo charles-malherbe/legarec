@@ -1,12 +1,15 @@
 import {
   CREDITOR_REQUEST_TOPICS,
   INVOICE_STATE_LABELS,
+  invoiceStatesFor,
+  isInvoiceClosed,
   invoiceStateChange,
   type InvoiceState,
   SCENARIO_LABELS,
   callDisputeRequest,
   type CallDisputeReason,
   creditorRequestBody,
+  caseHoldBody,
   disputeLiftBody,
   creditorRequestCancel,
   todayInParis,
@@ -41,13 +44,6 @@ import {
   REMINDER_GAP_DAYS,
   type BatchTemplate,
   type CaseDetail,
-  type EmailCheckVerdict,
-  type EmailChecksState,
-  canAccessTechnicalSettings,
-  emailChecksBatch,
-  emailChecksToRun,
-  simulatedHunterAnswer,
-  type SimulatedHunterAnswer,
   type CaseInsolvency,
   type CaseFilter,
   type CaseListItem,
@@ -57,16 +53,19 @@ import {
   type SendingOutcome,
   type SendingRefusal,
   type Session,
+  directs,
+  CASE_KEY,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { exportResponse, done, forbidden, guarded, notFound, readsCases } from '../http';
 import { creditorFacts } from './creditorFacts';
 import { documentCountOf } from './documents';
-import { addGdprRequest, contactCap, editsTechnical, emailChecksMonthly, relancesText, serviceReady } from './settings';
+import { addGdprRequest, contactCap, relancesText, serviceReady } from './settings';
 import { mayHoldCases } from './steering';
 import { noteRecentCase } from '../state';
 import { bodaccDemo } from '../bodaccDemo';
+import { debtorCompanyDemo } from '../companyDemo';
 import { caseCommentHandlers, resetCaseComments, type CommentedCase } from './caseComments';
 
 export const OFFICERS: Record<string, { name: string; role: Role }> = {
@@ -75,7 +74,7 @@ export const OFFICERS: Record<string, { name: string; role: Role }> = {
   sm: { name: 'Sarah Morel', role: 'CLAIMS_OFFICER' },
   ad: { name: 'Marie Dubreuil', role: 'DIRECTOR' },
 };
-type Stored = Omit<CaseListItem, 'canAct' | 'officer' | 'bodaccScore' | 'bodaccLevel'> & { group: CaseFilter };
+type Stored = Omit<CaseListItem, 'canAct' | 'officer' | 'bodaccScore' | 'bodaccLevel' | 'companyCeased'> & { group: CaseFilter };
 const row = (
   id: string,
   reference: string,
@@ -191,7 +190,7 @@ const seed = (): Stored[] => [
     52,
     'dispute',
     'DISPUTE',
-    'Litige',
+    'Contesté',
     'Réponse au litige',
     '22 nov.',
     'hb',
@@ -295,6 +294,7 @@ export const resetCases = () => {
   invoiceStates.clear();
   codeVersions.clear();
   disputedByCall.clear();
+  heldFrom.clear();
   promisedByCall.clear();
   cases = seed();
   opened = {};
@@ -312,9 +312,7 @@ export const resetCases = () => {
   resetCaseComments();
   for (const key of Object.keys(changedDetails)) delete changedDetails[key];
   addressChecks.clear();
-  emailVerdicts.clear();
-  checkMonth.used = 0;
-  checkMonth.exhausted = false;
+  checkedEmails.clear();
 };
 /** « Demandes » (07/12/2026): the requests of each case, as the API keeps them; the creditor answers in its own space. */
 const creditorRequests = new Map<string, (CreditorRequestItem & { cancelled: boolean })[]>();
@@ -400,11 +398,13 @@ const suspensionOf = (item: Stored): SendingRefusal | null =>
     ? 'DEBTOR_INSOLVENT'
     : disputed(item)
       ? 'CASE_DISPUTED'
-      : planRunning(item.id)
-        ? 'PLAN_RESPECTED'
-        : promisedUntil(item)
-          ? 'PROMISE_PENDING'
-          : null;
+      : item.status === 'ON_HOLD'
+        ? 'CASE_ON_HOLD'
+        : planRunning(item.id)
+          ? 'PLAN_RESPECTED'
+          : promisedUntil(item)
+            ? 'PROMISE_PENDING'
+            : null;
 const firstLetterOf = (item: Stored) => (opened[item.id] ? (firstLetters.get(item.id) ?? null) : FIRST_LETTER);
 /** The e-mail addresses of a case, as the API compares them: those typed when it was opened here, or those of the mockup. */
 const emailsOf = (item: Stored) => {
@@ -461,6 +461,7 @@ const planCaseRefusal = (item: Stored): SendingRefusal | null => {
   if (closed(item)) return 'CASE_CLOSED';
   if (insolvent(item)) return 'DEBTOR_INSOLVENT';
   if (disputed(item)) return 'CASE_DISPUTED';
+  if (item.status === 'ON_HOLD') return 'CASE_ON_HOLD';
   if (promisedUntil(item)) return 'PROMISE_PENDING';
   if (!firstLetterOf(item)) return 'NO_FIRST_LETTER';
   return emailsOf(item).length === 0 ? 'NO_EMAIL' : null;
@@ -552,12 +553,16 @@ const bodaccOfItem = (item: Stored, session: Session) =>
 const toItem = (item: Stored, session: Session): CaseListItem => {
   const { group: _group, ...rest } = item;
   const bodacc = bodaccOfItem(item, session);
+  // As `SHOWN_STATUS` of the API (21/12/2026): a procedure not lifted comes before the status stored.
+  const inProcedure = !closed(item) && item.status !== 'LITIGATION' && insolvent(item);
   return {
     ...rest,
+    ...(inProcedure ? { status: 'INSOLVENCY' as const, statusLabel: 'Procédure collective' } : {}),
     officer: item.officerId ? (OFFICERS[item.officerId]?.name ?? null) : null,
     canAct: canActOnCase(session, ownership(item)),
     bodaccScore: bodacc.score,
     bodaccLevel: bodacc.level,
+    companyCeased: debtorCompanyDemo(item.id, '')?.active === false,
   };
 };
 const find = (id: unknown) => cases.find((item) => item.id === id);
@@ -567,7 +572,8 @@ const AGE: Record<string, [number, number]> = { '0-30': [0, 30], '31-60': [31, 6
 const FIRM: Record<CaseFilter, number> = { all: 248, overdue: 86, reminder: 72, promise: 41, dispute: 14, settled: 35, unassigned: 1 };
 
 /** As the API (`app.on_behalf_of()`): the delegated Developer acts on a case for the Director, whose name the history keeps. */
-const forDirector = (session: Session) => (session.role === 'DEVELOPER' ? session.directorName : null);
+// The Developer acts in his own name since 19/12/2026: nobody acts for the Director but his delegate, the manager.
+const forDirector = (_session: Session): string | null => null;
 /** A line of the history of a case; whatever the delegated Developer does is noted for the Director (question 410). */
 const log = (
   id: string,
@@ -589,6 +595,8 @@ const log = (
   });
 };
 /** The status a sheet « Litige » of the page Appels took a case from, until its « Annuler » (`calls.status_before_dispute`). */
+/** What « Reprendre le recouvrement » gives back (`cases.status_before_hold`). */
+const heldFrom = new Map<string, Pick<Stored, 'status' | 'statusLabel' | 'group'>>();
 const disputedByCall = new Map<string, Pick<Stored, 'status' | 'statusLabel' | 'group'>>();
 /**
  * A sheet « Litige » with the reminders suspended, as `app.dispute_by_call`: the case in dispute, but one already in
@@ -599,7 +607,7 @@ export const disputeByCall = (id: string, session: Session, reason: string): boo
   if (!item || ['DISPUTE', 'LITIGATION', 'SETTLED', 'LOST'].includes(item.status)) return false;
   disputedByCall.set(id, { status: item.status, statusLabel: item.statusLabel, group: item.group });
   item.status = 'DISPUTE';
-  item.statusLabel = 'Litige';
+  item.statusLabel = 'Contesté';
   item.group = 'dispute';
   log(id, session, 'Passage en litige', reason, 'warning');
   return true;
@@ -649,6 +657,7 @@ export const recapByCall = (id: string, session: Session, disputing: boolean): S
   if (!item || closed(item)) return 'CASE_CLOSED';
   if (insolvent(item)) return 'DEBTOR_INSOLVENT';
   if (disputing || disputed(item)) return 'CASE_DISPUTED';
+  if (item.status === 'ON_HOLD') return 'CASE_ON_HOLD';
   if (!firstLetterOf(item)) return 'NO_FIRST_LETTER';
   if (contactHours(relancesText).outsideHours('EMAIL', TODAY, SENT_AT)) return 'OUTSIDE_HOURS';
   log(id, session, 'Récapitulatif d’appel envoyé', 'E-mail');
@@ -709,9 +718,15 @@ type MockInvoice = { number: string; issued: string; due: string; principal: num
 const invoicesOf = (caseId: string, rows: MockInvoice[]): Pick<CaseDetail, 'invoices' | 'totals'> => {
   const invoices = rows.map((row, index) => {
     const id = `${caseId}-f${index + 1}`;
-    const total = row.principal + row.interest + row.fees;
+    const state = invoiceStates.get(id) ?? row.state;
     // What is paid goes first to the interest, then to the principal.
-    const principalLeft = row.principal - Math.max(0, row.paid - row.interest);
+    const principalPaid = Math.max(0, row.paid - row.interest);
+    // As PostgreSQL (21/12/2026): cancelled or written off, only what was paid stays of it, without interest nor indemnity.
+    const waived = isInvoiceClosed(state) ? row.principal - principalPaid : 0;
+    const principal = row.principal - waived;
+    const [interest, fees] = isInvoiceClosed(state) ? [Math.min(row.interest, row.paid), 0] : [row.interest, row.fees];
+    const total = principal + interest + fees;
+    const principalLeft = principal - principalPaid;
     return {
       id,
       number: row.number,
@@ -720,8 +735,9 @@ const invoicesOf = (caseId: string, rows: MockInvoice[]): Pick<CaseDetail, 'invo
       due: row.due,
       amount: principalLeft,
       daysLate: lateDays(row.due),
-      state: invoiceStates.get(id) ?? row.state,
-      figures: { principal: row.principal, interest: row.interest, fees: row.fees, total, paid: row.paid, left: total - row.paid },
+      state,
+      waived,
+      figures: { principal, interest, fees, total, paid: row.paid, left: total - row.paid },
     };
   });
   const sum = (key: keyof CaseDetail['totals']) => invoices.reduce((total, invoice) => total + invoice.figures[key], 0);
@@ -730,102 +746,44 @@ const invoicesOf = (caseId: string, rows: MockInvoice[]): Pick<CaseDetail, 'invo
     totals: { principal: sum('principal'), interest: sum('interest'), fees: sum('fees'), total: sum('total'), paid: sum('paid'), left: sum('left') },
   };
 };
-/** What Hunter.io said of each address, by case (`case/contact`), as the worker of the API writes it (13/12/2026). */
-export const emailVerdicts = new Map<string, { verdict: EmailCheckVerdict; on: string; restored: boolean }>();
-/** The verifications of the month, as `email_check_months` counts them; « quota » in an address finds the credits spent. */
-const checkMonth = { used: 0, exhausted: false };
-const VERDICTS: Record<Exclude<SimulatedHunterAnswer, 'pending' | 'quota'>, EmailCheckVerdict> = {
-  valid: 'VALID',
-  invalid: 'INVALID',
-  disposable: 'DISPOSABLE',
-  webmail: 'RISKY',
-  accept_all: 'RISKY',
-  unknown: 'UNKNOWN',
-  claimed: 'UNKNOWN',
-};
+/**
+ * The addresses Hunter.io had set aside (13/12/2026) before it was removed (19/12/2026), by case (`case/contact`), with their
+ * day: they stay so until a colleague uses one anyway. Empty in the demonstration, filled by the tests.
+ */
+export const checkedEmails = new Map<string, string>();
 type Email = { id: string; value: string; verified: boolean };
 /** The e-mail addresses of a case of the mockup, or typed when it was opened here. */
 const addressesOf = (item: Stored): Email[] =>
   opened[item.id]
     ? opened[item.id]!.body.contacts.flatMap((contact, index) => (contact.kind === 'EMAIL' ? [{ id: `n${index}`, value: contact.value, verified: false }] : []))
     : contactsOf(item.id).map((value, index) => ({ id: `e${index + 1}`, value, verified: index === 0 }));
-/** Set aside after Hunter.io, until a colleague uses it anyway (« Utiliser quand même »). */
-const setAside = (caseId: string, id: string) => {
-  const said = emailVerdicts.get(`${caseId}/${id}`);
-  return said?.verdict === 'INVALID' && !said.restored;
-};
-/** The addresses in service, with what Hunter.io said of them. */
+/** The addresses in service. */
 const emailContacts = (item: Stored): CaseDetail['contacts'] =>
   addressesOf(item)
-    .filter((email) => !setAside(item.id, email.id))
-    .map((email) => {
-      const said = emailVerdicts.get(`${item.id}/${email.id}`);
-      return { ...email, kind: 'EMAIL' as const, check: said ? { verdict: said.verdict, on: said.on } : null };
-    });
-/** Those Hunter.io found missing, as a bounce is shown: « vérification Hunter.io le 13/12 ». */
+    .filter((email) => !checkedEmails.has(`${item.id}/${email.id}`))
+    .map((email) => ({ ...email, kind: 'EMAIL' as const }));
+/** The others, as a bounce is shown: « vérification Hunter.io le 13/12 ». */
 const checkedAside = (item: Stored): CaseDetail['invalidEmails'] =>
-  addressesOf(item)
-    .filter((email) => setAside(item.id, email.id))
-    .map((email) => {
-      const on = emailVerdicts.get(`${item.id}/${email.id}`)!.on;
-      return { id: email.id, value: email.value, note: `vérification Hunter.io le ${on.slice(8, 10)}/${on.slice(5, 7)}`, cause: 'CHECK' as const };
-    });
+  addressesOf(item).flatMap((email) => {
+    const on = checkedEmails.get(`${item.id}/${email.id}`);
+    return on ? [{ id: email.id, value: email.value, note: `vérification Hunter.io le ${on.slice(8, 10)}/${on.slice(5, 7)}`, cause: 'CHECK' as const }] : [];
+  });
 /**
- * « Utiliser quand même » (13/12/2026), from the page of a case: an address set aside after Hunter.io, back in service. As
+ * « Utiliser quand même » (13/12/2026), from the page of a case: an address Hunter.io had set aside, back in service. As
  * the API, through the change of a coordinate; null when the address is not one of those.
  */
 export const restoreCheckedEmail = (caseId: string, contactId: string, session: Session): Response | null => {
   const item = find(caseId);
-  if (!item || !setAside(caseId, contactId)) return null;
+  if (!item || !checkedEmails.has(`${caseId}/${contactId}`)) return null;
   if (!canReadCase(session, ownership(item))) return notFound();
   if (!canActOnCase(session, ownership(item))) return forbidden();
-  emailVerdicts.get(`${caseId}/${contactId}`)!.restored = true;
+  checkedEmails.delete(`${caseId}/${contactId}`);
   log(item.id, session, 'Adresse e-mail rétablie', '');
   return done();
 };
-/** What the worker of the API does with the answer of Hunter.io, at once: recorded, counted, set aside when missing. */
-const verify = (item: Stored, email: Email) => {
-  const said = simulatedHunterAnswer(email.value);
-  // Credits spent: the tasks still queued end without a call.
-  if (said === 'pending' || checkMonth.exhausted) return;
-  if (said === 'quota') {
-    checkMonth.exhausted = true;
-    return;
-  }
-  const key = `${item.id}/${email.id}`;
-  const restored = emailVerdicts.get(key)?.restored ?? false;
-  emailVerdicts.set(key, { verdict: VERDICTS[said], on: todayInParis(), restored });
-  checkMonth.used += 1;
-  if (VERDICTS[said] !== 'INVALID' || restored) return;
-  // Set aside as after a bounce, by the application: said in the history, never with the address.
-  const entry = (extra[item.id] ??= { history: [], exchanges: [] });
-  entry.history.unshift({
-    id: `${item.id}-${entry.history.length}`,
-    title: 'Adresse e-mail marquée invalide',
-    detail: 'Vérification Hunter.io',
-    date: new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'Europe/Paris' }).format(new Date()),
-    actor: 'automatique',
-    onBehalfOf: null,
-    tone: 'warning',
-  });
-};
-/** The addresses never checked of the open cases, the most recent case first. */
-const neverChecked = () =>
-  [...cases]
-    .reverse()
-    .filter((item) => !closed(item))
-    .flatMap((item) => addressesOf(item).flatMap((email) => (emailVerdicts.has(`${item.id}/${email.id}`) ? [] : [[item, email] as const])));
-/** As `GET /email-checks` of the API outside production: the answers drawn from the addresses, « Simulée ». */
-const emailChecksNow = (session: Session): EmailChecksState => ({
-  mode: 'SIMULATED',
-  monthly: emailChecksMonthly(),
-  used: checkMonth.used,
-  exhausted: checkMonth.exhausted,
-  unchecked: neverChecked().length,
-  canRun: editsTechnical(session),
-});
 const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoices: CaseInvoice[] }, session: Session): CaseDetail => ({
   ...toItem(item, session),
+  path: pathOf(item, session),
   creditorRef: body.externalReference || '—',
   isIndividual: body.kind === 'INDIVIDUAL',
   correctable: correctableOf(item, session),
@@ -838,14 +796,14 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   remindersTotal: 0,
   risk: null,
   bodacc: bodaccOfItem(item, session),
+  company: null,
   contacts: [
     ...body.contacts.flatMap((contact, index) =>
-      contact.kind === 'PHONE' ? [{ id: `n${index}`, kind: contact.kind, value: contact.value, verified: false, check: null }] : [],
+      contact.kind === 'PHONE' ? [{ id: `n${index}`, kind: contact.kind, value: contact.value, verified: false }] : [],
     ),
     ...emailContacts(item),
   ],
   invalidEmails: checkedAside(item),
-  canCheckEmails: canActOnCase(session, ownership(item)) && !closed(item),
   mainContact: {
     name: body.contactName || 'Aucun interlocuteur',
     title: body.contactTitle,
@@ -883,12 +841,12 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   creditorContact: creditorFacts.contactOf(item.creditorId),
   creditorRequests: requestsOf(item.id),
 });
-const opens = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';
+const opens = (session: Session) => directs(session.role) || session.role === 'COLLECTION_MANAGER';
 /**
  * « Modifier le débiteur », « Confirmer l'adresse », the recordings and transcriptions of the calls: the Director and the
  * manager, and the Developer for the Director under the administrative delegation (question 410), on a case they act on.
  */
-const handles = (session: Session) => session.role === 'DIRECTOR' || handlesAsManager(session);
+const handles = (session: Session) => directs(session.role) || handlesAsManager(session);
 /**
  * As `insolvencyOf` of the API: the latest notice not lifted for an open case, how many, the day the claim is declared
  * before; lifted by the manager, or by the Director on a case of their own.
@@ -946,6 +904,21 @@ export const registerOfCase = (caseId: string): CaseDetail['register'] => {
 /** Company behind a case of the mockup, or of one opened here. */
 const sirenOf = (item: Stored) => item.identifier.replace(/\D/gu, '').slice(0, 9);
 
+/** As the API: a case by its identifier, or by the SIRET of its company, with its reference when there are several. */
+const named = (key: unknown, session: Session) => {
+  const [, siret, reference] = CASE_KEY.exec(String(key)) ?? [];
+  if (!siret) return find(key);
+  const all = cases.filter((item) => detailsOf(item).siret === siret && (!reference || item.reference === reference));
+  // A case of someone else by its SIRET: found, so that the page says « Accès refusé » as the API does (20/12/2026).
+  return all.find((item) => canReadCase(session, ownership(item))) ?? all[0];
+};
+const pathOf = (item: Stored, session: Session) => {
+  const siret = registerOf(item)?.siret;
+  if (!siret) return item.id;
+  const several = cases.filter((other) => detailsOf(other).siret === siret && canReadCase(session, ownership(other))).length > 1;
+  return several ? `${siret}-${item.reference}` : siret;
+};
+
 function detailOf(item: Stored, session: Session): CaseDetail {
   const typed = opened[item.id];
   if (typed) return openedDetail(item, typed, session);
@@ -955,6 +928,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
   const changes = extra[item.id] ?? { history: [], exchanges: [] };
   return {
     ...toItem(item, session),
+    path: pathOf(item, session),
     creditorRef: isDemo ? 'CLI-08812' : `CLI-${item.reference.slice(-4)}`,
     isIndividual: item.identifier === 'Particulier',
     correctable: correctableOf(item, session),
@@ -967,17 +941,16 @@ function detailOf(item: Stored, session: Session): CaseDetail {
     remindersTotal: 4,
     risk: item.identifier === 'Particulier' ? null : { level: 'HIGH', label: 'Élevé', reason: '2 promesses non tenues' },
     contacts: [
-      { id: 'p1', kind: 'PHONE', value: '04 72 18 45 90', verified: true, check: null },
-      { id: 'p2', kind: 'PHONE', value: '06 12 48 77 03', verified: false, check: null },
+      { id: 'p1', kind: 'PHONE', value: '04 72 18 45 90', verified: true },
+      { id: 'p2', kind: 'PHONE', value: '06 12 48 77 03', verified: false },
       ...emailContacts(item),
     ],
     // Marked as wrong by the application after Resend (question 224): the address and the note of the mockup; then those
-    // Hunter.io found missing (13/12/2026).
+    // Hunter.io had set aside.
     invalidEmails: [
       ...(isDemo ? [{ id: 'e0', value: 'j.ferrand@batiplus.fr', note: 'rebond Resend le 12/11', cause: 'BOUNCE' as const }] : []),
       ...checkedAside(item),
     ],
-    canCheckEmails: canActOnCase(session, ownership(item)) && !closed(item),
     mainContact: {
       name: detailsOf(item).contactName || 'Aucun interlocuteur',
       title: detailsOf(item).contactTitle,
@@ -1149,7 +1122,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       {
         id: 'x3',
         channel: 'PORTAL_IN',
-        title: 'Message de l’espace débiteur',
+        title: 'Message de l’espace paiement',
         text: 'Vous trouverez ci-joint notre justificatif de virement.',
         when: '20/11 17:20',
         delivery: null,
@@ -1205,7 +1178,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
         id: 'x6',
         channel: 'SMS_OUT',
         provider: 'SMSPARTNER',
-        title: 'Relance SMS avec lien de l’espace débiteur',
+        title: 'Relance SMS avec lien de l’espace paiement',
         text: 'Distribué. Aucun clic sur le lien.',
         when: '05/10 10:00',
         delivery: 'DELIVERED',
@@ -1290,6 +1263,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
     contactLimit: null,
     insolvency: insolvencyOf(item, session),
     bodacc: bodaccOfItem(item, session),
+    company: debtorCompanyDemo(item.id, sirenOf(item)),
     creditorAccounts: creditorFacts.accountsOf(item.creditorId),
     creditorContact: creditorFacts.contactOf(item.creditorId),
     creditorRequests: requestsOf(item.id),
@@ -1311,7 +1285,7 @@ const plainName = (name: string) =>
     .replaceAll('&', ' et ')
     .replace(/\b(?:sasu?|sarl|eurl|sa|snc|scs|sca|sci|scop|selarl|selas|ei|eirl|gie|ste|societe)\b/gu, '')
     .replace(/[^a-z0-9]/gu, '');
-const administers = (session: Session) => session.role === 'DIRECTOR' || hasDelegation(session, 'ADMINISTRATIVE');
+const administers = (session: Session) => directs(session.role) || hasDelegation(session, 'ADMINISTRATIVE');
 const bulk = (title: string, apply: (item: Stored, body: { officerId?: string; reason?: string }) => void, managerOnly = false) =>
   guarded<Info>(
     (session) => readsCases(session) && (!managerOnly || administers(session)),
@@ -1322,7 +1296,7 @@ const bulk = (title: string, apply: (item: Stored, body: { officerId?: string; r
       if (managerOnly && !mayHoldCases(body.officerId ?? '')) return HttpResponse.json({ code: 'INVALID_OFFICER' }, { status: 422 });
       // Assigning is a right of the Director, whose delegate acts on their behalf.
       if (items.some((item) => !item || !(managerOnly ? canReadCase(session, ownership(item)) : canActOnCase(session, ownership(item))))) return forbidden();
-      const onBehalfOf = managerOnly && session.role !== 'DIRECTOR' ? session.directorName : forDirector(session);
+      const onBehalfOf = managerOnly && !directs(session.role) ? session.directorName : forDirector(session);
       for (const item of items)
         if (item) {
           apply(item, body);
@@ -1347,7 +1321,7 @@ const found = (session: Session, params: URLSearchParams, query: string) => {
       (!params.get('score') ||
         (params.get('score') === 'NONE' ? bodaccOfItem(item, session).level === null : bodaccOfItem(item, session).level === params.get('score'))) &&
       (!q ||
-        normalize(`${item.name} ${item.reference} ${item.identifier} ${item.creditor}`).includes(q) ||
+        q.split(/\s+/u).every((word) => normalize(`${item.name} ${item.reference} ${item.identifier} ${item.creditor}`).includes(word)) ||
         (q.replace(/\s/g, '').length >= 3 && normalize(item.identifier).replace(/\s/g, '').includes(q.replace(/\s/g, '')))),
   );
   return { visible, list };
@@ -1681,12 +1655,12 @@ export const caseHandlers = [
   http.get(
     '/api/cases/:id',
     guarded<Info>(readsCases, ({ params }, session) => {
-      const item = find(params.id);
+      const item = named(params.id, session);
       if (!item) return notFound();
       // As the API: a case of someone else is refused, and told to exist to the team alone (question 141).
       if (!canReadCase(session, ownership(item))) return forbidden();
-      // As `app.note_consultation`: a case read without acting on it, the Director's of someone else. The delegated Developer
-      // acts on the cases he reads for the Director (question 410): nothing to note.
+      // As `app.note_consultation`: a case read without acting on it (the Director on someone else's, the Developer on a
+      // Director's, 19/12/2026); a case one acts on: nothing to note.
       if (!canActOnCase(session, ownership(item)) && !extra[item.id]?.history.some((entry) => entry.title === 'Dossier consulté'))
         log(item.id, session, 'Dossier consulté', 'Consultation par le Directeur', 'neutral');
       noteRecentCase(session.userId, item.id);
@@ -1770,13 +1744,16 @@ export const caseHandlers = [
   ),
   http.put(
     '/api/cases/:id/invoices/:invoiceId/state',
-    // As the API: whoever acts on the case; an invoice of this case only; one of the six statuses.
+    // As the API: whoever acts on the case; an invoice of this case only; one of the statuses it can be given.
     acting(async (item, session, { request, params }) => {
       const parsed = invoiceStateChange.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID', fields: parsed.error.issues.map((issue) => String(issue.path[0])) }, { status: 422 });
       const invoice = detailOf(item, session).invoices.find((entry) => entry.id === params.invoiceId);
       if (!invoice) return notFound();
       if (invoice.state === parsed.data.state) return done();
+      const paid = invoice.figures.principal - invoice.amount;
+      if (!invoiceStatesFor({ state: invoice.state, left: invoice.amount, paid }).includes(parsed.data.state))
+        return HttpResponse.json({ code: 'NOT_AVAILABLE' }, { status: 409 });
       invoiceStates.set(invoice.id, parsed.data.state);
       log(
         item.id,
@@ -1824,7 +1801,7 @@ export const caseHandlers = [
       if (channel === 'SMS') {
         // As `remindBySms` of the API (07/12/2026): « Relance SMS J+21 » to a mobile of the case, the rules of an e-mail
         // reminder but the SIREN, the hours of SMS and the cap of SMS; never a formal notice.
-        if (capOverride !== undefined && session.role !== 'COLLECTION_MANAGER' && session.role !== 'DIRECTOR') return forbidden();
+        if (capOverride !== undefined && session.role !== 'COLLECTION_MANAGER' && !directs(session.role)) return forbidden();
         if (template === 'FORMAL_NOTICE') return refuse('NOT_AVAILABLE');
         if (closed(item)) return refuse('CASE_CLOSED');
         const suspended = suspensionOf(item);
@@ -1849,7 +1826,7 @@ export const caseHandlers = [
       if (stopped) return refuse(stopped);
       if (!emailsOf(item).includes(recipient.trim().toLowerCase())) return refuse('UNKNOWN_RECIPIENT');
       // The cap of the debtor, which the manager or the Director may override with a reason (question 214).
-      if (capOverride !== undefined && session.role !== 'COLLECTION_MANAGER' && session.role !== 'DIRECTOR') return forbidden();
+      if (capOverride !== undefined && session.role !== 'COLLECTION_MANAGER' && !directs(session.role)) return forbidden();
       if (capOverride !== undefined && capOverride.trim().length < 10) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       const firm = firmRefusal();
       if (firm) return refuse(firm);
@@ -1870,40 +1847,6 @@ export const caseHandlers = [
   http.post(
     '/api/cases/:id/ai-summary/report',
     acting(() => done()),
-  ),
-  // « Vérifier l'adresse » (13/12/2026), as the API and its worker at once: the answer drawn from the address itself
-  // (`simulatedHunterAnswer`); « attente » is still under way, « quota » finds the credits spent, nothing is said of either.
-  http.post(
-    '/api/cases/:id/coordinates/:coordinateId/check',
-    acting((item, _session, { params }) => {
-      if (item.id === 'demo' && params.coordinateId === 'e0') return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
-      const email = addressesOf(item).find((entry) => entry.id === params.coordinateId);
-      if (!email) return notFound();
-      if (setAside(item.id, email.id)) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
-      if (closed(item)) return HttpResponse.json({ code: 'CASE_CLOSED' }, { status: 409 });
-      if (checkMonth.exhausted || checkMonth.used >= emailChecksMonthly()) return HttpResponse.json({ code: 'EMAIL_CHECKS_SPENT' }, { status: 409 });
-      verify(item, email);
-      return done();
-    }),
-  ),
-  // Paramètres techniques › Vérification des e-mails: the month, and the addresses never checked of the open cases.
-  http.get(
-    '/api/email-checks',
-    guarded(canAccessTechnicalSettings, (_info, session) => HttpResponse.json(emailChecksNow(session))),
-  ),
-  // « Vérifier les adresses existantes », once: the number confirmed, or 409 CHANGED; each address answered at once.
-  http.post(
-    '/api/email-checks',
-    guarded<Info>(editsTechnical, async ({ request }, session) => {
-      const parsed = emailChecksBatch.safeParse(await request.json());
-      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
-      if (emailChecksToRun(emailChecksNow(session)) !== parsed.data.count) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
-      neverChecked()
-        .slice(0, parsed.data.count)
-        .forEach(([item, email]) => verify(item, email));
-      audit(session, `Vérification des adresses e-mail existantes demandée : ${parsed.data.count} adresses`, 'TECHNICAL');
-      return done();
-    }),
   ),
   http.get(
     '/api/cases/:id/access-code',
@@ -1932,7 +1875,7 @@ export const caseHandlers = [
     '/api/cases/:id/portal-messages',
     acting(async (item, session, { request }) => {
       const { text } = (await request.json()) as { text: string };
-      log(item.id, session, 'Réponse dans l’espace débiteur', '');
+      log(item.id, session, 'Réponse dans l’espace paiement', '');
       extra[item.id]?.exchanges.unshift({
         id: `out${Date.now()}`,
         channel: 'PORTAL_OUT',
@@ -2008,7 +1951,7 @@ export const caseHandlers = [
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       const body = parsed.data;
       // The cap is overridden by the manager, or the Director on their cases (question 214): asked before anything.
-      if (body.capOverride !== undefined && session.role !== 'COLLECTION_MANAGER' && session.role !== 'DIRECTOR') return forbidden();
+      if (body.capOverride !== undefined && session.role !== 'COLLECTION_MANAGER' && !directs(session.role)) return forbidden();
       const item = find(String(params.id));
       if (!item || !canReadCase(session, ownership(item))) return notFound();
       if (!canActOnCase(session, ownership(item))) return forbidden();
@@ -2018,6 +1961,7 @@ export const caseHandlers = [
       // nothing here.
       if (insolvent(item)) return refuse('DEBTOR_INSOLVENT');
       if (disputed(item)) return refuse('CASE_DISPUTED');
+      if (item.status === 'ON_HOLD') return refuse('CASE_ON_HOLD');
       // The debtor signs in with the code of the first letter: nothing before it has left (question 83).
       if (!firstLetterOf(item)) return refuse('NO_FIRST_LETTER');
       // The hours of Paramètres › Relances for this channel, at the simulated moment of every sending.
@@ -2068,7 +2012,7 @@ export const caseHandlers = [
       return done();
     }),
   ),
-  // « Lever le litige » (question 305), as app.lift_dispute: a case in dispute only, back to « En relance ».
+  // « Lever la contestation » (question 305), as app.lift_dispute: a case in dispute only, back to « En relance ».
   http.post(
     '/api/cases/:id/dispute/lift',
     acting(async (item, session, { request }) => {
@@ -2077,7 +2021,31 @@ export const caseHandlers = [
       if (item.status !== 'DISPUTE') return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
       disputedByCall.delete(item.id);
       Object.assign(item, { status: 'REMINDER', statusLabel: 'En relance', group: 'reminder' });
-      log(item.id, session, 'Litige levé', body.reason, 'success');
+      log(item.id, session, 'Contestation levée', body.reason, 'success');
+      return done();
+    }),
+  ),
+  // « Suspendre à la demande du créancier » and « Reprendre le recouvrement » (21/12/2026), as app.hold_case, app.resume_case.
+  http.post(
+    '/api/cases/:id/hold',
+    acting(async (item, session, { request }) => {
+      const body = caseHoldBody.parse(await request.json());
+      if (closed(item)) return HttpResponse.json({ code: 'CASE_CLOSED' }, { status: 409 });
+      if (item.status === 'ON_HOLD' || disputed(item)) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      heldFrom.set(item.id, { status: item.status, statusLabel: item.statusLabel, group: item.group });
+      Object.assign(item, { status: 'ON_HOLD', statusLabel: 'Suspendu', group: 'dispute' });
+      log(item.id, session, 'Dossier suspendu à la demande du créancier', body.reason, 'warning');
+      return done();
+    }),
+  ),
+  http.post(
+    '/api/cases/:id/hold/lift',
+    acting((item, session) => {
+      const before = heldFrom.get(item.id);
+      if (item.status !== 'ON_HOLD' || !before) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      heldFrom.delete(item.id);
+      Object.assign(item, before);
+      log(item.id, session, 'Recouvrement repris', '', 'success');
       return done();
     }),
   ),

@@ -32,6 +32,30 @@ const OWN_TRANSACTIONS = [
   'NewExpression[callee.name="Database"]',
 ].map((selector) => ({ selector, message: 'Use Database.tx: the transaction of the request.' }));
 
+/** Icons: Tabler only, through Icone and the catalogue of packages/ui/src/icons.ts (18/12/2026). */
+const ICON_PATHS = [{ name: '@tabler/icons-react', message: 'Use Icone (or the icon of Bouton) with a name of the catalogue, packages/ui/src/icons.ts.' }];
+const ICON_PATTERNS = {
+  group: [
+    'lucide-react',
+    'react-icons',
+    'react-icons/*',
+    'react-feather',
+    '@heroicons/*',
+    '@phosphor-icons/*',
+    '@fortawesome/*',
+    '@mui/icons-material',
+    '@mui/icons-material/*',
+    '@radix-ui/react-icons',
+    '@iconify/*',
+  ],
+  message: 'Tabler only, through Icone and the catalogue of packages/ui/src/icons.ts.',
+};
+/** Mantine is gone since the lot `sans-mantine` (19/12/2026): shadcn/ui only, everywhere. */
+const NO_MANTINE = {
+  group: ['@mantine/*', '@gfazioli/mantine-*', 'mantine-*'],
+  message: 'Mantine is replaced by shadcn/ui (19/12/2026): use or add a component of packages/ui built on packages/ui/src/shadcn.',
+};
+
 export default tseslint.config(
   {
     ignores: [
@@ -81,38 +105,16 @@ export default tseslint.config(
     },
   },
   {
-    // Icons: Tabler only, and only through the catalogue of packages/ui (Icone, Bouton's icon) (18/12/2026).
+    // Icons: Tabler only, and only through the catalogue of packages/ui (Icone, Bouton's icon) (18/12/2026). No Mantine.
     files: ['apps/{espace,partenaires,paiement}/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'],
     ignores: ['packages/ui/src/icons.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [
-            { name: '@tabler/icons-react', message: 'Use Icone (or the icon of Bouton) with a name of the catalogue, packages/ui/src/icons.ts.' },
-            { name: '@mantine/core', importNames: ['ActionIcon'], message: 'Use Bouton with iconOnly: its label becomes the aria-label.' },
-          ],
-          patterns: [
-            {
-              group: [
-                'lucide-react',
-                'react-icons',
-                'react-icons/*',
-                'react-feather',
-                '@heroicons/*',
-                '@phosphor-icons/*',
-                '@fortawesome/*',
-                '@mui/icons-material',
-                '@mui/icons-material/*',
-                '@radix-ui/react-icons',
-                '@iconify/*',
-              ],
-              message: 'Tabler only, through Icone and the catalogue of packages/ui/src/icons.ts.',
-            },
-          ],
-        },
-      ],
-    },
+    rules: { 'no-restricted-imports': ['error', { paths: ICON_PATHS, patterns: [ICON_PATTERNS, NO_MANTINE] }] },
+  },
+  {
+    // No Mantine anywhere else either (19/12/2026).
+    files: ['**/*.{ts,tsx,mts,mjs}'],
+    ignores: ['apps/{espace,partenaires,paiement}/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [NO_MANTINE] }] },
   },
   {
     files: ['apps/api/src/**/*.ts'],
@@ -138,6 +140,7 @@ export default tseslint.config(
           patterns: [
             { group: ['**/generated/prisma/**', '@prisma/*', 'pg'], message: 'Use Database: one transaction, with the rights of its actor.' },
             { group: ['bullmq', 'ioredis'], message: 'Use Outbox: the task leaves with the transaction.' },
+            NO_MANTINE,
           ],
         },
       ],

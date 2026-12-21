@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { atMost, EMAIL_MAX } from './limits';
 
 /**
  * Enrichissement (19/12/2026): a CSV file of companies and contacts completed by the enrichment service (apps/enrichment)
@@ -58,4 +59,27 @@ export const ENRICHMENT_REFUSALS: Record<string, string> = {
 };
 
 /** Who completes files: the Director and the Responsable du recouvrement, who already open the cases. */
-export const canEnrich = (actor: { role: string }): boolean => actor.role === 'DIRECTOR' || actor.role === 'COLLECTION_MANAGER';
+export const canEnrich = (actor: { role: string }): boolean => ['DIRECTOR', 'DEVELOPER', 'COLLECTION_MANAGER'].includes(actor.role);
+
+/**
+ * An e-mail address checked while it is typed (19/12/2026), on the three portals, by the firm's own service: how it is written,
+ * whether its domain receives mail, whether it is a throwaway one. Advice only: no form is ever blocked by it.
+ * `UNKNOWN`: the service is off, does not answer, or may not say; the screen then says nothing.
+ */
+export const emailCheckBody = z.object({ email: z.email({ error: 'Saisissez une adresse e-mail valide.' }).max(EMAIL_MAX, atMost(EMAIL_MAX)) });
+export const emailCheck = z.object({
+  verdict: z.enum(['DELIVERABLE', 'DOMAIN_OK', 'NO_MAIL', 'REFUSED', 'DISPOSABLE', 'UNKNOWN']),
+  /** The whole address with the domain most likely meant (« gmial.com » → « gmail.com »). */
+  suggestion: z.string().nullable(),
+});
+export type EmailCheck = z.infer<typeof emailCheck>;
+
+/** What the simulations answer: addresses of the demonstration, no domain is ever asked. */
+export function simulatedEmailCheck(email: string): EmailCheck {
+  const at = email.lastIndexOf('@');
+  const domain = email.slice(at + 1).toLowerCase();
+  const meant = { 'gmial.com': 'gmail.com', 'orange.fra': 'orange.fr' }[domain];
+  if (meant) return { verdict: 'NO_MAIL', suggestion: `${email.slice(0, at)}@${meant}` };
+  if (domain === 'yopmail.com') return { verdict: 'DISPOSABLE', suggestion: null };
+  return { verdict: domain.endsWith('.invalid') ? 'NO_MAIL' : 'DOMAIN_OK', suggestion: null };
+}

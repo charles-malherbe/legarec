@@ -11,9 +11,8 @@ import {
   type LetterImportRun,
 } from '@legarec/contracts';
 import { ApiError } from '@legarec/platform';
-import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, useConfirm, useToast, useDebouncedValue } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
-import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../../app/api';

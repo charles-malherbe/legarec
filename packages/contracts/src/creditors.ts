@@ -1,3 +1,4 @@
+import { companyRecord } from './companies';
 import { z } from 'zod';
 import { caseStatus } from './dashboard';
 import { FRENCH_PHONE } from './communication';
@@ -41,19 +42,59 @@ export type CreditorFigures = z.infer<typeof creditorFigures>;
  * the invoice line of the case page; the database sets « Facture réglée » once its principal is paid, « Échéancier »
  * while a plan of the case is active, « Promesse de paiement » when a call says the debtor promised. New: « À traiter ».
  */
-export const invoiceState = z.enum(['TO_PROCESS', 'IN_PROGRESS', 'SETTLED', 'PROMISE', 'PLAN', 'DUPLICATE_REQUEST']);
+export const invoiceState = z.enum([
+  'TO_PROCESS',
+  'IN_PROGRESS',
+  'PARTIAL',
+  'SETTLED',
+  'PROMISE',
+  'PLAN',
+  'DUPLICATE_REQUEST',
+  'DISPUTED',
+  'CREDITED',
+  'WRITTEN_OFF',
+]);
 export type InvoiceState = z.infer<typeof invoiceState>;
 /** The words of the user, accents restored, in the order the user gave them. */
 export const INVOICE_STATE_LABELS: Record<InvoiceState, string> = {
   TO_PROCESS: 'À traiter',
   IN_PROGRESS: 'En cours de traitement',
+  PARTIAL: 'Partiellement réglée',
   SETTLED: 'Facture réglée',
   PROMISE: 'Promesse de paiement',
   PLAN: 'Échéancier',
   DUPLICATE_REQUEST: 'Demande de duplicata',
+  DISPUTED: 'Contestée',
+  CREDITED: 'Annulée par avoir',
+  WRITTEN_OFF: 'Irrécouvrable',
 };
+/** An invoice no longer owed (21/12/2026): cancelled by its creditor, or closed without payment. */
+export const isInvoiceClosed = (state: InvoiceState) => state === 'CREDITED' || state === 'WRITTEN_OFF';
+/** The statuses an invoice can be given by hand, from what it is and what is left of its principal, in cents. */
+export const invoiceStatesFor = (invoice: { state: InvoiceState; left: number; paid: number }): InvoiceState[] =>
+  invoiceState.options.filter(
+    (state) =>
+      state === invoice.state ||
+      // Written by the payments; back to it, for an invoice partly paid.
+      ((state === 'PARTIAL' ? invoice.paid > 0 && (invoice.left > 0 || isInvoiceClosed(invoice.state)) : true) &&
+        // Nothing is left to cancel nor to give up on an invoice paid.
+        (isInvoiceClosed(state) ? invoice.left > 0 || isInvoiceClosed(invoice.state) : true)),
+  );
 /** « LGR-7KQ2MZ9P »: the reference Legarec gives every invoice (17/12/2026); never a case reference (LGR-AAAA-NNNNN). */
 export const INVOICE_REFERENCE = /^LGR-[A-HJKMNP-Z2-9]{8}$/u;
+/**
+ * An invoice reference written in two blocks of four, `LGR-7KQ2-MZ9P`, easier to read out on the phone or to copy on a
+ * transfer (21/12/2026); stored and compared without the middle hyphen. Any other text is given back as it is.
+ */
+export function invoiceReferenceText(reference: string): string {
+  return INVOICE_REFERENCE.test(reference) ? `${reference.slice(0, 8)}-${reference.slice(8)}` : reference;
+}
+/** An invoice reference however it is typed: small letters, spaces, with or without hyphens (`lgr 7kq2 mz9p`). */
+const LOOSE_INVOICE_REFERENCE = /(?<![\p{L}\p{N}])LGR[\s-]*([A-HJKMNP-Z2-9]{4})[\s-]*([A-HJKMNP-Z2-9]{4})(?![\p{L}\p{N}])/giu;
+/** A text where each invoice reference, however typed, is written as stored (`LGR-7KQ2MZ9P`): for a search. */
+export function withInvoiceReferences(text: string): string {
+  return text.replace(LOOSE_INVOICE_REFERENCE, (_whole, first: string, second: string) => `LGR-${first}${second}`.toUpperCase());
+}
 const portfolioDebtor = z.object({
   id: z.string(),
   name: z.string(),
@@ -190,6 +231,8 @@ export const bankAccountConfirmation = z.object({ confirmedWith: line(120, 'Indi
 
 const mandateVersion = dated.extend({ id: z.string(), state: z.enum(['CURRENT', 'TO_COME', 'ENDED']), hasContract: z.boolean() });
 export type MandateVersion = z.infer<typeof mandateVersion>;
+/** A creditor in an address (20/12/2026): its SIREN, unique among the creditors; its identifier without one. */
+export const creditorPath = (item: { id: string; siren: string }) => item.siren.replace(/\D/gu, '') || item.id;
 export const creditorDetail = creditorListItem.extend({
   mandateSince: z.iso.date(),
   ownerName: z.string(),
@@ -207,6 +250,8 @@ export const creditorDetail = creditorListItem.extend({
   /** The day the next version of the mandate takes effect (an amendment, or a first mandate); null without one. */
   nextMandateOn: z.iso.date().nullable(),
   contact: z.object({ name: z.string(), title: z.string(), phone: z.string(), email: z.union([z.email(), z.literal('')]), portalEnabled: z.boolean() }),
+  /** The creditor as the register of companies knew it at its last reading (19/12/2026), without its managers; null before. */
+  company: companyRecord.nullable(),
 });
 export type CreditorDetail = z.infer<typeof creditorDetail>;
 /**

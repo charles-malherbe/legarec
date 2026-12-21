@@ -1,4 +1,3 @@
-import { NumberInput } from '@mantine/core';
 import { centsMark } from '@legarec/contracts';
 import { useId } from 'react';
 import { CadreChamp, describedByOf } from './CadreChamp';
@@ -43,15 +42,34 @@ export interface ChampNombreProps extends LayoutProps {
   fieldId?: string;
 }
 
-/** « 1 250,50 € » → « 1250.50 », the numeric text NumberInput reads; anything that is not a number is kept for it to refuse. */
+/** « 1 250,50 € » → « 1250.50 », the numeric text the field reads; anything that is not a number is kept for it to refuse. */
 export function numericText(value: string): string {
   return value.replace(/[\s\u00a0\u202f€%]/gu, '').replace(',', '.');
 }
 
+const THIN = '\u202f';
+/** What may be typed: digits, one decimal mark (a point or a comma), a minus first; the rest is left out. */
+function cleaned(typed: string, { decimals, scale, negative }: { decimals: boolean; scale?: number; negative: boolean }): string {
+  const text = typed.replace(/[\s\u00a0\u202f]/gu, '').replace(',', '.');
+  const minus = negative && text.startsWith('-') ? '-' : '';
+  const [whole = '', ...rest] = text.replace(/[^\d.]/gu, '').split('.');
+  if (!decimals || rest.length === 0) return `${minus}${whole}`;
+  const fraction = rest.join('');
+  return `${minus}${whole}.${scale === undefined ? fraction : fraction.slice(0, scale)}`;
+}
+/** « 1250.5 » → « 1 250,5 »: the thousands grouped by a narrow no-break space, the decimal mark given. */
+function grouped(numeric: string, mark: string): string {
+  const match = /^(-?)(\d*)(\.?)(\d*)$/u.exec(numeric);
+  if (!match) return numeric;
+  const [, minus, whole, point, fraction] = match;
+  return `${minus}${whole!.replace(/\B(?=(\d{3})+(?!\d))/gu, THIN)}${point ? mark : ''}${fraction}`;
+}
+
 /**
- * A number typed in French (NumberInput of Mantine, drawn as `Champ`): the thousands grouped by a narrow no-break space
- * while typing, the decimal mark of the firm for an amount, the comma for anything else; the arrows of the keyboard add or
- * take away `step`, within `min` and `max`.
+ * A number typed in French (19/12/2026: our own field, drawn as `Champ`, in place of Mantine's NumberInput): the
+ * thousands grouped by a narrow no-break space while typing, the decimal mark of the firm for an amount, the comma for
+ * anything else; the arrows of the keyboard add or take away `step`, within `min` and `max`. Nothing typed is changed
+ * behind the person's back: `min` and `max` bound the arrows, the checks of the form say the rest.
  */
 export function ChampNombre(props: ChampNombreProps) {
   const auto = useId();
@@ -59,7 +77,21 @@ export function ChampNombre(props: ChampNombreProps) {
   const { label, help, error, kind = 'number', size = 'md' } = props;
   const mark = kind === 'amount' ? centsMark() : ',';
   const allowDecimal = props.allowDecimal ?? kind === 'amount';
+  const rules = {
+    decimals: allowDecimal,
+    scale: props.decimalScale ?? (kind === 'amount' ? 2 : undefined),
+    negative: props.allowNegative ?? (props.min === undefined || props.min < 0),
+  };
   const describedBy = describedByOf(id, help, error);
+  const numeric = cleaned(numericText(props.value), rules);
+  const give = (next: string) => props.onChange(next === '' || next === '-' ? next : next.replace('.', mark));
+  const step = (by: number) => {
+    const now = Number(numeric) || 0;
+    let next = now + by * (props.step ?? 1);
+    if (props.min !== undefined) next = Math.max(props.min, next);
+    if (props.max !== undefined) next = Math.min(props.max, next);
+    give(String(Number(next.toFixed(10))));
+  };
   return (
     <CadreChamp
       id={id}
@@ -73,52 +105,39 @@ export function ChampNombre(props: ChampNombreProps) {
     >
       <div className={css.row}>
         {props.prefix && <span className={css.affix}>{props.prefix}</span>}
-        <NumberInput
-          id={id}
-          unstyled
-          value={numericText(props.value)}
-          valueIsNumericString
-          onChange={(next) => props.onChange(next === '' ? '' : String(next).replace('.', mark))}
-          onBlur={() => {
-            // An amount with cents keeps both once typed: « 1250.5 » becomes « 1250.50 ». Given even when unchanged: Mantine
-            // has just trimmed the trailing zero of « 1250.50 », and the last value given wins.
-            const typed = numericText(props.value);
-            const cents = /^(-?\d+)\.(\d{1,2})$/u.exec(typed);
-            if (kind === 'amount' && cents) props.onChange(`${cents[1]}${mark}${cents[2]!.padEnd(2, '0')}`);
-            props.onBlur?.();
-          }}
-          min={props.min}
-          max={props.max}
-          step={props.step}
-          allowDecimal={allowDecimal}
-          decimalScale={props.decimalScale ?? (kind === 'amount' ? 2 : undefined)}
-          decimalSeparator={mark}
-          allowedDecimalSeparators={['.', ',']}
-          thousandSeparator={' '}
-          allowNegative={props.allowNegative ?? (props.min === undefined || props.min < 0)}
-          // Nothing typed is changed behind the person's back: `min` and `max` bound the arrows, the checks of the form say the rest.
-          clampBehavior="none"
-          hideControls
-          placeholder={props.placeholder}
-          disabled={props.disabled}
-          readOnly={props.readOnly}
-          required={props.required}
-          autoFocus={props.autoFocus}
-          inputMode={allowDecimal ? 'decimal' : 'numeric'}
-          autoComplete="off"
-          aria-label={props.hideLabel ? label : undefined}
-          error={error ? true : undefined}
-          classNames={{ input: css.input, wrapper: css.wrapper, root: css.wrapper }}
-          // Through `attributes`: Mantine writes its own `aria-describedby` over a prop of the same name.
-          attributes={{
-            input: {
-              'aria-describedby': describedBy,
-              'data-invalid': error ? true : undefined,
-              'data-size': size,
-              'data-readonly': props.readOnly || undefined,
-            },
-          }}
-        />
+        <div className={css.wrapper}>
+          <input
+            id={id}
+            className={css.input}
+            type="text"
+            value={grouped(numeric, mark)}
+            onChange={(event) => give(cleaned(event.currentTarget.value, rules))}
+            onKeyDown={(event) => {
+              if (props.readOnly || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+              event.preventDefault();
+              step(event.key === 'ArrowUp' ? 1 : -1);
+            }}
+            onBlur={() => {
+              // An amount with cents keeps both once typed: « 1250.5 » becomes « 1250.50 ».
+              const cents = /^(-?\d+)\.(\d{1,2})$/u.exec(numeric);
+              if (kind === 'amount' && cents) props.onChange(`${cents[1]}${mark}${cents[2]!.padEnd(2, '0')}`);
+              props.onBlur?.();
+            }}
+            placeholder={props.placeholder}
+            disabled={props.disabled}
+            readOnly={props.readOnly}
+            required={props.required}
+            autoFocus={props.autoFocus}
+            inputMode={allowDecimal ? 'decimal' : 'numeric'}
+            autoComplete="off"
+            aria-label={props.hideLabel ? label : undefined}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            data-invalid={error ? true : undefined}
+            data-size={size}
+            data-readonly={props.readOnly || undefined}
+          />
+        </div>
         {props.suffix && <span className={css.affix}>{props.suffix}</span>}
       </div>
     </CadreChamp>

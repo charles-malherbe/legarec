@@ -36,13 +36,17 @@ const fill = async () => {
 };
 
 describe('who opens the screen', () => {
-  it.each([
-    ['hb', 'officer'],
-    ['dev', 'Developer'],
-  ])('%s (%s) does not, and is not invited to', async (account) => {
-    openAs(account, '/creanciers/nouveau');
+  it('hb (officer) does not, and is not invited to', async () => {
+    openAs('hb', '/creanciers/nouveau');
     expect((await screen.findAllByText(/réservé/i))[0]).toBeVisible();
     expect(screen.queryByLabelText(/^SIREN/)).toBeNull();
+  });
+
+  it('dev (Developer) does, as the Director (19/12/2026)', async () => {
+    openAs('dev', '/creanciers');
+    await userEvent.click(await screen.findByRole('link', { name: /Nouveau créancier/ }));
+    expect(await screen.findByRole('heading', { name: 'Nouveau créancier' })).toBeVisible();
+    expect(screen.queryByText(/réservé/i)).toBeNull();
   });
 
   it('an officer sees neither « Nouveau créancier » nor « Modifier »', async () => {
@@ -73,7 +77,7 @@ describe('the file of a creditor', () => {
     openAs('cl', '/creanciers/md');
     expect(await screen.findByText(wholeText('SIREN 401 228 975'))).toBeVisible();
     expect(screen.getByText(`Recouvré en ${new Date().getFullYear()}`)).toBeVisible();
-    expect(screen.getAllByRole('link', { name: 'Modifier' })[0]).toHaveAttribute('href', '/creanciers/md/modifier');
+    expect(screen.getAllByRole('link', { name: 'Modifier' })[0]).toHaveAttribute('href', expect.stringMatching(/^\/creanciers\/\d{9}\/modifier$/u));
     await userEvent.click(screen.getByRole('link', { name: /Voir tous les débiteurs de ce créancier/ }));
     expect(await screen.findByRole('button', { name: 'Revenir à tous les créanciers' })).toBeVisible();
   });
@@ -97,7 +101,7 @@ describe('a creditor', () => {
     openAs('cl', '/creanciers/nouveau');
     await fill();
     // Follows the SIREN.
-    expect(screen.getByLabelText(/^N° de TVA/)).toHaveValue('FR75732829007');
+    expect(screen.getByLabelText(/^N° de TVA/)).toHaveValue('FR 75 732 829 007');
     await type('Titulaire', 'Boulangeries Rivaud SAS');
     await type('IBAN(?! confirmé)', IBAN);
     await type('BIC', 'PSSTFRPPXXX');

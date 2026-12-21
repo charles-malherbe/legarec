@@ -63,7 +63,7 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
     ]);
     for (const { file, text } of pages) {
       expect(text, file).toMatch(/<PdfPage |<Charte assets=\{assets\} \/>/u);
-      expect(text, file).toMatch(/<IssuerHead |<DocHead |<img className="logo[^"]*" src=\{assets\.logo\}/u);
+      expect(text, file).toMatch(/<IssuerHead |<DocHead\s|<img className="logo[^"]*" src=\{assets\.logo\}/u);
       expect(text, file).not.toMatch(/font-family:\s*(?:Arial|'Lora')/u);
     }
   });
@@ -95,11 +95,39 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
   });
   const assets = charteAssets(templates);
 
-  it('keeps the header and the mentions a letter shares with the e-mails, the e-mail without the signature nor the page', () => {
+  it('lays an e-mail of Modèles on the React Email layout of the firm, with the mentions of a letter (19/12/2026)', () => {
+    const { html } = renderRecovery(facts({ kind: 'EMAIL', mode: 'E-mail', logo: 'https://media.legarec.fr/logo.png' }), assets);
+    expect(html).toContain('<!--[if mso]>');
+    expect(html).toContain('src="https://media.legarec.fr/logo.png"');
+    expect(html).not.toContain('data:');
+    for (const said of [
+      'DÉTAIL DE LA CRÉANCE',
+      'Moyens de paiement',
+      'FR76 3000 6000 0112 3456 7890 189',
+      'pour le compte de',
+      'article L111-8',
+      'LGR-2026-04812',
+    ])
+      expect(html, said).toContain(said);
+    // Cheque and transfer only: never a button to pay.
+    expect(html).not.toMatch(/>\s*Payer\s*</u);
+    // A preview carries the logo itself: its frame fetches nothing.
+    expect(renderRecovery(facts({ kind: 'EMAIL' }), assets).html).toContain('src="data:image/png;base64,');
+  });
+
+  it('prints the legal identity of the firm at the foot of every page, whatever is typed in it', () => {
+    const values = { ...facts().values, 'cabinet.forme': 'SARL au capital de 100 €', 'cabinet.rcs': 'RCS Paris 123 456 789' };
+    const said = renderRecovery(facts({ values }), assets).html;
+    expect(said).toContain("content: 'LEGAREC, SARL au capital de 100 \\20ac  · RCS Paris 123 456 789 · Cabinet de recouvrement amiable de créances'");
+    // Without its RCS, its SIREN; a character of the style never leaves the text.
+    expect(renderRecovery(facts(), assets).html).toContain("content: 'LEGAREC · SIREN 123 456 789 · Cabinet de recouvrement amiable de créances'");
+    expect(renderRecovery(facts({ values: { ...values, 'cabinet.forme': "x'} </style><b>" } }), assets).html).not.toContain("x'}");
+  });
+
+  it('signs a letter, never an e-mail', () => {
     const email = renderRecovery(facts({ kind: 'EMAIL' }), assets).html;
     const letter = renderRecovery(facts(), assets).html;
     expect(email).not.toContain('Service recouvrement');
-    expect(email).not.toMatch(/data:|<img|<style/u);
     expect(letter).toContain('Service recouvrement');
     expect(letter.indexOf('Service recouvrement')).toBeLessThan(letter.indexOf('Détail de la créance'));
     // Without an image, the logo alone; with that of the Directeur signataire (question 308), under « Pour le cabinet … ».
@@ -119,7 +147,7 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
     expect(html).toContain("content: 'Réf. LGR-2026-04812 (suite)'");
     expect(html).toContain("content: counter(page) ' / ' counter(pages)");
     // The first page at the places of the window envelope (17/12/2026): no margin at its top, the blocks placed from its corner.
-    expect(html).toMatch(/@page :first \{[^}]*margin: 0 0 8mm/u);
+    expect(html).toMatch(/@page :first \{[^}]*margin: 0 0 13mm/u);
     expect(html).toContain('<img class="logo letter-logo" src="data:image/png;base64,');
     expect(html).toContain("font-weight: 700; font-style: normal; src: url('data:font/woff;base64,");
     expect(html).not.toContain('{{');

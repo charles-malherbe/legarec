@@ -41,13 +41,13 @@ describe('access rules', () => {
   ])('keep each portal apart: %s for %s', async (path, as, status) => {
     expect((await test.call('GET', path, { as })).status).toBe(status);
   });
-  it('keep a role to its routes, and open the delegated ones to the delegate only', async () => {
+  it('keep a role to its routes, open the delegated ones to the delegate only, and the Director ones to the Developer in his own name (19/12/2026)', async () => {
     expect((await test.call('POST', '/staff/sample/number', { as: 'manager', ...keyed() })).status).toBe(403);
     expect((await test.call('POST', '/staff/sample/settings', { as: 'director' })).status).toBe(204);
     expect((await test.call('POST', '/staff/sample/settings', { as: 'manager' })).status).toBe(204);
     expect((await test.call('POST', '/staff/sample/settings', { as: 'managerAlone' })).status).toBe(403);
-    expect((await test.call('POST', '/staff/sample/settings', { as: 'developerAlone' })).status).toBe(403);
-    // The administrative delegation of the Developer opens the same routes as the manager's (question 275).
+    // The Developer has every right of the Director, without any delegation (19/12/2026).
+    expect((await test.call('POST', '/staff/sample/settings', { as: 'developerAlone' })).status).toBe(204);
     expect((await test.call('POST', '/staff/sample/settings', { as: 'developer' })).status).toBe(204);
     const audit = await rows<{ actor_label: string; on_behalf_of_id: string | null }>(
       "SELECT actor_label, on_behalf_of_id FROM audit_log WHERE action = 'SETTING_CHANGED' ORDER BY occurred_at",
@@ -55,7 +55,8 @@ describe('access rules', () => {
     expect(audit).toEqual([
       { actor_label: 'Dora Test', on_behalf_of_id: null },
       { actor_label: 'Remi Test', on_behalf_of_id: test.s.director },
-      { actor_label: 'Devon Test', on_behalf_of_id: test.s.director },
+      { actor_label: 'Devon Test', on_behalf_of_id: null },
+      { actor_label: 'Devon Test', on_behalf_of_id: null },
     ]);
   });
   it('never show a creditor the mark of another one', async () => {

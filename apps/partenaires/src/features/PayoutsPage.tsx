@@ -1,4 +1,4 @@
-import { formatCents, formatDate, portalBilling, portalPayouts, statementPeriod, todayInParis } from '@legarec/contracts';
+import { formatCents, formatExact, formatDate, portalBilling, portalPayouts, statementPeriod, todayInParis } from '@legarec/contracts';
 import { Bouton, Chiffre, EtatListe, Identifiant, Tableau, usePages } from '@legarec/ui';
 import css from '../app/Portal.module.css';
 import { useApi, useDownload, usePreparedPdf } from '../app/data';
@@ -84,9 +84,9 @@ export function PayoutsPage() {
                       </span>
                     ),
                   },
-                  { key: 'collected', label: 'Encaissé', align: 'right', render: (row) => formatCents(row.collected) },
-                  { key: 'fee', label: 'Commission', align: 'right', render: (row) => `− ${formatCents(row.fee)}` },
-                  { key: 'net', label: 'Net reversé', align: 'right', render: (row) => formatCents(row.net) },
+                  { key: 'collected', label: 'Encaissé', align: 'right', render: (row) => formatExact(row.collected) },
+                  { key: 'fee', label: 'Commission', align: 'right', render: (row) => `− ${formatExact(row.fee)}` },
+                  { key: 'net', label: 'Net reversé', align: 'right', render: (row) => formatExact(row.net) },
                   {
                     key: 'statement',
                     label: 'Relevé',

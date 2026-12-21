@@ -116,7 +116,7 @@ interface Line {
 /** `override`: the reason a colleague gave to go beyond the cap (question 214), used only when it is reached. */
 type Chosen = { contactId: string; template: Template; override?: string } | SendingRefusal;
 /** Who may override the cap of contacts (question 214); PostgreSQL asks it again (`app.check_cap_override`). */
-const OVERRIDERS: ReadonlySet<string> = new Set(['COLLECTION_MANAGER', 'DIRECTOR']);
+const OVERRIDERS: ReadonlySet<string> = new Set(['COLLECTION_MANAGER', 'DIRECTOR', 'DEVELOPER']);
 const currentStaffRole = () => {
   const actor = currentActor();
   return actor.kind === 'staff' ? actor.role : null;
@@ -421,7 +421,7 @@ export class SendingsService {
   }
 
   /**
-   * « E-mail avec lien vers l’espace débiteur » of Rédiger un courrier, for the proposal of a plan (question 210): the validated
+   * « E-mail avec lien vers l’espace paiement » of Rédiger un courrier, for the proposal of a plan (question 210): the validated
    * e-mail « Nouveau message » to the main address of the case, whose button opens the debtor space, where the plan that
    * waits for its debtor is read and accepted. Nothing of the plan in the e-mail, no access code, no personal link. The
    * rules of an e-mail reminder (first letter sent, no individual, cap without override, hours, one at a time), but a
@@ -486,7 +486,13 @@ export class SendingsService {
       tx,
       rows.map((row) => row.id),
     );
-    return rows.map((row) => ({ ...row, insolvent: insolvent.has(row.id) }));
+    // All that is left to pay is disputed, invoice by invoice (21/12/2026): held as a case in dispute.
+    const disputed = await tx.$queryRaw<{ id: string }[]>`
+      SELECT i.case_id AS id FROM case_invoices i
+      WHERE i.case_id = ANY (${rows.map((row) => row.id)}::uuid[]) AND i.principal_paid_cents < i.principal_cents
+      GROUP BY i.case_id HAVING bool_and(i.state = 'DISPUTED')`;
+    const held = new Set(disputed.map((row) => row.id));
+    return rows.map((row) => ({ ...row, status: held.has(row.id) ? ('DISPUTE' as const) : row.status, insolvent: insolvent.has(row.id) }));
   }
 
   /** The cases of a grouped action: all read (404) and acted on (403) by the caller, or nothing is done. */

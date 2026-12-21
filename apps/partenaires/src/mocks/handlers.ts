@@ -11,6 +11,8 @@ import {
   portalStatementQuery,
   STANDARD_DISPLAY,
   todayInParis,
+  emailCheckBody,
+  simulatedEmailCheck,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 
@@ -265,8 +267,8 @@ const owned =
 const mine = <T extends { creditorId: string }>(items: T[], creditorId: string) =>
   items.filter((item) => item.creditorId === creditorId).map(({ creditorId: _creditorId, ...item }) => item);
 const COUNTS: Record<string, Record<PortalStatus, number>> = {
-  md: { NEW: 6, REMINDING: 31, PLAN: 9, LITIGATION: 4, SETTLED: 12, LOST: 2 },
-  er: { NEW: 0, REMINDING: 1, PLAN: 0, LITIGATION: 0, SETTLED: 0, LOST: 0 },
+  md: { NEW: 6, REMINDING: 31, PLAN: 9, ON_HOLD: 0, LITIGATION: 4, SETTLED: 12, LOST: 2 },
+  er: { NEW: 0, REMINDING: 1, PLAN: 0, ON_HOLD: 0, LITIGATION: 0, SETTLED: 0, LOST: 0 },
 };
 
 /** What the API would refuse is refused here too: every body matches its contract. */
@@ -353,7 +355,9 @@ export const handlers = [
                 { label: 'Montant confié en 2026', value: '6 240 €', hint: '2 factures · 1 débiteur' },
                 { label: 'Montant recouvré', value: '1 000 €', hint: 'dont 1 000 € en novembre' },
               ],
-        statuses: (Object.entries(COUNTS[creditorId] ?? {}) as [PortalStatus, number][]).map(([status, count]) => ({ status, count })),
+        statuses: (Object.entries(COUNTS[creditorId] ?? {}) as [PortalStatus, number][])
+          .filter(([status, count]) => status !== 'ON_HOLD' || count > 0)
+          .map(([status, count]) => ({ status, count })),
         months: ['Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.'].map((label, index) => ({
           label,
           amount: creditorId === 'md' ? [38, 41, 33, 46, 44, 52][index]! * 100_000 : index === 5 ? 100_000 : 0,
@@ -391,6 +395,13 @@ export const handlers = [
       if (!accepted && !reason) return HttpResponse.json({ code: 'REASON_REQUIRED' }, { status: 422 });
       plans = plans.map((entry) => (entry === item ? { ...entry, status: accepted ? 'ACCEPTED' : 'REFUSED' } : entry));
       return done();
+    }),
+  ),
+  http.post(
+    '/api/portal/email-check',
+    owned(async (_creditorId, { request }) => {
+      const parsed = emailCheckBody.safeParse(await request.json());
+      return parsed.success ? HttpResponse.json(simulatedEmailCheck(parsed.data.email)) : HttpResponse.json({ code: 'INVALID' }, { status: 422 });
     }),
   ),
   http.post(

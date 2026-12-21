@@ -27,7 +27,7 @@ it('computes billing totals in cents and VAT numbers', () => {
   expect(vatNumber('401 228 975')).toMatch(/^FR\d{2} 401 228 975$/);
 });
 
-describe('« Rapports » (« Statistiques » from 14 to 17/12/2026) with the section « Performance » (13/12/2026)', () => {
+describe('« Rapports » (« Statistiques » from 14 to 17/12/2026) with the section « Activité de l’équipe » (13/12/2026)', () => {
   const nav = () => screen.getByRole('navigation', { name: 'Navigation principale' });
   it('shows the two sections to the Director, « Équipe » in the address, under the same title', async () => {
     const { container } = openAs('ad', '/rapports');
@@ -35,10 +35,10 @@ describe('« Rapports » (« Statistiques » from 14 to 17/12/2026) with the sec
     expect(within(sections).getByRole('tab', { name: 'Recouvrement' })).toHaveAttribute('aria-selected', 'true');
     expect(within(nav()).queryByRole('link', { name: /^Équipe/ })).toBeNull();
     expect(within(nav()).getByRole('link', { name: /^Rapports/ })).toHaveAttribute('href', '/rapports');
-    await userEvent.click(within(sections).getByRole('tab', { name: 'Performance' }));
+    await userEvent.click(within(sections).getByRole('tab', { name: 'Activité de l’équipe' }));
     expect(await screen.findByRole('heading', { name: 'Gestionnaires' })).toBeVisible();
     expect(screen.getByRole('heading', { level: 1, name: 'Rapports' })).toBeVisible();
-    expect(within(screen.getByRole('tablist', { name: 'Sections des rapports' })).getByRole('tab', { name: 'Performance' })).toHaveAttribute(
+    expect(within(screen.getByRole('tablist', { name: 'Sections des rapports' })).getByRole('tab', { name: 'Activité de l’équipe' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
@@ -52,11 +52,19 @@ describe('« Rapports » (« Statistiques » from 14 to 17/12/2026) with the sec
     expect(await screen.findByRole('heading', { name: 'Collaborateurs' })).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Gestionnaires' })).toBeNull();
   });
+  it('never shows the personal mobile of a colleague in the list (19/12/2026)', async () => {
+    expect((await call('cl', '/account/profile', { personalMobile: '06 12 34 56 78' }, 'PUT')).status).toBe(204);
+    openAs('ad', '/rapports?onglet=collaborateurs');
+    const list = await screen.findByRole('table', { name: 'Collaborateurs' });
+    expect((await within(list).findAllByText(/^Identifiant : /u)).length).toBeGreaterThan(0);
+    expect(within(list).queryByText(/Mobile personnel/u)).toBeNull();
+    expect(within(list).queryByText(/06\s12\s34\s56\s78/u)).toBeNull();
+  });
   it('leads the old address /equipe to the section « Équipe »', async () => {
     openAs('cl', '/equipe');
     expect(await screen.findByRole('heading', { name: 'Gestionnaires' })).toBeVisible();
     expect(screen.getByRole('heading', { level: 1, name: 'Rapports' })).toBeVisible();
-    expect(within(screen.getByRole('tablist', { name: 'Sections des rapports' })).getByRole('tab', { name: 'Performance' })).toHaveAttribute(
+    expect(within(screen.getByRole('tablist', { name: 'Sections des rapports' })).getByRole('tab', { name: 'Activité de l’équipe' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
@@ -68,19 +76,17 @@ describe('« Rapports » (« Statistiques » from 14 to 17/12/2026) with the sec
     expect(screen.queryByRole('heading', { name: 'Gestionnaires' })).toBeNull();
     expect(within(nav()).queryByRole('link', { name: /^Équipe/ })).toBeNull();
   });
-  it('keeps the entry « Équipe » of the Developer, who reads no report', async () => {
-    openAs('dev', '/equipe');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Équipe' })).toBeVisible();
-    expect(within(nav()).getByRole('link', { name: /^Équipe/ })).toHaveAttribute('href', '/equipe');
-    expect(within(nav()).queryByRole('link', { name: /^Rapports/ })).toBeNull();
-    expect(screen.queryByRole('tablist', { name: 'Sections des rapports' })).toBeNull();
+  it('gives the Developer « Rapports », as the Director (19/12/2026)', async () => {
+    openAs('dev', '/rapports?onglet=collaborateurs');
+    expect(await screen.findByRole('tablist', { name: 'Sections des rapports' })).toBeVisible();
+    expect(within(nav()).getByRole('link', { name: /^Rapports/ })).toBeVisible();
   });
 });
 
 describe('members', () => {
   it('refuses a second holder of a unique role', async () => {
     openAs('ad', '/rapports?onglet=collaborateurs');
-    await userEvent.click(await screen.findByRole('button', { name: '+ Créer un compte' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^\+ Créer un compte/ }));
     await userEvent.type(screen.getByLabelText(/Prénom/), 'Zoé');
     await userEvent.type(screen.getByLabelText(/^Nom/), 'Marchand');
     await userEvent.type(screen.getByLabelText(/Adresse professionnelle/), 'zm@legarec.fr');
@@ -132,7 +138,7 @@ describe('members', () => {
   });
   it('says why the professional address is refused once the field is left', async () => {
     openAs('ad', '/rapports?onglet=collaborateurs');
-    await userEvent.click(await screen.findByRole('button', { name: '+ Créer un compte' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^\+ Créer un compte/ }));
     await userEvent.type(screen.getByLabelText(/Adresse professionnelle/), 'zoe@gmail.com');
     expect(screen.queryByText(/Adresse @legarec\.fr attendue/)).toBeNull();
     await userEvent.tab();
@@ -141,7 +147,7 @@ describe('members', () => {
   });
   it('says that a shared address is reserved, and lets administratif@ through (07/12/2026)', async () => {
     openAs('ad', '/rapports?onglet=collaborateurs');
-    await userEvent.click(await screen.findByRole('button', { name: '+ Créer un compte' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^\+ Créer un compte/ }));
     const field = screen.getByLabelText(/Adresse professionnelle/);
     await userEvent.type(field, 'Contact@legarec.fr');
     await userEvent.tab();
@@ -160,7 +166,7 @@ describe('members', () => {
   });
   it('tells that the invitation of a collaborator waits for their mailbox', async () => {
     openAs('ad', '/rapports?onglet=collaborateurs');
-    await userEvent.click(await screen.findByRole('button', { name: '+ Créer un compte' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^\+ Créer un compte/ }));
     await userEvent.type(screen.getByLabelText(/Prénom/), 'Zoé');
     await userEvent.type(screen.getByLabelText(/^Nom/), 'Marchand');
     await userEvent.type(screen.getByLabelText(/Adresse professionnelle/), 'zm@legarec.fr');
@@ -318,7 +324,7 @@ describe('members', () => {
       ),
       http.post('/api/members/hb/unlock', () => new HttpResponse(null, { status: 204 })),
     );
-    openAs('dev', '/equipe');
+    openAs('dev', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo BENALI' }));
     const card = within(screen.getByRole('region', { name: 'Compte de Hugo BENALI' }));
     expect(card.getByText('Bloqué')).toBeVisible();
@@ -334,7 +340,7 @@ describe('members', () => {
     expect(await screen.findByText('Double authentification réinitialisée.')).toBeVisible();
   });
   it('keeps the window open, and says so, when the support is refused', async () => {
-    openAs('dev', '/equipe');
+    openAs('dev', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo BENALI' }));
     const card = within(screen.getByRole('region', { name: 'Compte de Hugo BENALI' }));
     for (const refusal of [() => HttpResponse.json({ code: 'FORBIDDEN' }, { status: 403 }), () => HttpResponse.error()]) {
@@ -383,20 +389,19 @@ describe('members', () => {
     ['cl', 'Marie DUBREUIL', []],
     ['cl', 'Camille LAURENT', []],
   ])('shows to %s, for the account of %s, only what may be done', async (who, name, shown) => {
-    openAs(who, who === 'dev' ? '/equipe' : '/rapports?onglet=collaborateurs');
+    openAs(who, '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: `Gérer : ${name}` }));
     const card = within(screen.getByRole('region', { name: `Compte de ${name}` }));
     const support = ['Envoyer un lien de réinitialisation', 'Exiger la 2FA', 'Réinitialiser la double authentification', 'Débloquer'];
     expect(support.filter((label) => card.queryByRole('button', { name: label })).sort()).toEqual([...shown].sort());
   });
-  it('gives the Developer only accounts and extensions', async () => {
-    openAs('dev', '/equipe');
+  it('gives the Developer the accounts and extensions, and the team, as the Director (19/12/2026)', async () => {
+    openAs('dev', '/rapports?onglet=collaborateurs');
     await userEvent.click(await screen.findByRole('button', { name: 'Modifier le poste de Thomas GIRAUD' }));
     await userEvent.type(screen.getByLabelText('Poste de Thomas'), '104');
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText('Poste 3CX enregistré.')).toBeVisible();
-    expect(screen.queryByText('Appels passés')).toBeNull();
-    expect((await call('dev', '/team')).status).toBe(403);
+    expect((await call('dev', '/team')).status).toBe(200);
     expect((await call('hb', '/members')).status).toBe(403);
     expect((await call('cl', '/members/hb/extension', { extension: '101' }, 'PUT')).status).toBe(403);
   });
@@ -450,7 +455,7 @@ describe('billing', () => {
     expect(await screen.findByText(/La facture a changé depuis l’affichage : rien n’a été fait/)).toBeVisible();
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     // A type whose next number is not given shows no provisional number; without any creditor, a quote goes to a prospect.
-    await userEvent.click(screen.getByRole('button', { name: /^Devis/ }));
+    await userEvent.click(screen.getByRole('radio', { name: /^Devis/ }));
     expect(screen.queryByText(/\(provisoire\)/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Enregistrer le brouillon' })).toBeDisabled();
     await userEvent.type(screen.getByLabelText(/^Raison sociale/), 'Atelier Nova');
@@ -473,7 +478,7 @@ it('limits reports to the officer’s own results', async () => {
   const data = (await (await call('hb', '/reports?creditor=all')).json()) as { scope: string; team: { id: string }[] };
   expect(data.scope).toBe('PERSONAL');
   expect(data.team.map((item) => item.id)).toEqual(['hb']);
-  expect((await call('dev', '/reports?creditor=all')).status).toBe(403);
+  expect((await call('dev', '/reports?creditor=all')).status).toBe(200);
 });
 
 describe('the recordings of the calls (question 245)', () => {
@@ -681,7 +686,7 @@ describe('what the API answers before the telephony', () => {
         }),
       ),
     );
-    const { container } = openAs('ad', '/rapports?periode=mois');
+    const { container } = openAs('ad', '/rapports?onglet=performances&periode=mois');
     const table = within(await screen.findByRole('table', { name: 'Performance des gestionnaires' }));
     const names = () =>
       table
@@ -753,16 +758,23 @@ describe('what the API answers before the telephony', () => {
       ),
     );
     const { container } = openAs('cl', '/rapports');
-    const row = within((await screen.findByText('Hugo BENALI')).closest('tr')!);
-    expect(row.queryByText(/tenues|en retard/u)).toBeNull();
+    expect(await screen.findByRole('heading', { name: 'Issue des dossiers clos' })).toBeVisible();
     expect(screen.queryByText(/Promesses de paiement tenues/)).toBeNull();
+    // The managers have their section since 20/12/2026.
+    expect(screen.queryByText('Hugo BENALI')).toBeNull();
     expect(screen.queryByText('Rapports programmés')).toBeNull();
     // The issues as a ring, each share written in its legend (13/12/2026); a single manager: nothing to compare.
     const issues = within(screen.getByRole('complementary', { name: 'Issue des dossiers' }));
     expect(issues.getByRole('img', { name: /^Issue des dossiers clos : Recouvré intégralement 100\s%$/u })).toBeInTheDocument();
     // The figure, then its unit written smaller (Chiffre).
     expect(issues.getByText(/^100$/u)).toHaveTextContent(/^100\s%$/u);
+    expect(await axeViolations(container)).toEqual([]);
+    await userEvent.click(screen.getByRole('tab', { name: 'Performances' }));
+    const row = within((await screen.findByText('Hugo BENALI')).closest('tr')!);
+    expect(row.queryByText(/tenues|en retard/u)).toBeNull();
     expect(screen.queryByRole('img', { name: /^Recouvré par gestionnaire/u })).toBeNull();
+    expect(within(screen.getByRole('region', { name: 'Indicateurs de l’équipe' })).getByText('Dossiers en cours')).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Issue des dossiers clos' })).toBeNull();
     expect(await axeViolations(container)).toEqual([]);
   });
   it('schedules a report for members of the team, confirmed with its summary, then changes it', async () => {
@@ -770,8 +782,8 @@ describe('what the API answers before the telephony', () => {
     const card = within(await screen.findByRole('complementary', { name: 'Rapports programmés' }));
     await userEvent.click(card.getByRole('button', { name: '+ Ajouter' }));
     await userEvent.type(card.getByLabelText(/Nom du rapport/), 'Synthèse du lundi');
-    // The Developer reads no case: never offered.
-    expect(card.queryByRole('checkbox', { name: /Nora PETIT/ })).toBeNull();
+    // The Developer reads every case since 19/12/2026: offered too.
+    expect(card.getByRole('checkbox', { name: /Nora PETIT/ })).toBeInTheDocument();
     expect(card.getByRole('button', { name: 'Programmer' })).toBeDisabled();
     await userEvent.click(card.getByRole('checkbox', { name: /Hugo BENALI/ }));
     expect(await axeViolations(container)).toEqual([]);

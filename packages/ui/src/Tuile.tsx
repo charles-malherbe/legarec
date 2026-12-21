@@ -1,4 +1,4 @@
-import { UnstyledButton } from '@mantine/core';
+import { UnstyledButton } from './shadcn/unstyled-button';
 import { Link } from 'react-router';
 import { Badge } from './Badge';
 import { Icone } from './Icone';

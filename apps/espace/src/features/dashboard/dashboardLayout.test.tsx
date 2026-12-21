@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { mockApi, openAs } from '../../testing';
 
@@ -21,6 +21,9 @@ describe('the bands of the dashboard (14/12/2026)', () => {
     const team = screen.getByRole('region', { name: "Équipe aujourd'hui" });
     const order = [screen.getByRole('heading', { level: 1 }), priorities, live, period, figures, months, balance, creditors, debtors, team];
     order.slice(1).forEach((element, index) => expect(before(order[index]!, element)).toBe(true));
+    // One action stands out: the first one still to do (20/12/2026).
+    const actions = within(priorities).getAllByRole('link');
+    expect(actions.filter((link) => link.dataset.variant === 'primary')).toEqual([actions[0]]);
     // The four figures and their labels are kept.
     for (const label of ['Encours total', 'Échu à plus de 30 jours', 'Recouvré', 'Factures recouvrées']) expect(figures).toHaveTextContent(label);
   });

@@ -5,6 +5,7 @@ import {
   composeData,
   fixedIndemnity,
   formatCents,
+  formatExact,
   formatDate,
   formatLongDate,
   fullName,
@@ -34,6 +35,7 @@ import {
   Champ,
   ChampChoix,
   EtatListe,
+  Icone,
   Identifiant,
   Interrupteur,
   LienTelephone,
@@ -41,6 +43,7 @@ import {
   PageHeader,
   useConfirm,
   useToast,
+  type IconName,
 } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, useState, type KeyboardEvent } from 'react';
@@ -59,8 +62,43 @@ const debtorName = (recipient: Pick<LetterRecipient, 'name' | 'isIndividual'>) =
 const contactName = (contact: string) => (/^\p{Lu}\S*(?: \p{Lu}\S*)+$/u.test(contact.trim()) ? fullName(contact) : contact);
 
 type Data = z.infer<typeof composeData>;
+
+const RECIPIENTS_SHOWN = 6;
+/** Lower case, without accents, cut on anything that is not a letter or a digit. */
+const searchWords = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
 /** The labels of the list « Envoi », in the order of the mock-up; the API reads their codes. */
 const CHANNELS = Object.values(COMPOSE_CHANNELS);
+/** Each sending channel, with its icon and the line that tells it apart. */
+const CHANNEL_CHOICES: { label: string; icon: IconName; hint: string }[] = [
+  { label: COMPOSE_CHANNELS.EMAIL_PDF, icon: 'mail', hint: 'Part tout de suite, le PDF en pièce jointe' },
+  { label: COMPOSE_CHANNELS.EMAIL_SIGNATURE, icon: 'send', hint: 'Le débiteur signe en ligne par un code' },
+  { label: COMPOSE_CHANNELS.REGISTERED_LETTER, icon: 'lrar', hint: 'Preuve d’envoi et de réception, ne s’annule plus' },
+  { label: COMPOSE_CHANNELS.LETTER, icon: 'file', hint: 'Imprimé et posté le jour ouvré suivant' },
+  { label: COMPOSE_CHANNELS.DOWNLOAD, icon: 'download', hint: 'Rien ne part : le PDF est seulement généré' },
+];
+/** The icon of each model, in the cards of step 1. */
+const TEMPLATE_ICONS: Record<LetterTemplate, IconName> = {
+  FRIENDLY: 'mail',
+  FIRM: 'alert',
+  FORMAL_NOTICE: 'gavel',
+  PAYMENT_PLAN: 'calendar',
+  CLEARANCE: 'check-circle',
+};
+/** Arrow keys move the choice within a radio group, as a native one does. */
+const arrows = <T,>(event: KeyboardEvent<HTMLDivElement>, ids: readonly T[], current: T, pick: (next: T) => void) => {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+  if (!step) return;
+  event.preventDefault();
+  const next = (ids.indexOf(current) + step + ids.length) % ids.length;
+  pick(ids[next]!);
+  event.currentTarget.querySelectorAll<HTMLElement>('[role=radio]')[next]?.focus();
+};
 
 /** What a grouped sending left out, after what it did: « 2 non envoyés : … ». */
 export const withSkipped = (outcome: SendingOutcome, done: string) => {
@@ -153,12 +191,25 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
   const [indemnity, setIndemnity] = useState(true);
   const [marked, setMarked] = useState(true);
   const [done, setDone] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
   const batch = mode === 'batch' && data.batch;
   const creditorName = batch ? batch.creditors.find((item) => item.id === filters.creditor)?.name : undefined;
   // In a batch, the examples belong to the selection; the API counts all of it.
   const examples = creditorName ? data.recipients.filter((item) => item.creditor === creditorName) : data.recipients;
   const position = examples.length > 0 ? index % examples.length : 0;
   const recipient = examples[position] ?? data.recipients[0]!;
+  // The debtors that match the search, the chosen one always kept in view, six at most.
+  const words = searchWords(query);
+  const matches = data.recipients
+    .map((item, at) => ({ item, position: at }))
+    .filter(({ item }) =>
+      words.every((word) =>
+        searchWords([item.name, item.creditor, item.reference, ...item.invoices.map((one) => one.number)].join(' ')).some((part) => part.startsWith(word)),
+      ),
+    );
+  const shownRecipients = matches.slice(0, RECIPIENTS_SHOWN);
+  if (!batch && words.length === 0 && !shownRecipients.some((one) => one.position === position) && data.recipients[position])
+    shownRecipients[RECIPIENTS_SHOWN - 1] = { item: data.recipients[position]!, position };
   const definition = LETTER_TEMPLATES[template];
   const reminder = template === 'FRIENDLY' || template === 'FIRM' || template === 'FORMAL_NOTICE';
   const allowsIndemnity = (template === 'FIRM' || template === 'FORMAL_NOTICE') && (!!batch || fixedIndemnity(recipient) > 0);
@@ -179,15 +230,8 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
     setChannel(LETTER_TEMPLATES[next].channel);
     setDone(null);
   };
-  const move = (event: KeyboardEvent<HTMLDivElement>) => {
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
-    if (!step) return;
-    event.preventDefault();
-    const ids = offered;
-    const next = (ids.indexOf(template) + step + ids.length) % ids.length;
-    pick(ids[next]!);
-    event.currentTarget.querySelectorAll<HTMLElement>('[role=radio]')[next]?.focus();
-  };
+  const move = (event: KeyboardEvent<HTMLDivElement>) => arrows(event, offered, template, pick);
+  const moveChannel = (event: KeyboardEvent<HTMLDivElement>) => arrows(event, CHANNELS, channel, setChannel);
   const count = batch ? batch.debtors - excluded : 1;
   const fileCount = batch ? batch.debtors - fileExcluded : 1;
   const downloadOnly = channel === COMPOSE_CHANNELS.DOWNLOAD;
@@ -319,7 +363,10 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                     className={css.choice}
                     onClick={() => pick(id)}
                   >
-                    <strong>{LETTER_TEMPLATES[id].label}</strong>
+                    <span className={css.choiceHead}>
+                      <Icone icon={TEMPLATE_ICONS[id]} size={18} />
+                      <strong>{LETTER_TEMPLATES[id].label}</strong>
+                    </span>
                     <span className={layout.hint}>{LETTER_TEMPLATES[id].hint}</span>
                   </button>
                 ))}
@@ -384,37 +431,91 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                   </p>
                 </>
               ) : (
-                <div className={css.rows}>
-                  {data.recipients.map((item, position) => (
-                    <button
-                      key={item.caseId}
-                      type="button"
-                      aria-pressed={position === index}
-                      className={`${css.choice} ${css.row}`}
-                      onClick={() => {
-                        setIndex(position);
-                        setDone(null);
-                      }}
-                    >
-                      <span className={css.recipient}>
-                        <span className={layout.text}>
-                          <strong>{debtorName(item)}</strong>
-                          <span className={layout.hint}>
-                            {companyName(item.creditor)} · {item.invoices.length} facture(s)
+                <>
+                  {/* Up to fifty debtors (19/12/2026): found by name, creditor, reference or invoice, six shown at once. */}
+                  <Champ
+                    label="Rechercher un débiteur"
+                    hideLabel
+                    type="search"
+                    value={query}
+                    placeholder="Débiteur, créancier, référence ou facture"
+                    onChange={setQuery}
+                  />
+                  <div className={css.rows}>
+                    {shownRecipients.map(({ item, position }) => (
+                      <button
+                        key={item.caseId}
+                        type="button"
+                        aria-pressed={position === index}
+                        className={`${css.choice} ${css.row}`}
+                        onClick={() => {
+                          setIndex(position);
+                          setDone(null);
+                        }}
+                      >
+                        <span className={css.recipient}>
+                          <span className={layout.text}>
+                            <strong>{debtorName(item)}</strong>
+                            <span className={layout.hint}>
+                              {companyName(item.creditor)} · {`${item.invoices.length}\u00a0${item.invoices.length > 1 ? 'factures' : 'facture'}`} ·{' '}
+                              {item.reference}
+                            </span>
                           </span>
+                          <strong className={layout.num}>{formatCents(letterTotals(item, false).principal)}</strong>
                         </span>
-                        <strong className={layout.num}>{formatCents(letterTotals(item, false).principal)}</strong>
-                      </span>
-                    </button>
-                  ))}
-                </div>
+                      </button>
+                    ))}
+                  </div>
+                  <p className={layout.hint} role="status">
+                    {matches.length === 0
+                      ? 'Aucun débiteur ne correspond à cette recherche.'
+                      : matches.length > shownRecipients.length
+                        ? `${shownRecipients.length} sur ${matches.length} débiteurs : précisez la recherche pour voir les autres.`
+                        : null}
+                  </p>
+                  <dl className={`${layout.facts} ${css.addressed}`} aria-label="Destinataire choisi">
+                    <div>
+                      <dt>Adressé à</dt>
+                      <dd>{[contactName(recipient.contact), ...recipient.address].filter(Boolean).join(', ') || 'Adresse non renseignée'}</dd>
+                    </div>
+                    <div>
+                      <dt>Premier courrier</dt>
+                      <dd>{recipient.firstLetter ? `${recipient.firstLetter.reference} du ${formatDate(recipient.firstLetter.date)}` : 'Aucun enregistré'}</dd>
+                    </div>
+                    <div>
+                      <dt>Dernière relance</dt>
+                      <dd>{recipient.lastReminder ? formatDate(recipient.lastReminder) : 'Aucune'}</dd>
+                    </div>
+                  </dl>
+                </>
               )}
             </div>
           </Carte>
           <Carte>
             <StepTitle number={3} label="Options" />
             <div className={layout.stack}>
-              <Champ label="Envoi" type="select" value={channel} options={CHANNELS} onChange={setChannel} />
+              <div role="radiogroup" aria-label="Envoi" className={css.channels} onKeyDown={moveChannel}>
+                {CHANNEL_CHOICES.map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    role="radio"
+                    tabIndex={channel === item.label ? 0 : -1}
+                    aria-checked={channel === item.label}
+                    className={`${css.choice} ${css.channel}`}
+                    onClick={() => setChannel(item.label)}
+                  >
+                    <Icone icon={item.icon} size={18} />
+                    <span className={layout.text}>
+                      <strong>
+                        {item.label}
+                        {item.label === definition.channel && <span className={css.advised}> · conseillé</span>}
+                      </strong>
+                      <span className={layout.hint}>{item.hint}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
               {reminder && (
                 <div className={layout.between}>
                   <span className={layout.muted}>Délai de paiement accordé</span>
@@ -472,62 +573,82 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
               {recipient.isIndividual && reminder && <span className={layout.hint}>Particulier : pas d’indemnité forfaitaire de 40 €.</span>}
             </div>
           </Carte>
-          {batch && filters.failed && (
-            <Alerte
-              tone="danger"
-              compact
-              text="La sélection n’a pas pu être recomptée : l’envoi est bloqué."
-              actionLabel="Réessayer"
-              onAction={filters.retry}
-            />
-          )}
-          {batch && !filters.fresh && !filters.failed && (
-            <p role="status" className={layout.hint}>
-              Comptage des débiteurs en cours…
-            </p>
-          )}
-          {batch && filters.fresh && count <= 0 && <Alerte tone="info" compact text="Aucun débiteur ne correspond à cette sélection." />}
-          {excluded > 0 && (
-            <Alerte
-              tone="warning"
-              compact
-              text={
-                excluded > 1
-                  ? `${excluded} débiteurs n’ont aucun premier courrier enregistré : ils sont exclus de cet envoi.`
-                  : 'Un débiteur n’a aucun premier courrier enregistré : il est exclu de cet envoi.'
-              }
-            />
-          )}
-          {notSettled && (
-            <Alerte
-              tone="danger"
-              compact
-              text={
-                batch
-                  ? 'L’attestation de solde ne s’envoie pas en groupe : choisissez un dossier soldé.'
-                  : 'Ce dossier n’est pas soldé : l’attestation ne peut pas être envoyée.'
-              }
-            />
-          )}
-          {missingFirstLetter && (
-            <Alerte
-              tone="danger"
-              compact
-              text="Aucun premier courrier n’est enregistré pour ce dossier. Le premier courrier est toujours la relance amiable en lettre recommandée avec AR : rien ne part par e-mail ni par courrier simple avant lui, et chaque relance suivante rappelle sa référence et sa date."
-            />
-          )}
-          <div className={css.actions}>
-            {!batch && <Bouton variant="secondary" label="Enregistrer le brouillon" onPress={() => void draft()} />}
-            {!downloadOnly && <Bouton variant="secondary" label="Générer le PDF" disabled={fileBlocked} onPress={generate} />}
-            <Bouton
-              label={downloadOnly ? 'Générer le PDF' : batch ? `Générer et envoyer (${count})` : 'Générer et envoyer'}
-              disabled={blocked}
-              loading={comparing}
-              onPress={() => void send()}
-            />
-          </div>
+          <Carte>
+            <StepTitle number={4} label="Vérifier et envoyer" />
+            <div className={layout.stack}>
+              <dl className={layout.facts} aria-label="Récapitulatif">
+                {[
+                  { k: 'Modèle', v: definition.label },
+                  { k: 'Destinataire', v: batch ? `${count} débiteurs sélectionnés` : debtorName(recipient) },
+                  ...selection,
+                  { k: 'Envoi', v: channel },
+                  ...options,
+                  ...(batch ? [] : [{ k: 'Montant réclamé', v: formatCents(letterAmount(template, recipient, indemnity && allowsIndemnity)) }]),
+                ].map((line) => (
+                  <div key={line.k}>
+                    <dt>{line.k}</dt>
+                    <dd>{line.v}</dd>
+                  </div>
+                ))}
+              </dl>
+              {batch && filters.failed && (
+                <Alerte
+                  tone="danger"
+                  compact
+                  text="La sélection n’a pas pu être recomptée : l’envoi est bloqué."
+                  actionLabel="Réessayer"
+                  onAction={filters.retry}
+                />
+              )}
+              {batch && !filters.fresh && !filters.failed && (
+                <p role="status" className={layout.hint}>
+                  Comptage des débiteurs en cours…
+                </p>
+              )}
+              {batch && filters.fresh && count <= 0 && <Alerte tone="info" compact text="Aucun débiteur ne correspond à cette sélection." />}
+              {excluded > 0 && (
+                <Alerte
+                  tone="warning"
+                  compact
+                  text={
+                    excluded > 1
+                      ? `${excluded} débiteurs n’ont aucun premier courrier enregistré : ils sont exclus de cet envoi.`
+                      : 'Un débiteur n’a aucun premier courrier enregistré : il est exclu de cet envoi.'
+                  }
+                />
+              )}
+              {notSettled && (
+                <Alerte
+                  tone="danger"
+                  compact
+                  text={
+                    batch
+                      ? 'L’attestation de solde ne s’envoie pas en groupe : choisissez un dossier soldé.'
+                      : 'Ce dossier n’est pas soldé : l’attestation ne peut pas être envoyée.'
+                  }
+                />
+              )}
+              {missingFirstLetter && (
+                <Alerte
+                  tone="danger"
+                  compact
+                  text="Aucun premier courrier n’est enregistré pour ce dossier. Le premier courrier est toujours la relance amiable en lettre recommandée avec AR : rien ne part par e-mail ni par courrier simple avant lui, et chaque relance suivante rappelle sa référence et sa date."
+                />
+              )}
+              <div className={css.actions}>
+                {!batch && <Bouton variant="secondary" label="Enregistrer le brouillon" onPress={() => void draft()} />}
+                {!downloadOnly && <Bouton variant="secondary" label="Générer le PDF" disabled={fileBlocked} onPress={generate} />}
+                <Bouton
+                  label={downloadOnly ? 'Générer le PDF' : batch ? `Générer et envoyer (${count})` : 'Générer et envoyer'}
+                  disabled={blocked}
+                  loading={comparing}
+                  onPress={() => void send()}
+                />
+              </div>
+            </div>
+          </Carte>
         </div>
-        <section aria-label="Aperçu du document">
+        <section aria-label="Aperçu du document" className={css.preview}>
           <div className={css.previewHead}>
             <span className={layout.inline}>
               <strong>Aperçu</strong>
@@ -723,7 +844,7 @@ function Letter({ firm, recipient, template, delay, months, table, pay, indemnit
                       Mensualité {position + 1}/{months}
                     </td>
                     <td>{formatDate(item.date)}</td>
-                    <td>{formatCents(item.amount)}</td>
+                    <td>{formatExact(item.amount)}</td>
                   </tr>
                 ))
               : recipient.invoices.map((item) => (
@@ -732,7 +853,7 @@ function Letter({ firm, recipient, template, delay, months, table, pay, indemnit
                       <Identifiant value={item.number} />
                     </td>
                     <td>{formatDate(item.due)}</td>
-                    <td>{formatCents(item.amount)}</td>
+                    <td>{formatExact(item.amount)}</td>
                   </tr>
                 ))}
             <tr>
@@ -740,7 +861,7 @@ function Letter({ firm, recipient, template, delay, months, table, pay, indemnit
                 <strong>{template === 'CLEARANCE' ? 'Total réglé' : `Total dû${parts.length > 0 ? ` (dont ${parts.join(', ')})` : ''}`}</strong>
               </td>
               <td className={css.filled}>
-                <strong>{formatCents(letterAmount(template, recipient, indemnity))}</strong>
+                <strong>{formatExact(letterAmount(template, recipient, indemnity))}</strong>
               </td>
             </tr>
           </tbody>

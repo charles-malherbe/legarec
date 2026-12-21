@@ -1,6 +1,4 @@
-import { createNotificationsStore, hideNotification, Notifications, showNotification, type NotificationData } from '@mantine/notifications';
-import '@mantine/notifications/styles.layer.css';
-import { createContext, use, useCallback, useId, useRef, useState, type ReactNode } from 'react';
+import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icone } from './Icone';
 import { TexteIdentifiants } from './Identifiant';
 import css from './Toast.module.css';
@@ -51,69 +49,87 @@ const ToastContext = createContext<((request: ToastRequest) => void) | null>(nul
 /** Messages on screen at once. */
 const SHOWN = 3;
 
+interface Shown {
+  id: number;
+  request: ToastRequest;
+  /** « Messages persistants » (panel « Affichage »): kept until closed, at the top of the page, to be read with a magnifier. */
+  persistent: boolean;
+}
+
+/** One message on screen: closed after `duration`, the time stopped while the mouse or the focus is on it. */
+function ShownToast({ shown, duration, onClose }: { shown: Shown; duration: number; onClose: (id: number) => void }) {
+  const { request, persistent, id } = shown;
+  const [held, setHeld] = useState(false);
+  const left = useRef(duration);
+  useEffect(() => {
+    if (persistent || held) return;
+    const started = Date.now();
+    const timer = setTimeout(() => onClose(id), left.current);
+    return () => {
+      clearTimeout(timer);
+      left.current -= Date.now() - started;
+    };
+  }, [persistent, held, id, onClose]);
+  const button = request.undo ? { label: 'Annuler', run: request.undo } : request.action;
+  return (
+    <div
+      className={css.item}
+      onMouseEnter={() => setHeld(true)}
+      onMouseLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHeld(false);
+      }}
+    >
+      <Toast
+        open
+        message={request.message}
+        tone={request.tone}
+        actionLabel={button?.label}
+        onAction={() => {
+          button?.run();
+          onClose(id);
+        }}
+        onClose={() => onClose(id)}
+      />
+    </div>
+  );
+}
+
 /**
- * The messages, shown by the notifications system of Mantine (11/12/2026): several at once, each kept while the mouse is
- * on one. Their look stays that of `Toast`, which also says each one to screen readers. One store per provider: another
- * person signed in sees nothing of the former one.
+ * The messages (our own list since 19/12/2026, as the notifications of Mantine did from 11/12/2026): several at once, each
+ * kept while the mouse is on one. Their look stays that of `Toast`, which also says each one to screen readers. One list per
+ * provider: another person signed in sees nothing of the former one.
  */
 export function ToastProvider({ children, duration = 8000 }: { children: ReactNode; duration?: number }) {
-  const [store] = useState(createNotificationsStore);
-  const prefix = useId();
+  const [list, setList] = useState<Shown[]>([]);
   const count = useRef(0);
-  const show = useCallback(
-    ({ message, tone, undo, action }: ToastRequest) => {
-      const id = `${prefix}-${(count.current += 1)}`;
-      const close = () => void hideNotification(id, store);
-      const button = undo ? { label: 'Annuler', run: undo } : action;
-      // « Messages persistants » (panel « Affichage »): the message stays until it is closed, at the top of the page, to be
-      // read with a magnifier.
-      const persistent = document.documentElement.dataset.messages === 'persistent';
+  const close = useCallback((id: number) => setList((now) => now.filter((shown) => shown.id !== id)), []);
+  const show = useCallback((request: ToastRequest) => {
+    const persistent = document.documentElement.dataset.messages === 'persistent';
+    const id = (count.current += 1);
+    setList((now) => {
       // The latest is read at once: it takes the place of the oldest, which would otherwise make it wait. A persistent one
       // keeps its place until it is closed.
-      const oldest = store.getState().notifications;
-      if (!persistent && oldest.length >= SHOWN && oldest[0]?.id) hideNotification(oldest[0].id, store);
-      const render = () => (
-        <Toast
-          open
-          message={message}
-          tone={tone}
-          actionLabel={button?.label}
-          onAction={() => {
-            button?.run();
-            close();
-          }}
-          onClose={close}
-        />
-      );
-      const shown: NotificationData = {
-        id,
-        message,
-        // The message inside has its own role (status, or alert when something failed): said once.
-        role: 'presentation',
-        renderNotification: render,
-        position: persistent ? 'top-center' : 'bottom-right',
-        ...(persistent ? { autoClose: false } : {}),
-      };
-      showNotification(shown, store);
-    },
-    [prefix, store],
-  );
+      const kept = !persistent && now.length >= SHOWN ? now.slice(now.length - SHOWN + 1) : now;
+      return [...kept, { id, request, persistent }];
+    });
+  }, []);
+  const at = (persistent: boolean) => list.filter((shown) => shown.persistent === persistent);
   return (
     <ToastContext value={show}>
       {children}
-      <Notifications
-        store={store}
-        autoClose={duration}
-        limit={SHOWN}
-        // Above a window (`FenetreModale`, `Confirm`: 400), so that what an action in it says is seen (19/12/2026).
-        zIndex={450}
-        containerWidth={480}
-        notificationMaxHeight="60vh"
-        // A swipe would lose « Annuler » without a word: the button closes.
-        allowDragDismiss={false}
-        allowScrollDismiss={false}
-        classNames={{ root: css.region }}
-      />
+      {/* Above a window (`FenetreModale`, `Confirm`: 400), so that what an action in it says is seen (19/12/2026). */}
+      {(['bottom', 'top'] as const).map((place) => {
+        const here = at(place === 'top');
+        return here.length === 0 ? null : (
+          <div key={place} className={css.region} data-place={place}>
+            {here.map((shown) => (
+              <ShownToast key={shown.id} shown={shown} duration={duration} onClose={close} />
+            ))}
+          </div>
+        );
+      })}
     </ToastContext>
   );
 }

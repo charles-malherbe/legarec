@@ -8,6 +8,7 @@ import {
   transactionalEmailsData,
   type TransactionalEmail,
   type TransactionalEmailGroup,
+  directs,
 } from '@legarec/contracts';
 import { Alerte, Badge, Bouton, EtatListe, FenetreModale, Icone, type IconName } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
@@ -55,7 +56,7 @@ export function TransactionalEmails({ onReminders }: { onReminders: () => void }
   const { data, error, refetch } = useApi(transactionalEmailsData, '/transactional-emails');
   const user = useCurrentUser();
   // Who imports or validates a version reads « Modifier »; the others open the page to read it.
-  const changes = user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER' || administersOffice(user);
+  const changes = directs(user.role) || user.role === 'COLLECTION_MANAGER' || administersOffice(user);
   const [shown, setShown] = useState<string | null>(null);
   if (!data)
     return firmIncomplete(error) ? (

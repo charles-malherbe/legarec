@@ -2,7 +2,9 @@ import {
   canAccessBilling,
   companyName,
   creditorDetail,
+  creditorPath,
   formatCents,
+  formatExact,
   formatDate,
   fullName,
   monthlyReports,
@@ -10,6 +12,7 @@ import {
   todayInParis,
   type CaseStatus,
   type InvoiceState,
+  directs,
 } from '@legarec/contracts';
 import {
   Badge,
@@ -30,10 +33,12 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useCreditorScope } from '../../app/creditorScope';
 import { EmailLink } from '../../app/EmailLink';
+import { useKnownAddress } from '../../app/address';
 import { useApi } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
 import { useStatementPdf } from '../billing/billingPdf';
+import { CreditorCompanyCard } from '../companies/CompanyFacts';
 import { invoiceStateOf } from '../cases/invoiceStates';
 import { AgreementCard } from './AgreementCard';
 import { MandateCard } from './MandateTerms';
@@ -49,7 +54,7 @@ const TABS = [
   ['activity', 'Activité'],
   ['mandate', 'Convention et contacts'],
 ] as const;
-/** The sections in the address: `/creanciers/<id>?onglet=convention`. */
+/** The sections in the address: `/creanciers/<SIREN>?onglet=convention`. */
 const SLUGS: Record<(typeof TABS)[number][0], string> = { portfolio: 'portefeuille', payouts: 'reversements', activity: 'activite', mandate: 'convention' };
 const dotTone = (status: CaseStatus | null) => (status ? STATUS_TONE[status] : undefined);
 
@@ -61,6 +66,7 @@ export function CreditorPage() {
   const scope = useCreditorScope();
   const report = useStatementPdf();
   const { data, isPending, error, refetch } = useApi(creditorDetail, `/creditors/${id}`);
+  useKnownAddress(id, data && creditorPath(data), { path: (key) => `/creditors/${key}`, data });
   const payouts = usePages(data?.payouts ?? [], 'reversements', 'Pagination des reversements', id);
   if (isPending)
     return (
@@ -74,7 +80,7 @@ export function CreditorPage() {
         <EtatListe kind="error" onAction={() => void refetch()} />
       </div>
     );
-  const canChange = user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER';
+  const canChange = directs(user.role) || user.role === 'COLLECTION_MANAGER';
   const isOpen = (debtor: string, index: number) => open[debtor] ?? index === 0;
   const allOpen = data.portfolio.every((debtor, index) => isOpen(debtor.id, index));
   const year = todayInParis().slice(0, 4);
@@ -90,16 +96,16 @@ export function CreditorPage() {
         <div className={layout.stack}>
           <div className={layout.text}>
             <span className={layout.muted}>Prochain reversement · {formatDate(data.nextPayout.date)}</span>
-            <strong className={layout.num}>{formatCents(data.nextPayout.net)}</strong>
+            <strong className={layout.num}>{formatExact(data.nextPayout.net)}</strong>
             <span className={layout.hint}>
-              {formatCents(data.nextPayout.gross)} encaissés − {formatCents(data.nextPayout.fee)} d&apos;honoraires
+              {formatExact(data.nextPayout.gross)} encaissés − {formatExact(data.nextPayout.fee)} d&apos;honoraires
             </span>
           </div>
           <dl className={layout.facts}>
             {data.payouts.slice(0, 3).map((item) => (
               <div key={item.id}>
                 <dt>{formatDate(item.date)}</dt>
-                <dd>{formatCents(item.net)}</dd>
+                <dd>{formatExact(item.net)}</dd>
               </div>
             ))}
           </dl>
@@ -113,7 +119,7 @@ export function CreditorPage() {
     <Carte
       title="Interlocuteur créancier"
       actionLabel={!hasContact && canChange ? 'Ajouter' : undefined}
-      actionHref={!hasContact && canChange ? `/creanciers/${data.id}/modifier` : undefined}
+      actionHref={!hasContact && canChange ? `/creanciers/${creditorPath(data)}/modifier` : undefined}
     >
       {/* A long address goes to the next line rather than leave the card (390 px, Mode malvoyant). */}
       <div className={`${layout.stack} ${css.contact}`}>
@@ -141,7 +147,7 @@ export function CreditorPage() {
   );
   return (
     <>
-      <section aria-label="Créancier" className={layout.card}>
+      <section aria-label="Créancier" className={layout.record}>
         <div className={layout.fiche}>
           <span aria-hidden className={layout.initials} data-size="lg" data-dark>
             {data.initials}
@@ -150,6 +156,7 @@ export function CreditorPage() {
             <span className={layout.inline}>
               <h1 className={layout.ficheTitle}>{companyName(data.name)}</h1>
               <Badge label={data.statusLabel} tone={data.status === 'ACTIVE' ? 'success' : 'warning'} />
+              {data.company?.active === false && <Badge label="Entreprise cessée" tone="danger" />}
             </span>
             <p className={layout.body}>
               {[data.sector, `Mandat signé le ${formatDate(data.mandateSince)}`, data.ownerName && `Gestionnaire : ${fullName(data.ownerName)}`]
@@ -165,7 +172,7 @@ export function CreditorPage() {
             </p>
           </div>
           <div className={layout.inline}>
-            {user.role === 'DIRECTOR' && (
+            {directs(user.role) && (
               <Bouton variant="secondary" icon="upload" label="Importer des factures (CSV)" href={`/debiteurs/import?creancier=${data.id}`} />
             )}
             {/* The monthly report of the last whole month, as the portal serves it (question 274): those who read the billing. */}
@@ -178,11 +185,11 @@ export function CreditorPage() {
                 onPress={() => void report.fetchStatement(data.id, data.id, { from: lastMonth.from, to: lastMonth.to })}
               />
             )}
-            {canChange && <Bouton variant="secondary" label="Modifier" href={`/creanciers/${data.id}/modifier`} />}
+            {canChange && <Bouton variant="secondary" label="Modifier" href={`/creanciers/${creditorPath(data)}/modifier`} />}
             {canChange && <Bouton label="+ Ajouter un débiteur" href={`/debiteurs/nouveau?creancier=${data.id}`} />}
           </div>
         </div>
-        <dl className={layout.figures}>
+        <dl className={`${layout.figures} ${layout.framed}`}>
           {(
             [
               ['Débiteurs', data.debtors],
@@ -200,13 +207,11 @@ export function CreditorPage() {
             </div>
           ))}
         </dl>
-        <div className={layout.tabs}>
-          <Onglets
-            variant="underline"
-            label="Sections du créancier"
-            items={TABS.map(([key, label]) => ({ label, selected: key === tab, pick: () => setTab(key) }))}
-          />
-        </div>
+        <Onglets
+          variant="underline"
+          label="Sections du créancier"
+          items={TABS.map(([key, label]) => ({ label, selected: key === tab, pick: () => setTab(key) }))}
+        />
       </section>
       <div className={layout.columns}>
         {tab !== 'mandate' && (
@@ -326,7 +331,7 @@ export function CreditorPage() {
               <Carte
                 title="Reversements"
                 description={amicableFee ? `Honoraires amiable retenus : ${amicableFee}` : undefined}
-                badge={data.nextPayout.net > 0 ? `Prochain : ${formatCents(data.nextPayout.net)}` : undefined}
+                badge={data.nextPayout.net > 0 ? `Prochain : ${formatExact(data.nextPayout.net)}` : undefined}
                 badgeTone="marine"
                 padding="none"
               >
@@ -345,9 +350,9 @@ export function CreditorPage() {
                     rowId={(row) => row.id}
                     columns={[
                       { key: 'date', label: 'Date', value: (row) => ({ text: formatDate(row.date), sub: `${row.collections} encaissements` }) },
-                      { key: 'gross', label: 'Encaissé', align: 'right', value: (row) => formatCents(row.gross) },
-                      { key: 'fee', label: 'Commission', align: 'right', value: (row) => `− ${formatCents(row.fee)}` },
-                      { key: 'net', label: 'Net reversé', align: 'right', value: (row) => ({ text: formatCents(row.net), strong: true }) },
+                      { key: 'gross', label: 'Encaissé', align: 'right', value: (row) => formatExact(row.gross) },
+                      { key: 'fee', label: 'Commission', align: 'right', value: (row) => `− ${formatExact(row.fee)}` },
+                      { key: 'net', label: 'Net reversé', align: 'right', value: (row) => ({ text: formatExact(row.net), strong: true }) },
                       {
                         key: 'pdf',
                         label: 'Relevé',
@@ -414,6 +419,7 @@ export function CreditorPage() {
               <AgreementCard creditorId={data.id} creditorName={companyName(data.name)} canChange={canChange} />
               {payoutsCard}
               {contactCard}
+              <CreditorCompanyCard company={data.company} />
             </div>
           </>
         )}

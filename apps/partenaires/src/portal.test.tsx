@@ -321,3 +321,11 @@ it('helps whoever cannot sign in, as the staff portal does', async () => {
     'Vous êtes collaborateur du cabinet ?',
   ]);
 });
+it('advises on the address of a debtor, without keeping the claim from being sent (19/12/2026)', async () => {
+  openAs('cb', '/depot');
+  await userEvent.type(await screen.findByLabelText('E-mail'), 'contact@gmial.com');
+  await userEvent.tab();
+  await userEvent.click(await screen.findByRole('button', { name: 'Corriger en contact@gmail.com' }));
+  expect(screen.getByLabelText('E-mail')).toHaveValue('contact@gmail.com');
+  expect((await call('none', '/portal/email-check', { email: 'contact@gmial.com' })).status).toBe(401);
+});

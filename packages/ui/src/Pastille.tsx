@@ -1,4 +1,5 @@
-import { Pill, UnstyledButton } from '@mantine/core';
+import { DropdownMenu } from 'radix-ui';
+import { UnstyledButton } from './shadcn/unstyled-button';
 import { Icone } from './Icone';
 import css from './Pastille.module.css';
 import tones from './tones.module.css';
@@ -9,17 +10,17 @@ export interface PastilleProps {
   tone?: Tone;
 }
 
-/** A status as a coloured pill (Pill of Mantine, 17/12/2026): one colour per kind, drawn from the tones of the theme. */
+/** A status as a coloured pill (17/12/2026; no longer Mantine's Pill, 19/12/2026): one colour per kind, from the tones of the theme. */
 export function Pastille({ label, tone = 'neutral' }: PastilleProps) {
   return (
-    <Pill className={`${tones.tone} ${css.root}`} data-tone={tone} classNames={{ label: css.label }}>
-      {label}
-    </Pill>
+    <span className={`${tones.tone} ${css.root}`} data-tone={tone}>
+      <span className={css.label}>{label}</span>
+    </span>
   );
 }
 
 export interface ChoixPastilleProps<T extends string> {
-  /** What a screen reader hears on the list: « Statut de la facture F-2026-0712 ». */
+  /** What a screen reader hears, before the current status: « Statut de la facture F-2026-0712 ». */
   label: string;
   value: T;
   options: { value: T; label: string; tone: Tone }[];
@@ -27,28 +28,36 @@ export interface ChoixPastilleProps<T extends string> {
 }
 
 /**
- * The pill of the current status, which is also the list of the others (17/12/2026): a list of the system drawn as the
- * pill, in the colour of the status chosen. Keyboard, screen readers and phones get the list they know; nothing closes
- * when a table draws its cells again.
+ * The pill of the current status, which opens the others (17/12/2026). A menu of Radix since 20/12/2026 (« Améliorer
+ * sélecteurs statut »): each status in its colour, the current one ticked; arrows, Entrée and Échap as in « Plus d’actions »,
+ * the focus back on the pill. Not modal, so that a table drawing its cells again never traps the page.
  */
 export function ChoixPastille<T extends string>({ label, value, options, onChange }: ChoixPastilleProps<T>) {
   const current = options.find((option) => option.value === value) ?? options[0]!;
   return (
-    <span className={`${tones.tone} ${css.root} ${css.button} ${css.choice}`} data-tone={current.tone}>
-      <select
-        aria-label={label}
-        className={css.select}
-        value={value}
-        onChange={(event) => onChange(options.find((option) => option.value === event.target.value)!.value)}
+    <DropdownMenu.Root modal={false}>
+      <DropdownMenu.Trigger
+        className={`${tones.tone} ${css.root} ${css.button} ${css.choice}`}
+        data-tone={current.tone}
+        aria-label={`${label} : ${current.label}`}
       >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      <Icone icon="chevron-down" size={14} />
-    </span>
+        <span className={css.label}>{current.label}</span>
+        <Icone icon="chevron-down" size={14} />
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Content className={css.menu} align="start" sideOffset={4} collisionPadding={8} style={{ zIndex: 300 }}>
+        <DropdownMenu.RadioGroup value={value} onValueChange={(next) => next !== value && onChange(next as T)}>
+          {options.map((option) => (
+            <DropdownMenu.RadioItem key={option.value} value={option.value} className={css.item}>
+              <span aria-hidden className={`${tones.tone} ${css.dot}`} data-tone={option.tone} />
+              <span className={css.itemLabel}>{option.label}</span>
+              <DropdownMenu.ItemIndicator className={css.tick}>
+                <Icone icon="check" size={16} />
+              </DropdownMenu.ItemIndicator>
+            </DropdownMenu.RadioItem>
+          ))}
+        </DropdownMenu.RadioGroup>
+      </DropdownMenu.Content>
+    </DropdownMenu.Root>
   );
 }
 

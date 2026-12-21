@@ -124,6 +124,8 @@ describe('what a route receives', () => {
       'POST /staff/cases/search',
       'POST /staff/documents/:id/cases',
       'POST /staff/documents/search',
+      // An address checked as it is typed (19/12/2026): a reading, the address in the body.
+      'POST /staff/email-check',
       'POST /staff/emails/:id/read',
       // « Destinataire » of a new message: a reading, its text in the body (07/12/2026).
       'POST /staff/emails/recipients',

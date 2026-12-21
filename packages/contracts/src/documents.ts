@@ -134,7 +134,7 @@ export type ComposeChannel = z.infer<typeof composeChannel>;
 export const COMPOSE_CHANNELS: Record<ComposeChannel, string> = {
   EMAIL_PDF: 'E-mail avec PDF joint',
   // The debtor space, where the proposal of a plan is signed by a one-time code (« Signer l’échéancier », question 449).
-  EMAIL_SIGNATURE: 'E-mail avec lien vers l’espace débiteur',
+  EMAIL_SIGNATURE: 'E-mail avec lien vers l’espace paiement',
   REGISTERED_LETTER: 'Lettre recommandée avec AR (MySendingBox)',
   LETTER: 'Courrier simple (MySendingBox)',
   DOWNLOAD: 'Télécharger seulement',
@@ -164,6 +164,7 @@ export const sendingRefusal = z.enum([
   'NOT_AVAILABLE',
   'UNKNOWN_RECIPIENT',
   'CASE_DISPUTED',
+  'CASE_ON_HOLD',
   'DEBTOR_INSOLVENT',
   'PLAN_RESPECTED',
   'PROMISE_PENDING',
@@ -192,7 +193,8 @@ export const SENDING_REFUSALS: Record<SendingRefusal, string> = {
   FIRM_INCOMPLETE: 'des valeurs du cabinet sont encore entre crochets dans Paramètres',
   NOT_AVAILABLE: 'ce mode d’envoi n’est pas encore disponible',
   UNKNOWN_RECIPIENT: 'le destinataire n’est pas une adresse e-mail du dossier',
-  CASE_DISPUTED: 'le dossier est en litige ou au contentieux',
+  CASE_DISPUTED: 'la créance est contestée ou au contentieux',
+  CASE_ON_HOLD: 'le dossier est suspendu à la demande du créancier',
   // A collective procedure of the debtor published at the BODACC, not lifted for the case (watch of the BODACC, 07/12/2026).
   DEBTOR_INSOLVENT: 'le débiteur fait l’objet d’une procédure collective',
   PLAN_RESPECTED: 'l’échéancier du dossier est respecté',

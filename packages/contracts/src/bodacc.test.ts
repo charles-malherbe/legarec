@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bodaccScore, levelOf, type ScoredAnnouncement } from './bodacc';
+import { BODACC_FACTORS, BODACC_SCALE, bodaccBand, bodaccFactor, bodaccLevel, bodaccScore, cappedScore, levelOf, type ScoredAnnouncement } from './bodacc';
 
 const TODAY = '2026-12-17';
 let number = 0;
@@ -110,5 +110,46 @@ describe('the score drawn from the BODACC', () => {
   it('is the same for the same announcements, whatever their order', () => {
     const lines = [one('CHANGE', '2026-10-29', { changes: ['CAPITAL'] }), one('COLLECTIVE', '2026-12-04', { nature: 'OPENING_SAFEGUARD' })];
     expect(bodaccScore(lines, SAS)).toEqual(bodaccScore([...lines].reverse(), SAS));
+  });
+
+  it('publishes a scale that says what the score counts (19/12/2026)', () => {
+    for (const factor of bodaccFactor.options) {
+      const points = BODACC_SCALE[factor].rules.map((rule) => rule.points);
+      expect(Math.max(...points), factor).toBe(BODACC_FACTORS[factor].max);
+      expect(points, factor).toEqual([...points].sort((a, b) => b - a));
+      expect(points.at(-1), factor).toBe(0);
+    }
+    const said = (factor: keyof typeof BODACC_SCALE, when: string) => BODACC_SCALE[factor].rules.find((rule) => rule.when === when)?.points;
+    const all = points(
+      bodaccScore(
+        [
+          one('COLLECTIVE', '2026-12-04', { nature: 'OPENING_LIQUIDATION' }),
+          one('REMOVAL', '2026-12-01'),
+          one('CHANGE', '2026-10-29', { changes: ['MANAGEMENT', 'SEAT', 'DISSOLUTION'] }),
+          one('SALE', '2026-01-10', { seller: true }),
+          one('CREATION', '2023-01-10', { registeredOn: '2023-01-02' }),
+        ],
+        SAS,
+      ),
+    );
+    expect(all).toEqual({
+      PROCEDURE: said('PROCEDURE', 'Liquidation judiciaire en cours'),
+      REMOVAL: said('REMOVAL', 'Radiation publiée'),
+      DISSOLUTION: said('DISSOLUTION', 'Dissolution publiée'),
+      SALE: said('SALE', 'Fonds vendu ou cédé depuis moins de deux ans'),
+      ACCOUNTS: said('ACCOUNTS', 'Aucun dépôt récent, société de plus de deux ans ou d’âge inconnu'),
+      CHANGES: said('CHANGES', 'Deux ont changé'),
+      AGE: said('AGE', 'De deux à cinq ans'),
+    });
+    expect(cappedScore(Object.values(all))).toBe(100);
+  });
+
+  it('gives each level its band, without a gap', () => {
+    expect(bodaccLevel.options.map(bodaccBand)).toEqual([
+      [0, 24],
+      [25, 49],
+      [50, 74],
+      [75, 100],
+    ]);
   });
 });

@@ -11,7 +11,8 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@mantine/core": "9.8.2"
+    "tailwindcss": "4.3.5",
+    "tw-animate-css": "1.5.0"
   },
   "sideEffects": [
     "**/*.css"

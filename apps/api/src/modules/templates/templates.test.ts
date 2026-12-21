@@ -267,7 +267,14 @@ describe('templates', () => {
     it('prints the invoices of the claim in its detail, never written by the firm', async () => {
       const letter = await render('officerA', 'rappel');
       for (const number of ['F-2026-0712', 'F-2026-0745', 'F-2026-0790']) expect(letter.body?.html).toContain(number);
-      expect(letter.body?.html).toContain('Détail de la créance');
+      expect(letter.body?.html).toContain('DÉTAIL DE LA CRÉANCE');
+      // On the React Email layout of the firm since 19/12/2026; a letter keeps its own.
+      expect(letter.body?.html).toContain('<!--[if mso]>');
+      const plan = await render('officerA', 'echeancier');
+      for (const said of ['Calendrier des échéances', '4 / 4', 'Acceptation en ligne']) expect(plan.body?.html, said).toContain(said);
+      const settled = await render('officerA', 'attestation');
+      expect(settled.body?.html).toContain('Détail des règlements reçus');
+      expect(settled.body?.html).not.toMatch(/Par virement|L111-8/u);
     });
 
     it('renders an invoice, a quote and a contract as their PDF prints them, the example as an issued document (13/12/2026)', async () => {

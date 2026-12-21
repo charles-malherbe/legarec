@@ -13,6 +13,7 @@ import {
   centsSeparatorOf,
   firmGroups,
   formatCents,
+  formatExact,
   formatEuros,
   readCentsSeparatorFrom,
   setCentsSeparator,
@@ -37,6 +38,8 @@ describe('money', () => {
     expect(formatCents(4820000, { decimals: 'always' }).replace(/[\u00a0\u202f]/g, ' ')).toBe('48 200.00 €');
     // The key figures of a page: to the nearest euro (03/12/2026).
     expect(formatCents(125050, { decimals: 'never' }).replace(/[\u00a0\u202f]/g, ' ')).toBe('1 251 €');
+    // Amounts stacked above a total: a round one keeps its cents (19/12/2026).
+    expect(formatExact(4820000).replace(/[\u00a0\u202f]/g, ' ')).toBe('48 200.00 €');
     expect(formatCents(4820000, { decimals: 'never' }).replace(/[\u00a0\u202f]/g, ' ')).toBe('48 200 €');
     expect(formatEuros(0.0042, { minimumFractionDigits: 2, maximumFractionDigits: 4 }).replace(/[\u00a0\u202f]/g, ' ')).toBe('0.0042 €');
     // Typed with a point or a comma, both read.
@@ -119,7 +122,9 @@ describe('case access', () => {
     expect(canActOnCase(actor('COLLECTION_MANAGER'), free)).toBe(true);
     expect(canReadCase(actor('COLLECTION_MANAGER'), { officerId: 'd', officerRole: 'DIRECTOR' })).toBe(false);
     expect(canReadCase(actor('CLAIMS_OFFICER'), free)).toBe(false);
-    expect(canReadCase(actor('DEVELOPER'), other)).toBe(false);
+    // The Developer: every case read and acted on, a Director's too (19/12/2026, « sans limite »).
+    expect(canReadCase(actor('DEVELOPER'), other)).toBe(true);
+    expect(canActOnCase(actor('DEVELOPER'), { officerId: 'd', officerRole: 'DIRECTOR' })).toBe(true);
     expect(canAccessTechnicalSettings(actor('COLLECTION_MANAGER'))).toBe(false);
   });
 });

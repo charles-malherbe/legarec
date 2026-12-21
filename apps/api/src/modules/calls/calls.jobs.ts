@@ -4,7 +4,7 @@ import { GiveUp, TryLater } from '../../platform/queue/errors';
 import { mayActOn, type JobDefinition } from '../../platform/queue/jobs';
 import { SettingValues } from '../settings/values';
 import type { Vault } from '../vault/vault';
-import { CallControlTelephony, SimulatedTelephony, TelephonyError, type Telephony } from './telephony';
+import { CallControlTelephony, NoApiTelephony, SimulatedTelephony, TelephonyError, type Telephony } from './telephony';
 
 type AsWorker = <T>(work: (tx: Transaction) => Promise<T>) => Promise<T>;
 export interface TelephonySetup {
@@ -12,18 +12,25 @@ export interface TelephonySetup {
   production: boolean;
   /** « Production » in Paramètres techniques › Téléphonie (11/12/2026), read again every minute: simulated otherwise. */
   real: () => boolean;
+  /**
+   * « Licence 3CX » in Paramètres techniques › Téléphonie (19/12/2026), read again every minute: false with the licence of 4
+   * extensions, without the API. Absent, the licence with the API, as before.
+   */
+  api?: () => boolean;
   /** Only to test the adapter: the real one is built from the vault. */
   telephony?: Telephony;
 }
 
 /**
- * The telephony the worker uses now: simulated outside production, whatever is in the vault (3CX has no test mode), and in
+ * The telephony the worker uses now. With the licence of 4 extensions (19/12/2026), in every environment, a telephony that
+ * answers nothing (`NoApiTelephony`): neither 3CX nor any example. Otherwise simulated outside production, whatever is in the vault (3CX has no test mode), and in
  * production while Paramètres techniques › Téléphonie says « Simulé », without any recording then: no silence is kept as
  * a call of the firm. In « Production », 3CX with its two keys and the address of Paramètres techniques › Secrets et clés,
  * or nothing while one is missing.
  */
 export async function telephonyOf(asWorker: AsWorker, setup: TelephonySetup): Promise<Telephony | null> {
   if (setup.telephony) return setup.telephony;
+  if (setup.api && !setup.api()) return new NoApiTelephony();
   if (!setup.production) return new SimulatedTelephony();
   if (!setup.real()) return new SimulatedTelephony({ recordings: false });
   const { clientId, secret, instance } = await asWorker(async (tx) => {
@@ -61,6 +68,8 @@ export function callJobs(setup: TelephonySetup): Record<string, JobDefinition> {
         if (!extension) return;
         const telephony = await telephonyOf(asApplication, setup);
         if (!telephony) throw new GiveUp('NOT_CONNECTED');
+        // Without the API, nothing is asked of 3CX: the call is ended in the 3CX app.
+        if (telephony instanceof NoApiTelephony) throw new GiveUp('NO_API');
         try {
           await telephony.drop(extension);
         } catch (error) {
@@ -78,7 +87,8 @@ export function callJobs(setup: TelephonySetup): Record<string, JobDefinition> {
  */
 export async function readRinging(asWorker: AsWorker, setup: TelephonySetup, logger: AppLogger): Promise<number> {
   const telephony = await telephonyOf(asWorker, setup);
-  if (!telephony) return 0;
+  // Without the API, nothing is asked of 3CX: nothing rings in Legarec.
+  if (!telephony || telephony instanceof NoApiTelephony) return 0;
   let ringing;
   try {
     ringing = await telephony.ringing();
@@ -104,7 +114,8 @@ export async function readRinging(asWorker: AsWorker, setup: TelephonySetup, log
  */
 export async function readPresence(asWorker: AsWorker, setup: TelephonySetup, logger: AppLogger): Promise<number | null> {
   const telephony = await telephonyOf(asWorker, setup);
-  if (!telephony) return null;
+  // Without the API, the state of no extension is known: nothing is written.
+  if (!telephony || telephony instanceof NoApiTelephony) return null;
   let presence;
   try {
     presence = await telephony.presence();

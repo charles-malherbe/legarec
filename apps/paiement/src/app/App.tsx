@@ -1,6 +1,4 @@
-import { cssVariablesResolver, publicTheme } from '@legarec/tokens';
 import { BarreProgression, ConfirmProvider, LimiteErreurs, PageErreur, PageLegale, referenceErreur, SaufMaintenance, ToastProvider } from '@legarec/ui';
-import { MantineProvider } from '@mantine/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
@@ -38,7 +36,7 @@ function NotFound() {
 export function App() {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } }));
   return (
-    <MantineProvider theme={publicTheme} cssVariablesResolver={cssVariablesResolver}>
+    <>
       <QueryClientProvider client={client}>
         <BarreProgression />
         <ToastProvider>
@@ -70,6 +68,6 @@ export function App() {
           </ConfirmProvider>
         </ToastProvider>
       </QueryClientProvider>
-    </MantineProvider>
+    </>
   );
 }

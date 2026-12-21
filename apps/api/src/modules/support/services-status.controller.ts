@@ -4,7 +4,6 @@ import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { AnyStaff } from '../../platform/access/access';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { Database } from '../../platform/database/database';
-import { monthOf } from '../email-checks/email-checks.jobs';
 import { readServices } from '../settings/services';
 import { SettingValues } from '../settings/values';
 import { servicesStatusOf, type StatusFacts } from './services-status';
@@ -30,14 +29,12 @@ export class ServicesStatusController {
     const services = await readServices(tx, this.config.NODE_ENV);
     const values = await SettingValues.read(tx);
     const [facts] = await tx.$queryRaw<StatusFacts[]>`SELECT * FROM app.services_status()`;
-    const month = await tx.emailCheckMonth.findUnique({ where: { month: monthOf(new Date()) }, select: { used: true, exhaustedAt: true } });
     return {
       checkedAt: new Date().toISOString(),
       services: servicesStatusOf({
         production: this.config.NODE_ENV === 'production',
         services,
         lettersChosen: values.text('firm', 'cabinet', 'letters') === 'Production',
-        checks: { used: month?.used ?? 0, exhausted: Boolean(month?.exhaustedAt) },
         facts: facts!,
       }),
     };

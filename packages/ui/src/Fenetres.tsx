@@ -1,6 +1,4 @@
-import { Window } from '@gfazioli/mantine-window';
-import '@gfazioli/mantine-window/styles.layer.css';
-import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, use, useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { Bouton } from './Bouton';
 import css from './Fenetres.module.css';
@@ -25,9 +23,14 @@ const other = (side: Side): Side => (side === 'left' ? 'right' : 'left');
 const NARROW = 768;
 const EDGE = 16;
 const TOP = 80;
+const MIN = { width: 320, height: 240 };
+/** Above the page and its menu, under what confirms (400) and what is announced. */
+const Z = { first: 110, last: 390 };
+let front = Z.first;
+const toFront = () => (front = front >= Z.last ? Z.first : front + 1);
 
 /**
- * Windows that can be moved (mantine-window, 11/12/2026), two at most, to read two documents side by side: the first on
+ * Windows that can be moved (11/12/2026; our own since 19/12/2026, in place of mantine-window), two at most, to read two documents side by side: the first on
  * the left, the second on the right where the buttons that open them are last covered, a third in place of the oldest. Nothing behind them is blocked. With the keyboard:
  * « À gauche » and « À droite », the corner to resize, Escape to close. Leaving the page closes them.
  */
@@ -95,53 +98,91 @@ function FenetreOuverte({ item, onClose, onPlace }: { item: Opened; onClose: () 
     setPlace(placeOf(side));
     onPlace(side);
   };
+  const [z, setZ] = useState(toFront);
+  const raise = () => {
+    if (z !== front) setZ(toFront());
+  };
+  /** Follows the pointer from where it was pressed: the header moves the window, the corner changes its size. */
+  const follow = (event: PointerEvent<HTMLElement>, change: (dx: number, dy: number, from: Place) => Place) => {
+    if (narrow || event.button !== 0) return;
+    event.preventDefault();
+    const target = event.currentTarget;
+    target.setPointerCapture?.(event.pointerId);
+    const from = place;
+    const [x0, y0] = [event.clientX, event.clientY];
+    const move = (moved: globalThis.PointerEvent) => setPlace(change(moved.clientX - x0, moved.clientY - y0, from));
+    const stop = () => {
+      target.removeEventListener('pointermove', move);
+      target.removeEventListener('pointerup', stop);
+      target.removeEventListener('pointercancel', stop);
+    };
+    target.addEventListener('pointermove', move);
+    target.addEventListener('pointerup', stop);
+    target.addEventListener('pointercancel', stop);
+  };
+  const moveTo = (dx: number, dy: number, from: Place): Place => ({
+    ...from,
+    x: Math.min(Math.max(from.x + dx, EDGE - from.width + 80), window.innerWidth - 80),
+    y: Math.min(Math.max(from.y + dy, 0), window.innerHeight - 40),
+  });
+  const sizeTo = (dx: number, dy: number, from: Place): Place => ({
+    ...from,
+    width: Math.max(MIN.width, from.width + dx),
+    height: Math.max(MIN.height, from.height + dy),
+  });
+  const onResizeKey = (event: KeyboardEvent<HTMLElement>) => {
+    const step = event.shiftKey ? 64 : 16;
+    const by = { ArrowRight: [step, 0], ArrowLeft: [-step, 0], ArrowDown: [0, step], ArrowUp: [0, -step] }[event.key];
+    if (!by) return;
+    event.preventDefault();
+    setPlace((now) => sizeTo(by[0]!, by[1]!, now));
+  };
   return (
-    <Window
-      opened
-      id={item.id}
-      title={item.title}
-      {...place}
-      onPositionChange={(next) => setPlace((now) => ({ ...now, ...next }))}
-      onSizeChange={(next) => setPlace((now) => ({ ...now, ...next }))}
-      minWidth={narrow ? 0 : 320}
-      minHeight={narrow ? 0 : 240}
-      draggable={narrow ? 'none' : 'header'}
-      resizable={narrow ? 'none' : 'both'}
-      resizeHandleLabel="Changer la taille de la fenêtre"
-      collapsable={false}
-      withCollapseButton={false}
-      withCloseButton={false}
-      withToolsButton={false}
-      withScrollArea={false}
-      radius={narrow ? 0 : 'md'}
-      shadow="lg"
-      withBorder
-      // Above the page and its menu, under what confirms and what is announced.
-      initialZIndex={110}
-      maxZIndex={390}
-      classNames={{ root: css.root, header: css.header, title: css.title, content: css.content }}
+    <section
+      role="dialog"
+      aria-label={item.title}
+      className={css.root}
+      data-narrow={narrow || undefined}
+      style={{ left: place.x, top: place.y, width: place.width, height: place.height, zIndex: z }}
+      onPointerDownCapture={raise}
+      onFocusCapture={raise}
     >
-      <div
-        ref={box}
-        tabIndex={-1}
-        className={css.box}
-        onKeyDown={(event) => {
-          if (event.key !== 'Escape' || event.defaultPrevented) return;
-          event.stopPropagation();
-          onClose();
-        }}
-      >
-        <div className={css.actions}>
-          {!narrow && (
-            <>
-              <Bouton variant="ghost" size="sm" icon="arrow-left" label="À gauche" ariaLabel={`À gauche : ${item.title}`} onPress={() => put('left')} />
-              <Bouton variant="ghost" size="sm" icon="arrow-right" label="À droite" ariaLabel={`À droite : ${item.title}`} onPress={() => put('right')} />
-            </>
-          )}
-          <Bouton variant="secondary" size="sm" icon="x" label="Fermer" ariaLabel={`Fermer : ${item.title}`} onPress={onClose} />
-        </div>
-        <div className={css.body}>{item.content}</div>
+      <div className={css.header} onPointerDown={(event) => follow(event, moveTo)}>
+        <span className={css.title}>{item.title}</span>
       </div>
-    </Window>
+      <div className={css.content}>
+        <div
+          ref={box}
+          tabIndex={-1}
+          className={css.box}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' || event.defaultPrevented) return;
+            event.stopPropagation();
+            onClose();
+          }}
+        >
+          <div className={css.actions}>
+            {!narrow && (
+              <>
+                <Bouton variant="ghost" size="sm" icon="arrow-left" label="À gauche" ariaLabel={`À gauche : ${item.title}`} onPress={() => put('left')} />
+                <Bouton variant="ghost" size="sm" icon="arrow-right" label="À droite" ariaLabel={`À droite : ${item.title}`} onPress={() => put('right')} />
+              </>
+            )}
+            <Bouton variant="secondary" size="sm" icon="x" label="Fermer" ariaLabel={`Fermer : ${item.title}`} onPress={onClose} />
+          </div>
+          <div className={css.body}>{item.content}</div>
+        </div>
+      </div>
+      {!narrow && (
+        <button
+          type="button"
+          className={css.resize}
+          aria-label="Changer la taille de la fenêtre"
+          title="Changer la taille de la fenêtre (flèches)"
+          onPointerDown={(event) => follow(event, sizeTo)}
+          onKeyDown={onResizeKey}
+        />
+      )}
+    </section>
   );
 }

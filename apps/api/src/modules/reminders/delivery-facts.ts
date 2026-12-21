@@ -32,6 +32,17 @@ export function condemnation(facts: readonly Fact[], invalidatedAt: Date | null)
   return found;
 }
 
+/** What the history of a case says of an address that Hunter.io had set aside: neither the address nor a name. */
+const CHECK_REASON = 'Vérification Hunter.io';
+
+/**
+ * An address the application set aside because Hunter.io said it did not exist (13/12/2026, the service removed on
+ * 19/12/2026): the reason and the day, as `condemnation` gives them for a bounce; null for any other. It stays set aside
+ * until a colleague uses it anyway. Read for a coordinate marked invalid by the application and not touched since.
+ */
+export const checkCondemnation = (contact: { emailCheck: string | null; emailCheckedAt: Date | null }): { reason: string; at: Date } | null =>
+  contact.emailCheck === 'INVALID' && contact.emailCheckedAt ? { reason: CHECK_REASON, at: contact.emailCheckedAt } : null;
+
 /** « rebond Resend le 12/11 » of the mockup: neither the address nor the message. */
 export const condemnationNote = (marked: { reason: string; at: Date }) =>
   `${marked.reason.charAt(0).toLowerCase()}${marked.reason.slice(1)} le ${shortDay(marked.at)}`;

@@ -81,15 +81,15 @@ export function ReplyPanel({ mail, sender, templates, drafting, onDraftAsked }: 
   };
   const send = (text: string) =>
     confirm({
-      title: inSpace ? 'Répondre dans l’espace débiteur ?' : `Envoyer cette réponse à ${mail.from} ?`,
+      title: inSpace ? 'Répondre dans l’espace paiement ?' : `Envoyer cette réponse à ${mail.from} ?`,
       body: inSpace
-        ? 'La réponse apparaît dans l’espace débiteur ; un e-mail l’avertit sans reprendre le contenu.'
+        ? 'La réponse apparaît dans l’espace paiement ; un e-mail l’avertit sans reprendre le contenu.'
         : mail.caseId
           ? 'Le message part de votre boîte OVH avec votre signature ; une copie est ajoutée à l’historique du dossier.'
           : 'Le message part de votre boîte OVH avec votre signature.',
       confirmLabel: 'Envoyer',
       details: [
-        { k: 'Destinataire', v: inSpace ? `${companyName(mail.debtor)} (espace débiteur)` : emailText(mail.email) },
+        { k: 'Destinataire', v: inSpace ? `${companyName(mail.debtor)} (espace paiement)` : emailText(mail.email) },
         ...(inSpace ? [] : [{ k: 'Expéditeur', v: `${fullName(sender.name)} <${emailText(sender.address)}>` }]),
         ...(caseText ? [{ k: 'Dossier', v: caseText }] : []),
         ...(statementOffered && statement ? [{ k: 'Pièce jointe', v: 'Relevé de compte' }] : []),

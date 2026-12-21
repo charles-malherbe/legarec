@@ -1,11 +1,23 @@
 /* Room for the country button, drawn inside the field at its start. */
+.wrapper {
+  position: relative;
+}
 .wrapper .input {
   padding-inline-start: calc(var(--sp-12) + var(--sp-1));
 }
 .section {
+  position: absolute;
+  inset-block: 0;
   inset-inline-start: var(--sp-0h);
+  z-index: 1;
+  display: flex;
+  align-items: center;
 }
 .country {
+  box-sizing: border-box;
+  padding: 0 var(--sp-1);
+  border: 0;
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -25,11 +37,13 @@
   color: var(--text-3);
   cursor: default;
 }
-.dropdown {
-  width: min(100%, calc(var(--control-lg) * 8));
+.dropdown.dropdown {
+  position: static;
+  width: min(var(--radix-popper-anchor-width), calc(var(--control-lg) * 8));
 }
 .search {
   height: var(--control-sm);
+  width: 100%;
   margin-bottom: var(--sp-1);
 }
 .option {

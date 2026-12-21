@@ -1,20 +1,20 @@
 import { notificationItem, type NotificationItem } from '@legarec/contracts';
-import { Bouton, Case, EtatListe, PageHeader, usePages, useToast } from '@legarec/ui';
+import { Bouton, Case, EtatListe, Icone, PageHeader, usePages, useToast, type IconName } from '@legarec/ui';
 import { useState } from 'react';
 import { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
 import styles from './Notifications.module.css';
 
-// Each kind as the mockup draws it: its name, written again under the text, and the sign of its round mark (colours in
+// Each kind as the mockup draws it: its name, written again under the text, and the icon of its round mark (colours in
 // Notifications.module.css). The mark only repeats the name, so screen readers skip it.
-const KIND: Record<NotificationItem['kind'], { label: string; plural: string; sign: string }> = {
-  PAYMENT: { label: 'Paiement', plural: 'Paiements', sign: '€' },
-  MESSAGE: { label: 'Message', plural: 'Messages', sign: '@' },
-  REMINDER: { label: 'Échéance', plural: 'Échéances et relances', sign: 'J' },
-  LITIGATION: { label: 'Contentieux', plural: 'Contentieux', sign: '!' },
-  CREDITOR: { label: 'Créancier', plural: 'Créanciers', sign: 'M' },
-  SYSTEM: { label: 'Système', plural: 'Système', sign: 'i' },
+const KIND: Record<NotificationItem['kind'], { label: string; plural: string; icon: IconName }> = {
+  PAYMENT: { label: 'Paiement', plural: 'Paiements', icon: 'euro' },
+  MESSAGE: { label: 'Message', plural: 'Messages', icon: 'mail' },
+  REMINDER: { label: 'Échéance', plural: 'Échéances et relances', icon: 'agenda' },
+  LITIGATION: { label: 'Contentieux', plural: 'Contentieux', icon: 'gavel' },
+  CREDITOR: { label: 'Créancier', plural: 'Créanciers', icon: 'building' },
+  SYSTEM: { label: 'Système', plural: 'Système', icon: 'info' },
 };
 const DAYS = [
   ['TODAY', 'Aujourd’hui'],
@@ -86,7 +86,7 @@ export function NotificationsPage() {
                   {items.map((item) => (
                     <li key={item.id} data-unread={item.unread || undefined}>
                       <span className={styles.mark} data-kind={item.kind} aria-hidden="true">
-                        {KIND[item.kind].sign}
+                        <Icone icon={KIND[item.kind].icon} size={16} />
                       </span>
                       <span className={styles.text}>
                         <span className={styles.title}>

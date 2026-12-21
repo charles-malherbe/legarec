@@ -11,12 +11,12 @@ const inDialog = async () => within(await screen.findByRole('alertdialog'));
 describe('Comptabilité (17/12/2026)', () => {
   beforeEach(() => setMatching('OFF'));
 
-  it('sits in « Pilotage » right after « Facturation »', async () => {
+  it('sits in « Finances », after « Facturation » and « Reversements »', async () => {
     openAs('ad', '/comptabilite');
     expect(await screen.findByRole('heading', { name: 'Comptabilité', level: 1 })).toBeVisible();
     const links = screen.getAllByRole('link').map((link) => link.textContent ?? '');
     const billing = links.findIndex((text) => text.startsWith('Facturation'));
-    expect(links[billing + 1]).toMatch(/^Comptabilité/u);
+    expect(links[billing + 2]).toMatch(/^Comptabilité/u);
   });
 
   it('issues the commission draft of a creditor, as confirmed with its totals', async () => {

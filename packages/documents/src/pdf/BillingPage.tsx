@@ -23,7 +23,7 @@ export interface BillingBlocks {
   conditions: string;
   /** The answer of the client noted on a quote or a contract. */
   decisions: readonly string[];
-  /** The name, the legal form and the RCS of the firm, at the foot of the document. */
+  /** The legal form and the RCS of the firm, in its frame (19/12/2026; at the foot of the document before). */
   identite: string;
 }
 
@@ -54,11 +54,13 @@ export interface BillingData {
 
 const CSS = `${NUMBERED_PAGES}
   .articles { counter-reset: article; }
-  .articles h3 { margin: 4mm 0 1.2mm; font-size: 10pt; line-height: 1.3; break-after: avoid; }
+  .articles h3 { margin: 2.2mm 0 0.6mm; font-size: 10pt; line-height: 1.3; break-after: avoid; }
   .articles h3::before { counter-increment: article; content: 'Article ' counter(article) ' – '; }
   .lines td small { display: block; margin-top: 0.4mm; font-size: 7.5pt; color: var(--slate); }
-  .sign .slot p { margin: 0 0 1.4mm; }
-  .identity { margin: 6mm 0 0; padding-top: 2.4mm; border-top: 0.26mm solid var(--line); }
+  .articles p { margin-bottom: 1.4mm; line-height: 1.45; }
+  /* The signatures of a contract never stand alone on a page: its last clause goes with them. */
+  .signed-clause { break-inside: avoid; }
+  .sign .slot p { margin: 0 0 1mm; }
 `;
 
 /** What the document is, under its kind, as the models of the cabinet (17/12/2026); none for a credit note. */
@@ -77,9 +79,11 @@ const SUBTITLES: Record<BillingFamily, (bloc: BillingBlocks) => string> = {
 function BillingHead({ data, assets }: { data: BillingData; assets: CharteAssets }): ReactElement {
   const v = (code: string) => data.values[code] ?? '';
   const { bloc } = data;
+  // Under its name already: the legal form and the RCS alone.
+  const identity = bloc.identite.startsWith(v('cabinet.nom')) ? bloc.identite.slice(v('cabinet.nom').length).replace(/^[\s,]+/u, '') : bloc.identite;
   return (
     <>
-      <DocHead assets={assets} kind={bloc.titre} subtitle={SUBTITLES[data.family](bloc)} sender={`${v('cabinet.nom')} · ${v('cabinet.adresse')}`} />
+      <DocHead assets={assets} kind={bloc.titre} subtitle={SUBTITLES[data.family](bloc)} />
       <table className="meta">
         <tbody>
           <tr>
@@ -119,6 +123,12 @@ function BillingHead({ data, assets }: { data: BillingData; assets: CharteAssets
           SIREN {v('cabinet.siren')}
           <br />
           TVA intracommunautaire {v('cabinet.tva')}
+          {identity && (
+            <>
+              <br />
+              {identity}
+            </>
+          )}
         </div>
         <div className="party">
           <h3>{bloc.destinataire}</h3>
@@ -245,11 +255,13 @@ function Signatures({ data, client }: { data: BillingData; client: string }): Re
       <div className="slot">
         <p className="label">Pour {v('cabinet.nom')}</p>
         <p className="label">Date et signature</p>
+        <div className="free" />
       </div>
       <div className="slot">
         <p className="label">{client}</p>
         {v('client.contact') && <p>{v('client.contact')}</p>}
         <p className="label">Date et signature</p>
+        <div className="free" />
       </div>
     </div>
   );
@@ -285,8 +297,10 @@ function Content({ data }: { data: BillingData }): ReactElement {
             </Fragment>
           ))}
         </div>
-        <Paragraphs paragraphs={zones.mandat ?? []} />
-        <Signatures data={data} client="Pour le créancier" />
+        <div className="signed-clause">
+          <Paragraphs paragraphs={zones.mandat ?? []} />
+          <Signatures data={data} client="Pour le créancier" />
+        </div>
       </>
     );
   if (data.family === 'QUOTE')
@@ -319,8 +333,8 @@ function Content({ data }: { data: BillingData }): ReactElement {
 /**
  * Invoice, credit note, quote or contract of the firm (13/12/2026; formerly `billing/page.hbs` and its blocks, 15/12/2026),
  * laid out as the cabinet's models of documents (06/12/2026): the header, the words of the version of its template it kept,
- * the lines, the totals and the mentions, the answer of the client noted on a quote or a contract, then the identity of the
- * firm. No account is printed for the payment (question 311), no electronic signature (question 299). Pages after the first
+ * the lines, the totals and the mentions, the answer of the client noted on a quote or a contract; the legal form and
+ * the RCS of the firm are in its frame. No account is printed for the payment (question 311), no electronic signature (question 299). Pages after the first
  * are numbered by the PDF engine.
  */
 export function BillingPage({ data, assets }: { data: BillingData; assets: CharteAssets }): ReactElement {
@@ -343,7 +357,6 @@ export function BillingPage({ data, assets }: { data: BillingData; assets: Chart
             ))}
           </div>
         )}
-        <p className="small identity">{bloc.identite}</p>
       </body>
     </html>
   );

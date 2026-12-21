@@ -103,8 +103,8 @@ describe('a secret', () => {
     expect((await list())[0]!.status).toBe('VALID');
     await rows("UPDATE vault_secrets SET rotated_at = now() - interval '75 days' WHERE id = $1", [id]);
     expect((await list())[0]!.status).toBe('EXPIRING');
-    // Nothing hides that its revocation was asked.
-    await call('developer', 'POST', `/${id}/revoke`);
+    // Nothing hides that its revocation was asked (asked before 19/12/2026, when the Developer could only ask).
+    await rows("UPDATE vault_secrets SET status = 'REVOKE_PENDING', requested_by = $2 WHERE id = $1", [id, test.s.manager]);
     expect((await list())[0]!.status).toBe('REVOKE_PENDING');
     await call('director', 'POST', `/${id}/keep`);
     await rows("UPDATE vault_secrets SET rotation = 'MANUAL' WHERE id = $1", [id]);
@@ -121,20 +121,24 @@ describe('a secret', () => {
 });
 
 describe('a revocation', () => {
-  it('asked by the Developer waits for the Director, who refuses or decides', async () => {
+  it('still pending from before 19/12/2026, is refused or decided by the Director or the Developer', async () => {
     const id = await saved();
-    expect((await call('developer', 'POST', `/${id}/revoke`)).status).toBe(204);
-    expect((await list())[0]!.status).toBe('REVOKE_PENDING');
+    await rows("UPDATE vault_secrets SET status = 'REVOKE_PENDING', requested_by = $2 WHERE id = $1", [id, test.s.manager]);
     // Meanwhile it still works, and nothing else is done to it.
     expect(await cipher(id)).not.toBeNull();
-    expect((await call('developer', 'POST', `/${id}/revoke`)).status).toBe(409);
     expect((await call('developer', 'POST', `/${id}/rotate`, { value: 'x' })).status).toBe(409);
-    expect((await call('developer', 'POST', `/${id}/keep`)).status).toBe(403);
-    expect((await call('director', 'POST', `/${id}/keep`)).status).toBe(204);
+    expect((await call('developer', 'POST', `/${id}/keep`)).status).toBe(204);
     expect((await list())[0]!.status).toBe('VALID');
-    await call('developer', 'POST', `/${id}/revoke`);
+    await rows("UPDATE vault_secrets SET status = 'REVOKE_PENDING', requested_by = $2 WHERE id = $1", [id, test.s.manager]);
     expect((await call('director', 'POST', `/${id}/revoke`)).status).toBe(204);
-    expect(await actions(id)).toEqual(['SECRET_SAVED', 'SECRET_REVOKE_ASKED', 'SECRET_KEPT', 'SECRET_REVOKE_ASKED', 'SECRET_REVOKED']);
+    expect(await actions(id)).toEqual(['SECRET_SAVED', 'SECRET_KEPT', 'SECRET_REVOKED']);
+  });
+
+  it('is decided at once by the Developer, who has the rights of the Director (19/12/2026)', async () => {
+    const id = await saved();
+    expect((await call('developer', 'POST', `/${id}/revoke`)).status).toBe(204);
+    expect(await rows('SELECT id FROM vault_secrets WHERE id = $1', [id])).toEqual([]);
+    expect(await actions(id)).toEqual(['SECRET_SAVED', 'SECRET_REVOKED']);
   });
 
   it('deletes the key, for good: it leaves the list and another one takes its place', async () => {
@@ -158,18 +162,13 @@ describe('a revocation', () => {
   });
 });
 
-describe('the technical delegation', () => {
-  it('once withdrawn, leaves the Developer the list alone', async () => {
+describe('the Developer, with no delegation (19/12/2026)', () => {
+  it('keeps the secrets in his hands once the old technical delegation is withdrawn', async () => {
     const id = await saved();
     await rows("UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'TECHNICAL' AND withdrawn_at IS NULL");
-    try {
-      expect(await list('developer')).toHaveLength(1);
-      expect((await save('developer', 'IA_API_KEY')).status).toBe(403);
-      for (const then of ['rotate', 'revoke'])
-        expect((await call('developer', 'POST', `/${id}/${then}`, then === 'rotate' ? { value: 'x' } : undefined)).status).toBe(403);
-    } finally {
-      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('TECHNICAL', 'DEVELOPER', $1)", [test.s.director]);
-    }
+    expect(await list('developer')).toHaveLength(1);
+    expect((await call('developer', 'POST', `/${id}/rotate`, { value: 'autre-valeur-fictive' })).status).toBe(204);
+    expect((await call('developer', 'POST', `/${id}/revoke`)).status).toBe(204);
   });
 });
 
@@ -209,8 +208,6 @@ describe('PostgreSQL itself', () => {
     ['manager', 'ADMINISTRATIVE'],
     ['manager', undefined],
     ['officerA', undefined],
-    // Without saying on whose behalf.
-    ['developer', undefined],
   ] as const)('refuses all of it to %s (%s)', async (as, actingFor) => {
     const [id, key] = [await saved(), await internal()];
     const before = await rows('SELECT * FROM vault_secrets ORDER BY id');
@@ -229,13 +226,12 @@ describe('PostgreSQL itself', () => {
     expect([await seen('director'), await seen('developer'), await seen('manager'), await seen('officerA')]).toEqual([1, 1, 0, 0]);
   });
 
-  it('keeps the decision for the Director, on a revocation that was asked', async () => {
+  it('keeps the decision for the Director and the Developer, on a revocation that was asked', async () => {
     const id = await saved();
     expect(await answer('director', keep(id))).toBe('LG409');
     const decided = async () => (await rows('SELECT status, requested_by, decided_by FROM vault_secrets WHERE id = $1', [id]))[0];
-    expect(await answer('developer', revoke(id), 'TECHNICAL')).toBe('done');
-    expect(await decided()).toEqual({ status: 'REVOKE_PENDING', requested_by: test.s.developer, decided_by: null });
-    expect(await answer('developer', keep(id), 'TECHNICAL')).toBe('42501');
+    await rows("UPDATE vault_secrets SET status = 'REVOKE_PENDING', requested_by = $2 WHERE id = $1", [id, test.s.manager]);
+    expect(await decided()).toEqual({ status: 'REVOKE_PENDING', requested_by: test.s.manager, decided_by: null });
     expect(await answer('director', keep(id))).toBe('done');
     expect(await decided()).toMatchObject({ status: 'VALID', decided_by: test.s.director });
     await rows('UPDATE vault_secrets SET decided_by = NULL WHERE id = $1', [id]);
@@ -247,8 +243,7 @@ describe('PostgreSQL itself', () => {
     const [id, key] = [await saved(), await internal()];
     expect(await answer('director', save('LOOKUP_KEY'))).toBe('42501');
     for (const as of ['director', 'developer'] as const)
-      for (const work of [renew(key), revoke(key), renewInternal(id, (await cipher(id))!)])
-        expect(await answer(as, work, as === 'developer' ? 'TECHNICAL' : undefined)).toBe('LG409');
+      for (const work of [renew(key), revoke(key), renewInternal(id, (await cipher(id))!)]) expect(await answer(as, work)).toBe('LG409');
     // Seen otherwise than it is now.
     expect(await answer('director', renewInternal(key, other))).toBe('LG409');
     expect(await answer('director', renewInternal(key, Buffer.from([0])))).toBe('done');

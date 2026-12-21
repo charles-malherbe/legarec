@@ -21,6 +21,7 @@ enum CaseStatus {
   PROMISE
   PLAN
   DISPUTE
+  ON_HOLD
   LITIGATION
   SETTLED
   LOST
@@ -289,6 +290,8 @@ model Case {
   /// Shown only: computed by PostgreSQL from `closedOn`.
   purgeAfter           DateTime?  @map("purge_after") @db.Date
   /// A letter came back for want of a right address (lot 7): no letter leaves until the address is confirmed or changed.
+  /// What « Reprendre le recouvrement » gives back (21/12/2026): written by the database alone, read by nobody else.
+  statusBeforeHold     CaseStatus? @map("status_before_hold")
   addressCheckSince    DateTime?  @map("address_check_since") @db.Timestamptz(3)
   /// The letter that came back, named by « Confirmer l'adresse ».
   addressCheckSending  String?    @map("address_check_sending") @db.Uuid
@@ -336,10 +339,14 @@ model Case {
 enum InvoiceState {
   TO_PROCESS
   IN_PROGRESS
+  PARTIAL
   SETTLED
   PROMISE
   PLAN
   DUPLICATE_REQUEST
+  DISPUTED
+  CREDITED
+  WRITTEN_OFF
 
   @@map("invoice_state")
 }
@@ -355,6 +362,9 @@ model CaseInvoice {
   claimedCents       Int          @map("claimed_cents")
   principalCents     Int          @map("principal_cents")
   principalPaidCents Int          @default(0) @map("principal_paid_cents")
+  /// What is no longer owed of an invoice cancelled or written off (21/12/2026): taken off the principal by the database,
+  /// which writes it alone: never sent by an insertion.
+  waivedCents        Int          @default(dbgenerated("0")) @map("waived_cents")
   state              InvoiceState @default(TO_PROCESS)
   /// « LGR- » and eight characters (17/12/2026): drawn by the database, unique, never changed.
   reference          String       @unique(map: "case_invoices_reference_key") @default(dbgenerated("app.new_invoice_reference()"))
@@ -388,8 +398,7 @@ enum ContactStatus {
   @@map("contact_status")
 }
 
-/// What Hunter.io said of an e-mail address: RISKY for an address nothing confirms (accept_all, webmail), UNKNOWN when it
-/// could not tell or may not (claimed address).
+/// What Hunter.io said of an e-mail address, from 13 to 19/12/2026, when the service was removed. Only INVALID is still read.
 enum EmailCheck {
   VALID
   INVALID
@@ -425,7 +434,7 @@ model CaseContact {
   createdBy       String?       @map("created_by") @db.Uuid
   createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   invalidatedAt   DateTime?     @map("invalidated_at") @db.Timestamptz(3)
-  /// What Hunter.io said of an e-mail address, written by the worker alone (13/12/2026).
+  /// What Hunter.io said of the address, written by nothing since 19/12/2026: why an address it set aside still is.
   emailCheck      EmailCheck?   @map("email_check")
   emailCheckedAt  DateTime?     @map("email_checked_at") @db.Timestamptz(3)
   emailCheckScore Int?          @map("email_check_score")

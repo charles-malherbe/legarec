@@ -1,5 +1,3 @@
-import { BarsList } from '@mantine/charts';
-import '@mantine/charts/styles.layer.css';
 import type { CSSProperties } from 'react';
 import css from './ListeBarres.module.css';
 
@@ -13,28 +11,22 @@ export interface ListeBarresProps {
 }
 
 /**
- * Named values as bars (Mantine BarsList), each value written at the end of its line (13/12/2026). The bar is drawn
- * under the name, at its exact length: the name keeps the whole line, wraps rather than ends with « … », and is never
- * hidden by the value, which goes under it when the line is narrow.
+ * Named values as bars (13/12/2026; our own lines since 19/12/2026, in place of the BarsList of Mantine), each value
+ * written at the end of its line. The bar is drawn under the name, at its exact length: the name keeps the whole line,
+ * wraps rather than ends with « … », and is never hidden by the value, which goes under it when the line is narrow.
  */
 export function ListeBarres({ data, label, valueFormatter = (value) => value.toLocaleString('fr-FR') }: ListeBarresProps) {
   const max = Math.max(0, ...data.map((item) => item.value));
   return (
-    <BarsList
-      role="img"
-      aria-label={`${label} : ${data.map((item) => `${item.name} ${valueFormatter(item.value)}`).join(', ')}`}
-      data={data}
-      valueFormatter={valueFormatter}
-      barTextColor="var(--text)"
-      getBarProps={(item) => ({
-        style: {
-          width: '100%',
-          backgroundColor: 'transparent',
-          padding: undefined,
-          '--liste-barres-taille': `${max > 0 ? (item.value / max) * 100 : 0}%`,
-        } as CSSProperties,
-      })}
-      classNames={{ root: css.liste, bar: css.ligne, barLabel: css.barre, barValue: css.valeur }}
-    />
+    <div role="img" aria-label={`${label} : ${data.map((item) => `${item.name} ${valueFormatter(item.value)}`).join(', ')}`} className={css.liste}>
+      {data.map((item) => (
+        <div key={item.name} className={css.ligne}>
+          <span className={css.barre} style={{ width: '100%', '--liste-barres-taille': `${max > 0 ? (item.value / max) * 100 : 0}%` } as CSSProperties}>
+            {item.name}
+          </span>
+          <span className={css.valeur}>{valueFormatter(item.value)}</span>
+        </div>
+      ))}
+    </div>
   );
 }

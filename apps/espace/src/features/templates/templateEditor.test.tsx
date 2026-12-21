@@ -68,7 +68,7 @@ describe('« Modifier dans l’espace » (14/12/2026)', () => {
     const source = ((await (await call('cl', '/templates/amiable')).json()) as { source: string }).source;
     // Markup in the body of the letter: refused, the zone and the line named.
     const refused = source.replace('Madame, Monsieur,', '<p onclick="x()">Madame, Monsieur,');
-    await userEvent.upload(screen.getByLabelText('Déposez le fichier .txt modifié ici'), new File([refused], 'amiable.txt'));
+    await userEvent.upload(await screen.findByLabelText('Déposez le fichier .txt modifié ici'), new File([refused], 'amiable.txt'));
     expect(await screen.findByText('Import refusé : 1 erreur à corriger')).toBeVisible();
     expect(screen.getByText(/HTML dans « Corps du courrier », ligne \d+$/u)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Corriger dans l’espace' }));

@@ -36,6 +36,10 @@ beforeAll(async () => {
 afterAll(() => test.stop());
 
 describe('the agenda of the reminders', () => {
+  /** The open cases the Developer acts on: without an officer, or held by an officer or the manager, never by a Director. */
+  // Every open case, a Director's too (19/12/2026, « sans limite »).
+  const actedByDeveloper = () => rows<{ id: string }>('SELECT c.id FROM cases c WHERE c.closed_on IS NULL');
+
   it('follows the hours set day by day in Paramètres › Relances (question 160): a longer Thursday, then none', async () => {
     const [debtor] = await rows<{ id: string }>("INSERT INTO debtors (kind, name) VALUES ('COMPANY', 'Agenda Plages') RETURNING id");
     const mine = await caseOf(debtor!.id, test.s.officerA, 'Agenda Plages');
@@ -116,6 +120,13 @@ describe('the agenda of the reminders', () => {
     const director = (await call('director', 'GET', '/reminders/targets')).body as { items: { id: string }[] };
     const held = await rows<{ id: string }>('SELECT id FROM cases WHERE officer_id = $1 AND closed_on IS NULL', [test.s.director]);
     expect(director.items.map((item) => item.id).sort()).toEqual(held.map((row) => row.id).sort());
-    expect((await call('developerAlone', 'GET', '/reminders')).status).toBe(403);
+    // The Developer (19/12/2026): every open case.
+    const developer = (await call('developerAlone', 'GET', '/reminders/targets')).body as { items: { id: string }[] };
+    expect(developer.items.map((item) => item.id)).toEqual(expect.arrayContaining((await actedByDeveloper()).map((row) => row.id)));
+  });
+
+  it('offers the Developer every open case, a Director’s too (19/12/2026, « sans limite »)', async () => {
+    const developer = (await call('developerAlone', 'GET', '/reminders/targets')).body as { items: { id: string }[] };
+    expect(developer.items.map((item) => item.id).sort()).toEqual((await actedByDeveloper()).map((row) => row.id).sort());
   });
 });

@@ -90,9 +90,12 @@ describe('Enrichissement', () => {
   });
 
   it('asks nothing of the service for a role that may not, nor for what is no identifier', async () => {
-    for (const as of ['officerA', 'developer']) expect((await file(as)).status).toBe(403);
+    for (const as of ['officerA', 'partnerA']) expect((await file(as)).status).toBe(403);
     expect((await test.call('GET', '/staff/enrichment/jobs/x..%2Fkeys/file', { as: 'director' })).status).toBe(404);
     expect(seen).toEqual([]);
+    // The Developer may, as the Director (19/12/2026).
+    expect((await test.call('GET', '/staff/enrichment/jobs', { as: 'developerAlone' })).status).toBe(200);
+    expect(seen).toHaveLength(1);
   });
 
   it.each([
@@ -119,9 +122,92 @@ describe('Enrichissement', () => {
     try {
       expect((await test.call('GET', '/staff/enrichment/jobs', { as: 'manager' })).status).toBe(200);
       expect(seen[0]?.headers.authorization).toBe(`Bearer ${stored}`);
+      // An address checked as it is typed, on the three portals, by whoever types it.
+      seen = [];
+      answer = {
+        status: 200,
+        body: {
+          status: 'unknown',
+          suggestion: null,
+          checks: { syntax: true, domain_exists: true, mx_records: true, mx_hosts: [], smtp_check: 'skipped', disposable: false },
+        },
+      };
+      for (const [path, as] of [
+        ['/staff/email-check', 'officerA'],
+        ['/partner/portal/email-check', 'partnerA'],
+        ['/debtor/limited/email-check', undefined],
+      ] as const) {
+        const checked = await test.call('POST', path, {
+          ...(as ? { as } : { headers: { 'x-forwarded-for': '203.0.113.8' } }),
+          body: { email: 'a@exemple.fr' },
+        });
+        expect(checked.body).toMatchObject({ verdict: 'DOMAIN_OK' });
+      }
+      expect(seen.map((item) => item.headers.authorization)).toEqual(Array(3).fill(`Bearer ${stored}`));
       expect(test.logs.join('')).not.toContain(stored);
     } finally {
       await test.database.admin.query('DELETE FROM vault_secrets WHERE id = $1', [id]);
     }
+  });
+});
+
+describe('an address checked as it is typed', () => {
+  const CHECKS = { syntax: true, domain_exists: true, mx_records: true, mx_hosts: ['mx.exemple.fr'], smtp_check: 'skipped', disposable: false };
+  const said = (status: string, checks: object = {}, suggestion: string | null = null) => {
+    answer = { status: 200, body: { status, suggestion, checks: { ...CHECKS, ...checks } } };
+  };
+  const ask = (path: string, as?: string, email = 'marie.fictive@gmial.com') =>
+    test.call('POST', path, { ...(as ? { as } : { headers: { 'x-forwarded-for': '203.0.113.7' } }), body: { email } });
+
+  it.each([
+    ['unknown', {}, 'DOMAIN_OK'],
+    ['deliverable', { smtp_check: 'accepted' }, 'DELIVERABLE'],
+    ['undeliverable', { domain_exists: false, mx_records: false }, 'NO_MAIL'],
+    ['undeliverable', { smtp_check: 'rejected' }, 'REFUSED'],
+    ['risky', { disposable: true }, 'DISPOSABLE'],
+    ['unknown', { domain_exists: null, mx_records: null }, 'UNKNOWN'],
+  ])('reads %s %j as %s', async (status, checks, verdict) => {
+    said(status, checks);
+    expect((await ask('/staff/email-check', 'officerA')).body).toEqual({ verdict, suggestion: null });
+  });
+
+  it('offers the domain most likely meant', async () => {
+    said('unknown', {}, 'gmail.com');
+    expect((await ask('/staff/email-check', 'officerA')).body).toEqual({ verdict: 'DOMAIN_OK', suggestion: 'marie.fictive@gmail.com' });
+  });
+
+  it('never asks the mailbox for someone outside the firm, and keeps the address out of the journals and of the URL', async () => {
+    said('unknown');
+    for (const [path, as] of [
+      ['/staff/email-check', 'officerA'],
+      ['/partner/portal/email-check', 'partnerA'],
+      ['/debtor/limited/email-check', undefined],
+    ] as const)
+      expect((await ask(path, as)).status).toBe(200);
+    expect(seen.map((item) => [item.path, JSON.parse(item.body)])).toEqual([
+      ['/v1/verify', { email: 'marie.fictive@gmial.com' }],
+      ['/v1/verify', { email: 'marie.fictive@gmial.com', smtp: false }],
+      ['/v1/verify', { email: 'marie.fictive@gmial.com', smtp: false }],
+    ]);
+    expect(test.logs.join('')).not.toContain('marie.fictive');
+  });
+
+  it('says nothing when the service breaks down, and refuses what is no address without asking it', async () => {
+    answer = { status: 500, body: 'broken' };
+    expect((await ask('/partner/portal/email-check', 'partnerA')).body).toEqual({ verdict: 'UNKNOWN', suggestion: null });
+    seen = [];
+    expect((await ask('/partner/portal/email-check', 'partnerA', 'marie')).status).toBe(422);
+    expect(seen).toEqual([]);
+  });
+
+  it('answers twenty times an hour to one network on the open page', async () => {
+    said('unknown');
+    const statuses: number[] = [];
+    for (let count = 0; count < 21; count += 1)
+      statuses.push(
+        (await test.call('POST', '/debtor/limited/email-check', { headers: { 'x-forwarded-for': '203.0.113.99' }, body: { email: 'a@exemple.fr' } })).status,
+      );
+    expect(statuses.filter((status) => status === 200)).toHaveLength(20);
+    expect(statuses.at(-1)).toBe(429);
   });
 });

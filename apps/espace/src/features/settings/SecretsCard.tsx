@@ -1,4 +1,4 @@
-import { newSecret, renewedSecret, secretsData, secretValueIssue, SERVICE_SECRETS, type SecretItem, type ServiceSecret } from '@legarec/contracts';
+import { newSecret, renewedSecret, secretsData, secretValueIssue, SERVICE_SECRETS, type SecretItem, type ServiceSecret, directs } from '@legarec/contracts';
 import { Badge, Bouton, Carte, Champ, EtatListe, Tableau, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { useApi, useChange } from '../../app/data';
@@ -56,7 +56,7 @@ export function SecretsCard({ canEdit }: { canEdit: boolean }) {
       .sort((a, b) => order(a.name) - order(b.name)),
     ...saved.filter((item) => item.internal).map((item): Row => ({ id: item.id, name: item.name, service: item.service, item })),
   ];
-  const director = user.role === 'DIRECTOR';
+  const director = directs(user.role);
   const keep = async (item: SecretItem) => {
     await change(`/secrets/${item.id}/keep`);
     toast({ message: `Révocation de ${item.name} refusée.` });

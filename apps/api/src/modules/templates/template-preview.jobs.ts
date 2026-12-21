@@ -1,4 +1,4 @@
-import { previewable, TEMPLATE_SAMPLES } from '@legarec/contracts/templateCatalogue';
+import { previewable, sampleTables, TEMPLATE_SAMPLES } from '@legarec/contracts/templateCatalogue';
 import { signatureImage } from '../../letters/layout';
 import type { Storage } from '../../platform/storage/storage';
 import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
@@ -75,6 +75,7 @@ export const templatePreviewJobs = (pdf: PdfRenderer, engine: TemplateEngine, st
           reference: values['dossier.reference'] ?? '',
           ...(signature ? { signature } : {}),
           title: served.item.name,
+          ...sampleTables(served.item.id, row.sample),
         });
         try {
           await done({ status: 'READY', pdf: await pdf.render(html) });

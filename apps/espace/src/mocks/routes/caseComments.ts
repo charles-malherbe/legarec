@@ -122,7 +122,7 @@ export const caseCommentHandlers = (find: (id: unknown, session: Session) => Com
           text: parsed.data.text,
           authorId: session.userId,
           author: `${session.firstName} ${session.lastName}`,
-          onBehalfOf: session.role === 'DEVELOPER' ? (session.directorName ?? null) : null,
+          onBehalfOf: null,
           createdAt: new Date().toISOString(),
           editedAt: null,
           deleted: false,

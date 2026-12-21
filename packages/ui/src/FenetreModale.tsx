@@ -1,4 +1,5 @@
-import { FocusTrap, Portal } from '@mantine/core';
+import { Portal } from 'radix-ui';
+import { PiegeFocus } from './hooks';
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Bouton } from './Bouton';
 import css from './FenetreModale.module.css';
@@ -8,8 +9,8 @@ export interface FenetreModaleProps {
   title: string;
   /** A line under the title (the example used by a preview). */
   description?: ReactNode;
-  /** `page`: wide enough for an A4 page (documents, e-mails); `compact`: a short content (an SMS). */
-  size?: 'page' | 'compact';
+  /** `page`: wide enough for an A4 page (documents, e-mails); `form`: a choice or a short form; `compact`: a short content (an SMS). */
+  size?: 'page' | 'form' | 'compact';
   onClose: () => void;
   children: ReactNode;
 }
@@ -30,7 +31,7 @@ function FenetreModaleBody({ title, description, size = 'page', onClose, childre
     onClose();
   };
   return (
-    <Portal>
+    <Portal.Root>
       <div
         className={css.overlay}
         data-modal-open="true"
@@ -39,7 +40,7 @@ function FenetreModaleBody({ title, description, size = 'page', onClose, childre
           if (event.target === event.currentTarget) onClose();
         }}
       >
-        <FocusTrap active>
+        <PiegeFocus>
           <div role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className={css.dialog} data-size={size} onKeyDown={onKeyDown}>
             <div className={css.head}>
               <div className={css.text}>
@@ -52,8 +53,8 @@ function FenetreModaleBody({ title, description, size = 'page', onClose, childre
             </div>
             <div className={css.body}>{children}</div>
           </div>
-        </FocusTrap>
+        </PiegeFocus>
       </div>
-    </Portal>
+    </Portal.Root>
   );
 }

@@ -18,7 +18,9 @@ describe('the header of the creditors', () => {
     openAs('ad', '/creanciers');
     const stats = await header();
     expect(await stats.findByText('54 % du montant confié')).toBeVisible();
-    expect(stats.getByText('9,2 % HT')).toBeVisible();
+    // The unit is written apart, smaller than its figure.
+    expect(stats.getByTitle('9,2 % HT')).toHaveTextContent('9,2 % HT');
+    expect(stats.getByText('% HT')).toBeVisible();
     expect(stats.getByText(`Recouvré en ${year}`)).toBeVisible();
     expect(await screen.findByText(/^5 mandats actifs/)).toBeVisible();
     expect(screen.getAllByText(`Recouvré ${year}`).length).toBeGreaterThan(0);
@@ -38,6 +40,6 @@ describe('the header of the creditors', () => {
     const stats = await header();
     expect(await stats.findByText('—')).toBeVisible();
     expect(stats.queryByText(/du montant confié/)).toBeNull();
-    expect(stats.queryByText('8 % HT')).toBeNull();
+    expect(stats.queryByText('% HT')).toBeNull();
   });
 });
