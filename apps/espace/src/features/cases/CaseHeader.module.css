@@ -57,7 +57,18 @@
 .contacts {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
+  gap: var(--sp-3);
+}
+/* « Téléphones », then « E-mails » (20/12/2026): each group under its small title. */
+.contactGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1h);
+}
+.contactKind {
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  color: var(--text-3);
 }
 .contactList {
   list-style: none;
@@ -65,14 +76,34 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
+  gap: var(--sp-1h);
 }
 .contactList > li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.contactIcon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+.contactValue {
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-1) var(--sp-2);
-  min-width: 0;
+}
+.struck {
+  text-decoration: line-through;
 }
 .invalid {
   font-size: var(--fs-xs);
