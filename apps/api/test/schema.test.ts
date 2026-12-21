@@ -1375,7 +1375,7 @@ describe('rights on the functions', () => {
     ['resume_service_account', ['auth']],
     // A dispute said on the phone (06/12/2026): the case in dispute, and back with the sheet while its toast lasts.
     ...['dispute_by_call', 'undo_call_dispute'].map((name) => [name, ['staff']] as [string, string[]]),
-    // « Lever le litige » (question 305, 07/12/2026): a case in dispute back to « En relance », by whoever acts on it.
+    // « Lever la contestation » (question 305, 07/12/2026): a case in dispute back to « En relance », by whoever acts on it.
     ['lift_dispute', ['staff']],
     ...['hold_case', 'resume_case'].map((name) => [name, ['staff']] as [string, string[]]),
     ['end_hold', []],
