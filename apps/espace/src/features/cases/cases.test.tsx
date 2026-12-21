@@ -17,7 +17,7 @@ beforeEach(() => {
   resetCases();
   resetCalls();
 });
-const confirmWith = async (label: string) => userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: label }));
+const confirmWith = async (label: string | RegExp) => userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: label }));
 const searchBody = '/cases/search?creditor=all&status=all&age=all&officer=all&page=1&size=25';
 /** The sheet « Promesse de paiement » of a call on the case, for that day (question 218). */
 const promiseSheet = (date: string) => ({
@@ -84,7 +84,7 @@ describe('the payments of the Developer, in his own name (19/12/2026)', () => {
   it('records and cashes a payment on a case of an officer, in his own name, as the other actions of the case', async () => {
     openAs('dev', '/debiteurs/helio');
     // The actions of the case, as the manager has them: the plan and the payment among them.
-    expect(await screen.findByRole('link', { name: 'Proposer un échéancier' })).toHaveAttribute('href', '/echeanciers?dossier=helio');
+    expect(await screen.findByRole('button', { name: 'Proposer un échéancier' })).toBeVisible();
     expect(screen.queryByText('Pour le compte du Directeur')).toBeNull();
     expect(screen.getByRole('button', { name: 'Envoyer une relance' })).toBeVisible();
     expect(screen.queryByText('Lecture seule')).toBeNull();
@@ -108,7 +108,7 @@ describe('the payments of the Developer, in his own name (19/12/2026)', () => {
   it('offers them on a case of the manager too, without any delegation, and on a case of a Director', async () => {
     const first = openAs('dev', '/debiteurs/demo');
     expect(await screen.findByRole('button', { name: 'Enregistrer un paiement' })).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Proposer un échéancier' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Proposer un échéancier' })).toBeVisible();
     expect(screen.queryByText('Pour le compte du Directeur')).toBeNull();
     first.unmount();
     // A case of a Director too (19/12/2026, « sans limite »); the simulation answers as the API.
@@ -1266,4 +1266,23 @@ describe('the numbers of invoices (14/12/2026)', () => {
     }
     expect(clickToCallNumbers(element)).toEqual([]);
   });
+});
+
+it('proposes a plan in a window over the debtor, then shows it in the tab « Échéancier » (21/12/2026)', async () => {
+  openAs('cl', '/debiteurs/demo');
+  await userEvent.click(await screen.findByRole('button', { name: 'Proposer un échéancier' }));
+  // Bâtiplus already has a plan waiting for its creditor: one open plan per case, so the window changes it.
+  const window = await screen.findByRole('dialog', { name: 'Modifier l’échéancier' });
+  expect(within(window).getByText(/Un échéancier est déjà en cours pour ce débiteur/u)).toBeVisible();
+  // Still on the debtor: no page left.
+  expect(screen.getByRole('heading', { level: 1, name: 'Bâtiplus SAS' })).toBeInTheDocument();
+  await userEvent.click(within(window).getByRole('button', { name: '6 mois' }));
+  await userEvent.click(within(window).getByRole('button', { name: 'Remplacer le plan' }));
+  await confirmWith('Remplacer le plan');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await waitFor(() => expect(screen.getByRole('tab', { name: 'Échéancier' })).toHaveAttribute('aria-selected', 'true'));
+  // The new version first, in six installments; the one it replaced under it, cancelled.
+  expect(await screen.findByRole('heading', { name: 'Échéancier en cours' })).toBeVisible();
+  const [running] = await screen.findAllByRole('list', { name: 'Mensualités' });
+  expect(within(running!).getAllByRole('listitem')).toHaveLength(6);
 });
