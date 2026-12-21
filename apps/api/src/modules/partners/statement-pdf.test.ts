@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
-import { statementView, type RemittancePrint, type StatementPrint } from './statement-pdf';
+import { Database } from '../../platform/database/database';
+import { readCreditorNotes, statementView, type RemittancePrint, type StatementPrint } from './statement-pdf';
 
 let test: TestApp;
 let worker: MailWorker;
@@ -58,6 +59,31 @@ describe('« Relevé » of a creditor in PDF', () => {
     expect(await rows("SELECT entity_id FROM audit_log WHERE action = 'STATEMENT_PDF_DOWNLOADED' AND actor_id = $1", [test.s.partnerA])).toEqual([
       { entity_id: test.s.creditorA },
     ]);
+  });
+
+  it('takes the notes written for this creditor during the period, never those kept in the team (21/12/2026)', async () => {
+    const note = (caseId: string, creditorId: string, detail: string, visible: boolean, at: string) =>
+      rows(
+        "INSERT INTO case_events (case_id, creditor_id, kind, title, detail, actor_kind, actor_label, visible_to_creditor, occurred_at) VALUES ($1, $2, 'CASE_NOTE', 'Note', $3, 'SYSTEM', 'Application', $4, $5)",
+        [caseId, creditorId, detail, visible, at],
+      );
+    const { cases, creditorA, creditorB } = test.s;
+    await note(cases.ofA, creditorA, 'Première', true, '2026-11-01T00:30:00+01:00');
+    await note(cases.ofA, creditorA, 'Dernière', true, '2026-11-30T23:30:00+01:00');
+    await note(cases.ofA, creditorA, 'Interne', false, '2026-11-10T10:00:00+01:00');
+    await note(cases.ofA, creditorA, 'Après', true, '2026-12-01T00:30:00+01:00');
+    const database = new Database(test.database.url('jobs'));
+    try {
+      const read = (creditor: string) =>
+        database.run({ kind: 'worker', job: 'statement-pdf' }, (tx) => readCreditorNotes(tx, creditor, '2026-11-01', '2026-11-30'));
+      expect((await read(creditorA)).map((item) => [item.on, item.text])).toEqual([
+        ['2026-11-01', 'Première'],
+        ['2026-11-30', 'Dernière'],
+      ]);
+      expect(await read(creditorB)).toEqual([]);
+    } finally {
+      await database.close();
+    }
   });
 
   it('refuses a period of more than a year, or upside down', async () => {

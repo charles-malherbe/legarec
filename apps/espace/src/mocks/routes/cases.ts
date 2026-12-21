@@ -40,6 +40,8 @@ import {
   insolvencyLiftBody,
   insolvencyRestoreBody,
   newPayment,
+  CASE_NOTE_TITLES,
+  caseNote,
   paymentLinkBody,
   REMINDER_GAP_DAYS,
   type BatchTemplate,
@@ -1734,11 +1736,12 @@ export const caseHandlers = [
   ),
   http.post(
     '/api/cases/:id/notes',
-    // As the API: whoever acts on the case, kept from the creditor.
+    // As the API: whoever acts on the case; kept from the creditor unless it is written for it.
     acting(async (item, session, { request }) => {
-      const { text } = (await request.json()) as { text: string };
-      if (!text.trim()) return HttpResponse.json({ code: 'INVALID', fields: ['text'] }, { status: 422 });
-      log(item.id, session, 'Note', text.trim());
+      const parsed = caseNote.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID', fields: ['text'] }, { status: 422 });
+      const { text, visibleToCreditor } = parsed.data;
+      log(item.id, session, visibleToCreditor ? CASE_NOTE_TITLES.creditor : CASE_NOTE_TITLES.team, text);
       return done();
     }),
   ),

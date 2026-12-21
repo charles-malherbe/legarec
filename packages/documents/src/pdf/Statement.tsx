@@ -32,6 +32,8 @@ export interface StatementData {
   totals: { received: string; remitted: string; cases: string };
   cases: { reference: string; externalReference: string; debtor: string; status: string; openedOn: string; confided: string; recovered: string }[];
   payments: { on: string; reference: string; externalReference: string; debtor: string; method: string; state: string; amount: string }[];
+  /** The notes of the firm written for the creditor during the period (21/12/2026); no title without any. */
+  notes: { on: string; reference: string; debtor: string; paragraphs: string[] }[];
   remittances: { on: string; count: string; collected: string; fee: string; net: string }[];
 }
 
@@ -48,6 +50,8 @@ const CSS = `${NUMBERED_PAGES}
   /* The written report of the month (question 313): each part kept whole with its title. */
   .written { break-inside: avoid; }
   .written p { margin: 0 0 1.6mm; }
+  .note { margin: 0 0 3mm; padding-left: 3mm; border-left: 0.6mm solid var(--line); }
+  .note p { margin: 0 0 1mm; }
 `;
 
 const titleOf = (data: StatementData) =>
@@ -247,6 +251,23 @@ export function Statement({ data, assets }: { data: StatementData; assets: Chart
       ) : (
         <p className="empty">Aucun dossier ouvert pendant la période.</p>
       )}
+
+      {data.notes.length ? (
+        <>
+          <h2>Notes du cabinet</h2>
+          {data.notes.map((note, index) => (
+            <div className="note" key={index}>
+              <p>
+                <strong>{note.on}</strong> · <span className="ref">{note.reference}</span>
+                {note.debtor ? ` · ${note.debtor}` : ''}
+              </p>
+              {note.paragraphs.map((paragraph, at) => (
+                <p key={at}>{paragraph}</p>
+              ))}
+            </div>
+          ))}
+        </>
+      ) : null}
 
       <h2>Encaissements</h2>
       {data.payments.length ? (

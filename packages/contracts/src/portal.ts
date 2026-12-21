@@ -63,7 +63,8 @@ export const portalCase = z.object({
   entrusted: cents,
   recovered: cents,
   last: z.string(),
-  steps: z.array(z.object({ title: z.string(), date: z.string() })),
+  /** `note`: the text of a note the firm wrote for the creditor (21/12/2026); absent from every other step. */
+  steps: z.array(z.object({ title: z.string(), date: z.string(), note: z.string().optional() })),
   /**
    * A collective procedure of the debtor published at the BODACC, told to this open case and not lifted (question 346): the
    * latest notice, and the day the claim is declared before after the latest opening among them (null without one).

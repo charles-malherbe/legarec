@@ -16664,6 +16664,7 @@ export interface operations {
                             steps: {
                                 title: string;
                                 date: string;
+                                note?: string;
                             }[];
                             insolvency: {
                                 /** @enum {string} */
@@ -16735,6 +16736,7 @@ export interface operations {
                         steps: {
                             title: string;
                             date: string;
+                            note?: string;
                         }[];
                         insolvency: {
                             /** @enum {string} */

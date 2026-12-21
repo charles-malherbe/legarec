@@ -1,5 +1,7 @@
 import { directs, CASE_KEY } from '@legarec/contracts';
 import {
+  CASE_NOTE_KIND,
+  CASE_NOTE_TITLES,
   casesBlocks,
   type Block,
   formatPhone,
@@ -44,6 +46,7 @@ import { conversationExchanges } from './conversation-exchanges';
 import { creditorAccountsOf, creditorContactOf, creditorRequestsOf } from './creditor-requests';
 import { invalidEmailsOf, letterExchanges, noticeExchanges, proofsOf, reminderExchanges, shownExchange } from './deliveries';
 import { AccessCodes } from '../debtor-access/access-codes';
+import { withoutCodes } from '../debtor-access/code-out';
 import { currentOf, dayText, hasContract, signedOn, termsOf } from '../creditors/mandates';
 import { lateDays } from '../creditors/late';
 import { STATUS_LABELS } from './labels';
@@ -657,13 +660,20 @@ export class CasesService {
   }
 
   /** A note of the team, kept from the creditor; whoever acts on the case writes it, and the audit notes it without its text. */
-  async addNote(id: string, text: string): Promise<void> {
+  /**
+   * Kept in the team, or written for the creditor too (21/12/2026): in its space and its monthly report. The access code of the
+   * debtor never leaves with it: it opens the cases of every creditor.
+   */
+  async addNote(id: string, text: string, visibleToCreditor: boolean): Promise<void> {
     const { tx } = this.database;
     const [row] = await this.rows(sql`AND c.id = ${id}::uuid`);
     if (!row) throw notFound();
     if (!row.can_act) throw forbidden();
-    await tx.$executeRaw`SELECT app.add_case_event(${id}::uuid, 'CASE_NOTE', 'Note', ${text}, 'info'::event_tone, false)`;
-    await this.audit.log({ action: 'CASE_NOTE_ADDED', entity: { type: 'case', id } });
+    const { code } = visibleToCreditor ? await this.codes.show(id) : { code: null };
+    const written = visibleToCreditor ? withoutCodes(text, code ? [code] : []) : text;
+    const title = visibleToCreditor ? CASE_NOTE_TITLES.creditor : CASE_NOTE_TITLES.team;
+    await tx.$executeRaw`SELECT app.add_case_event(${id}::uuid, ${CASE_NOTE_KIND}, ${title}, ${written}, 'info'::event_tone, ${visibleToCreditor})`;
+    await this.audit.log({ action: 'CASE_NOTE_ADDED', entity: { type: 'case', id }, ...(visibleToCreditor ? { params: { visibleToCreditor } } : {}) });
   }
 
   /**

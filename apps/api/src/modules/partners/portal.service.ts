@@ -1,4 +1,6 @@
 import {
+  CASE_NOTE_KIND,
+  CASE_NOTE_TITLES,
   claimDeadline,
   formatCents,
   type PlanApproval,
@@ -46,6 +48,9 @@ const MONTHS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Aoû
 const short = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
 const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? 's' : ''}`;
 
+/** The line of an event as the creditor reads it: a note written for it is « Note du cabinet ». */
+const titleOf = (event: { kind: string; title: string }) => (event.kind === CASE_NOTE_KIND ? CASE_NOTE_TITLES.portal : event.title);
+
 /** What a creditor reads of its cases: PostgreSQL shows its own only, and their history only where it is marked for it. */
 @Injectable()
 export class PortalService {
@@ -70,7 +75,7 @@ export class PortalService {
         debtor: { select: { name: true } },
         invoices: { select: ENTRUSTED },
         payments: { select: { amountCents: true, status: true, receivedOn: true } },
-        events: { orderBy: { occurredAt: 'desc' }, take: 20, select: { id: true, title: true, occurredAt: true, tone: true } },
+        events: { orderBy: { occurredAt: 'desc' }, take: 20, select: { id: true, kind: true, title: true, detail: true, occurredAt: true, tone: true } },
         // The notices told to the case and not lifted (question 346): PostgreSQL gives those of its own cases only.
         insolvencies: {
           where: { liftedAt: null },
@@ -144,8 +149,13 @@ export class PortalService {
       invoices: plural(row.invoices.length, 'facture'),
       entrusted: row.invoices.reduce((sum, invoice) => sum + entrustedOf(invoice), 0),
       recovered,
-      last: last ? `${last.title} · ${short(dayOf(last.occurredAt))}` : 'Dossier ouvert',
-      steps: row.events.map((event) => ({ title: event.title, date: dayOf(event.occurredAt) })),
+      last: last ? `${titleOf(last)} · ${short(dayOf(last.occurredAt))}` : 'Dossier ouvert',
+      steps: row.events.map((event) => ({
+        title: titleOf(event),
+        date: dayOf(event.occurredAt),
+        // The text of a note written for it, and of no other line: a detail may say what the team alone should read.
+        ...(event.kind === CASE_NOTE_KIND && event.detail ? { note: event.detail } : {}),
+      })),
       insolvency: this.insolvencyOf(row),
       signedPlan: this.signedPlanOf(row, shared),
       plan: this.planOf(row),
@@ -243,7 +253,7 @@ export class PortalService {
       .map((event) => ({
         id: event.id,
         who: event.who,
-        what: event.title.charAt(0).toLowerCase() + event.title.slice(1),
+        what: titleOf(event).charAt(0).toLowerCase() + titleOf(event).slice(1),
         when: short(dayOf(event.occurredAt)),
         tone: (event.tone === 'success' || event.tone === 'warning' || event.tone === 'danger' ? event.tone : 'info') as
           'success' | 'warning' | 'danger' | 'info',

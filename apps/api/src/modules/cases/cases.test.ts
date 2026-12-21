@@ -1371,6 +1371,24 @@ describe('a note of the team', () => {
     expect((await call('officerA', 'POST', `/${s.cases.ofA}/notes`, { text: ' ' })).status).toBe(422);
     expect((await call('officerA', 'POST', `/${s.cases.ofA}/notes`, { text: 'x'.repeat(5001) })).status).toBe(422);
   });
+
+  it('is written for the creditor too when it is said so, without the access code of the debtor (21/12/2026)', async () => {
+    const { s } = test;
+    const { code } = (await call('officerA', 'GET', `/${s.cases.ofA}/access-code`)).body as { code: string };
+    const text = `Règlement annoncé sous huit jours. ${code}`;
+    expect((await call('officerA', 'POST', `/${s.cases.ofA}/notes`, { text, visibleToCreditor: true })).status).toBe(204);
+    expect(await rows("SELECT title, detail FROM case_events WHERE case_id = $1 AND kind = 'CASE_NOTE' AND visible_to_creditor", [s.cases.ofA])).toEqual([
+      { title: 'Note visible du créancier', detail: 'Règlement annoncé sous huit jours. ••••' },
+    ]);
+    // In the space of its creditor, under the name of the firm; the note kept in the team is not there.
+    const portal = await test.call('GET', '/partner/portal/cases', { as: 'partnerA' });
+    expect(portal.status, JSON.stringify(portal.body)).toBe(200);
+    const seen = JSON.stringify(portal.body);
+    expect(seen).toContain('"title":"Note du cabinet"');
+    expect(seen).toContain('Règlement annoncé sous huit jours. ••••');
+    expect(seen).not.toContain('Rappeler après le 5.');
+    expect(JSON.stringify((await test.call('GET', '/partner/portal/cases', { as: 'partnerB' })).body)).not.toContain('Règlement annoncé');
+  });
 });
 
 describe('what Resend said of a case (question 226)', () => {
