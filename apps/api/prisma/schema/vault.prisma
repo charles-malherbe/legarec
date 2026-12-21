@@ -60,3 +60,20 @@ model ServiceAccount {
 
   @@map("service_accounts")
 }
+
+/// Personal tokens with which Claude reads by MCP what a member of the team reads (21/12/2026). Only the keyed digest is
+/// kept, and erased when revoked; 90 days at most.
+model PersonalToken {
+  id         String    @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  name       String
+  tokenHash  Bytes?    @unique @map("token_hash")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
+  revokedBy  String?   @map("revoked_by") @db.Uuid
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(3)
+
+  @@index([userId], map: "personal_tokens_user")
+  @@map("personal_tokens")
+}

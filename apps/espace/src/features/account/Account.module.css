@@ -55,3 +55,9 @@
   gap: var(--sp-4);
   max-width: calc(var(--control-md) * 12);
 }
+/* The token of Claude, shown once (21/12/2026): monospaced, and wrapped rather than leave the card. */
+.token {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}

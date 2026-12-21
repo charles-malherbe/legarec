@@ -139,6 +139,7 @@ export const SENSITIVE_ACTIONS = {
   'POST /secrets/:id/rotate': 'Renouveler un secret',
   'POST /secrets/:id/revoke': 'Révoquer un secret',
   'POST /service-accounts': 'Créer un compte de service',
+  'POST /personal-tokens': 'Créer un jeton pour Claude (MCP)',
   'POST /service-accounts/:id/renew': 'Renouveler le jeton d’un compte de service',
   'POST /service-accounts/:id/revoke': 'Révoquer un compte de service',
   // Comptabilité (17/12/2026): what changes where the money of the commission comes from, and who reads the account.

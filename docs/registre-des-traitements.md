@@ -25,3 +25,15 @@ Deux points à voir avec le DPO :
 
 1. **Information des représentants** (article 14 du RGPD) : la page Confidentialité les mentionne désormais. Faut-il aussi le rappeler dans la mise en demeure qui leur est adressée ?
 2. **Opposition** : il n'existe pas de bouton pour retirer un seul représentant ; une demande se traite aujourd'hui à la main, et la relecture mensuelle le réécrirait.
+
+## Lecture par Claude (MCP), 21/12/2026
+
+| Rubrique | Contenu |
+|---|---|
+| Mise en service | Quand le Directeur ouvre « Accès de Claude (MCP) » dans Paramètres techniques › Intégrations et API (coupé par défaut) |
+| Finalité | Aider un membre de l'équipe : retrouver un débiteur, résumer un dossier, lire ses chiffres, depuis Claude |
+| Données | Ce que ce membre lit déjà dans l'Espace : nom et identifiant du débiteur, référence, créancier, montants, factures, statut, dernières étapes du dossier. Jamais un code d'accès, un IBAN, un téléphone, une adresse e-mail ni une note |
+| Personnes concernées | Débiteurs (entreprises, et particuliers le cas échéant), contacts des créanciers |
+| Destinataire | Anthropic, fournisseur de Claude, depuis le poste du membre et sous son propre compte Claude. Conditions d'Anthropic, lieu de traitement et durée de conservation : **à vérifier par le DPO** selon l'offre Claude utilisée par le cabinet |
+| Mesures | Jeton personnel de 90 jours, après une preuve d'identité, révocable ; lecture seule ; droits du membre ; chaque dossier et créancier lu noté au journal d'audit ; accès coupé d'un interrupteur |
+| Base légale et information des personnes | **À compléter par le DPO** |
