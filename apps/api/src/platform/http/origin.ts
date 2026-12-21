@@ -8,6 +8,8 @@ export const PREFIX = {
   public: '/public',
   hook: '/hooks',
   service: '/service',
+  /** Claude, by MCP (21/12/2026): read only, a personal token, never a browser. */
+  assistant: '/assistant',
   health: '/health',
 } as const;
 export type Portal = keyof typeof PREFIX;
@@ -28,6 +30,8 @@ export function originOfPortal(portal: Portal, config: Config): string | null {
 
 /** Exactly the origin of the portal, and present for any change: no other page can read an answer or send an order. */
 export function acceptsOrigin(portal: Portal, method: string, origin: string | undefined, config: Config): boolean {
+  // No page of a browser may use a token of Claude: no origin at all, and nothing but reading.
+  if (portal === 'assistant') return origin === undefined && SAFE.has(method);
   const expected = originOfPortal(portal, config);
   if (expected === null) return true;
   return origin === undefined ? SAFE.has(method) : origin === expected;

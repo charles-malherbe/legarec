@@ -10,6 +10,7 @@ import { cookies, isBackground, requestFacts, userAgent } from '../../platform/h
 import { Accounts } from './accounts';
 import { deviceOf } from './devices';
 import { AuthKeys } from './keys';
+import { PersonalTokens } from './personal-tokens';
 import { ServiceTokens } from './service-tokens';
 
 export type AccountPortal = 'staff' | 'partner';
@@ -208,12 +209,15 @@ export class SessionResolver implements ActorResolver {
     @Inject(Sessions) private readonly sessions: Sessions,
     @Inject(DebtorSignIn) private readonly debtors: DebtorSignIn,
     @Inject(ServiceTokens) private readonly services: ServiceTokens,
+    @Inject(PersonalTokens) private readonly personal: PersonalTokens,
   ) {}
 
   async resolve(portal: Portal, request: { headers: Record<string, unknown> }, access?: AccessRule): Promise<Actor | null> {
     if (portal === 'debtor') return this.debtors.current();
     // n8n (lot X): its token, never a cookie.
     if (portal === 'service') return this.services.resolve(request.headers.authorization);
+    // Claude (21/12/2026): a personal token, never a cookie.
+    if (portal === 'assistant') return this.personal.resolve(request.headers.authorization);
     if (portal !== 'staff' && portal !== 'partner') return null;
     const session = await this.sessions.current(portal);
     const actor = session && actorOf(session);

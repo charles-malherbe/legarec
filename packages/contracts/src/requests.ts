@@ -63,6 +63,7 @@ import { importColumns, importOpening, newClaim, partnerPreferences, portalState
 import { preferences } from './roles';
 import { reportPdfRequest, reportTemplateAsk, reportTemplateBody } from './reportTemplates';
 import { firmSignerBody, newMailbox, newSecret, newServiceAccount, redirectionTarget, renewedSecret, signatureImageBody } from './settings';
+import { newPersonalToken } from './assistant';
 import {
   billingType,
   creditorReportDraft,
@@ -554,6 +555,7 @@ export const REQUEST_BODIES = {
     'POST /secrets': newSecret,
     'POST /secrets/:id/rotate': renewedSecret,
     'POST /service-accounts': newServiceAccount,
+    'POST /personal-tokens': newPersonalToken,
     'POST /mailboxes': mailboxBody,
     'POST /mailboxes/:id/redirections': redirectionBody,
     'PUT /mailboxes/:id/redirections/:redirectionId': redirectionBody,

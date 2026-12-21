@@ -51,6 +51,7 @@ import { useTabParam } from '../../app/tabs';
 import layout from '@legarec/ui/layout.module.css';
 import { MemberActivity } from '../team/MemberActivity';
 import css from './Account.module.css';
+import { ClaudeTokensCard } from './ClaudeTokensCard';
 
 const TABS = [
   ['profil', 'Profil'],
@@ -428,6 +429,8 @@ function Security({ data }: { data: AccountData }) {
             </div>
           )}
         </Carte>
+        {/* 21/12/2026: Claude reads, by MCP, what this member reads. */}
+        <ClaudeTokensCard />
       </div>
     </div>
   );

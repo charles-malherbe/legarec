@@ -21,8 +21,10 @@ export const ORIGINS = { staff: 'http://localhost:5173', partner: 'http://localh
 export const ACTOR_HEADER = 'x-test-actor';
 class TestResolver implements ActorResolver {
   constructor(private readonly actors: () => Record<string, Actor>) {}
-  resolve(_portal: Portal, request: { headers: Record<string, unknown> }): Promise<Actor | null> {
-    const actor = this.actors()[String(request.headers[ACTOR_HEADER])] ?? null;
+  resolve(portal: Portal, request: { headers: Record<string, unknown> }): Promise<Actor | null> {
+    const found = this.actors()[String(request.headers[ACTOR_HEADER])] ?? null;
+    // On `/assistant`, a member of the team is read as Claude with their personal token (21/12/2026).
+    const actor = portal === 'assistant' && found?.kind === 'staff' ? { ...found, via: 'assistant' as const } : found;
     // Has just signed in: what an older proof refuses is tested with real sessions.
     return Promise.resolve(actor?.kind === 'staff' ? { ...actor, provedAt: new Date() } : actor);
   }

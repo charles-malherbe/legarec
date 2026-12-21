@@ -19,7 +19,8 @@ export type AccessRule =
     }
   | { portal: 'partner' | 'debtor'; anonymous?: boolean }
   | { portal: 'public' | 'hook' | 'health' }
-  | { portal: 'service'; scope: string };
+  | { portal: 'service'; scope: string }
+  | { portal: 'assistant' };
 
 export const ACCESS = Symbol('legarec:access');
 const rule = (value: AccessRule) => SetMetadata(ACCESS, value);
@@ -61,6 +62,8 @@ export const Hook = () => rule({ portal: 'hook' });
 /** n8n, with a token of a service account holding this scope of the closed list (lot X). */
 export const ServiceAccount = (scope: ServiceScope) => rule({ portal: 'service', scope });
 export const Health = () => rule({ portal: 'health' });
+/** Claude, by MCP with the personal token of a member of the team (21/12/2026): read only, with that member's rights. */
+export const Assistant = () => rule({ portal: 'assistant' });
 
 /** Finds out who is calling, from the cookie of the portal. */
 export interface ActorResolver {
@@ -72,7 +75,7 @@ export const ACTOR_RESOLVER = Symbol('ACTOR_RESOLVER');
 export const isOpen = (access: AccessRule) =>
   access.portal === 'public' || access.portal === 'hook' || access.portal === 'health' || ('anonymous' in access && access.anonymous === true);
 
-const KIND: Partial<Record<Portal, Actor['kind']>> = { staff: 'staff', partner: 'partner', debtor: 'debtor', service: 'service' };
+const KIND: Partial<Record<Portal, Actor['kind']>> = { staff: 'staff', partner: 'partner', debtor: 'debtor', service: 'service', assistant: 'staff' };
 
 /** Actor allowed by a rule: `null` when the caller must sign in, `false` when they may not. */
 export function allow(access: AccessRule, actor: Actor | null): Actor | null | false {
@@ -82,6 +85,9 @@ export function allow(access: AccessRule, actor: Actor | null): Actor | null | f
   if (!actor) return null;
   if (actor.kind !== KIND[access.portal]) return false;
   if (access.portal === 'service') return actor.kind === 'service' && actor.scopes.includes(access.scope) ? actor : false;
+  // A token of Claude opens the `/assistant` routes, and they open to nothing else (21/12/2026).
+  if (access.portal === 'assistant') return actor.kind === 'staff' && actor.via === 'assistant' ? actor : false;
+  if (actor.kind === 'staff' && actor.via) return false;
   if (access.portal !== 'staff' || actor.kind !== 'staff') return actor;
   if (!access.roles || access.roles.includes(actor.role)) return actor;
   // The Developer has every right of the Director, in his own name (19/12/2026), and keeps what a delegation opened him.

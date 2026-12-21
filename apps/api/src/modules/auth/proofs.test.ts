@@ -247,6 +247,17 @@ const CASES: Record<Exclude<SensitiveAction, OwnFactor | OwnRole>, Case> = {
     status: 200,
     changed: audited('SERVICE_ACCOUNT_CREATED'),
   },
+  'POST /personal-tokens': {
+    method: 'post',
+    // Each call draws one more token: those of earlier runs are revoked, five live at most.
+    path: async () => {
+      await rows('UPDATE personal_tokens SET token_hash = NULL, revoked_at = now(), revoked_by = user_id WHERE revoked_at IS NULL');
+      return '/personal-tokens';
+    },
+    body: { name: 'Claude sur mon ordinateur' },
+    status: 200,
+    changed: audited('PERSONAL_TOKEN_CREATED'),
+  },
   'POST /service-accounts/:id/renew': {
     method: 'post',
     path: async () => `/service-accounts/${await serviceAccount()}/renew`,

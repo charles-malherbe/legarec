@@ -23,6 +23,8 @@ export type Actor =
       actingFor?: Delegation;
       session?: ActorSession;
       provedAt?: Date;
+      /** Claude, by MCP with a personal token (21/12/2026): the `/assistant` routes alone, read only. */
+      via?: 'assistant';
     }
   | { kind: 'partner'; userId: string; creditorId: string; session?: ActorSession }
   | { kind: 'debtor'; debtorId: string }
