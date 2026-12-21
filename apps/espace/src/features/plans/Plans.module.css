@@ -77,7 +77,8 @@
 .sums {
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* As many as fit whole, in rem so that a large text puts the date of the next one on a line of its own. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
   gap: var(--sp-3);
 }
 .sums dt {
@@ -122,6 +123,16 @@
   }
   .installments > li > :last-child {
     grid-column: 2 / -1;
+    justify-self: start;
+  }
+}
+/* Narrower still (320 px with the text at 150 %): the amount goes under the date too, instead of over it. */
+@container (max-width: 14rem) {
+  .installments > li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .installments > li > :nth-child(n + 3) {
+    grid-column: 2;
     justify-self: start;
   }
 }
