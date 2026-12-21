@@ -597,7 +597,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-text: 'En tête de la fiche : le nom du débiteur et son statut, les boutons d’action, puis Créancier, SIRET, Dossier, Réf. créancier et Gestionnaire, chacun sous son libellé. Dessous, « Relances envoyées », « Score de risque », « Score BODACC » et « Prochaine action », avec sa date. Les montants du dossier sont dans l’onglet « Factures », sous la liste : une addition posée, montants alignés et toujours avec leurs centimes (Montant principal + Intérêts + Frais = Total à payer, − Total payé = Reste à payer). La carte « Contact principal » réunit l’interlocuteur (ses initiales, son nom et sa fonction), puis les « Téléphones » et les « E-mails » du débiteur, chacun derrière son icône avec sa vérification ; une adresse écartée est barrée, avec « Adresse invalide » et sa raison ; enfin l’adresse postale. Les intérêts et les frais sont ceux que l’application calcule déjà : intérêts de retard au taux du mandat, indemnité de 40 € par facture entre professionnels si le mandat la prévoit, jamais pour un particulier ; un paiement va d’abord aux intérêts, puis au principal de la facture la plus ancienne, puis aux frais. Sous « Relances envoyées », où en est le scénario de relance du dossier : étapes faites sur le total et la prochaine, ou « Aucun scénario de relance ».',
+            text: 'En tête de la fiche : le nom du débiteur et son statut, les boutons d’action, puis Créancier, SIRET, Dossier, Réf. créancier et Gestionnaire, chacun sous son libellé. Dessous, « Relances envoyées », « Score de risque », « Score BODACC » et « Prochaine action », avec sa date. Les montants du dossier sont dans l’onglet « Factures », sous la liste : une addition posée, montants alignés et toujours avec leurs centimes (Montant principal + Intérêts + Frais = Total à payer, − Total payé = Reste à payer). La carte « Contact principal » réunit l’interlocuteur (ses initiales, son nom et sa fonction), puis les « Téléphones » et les « E-mails » du débiteur, chacun derrière son icône avec sa vérification ; une adresse écartée est barrée, avec « Adresse invalide » et sa raison ; enfin l’adresse postale. Les intérêts et les frais sont ceux que l’application calcule déjà : intérêts de retard au taux du mandat, indemnité de 40 € par facture entre professionnels si le mandat la prévoit, jamais pour un particulier ; un paiement va d’abord aux intérêts, puis au principal de la facture la plus ancienne, puis aux frais. Sous « Relances envoyées », où en est le scénario de relance du dossier : étapes faites sur le total et la prochaine, ou « Aucun scénario de relance ».',
           },
           {
             kind: 'list',
@@ -1283,7 +1283,10 @@ text: 'En tête de la fiche : le nom du débiteur et son statut, les boutons d�
               'Ouvrez [Rédiger un courrier](/documents/rediger) (« Créer › Courrier », en haut de l’écran).',
               'Choisissez le modèle et le mode d’envoi : un débiteur (« Rechercher un débiteur » le trouve par son nom, son créancier, la référence du dossier ou un numéro de facture ; six sont montrés à la fois), ou envoi groupé (filtré par créancier et ancienneté ; le Responsable du recouvrement, ou le Développeur, sur tous les dossiers).',
               'Le document se remplit avec les données du dossier ; « Surligner les champs remplis automatiquement » aide à relire.',
+              'Pour un seul débiteur, « Adressé à » montre sous la liste le contact et l’adresse où part le courrier, son premier courrier et sa dernière relance : vérifiez-les avant l’envoi.',
+              'Choisissez l’envoi parmi les cartes : e-mail avec PDF joint, e-mail avec lien vers l’espace paiement, lettre recommandée avec AR, courrier simple ou téléchargement seul. Celui que le modèle prévoit porte la mention « conseillé ».',
               'Options selon le modèle : moyens de paiement, indemnité forfaitaire de 40 € par facture (professionnels seulement), délai de paiement accordé.',
+              'L’étape 4 « Vérifier et envoyer » récapitule le modèle, le destinataire, l’envoi, les options et le montant réclamé. L’aperçu reste visible à droite pendant que vous faites défiler les étapes.',
               '« Générer le PDF » pour télécharger sans envoyer, ou « Générer et envoyer » (lettre recommandée comprise). « Enregistrer le brouillon » garde votre travail.',
             ],
           },
@@ -3021,7 +3024,7 @@ text: 'En tête de la fiche : le nom du débiteur et son statut, les boutons d�
           },
           {
             kind: 'p',
-text: 'Les cartes sont rangées en cinq groupes : « Cabinet et équipe » (Cabinet, Comptes utilisateurs, Rôles et permissions), « Recouvrement » (Scénarios de relance, Relances, Règles et validations), « Documents et envois » (Modèles de documents, SMS, Kit média), « Finances » (Reversements, Facturation) et « Conformité et IA » (Données personnelles, Assistant IA).',
+            text: 'Les cartes sont rangées en cinq groupes : « Cabinet et équipe » (Cabinet, Comptes utilisateurs, Rôles et permissions), « Recouvrement » (Scénarios de relance, Relances, Règles et validations), « Documents et envois » (Modèles de documents, SMS, Kit média), « Finances » (Reversements, Facturation) et « Conformité et IA » (Données personnelles, Assistant IA).',
           },
           {
             kind: 'table',
