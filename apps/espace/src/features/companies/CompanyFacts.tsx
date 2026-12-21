@@ -1,7 +1,8 @@
 import { companyName, formatDate, siretText, vatText, type CompanyRecord } from '@legarec/contracts';
 import { companyCardOf, sameAddress, sectorOf, type CompanyCard } from '@legarec/platform';
-import { Alerte, Carte, TexteIdentifiants } from '@legarec/ui';
+import { Alerte, Carte, Icone, TexteIdentifiants } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
+import css from './Company.module.css';
 import { useQuery } from '@tanstack/react-query';
 
 /** The title of the activity (« Autres travaux de finition »), whose 732 titles load when a company is shown. */
@@ -50,8 +51,21 @@ export function CompanyFacts({ company, knownAddress = '', knownSiret = '', esta
   );
 }
 
-/** The source of the facts in a few words (20/12/2026, « Simplifier source »), and the day the worker read them. */
-export const companySource = (checkedAt?: string) => `Source : Insee et INPI${checkedAt ? ` · lu le ${formatDate(checkedAt.slice(0, 10))}` : ''}`;
+/**
+ * The source at the foot of a card (21/12/2026, « améliorer son aspect visuel »): set apart by a thin line, a small icon,
+ * who said it, then when it was read; the words are those of « Simplifier source » (20/12/2026).
+ */
+export function CompanySource({ checkedAt }: { checkedAt?: string }) {
+  return (
+    <p className={css.source}>
+      <Icone icon="database" size={14} />
+      <span>
+        Source : <span className={css.provider}>Insee et INPI</span>
+        {checkedAt && <span className={css.read}> · lu le {formatDate(checkedAt.slice(0, 10))}</span>}
+      </span>
+    </p>
+  );
+}
 
 /** The company of a creditor, on its page: read every month with its SIREN alone, never its managers. */
 export function CreditorCompanyCard({ company }: { company: CompanyRecord | null }) {
@@ -68,7 +82,7 @@ export function CreditorCompanyCard({ company }: { company: CompanyRecord | null
           />
         )}
         <CompanyFacts company={companyCardOf(company)} />
-        <span className={layout.hint}>{companySource(company.checkedAt)}</span>
+        <CompanySource checkedAt={company.checkedAt} />
       </div>
     </Carte>
   );

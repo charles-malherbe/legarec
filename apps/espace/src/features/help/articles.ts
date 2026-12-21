@@ -501,7 +501,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Dans un dossier, la carte « Identité de l’entreprise » montre ce que le répertoire de l’Insee dit du SIRET du débiteur : raison sociale, état (« Active » ou « Cessée »), forme juridique, date de création, activité, effectif, taille, direction (nom et qualité de ceux qui représentent l’entreprise, pour savoir à qui adresser une mise en demeure), numéro de TVA, siège et établissement du SIRET. Une adresse déjà écrite dans « Contact principal » n’est pas répétée : si le siège ou l’établissement est à cette adresse, sa ligne n’apparaît pas.',
+            text: 'Dans un dossier, la carte « Identité de l’entreprise » montre ce que le répertoire de l’Insee dit du SIRET du débiteur : raison sociale, état (« Active » ou « Cessée »), forme juridique, date de création, activité, effectif, taille, numéro de TVA, siège et établissement du SIRET. Une adresse déjà écrite dans « Contact principal » n’est pas répétée : si le siège ou l’établissement est à cette adresse, sa ligne n’apparaît pas. En bas de la carte, sous un filet, « Source : Insee et INPI » dit d’où viennent ces informations et le jour où elles ont été lues ; rien n’est modifié dans la fiche.',
           },
           {
             kind: 'list',
@@ -547,7 +547,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['statuts-dossier', 'importer-des-creances', 'roles-et-permissions'],
-    updated: '20/12/2026',
+    updated: '21/12/2026',
   },
   {
     slug: 'statuts-dossier',
