@@ -13,7 +13,7 @@ import { canHold } from './CaseHold';
 import css from './CaseHeader.module.css';
 
 /** The panels opened from the header. */
-export type HeaderPanel = 'reminder' | 'payment' | 'debtor' | 'link' | 'hold';
+export type HeaderPanel = 'reminder' | 'payment' | 'debtor' | 'link' | 'hold' | 'plan';
 /** The colour of the score of risk: « Élevé » as the mockup shows it, « Moyen » in that of a warning, « Faible » plain. */
 const RISK_TONE: Record<NonNullable<CaseDetail['risk']>['level'], string | undefined> = { HIGH: layout.danger, MEDIUM: layout.warning, LOW: undefined };
 
@@ -60,7 +60,8 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
   const [identifierLabel, identifierValue] = identifierFact(data.identifier);
   // The labels of the validated header, in their order; « Modifier le débiteur » goes with them under 1680 px.
   const secondary = [
-    { label: 'Proposer un échéancier', href: `/echeanciers?dossier=${data.id}` },
+    // In a window over the debtor (21/12/2026), no longer the page Échéanciers.
+    { label: 'Proposer un échéancier', onPress: () => open('plan') },
     { label: 'Envoyer une relance', onPress: () => open('reminder') },
     { label: 'Envoyer un lien de paiement', onPress: () => open('link') },
   ];
@@ -87,7 +88,7 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
               </span>
             )}
             <span className={css.wide}>
-              <Bouton variant="secondary" label="Proposer un échéancier" href={`/echeanciers?dossier=${data.id}`} />
+              <Bouton variant="secondary" label="Proposer un échéancier" onPress={() => open('plan')} expanded={panel === 'plan'} />
             </span>
             <Bouton variant="secondary" label="Enregistrer un paiement" onPress={() => open('payment')} expanded={panel === 'payment'} />
             <span className={css.wide}>
