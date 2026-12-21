@@ -184,10 +184,10 @@ describe('settings', () => {
     expect((await call('cl', '/mailboxes')).status).toBe(403);
     expect((await call('ad', '/secrets')).status).toBe(200);
   });
-  it('lays the technical hub in as many columns as groups, and its tables out of any inner scroll box', async () => {
+  it('lays the technical hub in as many columns as groups, three at most, and its tables out of any inner scroll box', async () => {
     const hub = openAs('dev', '/parametres/techniques');
-    const group = await screen.findByRole('region', { name: 'Plateforme' });
-    expect(group.parentElement?.style.getPropertyValue('--groups')).toBe('2');
+    const group = await screen.findByRole('region', { name: 'Sécurité et exploitation' });
+    expect(group.parentElement?.style.getPropertyValue('--groups')).toBe('3');
     hub.unmount();
     openAs('dev', '/parametres/techniques/secrets');
     const secrets = await screen.findByRole('group', { name: 'Secrets enregistrés' });
