@@ -1,4 +1,4 @@
-import { addressParts, caseDetail, companyName, formatDate, fullName, softCapitals, type CaseDetail } from '@legarec/contracts';
+import { addressParts, caseDetail, companyName, formatDate, fullName, softCapitals, type CaseDetail, type PaymentPlan } from '@legarec/contracts';
 import { startCall } from '@legarec/platform';
 import { Alerte, Bouton, Carte, EtatListe, Onglets, Pagination, SuggestionIA, TexteIdentifiants, useToast } from '@legarec/ui';
 import { useState } from 'react';
@@ -30,9 +30,11 @@ import { PaymentForm, PaymentsCard } from './Payments';
 import { AddressCheck, RegisterCard } from './RegisterCard';
 import { ReminderForm } from './ReminderForm';
 import css from './CasePage.module.css';
+import { CasePlans } from '../plans/CasePlans';
+import { PlanDialog } from '../plans/PlanDialog';
 
 // No tab « Commentaires » since 20/12/2026 (« Supprimer sous page commentaires »): an old address opens the overview.
-type Tab = 'overview' | 'invoices' | 'history' | 'exchanges' | 'documents' | 'bodacc';
+type Tab = 'overview' | 'invoices' | 'plan' | 'history' | 'exchanges' | 'documents' | 'bodacc';
 /** The name the API gives when no contact person is known. */
 const NO_CONTACT = 'Aucun interlocuteur';
 /** The sections in the address: `/debiteurs/<SIRET>?onglet=factures`. */
@@ -45,6 +47,7 @@ const SLUGS: Record<Tab, string> = {
   exchanges: 'echanges',
   documents: 'documents',
   bodacc: 'bodacc',
+  plan: 'echeancier',
 };
 
 /** A label of the history: a person's name (« Camille Laurent » → « Camille LAURENT »), else as written (« automatique »). */
@@ -81,7 +84,9 @@ function CaseView({ data }: { data: CaseDetail }) {
   // A long history (13/12/2026): the last few on the overview, the rest page by page in its tab.
   const [historyPage, setHistoryPage] = useState(1);
   const [historySize, setHistorySize] = useState(25);
-  const [panel, setPanel] = useState<'reminder' | 'payment' | 'message' | 'debtor' | 'creditor' | 'link' | 'dispute' | 'hold' | null>(null);
+  const [panel, setPanel] = useState<'reminder' | 'payment' | 'message' | 'debtor' | 'creditor' | 'link' | 'dispute' | 'hold' | 'plan' | null>(null);
+  /** « Modifier le plan » from the tab « Échéancier »: the plan the window replaces. */
+  const [revising, setRevising] = useState<PaymentPlan | null>(null);
   const [reported, setReported] = useState(false);
   const [noting, setNoting] = useState(false);
   const creditorName = companyName(data.creditor);
@@ -92,6 +97,8 @@ function CaseView({ data }: { data: CaseDetail }) {
   const tabs: [Tab, string, number?][] = [
     ['overview', 'Vue d’ensemble'],
     ['invoices', 'Factures', data.invoices.length],
+    // The plans of the case in a tab of their own (21/12/2026): where a plan proposed from the header is shown.
+    ['plan', 'Échéancier'],
     ['history', 'Historique', data.history.length],
     ['exchanges', 'Échanges', data.exchanges.length],
     ['documents', 'Documents', data.documentCount],
@@ -147,6 +154,21 @@ function CaseView({ data }: { data: CaseDetail }) {
       {panel === 'reminder' && <ReminderForm data={data} onClose={() => setPanel(null)} />}
       {panel === 'payment' && <PaymentForm data={data} onClose={() => setPanel(null)} />}
       {panel === 'link' && <PaymentLinkForm data={data} onClose={() => setPanel(null)} />}
+      {panel === 'plan' && data.canAct && (
+        <PlanDialog
+          caseId={data.id}
+          revising={revising}
+          onClose={() => {
+            setPanel(null);
+            setRevising(null);
+          }}
+          onDone={() => {
+            setPanel(null);
+            setRevising(null);
+            setTab('plan');
+          }}
+        />
+      )}
       {panel === 'debtor' && data.correctable && <DebtorCorrection data={data} onClose={() => setPanel(null)} />}
       <div className={css.frame}>
         <div className={css.columns}>
@@ -229,6 +251,16 @@ function CaseView({ data }: { data: CaseDetail }) {
             {tab === 'exchanges' && panel === 'message' && <CaseMessage key={to ?? 'main'} data={data} to={to} onClose={() => setPanel(null)} />}
             {tab === 'exchanges' && <ExchangesCard data={data} />}
             {tab === 'documents' && <CaseDocumentsTab data={data} />}
+            {tab === 'plan' && (
+              <CasePlans
+                data={data}
+                onPropose={() => setPanel('plan')}
+                onRevise={(plan) => {
+                  setRevising(plan);
+                  setPanel('plan');
+                }}
+              />
+            )}
             {tab === 'bodacc' && data.bodacc.status !== 'INDIVIDUAL' && <BodaccCard data={data} />}
           </div>
           <aside className={`${layout.aside} ${css.about}`} aria-label="Informations du dossier">

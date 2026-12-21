@@ -1355,10 +1355,11 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez la fiche du débiteur depuis [Débiteurs](/debiteurs) ou la recherche, puis cliquez sur « Proposer un échéancier ».',
-              'La page [Échéanciers](/echeanciers) s’ouvre sur « Simuler un échéancier ». Choisissez le nombre de mensualités (de 2 à 24) avec « − » et « + », ou d’un clic sur une durée courante (3, 6, 10 ou 12 mois) ; la durée possible sans accord du créancier est rappelée dessous. La mensualité (et la dernière, quand elle diffère pour tomber juste), les dates de la première et de la dernière échéance se calculent ; « Voir les échéances » les détaille une à une. Choisissez enfin le mode de paiement, Virement ou Chèque.',
+              'Une fenêtre s’ouvre au-dessus de la fiche, sans quitter le débiteur (la même depuis [Échéanciers](/echeanciers) ou un appel). Choisissez le nombre de mensualités (de 2 à 24) avec « − » et « + », ou d’un clic sur une durée courante (3, 6, 10 ou 12 mois) ; la durée possible sans accord du créancier est rappelée dessous. La mensualité (et la dernière, quand elle diffère pour tomber juste), les dates de la première et de la dernière échéance se calculent ; « Voir les échéances » les détaille une à une. Choisissez enfin le mode de paiement, Virement ou Chèque.',
               'Choisissez le mode de paiement : virement ou chèque.',
               'Envoyez. Dans la durée maximale, le plan part directement au débiteur. Au-delà, il part en validation chez le Responsable du recouvrement (sauf sur un dossier du Directeur), puis chez le créancier, puis chez le débiteur. La durée maximale est celle de « Échéancier sans accord » du mandat du créancier ; sans mandat en vigueur, celle de Paramètres (6 mois par défaut). Le simulateur l’indique.',
               'Le débiteur reçoit le plan par e-mail avec un lien vers son espace, où il le signe (« Signer l’échéancier ») avec un code à usage unique reçu par SMS ou par e-mail. Les relances automatiques sont suspendues tant qu’il est respecté.',
+              'Une fois envoyé, le plan s’affiche dans l’onglet « Échéancier » de la fiche du débiteur : où il en est, ses mensualités, et « Modifier le plan », « Envoyer un rappel », « Annuler le plan » ou « Supprimer l’échéancier », comme dans [Échéanciers](/echeanciers).',
             ],
           },
           {
@@ -1465,7 +1466,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['enregistrer-un-paiement', 'espace-debiteur', 'roles-et-permissions'],
-    updated: '19/12/2026',
+    updated: '21/12/2026',
   },
   {
     slug: 'enregistrer-un-paiement',

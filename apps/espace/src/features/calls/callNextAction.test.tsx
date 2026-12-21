@@ -89,7 +89,7 @@ describe('the next action of the call sheet', () => {
   it('names buttons that exist where it says: the case page and the agenda', async () => {
     const view = openAs('cl', '/debiteurs/demo?onglet=echanges');
     for (const name of ['Envoyer une relance', 'Proposer un échéancier', 'Enregistrer un paiement', 'Demander au créancier', 'Écrire un e-mail'])
-      expect(await screen.findByRole(name === 'Proposer un échéancier' ? 'link' : 'button', { name })).toBeVisible();
+      expect(await screen.findByRole('button', { name })).toBeVisible();
     view.unmount();
     openAs('cl', '/relances');
     expect(await screen.findByRole('button', { name: /^\+ Planifier une relance/u })).toBeVisible();

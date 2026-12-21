@@ -716,8 +716,9 @@ export const collectionHandlers = [
           role === 'DIRECTOR'
             ? { caseId: 'lagarde', debtor: 'Hôtel Lagarde', creditor: 'Énergies Rhône', balance: 1190000, ownedByDirector: true, thresholdMonths: 6 }
             : manager
-              ? { caseId: 'demo', debtor: 'Bâtiplus SAS', creditor: 'Matériaux Delta', balance: 2960000, ownedByDirector: false, thresholdMonths: 6 }
-              : { caseId: 'helio', debtor: 'Groupe Hélio', creditor: 'Médiatel', balance: 3675000, ownedByDirector: false, thresholdMonths: 6 },
+              ? { caseId: 'mistral', debtor: 'Atelier Mistral', creditor: 'Matériaux Delta', balance: 1832000, ownedByDirector: false, thresholdMonths: 6 }
+              : // A case without a plan (21/12/2026): the API keeps one open plan per case.
+                { caseId: 'durand', debtor: 'Fromagerie Durand', creditor: 'Énergies Rhône', balance: 624000, ownedByDirector: false, thresholdMonths: 6 },
       });
     }),
   ),
@@ -766,10 +767,37 @@ export const collectionHandlers = [
   http.post(
     '/api/payment-plans',
     guarded<Info>(readsCases, async ({ request }, session) => {
-      const { caseId } = (await request.json()) as { caseId: string };
+      const body = (await request.json()) as { caseId: string; months: number; method: 'TRANSFER' | 'CHEQUE'; expected: number };
       // A case that is not shown does not exist (API: 404, never 403).
-      if (!readable(session).some((entry) => entry.id === caseId)) return notFound();
-      return actsOn(session, caseId) ? done() : forbidden();
+      const entry = readable(session).find((item) => item.id === body.caseId);
+      if (!entry) return notFound();
+      if (!actsOn(session, body.caseId)) return forbidden();
+      // As PostgreSQL (`payment_plans_one_open`): one open plan per case; « Modifier le plan » replaces it.
+      if (plans.some((plan) => plan.caseId === body.caseId && OPEN.includes(plan.state))) return conflict('CHANGED');
+      // Kept, so that the tab « Échéancier » of the debtor shows it (21/12/2026), as the API does.
+      const today = todayInParis();
+      const dates = planDates(body.months, today);
+      plans.push({
+        id: `p-${body.caseId}-${plans.length + 1}`,
+        caseId: body.caseId,
+        debtor: entry.name,
+        identifier: entry.identifier,
+        creditorId: entry.creditorId,
+        creditor: entry.creditor,
+        total: body.expected,
+        state: body.months > 6 ? 'PENDING_MANAGER' : 'WAITING_DEBTOR',
+        method: body.method,
+        installments: splitPlan(body.expected, body.months).map((amount, index) => ({
+          number: index + 1,
+          date: dates[index] ?? today,
+          amount,
+          state: 'UPCOMING',
+        })),
+        officerId: entry.officerId ?? session.userId,
+        expiresOn: body.months > 6 ? null : new Date(Date.parse(`${today}T12:00:00Z`) + 15 * 86_400_000).toISOString().slice(0, 10),
+      });
+      audit(session, `Échéancier proposé en ${body.months} mensualités`);
+      return done();
     }),
   ),
   http.put(
