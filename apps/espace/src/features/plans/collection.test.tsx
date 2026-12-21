@@ -275,6 +275,33 @@ describe('litigation', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Clore la procédure' }));
     expect(await screen.findByText('Procédure close : irrécouvrable.')).toBeVisible();
   });
+  it('transfers a case from a window, most overdue first, after a confirmation (21/12/2026)', async () => {
+    resetCases();
+    openAs('cl', '/contentieux');
+    await userEvent.click(await screen.findByRole('button', { name: /Transférer un dossier/u }));
+    const window = within(await screen.findByRole('dialog', { name: 'Transférer un dossier au contentieux' }));
+    const cards = await window.findAllByRole('radio');
+    expect(window.getByText('Les plus en retard')).toBeVisible();
+    expect(window.getByRole('button', { name: 'Transférer au contentieux' })).toBeDisabled();
+    await userEvent.click(cards[0]!);
+    await userEvent.type(window.getByLabelText(/Motif du passage en contentieux/u), 'Promesses non tenues');
+    await userEvent.click(window.getByRole('checkbox', { name: /^Accord écrit du créancier reçu/u }));
+    await userEvent.click(window.getByRole('button', { name: 'Transférer au contentieux' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText('Promesses non tenues')).toBeVisible();
+    expect(dialog.getByText('Reçu')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Passer en contentieux' }));
+    expect(await screen.findByText(/est transmis au contentieux\./u)).toBeVisible();
+    expect(screen.queryByRole('dialog', { name: 'Transférer un dossier au contentieux' })).toBeNull();
+  });
+  it('does not offer a case already in litigation', async () => {
+    resetCases();
+    openAs('cl', '/contentieux');
+    await userEvent.click(await screen.findByRole('button', { name: /Transférer un dossier/u }));
+    const window = within(await screen.findByRole('dialog', { name: 'Transférer un dossier au contentieux' }));
+    await userEvent.type(window.getByLabelText('Dossier'), 'Bellet');
+    expect(await window.findByText('Aucun dossier à transférer ne correspond à cette recherche.')).toBeVisible();
+  });
   it('is read-only for the Director, scoped for a Claims officer, and keeps the rules of the steps', async () => {
     expect((await call('ad', '/litigation/bellet/stage', { stage: 'PAYMENT_ORDER', version: 1 })).status).toBe(403);
     const { cases } = (await (await call('hb', '/litigation')).json()) as { cases: { id: string }[] };
