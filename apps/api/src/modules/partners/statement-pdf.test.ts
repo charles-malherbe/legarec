@@ -65,10 +65,12 @@ describe('« Relevé » of a creditor in PDF', () => {
     expect((await askPartner('partnerA', { from: '2026-02-01', to: '2026-01-01' })).status).toBe(422);
   });
 
-  it('is asked by those who read the billing for any creditor, never by the others', async () => {
-    for (const as of ['officerA', 'developerAlone']) expect((await askStaff(as, test.s.creditorA)).status).toBe(403);
+  it('is asked by those who read the billing for any creditor, the Developer included (19/12/2026), never by the others', async () => {
+    expect((await askStaff('officerA', test.s.creditorA)).status).toBe(403);
     expect((await askStaff('director', randomUUID())).status).toBe(404);
     const id = idOf(await askStaff('manager', test.s.creditorB));
+    // The Developer reads the billing as the Director, in his own name (19/12/2026).
+    const developers = idOf(await askStaff('developerAlone', test.s.creditorA));
     expect((await staffFile('director', id)).status).toBe(404);
     await worker.run();
     const answer = await staffFile('manager', id);
@@ -77,6 +79,11 @@ describe('« Relevé » of a creditor in PDF', () => {
     expect(
       await rows("SELECT entity_id, on_behalf_of_id FROM audit_log WHERE action = 'STATEMENT_PDF_DOWNLOADED' AND actor_id = $1", [test.s.manager]),
     ).toEqual([{ entity_id: test.s.creditorB, on_behalf_of_id: test.s.director }]);
+    expect((await staffFile('manager', developers)).status).toBe(404);
+    expect(isPdf((await staffFile('developerAlone', developers)).body)).toBe(true);
+    expect(
+      await rows("SELECT entity_id, on_behalf_of_id FROM audit_log WHERE action = 'STATEMENT_PDF_DOWNLOADED' AND actor_id = $1", [test.s.developer]),
+    ).toEqual([{ entity_id: test.s.creditorA, on_behalf_of_id: null }]);
   });
 
   it('waits for the values of the firm: none between brackets', async () => {

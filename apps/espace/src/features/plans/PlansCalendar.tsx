@@ -33,7 +33,7 @@ export function PlansCalendar({ plans, onPick }: { plans: PaymentPlan[]; onPick:
   const events = plans.flatMap((plan) =>
     plan.installments.map((item) => ({
       id: `${plan.id}:${item.number}`,
-      title: `${debtorName(plan)} · ${formatCents(item.amount)}`,
+      title: `${debtorName(plan)} · ${formatCents(item.amount, { decimals: 'never' })}`,
       start: item.date,
       allDay: true,
       extendedProps: { plan: plan.id, tone: TONE[item.state], label: `Échéance ${item.number}/${plan.installments.length} ${STATE[item.state]}` },

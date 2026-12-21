@@ -1,0 +1,98 @@
+.steps {
+  margin: 0;
+  padding-inline-start: var(--sp-5);
+  display: grid;
+  gap: var(--sp-1h);
+  font-size: var(--fs-base);
+  color: var(--text-2);
+}
+/* The four bands side by side; two by two on a phone. */
+.bands {
+  list-style: none;
+  margin: var(--sp-4) 0 var(--sp-3);
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-1);
+}
+.bands > li {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.bands > li[data-tone='success'] {
+  background: var(--success-bg);
+  color: var(--success-fg);
+}
+.bands > li[data-tone='warning'] {
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+}
+.bands > li[data-tone='danger'] {
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+.bands > li[data-solid] {
+  background: var(--solid-danger);
+  color: var(--on-primary);
+}
+/* A finding a line, its points in one column of aligned figures. */
+.rules {
+  margin: 0;
+  display: grid;
+  gap: var(--sp-1);
+  font-size: var(--fs-sm);
+  width: 100%;
+}
+.rules > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.rules dt {
+  min-width: 0;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.rules dd {
+  margin: 0;
+  flex: none;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.rules dd[data-zero] {
+  font-weight: 400;
+  color: var(--text-3);
+}
+.simulation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+  gap: var(--sp-6);
+  align-items: start;
+}
+.fields {
+  display: grid;
+  gap: var(--sp-3);
+}
+.result {
+  display: grid;
+  gap: var(--sp-4);
+}
+.score {
+  font-size: var(--fs-xl);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1023px) {
+  .simulation {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .bands {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

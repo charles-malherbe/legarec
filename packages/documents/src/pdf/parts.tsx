@@ -60,15 +60,38 @@ export function IssuerHead({ firm, assets }: { firm: FirmLine; assets: CharteAss
 }
 
 /**
- * The head of a document of the firm with a model of its own (invoice, quote, contract, report): the logo of the kit and the
- * return address under it (Paramètres › Cabinet), then its kind and what it is on the right.
+ * The head of a document of the firm with a model of its own (invoice, quote, contract, report): the logo of the kit, then its
+ * kind and what it is on the right. The address of the firm is printed once in a document (19/12/2026): under the logo
+ * (`sender`, then `identity`, its legal form and its RCS) for a report, in the frame of the parties for the others.
  */
-export function DocHead({ assets, kind, subtitle, sender }: { assets: CharteAssets; kind: ReactNode; subtitle?: ReactNode; sender?: string }): ReactElement {
+export function DocHead({
+  assets,
+  kind,
+  subtitle,
+  sender,
+  identity,
+}: {
+  assets: CharteAssets;
+  kind: ReactNode;
+  subtitle?: ReactNode;
+  sender?: string;
+  identity?: string;
+}): ReactElement {
   return (
     <header className="doc-head">
       <div>
         <img className="logo" src={assets.logo} alt="Logo du cabinet" />
-        {sender && <p className="return">{sender}</p>}
+        {sender && (
+          <p className="return">
+            {sender}
+            {identity && (
+              <>
+                <br />
+                {identity}
+              </>
+            )}
+          </p>
+        )}
       </div>
       <h1 className="kind">
         {kind}

@@ -27,6 +27,7 @@ import {
   type Reminder,
   type ReminderType,
   type Session,
+  directs,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import type { z } from 'zod';
@@ -39,8 +40,8 @@ import { reportPlansWith } from './steering';
 type Info = { request: Request; params: Record<string, unknown> };
 /**
  * The reminders, the litigation, the uncertain sendings and the plans follow the rule of the cases themselves, as the API
- * does (`app.can_read_case`, `app.can_act_on_case`): the Developer under the administrative delegation reads and acts on
- * those of the manager's reach for the Director, never on a case of a Director (question 410, 13/12/2026).
+ * does (`app.can_read_case`, `app.can_act_on_case`): the Developer reads and acts on every case, a Director's
+ * included (19/12/2026).
  */
 const ownedBy = (officerId: string | null) => ({ officerId, officerRole: officerId ? (OFFICERS[officerId]?.role ?? 'CLAIMS_OFFICER') : null });
 const reads = (session: Session, officerId: string | null) => canReadCase(session, ownedBy(officerId));
@@ -508,7 +509,7 @@ const seedUncertain = () => [
 ];
 let uncertain = seedUncertain();
 /** As the API: the Collection manager, the Director on their cases, the Developer for the Director (question 410). */
-const decides = (session: Session) => session.role === 'DIRECTOR' || handlesAsManager(session);
+const decides = (session: Session) => directs(session.role) || handlesAsManager(session);
 /**
  * « Dossiers en échéancier » of a template of the reports (question 471): the plans that run, read as the cases themselves
  * are (a creditor filter never shows another's), as the API.

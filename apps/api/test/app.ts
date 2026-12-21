@@ -81,10 +81,9 @@ export async function startApp(controllers: Type[] = [], { env = {}, services, n
     director: { kind: 'staff', userId: s.director, role: 'DIRECTOR', delegations: [] },
     manager: { kind: 'staff', userId: s.manager, role: 'COLLECTION_MANAGER', delegations: ['ADMINISTRATIVE'] },
     managerAlone: { kind: 'staff', userId: s.manager, role: 'COLLECTION_MANAGER', delegations: [] },
-    // Both of the Developer's: the technical one, and the administrative one, which reads cases for the Director (question 275).
-    developer: { kind: 'staff', userId: s.developer, role: 'DEVELOPER', delegations: ['TECHNICAL', 'ADMINISTRATIVE'] },
-    // Without the administrative delegation: no case at all.
-    developerAlone: { kind: 'staff', userId: s.developer, role: 'DEVELOPER', delegations: ['TECHNICAL'] },
+    // The Developer has the rights of the Director and no delegation (19/12/2026): both callers are the same, kept for older tests.
+    developer: { kind: 'staff', userId: s.developer, role: 'DEVELOPER', delegations: [] },
+    developerAlone: { kind: 'staff', userId: s.developer, role: 'DEVELOPER', delegations: [] },
     officerA: { kind: 'staff', userId: s.officerA, role: 'CLAIMS_OFFICER', delegations: [] },
     officerB: { kind: 'staff', userId: s.officerB, role: 'CLAIMS_OFFICER', delegations: [] },
     // Claims delegations the table does not give: the database must not believe it.
@@ -165,12 +164,7 @@ export async function startApp(controllers: Type[] = [], { env = {}, services, n
 export async function setServices(database: TestDatabase, by: string, values: Partial<Record<ServiceSettingName, string>>): Promise<void> {
   const labels = Object.fromEntries(Object.entries(AI_PROVIDERS).map(([label, name]) => [name, label]));
   for (const [name, value] of Object.entries(values) as [ServiceSettingName, string][]) {
-    const stored =
-      name === 'AI_ENABLED' || name === 'EMAIL_CHECKS_NEW' || name === 'BODACC_ENABLED'
-        ? value === 'true'
-        : name === 'AI_PROVIDER'
-          ? (labels[value] ?? value)
-          : value;
+    const stored = name === 'AI_ENABLED' || name === 'BODACC_ENABLED' ? value === 'true' : name === 'AI_PROVIDER' ? (labels[value] ?? value) : value;
     await database.admin.query(
       `INSERT INTO settings (key, value, updated_by) VALUES ($1, $2::jsonb, $3)
        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, version = settings.version + 1`,

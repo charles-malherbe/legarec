@@ -37,11 +37,17 @@ afterAll(async () => {
 });
 
 describe('scheduled reports', () => {
-  it('are set by the Director and the manager, for members of the team who read figures only', async () => {
+  it('are set by the Director, the Developer (19/12/2026) and the manager, for members of the team who read figures only', async () => {
     const body = { title: 'Synthèse hebdomadaire équipe', frequency: 'WEEKLY', recipients: [test.s.manager, test.s.officerA] };
-    for (const as of ['officerA', 'developer', 'liar']) expect((await add(as, body)).status, as).toBe(403);
-    // Neither the Developer, who reads no case, nor an account of a creditor, nor an unknown one, nor twice the same.
-    for (const recipients of [[test.s.developer], [test.s.partnerA], [randomUUID()], [test.s.manager, test.s.manager], []])
+    for (const as of ['officerA', 'liar']) expect((await add(as, body)).status, as).toBe(403);
+    // The Developer sets one as the Director, in his own name.
+    const his = await made({ ...body, title: 'Synthèse du développeur' }, 'developerAlone');
+    expect(await rows('SELECT created_by FROM scheduled_reports WHERE id = $1', [his])).toEqual([{ created_by: test.s.developer }]);
+    await rows('DELETE FROM scheduled_reports WHERE id = $1', [his]);
+    // Sent to the Developer too (19/12/2026); never to an account of a creditor, an unknown one, nor twice the same.
+    const toDeveloper = await made({ ...body, title: 'Pour le développeur', recipients: [test.s.developer] }, 'director');
+    await rows('DELETE FROM scheduled_reports WHERE id = $1', [toDeveloper]);
+    for (const recipients of [[test.s.partnerA], [randomUUID()], [test.s.manager, test.s.manager], []])
       expect((await add('director', { ...body, recipients })).status, JSON.stringify(recipients)).toBe(422);
     expect((await add('director', { ...body, title: 'Deux\nlignes' })).status).toBe(422);
     expect((await add('director', { ...body, title: 'x'.repeat(81) })).status).toBe(422);
@@ -60,7 +66,7 @@ describe('scheduled reports', () => {
     });
     const offered = manager.scheduledRecipients?.map((item) => item.id) ?? [];
     expect(offered).toEqual(expect.arrayContaining([test.s.director, test.s.manager, test.s.officerA, test.s.officerB]));
-    expect(offered).not.toContain(test.s.developer);
+    expect(offered).toContain(test.s.developer);
     // A recipient sees the figures of the screen, not the settings of the reports.
     const officer = await read('officerA');
     expect(officer.scheduled).toEqual([]);

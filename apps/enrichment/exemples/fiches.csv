@@ -1,0 +1,6 @@
+Référence;Société;Prénom;Nom;E-mail;Téléphone;Code postal;Ville;SIRET;Remarque
+F-001;Café des Tests Élégants;Zoé;Lefèvre-Fictif;zoe.lefevre@exemple.fr;01 99 00 12 34;75011;Paris;;Payeur à l’heure
+F-002;Ateliers Exemple SARL;Noël;D’Exemple;;;1000;Bourg-en-Bresse;;"Adresse ; à vérifier"
+F-003;Société Modèle;;;contact@exemple.com;+33199005678;69003;Lyon;;=1+1
+F-004;;;;;;;;73282932000074;SIRET seul
+F-005;;Maëlle;Fictive;;;;Nîmes;;Nom seul : inexploitable

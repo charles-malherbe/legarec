@@ -13,6 +13,7 @@
   "Mandant": { "app": "espace", "route": "/creanciers/demo" },
   "Dossiers": { "app": "espace", "route": "/debiteurs" },
   "Dossier": { "app": "espace", "route": "/debiteurs/demo" },
+  "Enrichissement": { "app": "espace", "route": "/enrichissement" },
   "Echeanciers": { "app": "espace", "route": "/echeanciers" },
   "Relances": { "app": "espace", "route": "/relances" },
   "Telephonie": { "app": "espace", "route": "/appels" },

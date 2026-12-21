@@ -1,5 +1,6 @@
 import { caseCheckResult, caseChoices, caseDetail, caseList, isValidSiren, isValidSiret, type CaseInvoice, type NewCase } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { databaseCode } from '../../platform/database/codes';
@@ -155,7 +156,16 @@ describe('opening a case', () => {
     ).rejects.toThrow();
   });
 
-  it.each(['officerA', 'developer', 'liar'])('is refused to %s, and nothing of it stays', async (as) => {
+  it('is opened by the Developer too, who has the rights of the Director, and acted on in his own name (19/12/2026)', async () => {
+    expect((await call('developer', 'POST', '/check', { creditorId: creditor.id, number: siren() })).status).toBe(200);
+    for (const toMe of [true, false]) {
+      const answer = await call('developer', 'POST', '', opening({ toMe }));
+      expect(answer.status, `toMe ${String(toMe)}`).toBe(200);
+      expect((await detail('developer', (answer.body as { id: string }).id)).canAct, `toMe ${String(toMe)}`).toBe(true);
+    }
+  });
+
+  it.each(['officerA', 'liar'])('is refused to %s, and nothing of it stays', async (as) => {
     const before = await rows('SELECT count(*) FROM debtors');
     expect((await call(as, 'POST', '', opening())).status).toBe(as === 'liar' ? 404 : 403);
     expect(await rows('SELECT count(*) FROM debtors')).toEqual(before);
@@ -246,6 +256,35 @@ describe('the same debtor', () => {
     });
   });
 
+  it('answers to the SIRET of its company, with its reference when the reader sees several, never for a sole trader (20/12/2026)', async () => {
+    const number = siren();
+    const siret = Array.from({ length: 100 }, (_, n) => `${number}${String(n).padStart(5, '0')}`).find((value) => isValidSiret(value))!;
+    const siretOfOther = Array.from({ length: 100 }, (_, n) => `${siren()}${String(n).padStart(5, '0')}`).find((value) => isValidSiret(value))!;
+    const first = await open('manager', { number, name: 'Scierie du Lac' });
+    await rows('UPDATE cases SET debtor_siret = $2 WHERE id = $1', [first.id, siret]);
+    expect(await detail('manager', siret)).toMatchObject({ id: first.id, path: siret });
+    const second = await open('manager', { creditorId: other.id, mandateId: other.mandate, number, name: 'Scierie du Lac', contacts: [] });
+    await rows('UPDATE cases SET debtor_siret = $2 WHERE id = $1', [second.id, siret]);
+    for (const made of [first, second]) {
+      const path = `${siret}-${made.reference}`;
+      expect(await detail('manager', made.id)).toMatchObject({ id: made.id, path });
+      expect(await detail('manager', path)).toMatchObject({ id: made.id, path });
+    }
+    // The case of a colleague by its SIRET: « Accès refusé », as by its identifier (20/12/2026); an unknown SIRET: not found.
+    expect((await call('officerA', 'GET', `/${siret}`)).status).toBe(403);
+    const unknown = await call('officerA', 'GET', `/${siretOfOther}`);
+    expect(unknown.status, JSON.stringify(unknown.body)).toBe(404);
+    await rows('UPDATE cases SET officer_id = $2 WHERE id = $1', [first.id, test.s.officerA]);
+    expect(await detail('officerA', siret)).toMatchObject({ id: first.id, path: siret });
+    expect((await call('officerA', 'GET', `/${siret}-${second.reference}`)).status).toBe(403);
+    // By the SIRET alone, the open one rather than the closed one.
+    await rows("UPDATE cases SET status = 'LOST', closed_on = current_date WHERE id = $1", [second.id]);
+    expect((await detail('manager', siret)).id).toBe(first.id);
+    await rows("UPDATE debtors SET kind = 'SOLE_TRADER' WHERE siren = $1", [number]);
+    expect((await detail('manager', first.id)).path).toBe(first.id);
+    await rows('UPDATE cases SET officer_id = NULL WHERE id = $1', [first.id]);
+  });
+
   it('is opened once by two people at the same time, for two creditors', async () => {
     const number = siren();
     await Promise.all([open('manager', { number }), open('director', { creditorId: other.id, mandateId: other.mandate, number })]);
@@ -309,7 +348,7 @@ describe('what is owed', () => {
 });
 
 describe('who reads what', () => {
-  it('follows the role: the Director all, the manager those of the team and of nobody, an officer theirs, the Developer none without the administrative delegation', async () => {
+  it('follows the role: the Director and the Developer all, the manager those of the team and of nobody, an officer theirs (19/12/2026)', async () => {
     const { s } = test;
     expect(await ids('director')).toEqual(expect.arrayContaining(Object.values(s.cases)));
     const manager = await ids('manager');
@@ -317,34 +356,38 @@ describe('who reads what', () => {
     expect(manager).not.toContain(s.cases.ofDirector);
     expect(await ids('officerA')).toEqual([s.cases.ofA]);
     expect(await ids('liar')).toEqual([s.cases.ofA]);
-    expect((await call('developerAlone', 'POST', '/search', { query: '' })).status).toBe(403);
-    // With it, those of the manager's scope, read for the Director (question 275).
-    const delegate = await ids('developer');
-    expect(delegate).toEqual(expect.arrayContaining([s.cases.ofA, s.cases.ofB, s.cases.unassigned]));
-    expect(delegate).not.toContain(s.cases.ofDirector);
+    // The Developer reads every case as the Director, a Director's included, without any delegation (19/12/2026).
+    for (const as of ['developer', 'developerAlone']) expect(await ids(as), as).toEqual(expect.arrayContaining(Object.values(s.cases)));
     // A case of someone else is refused, an unknown one is not found (question 141).
     for (const [as, id, status] of [
       ['manager', s.cases.ofDirector, 403],
       ['officerA', s.cases.ofB, 403],
       ['officerA', randomUUID(), 404],
       ['officerA', s.cases.ofA, 200],
-      ['developerAlone', s.cases.ofA, 403],
+      ['developerAlone', s.cases.ofA, 200],
       ['developer', s.cases.ofA, 200],
-      ['developer', s.cases.ofDirector, 403],
+      ['developer', s.cases.ofDirector, 200],
       ['director', s.cases.ofB, 200],
     ] as const)
       expect((await call(as, 'GET', `/${id}`)).status, `${as} ${id}`).toBe(status);
   });
 
-  it('lets the Developer act for the Director on a case he reads, his actions noted with both names (questions 275 and 410)', async () => {
+  it("lets the Developer act in his own name on a case of an officer, and on a Director's too (19/12/2026, « sans limite »)", async () => {
     expect((await detail('developer', test.s.cases.ofB)).canAct).toBe(true);
     expect((await call('developer', 'POST', `/${test.s.cases.ofB}/notes`, { text: 'Essai du Développeur' })).status).toBe(204);
+    expect((await call('developerAlone', 'POST', `/${test.s.cases.ofB}/notes`, { text: 'Sans délégation' })).status).toBe(204);
     expect(
       await rows("SELECT on_behalf_of_id FROM case_events WHERE case_id = $1 AND actor_id = $2 AND kind = 'CASE_NOTE'", [test.s.cases.ofB, test.s.developer]),
-    ).toEqual([{ on_behalf_of_id: test.s.director }]);
-    // Never a case of a Director, and nothing without the delegation.
-    expect((await call('developer', 'POST', `/${test.s.cases.ofDirector}/notes`, { text: 'Essai' })).status).toBe(404);
-    expect((await call('developerAlone', 'POST', `/${test.s.cases.ofB}/notes`, { text: 'Essai' })).status).toBe(403);
+    ).toEqual([{ on_behalf_of_id: null }, { on_behalf_of_id: null }]);
+    // A case of a Director: acted on as well, in his own name.
+    expect((await detail('developer', test.s.cases.ofDirector)).canAct).toBe(true);
+    expect((await call('developer', 'POST', `/${test.s.cases.ofDirector}/notes`, { text: 'Essai' })).status).toBe(204);
+    expect(
+      await rows("SELECT on_behalf_of_id FROM case_events WHERE case_id = $1 AND actor_id = $2 AND kind = 'CASE_NOTE'", [
+        test.s.cases.ofDirector,
+        test.s.developer,
+      ]),
+    ).toEqual([{ on_behalf_of_id: null }]);
   });
 
   it('never shows an officer anything of another one, in a search either', async () => {
@@ -427,16 +470,19 @@ describe('who reads what', () => {
 });
 
 describe('giving a case', () => {
-  it('is the right of the Director, or of the manager on their behalf, and is written in its history', async () => {
+  it('is the right of the Director and of the Developer, or of the manager on their behalf, and is written in its history', async () => {
     const { id } = await open('manager', { toMe: false });
-    for (const as of ['managerAlone', 'officerA', 'developerAlone'])
-      expect((await call(as, 'POST', '/assign', { ids: [id], officerId: test.s.officerA })).status, as).toBe(403);
+    for (const as of ['managerAlone', 'officerA']) expect((await call(as, 'POST', '/assign', { ids: [id], officerId: test.s.officerA })).status, as).toBe(403);
     expect((await call('manager', 'POST', '/assign', { ids: [id], officerId: test.s.officerA })).status).toBe(204);
     expect(await officerOf(id)).toBe(test.s.officerA);
     expect((await detail('manager', id)).history[0]).toMatchObject({ title: 'Dossier attribué', actor: 'Remi Test', onBehalfOf: 'Dora Test' });
     expect(await ids('officerA')).toContain(id);
     expect((await call('director', 'POST', '/assign', { ids: [id], officerId: test.s.officerB })).status).toBe(204);
     expect(await ids('officerA')).not.toContain(id);
+    // The Developer gives it in his own name, without any delegation (19/12/2026).
+    expect((await call('developerAlone', 'POST', '/assign', { ids: [id], officerId: test.s.officerA })).status).toBe(204);
+    expect(await officerOf(id)).toBe(test.s.officerA);
+    expect((await detail('manager', id)).history[0]).toMatchObject({ title: 'Dossier attribué', actor: 'Devon Test', onBehalfOf: null });
   });
 
   it('never goes to whoever handles no case, nor touches one that is not seen', async () => {
@@ -1013,9 +1059,9 @@ describe('PostgreSQL itself', () => {
     );
   };
 
-  it('lets the Director and the manager open a new case, for themselves or for nobody', async () => {
+  it('lets the Director, the Developer and the manager open a new case, for themselves or for nobody', async () => {
     const { director, officerA } = test.s;
-    for (const as of ['director', 'manager'] as const) {
+    for (const as of ['director', 'developer', 'manager'] as const) {
       expect(await insert(as), as).toBe(1);
       expect(await insert(as, { officerId: officerA }), as).toBe('42501');
       expect(await insert(as, { status: 'REMINDER' }), as).toBe('42501');
@@ -1024,7 +1070,7 @@ describe('PostgreSQL itself', () => {
     expect(await insert('director', { officerId: null })).toBe('42501');
     expect(await insert('manager', { officerId: null })).toBe(1);
     expect(await insert('manager', { officerId: director })).toBe('42501');
-    for (const as of ['officerA', 'developer'] as const) expect(await insert(as), as).toBe('42501');
+    expect(await insert('officerA'), 'officerA').toBe('42501');
   });
 
   it('names no debtor for anyone else, and never an individual with a number', async () => {
@@ -1032,7 +1078,9 @@ describe('PostgreSQL itself', () => {
       (kind: string, number: string | null): Work =>
       (tx) =>
         tx.$queryRaw`SELECT app.open_debtor(${kind}::debtor_kind, 'X', ${number}, NULL)`;
-    for (const as of ['officerA', 'developer'] as const) expect(await answer(as, debtor('COMPANY', siren())), as).toBe('42501');
+    expect(await answer('officerA', debtor('COMPANY', siren()))).toBe('42501');
+    // The Developer, as the Director (19/12/2026).
+    expect(await answer('developer', debtor('COMPANY', siren()))).toHaveLength(1);
     for (const [kind, number] of [
       ['INDIVIDUAL', siren()],
       ['COMPANY', null],
@@ -1045,11 +1093,13 @@ describe('PostgreSQL itself', () => {
     const { id } = await open('manager');
     const [contact] = await rows<{ id: string }>('SELECT id FROM case_contacts WHERE case_id = $1', [id]);
     const note: Work = (tx) => tx.$executeRaw`SELECT app.note_contact(${contact!.id}::uuid, 'VERIFIED')`;
-    for (const as of ['director', 'officerA', 'developer'] as const) expect(await answer(as, note), as).toBe('42501');
+    for (const as of ['director', 'officerA'] as const) expect(await answer(as, note), as).toBe('42501');
     const seen: Work = (tx) => tx.caseContactEvent.count({ where: { caseId: id } });
     expect([await answer('director', seen), await answer('manager', seen), await answer('officerA', seen), await answer('developer', seen)]).toEqual([
-      2, 2, 0, 0,
+      2, 2, 0, 2,
     ]);
+    // The Developer acts on the manager's case in his own name (19/12/2026).
+    expect(await answer('developer', note)).toBe(1);
     for (const statement of ["UPDATE case_contact_events SET what = 'CHANGED'", 'DELETE FROM case_contact_events'])
       await expect(rows(statement)).rejects.toThrow();
   });
@@ -1141,9 +1191,8 @@ describe('the debtor, corrected (question 138)', () => {
     const correct = (as: string, id: string, body: object) => call(as, 'PUT', `/${id}/debtor`, body);
     expect((await detail('manager', mine.id)).correctable).toMatchObject({ name: 'Menuiserie Arnol', kind: 'COMPANY', hasSiren: true });
     expect((await detail('officerA', theirs.id)).correctable).toBeNull();
-    // The Developer only under the administrative delegation, for the Director (question 410: below).
-    for (const as of ['officerA', 'developerAlone'])
-      expect((await correct(as, theirs.id, { kind: 'COMPANY', name: 'X', seen: 'Menuiserie Arnol' })).status, as).toBe(403);
+    // The Developer corrects it too, in his own name (19/12/2026: below).
+    for (const as of ['officerA']) expect((await correct(as, theirs.id, { kind: 'COMPANY', name: 'X', seen: 'Menuiserie Arnol' })).status, as).toBe(403);
     // A debtor with a SIREN is never an individual; the name shown must be the one known.
     expect((await correct('manager', mine.id, { kind: 'INDIVIDUAL', name: 'Menuiserie Arnal', seen: 'Menuiserie Arnol' })).status).toBe(422);
     expect((await correct('manager', mine.id, { kind: 'COMPANY', name: 'Menuiserie Arnal', seen: 'Autre nom' })).body).toEqual({ code: 'CHANGED' });
@@ -1214,14 +1263,11 @@ describe('the debtor, corrected (question 138)', () => {
   });
 });
 
-describe('the debtor corrected by the Developer for the Director (question 410)', () => {
-  /** The Developer straight in the database: acting for the Director, with a delegation, or not. */
-  const asDeveloper = <T>(actingFor: 'ADMINISTRATIVE' | 'TECHNICAL' | undefined, work: (tx: Transaction) => Promise<T>) =>
+describe('the debtor corrected by the Developer in his own name (question 410, 19/12/2026)', () => {
+  /** The Developer straight in the database, as the API runs him: without any delegation. */
+  const asDeveloper = <T>(work: (tx: Transaction) => Promise<T>) =>
     test.pool
-      .run(
-        { kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: ['TECHNICAL', 'ADMINISTRATIVE'], ...(actingFor ? { actingFor } : {}) },
-        work,
-      )
+      .run({ kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: [] }, work)
       .catch((error: unknown) => databaseCode(error) ?? String(error));
   const siretOf = (number: string) => Array.from({ length: 100 }, (_, n) => `${number}${String(n).padStart(5, '0')}`).find((value) => isValidSiret(value))!;
   const details = (siret: string, city = 'Lyon') => ({ siret, address: '3 quai Perrache', postalCode: '69002', city, contactName: '', contactTitle: '' });
@@ -1240,7 +1286,7 @@ describe('the debtor corrected by the Developer for the Director (question 410)'
     (await call(as, 'PUT', `/${made.id}/debtor-details`, details(siretOf(made.number), 'Paris'))).status,
   ];
 
-  it('corrects it, changes its details and confirms its address, on a case of an officer and of the manager, for the Director', async () => {
+  it('corrects it, changes its details and confirms its address, on a case of an officer and of the manager, in his own name', async () => {
     for (const [officer, reader] of [
       [test.s.officerA, 'officerA'],
       [test.s.manager, 'manager'],
@@ -1258,83 +1304,57 @@ describe('the debtor corrected by the Developer for the Director (question 410)'
           made.id,
           done,
         ]),
-      ).toEqual(done.map((kind) => ({ kind, actor_id: test.s.developer, on_behalf_of_id: test.s.director })));
+      ).toEqual(done.map((kind) => ({ kind, actor_id: test.s.developer, on_behalf_of_id: null })));
       const [{ debtor_id: debtorId }] = (await rows<{ debtor_id: string }>('SELECT debtor_id FROM cases WHERE id = $1', [made.id])) as [{ debtor_id: string }];
       expect(
         await rows('SELECT action, on_behalf_of_id FROM audit_log WHERE entity_id = ANY($1::uuid[]) AND actor_id = $2 ORDER BY occurred_at, id', [
           [made.id, debtorId],
           test.s.developer,
         ]),
-      ).toEqual(['DEBTOR_CORRECTED', 'DEBTOR_ADDRESS_CONFIRMED', 'DEBTOR_DETAILS_CHANGED'].map((action) => ({ action, on_behalf_of_id: test.s.director })));
-      // The history of the case shows both names.
+      ).toEqual(['DEBTOR_CORRECTED', 'DEBTOR_ADDRESS_CONFIRMED', 'DEBTOR_DETAILS_CHANGED'].map((action) => ({ action, on_behalf_of_id: null })));
+      // The history of the case shows his name alone.
       expect((await detail(reader, made.id)).history.map((entry) => [entry.title, entry.actor, entry.onBehalfOf])).toEqual(
         expect.arrayContaining([
-          ['Débiteur corrigé', 'Devon Test', 'Dora Test'],
-          ['Coordonnées du débiteur modifiées', 'Devon Test', 'Dora Test'],
-          ['Adresse confirmée', 'Devon Test', 'Dora Test'],
+          ['Débiteur corrigé', 'Devon Test', null],
+          ['Coordonnées du débiteur modifiées', 'Devon Test', null],
+          ['Adresse confirmée', 'Devon Test', null],
         ]),
       );
     }
   });
 
-  it('is refused without the delegation, once it is withdrawn, and on a case of a Director, by the API and by PostgreSQL', async () => {
+  it('needs no delegation, and corrects a case of a Director too, by the API and by PostgreSQL (19/12/2026, « sans limite »)', async () => {
     const name = 'Charpentes Vidal';
     const made = await held(test.s.officerA, name);
-    // Without the delegation, the route lets nothing through.
-    expect((await call('developerAlone', 'GET', `/${made.id}`)).status).toBe(403);
-    expect(await tries('developerAlone', made, name)).toEqual([403, 403, 403]);
-    // Nor does PostgreSQL, whatever the API lets through: without acting for the Director, or acting with the technical delegation.
-    for (const actingFor of [undefined, 'TECHNICAL'] as const) {
-      expect(
-        await asDeveloper(actingFor, (tx) => tx.$queryRaw`SELECT app.correct_debtor(${made.id}::uuid, 'COMPANY'::debtor_kind, 'X', ${name})`),
-        actingFor,
-      ).toBe('42501');
-      expect(
-        await asDeveloper(actingFor, (tx) => tx.$queryRaw`SELECT app.change_debtor_details(${made.id}::uuid, NULL, 'X', '75002', 'Paris', NULL, NULL)`),
-        actingFor,
-      ).toBe('42501');
-      expect(await asDeveloper(actingFor, (tx) => tx.$queryRaw`SELECT app.confirm_debtor_address(${made.id}::uuid, ${made.returned}::uuid)`), actingFor).toBe(
-        '42501',
-      );
-    }
-    // Withdrawn by the Director, the session still naming it: refused from the start of the transaction.
-    const [withdrawn] = await rows<{ granted_by: string }>(
-      "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND delegate_role = 'DEVELOPER' AND withdrawn_at IS NULL RETURNING granted_by",
-    );
-    try {
-      expect(await tries('developer', made, name)).toEqual([403, 403, 403]);
-    } finally {
-      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'DEVELOPER', $1)", [withdrawn!.granted_by]);
-    }
-    // A case of a Director is not even shown to him, and PostgreSQL finds none.
+    // Without any delegation, the Developer reads it and may correct it (19/12/2026).
+    expect((await detail('developerAlone', made.id)).correctable).toMatchObject({ name, kind: 'COMPANY', hasSiren: true });
+    // A case of a Director: corrected as well, in his own name.
     const theirs = await held(test.s.director, 'Charpentes Lagarde');
-    expect(await tries('developer', theirs, 'Charpentes Lagarde')).toEqual([404, 404, 404]);
-    expect(
-      await asDeveloper('ADMINISTRATIVE', async (tx) => [
-        ...(await tx.$queryRaw<
-          { done: string | null }[]
-        >`SELECT app.correct_debtor(${theirs.id}::uuid, 'COMPANY'::debtor_kind, 'X', 'Charpentes Lagarde') AS done`),
-        ...(await tx.$queryRaw<
-          { done: string | null }[]
-        >`SELECT app.change_debtor_details(${theirs.id}::uuid, NULL, 'X', '75002', 'Paris', NULL, NULL) AS done`),
-        ...(await tx.$queryRaw<{ done: string | null }[]>`SELECT app.confirm_debtor_address(${theirs.id}::uuid, ${theirs.returned}::uuid) AS done`),
-      ]),
-    ).toEqual([{ done: null }, { done: null }, { done: null }]);
-    // Nothing changed on either.
+    expect((await detail('developer', theirs.id)).correctable).toMatchObject({ name: 'Charpentes Lagarde', kind: 'COMPANY', hasSiren: true });
+    expect(await tries('developer', theirs, 'Charpentes Lagarde')).toEqual([204, 204, 204]);
+    // PostgreSQL lets him too.
+    const other = await held(test.s.director, 'Charpentes Bouvier');
+    expect(await asDeveloper((tx) => tx.$queryRaw`SELECT app.confirm_debtor_address(${other.id}::uuid, ${other.returned}::uuid) AS done`)).toEqual([
+      { done: 'DONE' },
+    ]);
+    // On the officer's case, without any delegation: done.
+    expect(await tries('developerAlone', made, name)).toEqual([204, 204, 204]);
     expect(
       await rows(
         'SELECT d.name, c.debtor_city, c.address_check_since IS NOT NULL AS to_check FROM cases c JOIN debtors d ON d.id = c.debtor_id WHERE c.id = ANY($1::uuid[]) ORDER BY d.name',
-        [[made.id, theirs.id]],
+        [[made.id, theirs.id, other.id]],
       ),
     ).toEqual([
-      { name: 'Charpentes Lagarde', debtor_city: 'Voiron', to_check: true },
-      { name: 'Charpentes Vidal', debtor_city: 'Voiron', to_check: true },
+      { name: 'Charpentes Bouvier', debtor_city: 'Voiron', to_check: false },
+      { name: 'Charpentes Lagarde SAS', debtor_city: 'Paris', to_check: false },
+      { name: 'Charpentes Vidal SAS', debtor_city: 'Paris', to_check: false },
     ]);
     expect(
-      await rows("SELECT 1 FROM case_events WHERE case_id = ANY($1::uuid[]) AND kind IN ('DEBTOR_CORRECTED', 'DEBTOR_DETAILS_CHANGED', 'ADDRESS_CONFIRMED')", [
-        [made.id, theirs.id],
-      ]),
-    ).toEqual([]);
+      await rows(
+        "SELECT DISTINCT actor_id, on_behalf_of_id FROM case_events WHERE case_id = ANY($1::uuid[]) AND kind IN ('DEBTOR_CORRECTED', 'DEBTOR_DETAILS_CHANGED', 'ADDRESS_CONFIRMED')",
+        [[made.id, theirs.id, other.id]],
+      ),
+    ).toEqual([{ actor_id: test.s.developer, on_behalf_of_id: null }]);
   });
 });
 
@@ -1416,6 +1436,58 @@ describe('what Resend said of a case (question 226)', () => {
     expect(JSON.stringify(reminders)).not.toMatch(/rebonds\.test|REFUSED/u);
     // Nobody else sees any of it.
     expect((await call('officerA', 'GET', `/${id}`)).status).toBe(403);
+  });
+});
+
+describe('Hunter.io, removed (19/12/2026)', () => {
+  it('erases its key, its settings and what waited for it, and keeps aside the addresses it had set aside', async () => {
+    const { s } = test;
+    const { id } = await open('manager');
+    const [aside] = await rows<{ id: string }>(
+      `INSERT INTO case_contacts (case_id, creditor_id, kind, label, value, value_normalized, source, status, email_check, email_checked_at, invalidated_at)
+       SELECT id, creditor_id, 'EMAIL', 'Dirigeant', 'ancien@verifie.test', 'ancien@verifie.test', 'CREDITOR', 'INVALID', 'INVALID', '2026-12-14T08:00:00Z', '2026-12-14T08:00:00Z'
+       FROM cases WHERE id = $1 RETURNING id`,
+      [id],
+    );
+    await rows(
+      "INSERT INTO case_contact_events (case_id, creditor_id, contact_id, actor_label, what) SELECT case_id, creditor_id, id, 'Application', 'INVALIDATED' FROM case_contacts WHERE id = $1",
+      [aside!.id],
+    );
+    // What the release before leaves behind, beside what others keep.
+    await rows("INSERT INTO vault_secrets (id, name, value_cipher) VALUES (gen_random_uuid(), 'HUNTER_API_KEY', 'x')");
+    for (const key of ['technical.verification.mode', 'technical.verification.monthly', 'technical.verification.new', 'technical.bodacc.enabled'])
+      await rows('INSERT INTO settings (key, value, updated_by) VALUES ($1, $2, $3) ON CONFLICT (key) DO NOTHING', [key, 'true', s.director]);
+    for (const [name, done] of [
+      ['verify-email', false],
+      ['verify-emails', false],
+      ['verify-email', true],
+      ['bodacc-debtor', false],
+    ] as const)
+      await rows("INSERT INTO outbox (queue, name, payload, actor_kind, done_at) VALUES ('checks', $1, '{\"hunter\": true}', 'SYSTEM', $2)", [
+        name,
+        done ? new Date() : null,
+      ]);
+    await rows(readFileSync(new URL('../../../prisma/migrations/20261219120000_drop_hunter/migration.sql', import.meta.url), 'utf8'));
+    expect(await rows("SELECT 1 FROM vault_secrets WHERE name = 'HUNTER_API_KEY'")).toEqual([]);
+    expect(await rows("SELECT key FROM settings WHERE key LIKE 'technical.verification.%' OR key = 'technical.bodacc.enabled'")).toEqual([
+      { key: 'technical.bodacc.enabled' },
+    ]);
+    expect(await rows("SELECT name, done_at IS NOT NULL AS done FROM outbox WHERE payload ? 'hunter' ORDER BY name")).toEqual([
+      { name: 'bodacc-debtor', done: false },
+      { name: 'verify-email', done: true },
+    ]);
+    // Still forced on the owner of the tables.
+    expect(await rows("SELECT relname FROM pg_class WHERE relname IN ('settings', 'vault_secrets', 'outbox') AND NOT relforcerowsecurity")).toEqual([]);
+    await rows("DELETE FROM outbox WHERE payload ? 'hunter'");
+    await rows("DELETE FROM settings WHERE key = 'technical.bodacc.enabled'");
+    const seen = await detail('manager', id);
+    expect(seen.invalidEmails).toEqual([{ id: aside!.id, value: 'ancien@verifie.test', note: 'vérification Hunter.io le 14/12', cause: 'CHECK' }]);
+    expect(seen.contacts.map((contact) => contact.id)).not.toContain(aside!.id);
+    // « Utiliser quand même ».
+    expect((await call('manager', 'PUT', `/${id}/coordinates/${aside!.id}`, { status: 'UNVERIFIED' })).status).toBe(204);
+    const restored = await detail('manager', id);
+    expect(restored.invalidEmails).toEqual([]);
+    expect(restored.contacts).toContainEqual({ id: aside!.id, kind: 'EMAIL', value: 'ancien@verifie.test', verified: false });
   });
 });
 

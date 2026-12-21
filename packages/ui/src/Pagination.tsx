@@ -1,4 +1,4 @@
-import { UnstyledButton } from '@mantine/core';
+import { UnstyledButton } from './shadcn/unstyled-button';
 import { useState, type ReactNode } from 'react';
 import { Bouton } from './Bouton';
 import css from './Pagination.module.css';

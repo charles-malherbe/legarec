@@ -62,7 +62,7 @@ const openWithAddress = (path: string) =>
     </MemoryRouter>,
   );
 const signIn = async (email: string, password: string) => {
-  await userEvent.type(await screen.findByLabelText('Adresse e-mail'), email);
+  await userEvent.type(await screen.findByLabelText('Identifiant'), email);
   await userEvent.type(screen.getByLabelText('Mot de passe'), password);
   await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
 };
@@ -73,6 +73,34 @@ describe('login', () => {
     await signIn('cl@legarec.fr', 'motdepasse12');
     expect(await screen.findByRole('heading', { name: 'Bonjour Camille' })).toBeVisible();
     expect(await screen.findByText("Équipe aujourd'hui")).toBeVisible();
+  });
+  it('signs in with the identifier prénom.nom, whatever its capitals and accents, and says how (19/12/2026)', async () => {
+    let sent: unknown;
+    server.use(
+      http.post('/api/auth/login', async ({ request }) => {
+        sent = await request.clone().json();
+        return undefined;
+      }),
+    );
+    open('/connexion');
+    const field = await screen.findByLabelText('Identifiant');
+    expect(field).toHaveAttribute('placeholder', 'prénom.nom');
+    expect(field).toHaveAccessibleDescription('Votre identifiant prénom.nom, ou votre adresse e-mail.');
+    expect(screen.queryByLabelText('Adresse e-mail')).toBeNull();
+    await signIn('Camille.Laurént', 'motdepasse12');
+    expect(await screen.findByRole('heading', { name: 'Bonjour Camille' })).toBeVisible();
+    expect(sent).toEqual({ identifier: 'Camille.Laurént', password: 'motdepasse12', portal: 'espace', remember: false });
+  });
+  it('says the identifier or the password is wrong, without telling which', async () => {
+    open('/connexion');
+    await signIn('camille.laurent', 'x');
+    expect(await screen.findByText(/Identifiant ou mot de passe incorrect\. Il vous reste 4 tentatives/)).toBeVisible();
+  });
+  it('asks for the identifier before sending anything', async () => {
+    open('/connexion');
+    await userEvent.type(await screen.findByLabelText('Mot de passe'), 'motdepasse12');
+    await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+    expect(await screen.findByText('Saisissez votre identifiant ou votre adresse e-mail.')).toBeVisible();
   });
   it('counts attempts then locks the account', async () => {
     open('/connexion');
@@ -89,14 +117,13 @@ describe('login', () => {
     expect(await screen.findByText(/incorrect/)).toBeVisible();
     expect(screen.queryByText(/compte créancier/)).toBeNull();
   });
-  it('requires two factors for the Developer, who sees no case data', async () => {
+  it('requires two factors for the Developer, who then sees the home of the Director (19/12/2026)', async () => {
     open('/connexion');
     await signIn('support@legarec.fr', 'motdepasse12');
     expect(await screen.findByRole('heading', { name: 'Vérification en deux étapes' })).toBeVisible();
     await userEvent.click(screen.getByLabelText('Chiffre 1 sur 6'));
     await userEvent.keyboard('123456');
-    expect(await screen.findByText('Aucun dossier pour ce rôle')).toBeVisible();
-    expect(screen.queryByText('Bâtiplus SAS')).toBeNull();
+    expect(await screen.findByRole('heading', { name: /^Bonjour / })).toBeVisible();
   });
   it('closes the sign-in after five wrong codes, and says so', async () => {
     open('/connexion');
@@ -186,7 +213,7 @@ describe('second factor of the sign-in', () => {
     await userEvent.click(screen.getByLabelText('Chiffre 1 sur 6'));
     await userEvent.keyboard(code);
   };
-  const isIn = async () => expect(await screen.findByText('Aucun dossier pour ce rôle')).toBeVisible();
+  const isIn = async () => expect(await screen.findByRole('heading', { name: /^Bonjour / })).toBeVisible();
   it.each([
     ['too many attempts of the network', () => HttpResponse.json({ code: 'TOO_MANY' }, { status: 429 }), /Trop de tentatives depuis votre réseau/],
     ['a service away', () => HttpResponse.json({ code: 'UNAVAILABLE' }, { status: 503 }), /Le service ne répond pas/],
@@ -198,7 +225,7 @@ describe('second factor of the sign-in', () => {
     server.use(http.post('/api/auth/two-factor', refusal, { once: true }));
     await typeCode();
     expect(await screen.findByText(text)).toHaveTextContent(/\S/);
-    expect(screen.queryByText('Aucun dossier pour ce rôle')).toBeNull();
+    expect(screen.queryByRole('heading', { name: /^Bonjour / })).toBeNull();
     await typeCode();
     await isIn();
   });
@@ -234,7 +261,7 @@ describe('second factor of the sign-in', () => {
     expect(await screen.findByText(/Code incorrect ou expiré/)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Utiliser un code de secours' }));
     await userEvent.click(screen.getByRole('button', { name: '← Retour' }));
-    expect(await screen.findByLabelText('Adresse e-mail')).toHaveValue('support@legarec.fr');
+    expect(await screen.findByLabelText('Identifiant')).toHaveValue('support@legarec.fr');
     await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
     expect(await screen.findByRole('heading', { name: 'Vérification en deux étapes' })).toBeVisible();
     expect(screen.queryByText(/Code incorrect ou expiré/)).toBeNull();
@@ -265,13 +292,13 @@ describe('links received by e-mail', () => {
   };
   it('asks for a link, and says when it cannot', async () => {
     open('/mot-de-passe-oublie');
-    await userEvent.type(await screen.findByLabelText(/Adresse e-mail/), 'cl@legarec.fr');
+    await userEvent.type(await screen.findByLabelText(/Identifiant/), 'cl@legarec.fr');
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer le lien' }));
-    expect(await screen.findByText(/un lien vient d'être envoyé/)).toBeVisible();
+    expect(await screen.findByText(/un lien vient d.être envoyé/)).toBeVisible();
     server.use(http.post('/api/auth/forgot-password', () => HttpResponse.json({ code: 'TOO_MANY' }, { status: 429 })));
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer le lien' }));
     expect(await screen.findByText(/Trop de tentatives depuis votre réseau/)).toBeVisible();
-    expect(screen.queryByText(/un lien vient d'être envoyé/)).toBeNull();
+    expect(screen.queryByText(/un lien vient d.être envoyé/)).toBeNull();
     server.use(http.post('/api/auth/forgot-password', () => HttpResponse.error()));
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer le lien' }));
     expect(await screen.findByText(OFFLINE)).toBeVisible();
@@ -463,12 +490,12 @@ describe('accessibility of the sign-in', () => {
   });
   it('is done from end to end with the keyboard', async () => {
     open('/connexion');
-    await userEvent.type(await screen.findByLabelText('Adresse e-mail'), 'support@legarec.fr');
+    await userEvent.type(await screen.findByLabelText('Identifiant'), 'support@legarec.fr');
     await userEvent.type(screen.getByLabelText('Mot de passe'), 'motdepasse12{Enter}');
     expect(await screen.findByRole('heading', { name: 'Vérification en deux étapes' })).toBeVisible();
     await waitFor(() => expect(screen.getByLabelText('Chiffre 1 sur 6')).toHaveFocus());
     await userEvent.keyboard('123456');
-    expect(await screen.findByText('Aucun dossier pour ce rôle')).toBeVisible();
+    expect(await screen.findByRole('heading', { name: /^Bonjour / })).toBeVisible();
   });
 });
 
@@ -694,15 +721,27 @@ it('restricts technical settings and billing by role', () => {
   expect(canOpen('/parametres/techniques', user('DIRECTOR'))).toBe(true);
   expect(canOpen('/facturation', user('COLLECTION_MANAGER'))).toBe(false);
   expect(canOpen('/facturation', user('COLLECTION_MANAGER', ['ADMINISTRATIVE']))).toBe(true);
-  expect(canOpen('/debiteurs/demo', user('DEVELOPER', ['TECHNICAL']))).toBe(false);
-  // With the administrative delegation (questions 275 and 410): creditors, the screens of the cases, billing.
-  const delegate = user('DEVELOPER', ['TECHNICAL', 'ADMINISTRATIVE']);
-  for (const path of ['/debiteurs', '/debiteurs/demo', '/creanciers', '/creanciers/c1', '/facturation', '/relances', '/appels', '/documents'])
-    expect(canOpen(path, delegate), path).toBe(true);
-  for (const path of ['/debiteurs/nouveau', '/creanciers/nouveau', '/creanciers/c1/modifier', '/rapports']) expect(canOpen(path, delegate), path).toBe(false);
-  expect(delegationFor('/debiteurs/demo', delegate)).toBe('administrative');
+  // The Developer, with the rights of the Director and no delegation (19/12/2026): every screen, in his own name.
+  const developer = user('DEVELOPER');
+  for (const path of [
+    '/debiteurs',
+    '/debiteurs/demo',
+    '/debiteurs/nouveau',
+    '/creanciers',
+    '/creanciers/c1',
+    '/creanciers/nouveau',
+    '/creanciers/c1/modifier',
+    '/facturation',
+    '/relances',
+    '/appels',
+    '/documents',
+    '/rapports',
+    '/parametres/techniques',
+  ])
+    expect(canOpen(path, developer), path).toBe(true);
+  expect(delegationFor('/debiteurs/demo', developer)).toBeNull();
   expect(delegationFor('/debiteurs/demo', user('COLLECTION_MANAGER', ['ADMINISTRATIVE']))).toBeNull();
-  // The section « Performance » of « Rapports » manages the team as `/equipe` did (13/12/2026); « Recouvrement » does not.
+  // The section « Activité de l’équipe » of « Rapports » manages the team as `/equipe` did (13/12/2026); « Recouvrement » does not.
   expect(delegationFor('/rapports', user('COLLECTION_MANAGER', ['ADMINISTRATIVE']), '?onglet=equipe')).toBe('administrative');
   expect(delegationFor('/rapports', user('COLLECTION_MANAGER', ['ADMINISTRATIVE']), '?periode=mois')).toBeNull();
   expect(delegationFor('/rapports', user('COLLECTION_MANAGER'), '?onglet=equipe')).toBeNull();

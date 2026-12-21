@@ -42,37 +42,58 @@
   .label {
     white-space: normal;
   }
-  /* A list never wraps its text: on a narrow page it takes the room it has, never more (« Mode malvoyant », 320 px). */
-  .select {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
 }
-/* The list drawn as the pill: the list itself is transparent and takes the whole pill, the chevron sits over it. */
+/* The pill that opens the menu of the statuses (20/12/2026): its chevron after the label. */
 .choice {
-  position: relative;
-  padding: 0;
+  padding-inline-end: var(--sp-2);
   min-width: 0;
 }
-.select {
-  appearance: none;
-  min-height: var(--sp-8);
-  padding: var(--sp-0h) calc(var(--sp-2h) + var(--sp-4)) var(--sp-0h) var(--sp-2h);
-  border: 0;
-  border-radius: var(--r-full);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
+.choice:focus-visible {
+  outline: 2px solid var(--marine);
+  outline-offset: 2px;
 }
-.choice > svg {
-  position: absolute;
-  right: var(--sp-2);
-  pointer-events: none;
-}
-.choice:focus-within {
+.choice[data-state='open'] {
   border-color: var(--t-fg);
+}
+/* The menu: each status behind a dot of its colour, the current one ticked. */
+.menu {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-md);
+  padding: var(--sp-1);
+  min-width: 14rem;
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--sp-8);
+  padding: var(--sp-1) var(--sp-2h);
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+}
+.item[data-highlighted] {
+  background: var(--surface-2);
+}
+.item[data-state='checked'] {
+  font-weight: 600;
+}
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-full);
+  background: var(--t-solid);
+}
+.itemLabel {
+  flex: 1;
+}
+.tick {
+  display: inline-flex;
+  color: var(--marine-text);
 }

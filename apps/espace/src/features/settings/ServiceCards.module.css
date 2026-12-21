@@ -1,0 +1,33 @@
+.state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--surface-3);
+  font-size: var(--fs-base);
+  color: var(--text-2);
+}
+.line {
+  justify-content: space-between;
+}
+.steps {
+  margin: 0;
+  padding-inline-start: var(--sp-5);
+  display: grid;
+  gap: var(--sp-1h);
+  font-size: var(--fs-base);
+  color: var(--text-2);
+}
+.measure {
+  margin: 0;
+  display: grid;
+  gap: var(--sp-1);
+  font-variant-numeric: tabular-nums;
+}
+/* Facts under a table without padding. */
+.links {
+  padding: var(--sp-4) var(--sp-5);
+  border-top: 1px solid var(--surface-3);
+}

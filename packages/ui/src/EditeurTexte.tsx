@@ -1,9 +1,9 @@
 import { readMessage, writeMessage, type MessageBlock, type MessageRun } from '@legarec/contracts';
-import { RichTextEditor } from '@mantine/tiptap';
-import { useEditor, type JSONContent } from '@tiptap/react';
+import { EditorContent, useEditor, type Editor, type JSONContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { useEffect, useId, useRef } from 'react';
 import { Icone } from './Icone';
+import type { IconName } from './icons';
 import css from './EditeurTexte.module.css';
 import type { LayoutProps } from './types';
 
@@ -78,15 +78,20 @@ const docOf = (text: string): JSONContent => {
   };
 };
 
-const LABELS = {
-  boldControlLabel: 'Gras',
-  italicControlLabel: 'Italique',
-  bulletListControlLabel: 'Liste à puces',
-  orderedListControlLabel: 'Liste numérotée',
-};
+/** The buttons of the toolbar, in two groups: the marks, then the lists. */
+const CONTROLS: { label: string; icon: IconName; active: string; run: (editor: Editor) => void }[][] = [
+  [
+    { label: 'Gras', icon: 'bold', active: 'bold', run: (editor) => editor.chain().focus().toggleBold().run() },
+    { label: 'Italique', icon: 'italic', active: 'italic', run: (editor) => editor.chain().focus().toggleItalic().run() },
+  ],
+  [
+    { label: 'Liste à puces', icon: 'list', active: 'bulletList', run: (editor) => editor.chain().focus().toggleBulletList().run() },
+    { label: 'Liste numérotée', icon: 'list-numbers', active: 'orderedList', run: (editor) => editor.chain().focus().toggleOrderedList().run() },
+  ],
+];
 
 /**
- * Text of a message with a few marks: bold, italic, bullets, numbered items (Tiptap through @mantine/tiptap). It gives
+ * Text of a message with a few marks: bold, italic, bullets, numbered items (Tiptap, its toolbar our own since 19/12/2026). It gives
  * and takes text with marks, never HTML: the API reads it and the template of the e-mail escapes every word
  * (DECISIONS.md, 28/11/2026). Ctrl+B and Ctrl+I as in a word processor; « - » or « 1. » at the start of a line opens a list.
  */
@@ -148,28 +153,36 @@ export function EditeurTexte({ label, value, onChange, help, error, required, di
           </span>
         )}
       </span>
-      <RichTextEditor
-        editor={editor}
-        unstyled
-        labels={LABELS}
-        withTypographyStyles={false}
-        withCodeHighlightStyles={false}
-        classNames={{ root: css.editor, toolbar: css.toolbar, controlsGroup: css.group, control: css.control, content: css.area }}
-        data-invalid={error ? true : undefined}
-        data-disabled={disabled || undefined}
-      >
-        <RichTextEditor.Toolbar aria-label={`Mise en forme : ${label}`}>
-          <RichTextEditor.ControlsGroup>
-            <RichTextEditor.Bold />
-            <RichTextEditor.Italic />
-          </RichTextEditor.ControlsGroup>
-          <RichTextEditor.ControlsGroup>
-            <RichTextEditor.BulletList />
-            <RichTextEditor.OrderedList />
-          </RichTextEditor.ControlsGroup>
-        </RichTextEditor.Toolbar>
-        <RichTextEditor.Content />
-      </RichTextEditor>
+      <div className={css.editor} data-invalid={error ? true : undefined} data-disabled={disabled || undefined}>
+        {/* The icons of the catalogue (Tabler only, 18/12/2026). */}
+        <div role="toolbar" aria-label={`Mise en forme : ${label}`} className={css.toolbar}>
+          {CONTROLS.map((group) => (
+            <div key={group[0]!.label} className={css.group}>
+              {group.map((control) => {
+                const active = editor?.isActive(control.active) ?? false;
+                return (
+                  <button
+                    key={control.label}
+                    type="button"
+                    className={css.control}
+                    aria-label={control.label}
+                    title={control.label}
+                    aria-pressed={active}
+                    data-active={active || undefined}
+                    disabled={disabled}
+                    // The selection stays in the text.
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => editor && control.run(editor)}
+                  >
+                    <Icone icon={control.icon} size={16} />
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+        <EditorContent editor={editor} className={css.area} />
+      </div>
       {help && !error && (
         <span id={`${id}-help`} className={css.help}>
           {help}

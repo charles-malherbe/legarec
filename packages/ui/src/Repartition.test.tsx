@@ -24,5 +24,15 @@ it('writes the values as asked', () => {
     <Repartition label="Montants par statut" data={[{ name: 'Soldé', value: 1200, color: 'var(--success)' }]} valueFormatter={(value) => `${value} €`} />,
   );
   expect(screen.getByRole('img', { name: 'Montants par statut : Soldé 1200 €' })).toBeInTheDocument();
-  expect(screen.getByText('1200 €')).toBeVisible();
+  // The figure, then its unit written smaller (Chiffre).
+  expect(screen.getByText('1200').closest('strong')).toHaveTextContent('1200 €');
+});
+
+it('draws steps that follow each other as one bar, a share of nothing left out of it but written', async () => {
+  const { container } = renderUi(<Repartition variant="bar" label="Dossiers par statut" data={STATUSES} />);
+  const bar = screen.getByRole('img', { name: 'Dossiers par statut : En relance 31, Soldé 12, Contentieux 0' });
+  expect([...bar.children].map((part) => (part as HTMLElement).style.flexGrow)).toEqual(['31', '12']);
+  expect(screen.getByText('Contentieux')).toBeVisible();
+  expect(container.querySelector('svg')).toBeNull();
+  expect(await axeViolations(document.body)).toEqual([]);
 });

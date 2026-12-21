@@ -1,6 +1,6 @@
 import {
   administersOffice,
-  hasDelegation,
+  directs,
   integrationStates,
   isDirectorField,
   isFirmIdentity,
@@ -54,7 +54,7 @@ const SERVICE_MODE_ACTIONS: Record<string, readonly [AuditAction, AuditAction]> 
   'courriers.mode': ['LETTER_SERVER_SET_TO_PRODUCTION', 'LETTER_SERVER_SET_TO_TEST'],
   'smspartner.mode': ['SMS_SET_TO_PRODUCTION', 'SMS_SET_TO_SIMULATED'],
   'telephonie.mode': ['TELEPHONY_SET_TO_PRODUCTION', 'TELEPHONY_SET_TO_SIMULATED'],
-  'verification.mode': ['EMAIL_CHECKS_SET_TO_PRODUCTION', 'EMAIL_CHECKS_SET_TO_SIMULATED'],
+  'telephonie.licence': ['TELEPHONY_LICENCE_SET_TO_API', 'TELEPHONY_LICENCE_SET_TO_NO_API'],
   'banque.mode': ['BANK_FEED_SET_TO_PRODUCTION', 'BANK_FEED_SET_TO_SIMULATED'],
   'banque.pointage': ['BANK_MATCHING_SET_TO_AUTO', 'BANK_MATCHING_SET_TO_MANUAL'],
   'assistant.enabled': ['AI_SERVER_ENABLED', 'AI_SERVER_DISABLED'],
@@ -132,13 +132,11 @@ export class SettingsController {
           (isServiceMode(id, field.id) || (id === 'stockage' && field.id === 'bucket') || (id === 'telephonie' && field.id.startsWith('archive-')))
             ? { status: 'Sans effet hors production', statusTone: 'neutral' as const }
             : {}),
-          locked: field.locked || (actor.role !== 'DIRECTOR' && scope === 'firm' && isDirectorField(id, field.id)),
+          locked: field.locked || (!directs(actor.role) && scope === 'firm' && isDirectorField(id, field.id)),
         })),
       })),
       tables: await Promise.all(
-        (item.tables ?? []).map((table) =>
-          keys && table.id === 'tools' ? withIntegrationStates(table, keys, letters, chosen, services?.emailChecks.real) : this.table(table),
-        ),
+        (item.tables ?? []).map((table) => (keys && table.id === 'tools' ? withIntegrationStates(table, keys, letters, chosen) : this.table(table))),
       ),
       notes: item.notes ?? [],
     };
@@ -180,7 +178,7 @@ export class SettingsController {
     if (!changes.length) return;
     const identity = changes.filter(({ field }) => scope === 'firm' && isFirmIdentity(id, field));
     const mode = changes.find(({ field }) => scope === 'firm' && isLetterMode(id, field));
-    if ((identity.length || mode) && actor.role !== 'DIRECTOR') throw forbidden();
+    if ((identity.length || mode) && !directs(actor.role)) throw forbidden();
     if (identity.length || mode) requireProof(actor);
     // The modes of the services (07/12/2026): whoever may change the technical settings, with a recent proof to put one
     // in production, as for the letters of the Director.
@@ -251,7 +249,7 @@ export class SettingsController {
 
   private canEdit(scope: Scope, actor: StaffActor): boolean {
     const who = { role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId };
-    return scope === 'technical' ? actor.role === 'DIRECTOR' || hasDelegation(who, 'TECHNICAL') : administersOffice(who);
+    return scope === 'technical' ? directs(actor.role) : administersOffice(who);
   }
 
   /** What the API knows by itself; the services tell theirs with their own lot. */
@@ -292,7 +290,6 @@ export class SettingsController {
       await this.serviceKeys(),
       services.letters ? 'production' : 'test',
       values.text('firm', 'cabinet', 'letters') === 'Production',
-      services.emailChecks.real,
     );
     const integrations = {
       status: active ? `${active} intégration${active > 1 ? 's' : ''} active${active > 1 ? 's' : ''}` : 'Aucune intégration active',
@@ -305,8 +302,11 @@ export class SettingsController {
       integrations,
       courriers: said(services.letters, 'Serveur en production', 'Serveur en test · aucun courrier réel'),
       smspartner: said(services.sms, 'En production', 'Simulés · aucun SMS ne part'),
-      telephonie: said(services.telephony, 'En production', 'Simulée · rien n’est demandé à 3CX'),
-      verification: said(services.emailChecks.real, 'En production', 'Simulée · rien n’est demandé à Hunter.io'),
+      telephonie: said(
+        services.telephony,
+        services.telephonyApi ? 'En production' : 'En production · licence 4 postes, sans clé d’API',
+        'Simulée · rien n’est demandé à 3CX',
+      ),
       assistant: said(aiSetup(services.ai) !== null, 'En service', 'Coupé'),
       ...this.maintenanceStatus(values),
       // The files stay on the disk of the server; with a bucket, the worker keeps a copy of them there (13/12/2026).

@@ -497,3 +497,55 @@
   border-top: 1px solid var(--border);
   border-radius: 0 0 var(--r-sm) var(--r-sm);
 }
+/* « Voir l’accusé de réception » (19/12/2026): its two actions above the file, in the window. */
+.acknowledgment {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.acknowledgment > .viewer {
+  margin: 0;
+}
+
+/* « Rédiger un courrier »: the icon beside the name of a model or a channel. */
+.choiceHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--marine-text);
+}
+.choiceHead strong {
+  color: var(--text);
+}
+.channels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1h);
+}
+.channel {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 56px;
+  padding-block: var(--sp-2);
+  color: var(--marine-text);
+}
+.channel strong {
+  color: var(--text);
+}
+.advised {
+  color: var(--success-fg);
+  font-weight: 500;
+}
+/* The debtor chosen, under the list: where the letter goes, and what already left. */
+.addressed {
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--surface-3);
+}
+/* On a wide screen the preview stays in view while the steps scroll. */
+@media (min-width: 1200px) {
+  .preview {
+    position: sticky;
+    top: var(--sp-4);
+  }
+}

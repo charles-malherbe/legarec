@@ -1,4 +1,4 @@
-import { companyName, creditorListItem, creditorFigures, formatCents, fullName, sirenText } from '@legarec/contracts';
+import { companyName, creditorListItem, creditorFigures, formatCents, fullName, sirenText, directs } from '@legarec/contracts';
 import { Badge, Chiffre, EtatListe, Identifiant, PageHeader, Progression, Toolbar, usePages } from '@legarec/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -17,7 +17,7 @@ const SORTS = [
 
 export function CreditorsPage() {
   const user = useCurrentUser();
-  const canCreate = user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER';
+  const canCreate = directs(user.role) || user.role === 'COLLECTION_MANAGER';
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<(typeof SORTS)[number][0]>('outstanding');
   const { data = [], isPending, error, refetch } = useApi(z.array(creditorListItem), '/creditors');
@@ -76,7 +76,7 @@ export function CreditorsPage() {
         ]}
         actions={[
           // The Director imports a file of invoices (30/11/2026); the creditor is chosen on the page.
-          ...(user.role === 'DIRECTOR' ? [{ label: 'Importer des créances', href: '/debiteurs/import' }] : []),
+          ...(directs(user.role) ? [{ label: 'Importer des créances', href: '/debiteurs/import' }] : []),
           ...(canCreate ? [{ label: '+ Nouveau créancier', primary: true, kbd: 'N', href: '/creanciers/nouveau' }] : []),
         ]}
       />

@@ -9,9 +9,10 @@ import {
   type CallTarget,
   type Coordinate,
 } from '@legarec/contracts';
-import { Badge, Bouton, Case, Champ, ChampTelephone, useConfirm, useToast, type Tone } from '@legarec/ui';
+import { Badge, Bouton, Case, Champ, ChampTelephone, useConfirm, useToast, type Tone, ChampEmail } from '@legarec/ui';
+import { checkEmail } from '../../app/emailCheck';
 import { useContext, useEffect, useState } from 'react';
-import { CallsDemo, useCallsChange } from './callsDemo';
+import { CallsNoApi, useCallsChange } from './callsDemo';
 import layout from '@legarec/ui/layout.module.css';
 import css from './Calls.module.css';
 import { EmailLink } from '../../app/EmailLink';
@@ -58,8 +59,9 @@ export function Coordinates({
   const change = useCallsChange();
   const confirm = useConfirm();
   const toast = useToast();
-  // Without an API key (the demonstration since 14/12/2026), nothing of the debtor's numbers is shared with 3CX.
-  const noKey = useContext(CallsDemo);
+  // Without an API key (the licence of 4 extensions, 19/12/2026, and the demonstration since 14/12/2026), nothing of the
+  // debtor's numbers is shared with 3CX.
+  const noKey = useContext(CallsNoApi);
   const [edit, setEdit] = useState<Edit | null>(null);
   const [value, setValue] = useState('');
   const [label, setLabel] = useState('');
@@ -236,9 +238,10 @@ export function Coordinates({
                     onChange={setValue}
                   />
                 ) : (
-                  <Champ
+                  <ChampEmail
                     label={GROUPS[kind].field}
-                    type={GROUPS[kind].type}
+                    check={noKey ? undefined : checkEmail}
+                    detailed
                     value={value}
                     placeholder={GROUPS[kind].placeholder}
                     error={tried && error ? error : undefined}

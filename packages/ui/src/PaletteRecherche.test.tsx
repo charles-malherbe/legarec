@@ -1,7 +1,6 @@
-import { createSpotlight } from '@mantine/spotlight';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { matchedParts, PaletteRecherche, type SearchHit } from './PaletteRecherche';
 import { axeViolations, renderUi } from './testing';
@@ -18,13 +17,29 @@ const hit = (id: string, group: string, kind: SearchHit['kind']): SearchHit => (
 });
 const HITS = [hit('a', 'Débiteurs', 'debtor'), hit('p', 'Pages', 'page'), hit('b', 'Débiteurs', 'debtor')];
 const opened = vi.fn();
-const [store, { open, close }] = createSpotlight();
+// Whether the palette is open, outside the component as the store of the Topbar was.
+const shownStore = { value: false, listeners: new Set<() => void>() };
+const setShown = (value: boolean) => {
+  shownStore.value = value;
+  shownStore.listeners.forEach((listener) => listener());
+};
+const useShown = () =>
+  useSyncExternalStore(
+    (listener) => {
+      shownStore.listeners.add(listener);
+      return () => shownStore.listeners.delete(listener);
+    },
+    () => shownStore.value,
+  );
+const open = () => setShown(true);
+const close = () => setShown(false);
 afterEach(() => act(() => close()));
 function Palette({ error, onRetry }: { error?: boolean; onRetry?: () => void }) {
   const [query, setQuery] = useState('');
+  const shown = useShown();
   return (
     <PaletteRecherche
-      store={store}
+      opened={shown}
       onClose={close}
       query={query}
       onQuery={setQuery}
@@ -87,7 +102,8 @@ it('keeps a SIRET whole, out of reach of the click-to-call extension, the words 
   const company: SearchHit = { ...hit('s', 'Débiteurs', 'debtor'), sub: 'SIRET 512 384 920 00027 · Paris' };
   function WithCompany() {
     const [query, setQuery] = useState('');
-    return <PaletteRecherche store={store} onClose={close} query={query} onQuery={setQuery} hits={[company]} onOpen={() => undefined} />;
+    const shown = useShown();
+    return <PaletteRecherche opened={shown} onClose={close} query={query} onQuery={setQuery} hits={[company]} onOpen={() => undefined} />;
   }
   renderUi(<WithCompany />);
   act(() => open());

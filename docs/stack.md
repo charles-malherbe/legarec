@@ -1,16 +1,18 @@
 # Stack validée
 
 ## Interface (apps/espace, apps/partenaires, apps/paiement)
-- **React 19.2+** (exigé par Mantine 9) et **Vite**.
-- **Mantine 9.8** : `@mantine/core`, `@mantine/hooks`, `@mantine/form`, `@mantine/dates`, `@mantine/notifications`, `@mantine/modals`, `@mantine/dropzone`, `@mantine/charts`.
-  - Thème (`createTheme`) construit à partir de `packages/tokens/tokens.css` : palette marine en 10 nuances comme couleur principale, or en accent, Roboto (interface, titres et écrans de marque, décision du 27/11/2026), rayons, espacements, tailles. `cssVariablesResolver` pour exposer les mêmes variables CSS.
-  - Styles : CSS modules + `postcss-preset-mantine`. **Pas de Tailwind.**
-  - Formulaires : `@mantine/form` + Zod. Depuis Mantine 9, `zodResolver` n'est plus exporté par `@mantine/form` : utiliser un résolveur Zod séparé.
-- **TanStack Table 9** (`@tanstack/react-table`) en direct, sans surcouche, affiché avec le `Table` de Mantine. Code v9 : `useTable` (pas `useReactTable`), fonctionnalités et modèles de lignes déclarés explicitement (`tableFeatures`), pas d'export `legacy`. Tout le câblage dans le composant `Tableau` de `packages/ui`.
-- **FullCalendar** pour l'agenda des relances (jour, semaine, mois, liste ; français). Extensions gratuites (MIT) uniquement. Alternative à évaluer : `@mantine/schedule` (voir `QUESTIONS.md`).
-- **@mantine/charts** (Recharts 3) pour les graphiques ; Recharts directement si un type manque.
-- **mantine-doc-viewer** (avec pdf.js) pour lire un document, **@gfazioli/mantine-window** pour en comparer deux, **@mantine/nprogress** pour la barre de progression (11/12/2026).
-- **@mantine/spotlight** pour la recherche rapide (« / ») et la palette de commandes (à la place de cmdk depuis le 11/12/2026).
+- **React 19.2+** et **Vite**.
+- **shadcn/ui** sur **Radix** (paquet `radix-ui`) et **Tailwind v4**, depuis le 19/12/2026 à la place de Mantine 9.8 (décision « Fin de Mantine » de `DECISIONS.md`) : composants shadcn copiés dans `packages/ui/src/shadcn/`, enveloppés par les composants français de `packages/ui`. Aucun paquet Mantine (ESLint le refuse).
+  - Thème : `packages/tokens/src/tailwind.css`, dont chaque valeur est une variable de `tokens.css` (palette marine comme couleur principale, or en accent, Roboto pour l'interface, les titres et les écrans de marque, décision du 27/11/2026, rayons, espacements, tailles), palette par défaut de Tailwind effacée, mode sombre sur `data-theme`. Preflight de Tailwind dans `@layer base` : `tokens.css`, `styles.css` et les CSS modules, hors couche, l'emportent.
+  - Styles : CSS modules et classes Tailwind, ces dernières seulement dans `packages/ui`.
+  - Formulaires : `useFormulaire(schema, initial)` de `packages/ui` (`src/formulaire.ts`) sur les schémas Zod des contrats, première erreur par champ.
+  - Fenêtres, confirmations, notifications et piège du focus maison (`FenetreModale`, `Confirm`, `ToastProvider`, `PiegeFocus`) ; hooks maison dans `packages/ui/src/hooks.tsx`.
+  - Champs : react-day-picker (dates), libphonenumber-js (téléphone), react-dropzone (dépôt de fichiers), `@tiptap/react` (éditeur de texte), `diff` (différences entre deux versions).
+- **TanStack Table 9** (`@tanstack/react-table`) en direct, sans surcouche, affiché dans un `<table>` HTML. Code v9 : `useTable` (pas `useReactTable`), fonctionnalités et modèles de lignes déclarés explicitement (`tableFeatures`), pas d'export `legacy`. Tout le câblage dans le composant `Tableau` de `packages/ui`.
+- **FullCalendar** pour l'agenda des relances (jour, semaine, mois, liste ; français). Extensions gratuites (MIT) uniquement.
+- **Recharts 3** directement pour les graphiques ; CSS seul pour les barres simples (`ListeBarres`) et la carte de chaleur.
+- **pdf.js** (visionneuse `pdfjs-dist/web/pdf_viewer.mjs`, avec notre barre d'outils) pour lire un document, fenêtres flottantes maison (`Fenetres`) pour en comparer deux, barre de progression maison (`BarreProgression`) depuis le 19/12/2026.
+- Recherche rapide (« / ») et palette de commandes : `PaletteRecherche` de `packages/ui` (fenêtre maison depuis le 19/12/2026).
 - TanStack Query (appels API), React Router, MSW (données simulées tant que l'API n'existe pas).
 - Types : `packages/contracts` (schémas Zod) est la seule source ; MSW, formulaires et API s'appuient dessus.
 - Police Roboto hébergée dans `packages/tokens` (woff2), jamais chargée depuis un service externe ; les PDF (courriers compris) ont la leur, Poppins, dans `apps/api/templates/pdf/charte` (décision du 06/12/2026).

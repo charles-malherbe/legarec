@@ -3,10 +3,13 @@ import {
   batchTemplate,
   canAccessBilling,
   caseChoices,
+  caseDetail,
   caseList,
   companyName,
   depositsData,
   formatCents,
+  formatDate,
+  INVOICE_STATE_LABELS,
   fullName,
   monthText,
   personName,
@@ -17,10 +20,27 @@ import {
   type CaseFilter,
   type CaseListItem,
   type ReminderPreview,
+  directs,
+  invoiceReferenceText,
 } from '@legarec/contracts';
 import { euros } from './amounts';
-import { Avatar, Badge, Bouton, Champ, PageHeader, Pagination, Tableau, TexteIdentifiants, Toolbar, useConfirm, useToast } from '@legarec/ui';
-import { useDebouncedValue } from '@mantine/hooks';
+import {
+  Bulle,
+  EtatListe,
+  Pastille,
+  Avatar,
+  Badge,
+  Bouton,
+  Champ,
+  PageHeader,
+  Pagination,
+  Tableau,
+  TexteIdentifiants,
+  Toolbar,
+  useConfirm,
+  useToast,
+  useDebouncedValue,
+} from '@legarec/ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -31,10 +51,12 @@ import { useExport } from '../../app/exportFile';
 import { useCurrentUser } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
 import layout from '@legarec/ui/layout.module.css';
+import css from './CasesPage.module.css';
 import { counted, isBigGroup, namesOf } from '../../shared/groupAction';
 import { listState } from '../../shared/listState';
 import { officerOptions } from '../../shared/officers';
 import { STATUS_TONE } from '../dashboard/DashboardPage';
+import { INVOICE_STATE_TONES } from './invoiceStates';
 import { BodaccScore } from './BodaccCard';
 import { DepositsTab } from './DepositsTab';
 
@@ -43,7 +65,7 @@ const TABS: [CaseFilter, string][] = [
   ['overdue', 'En retard'],
   ['reminder', 'En relance'],
   ['promise', 'Promesse / échéancier'],
-  ['dispute', 'Litige'],
+  ['dispute', 'Contestés / bloqués'],
   ['settled', 'Réglés'],
 ];
 type Tab = CaseFilter | 'deposits';
@@ -85,9 +107,9 @@ export function CasesPage() {
   const change = useChange();
   const [query, setQuery] = useState('');
   const [search] = useDebouncedValue(query, 250);
-  const validates = user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER';
+  const validates = directs(user.role) || user.role === 'COLLECTION_MANAGER';
   /** Group actions on the list: the Director's alone (06/12/2026). */
-  const groups = user.role === 'DIRECTOR';
+  const groups = directs(user.role);
   const manages = user.role === 'COLLECTION_MANAGER';
   /** Assigning: the Director, or whoever holds the administrative delegation, on their behalf (CLAUDE.md, « Rôles »). */
   const mayAssign = canAccessBilling(user);
@@ -296,7 +318,7 @@ export function CasesPage() {
         ]}
         actions={[
           // The Director imports a file for a creditor (30/11/2026).
-          ...(user.role === 'DIRECTOR' ? [{ label: 'Importer des factures', href: '/debiteurs/import' }] : []),
+          ...(directs(user.role) ? [{ label: 'Importer des factures', href: '/debiteurs/import' }] : []),
           {
             label: 'Exporter',
             loading: exporting,
@@ -346,7 +368,7 @@ export function CasesPage() {
             assignsOnly && rows.length > 0
               ? { selected, onChange: setSelected }
               : groups && rows.some((row) => row.canAct)
-                ? { selected, onChange: (ids) => setSelected(ids.filter((id) => rows.find((row) => row.id === id)?.canAct)) }
+                ? { selected, onChange: setSelected, canSelect: (row) => row.canAct }
                 : undefined
           }
           columns={[
@@ -359,6 +381,7 @@ export function CasesPage() {
                   <Link to={`/debiteurs/${row.id}`} className={layout.strong}>
                     {debtorName(row)}
                   </Link>
+                  {row.companyCeased && <Badge label="Entreprise cessée" tone="danger" layout={{ alignSelf: 'flex-start' }} />}
                   {/* Three lines (14/12/2026): the name, our reference, then the SIRET (or « Particulier »). */}
                   <span className={layout.hint}>{row.reference}</span>
                   <span className={layout.hint}>
@@ -368,13 +391,14 @@ export function CasesPage() {
               ),
             },
             { key: 'creditor', label: 'Créancier', value: (row) => companyName(row.creditor) },
-            { key: 'invoices', label: 'Factures', value: (row) => row.invoicesLabel },
+            { key: 'invoices', label: 'Factures', render: (row) => <InvoicesOf row={row} /> },
             {
               key: 'amount',
               label: 'Montant dû',
               align: 'right',
               sortValue: (row) => row.amount,
-              value: (row) => ({ text: euros(row.amount), strong: true }),
+              // To the nearest euro, as in every list (20/12/2026): the cents are read in the case.
+              value: (row) => ({ text: formatCents(row.amount, { decimals: 'never' }), strong: true }),
             },
             {
               key: 'late',
@@ -427,7 +451,7 @@ export function CasesPage() {
       {chosen.length > 0 && (
         <div role="region" aria-label="Actions groupées" data-dark className={layout.bulk}>
           <span>
-            {chosen.length} sélectionné{plural} · {euros(total)}
+            {chosen.length} sélectionné{plural} · {formatCents(total, { decimals: 'never' })}
           </span>
           {groups && <Bouton variant="dark" size="sm" label="Envoyer une relance" onPress={() => void sendReminders()} />}
           {mayAssign && (
@@ -464,4 +488,47 @@ export function CasesPage() {
 
 function useApiSearch(path: string, query: string) {
   return useQuery({ queryKey: [path, query], queryFn: () => api(caseList, path, { method: 'POST', body: { query } }), placeholderData: keepPreviousData });
+}
+
+/**
+ * « 3 factures » in the list of debtors (20/12/2026, « Améliorer la liste des factures sur la liste des débiteurs »): a
+ * click shows each invoice in place, read with the case when the bubble opens: the number of the creditor, the reference
+ * Legarec, its due date and what is left on it, its state.
+ */
+function InvoicesOf({ row }: { row: CaseListItem }) {
+  const [open, setOpen] = useState(false);
+  const { data, error } = useApi(caseDetail, `/cases/${row.id}`, { enabled: open });
+  return (
+    <Bulle label={row.invoicesLabel} ariaLabel={`${row.invoicesLabel} de ${debtorName(row)}`} title={`Factures de ${debtorName(row)}`} onOpenChange={setOpen}>
+      {data ? (
+        <>
+          <ul className={css.invoiceList}>
+            {data.invoices.map((invoice) => (
+              <li key={invoice.id}>
+                <span className={layout.text}>
+                  <strong>{invoice.number}</strong>
+                  <span className={layout.hint}>Réf. {invoiceReferenceText(invoice.reference)}</span>
+                  <span className={layout.hint}>
+                    Échéance {formatDate(invoice.due)}
+                    {invoice.daysLate > 0 ? ` · ${invoice.daysLate} j de retard` : ''}
+                  </span>
+                </span>
+                <span className={css.invoiceSide}>
+                  <strong>{euros(invoice.figures.left)}</strong>
+                  <Pastille label={INVOICE_STATE_LABELS[invoice.state]} tone={INVOICE_STATE_TONES[invoice.state]} />
+                </span>
+              </li>
+            ))}
+          </ul>
+          <Link to={`/debiteurs/${data.path}?onglet=factures`} className={layout.strong}>
+            Ouvrir les factures du dossier
+          </Link>
+        </>
+      ) : error ? (
+        <EtatListe kind="error" compact title="Factures indisponibles" />
+      ) : (
+        <EtatListe kind="loading" compact />
+      )}
+    </Bulle>
+  );
 }

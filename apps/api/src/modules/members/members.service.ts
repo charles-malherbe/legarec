@@ -1,4 +1,4 @@
-import { administersOffice, hasDelegation, phoneText, ROLE_LABELS, UNIQUE_ROLES, type Member, type Role } from '@legarec/contracts';
+import { administersOffice, hasDelegation, phoneText, ROLE_LABELS, UNIQUE_ROLES, type Member, type Role, directs } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
 import type { memberChanges, newMember } from '@legarec/contracts';
@@ -56,15 +56,16 @@ export class MembersService {
     const administers = administersOffice(who);
     // The accounts of the creditors belong to a creditor: never the Developer's, even with the administrative delegation
     // that opens the creditors to them (question 275); PostgreSQL refuses it in each function.
-    const forCreditors = actor.role === 'DIRECTOR' || (actor.role === 'COLLECTION_MANAGER' && hasDelegation(who, 'ADMINISTRATIVE'));
+    const forCreditors = directs(actor.role) || (actor.role === 'COLLECTION_MANAGER' && hasDelegation(who, 'ADMINISTRATIVE'));
     const users = await tx.user.findMany({
       // Never the accounts of the creditors to the Developer (question 275).
-      where: { anonymizedAt: null, ...(actor.role === 'DEVELOPER' ? { role: { not: 'CREDITOR' as const } } : {}) },
+      where: { anonymizedAt: null },
       select: {
         id: true,
         firstName: true,
         lastName: true,
         email: true,
+        login: true,
         role: true,
         extension: true,
         status: true,
@@ -115,7 +116,7 @@ export class MembersService {
       canInvite: administers,
       canDisable: administers,
       canSupport: administers || hasDelegation(who, 'TECHNICAL'),
-      canEditExtension: actor.role === 'DIRECTOR' || hasDelegation(who, 'TECHNICAL'),
+      canEditExtension: directs(actor.role),
       creditors: forCreditors ? await tx.creditor.findMany({ where: { status: 'ACTIVE' }, select: { id: true, name: true }, orderBy: { name: 'asc' } }) : [],
     };
   }
@@ -206,19 +207,33 @@ export class MembersService {
     await this.audit.log({ action: 'MEMBER_ROLE_CHANGED', entity: { type: 'user', id }, params: { from: target.role, to: role } });
   }
 
-  /** Names of any account; the address of a creditor's only, that of the team being its mailbox. */
+  /**
+   * Names of any account; the address of a creditor's only, that of the team being its mailbox; the « Identifiant de
+   * connexion » of a collaborator (19/12/2026), unique, never a creditor's.
+   */
   async change(actor: StaffActor, id: string, body: z.infer<typeof memberChanges>): Promise<void> {
     const { tx } = this.database;
-    const found = await tx.user.findUnique({ where: { id }, select: { role: true, email: true, firstName: true, lastName: true, anonymizedAt: true } });
+    const found = await tx.user.findUnique({
+      where: { id },
+      select: { role: true, email: true, login: true, firstName: true, lastName: true, anonymizedAt: true },
+    });
     // The accounts of the creditors are none of the Developer's, even when the delegation shows them the creditors (question 275).
-    if (!found || found.anonymizedAt || (found.role === 'CREDITOR' && actor.role === 'DEVELOPER')) throw notFound();
-    if (found.role === 'DIRECTOR' && actor.role !== 'DIRECTOR') throw forbidden();
+    if (!found || found.anonymizedAt) throw notFound();
+    if (found.role === 'DIRECTOR' && !directs(actor.role)) throw forbidden();
     // Nobody changes their own name, but a Director, whom nobody else may change (11/12/2026).
     if (id === actor.userId && found.role !== 'DIRECTOR') throw forbidden();
     const moved = body.email !== found.email.toLowerCase();
     if (moved && found.role !== 'CREDITOR') throw invalid({ fields: ['email'] });
-    if (!moved && body.firstName === found.firstName && body.lastName === found.lastName) return;
+    const renamed = body.login !== undefined && body.login !== found.login?.toLowerCase();
+    if (renamed && found.role === 'CREDITOR') throw invalid({ fields: ['login'] });
+    if (!moved && !renamed && body.firstName === found.firstName && body.lastName === found.lastName) return;
     if (moved && (await tx.user.findUnique({ where: { email: body.email }, select: { id: true } }))) throw conflict('EMAIL_TAKEN');
+    if (renamed) {
+      const [row] = await tx.$queryRaw<{ done: boolean }[]>`SELECT app.set_member_login(${id}::uuid, ${body.login}::citext) AS done`;
+      if (!row?.done) throw conflict('LOGIN_TAKEN');
+      await this.audit.log({ action: 'MEMBER_LOGIN_CHANGED', entity: { type: 'user', id }, params: { role: found.role } });
+    }
+    if (!moved && body.firstName === found.firstName && body.lastName === found.lastName) return;
     const email = moved ? body.email : found.email;
     await tx.$executeRaw`SELECT app.change_member(${id}::uuid, ${body.firstName}, ${body.lastName}, ${email}::citext)`;
     await this.audit.log({ action: 'MEMBER_CHANGED', entity: { type: 'user', id }, params: { role: found.role } });
@@ -234,7 +249,7 @@ export class MembersService {
   async support(actor: StaffActor, id: string, action: SupportAction): Promise<void> {
     const target = await this.target(id);
     if (!this.maySupport(actor, target, action)) throw forbidden();
-    if (actor.role !== 'DIRECTOR') await this.limits.take(SUPPORT_ACTIONS, actor.userId);
+    if (!directs(actor.role)) await this.limits.take(SUPPORT_ACTIONS, actor.userId);
     await this.database.tx.$executeRaw`SELECT app.support(${id}::uuid, ${action}::support_action, ${this.attempts(target)}::text[])`;
     await this.audit.log({ action: NOTED[action], entity: { type: 'user', id } });
     if (action !== 'RESET_LINK') return;
@@ -246,10 +261,9 @@ export class MembersService {
   /** Same rules as app.support(), so that a refusal is an answer and not an incident. */
   private maySupport({ role, userId }: StaffActor, target: Target, action: SupportAction): boolean {
     if (target.status !== 'ACTIVE' || target.id === userId) return false;
-    if (role === 'DEVELOPER' && target.role === 'CREDITOR') return false;
     if (role === 'COLLECTION_MANAGER' && target.role === 'DIRECTOR') return false;
     if (action === 'SECOND_FACTOR_REQUIRED') return target.role !== 'DIRECTOR';
-    if (action !== 'SECOND_FACTOR_RESET' || role === 'DIRECTOR') return true;
+    if (action !== 'SECOND_FACTOR_RESET' || directs(role)) return true;
     return role === 'COLLECTION_MANAGER' ? target.role === 'CREDITOR' : target.role !== 'DEVELOPER';
   }
 

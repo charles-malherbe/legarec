@@ -4,7 +4,7 @@ import type { SettingField, SettingsSection, SettingTable } from './settings';
 import { TCX_CODES } from './calls';
 import { CALL_OUTCOMES, checkedPhone } from './communication';
 import { CONTACT_DAYS, DEFAULT_CONTACT_HOURS, hoursProblem } from './contactHours';
-import { EMAIL_CHECKS_MONTHLY_DEFAULT, SERVICE_MODE_OPTIONS, serviceFieldProblem } from './serviceSettings';
+import { SERVICE_MODE_OPTIONS, serviceFieldProblem, TCX_LICENCES } from './serviceSettings';
 import { CENTS_SEPARATOR_OPTIONS } from './money';
 import { CREDITOR_NOTE, permissionsTable } from './permissions';
 import {
@@ -87,7 +87,7 @@ const section = (
   notes: string[] = [],
 ): SettingDefinition => ({ id, title, description, icon, status, tone, blocks, tables, notes });
 
-export const firmGroups = (): SettingGroup[] => [
+const firmCatalogue = (): SettingGroup[] => [
   {
     label: 'Organisation',
     items: [
@@ -398,14 +398,15 @@ export const firmGroups = (): SettingGroup[] => [
   },
 ];
 
-export const technicalGroups = (): SettingGroup[] => [
+const technicalCatalogue = (): SettingGroup[] => [
   {
     label: 'Communication',
     items: [
       section(
         'telephonie',
-        'Téléphonie · 3CX',
-        'Standard 3CX : postes, files, codes de qualification et options d’appel',
+        // No provider in the list (19/12/2026): the provider is named inside the page.
+        'Téléphonie',
+        'Standard : postes, files, codes de qualification et options d’appel',
         'phone',
         '',
         'neutral',
@@ -415,8 +416,15 @@ export const technicalGroups = (): SettingGroup[] => [
             select(
               'mode',
               'Mode de la téléphonie',
-              'Simulé : rien n’est demandé à 3CX, aucun appel ne sonne dans la page Appels et aucun enregistrement n’est cherché ; la page Appels montre des données de démonstration. Production : la page Appels passe par 3CX, avec les clés et l’adresse de Secrets et clés.',
+              'Simulé : rien n’est demandé à 3CX, aucun appel ne sonne dans la page Appels et aucun enregistrement n’est cherché ; la page Appels montre des données d’exemple. Production : la page Appels passe par 3CX selon la licence choisie, avec les clés et l’adresse de Secrets et clés pour la licence 8 postes.',
               SERVICE_MODE_OPTIONS.simulated,
+            ),
+            // The licence of the firm (request of the user, 19/12/2026): with the API by default, as before.
+            select(
+              'licence',
+              'Licence 3CX',
+              'Licence 8 postes, avec clé d’API : l’API Call Control de 3CX, avec ses deux clés et l’adresse du standard ; appels entrants, état des postes, raccrochage et enregistrements dans Legarec. Licence 4 postes, sans clé d’API : Legarec ne demande rien à 3CX ; l’appel part de l’application 3CX, sans fenêtre d’appel entrant, sans état des postes ni raccrochage depuis Legarec, et aucun enregistrement n’est cherché ni écouté depuis Legarec.',
+              [...TCX_LICENCES],
             ),
             // Typed in Secrets et clés with the two keys of 3CX (05/12/2026).
             value('instance-link', 'Adresse du standard 3CX', '', 'Se saisit dans Secrets et clés, avec les clés de 3CX'),
@@ -425,7 +433,6 @@ export const technicalGroups = (): SettingGroup[] => [
             value('wrap', 'Post-appel', '', '60 s de pause pour qualifier'),
             // 13/12/2026: on this server, dropped by 3CX over FTPS and read in a folder; the block « Archives des enregistrements » went.
             value('records', 'Enregistrements', '', 'Archivés par 3CX sur ce serveur (FTPS, ftp.legarec.fr) · écoutés depuis Legarec · 6 mois'),
-            value('sync', 'Dernière synchronisation', '', '—'),
           ]),
           block('calls', 'Téléphonie', 'Numéros, plages d’appel et options du dialer.', [
             select('shown', 'Numéro affiché', 'Vu par le débiteur lors des appels sortants', [
@@ -450,13 +457,14 @@ export const technicalGroups = (): SettingGroup[] => [
           ),
           table(
             'codes',
-            'Codes de qualification envoyés à 3CX',
-            'Chaque fiche enregistrée dans Appels renvoie son code à 3CX, qui l’ajoute au rapport d’appels.',
-            ['Qualification dans Appels', 'Code envoyé à 3CX'],
+            // Said as it is since 19/12/2026: no route of 3CX ever received them.
+            'Codes de qualification',
+            'Chaque fiche enregistrée dans Appels garde son code dans le dossier. Il n’est pas transmis à 3CX.',
+            ['Qualification dans Appels', 'Code'],
             CALL_OUTCOMES.map((outcome) => [outcome.label, TCX_CODES[outcome.code]]),
           ),
         ],
-        ['Le secret de l’API est rangé dans Paramètres techniques › Secrets et clés.'],
+        [],
       ),
       section(
         'emails',
@@ -555,7 +563,7 @@ export const technicalGroups = (): SettingGroup[] => [
       ]),
       // The dedicated account read through GoCardless Bank Account Data (17/12/2026), « Simulé » until it is changed; its two
       // keys in Secrets et clés (GOCARDLESS_SECRET_ID, GOCARDLESS_SECRET_KEY). Read-only: never a payment.
-      section('banque', 'Banque · GoCardless', 'Lecture du compte dédié pour Comptabilité › Banque', 'euro', '', 'neutral', [
+      section('banque', 'Banque', 'Lecture du compte dédié pour Comptabilité › Banque', 'euro', '', 'neutral', [
         block(
           'gocardless',
           'Lecture du compte dédié · GoCardless Bank Account Data',
@@ -590,37 +598,9 @@ export const technicalGroups = (): SettingGroup[] => [
           ],
         ),
       ]),
-      // Hunter.io (request of the user, 13/12/2026): the e-mail addresses of the debtors checked before they are written to.
-      // A mode like the others, « Simulée » until it is changed; the key in Secrets et clés (HUNTER_API_KEY).
-      section('verification', 'Vérification des e-mails · Hunter.io', 'Hunter.io : adresses e-mail des débiteurs vérifiées', 'check-circle', '', 'neutral', [
-        block(
-          'hunter',
-          'Vérification des e-mails · Hunter.io',
-          'Hunter.io reçoit l’adresse seule, jamais le nom du débiteur ni sa dette. Une adresse invalide est écartée des envois automatiques, comme après un rebond.',
-          [
-            select(
-              'mode',
-              'Mode de la vérification',
-              'Simulée : aucune adresse ne part chez Hunter.io ; hors production, le résultat est tiré de l’adresse elle-même, pour les essais, et sur le serveur de production rien n’est vérifié. Production : chaque adresse est vérifiée par Hunter.io, avec la clé « Hunter.io (vérification des e-mails) » de Secrets et clés.',
-              SERVICE_MODE_OPTIONS.checks,
-            ),
-            text(
-              'monthly',
-              'Vérifications par mois',
-              'Au-delà, plus aucune adresse ne part chez Hunter.io jusqu’au mois suivant. Le forfait gratuit en permet environ 100 (50 crédits, une vérification en coûte 0,5).',
-              String(EMAIL_CHECKS_MONTHLY_DEFAULT),
-            ),
-            sw(
-              'new',
-              'Vérifier les adresses nouvelles',
-              'Chaque adresse e-mail ajoutée à un dossier (saisie, import, dépôt d’un créancier, appel) est vérifiée dans la minute, dans la limite du mois.',
-            ),
-          ],
-        ),
-      ]),
       // The BODACC asked for each company debtor, by its SIREN alone (request of the user, 17/12/2026): on by default, since
       // it holds the reminders of a debtor in collective procedure; the daily watch of the procedures runs whatever it says.
-      section('bodacc', 'BODACC', 'Annonces légales des entreprises débitrices et score', 'search', '', 'neutral', [
+      section('bodacc', 'Score de risque', 'Score de risque des débiteurs, d’après les annonces légales des entreprises', 'search', '', 'neutral', [
         block(
           'bodacc',
           'BODACC · annonces des débiteurs',
@@ -669,7 +649,6 @@ export const technicalGroups = (): SettingGroup[] => [
               ['Signature électronique', 'Signature des échéanciers par le débiteur, par code à usage unique', off],
               ['Données entreprises', 'Vérification SIREN, procédures collectives', off],
               // 13/12/2026: the e-mail addresses of the debtors checked before they are written to.
-              ['Hunter.io', 'Vérification des adresses e-mail des débiteurs', off],
             ],
           ),
           table(
@@ -869,6 +848,34 @@ export const technicalGroups = (): SettingGroup[] => [
 ];
 
 type Cell = SettingTable['rows'][number][number];
+/**
+ * The order of the cards on the two hubs (20/12/2026, « Réorganiser ordres et sections cards »): groups of a few cards each,
+ * from what is set first to what is checked last. A section the layout forgets still shows, at the end of the last group.
+ */
+const arranged = (groups: SettingGroup[], layout: [string, string[]][]): SettingGroup[] => {
+  const items = new Map(groups.flatMap((group) => group.items).map((item) => [item.id, item]));
+  const placed = new Set(layout.flatMap(([, ids]) => ids));
+  const rest = [...items.values()].filter((item) => !placed.has(item.id));
+  return layout.map(([label, ids], index) => ({
+    label,
+    items: [...ids.flatMap((id) => items.get(id) ?? []), ...(index === layout.length - 1 ? rest : [])],
+  }));
+};
+export const firmGroups = (): SettingGroup[] =>
+  arranged(firmCatalogue(), [
+    ['Cabinet et équipe', ['cabinet', 'users', 'roles']],
+    ['Recouvrement', ['scenarios', 'relances', 'regles']],
+    ['Documents et envois', ['modeles', 'sms', 'kit']],
+    ['Finances', ['reversements', 'facturation']],
+    ['Conformité et IA', ['rgpd', 'ia']],
+  ]);
+export const technicalGroups = (): SettingGroup[] =>
+  arranged(technicalCatalogue(), [
+    ['Communication', ['telephonie', 'emails', 'boites', 'courriers', 'smspartner']],
+    ['Services connectés', ['integrations', 'banque', 'bodacc', 'assistant', 'stockage']],
+    ['Sécurité et exploitation', ['securite', 'secrets', 'audit', 'maintenance']],
+  ]);
+
 const KEY_MISSING = { text: 'Clé à saisir', tone: 'warning' as Tone };
 const CONNECTED = { text: 'Connecté', tone: 'success' as Tone };
 /**
@@ -876,13 +883,11 @@ const CONNECTED = { text: 'Connecté', tone: 'success' as Tone };
  * from the mockup. `keys` holds the names of the service secrets that are not revoked; no value is read. `letters` is the
  * mode of the server (Paramètres techniques › Courriers): real letters need it in production and the production key; in test, the test
  * key alone is used, whatever else is typed. `chosen` is « Production » chosen in Paramètres › Cabinet: both are required.
- * `checks`: Hunter.io is asked (Paramètres techniques › Vérification des e-mails in « Production », in production).
  */
 export function integrationStates(
   keys: ReadonlySet<string>,
   letters: 'test' | 'production' = 'test',
   chosen = true,
-  checks = false,
 ): { states: Record<string, Cell>; active: number; hooks: string } {
   const all = (...names: string[]) => names.every((name) => keys.has(name));
   const mySendingBox: Cell =
@@ -915,8 +920,6 @@ export function integrationStates(
     'Signature électronique': { text: 'Intégrée · code à usage unique', tone: 'success' },
     // Read from the browser, from the public registers of the State: no key (DECISIONS.md, 28/11/2026).
     'Données entreprises': { text: 'Registres publics · sans clé', tone: 'success' },
-    // Asked only once « Mode de la vérification » says « Production » (Paramètres techniques › Vérification des e-mails).
-    'Hunter.io': !all('HUNTER_API_KEY') ? KEY_MISSING : checks ? CONNECTED : { text: 'Inactif tant que la vérification est simulée', tone: 'neutral' },
   };
   const active = Object.values(states).filter((cell) => typeof cell === 'object' && cell?.tone === 'success').length;
   return {
@@ -926,14 +929,8 @@ export function integrationStates(
   };
 }
 /** The table « Intégrations » with the state of each tool. */
-export const withIntegrationStates = (
-  table: SettingTable,
-  keys: ReadonlySet<string>,
-  letters: 'test' | 'production' = 'test',
-  chosen = true,
-  checks = false,
-): SettingTable => {
-  const { states } = integrationStates(keys, letters, chosen, checks);
+export const withIntegrationStates = (table: SettingTable, keys: ReadonlySet<string>, letters: 'test' | 'production' = 'test', chosen = true): SettingTable => {
+  const { states } = integrationStates(keys, letters, chosen);
   return { ...table, rows: table.rows.map((row) => [...row.slice(0, -1), states[String(row[0])] ?? row.at(-1) ?? '']) };
 };
 

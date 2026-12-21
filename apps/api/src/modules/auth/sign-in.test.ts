@@ -38,9 +38,11 @@ describe('password', () => {
         firstName: 'Alba',
         lastName: 'Test',
         email: email.officerA,
+        login: expect.stringMatching(/^alba\.test\d*$/u) as string,
         role: 'CLAIMS_OFFICER',
         extension: null,
-        activeDelegations: ['TECHNICAL', 'ADMINISTRATIVE'],
+        // The manager's alone since 19/12/2026.
+        activeDelegations: ['ADMINISTRATIVE'],
         directorName: 'Dora Test',
         twoFactorEnabled: false,
         preferences: { theme: 'light', density: 'comfortable', display: STANDARD_DISPLAY, displayChosen: false, menuCollapsed: false, menuClosedGroups: [] },
@@ -59,14 +61,15 @@ describe('password', () => {
       const { activeDelegations, directorName } = staffSession.parse((await browser.session()).body);
       return { activeDelegations, directorName };
     };
-    expect(await read()).toEqual({ activeDelegations: ['TECHNICAL', 'ADMINISTRATIVE'], directorName: 'Dora Test' });
-    await rows("UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'TECHNICAL'");
+    // The manager's alone since 19/12/2026.
     expect(await read()).toEqual({ activeDelegations: ['ADMINISTRATIVE'], directorName: 'Dora Test' });
+    await rows("UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE'");
+    expect(await read()).toEqual({ activeDelegations: [], directorName: 'Dora Test' });
     await rows("UPDATE users SET status = 'DISABLED', disabled_at = now() WHERE id = $1", [test.s.director]);
     expect(await read()).toEqual({ activeDelegations: [], directorName: '' });
     await rows("UPDATE users SET status = 'ACTIVE', disabled_at = NULL WHERE id = $1", [test.s.director]);
-    await rows("UPDATE delegations SET withdrawn_at = NULL, withdrawn_by = NULL WHERE kind = 'TECHNICAL'");
-    expect(await read()).toEqual({ activeDelegations: ['TECHNICAL', 'ADMINISTRATIVE'], directorName: 'Dora Test' });
+    await rows("UPDATE delegations SET withdrawn_at = NULL, withdrawn_by = NULL WHERE kind = 'ADMINISTRATIVE'");
+    expect(await read()).toEqual({ activeDelegations: ['ADMINISTRATIVE'], directorName: 'Dora Test' });
   });
 
   it('opens the portal of the creditors', async () => {
@@ -262,9 +265,98 @@ describe('refusal', () => {
   });
 
   it('never quotes what was typed', async () => {
-    const answer = await staff().post('/auth/login', { email: 'pas-une-adresse', password: PASSWORD, portal: 'espace' });
+    const answer = await partner().post('/auth/login', { email: 'pas-une-adresse', password: PASSWORD, portal: 'partenaires' });
     expect(answer).toMatchObject({ status: 422, body: { code: 'INVALID', fields: ['email'] } });
     expect(JSON.stringify(answer.body) + test.logs.join('')).not.toContain(PASSWORD);
+    const long = await staff().post('/auth/login', { identifier: 'x'.repeat(300), password: PASSWORD, portal: 'espace' });
+    expect(long).toMatchObject({ status: 422, body: { code: 'INVALID', fields: ['identifier'] } });
+    expect(JSON.stringify(long.body)).not.toContain('xxx');
+  });
+});
+
+describe('identifier « prénom.nom » (19/12/2026)', () => {
+  let counter = 0;
+  /** An active account of the team whose identifier is `jerome.d-arc<n>`. */
+  const named = async () => {
+    const account = await newAccount(test);
+    counter += 1;
+    const login = `jerome.d-arc${Date.now() % 100_000}${counter}`;
+    await rows('UPDATE users SET login = $2 WHERE id = $1', [account.id, login]);
+    return { ...account, login };
+  };
+
+  it('opens the espace with the identifier, whatever its capitals, accents, spaces and apostrophes, and still with the address', async () => {
+    const { id, email: address, login } = await named();
+    const typed = ` Jérôme.D'Arc${login.slice('jerome.d-arc'.length)} `;
+    const browser = staff();
+    expect(await browser.login(typed)).toMatchObject({ status: 200, body: { status: 'OK', session: { userId: id, login, email: address } } });
+    expect(await staff().login(login.toUpperCase())).toMatchObject({ status: 200, body: { status: 'OK' } });
+    expect(await staff().login(address)).toMatchObject({ status: 200, body: { status: 'OK' } });
+  });
+
+  it('goes on to the second factor, as with the address', async () => {
+    const { id, login } = await named();
+    await rows('UPDATE users SET two_factor_required = true WHERE id = $1', [id]);
+    expect(await staff().login(login)).toMatchObject({ status: 200, body: { status: 'SETUP_REQUIRED' } });
+  });
+
+  it('answers the same thing to an unknown identifier, a wrong password, a disabled account and a creditor', async () => {
+    const open = await named();
+    const disabled = await named();
+    await rows("UPDATE users SET status = 'DISABLED', disabled_at = now() WHERE id = $1", [disabled.id]);
+    const answers = await Promise.all([
+      staff().login('personne.inconnue'),
+      staff().login(open.login, 'un-autre-mot-de-passe'),
+      staff().login(disabled.login),
+      // A creditor has no identifier: the part of their address before the @ is nobody's.
+      staff().login(email.partnerA.split('@')[0]!),
+    ]);
+    for (const { status, body, headers } of answers) {
+      expect({ status, body }).toEqual({ status: 401, body: refused(4) });
+      expect(headers.getSetCookie()).toEqual([]);
+    }
+  });
+
+  it('counts five failures in all, by the identifier or by the address, then closes the account for fifteen minutes', async () => {
+    const { email: address, login } = await named();
+    for (const left of [4, 3]) expect((await staff().login(login, 'faux-mot-de-passe')).body).toEqual(refused(left));
+    expect((await staff().login(address, 'faux-mot-de-passe')).body).toEqual(refused(2));
+    expect((await staff().login(login.toUpperCase(), 'faux-mot-de-passe')).body).toEqual(refused(1));
+    expect(await staff().login(login, 'faux-mot-de-passe')).toMatchObject({ status: 423, body: { code: 'LOCKED' } });
+    expect(await staff().login(login)).toMatchObject({ status: 423, body: { code: 'LOCKED' } });
+    expect(await staff().login(address)).toMatchObject({ status: 423, body: { code: 'LOCKED' } });
+  });
+
+  it('closes an unknown identifier as an unknown address', async () => {
+    const typed = `personne.${Date.now()}`;
+    for (const left of [4, 3, 2, 1]) expect((await staff().login(typed, 'faux-mot-de-passe')).body).toEqual(refused(left));
+    expect(await staff().login(`  ${typed.toUpperCase()}`, 'faux-mot-de-passe')).toMatchObject({ status: 423, body: { code: 'LOCKED' } });
+  });
+
+  it('notes the account, never what was typed', async () => {
+    const { id, login } = await named();
+    await staff().login(login, 'faux-mot-de-passe');
+    await staff().login(login);
+    expect((await entries(id)).map((entry) => entry.action)).toEqual(['SIGN_IN_REFUSED', 'SIGNED_IN']);
+    const dump = JSON.stringify([await rows('SELECT * FROM audit_log'), await rows('SELECT * FROM lockouts'), await rows('SELECT * FROM outbox')]);
+    expect(dump + test.logs.join('')).not.toContain(login);
+  });
+
+  it('is not taken by the portal of the creditors', async () => {
+    const { login } = await named();
+    expect(await partner().post('/auth/login', { identifier: login, password: PASSWORD, portal: 'partenaires' })).toMatchObject({ status: 422 });
+    expect(await partner().post('/auth/login', { email: login, password: PASSWORD, portal: 'partenaires' })).toMatchObject({ status: 422 });
+  });
+
+  it('sends the link of a forgotten password to the address of the account, asked by its identifier, with the same answer', async () => {
+    const { id, login } = await named();
+    const tasks = async () => rows<{ user_id: string }>("SELECT payload->>'userId' AS user_id FROM outbox WHERE name = 'reset-link'");
+    const before = (await tasks()).length;
+    expect((await staff().forgot(` ${login.toUpperCase()} `)).status).toBe(204);
+    expect((await staff().forgot('personne.inconnue')).status).toBe(204);
+    const after = await tasks();
+    expect(after).toHaveLength(before + 2);
+    expect(after.filter((task) => task.user_id === id)).toHaveLength(1);
   });
 });
 
@@ -305,7 +397,11 @@ describe('limits by network', () => {
 
   it('do not believe an address that the caller writes itself', async () => {
     const spoofed = (i: number) =>
-      staff().post('/auth/login', { email: `${Math.random()}@exemple.test`, password: 'x', portal: 'espace' }, { 'x-forwarded-for': `1.2.3.${i}, 10.9.9.9` });
+      staff().post(
+        '/auth/login',
+        { identifier: `${Math.random()}@exemple.test`, password: 'x', portal: 'espace' },
+        { 'x-forwarded-for': `1.2.3.${i}, 10.9.9.9` },
+      );
     const answers = await Promise.all(Array.from({ length: 32 }, (_, i) => spoofed(i)));
     expect(answers.filter((answer) => answer.status === 429)).toHaveLength(2);
   });
@@ -331,7 +427,7 @@ describe('limits by network', () => {
       await staff().post('/auth/two-factor/webauthn'),
       await staff().post('/auth/setup/totp'),
       await staff().post('/auth/setup/totp/verify', { code: '000000' }),
-      await staff().post('/auth/forgot-password', { email: email.officerA }),
+      await staff().forgot(email.officerA),
     ])
       expect(answer).toMatchObject({ status: 503, body: { code: 'UNAVAILABLE' } });
     // Nobody is locked by what was not checked, and those who are already in stay in.

@@ -15,8 +15,8 @@ it('draws a bar a month that says them, each month and its figure written under 
   expect(screen.getByRole('img', { name: 'Recouvré par mois : Sept. 98 k€, Oct. 114 k€, Nov. 128 k€ ; objectif 120 k€' })).toBeInTheDocument();
   expect(screen.getByText('Oct.')).toBeVisible();
   // The current month, last, stands out.
-  expect(screen.getByText('128 k€').parentElement).toHaveAttribute('data-last');
-  expect(screen.getByText('98 k€').parentElement).not.toHaveAttribute('data-last');
+  expect(screen.getByText('128').parentElement).toHaveAttribute('data-last');
+  expect(screen.getByText('98').parentElement).not.toHaveAttribute('data-last');
   expect(screen.getByText('Objectif 120 k€')).toBeVisible();
   expect(await axeViolations(document.body)).toEqual([]);
 });

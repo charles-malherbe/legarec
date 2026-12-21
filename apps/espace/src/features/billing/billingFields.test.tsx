@@ -24,7 +24,7 @@ describe('the fields of « Créer depuis un modèle » (03/12/2026)', () => {
 
   it('types the terms of a contract as a rate, an amount, a date and durations', async () => {
     openAs('ad', '/facturation');
-    await userEvent.click(await screen.findByRole('button', { name: /^Contrat/ }));
+    await userEvent.click(await screen.findByRole('radio', { name: /^Contrat/ }));
     expect(screen.getByLabelText('Taux de commission')).toHaveValue('8');
     expect(screen.getByLabelText('Frais d’ouverture par dossier')).toHaveValue('15');
     expect(screen.getByRole('combobox', { name: 'Préavis de résiliation' })).toHaveValue('3 mois');
@@ -55,7 +55,7 @@ describe('the fields of « Créer depuis un modèle » (03/12/2026)', () => {
       await userEvent.tab();
       expect(price).toHaveValue('1\u202f200,50');
       expect(screen.getByLabelText('Total HT, ligne 1')).toHaveTextContent(/1\s200,50\s€/u);
-      await userEvent.click(screen.getByRole('button', { name: /^Contrat/ }));
+      await userEvent.click(screen.getByRole('radio', { name: /^Contrat/ }));
       await userEvent.clear(screen.getByLabelText('Frais d’ouverture par dossier'));
       await userEvent.type(screen.getByLabelText('Frais d’ouverture par dossier'), '15.5');
       expect(screen.getByLabelText('Frais d’ouverture par dossier')).toHaveValue('15,5');

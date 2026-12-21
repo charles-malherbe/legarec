@@ -13,6 +13,6 @@ Pour chaque écran ou composant touché par le diff (`git diff <base>...HEAD`, o
 5. **Confirmations** : chaque action qui engage passe par `Confirm` avec récapitulatif ; action réversible par `Toast` avec « Annuler ».
 6. **Accessibilité** : libellés reliés aux champs, focus visible, ordre de tabulation, rôles ARIA, contraste.
 7. **Responsive** : aucun défilement horizontal de la page à 390, 768, 1024 et 1440 px ; lance `node scripts/comparer-ecran.mjs <Nom>` si l'application tourne et commente les écarts.
-8. **Thème** : aucune valeur de style en dur, aucun rendu Mantine par défaut visible.
+8. **Thème** : aucune valeur de style en dur, aucun rendu par défaut de shadcn/ui visible (ses gris, son bleu).
 
 Réponds en français : écarts classés (bloquant, important, mineur) avec la correction proposée et la référence dans la maquette.

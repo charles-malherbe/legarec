@@ -31,7 +31,6 @@
       "Bash(git push -u origin *)",
       "Bash(docker compose ps *)",
       "Bash(docker compose logs *)",
-      "WebFetch(domain:mantine.dev)",
       "WebFetch(domain:tanstack.com)",
       "WebFetch(domain:fullcalendar.io)",
       "WebFetch(domain:docs.nestjs.com)",

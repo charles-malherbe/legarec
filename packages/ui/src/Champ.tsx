@@ -1,16 +1,14 @@
-import { Combobox, Input, MaskInput, NativeSelect, Textarea, TextInput, useCombobox } from '@mantine/core';
-import { formatMask } from '@mantine/hooks';
-import { DateInput } from '@mantine/dates';
 import { formatPhone } from '@legarec/contracts';
-import { holidaysOf } from '@legarec/platform';
-import 'dayjs/locale/fr';
-import '@mantine/dates/styles.layer.css';
 import { useId, useState, type ChangeEvent, type HTMLInputAutoCompleteAttribute, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { ChampDate } from './ChampDate';
 import { Icone } from './Icone';
 import { TexteIdentifiants } from './Identifiant';
+import { useListe } from './liste';
 import css from './Champ.module.css';
 import selection from './Selection.module.css';
 import type { LayoutProps } from './types';
+
+export { parseDate } from './ChampDate';
 
 type Option = string | { value: string; label: string };
 /** A proposal under the field: picked with the arrows and Entrée, or with a click. */
@@ -20,22 +18,43 @@ export interface Suggestion {
   hint?: string;
 }
 /**
- * The formats an identifier is typed in (MaskInput of Mantine): the groups are written while typing, a paste with or without
- * its spaces fills the field, and what `onChange` gives is the text shown, spaces included, as a person would have typed it.
+ * The formats an identifier is typed in: the groups are written while typing, a paste with or without its spaces fills
+ * the field, and what `onChange` gives is the text shown, spaces included, as a person would have typed it.
  */
-export type MasqueChamp = 'siret' | 'siren' | 'iban' | 'postalCode';
+export type MasqueChamp = 'siret' | 'siren' | 'iban' | 'postalCode' | 'vat' | 'bic';
+/** 9: a digit; a: a letter; *: either; ?: what follows may be left out; anything else is written between the groups. */
 const MASKS: Record<MasqueChamp, { mask: string; upper?: boolean }> = {
   siret: { mask: '999 999 999 99999' },
   siren: { mask: '999 999 999' },
   // Groups of four; 15 characters at least (Norway), 34 at most; a French IBAN has 27.
   iban: { mask: 'aa99 **** **** ***?* **** **** **** **** **', upper: true },
   postalCode: { mask: '99999' },
+  // « FR 12 512 384 920 » (20/12/2026): FR, its key of two characters, then the SIREN by groups of three.
+  vat: { mask: 'aa ** 999 999 999', upper: true },
+  // « BNPAFRPPXXX »: 4 letters of the bank, 2 of the country, 2 of the place, then 3 of the branch, or none.
+  bic: { mask: 'aaaaaa**?***', upper: true },
 };
-const upper = (char: string) => char.toUpperCase();
+const SLOTS: Record<string, RegExp> = { '9': /\d/u, a: /[a-z]/iu, '*': /[a-z\d]/iu };
 /** « 51238492000027 » or « 512 384 920 00027 » → « 512 384 920 00027 »: a value written in the groups of its format. */
 export function masked(value: string, mask: MasqueChamp): string {
-  const { mask: pattern, upper: capitals } = MASKS[mask];
-  return formatMask(value, { mask: pattern, slotChar: null, transform: capitals ? upper : undefined });
+  const { mask: pattern, upper } = MASKS[mask];
+  const typed = [...(upper ? value.toUpperCase() : value)].filter((char) => /[a-z\d]/iu.test(char));
+  let out = '';
+  let next = 0;
+  for (const slot of pattern.replace('?', '')) {
+    if (next >= typed.length) break;
+    const kind = SLOTS[slot];
+    if (!kind) {
+      out += slot;
+      continue;
+    }
+    // A character that does not fit its place is left out, as a letter in a SIRET.
+    while (next < typed.length && !kind.test(typed[next]!)) next += 1;
+    if (next >= typed.length) break;
+    out += typed[next];
+    next += 1;
+  }
+  return out.trimEnd();
 }
 export interface ChampProps extends LayoutProps {
   label: string;
@@ -73,89 +92,161 @@ export interface ChampProps extends LayoutProps {
   onBlur?: () => void;
 }
 
-/** « 05/12/2026 », « 5/12/2026 » or « 2026-12-05 » → 2026-12-05; anything else, or a day that does not exist → null. */
-export function parseDate(text: string): string | null {
-  const trimmed = text.trim();
-  const french = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/u.exec(trimmed);
-  const iso = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(trimmed);
-  const [year, month, day] = french ? [french[3], french[2], french[1]] : iso ? [iso[1], iso[2], iso[3]] : [];
-  if (!year || !month || !day) return null;
-  const value = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : null;
-}
-const spoken = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-
-/**
- * Calendar of a date field: in French, from Monday, weekends set apart and the public holidays of the State named
- * (API Jours fériés, read when the calendar opens: only the year leaves).
- */
-function useHolidays() {
-  const [known, setKnown] = useState<Record<string, string>>({});
-  const [asked, setAsked] = useState<number[]>([]);
-  const ask = (day: string | undefined) => {
-    const year = Number((day ?? new Date().toISOString()).slice(0, 4));
-    if (asked.includes(year)) return;
-    setAsked((list) => [...list, year]);
-    void holidaysOf(year).then((found) => setKnown((all) => ({ ...all, ...found })));
-  };
-  return { known, ask };
-}
-
 export function Champ(props: ChampProps) {
   const auto = useId();
   const id = props.fieldId ?? auto;
   const { label, type = 'text', value, help, error, prefix, suffix, size = 'md' } = props;
   const [capsLock, setCapsLock] = useState(false);
-  const holidays = useHolidays();
-  // MaskInput writes the field itself: a value changed from outside (a form emptied) draws the field again.
-  const shownMasked = props.mask ? masked(value, props.mask) : '';
-  const [maskDrawn, setMaskDrawn] = useState({ value: shownMasked, version: 0 });
-  if (props.mask && maskDrawn.value !== shownMasked) setMaskDrawn({ value: shownMasked, version: maskDrawn.version + 1 });
-  const combobox = useCombobox({ onDropdownClose: () => combobox.resetSelectedOption() });
   const proposals = props.suggestions?.items ?? [];
+  const pick = (index: number) => {
+    const item = proposals[index];
+    if (item) props.suggestions?.onPick(item.value);
+    liste.close();
+  };
+  const liste = useListe({ count: proposals.length, onPick: pick });
   const watchCaps = props.capsLockWarning ?? type === 'password';
   const describedBy =
     [error ? `${id}-err` : help ? `${id}-help` : undefined, watchCaps && capsLock ? `${id}-caps` : undefined].filter(Boolean).join(' ') || undefined;
   // Read on every key, Caps Lock included: no event says it changed while the field had no focus.
   const readCaps = (event: KeyboardEvent<HTMLInputElement>) => setCapsLock(event.getModifierState('CapsLock'));
+  const blur = () => {
+    setCapsLock(false);
+    // A phone number is written the way of the firm once typed: « +33 6 12 34 56 78 » becomes « 06 12 34 56 78 ».
+    if (type === 'tel' && !props.readOnly && value.trim()) {
+      const written = formatPhone(value.trim());
+      if (written !== value) props.onChange?.(written);
+    }
+    props.onBlur?.();
+  };
+  // What every kind of field shares: its name, its state, what describes it (19/12/2026: native fields, shadcn/ui's way).
   const shared = {
     id,
     value,
+    className: css.input,
     disabled: props.disabled,
     required: props.required,
-    error: error ? true : undefined,
-    onBlur: () => {
-      setCapsLock(false);
-      // A phone number is written the way of the firm once typed: « +33 6 12 34 56 78 » becomes « 06 12 34 56 78 ».
-      if (type === 'tel' && !props.readOnly && value.trim()) {
-        const written = formatPhone(value.trim());
-        if (written !== value) props.onChange?.(written);
-      }
-      props.onBlur?.();
-    },
     'aria-label': props.hideLabel ? label : undefined,
-
+    'aria-invalid': error ? true : undefined,
     'aria-describedby': describedBy,
-    unstyled: true,
+    'data-invalid': error ? true : undefined,
+    'data-autofocus': props.autoFocus || undefined,
+    'data-mono': props.mono || undefined,
+    'data-size': size,
+    'data-readonly': props.readOnly || undefined,
+    'data-action': props.action ? true : undefined,
+    onBlur: blur,
     onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => props.onChange?.(event.currentTarget.value),
-    classNames: { input: css.input, wrapper: css.wrapper, root: css.wrapper },
-    attributes: {
-      input: {
-        'data-invalid': error ? true : undefined,
-        'data-autofocus': props.autoFocus || undefined,
-        'aria-describedby': describedBy,
-        'data-mono': props.mono || undefined,
-        'data-size': size,
-        'data-readonly': props.readOnly || undefined,
-        'data-action': props.action ? true : undefined,
-      },
-    },
   };
+  const field =
+    type === 'select' ? (
+      <select {...shared} className={`${css.input} ${selection.selection}`}>
+        {(props.options ?? []).map((option) => {
+          const { value: key, label: text } = typeof option === 'string' ? { value: option, label: option } : option;
+          return (
+            <option key={key} value={key}>
+              {text}
+            </option>
+          );
+        })}
+      </select>
+    ) : type === 'textarea' ? (
+      <textarea
+        {...shared}
+        rows={props.rows ?? 4}
+        placeholder={props.placeholder}
+        readOnly={props.readOnly}
+        maxLength={props.maxLength}
+        spellCheck={props.spellCheck}
+        data-area
+      />
+    ) : type === 'date' ? (
+      <ChampDate
+        id={id}
+        value={value}
+        onChange={props.onChange}
+        onBlur={blur}
+        placeholder={props.placeholder}
+        disabled={props.disabled}
+        required={props.required}
+        readOnly={props.readOnly}
+        invalid={!!error}
+        ariaLabel={shared['aria-label']}
+        describedBy={describedBy}
+        size={size}
+      />
+    ) : props.mask ? (
+      <input
+        {...shared}
+        value={masked(value, props.mask)}
+        onChange={(event) => props.onChange?.(masked(event.currentTarget.value, props.mask!))}
+        type="text"
+        placeholder={props.placeholder}
+        readOnly={props.readOnly}
+        autoComplete={props.autocomplete ?? 'off'}
+        inputMode={props.mask === 'iban' || props.mask === 'vat' || props.mask === 'bic' ? 'text' : 'numeric'}
+        spellCheck={false}
+      />
+    ) : props.suggestions ? (
+      <>
+        <input
+          {...shared}
+          {...liste.fieldProps()}
+          type={type}
+          placeholder={props.placeholder}
+          readOnly={props.readOnly}
+          maxLength={props.maxLength}
+          // The browser would cover the proposals with its own.
+          autoComplete="off"
+          inputMode={props.inputMode}
+          spellCheck={props.spellCheck}
+          onChange={(event) => {
+            props.onChange?.(event.currentTarget.value);
+            liste.show();
+          }}
+          onFocus={liste.show}
+          onBlur={() => {
+            liste.close();
+            props.onBlur?.();
+          }}
+        />
+        {liste.open && proposals.length > 0 && (
+          <div className={`${css.dropdown} ${css.below}`}>
+            <div role="listbox" id={liste.listId} aria-label={props.suggestions.label}>
+              {proposals.map((item, index) => (
+                <div key={item.value} {...liste.optionProps(index)} className={css.option}>
+                  <span>
+                    <TexteIdentifiants text={item.label} />
+                  </span>
+                  {item.hint && (
+                    <span className={css.optionHint}>
+                      {' '}
+                      <TexteIdentifiants text={item.hint} />
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </>
+    ) : (
+      <input
+        {...shared}
+        type={type}
+        placeholder={props.placeholder}
+        readOnly={props.readOnly}
+        maxLength={props.maxLength}
+        autoComplete={props.autocomplete}
+        inputMode={props.inputMode}
+        spellCheck={props.spellCheck}
+        onKeyDown={watchCaps ? readCaps : undefined}
+        onKeyUp={watchCaps ? readCaps : undefined}
+      />
+    );
   return (
     <div className={css.root} style={props.layout}>
       {!props.hideLabel && (
-        <Input.Label unstyled htmlFor={id} className={css.label}>
+        <label htmlFor={id} className={css.label}>
           {label}
           {props.required && (
             <span aria-hidden className={css.required}>
@@ -164,154 +255,11 @@ export function Champ(props: ChampProps) {
             </span>
           )}
           {props.optional && !props.required && <span className={css.optional}> (facultatif)</span>}
-        </Input.Label>
+        </label>
       )}
       <div className={css.row}>
         {prefix && <span className={css.affix}>{prefix}</span>}
-        {type === 'select' ? (
-          <NativeSelect
-            {...shared}
-            classNames={{ ...shared.classNames, input: `${css.input} ${selection.selection}` }}
-            rightSection={<span hidden />}
-            data={(props.options ?? []).map((option) => (typeof option === 'string' ? { value: option, label: option } : option))}
-          />
-        ) : type === 'textarea' ? (
-          <Textarea
-            {...shared}
-            rows={props.rows ?? 4}
-            placeholder={props.placeholder}
-            readOnly={props.readOnly}
-            maxLength={props.maxLength}
-            spellCheck={props.spellCheck}
-            data-area
-          />
-        ) : type === 'date' ? (
-          <DateInput
-            id={id}
-            value={value || null}
-            onChange={(day) => props.onChange?.(day ?? '')}
-            onBlur={shared.onBlur}
-            disabled={props.disabled}
-            required={props.required}
-            readOnly={props.readOnly}
-            error={error ? true : undefined}
-            aria-label={shared['aria-label']}
-            locale="fr"
-            firstDayOfWeek={1}
-            valueFormat="DD/MM/YYYY"
-            dateParser={parseDate}
-            placeholder={props.placeholder ?? 'jj/mm/aaaa'}
-            allowDeselect
-            fixOnBlur
-            inputMode="numeric"
-            autoComplete="off"
-            popoverProps={{
-              onOpen: () => holidays.ask(value || undefined),
-              withinPortal: false,
-              // Fixed, and kept on the screen (17/12/2026): a card or a window that hides what overflows no longer cuts it.
-              floatingStrategy: 'fixed',
-              middlewares: { flip: true, shift: true },
-              transitionProps: { duration: 0 },
-              classNames: { dropdown: css.calendar },
-            }}
-            onDateChange={(shown) => holidays.ask(shown)}
-            getDayProps={(day) => {
-              const holiday = holidays.known[day];
-              return holiday
-                ? { 'data-holiday': true, title: holiday, 'aria-label': `${spoken.format(new Date(`${day}T00:00:00Z`))}, ${holiday}, jour férié` }
-                : {};
-            }}
-            classNames={{ input: css.input, wrapper: css.wrapper, root: css.wrapper, day: css.day }}
-            {...{ 'data-invalid': error ? true : undefined, 'aria-describedby': describedBy, 'data-size': size, 'data-readonly': props.readOnly || undefined }}
-          />
-        ) : props.mask ? (
-          <MaskInput
-            key={maskDrawn.version}
-            {...shared}
-            value={shownMasked}
-            onChange={undefined}
-            mask={MASKS[props.mask].mask}
-            slotChar={null}
-            showMaskOnFocus={false}
-            transform={MASKS[props.mask].upper ? upper : undefined}
-            onChangeRaw={(_raw, shown) => {
-              setMaskDrawn((drawn) => ({ ...drawn, value: masked(shown, props.mask!) }));
-              props.onChange?.(shown);
-            }}
-            type="text"
-            placeholder={props.placeholder}
-            readOnly={props.readOnly}
-            autoComplete={props.autocomplete ?? 'off'}
-            inputMode={props.mask === 'iban' ? 'text' : 'numeric'}
-            spellCheck={false}
-          />
-        ) : props.suggestions ? (
-          <Combobox
-            store={combobox}
-            unstyled
-            withinPortal={false}
-            transitionProps={{ duration: 0 }}
-            hideDetached={false}
-            onOptionSubmit={(picked) => {
-              props.suggestions?.onPick(picked);
-              combobox.closeDropdown();
-            }}
-          >
-            <Combobox.Target>
-              <TextInput
-                {...shared}
-                type={type}
-                placeholder={props.placeholder}
-                readOnly={props.readOnly}
-                maxLength={props.maxLength}
-                // The browser would cover the proposals with its own.
-                autoComplete="off"
-                inputMode={props.inputMode}
-                spellCheck={props.spellCheck}
-                onChange={(event) => {
-                  props.onChange?.(event.currentTarget.value);
-                  combobox.openDropdown();
-                  combobox.updateSelectedOptionIndex();
-                }}
-                onFocus={() => combobox.openDropdown()}
-                onBlur={() => {
-                  combobox.closeDropdown();
-                  props.onBlur?.();
-                }}
-              />
-            </Combobox.Target>
-            <Combobox.Dropdown hidden={proposals.length === 0} className={css.dropdown}>
-              <Combobox.Options aria-label={props.suggestions.label}>
-                {proposals.map((item) => (
-                  <Combobox.Option key={item.value} value={item.value} className={css.option}>
-                    <span>
-                      <TexteIdentifiants text={item.label} />
-                    </span>
-                    {item.hint && (
-                      <span className={css.optionHint}>
-                        {' '}
-                        <TexteIdentifiants text={item.hint} />
-                      </span>
-                    )}
-                  </Combobox.Option>
-                ))}
-              </Combobox.Options>
-            </Combobox.Dropdown>
-          </Combobox>
-        ) : (
-          <TextInput
-            {...shared}
-            type={type}
-            placeholder={props.placeholder}
-            readOnly={props.readOnly}
-            maxLength={props.maxLength}
-            autoComplete={props.autocomplete}
-            inputMode={props.inputMode}
-            spellCheck={props.spellCheck}
-            onKeyDown={watchCaps ? readCaps : undefined}
-            onKeyUp={watchCaps ? readCaps : undefined}
-          />
-        )}
+        {type === 'date' ? field : <div className={css.wrapper}>{field}</div>}
         {props.action && <span className={css.action}>{props.action}</span>}
         {suffix && <span className={css.affix}>{suffix}</span>}
       </div>

@@ -16,11 +16,6 @@
     "route": "/parametres/techniques/boites",
     "account": "dev"
   },
-  "EmailChecks": {
-    "app": "espace",
-    "route": "/parametres/techniques/verification",
-    "account": "dev"
-  },
   "SettingsSection": {
     "app": "espace",
     "route": "/parametres/cabinet"
@@ -95,6 +90,31 @@
     "app": "espace",
     "route": "/creanciers/md?onglet=convention"
   },
+  "TelephonySettings": {
+    "app": "espace",
+    "route": "/parametres/techniques/telephonie",
+    "account": "dev"
+  },
+  "LettersSettings": {
+    "app": "espace",
+    "route": "/parametres/techniques/courriers",
+    "account": "dev"
+  },
+  "SmsSettings": {
+    "app": "espace",
+    "route": "/parametres/techniques/smspartner",
+    "account": "dev"
+  },
+  "BankSettings": {
+    "app": "espace",
+    "route": "/parametres/techniques/banque",
+    "account": "dev"
+  },
+  "BodaccSettings": {
+    "app": "espace",
+    "route": "/parametres/techniques/bodacc",
+    "account": "dev"
+  },
   "Secrets": {
     "app": "espace",
     "route": "/parametres/techniques/secrets",
@@ -131,5 +151,6 @@
   "DebtorNotFound": {
     "app": "paiement",
     "route": "/espace/page-inexistante"
-  }
+  },
+  "ComptabiliteBanque": { "app": "espace", "route": "/comptabilite?onglet=banque", "account": "ad" }
 }

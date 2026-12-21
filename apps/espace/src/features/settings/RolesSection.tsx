@@ -19,6 +19,7 @@ import {
   type PermissionAccess,
   type Role,
   type Session,
+  directs,
 } from '@legarec/contracts';
 import { Badge, Carte, Droit, Icone, Legende, Matrice, Statut, type IconName } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
@@ -29,11 +30,10 @@ import css from './Roles.module.css';
 
 /** The order of the mockup (Développeur, Directeur, Responsable, Gestionnaire), then the creditor, in its own space. */
 const ROLES: readonly Role[] = [...PERMISSION_ROLES, 'CREDITOR'];
-const ICONS: Record<Role, IconName> = { DEVELOPER: 'code', DIRECTOR: 'shield', COLLECTION_MANAGER: 'team', CLAIMS_OFFICER: 'user', CREDITOR: 'building' };
-const KINDS: readonly Delegation[] = ['TECHNICAL', 'ADMINISTRATIVE'];
+const ICONS: Record<Role, IconName> = { DEVELOPER: 'code', DIRECTOR: 'shield', COLLECTION_MANAGER: 'users', CLAIMS_OFFICER: 'user', CREDITOR: 'building' };
+/** The administrative delegation alone has a holder since 19/12/2026: the Developer has the rights of the Director. */
+const KINDS: readonly Delegation[] = ['ADMINISTRATIVE'];
 const LEGEND_ORDER: readonly PermissionAccess[] = ['yes', 'limited', 'delegated', 'no'];
-/** The holders of a delegation in the order its sentence names them: « Au Responsable du recouvrement et au Développeur ». */
-const HOLDERS: readonly Role[] = ['COLLECTION_MANAGER', 'DEVELOPER'];
 /** Who reads the accounts of the firm (`GET /members`): the creditors' only for the Director and the Responsable. */
 const SEES_MEMBERS: readonly Role[] = ['DIRECTOR', 'COLLECTION_MANAGER', 'DEVELOPER'];
 
@@ -47,7 +47,7 @@ const active = (count: number) => (count === 0 ? 'aucun actif' : count === 1 ? '
 export function RolesSection() {
   const user = useCurrentUser();
   const members = useApi(membersData, '/members', { enabled: SEES_MEMBERS.includes(user.role) }).data;
-  const counts = members ? countByRole(members, user.role) : null;
+  const counts = members ? countByRole(members) : null;
   return (
     <div className={layout.stack}>
       <Overview user={user} counts={counts} />
@@ -58,11 +58,10 @@ export function RolesSection() {
   );
 }
 
-/** Active accounts of each role; none for the creditors when the reader does not see their accounts (the Developer). */
-function countByRole(data: z.infer<typeof membersData>, reader: Role): Partial<Record<Role, number>> {
+/** Active accounts of each role. */
+function countByRole(data: z.infer<typeof membersData>): Partial<Record<Role, number>> {
   const counts: Partial<Record<Role, number>> = {};
   for (const role of ROLES) {
-    if (role === 'CREDITOR' && reader === 'DEVELOPER') continue;
     counts[role] = data.members.filter((item) => item.role === role && item.status === 'ACTIVE').length;
   }
   return counts;
@@ -110,18 +109,14 @@ function Overview({ user, counts }: { user: Session; counts: Partial<Record<Role
 }
 
 function Delegations({ user }: { user: Session }) {
-  const director = user.role === 'DIRECTOR';
+  const director = directs(user.role);
   const data = useApi(delegationsData, '/delegations', { enabled: director }).data;
-  /** Where a delegation stands for a role that may receive it: told to the Directors only (`GET /delegations`). */
-  const given = (kind: Delegation, role: Role) =>
-    role === 'DEVELOPER' ? (kind === 'TECHNICAL' ? data?.developer.technical : data?.developer.administrative) : data?.manager.administrative;
-  /** What the reader may know of a delegation: each holder's for a Director, their own for a delegate, nothing for the others. */
+  /** What the reader may know of a delegation: the manager's for a Director or a Developer, their own for the delegate, nothing for the others. */
   const states = (kind: Delegation): { key: string; label: string; on: boolean }[] => {
-    if (director)
-      return HOLDERS.filter((role) => DELEGATE_ROLES[kind].includes(role)).flatMap((role) => {
-        const on = given(kind, role);
-        return on === undefined ? [] : [{ key: role, label: `${ROLE_LABELS[role]} : ${on ? 'active' : 'retirée'}`, on }];
-      });
+    if (director) {
+      const on = data?.manager.administrative;
+      return on === undefined ? [] : [{ key: 'COLLECTION_MANAGER', label: `${ROLE_LABELS.COLLECTION_MANAGER} : ${on ? 'active' : 'retirée'}`, on }];
+    }
     if (!DELEGATE_ROLES[kind].includes(user.role)) return [];
     const on = holdsDelegation(user, kind);
     const by = on && user.directorName ? `, donnée par ${fullName(user.directorName)}` : '';
@@ -130,7 +125,7 @@ function Delegations({ user }: { user: Session }) {
   return (
     <Carte
       title="Délégations du Directeur"
-      description="Deux délégations seulement. Le délégué agit pour le compte du Directeur, qui garde tous ses droits."
+      description="Une seule délégation, au Responsable du recouvrement : il agit pour le compte du Directeur, qui garde tous ses droits. Le Développeur a les droits du Directeur par son rôle."
       actionLabel={director ? 'Gérer les délégations' : undefined}
       actionHref="/compte?onglet=profil"
       actionVariant="link"

@@ -173,8 +173,9 @@ describe('a request to the creditor from the case', () => {
   it('is refused to whoever does not act on the case, without an account of the creditor, and on a case closed', async () => {
     expect((await ask('officerB')).status).toBe(404);
     expect((await ask('director')).status).toBe(403);
-    expect((await ask('developerAlone')).status).toBe(403);
     expect((await ask('partnerA')).status).toBe(403);
+    // The Developer asks on a Director's case too (19/12/2026, « sans limite »).
+    expect((await ask('developer', {}, test.s.cases.ofDirector)).status).toBe(204);
     // The Director reads the case, but changes nothing in it.
     const request = await latest();
     expect((await cancel('director', request)).status).toBe(403);
@@ -192,6 +193,9 @@ describe('a request to the creditor from the case', () => {
     // Cancelled on a case closed, it is not opened again.
     expect((await cancel('officerB', open, true, test.s.cases.ofB)).status).toBe(204);
     expect((await cancel('officerB', open, false, test.s.cases.ofB)).body).toEqual({ code: 'CASE_CLOSED' });
+    // On an officer's case, the Developer asks in his own name, without any delegation (19/12/2026); its e-mail leaves now.
+    expect((await ask('developerAlone')).status).toBe(204);
+    await worker.run();
   });
 
   it('goes with its case once anonymized, files and all', async () => {

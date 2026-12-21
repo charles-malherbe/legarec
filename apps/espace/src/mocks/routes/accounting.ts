@@ -1,25 +1,33 @@
 import {
+  bankAcceptBody,
   bankConnectBody,
   bankDisconnectBody,
+  bankExportQuery,
   bankMatchBody,
+  bankRejectBody,
   bankVersionBody,
   canAccessBilling,
   commissionIssue,
   commissionSwitchBody,
   commissionTotals,
   type BankData,
+  type BankMatchingMode,
+  type BankProposals,
   type BankTransaction,
   type CommissionData,
   type CommissionDraft,
   type CommissionSwitch,
+  directs,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
+import { bankExamples, creditsOf, proposalsFor } from '../../features/accounting/bankExamples';
 import { audit } from '../audit';
 import { done, guarded, notFound } from '../http';
 
 /**
  * Comptabilité (17/12/2026), simulated: a draft of commission for Matériaux Delta, and the dedicated account with one credit
- * associated by itself, one proposed and one unknown (debtors and creditors of maquette/donnees-demo).
+ * associated by itself, one proposed and one unknown (debtors and creditors of maquette/donnees-demo). « Pointage des
+ * virements » on « Propositions » (18/12/2026): a sure credit, and one that two pointings could explain.
  */
 type Info = { request: Request; params: Record<string, string | readonly string[] | undefined> };
 const conflict = (code = 'CHANGED') => HttpResponse.json({ code }, { status: 409 });
@@ -62,80 +70,7 @@ const seedDrafts = (): CommissionDraft[] => [
     },
   ]),
 ];
-const seedTransactions = (): BankTransaction[] => [
-  {
-    id: 'op-1',
-    bookedOn: '2026-12-16',
-    amount: 450_000,
-    counterparty: 'BATIPLUS SAS',
-    text: 'VIREMENT LGR-2026-00142 ECHEANCE 3',
-    source: 'FEED',
-    status: 'MATCHED',
-    version: 3,
-    failure: null,
-    match: {
-      caseId: 'demo',
-      reference: 'LGR-2026-00142',
-      debtor: 'Bâtiplus SAS',
-      kind: 'AUTO',
-      mode: 'RECONCILE',
-      applyAfter: null,
-      decidedBy: null,
-      canAct: true,
-    },
-    proposals: [],
-  },
-  {
-    id: 'op-2',
-    bookedOn: '2026-12-16',
-    amount: 120_000,
-    counterparty: 'GROUPE HELIO',
-    text: 'VIREMENT FACTURE 2026-118',
-    source: 'FEED',
-    status: 'TO_MATCH',
-    version: 1,
-    failure: null,
-    match: null,
-    proposals: [
-      {
-        caseId: 'helio',
-        reference: 'LGR-2026-00151',
-        debtor: 'Groupe Hélio',
-        creditor: 'Médiatel',
-        score: 35,
-        reasons: ['INSTALLMENT', 'NAME'],
-        mode: 'RECORD',
-        canAct: true,
-      },
-    ],
-  },
-  {
-    id: 'op-3',
-    bookedOn: '2026-12-15',
-    amount: 75_000,
-    counterparty: 'M OU MME LEROY',
-    text: 'REGLEMENT',
-    source: 'FILE',
-    status: 'TO_MATCH',
-    version: 1,
-    failure: null,
-    match: null,
-    proposals: [],
-  },
-  {
-    id: 'op-4',
-    bookedOn: '2026-12-15',
-    amount: -3_000,
-    counterparty: 'BANQUE',
-    text: 'FRAIS DE TENUE DE COMPTE',
-    source: 'FEED',
-    status: 'TO_MATCH',
-    version: 1,
-    failure: null,
-    match: null,
-    proposals: [],
-  },
-];
+const seedTransactions = () => bankExamples('2026-12-16');
 
 let switchOn: string | null = '2026-11-01';
 let drafts = seedDrafts();
@@ -151,12 +86,28 @@ let connection: BankData['connection'] = {
   lastSyncedAt: '2026-12-17T06:00:00.000Z',
   failure: null,
 };
+let matching: BankMatchingMode = 'PROPOSALS';
+/** « Simulé » in production with nothing imported: the page shows its own examples. */
+let demo = false;
+export const setBankDemo = (on: boolean) => {
+  demo = on;
+};
+/** The cases rejected for a credit: `operation:case`. */
+let rejected = new Set<string>();
 let invoiceNumber = 87;
+/** « Pointage des virements » of Paramètres techniques › Banque, for the tests. */
+export const setMatching = (mode: BankMatchingMode) => {
+  matching = mode;
+};
+const proposalsOf = (item: BankTransaction) => proposalsFor(item, rejected);
 export const resetAccounting = () => {
   switchOn = '2026-11-01';
   drafts = seedDrafts();
   issued = [];
   transactions = seedTransactions();
+  matching = 'PROPOSALS';
+  demo = false;
+  rejected = new Set();
   invoiceNumber = 87;
 };
 
@@ -197,14 +148,14 @@ export const accountingHandlers = [
         earliest: '2026-10-31',
         latest: drafts.length || issued.length ? '2026-11-04' : null,
         invoiced: drafts.length > 0 || issued.length > 0,
-        canChange: session.role === 'DIRECTOR',
+        canChange: directs(session.role),
       } satisfies CommissionSwitch),
     ),
   ),
   http.put(
     '/api/accounting/switch',
     guarded<Info>(canAccessBilling, async ({ request }, session) => {
-      if (session.role !== 'DIRECTOR') return HttpResponse.json({ code: 'FORBIDDEN' }, { status: 403 });
+      if (!directs(session.role)) return HttpResponse.json({ code: 'FORBIDDEN' }, { status: 403 });
       const parsed = commissionSwitchBody.safeParse(await json(request));
       if (!parsed.success) return invalid();
       if (parsed.data.expected !== switchOn) return conflict();
@@ -215,7 +166,16 @@ export const accountingHandlers = [
   ),
   http.get(
     '/api/accounting/bank',
-    guarded(canAccessBilling, () => HttpResponse.json({ connection, provider: 'SIMULATED', imports: 1, transactions } satisfies BankData)),
+    guarded(canAccessBilling, () =>
+      HttpResponse.json({
+        connection,
+        provider: 'SIMULATED',
+        matching,
+        demo,
+        imports: demo ? 0 : 1,
+        transactions: demo ? [] : transactions,
+      } satisfies BankData),
+    ),
   ),
   http.post(
     '/api/accounting/bank/connection',
@@ -291,6 +251,80 @@ export const accountingHandlers = [
       const seeded = seedTransactions().find((candidate) => candidate.id === item.id);
       replace({ ...item, status: 'TO_MATCH', version: item.version + 1, match: null, proposals: seeded?.proposals ?? [] });
       return done();
+    }),
+  ),
+  http.get(
+    '/api/accounting/bank/proposals',
+    guarded(canAccessBilling, () =>
+      matching === 'OFF'
+        ? conflict('BANK_MATCHING_OFF')
+        : HttpResponse.json({
+            matching,
+            tolerance: 500,
+            credits: creditsOf(transactions, rejected),
+          } satisfies BankProposals),
+    ),
+  ),
+  http.post(
+    '/api/accounting/bank/transactions/:id/proposals/accept',
+    guarded<Info>(canAccessBilling, async ({ request, params }, session) => {
+      if (matching === 'OFF') return conflict('BANK_MATCHING_OFF');
+      const parsed = bankAcceptBody.safeParse(await json(request));
+      if (!parsed.success) return invalid();
+      const item = find(params);
+      if (!item) return notFound();
+      const proposal = proposalsOf(item).find((candidate) => candidate.caseId === parsed.data.caseId);
+      if (!proposal || item.version !== parsed.data.version || item.amount !== parsed.data.expectedAmount) return conflict();
+      const applyAfter = new Date(Date.now() + 60_000).toISOString();
+      replace({
+        ...item,
+        status: 'PENDING',
+        version: item.version + 1,
+        match: {
+          caseId: proposal.caseId,
+          reference: proposal.caseReference,
+          debtor: proposal.debtor,
+          kind: 'MANUAL',
+          mode: parsed.data.mode,
+          applyAfter,
+          decidedBy: `${session.firstName} ${session.lastName}`,
+          canAct: true,
+        },
+        proposals: [],
+      });
+      audit(session, 'Crédit du compte dédié associé à un dossier');
+      return HttpResponse.json({ applyAfter });
+    }),
+  ),
+  http.post(
+    '/api/accounting/bank/transactions/:id/proposals/reject',
+    guarded<Info>(canAccessBilling, async ({ request, params }, session) => {
+      if (matching === 'OFF') return conflict('BANK_MATCHING_OFF');
+      const parsed = bankRejectBody.safeParse(await json(request));
+      if (!parsed.success) return invalid();
+      const item = find(params);
+      if (!item) return notFound();
+      if (item.status !== 'TO_MATCH' || item.version !== parsed.data.version) return conflict();
+      rejected.add(`${item.id}:${parsed.data.caseId}`);
+      replace({ ...item, version: item.version + 1 });
+      audit(session, 'Proposition de pointage rejetée');
+      return done();
+    }),
+  ),
+  http.post(
+    '/api/accounting/bank/sync',
+    guarded(canAccessBilling, () => (matching === 'OFF' ? conflict('BANK_MATCHING_OFF') : HttpResponse.json({ queued: true }, { status: 202 }))),
+  ),
+  http.get(
+    '/api/accounting/bank/export',
+    guarded<Info>(canAccessBilling, ({ request }, session) => {
+      if (matching === 'OFF') return conflict('BANK_MATCHING_OFF');
+      const parsed = bankExportQuery.safeParse(Object.fromEntries(new URL(request.url).searchParams));
+      if (!parsed.success || parsed.data.to < parsed.data.from) return invalid();
+      audit(session, 'Rapprochement bancaire exporté');
+      return new HttpResponse('\ufeffDate;Montant;Émetteur\r\n', {
+        headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="rapprochement-2026-12-18.csv"' },
+      });
     }),
   ),
   ...(['out-of-scope', 'restore'] as const).map((action) =>

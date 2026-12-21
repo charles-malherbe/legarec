@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetSettings, setFirmText } from '../../mocks/routes/settings';
 import { resetSteering } from '../../mocks/routes/steering';
-import { call, mockApi, openAs } from '../../testing';
+import { call, mockApi, openAs, pick } from '../../testing';
 import { wholeText } from '../../../../../packages/ui/src/testing';
 
 mockApi();
@@ -21,8 +21,8 @@ const list = async () => screen.findByRole('table', { name: 'Documents' });
 describe('quotes and contracts, the answer noted by hand (question 299)', () => {
   it('saves a quote to a prospect as a draft, issues it, then notes its acceptance once', async () => {
     openAs('ad', '/facturation');
-    await userEvent.click(await screen.findByRole('button', { name: /^Devis/u }));
-    await userEvent.selectOptions(screen.getByLabelText(/^3\. Client/u), 'prospect');
+    await userEvent.click(await screen.findByRole('radio', { name: /^Devis/u }));
+    await pick(screen.getByLabelText(/^3\. Client/u), 'Nouveau prospect');
     await userEvent.type(screen.getByLabelText(/^Raison sociale/u), 'Fromageries Vidal');
     await userEvent.type(screen.getByLabelText(/^SIREN/u), '51238');
     expect(screen.getByText('Le SIREN compte 9 chiffres.')).toBeVisible();
@@ -60,7 +60,7 @@ describe('quotes and contracts, the answer noted by hand (question 299)', () => 
 
   it('issues a contract to a creditor, without electronic signature, and notes the day of its second signature', async () => {
     openAs('cl', '/facturation');
-    await userEvent.click(await screen.findByRole('button', { name: /^Contrat/u }));
+    await userEvent.click(await screen.findByRole('radio', { name: /^Contrat/u }));
     expect(screen.getAllByText('Date et signature')).toHaveLength(2);
     await userEvent.click(screen.getByRole('button', { name: 'Émettre le contrat' }));
     const dialog = await inDialog();

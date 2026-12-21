@@ -113,8 +113,8 @@ export function authController(portal: AccountPortal): Type {
     @NoTransaction()
     @HttpCode(204)
     @ApiNoContentResponse()
-    forgot(@Body({ schema: bodies['POST /auth/forgot-password'] }) { email }: Body_<'POST /auth/forgot-password'>) {
-      return this.signIn.forgot(email);
+    forgot(@Body({ schema: bodies['POST /auth/forgot-password'] }) body: Body_<'POST /auth/forgot-password'>) {
+      return this.signIn.forgot(portal, body);
     }
 
     @Get('reset/:token')

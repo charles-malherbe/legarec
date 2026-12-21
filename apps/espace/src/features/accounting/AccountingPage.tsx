@@ -5,14 +5,18 @@ import {
   bankData,
   bankImported,
   bankMatched,
+  bankProposals,
+  bankSynced,
   COMMISSION_LINE_LABELS,
   commissionData,
   commissionIssued,
   companyName,
   formatCents,
+  formatExact,
   formatDate,
   MATCH_REASON_LABELS,
   searchHit,
+  todayInParis,
   type BankProposal,
   type BankStatus,
   type BankTransaction,
@@ -20,22 +24,42 @@ import {
   type CommissionLine,
 } from '@legarec/contracts';
 import { api, ApiError, upload } from '@legarec/platform';
-import { Alerte, Badge, Bouton, Carte, ChampChoix, DepotFichiers, EtatListe, Onglets, PageHeader, Tableau, useConfirm, useToast, type Tone } from '@legarec/ui';
+import {
+  Alerte,
+  Badge,
+  Bouton,
+  Carte,
+  Champ,
+  ChampChoix,
+  DepotFichiers,
+  EtatListe,
+  Onglets,
+  PageHeader,
+  Tableau,
+  useConfirm,
+  useToast,
+  type Tone,
+} from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
+import { useExport } from '../../app/exportFile';
 import { useTabParam } from '../../app/tabs';
+import { BankDemoChange, useBankChange, useBankDemo } from './bankDemo';
+import { EXAMPLE_CASES } from './bankExamples';
+import { InvoiceProposals, type ProposalsView } from './InvoiceProposals';
 
 /**
- * Comptabilité (request of the user, 17/12/2026), in « Pilotage » after « Facturation », with its rights: « Commission »,
+ * Comptabilité (request of the user, 17/12/2026), in « Finances » after « Facturation », with its rights: « Commission »,
  * the commission of each creditor invoiced each month from the switch-over (Paramètres › Facturation), issued through the
  * series of Facturation; « Banque », the dedicated account read (GoCardless) or imported (CAMT.053, OFX), its credits
- * associated with the payments of the cases. Read-only at the bank: nothing here starts a payment.
+ * associated with the payments of the cases, or pointed on the invoices (« Propositions », 18/12/2026). Read-only at the
+ * bank: nothing here starts a payment.
  */
 const TABS = { commission: 'commission', bank: 'banque' } as const;
-const STATES = { TO_MATCH: 'a-associer', PENDING: 'en-cours', MATCHED: 'rapproches', OUT_OF_SCOPE: 'hors-recouvrement' } as const;
+const STATES = { PROPOSED: 'propositions', TO_MATCH: 'a-associer', PENDING: 'en-cours', MATCHED: 'rapproches', OUT_OF_SCOPE: 'hors-recouvrement' } as const;
 const STATUS_TONES: Record<BankStatus, Tone> = { TO_MATCH: 'warning', PENDING: 'info', MATCHED: 'success', OUT_OF_SCOPE: 'neutral' };
 const codeOf = (failure: ApiError) => (failure.body as { code?: string } | undefined)?.code;
 const percent = (bp: number) => `${(bp / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %`;
@@ -132,7 +156,7 @@ function Commission({ query }: { query: CommissionQuery }) {
             { key: 'creditor', label: 'Créancier', value: (item: CommissionData['issued'][number]) => ({ text: companyName(item.creditor), strong: true }) },
             { key: 'issued', label: 'Émise le', value: (item: CommissionData['issued'][number]) => formatDate(item.issuedOn) },
             { key: 'lines', label: 'Lignes', align: 'right' as const, value: (item: CommissionData['issued'][number]) => String(item.lines) },
-            { key: 'gross', label: 'Montant TTC', align: 'right' as const, value: (item: CommissionData['issued'][number]) => formatCents(item.gross) },
+            { key: 'gross', label: 'Montant TTC', align: 'right' as const, value: (item: CommissionData['issued'][number]) => formatExact(item.gross) },
           ]}
         />
       </Carte>
@@ -157,9 +181,9 @@ function Draft({ draft }: { draft: CommissionDraft }) {
         { k: 'Créancier', v: companyName(draft.creditor) },
         { k: 'Paiements jusqu’au', v: formatDate(draft.coversUntil) },
         { k: 'Lignes', v: String(draft.count) },
-        { k: 'Commission HT', v: formatCents(draft.net) },
-        { k: 'TVA 20 %', v: formatCents(draft.vat) },
-        { k: 'Total TTC', v: formatCents(draft.gross) },
+        { k: 'Commission HT', v: formatExact(draft.net) },
+        { k: 'TVA 20 %', v: formatExact(draft.vat) },
+        { k: 'Total TTC', v: formatExact(draft.gross) },
         { k: 'Échéance', v: '30 jours' },
       ],
       onConfirm: async () => {
@@ -183,7 +207,7 @@ function Draft({ draft }: { draft: CommissionDraft }) {
   return (
     <Carte
       title={companyName(draft.creditor)}
-      description={`Paiements définitifs jusqu’au ${formatDate(draft.coversUntil)} · ${draft.count} ligne${draft.count > 1 ? 's' : ''} · ${formatCents(draft.net)} HT, ${formatCents(draft.gross)} TTC`}
+      description={`Paiements définitifs jusqu’au ${formatDate(draft.coversUntil)} · ${draft.count} ligne${draft.count > 1 ? 's' : ''} · ${formatExact(draft.net)} HT, ${formatExact(draft.gross)} TTC`}
       badge="Brouillon"
       badgeTone="warning"
       padding="none"
@@ -214,14 +238,14 @@ function Draft({ draft }: { draft: CommissionDraft }) {
           { key: 'case', label: 'Dossier', value: (line: CommissionLine) => ({ text: line.reference, mono: true, identifier: true }) },
           { key: 'debtor', label: 'Débiteur', value: (line: CommissionLine) => (line.debtor ? companyName(line.debtor) : 'Débiteur anonymisé') },
           { key: 'paid', label: 'Définitif le', value: (line: CommissionLine) => formatDate(line.paidOn) },
-          { key: 'amount', label: 'Payé', align: 'right' as const, value: (line: CommissionLine) => formatCents(line.amount) },
+          { key: 'amount', label: 'Payé', align: 'right' as const, value: (line: CommissionLine) => formatExact(line.amount) },
           { key: 'rate', label: 'Taux', align: 'right' as const, value: (line: CommissionLine) => percent(line.rateBp) },
           {
             key: 'commission',
             label: 'Commission HT',
             align: 'right' as const,
             value: (line: CommissionLine) => ({
-              text: formatCents(line.commission),
+              text: formatExact(line.commission),
               sub: line.kind === 'CLAWBACK' ? COMMISSION_LINE_LABELS.CLAWBACK : undefined,
               strong: true,
             }),
@@ -239,59 +263,106 @@ function Draft({ draft }: { draft: CommissionDraft }) {
 
 type BankQuery = ReturnType<typeof useApi<typeof bankData>>;
 function Bank({ query }: { query: BankQuery }) {
-  const [state, setState] = useTabParam(STATES, 'TO_MATCH', 'etat');
   const { data, error, isPending, refetch } = query;
+  const on = data !== undefined && !data.demo && data.matching !== 'OFF';
+  const proposals = useApi(bankProposals, '/accounting/bank/proposals', { enabled: on });
   if (error || isPending || !data) return <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />;
-  const shown = data.transactions.filter((item) => item.status === state);
+  return data.demo ? <BankDemonstration real={data} /> : <BankView data={data} proposals={proposals} />;
+}
+
+/**
+ * « Simulé » in production with nothing imported yet (19/12/2026): the same screen on fictitious operations, which can be
+ * pointed, rejected, read again… on the screen only. « Importer un relevé » stays real, and ends the demonstration.
+ */
+function BankDemonstration({ real }: { real: z.infer<typeof bankData> }) {
+  const { state, change, proposals } = useBankDemo();
+  return (
+    <BankDemoChange.Provider value={change}>
+      <BankView
+        data={{ ...real, matching: 'PROPOSALS', connection: state.connection, transactions: state.transactions }}
+        proposals={proposals}
+        csv={real.matching !== 'OFF'}
+      />
+    </BankDemoChange.Provider>
+  );
+}
+
+function BankView({ data, proposals, csv }: { data: z.infer<typeof bankData>; proposals: ProposalsView; csv?: boolean }) {
+  const on = data.matching !== 'OFF';
+  const [asked, setState] = useTabParam(STATES, on ? 'PROPOSED' : 'TO_MATCH', 'etat');
+  // An address kept from when the pointing was on.
+  const state = asked === 'PROPOSED' && !on ? 'TO_MATCH' : asked;
+  // A credit with a proposal is dealt with in « Propositions », never shown twice.
+  const proposed = new Set(on ? (proposals.data?.credits ?? []).filter((credit) => credit.proposals.length > 0).map((credit) => credit.id) : []);
+  const of = (status: BankStatus) => data.transactions.filter((item) => item.status === status && !(status === 'TO_MATCH' && proposed.has(item.id)));
   return (
     <div className={layout.stack}>
+      {data.demo && (
+        <Alerte
+          tone="info"
+          title="Démonstration"
+          text="La lecture de la banque est en mode « Simulé » (Paramètres techniques › Banque) : les virements ci-dessous sont des exemples. Vous pouvez les pointer pour essayer : rien n’est enregistré dans un dossier. La démonstration s’arrête dès que vous importez un vrai relevé."
+        />
+      )}
       <Connection data={data} />
-      <StatementImport />
+      <StatementImport csv={csv ?? on} />
       <Onglets
         label="État des opérations"
-        items={(Object.keys(STATES) as BankStatus[]).map((status) => ({
-          label: BANK_STATUS_LABELS[status],
-          count: data.transactions.filter((item) => item.status === status).length,
-          selected: state === status,
-          pick: () => setState(status),
-        }))}
+        items={[
+          ...(on ? [{ label: 'Propositions', count: proposed.size, selected: state === 'PROPOSED', pick: () => setState('PROPOSED') }] : []),
+          ...(['TO_MATCH', 'PENDING', 'MATCHED', 'OUT_OF_SCOPE'] as const).map((status) => ({
+            label: BANK_STATUS_LABELS[status],
+            count: of(status).length,
+            selected: state === status,
+            pick: () => setState(status),
+          })),
+        ]}
       />
-      <Carte title={BANK_STATUS_LABELS[state]} padding="none">
-        <Tableau
-          caption={`Opérations du compte dédié : ${BANK_STATUS_LABELS[state].toLowerCase()}`}
-          hideCaption
-          dense
-          tight
-          rows={shown}
-          rowId={(item) => item.id}
-          state={shown.length ? undefined : { kind: 'empty', title: 'Aucune opération', text: 'Rien dans cet état pour le moment.' }}
-          columns={[
-            { key: 'day', label: 'Date', value: (item: BankTransaction) => formatDate(item.bookedOn) },
-            {
-              key: 'amount',
-              label: 'Montant',
-              align: 'right' as const,
-              value: (item: BankTransaction) => ({ text: formatCents(item.amount), strong: true, sub: item.amount < 0 ? 'Débit' : 'Crédit' }),
-            },
-            {
-              key: 'party',
-              label: 'Émetteur et libellé',
-              value: (item: BankTransaction) => ({ text: item.counterparty || '—', sub: item.text || undefined }),
-            },
-            { key: 'match', label: 'Dossier', render: (item: BankTransaction) => <MatchCell item={item} /> },
-          ]}
-        />
-      </Carte>
+      {state === 'PROPOSED' ? <InvoiceProposals query={proposals} /> : <Operations status={state} shown={of(state)} />}
+      {on && !data.demo && <ReconciliationExport />}
     </div>
+  );
+}
+
+/** The operations of one state, and what each is associated with. */
+function Operations({ status: state, shown }: { status: BankStatus; shown: BankTransaction[] }) {
+  return (
+    <Carte title={BANK_STATUS_LABELS[state]} padding="none">
+      <Tableau
+        caption={`Opérations du compte dédié : ${BANK_STATUS_LABELS[state].toLowerCase()}`}
+        hideCaption
+        dense
+        tight
+        rows={shown}
+        rowId={(item) => item.id}
+        state={shown.length ? undefined : { kind: 'empty', title: 'Aucune opération', text: 'Rien dans cet état pour le moment.' }}
+        columns={[
+          { key: 'day', label: 'Date', value: (item: BankTransaction) => formatDate(item.bookedOn) },
+          {
+            key: 'amount',
+            label: 'Montant',
+            align: 'right' as const,
+            value: (item: BankTransaction) => ({ text: formatExact(item.amount), strong: true, sub: item.amount < 0 ? 'Débit' : 'Crédit' }),
+          },
+          {
+            key: 'party',
+            label: 'Émetteur et libellé',
+            value: (item: BankTransaction) => ({ text: item.counterparty || '—', sub: item.text || undefined }),
+          },
+          { key: 'match', label: 'Dossier', render: (item: BankTransaction) => <MatchCell item={item} /> },
+        ]}
+      />
+    </Carte>
   );
 }
 
 /** The connection with the bank: connect, give the consent at the bank, disconnect. */
 function Connection({ data }: { data: z.infer<typeof bankData> }) {
-  const change = useChange();
+  const change = useBankChange();
   const confirm = useConfirm();
   const toast = useToast();
   const [institution, setInstitution] = useState('');
+  const [syncing, setSyncing] = useState(false);
   const current = data.connection;
   const live = current && (current.status === 'PENDING' || current.status === 'ACTIVE');
   const simulated = data.provider === 'SIMULATED';
@@ -307,9 +378,30 @@ function Connection({ data }: { data: z.infer<typeof bankData> }) {
       ],
       onConfirm: async () => {
         await change('/accounting/bank/connection', { body: { institution } });
-        toast({ message: 'Connexion demandée : le lien vers la page de la banque arrive dans un instant.' });
+        toast({
+          message: data.demo
+            ? 'Compte dédié connecté, dans la démonstration.'
+            : 'Connexion demandée : le lien vers la page de la banque arrive dans un instant.',
+        });
       },
     });
+  const sync = async () => {
+    setSyncing(true);
+    try {
+      const { queued } = await change('/accounting/bank/sync', { schema: bankSynced, body: {} });
+      toast({
+        message: data.demo
+          ? 'Compte relu, dans la démonstration.'
+          : queued
+            ? 'Lecture du compte demandée : les nouveaux virements arrivent dans quelques minutes.'
+            : 'Une lecture vient déjà d’être demandée.',
+      });
+    } catch {
+      toast({ message: 'La lecture du compte n’a pas pu être demandée. Réessayez dans un instant.' });
+    } finally {
+      setSyncing(false);
+    }
+  };
   const disconnect = () =>
     current &&
     confirm({
@@ -327,9 +419,11 @@ function Connection({ data }: { data: z.infer<typeof bankData> }) {
     <Carte
       title="Connexion à la banque"
       description={
-        simulated
-          ? 'Lecture simulée : aucune banque n’est appelée. Importez un relevé, ou passez la lecture en production dans Paramètres techniques › Banque.'
-          : 'GoCardless Bank Account Data, en lecture seule.'
+        data.demo
+          ? 'Connexion fictive : aucune banque n’est appelée. Pour lire le vrai compte, passez la lecture en production dans Paramètres techniques › Banque.'
+          : simulated
+            ? 'Lecture simulée : aucune banque n’est appelée. Importez un relevé, ou passez la lecture en production dans Paramètres techniques › Banque.'
+            : 'GoCardless Bank Account Data, en lecture seule.'
       }
       badge={current ? BANK_CONNECTION_LABELS[current.status] : 'Non connectée'}
       badgeTone={
@@ -357,6 +451,9 @@ function Connection({ data }: { data: z.infer<typeof bankData> }) {
         )}
         {live ? (
           <div className={layout.end}>
+            {data.matching !== 'OFF' && current.status === 'ACTIVE' && (
+              <Bouton label="Synchroniser maintenant" variant="secondary" loading={syncing} onPress={() => void sync()} />
+            )}
             <Bouton label="Déconnecter" variant="secondary" onPress={() => void disconnect()} />
           </div>
         ) : (
@@ -376,8 +473,9 @@ function Connection({ data }: { data: z.infer<typeof bankData> }) {
   );
 }
 
-/** « Importer un relevé »: CAMT.053 or OFX of the dedicated account; each operation once. */
-function StatementImport() {
+/** « Importer un relevé »: CAMT.053 or OFX (CSV too with the pointing on) of the dedicated account; each operation once. */
+function StatementImport({ csv }: { csv: boolean }) {
+  const formats = csv ? 'CAMT.053, OFX ou CSV' : 'CAMT.053 ou OFX';
   const client = useQueryClient();
   const toast = useToast();
   const [files, setFiles] = useState<File[]>([]);
@@ -395,12 +493,12 @@ function StatementImport() {
         message: `Relevé importé : ${done.added} opération${done.added > 1 ? 's' : ''} nouvelle${done.added > 1 ? 's' : ''}, ${done.duplicates} déjà connue${done.duplicates > 1 ? 's' : ''}.`,
       });
       // The list follows what was imported.
-      await client.invalidateQueries({ queryKey: ['/accounting/bank'] });
+      await Promise.all(['/accounting/bank', '/accounting/bank/proposals'].map((path) => client.invalidateQueries({ queryKey: [path] })));
     } catch (failure) {
       setProblem(
         failure instanceof ApiError && codeOf(failure) === 'STATEMENT_OTHER_ACCOUNT'
           ? 'Ce relevé n’est pas celui du compte dédié (Paramètres › Cabinet) : rien n’est importé.'
-          : 'Ce fichier n’est pas un relevé CAMT.053 ou OFX lisible : rien n’est importé.',
+          : `Ce fichier n’est pas un relevé ${formats} lisible : rien n’est importé.`,
       );
     } finally {
       setBusy(false);
@@ -409,13 +507,13 @@ function StatementImport() {
   return (
     <Carte
       title="Importer un relevé"
-      description="Sans connexion, ou pour compléter : relevé du compte dédié au format CAMT.053 (XML) ou OFX. Une opération déjà connue n’est jamais ajoutée deux fois."
+      description={`Sans connexion, ou pour compléter : relevé du compte dédié au format ${csv ? 'CAMT.053 (XML), OFX ou CSV' : 'CAMT.053 (XML) ou OFX'}. Une opération déjà connue n’est jamais ajoutée deux fois.`}
     >
       <div className={layout.stack}>
         <DepotFichiers
           label="Relevé bancaire"
-          hint="CAMT.053 ou OFX, 5 Mo au plus"
-          accept=".xml,.ofx,.qfx"
+          hint={`${formats}, 5 Mo au plus`}
+          accept={csv ? '.xml,.ofx,.qfx,.csv' : '.xml,.ofx,.qfx'}
           maxMb={5}
           files={files}
           onChange={setFiles}
@@ -430,17 +528,48 @@ function StatementImport() {
   );
 }
 
+/** « Exporter le rapprochement » for the accountant: the operations of a period and their pointing, in CSV. */
+const EXPORT_MAX_DAYS = 400;
+function ReconciliationExport() {
+  const { exporting, exportFile } = useExport();
+  const today = todayInParis();
+  const [from, setFrom] = useState(`${today.slice(0, 7)}-01`);
+  const [to, setTo] = useState(today);
+  const days = (Date.parse(to) - Date.parse(from)) / 86_400_000;
+  const problem = !from || !to ? undefined : days < 0 ? 'La fin précède le début.' : days > EXPORT_MAX_DAYS ? `${EXPORT_MAX_DAYS} jours au plus.` : undefined;
+  return (
+    <Carte
+      title="Exporter le rapprochement"
+      description="Pour l’expert-comptable : chaque opération de la période, son dossier, ses factures, la règle suivie, qui l’a pointée et quand. Fichier CSV, sans numéro de compte."
+    >
+      <div className={layout.inline}>
+        <Champ label="Du" type="date" value={from} onChange={setFrom} />
+        <Champ label="Au" type="date" value={to} error={problem} onChange={setTo} />
+        <Bouton
+          label="Exporter le rapprochement"
+          icon="download"
+          variant="secondary"
+          disabled={!from || !to || problem !== undefined}
+          loading={exporting}
+          onPress={() => void exportFile(`/accounting/bank/export?${new URLSearchParams({ from, to }).toString()}`)}
+        />
+      </div>
+    </Carte>
+  );
+}
+
 /** What a line is associated with, or what to do with it. */
 function MatchCell({ item }: { item: BankTransaction }) {
-  const change = useChange();
+  const change = useBankChange();
   const confirm = useConfirm();
   const toast = useToast();
   const [other, setOther] = useState('');
   const [search, setSearch] = useState('');
+  const demo = useContext(BankDemoChange) !== null;
   const found = useQuery({
     queryKey: ['bank-case-search', search],
     queryFn: () => api(z.array(searchHit), '/search', { method: 'POST', body: { query: search } }),
-    enabled: search.trim().length >= 2,
+    enabled: !demo && search.trim().length >= 2,
   });
   const undo = (version: number) => change(`/accounting/bank/transactions/${item.id}/undo`, { body: { version } });
   const scope = (out: boolean) =>
@@ -492,7 +621,11 @@ function MatchCell({ item }: { item: BankTransaction }) {
     );
   if (item.status === 'OUT_OF_SCOPE') return <Bouton label="Remettre à associer" variant="secondary" size="sm" onPress={() => void scope(false)} />;
   if (item.status !== 'TO_MATCH') return <Badge label={BANK_STATUS_LABELS[item.status]} tone={STATUS_TONES[item.status]} />;
-  const hits = (found.data ?? []).filter((hit) => hit.kind === 'DEBTOR');
+  const hits: { id: string; title: string; sub?: string; caseId: string; reference: string }[] = demo
+    ? EXAMPLE_CASES.map((item) => ({ id: item.id, title: item.debtor, sub: item.reference, caseId: item.id, reference: item.reference }))
+    : (found.data ?? [])
+        .filter((hit) => hit.kind === 'DEBTOR')
+        .map((hit) => ({ id: hit.id, title: hit.title, sub: hit.sub, caseId: hit.href.split('/').at(-1) ?? '', reference: hit.title }));
   return (
     <div className={layout.stack}>
       {item.failure && <Alerte tone="warning" compact text={FAILURES[item.failure] ?? 'L’association n’a pas pu être appliquée : associez de nouveau.'} />}
@@ -522,7 +655,7 @@ function MatchCell({ item }: { item: BankTransaction }) {
               setOther(value);
               const hit = hits.find((candidate) => candidate.id === value);
               // A transfer announced on that case is reconciled, never recorded twice: the API refuses otherwise.
-              if (hit) associate({ caseId: hit.href.split('/').at(-1) ?? '', reference: hit.title, debtor: hit.title, mode: 'RECORD' });
+              if (hit) associate({ caseId: hit.caseId, reference: hit.reference, debtor: hit.title, mode: 'RECORD' });
             }}
             emptyText="Aucun dossier"
           />

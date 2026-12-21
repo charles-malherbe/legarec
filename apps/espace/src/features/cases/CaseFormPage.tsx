@@ -17,6 +17,7 @@ import {
   sirenText,
   siretText,
   type NewCase,
+  directs,
 } from '@legarec/contracts';
 import {
   Alerte,
@@ -34,9 +35,11 @@ import {
   PageHeader,
   useConfirm,
   useToast,
+  ChampEmail,
+  useDebouncedValue,
 } from '@legarec/ui';
+import { checkEmail } from '../../app/emailCheck';
 import layout from '@legarec/ui/layout.module.css';
-import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -86,7 +89,7 @@ const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' 
 export function CaseFormPage() {
   const user = useCurrentUser();
   const navigate = useNavigate();
-  const allowed = user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER';
+  const allowed = directs(user.role) || user.role === 'COLLECTION_MANAGER';
   const { data, error, refetch } = useApi(caseChoices, '/cases/choices', { enabled: allowed });
   if (!allowed) return <AccessDenied />;
   if (!data)
@@ -249,7 +252,7 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
         { k: 'Principal', v: formatCents(principal, { decimals: 'always' }) },
         { k: 'Indemnités', v: formatCents(indemnity, { decimals: 'always' }) },
         { k: 'Gestionnaire', v: given ? fullName(given.name) : officer === 'me' ? personName(user.firstName, user.lastName) : 'À attribuer' },
-        ...(given && user.role !== 'DIRECTOR' ? [{ k: 'Attribution, pour le compte de', v: `${fullName(user.directorName)}, Directeur` }] : []),
+        ...(given && !directs(user.role) ? [{ k: 'Attribution, pour le compte de', v: `${fullName(user.directorName)}, Directeur` }] : []),
       ],
       confirmLabel: 'Ouvrir le dossier',
       onConfirm: () =>
@@ -478,9 +481,10 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
                         onChange={(value) => changeContact(index, { value })}
                       />
                     ) : (
-                      <Champ
+                      <ChampEmail
                         label={`${kind} ${index + 1}`}
-                        type="email"
+                        check={checkEmail}
+                        detailed
                         value={contact.value}
                         error={errors[`contacts.${index}.value`]}
                         autocomplete="off"
@@ -602,7 +606,7 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
               <ChampChoix
                 label="Gestionnaire"
                 value={officer}
-                help={choices.mayAssign && user.role !== 'DIRECTOR' && officer && officer !== 'me' ? 'Attribution pour le compte du Directeur' : undefined}
+                help={choices.mayAssign && !directs(user.role) && officer && officer !== 'me' ? 'Attribution pour le compte du Directeur' : undefined}
                 options={[
                   { value: '', label: 'À attribuer' },
                   { value: 'me', label: 'Moi-même' },

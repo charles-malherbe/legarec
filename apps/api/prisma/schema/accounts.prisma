@@ -136,6 +136,8 @@ model User {
   firstName         String      @map("first_name")
   lastName          String      @map("last_name")
   email             String      @unique @db.Citext
+  /// « prénom.nom », the sign-in to the espace (19/12/2026): drawn by app.free_login, changed by app.set_member_login only.
+  login             String?     @unique @db.Citext
   creditorId        String?     @map("creditor_id") @db.Uuid
   extension         String?
   /// Read and written through app.personal_mobiles() and app.set_personal_mobile() only (11/12/2026).
@@ -203,6 +205,8 @@ model User {
   creditorCancels      CreditorRequest[]        @relation("creditorRequestCanceller")
   caseComments         CaseComment[]            @relation("caseCommentAuthor")
   caseCommentsFor      CaseComment[]            @relation("caseCommentOnBehalfOf")
+  creditorFiles        CreditorFile[]           @relation("creditorFileRequester")
+  creditorFilesFor     CreditorFile[]           @relation("creditorFileOnBehalfOf")
 
   @@map("users")
 }

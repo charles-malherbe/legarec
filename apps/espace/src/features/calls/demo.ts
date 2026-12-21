@@ -29,7 +29,7 @@ const HISTORY = [
   { channel: 'E-mail', text: 'Relance n°2 non remise : adresse e-mail en erreur', when: '12/11' },
   { channel: 'Appel', text: 'Sans réponse, message laissé', when: '19/11' },
   { channel: 'Promesse', text: 'Promesse non tenue (paiement annoncé le 31/10)', when: '03/11' },
-  { channel: 'SMS', text: 'Relance avec lien de l’espace débiteur, distribué', when: '05/10' },
+  { channel: 'SMS', text: 'Relance avec lien de l’espace paiement, distribué', when: '05/10' },
 ];
 const callbackAi = (contact: string, creditor: string): CallTarget['ai'] => ({
   lines: [

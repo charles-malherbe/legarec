@@ -28,7 +28,7 @@ describe('what waits for the first letter of a case', () => {
 describe('a reminder from the case', () => {
   it('without a first letter, offers the friendly one by registered letter, and nothing else', async () => {
     const detail = (await (await call('cl', '/cases/demo')).json()) as CaseDetail;
-    server.use(http.get('/api/cases/demo', () => HttpResponse.json({ ...detail, firstLetter: null })));
+    server.use(http.get('/api/cases/demo', () => HttpResponse.json({ ...detail, path: 'demo', firstLetter: null })));
     openAs('cl', '/debiteurs/demo');
     await userEvent.click(await screen.findByRole('button', { name: 'Envoyer une relance' }));
     expect(await screen.findByLabelText('Canal')).toHaveValue('REGISTERED_LETTER');
@@ -63,25 +63,29 @@ describe('a reminder from the case', () => {
   });
 });
 
+/** A sending channel of « Rédiger un courrier », a card whose name starts with its label. */
+const channelCard = (label: string) =>
+  screen.getByRole('radio', { name: new RegExp(`^${label.replace(/[()]/gu, '\\$&')}`, 'u') });
+
 describe('Rédiger un courrier', () => {
   it('sends a friendly reminder before the first letter by registered letter only, and still writes its PDF', async () => {
     openAs('cl', '/documents/rediger');
     await userEvent.click(await screen.findByRole('button', { name: /Paul MEUNIER/u }));
     await userEvent.click(screen.getByRole('radio', { name: /Relance amiable/u }));
     const send = screen.getByRole('button', { name: 'Générer et envoyer' });
-    expect(screen.getByLabelText('Envoi')).toHaveValue('E-mail avec PDF joint');
+    expect(channelCard('E-mail avec PDF joint')).toBeChecked();
     expect(screen.getByText(/rien ne part par e-mail ni par courrier simple avant lui/u)).toBeVisible();
     expect(send).toBeDisabled();
     // The PDF alone is sent to nobody.
     expect(screen.getByRole('button', { name: 'Générer le PDF' })).toBeEnabled();
-    await userEvent.selectOptions(screen.getByLabelText('Envoi'), 'Courrier simple (MySendingBox)');
+    await userEvent.click(channelCard('Courrier simple (MySendingBox)'));
     expect(send).toBeDisabled();
-    await userEvent.selectOptions(screen.getByLabelText('Envoi'), REGISTERED);
+    await userEvent.click(channelCard(REGISTERED));
     expect(screen.queryByText(/Aucun premier courrier/u)).toBeNull();
     expect(send).toBeEnabled();
     // The firm reminder quotes the first letter: neither sent nor written.
     await userEvent.click(screen.getByRole('radio', { name: /Relance ferme/u }));
-    await userEvent.selectOptions(screen.getByLabelText('Envoi'), 'Télécharger seulement');
+    await userEvent.click(channelCard('Télécharger seulement'));
     expect(screen.getByRole('button', { name: 'Générer le PDF' })).toBeDisabled();
   });
   it('leaves out of a batch by e-mail whoever has no first letter, with the count of the API', async () => {
@@ -105,7 +109,7 @@ describe('Rédiger un courrier', () => {
     expect(dialog.queryByText(/sans premier courrier/u)).toBeNull();
     await userEvent.click(dialog.getByRole('button', { name: 'Générer' }));
     expect(await screen.findByText('38 documents générés, sans envoi.')).toBeVisible();
-    await userEvent.selectOptions(screen.getByLabelText('Envoi'), REGISTERED);
+    await userEvent.click(channelCard(REGISTERED));
     expect(screen.queryByText(/ils sont exclus de cet envoi/u)).toBeNull();
     expect(screen.getByRole('button', { name: 'Générer et envoyer (38)' })).toBeEnabled();
   });

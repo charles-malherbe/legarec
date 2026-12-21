@@ -35,6 +35,15 @@ export function CaseStatement({ data, assets }: { data: CaseStatementData; asset
         Arrêté au {data.today}.
       </p>
 
+      <StatementTables data={data} />
+    </PdfPage>
+  );
+}
+
+/** The invoices, the payments received and the balance, then their legal line: in the statement as in the file of a creditor. */
+export function StatementTables({ data }: { data: Pick<CaseStatementData, 'invoices' | 'payments' | 'owed' | 'today'> }): ReactElement {
+  return (
+    <>
       <h2>Factures</h2>
       <table className="lines">
         <thead>
@@ -116,6 +125,6 @@ export function CaseStatement({ data, assets }: { data: CaseStatementData; asset
         Les intérêts courent jusqu’au paiement complet. Paiement par chèque ou par virement uniquement. Un chèque revenu impayé ne compte pas dans les paiements
         reçus.
       </p>
-    </PdfPage>
+    </>
   );
 }

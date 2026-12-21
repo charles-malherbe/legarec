@@ -195,7 +195,7 @@ describe('rights of the roles that face the outside', () => {
       'insolvency_notices SELECT (id, judged_on, kind, nature, published_on)',
       ...IDEMPOTENCY,
       'users SELECT (creditor_id, email, first_name, id, last_name, role, status)',
-      'case_invoices SELECT (case_id, claimed_cents, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, reference, state)',
+      'case_invoices SELECT (case_id, claimed_cents, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, reference, state, waived_cents)',
       // The creditor step of a plan, and the payments of its cases: date, amount, means.
       ...MONEY_OUTSIDE.filter((entry) => !entry.startsWith('payment_plans')),
       // When a plan was asked, and beyond which length it needs the creditor.
@@ -224,7 +224,7 @@ describe('rights of the roles that face the outside', () => {
       'payment_plans SELECT (accepted_at, case_id, created_at, creditor_id, document_id, document_sha256, first_due_on, id, method, months, status, total_cents)',
       'debtors SELECT (id, kind, name, siren)',
       ...IDEMPOTENCY,
-      'case_invoices SELECT (case_id, claimed_cents, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, reference, state)',
+      'case_invoices SELECT (case_id, claimed_cents, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, reference, state, waived_cents)',
       ...MONEY_OUTSIDE.filter((entry) => !entry.startsWith('payment_plans') && !entry.startsWith('documents')),
       'documents SELECT (case_id, category, created_at, creditor_id, id, kind, original_name, scan_status, size_bytes, source, title)',
       'portal_message_attachments SELECT (case_id, creditor_id, document_id, id, message_id)',
@@ -289,7 +289,7 @@ describe('rights of the roles inside', () => {
       // The proof of a signature (question 449), never the digest of a code.
       'plan_signatures SELECT (case_id, code_channel, code_destination_masked, consent_text, consent_version, creditor_id, document_id, document_sha256, id, ip, plan_id, seal, signed_at, signed_document_id, signer_name, user_agent)',
       'support_tickets SELECT (created_at, id, message, number, status, subject, user_id)',
-      'users SELECT (absent_from, absent_until, anonymized_at, auto_reply, created_at, creditor_id, daily_summary, density, disabled_at, email, extension, first_name, id, invited_at, last_name, last_seen_at, menu_closed_groups, menu_collapsed, password_changed_at, quiet_hours, role, status, substitute_id, theme, two_factor_required)',
+      'users SELECT (absent_from, absent_until, anonymized_at, auto_reply, created_at, creditor_id, daily_summary, density, disabled_at, email, extension, first_name, id, invited_at, last_name, last_seen_at, login, menu_closed_groups, menu_collapsed, password_changed_at, quiet_hours, role, status, substitute_id, theme, two_factor_required)',
       // One's own line: never the role, the address, the status nor the credentials.
       'users UPDATE (absent_from, absent_until, auto_reply, daily_summary, density, menu_closed_groups, menu_collapsed, quiet_hours, substitute_id, theme)',
       'vault_secrets SELECT (created_at, decided_by, id, kind, last_used_at, name, requested_by, rotated_at, rotation, status)',
@@ -325,6 +325,9 @@ describe('rights of the roles inside', () => {
       'case_comments INSERT (case_id, creditor_id, invoice_id, text)',
       'case_comments SELECT (author_id, case_id, created_at, creditor_id, deleted_at, edited_at, id, invoice_id, on_behalf_of_id, text)',
       'case_comments UPDATE (deleted_at, edited_at, text)',
+      // « Dossier remis au créancier » (question 485): asked with the comments chosen, never changed by the team.
+      'creditor_files INSERT (case_id, comment_ids, comments_digest, creditor_id)',
+      'creditor_files SELECT (case_id, comment_ids, comments_digest, created_at, creditor_id, document_id, failure, id, on_behalf_of_id, requested_by, status)',
       'case_contact_events SELECT (actor_id, actor_label, case_id, contact_id, creditor_id, id, occurred_at, what)',
       'case_contacts INSERT (case_id, created_at, created_by, creditor_id, id, is_primary, kind, label, source, status, value, value_normalized)',
       'case_contacts SELECT (case_id, created_at, created_by, creditor_id, email_check, email_check_score, email_checked_at, id, invalidated_at, is_primary, kind, label, replaced_by_id, source, status, value, value_normalized)',
@@ -332,7 +335,7 @@ describe('rights of the roles inside', () => {
       'email_check_months SELECT (exhausted_at, month, used)',
       'case_contacts UPDATE (invalidated_at, is_primary, replaced_by_id, status)',
       'case_invoices INSERT (case_id, claimed_cents, created_at, created_by, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, state)',
-      'case_invoices SELECT (case_id, claimed_cents, created_at, created_by, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, reference, state)',
+      'case_invoices SELECT (case_id, claimed_cents, created_at, created_by, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, reference, state, waived_cents)',
       'case_invoices UPDATE (state)',
       'cases INSERT (contact_name, contact_title, created_at, created_by, creditor_id, debtor_address, debtor_city, debtor_id, debtor_postal_code, debtor_siret, external_reference, id, mandate_id, officer_id, opened_on, reference, scenario, scenario_id, status, version)',
       'cases SELECT (address_check_sending, address_check_since, anonymized_at, closed_on, contact_name, contact_title, created_at, created_by, creditor_id, debtor_address, debtor_city, debtor_id, debtor_postal_code, debtor_siret, deposited_name, external_reference, first_letter_on, first_letter_reference, formal_notice_on, id, mandate_id, officer_id, opened_on, purge_after, reference, scenario, scenario_id, status, version)',
@@ -438,6 +441,8 @@ describe('rights of the roles inside', () => {
       'installment_notices SELECT (case_id, created_at, creditor_id, id, installment_id, kind, plan_id, sending_id)',
       // The BODACC of each company debtor and its score (17/12/2026), read by whoever reads a case of the debtor.
       'debtor_announcements SELECT (accounts_closed_on, administrator, bodacc_id, changes, court, debtor_id, family, id, kind, nature, published_on, recorded_at, registered_on, seller, summary, url)',
+      // What the register of companies says of the debtors and the creditors (19/12/2026).
+      'company_records SELECT (active, activity, ceased_on, checked_at, city, created_on, found, legal_category, managers, name, postal_code, siren, siret, size, street, workforce)',
       'debtor_bodacc SELECT (announcements, checked_at, debtor_id, factors, level, score, siren)',
     ],
     legarec_worker: [
@@ -481,7 +486,7 @@ describe('rights of the roles inside', () => {
       'creditor_contacts SELECT (creditor_id, email, id, is_main, name, phone, title)',
       'creditors SELECT (address, city, created_at, id, legal_name, name, portal_enabled, postal_code, siren, status)',
       'mandates SELECT (amends_id, amicable_rate_bp, contract_rate_bp, created_at, created_by, creditor_id, defer_small_remittances, discount_max_bp, ends_on, fixed_indemnity, id, interest_mode, litigation_needs_consent, litigation_rate_bp, opening_fee_cents, plan_months_without_consent, reporting_day, scenario, scenario_id, starts_on)',
-      'case_invoices SELECT (case_id, claimed_cents, created_at, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, reference, state)',
+      'case_invoices SELECT (case_id, claimed_cents, created_at, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, reference, state, waived_cents)',
       'cases SELECT (address_check_sending, address_check_since, address_checked_at, anonymized_at, closed_on, contact_name, contact_title, created_at, created_by, creditor_id, debtor_address, debtor_city, debtor_id, debtor_postal_code, debtor_siret, deposited_name, external_reference, first_letter_on, first_letter_reference, formal_notice_on, id, mandate_id, officer_id, opened_on, purge_after, reference, scenario, scenario_id, status, version)',
       'debtor_access_codes SELECT (code_cipher, debtor_id)',
       'debtor_access_codes UPDATE (code_cipher)',
@@ -502,6 +507,8 @@ describe('rights of the roles inside', () => {
       // Writes the PDF preview of a template, or why there is none.
       'billing_pdfs SELECT (commercial_id, document_id, id, requested_by, status)',
       'billing_pdfs UPDATE (failure, pdf, status)',
+      'creditor_files SELECT (case_id, id, status)',
+      'creditor_files UPDATE (document_id, failure, status)',
       'statement_pdfs SELECT (creditor_id, id, period_from, period_to, remittance_id, requested_by, status)',
       'statement_pdfs UPDATE (failure, pdf, status)',
       // The RIB of the payment space, written again when its values change (question 273).
@@ -573,6 +580,11 @@ describe('rights of the roles inside', () => {
       'debtor_announcements DELETE (*)',
       'debtor_announcements INSERT (accounts_closed_on, administrator, bodacc_id, changes, court, debtor_id, family, kind, nature, published_on, registered_on, seller, summary, url)',
       'debtor_announcements SELECT (accounts_closed_on, administrator, bodacc_id, changes, court, debtor_id, family, id, kind, nature, published_on, recorded_at, registered_on, seller, summary, url)',
+      // The register of companies, kept by the worker (19/12/2026).
+      'company_records DELETE (*)',
+      'company_records INSERT (active, activity, ceased_on, checked_at, city, created_on, found, legal_category, managers, name, postal_code, siren, siret, size, street, workforce)',
+      'company_records SELECT (active, activity, ceased_on, checked_at, city, created_on, found, legal_category, managers, name, postal_code, siren, siret, size, street, workforce)',
+      'company_records UPDATE (active, activity, ceased_on, checked_at, city, created_on, found, legal_category, managers, name, postal_code, siret, size, street, workforce)',
       'debtor_bodacc INSERT (announcements, checked_at, debtor_id, factors, level, score, siren)',
       'debtor_bodacc SELECT (announcements, checked_at, debtor_id, factors, level, score, siren)',
       'debtor_bodacc UPDATE (announcements, checked_at, factors, level, score, siren)',
@@ -698,7 +710,7 @@ describe('rights of the roles inside', () => {
       'backup_codes SELECT (user_id)',
       'case_events INSERT (*)',
       'case_events SELECT (actor_id, case_id, creditor_id, kind, occurred_at, title)',
-      'cases UPDATE (address_check_sending, address_check_since, address_checked_at, closed_on, contact_name, contact_title, debtor_address, debtor_city, debtor_postal_code, debtor_siret, officer_id, status, version)',
+      'cases UPDATE (address_check_sending, address_check_since, address_checked_at, closed_on, contact_name, contact_title, debtor_address, debtor_city, debtor_postal_code, debtor_siret, officer_id, status, status_before_hold, version)',
       'claim_deposits INSERT (*)',
       'claim_deposits SELECT (*)',
       'claim_deposits UPDATE (*)',
@@ -766,7 +778,7 @@ describe('rights of the roles inside', () => {
       'staff_unlock_codes SELECT (user_id)',
       'users DELETE (*)',
       'users INSERT (creditor_id, email, first_name, invited_at, invited_by, last_name, role)',
-      'users UPDATE (anonymized_at, disabled_at, disabled_by, disabled_reason, display, email, extension, first_name, invited_at, last_name, last_seen_at, password_hash, personal_mobile, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
+      'users UPDATE (anonymized_at, disabled_at, disabled_by, disabled_reason, display, email, extension, first_name, invited_at, last_name, last_seen_at, login, password_hash, personal_mobile, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
       // Written, never read.
       'vault_secrets DELETE (*)',
       'vault_secrets INSERT (id, name, rotation, value_cipher)',
@@ -778,13 +790,13 @@ describe('rights of the roles inside', () => {
       'case_contact_events SELECT (actor_id, contact_id, occurred_at, what)',
       'case_contacts UPDATE (invalidated_at, is_primary, status)',
       'debtors INSERT (id, kind, legal_form_checked_at, legal_form_code, legal_form_source, name, name_confirmed, siren)',
-      'cases SELECT (address_check_sending, address_check_since, anonymized_at, closed_on, contact_name, creditor_id, debtor_address, debtor_city, debtor_id, debtor_postal_code, deposited_name, external_reference, first_letter_on, id, mandate_id, officer_id, opened_on, reference, status, version)',
+      'cases SELECT (address_check_sending, address_check_since, anonymized_at, closed_on, contact_name, creditor_id, debtor_address, debtor_city, debtor_id, debtor_postal_code, debtor_siret, deposited_name, external_reference, first_letter_on, id, mandate_id, officer_id, opened_on, reference, status, status_before_hold, version)',
       'debtor_access_codes INSERT (code_cipher, debtor_id, generated_by)',
       'debtor_retired_codes INSERT (code_hmac, debtor_id)',
       'debtor_retired_codes SELECT (code_hmac, debtor_id)',
       'vault_secrets SELECT (created_at, id, kind, name, rotated_at, status, value_cipher)',
       'notifications INSERT (action, actor_id, case_count, case_id, creditor_id, kind, plan_decision, plan_id, sending_id, target_id, ticket_id, user_id)',
-      'users SELECT (absent_from, absent_until, anonymized_at, created_at, creditor_id, disabled_at, display, email, extension, first_name, id, invited_at, invited_by, last_name, last_seen_at, password_hash, personal_mobile, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
+      'users SELECT (absent_from, absent_until, anonymized_at, created_at, creditor_id, disabled_at, display, email, extension, first_name, id, invited_at, invited_by, last_name, last_seen_at, login, password_hash, personal_mobile, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
       'debtor_access_codes SELECT (code_cipher, code_hmac, debtor_id, version)',
       'debtor_access_codes UPDATE (code_cipher, code_hmac, generated_at, generated_by, version)',
       'debtors SELECT (anonymized_at, id, kind, name, name_confirmed, siren)',
@@ -900,8 +912,8 @@ describe('rights of the roles inside', () => {
       'portal_messages SELECT (*)',
       'portal_messages UPDATE (read_by_debtor_at, read_by_staff_at)',
       // Money: written by its functions, which check again who acts and what it adds up to.
-      'case_invoices SELECT (case_id, creditor_id, due_on, id, issued_on, number, principal_cents, principal_paid_cents, reference, state)',
-      'case_invoices UPDATE (principal_paid_cents, state)',
+      'case_invoices SELECT (case_id, creditor_id, due_on, id, issued_on, number, principal_cents, principal_paid_cents, reference, state, waived_cents)',
+      'case_invoices UPDATE (principal_cents, principal_paid_cents, state, waived_cents)',
       // The notices of the installments, once each (17/12/2026): written by their function alone.
       'installment_notices INSERT (case_id, creditor_id, installment_id, kind, plan_id)',
       'installment_notices SELECT (case_id, creditor_id, id, installment_id, kind, plan_id, sending_id)',
@@ -989,6 +1001,8 @@ describe('rights of the roles inside', () => {
       'creditor_request_attachments SELECT (case_id)',
       'case_comments DELETE (*)',
       'case_comments SELECT (case_id)',
+      'creditor_files DELETE (*)',
+      'creditor_files SELECT (case_id)',
       'creditor_requests DELETE (*)',
       'creditor_requests SELECT (case_id)',
       'credit_note_drafts DELETE (*)',
@@ -1181,6 +1195,8 @@ describe('rights on the functions', () => {
     ['forget_letter_imports', []],
     // « Commentaires » (17/12/2026): the trigger of the anonymization, nobody.
     ['forget_case_comments', []],
+    // « Dossier remis au créancier » (question 485): the same.
+    ['forget_creditor_files', []],
     // The names and streets compared by app.match_letter_import (14/12/2026): called by it only.
     ['name_words', []],
     ['street_key', []],
@@ -1188,6 +1204,8 @@ describe('rights on the functions', () => {
     ...[
       'account_of',
       'account_of_link',
+      // « Identifiant » of the espace (19/12/2026).
+      'staff_account_of',
       'dead_link',
       'inviter_name',
       'resume_session',
@@ -1207,6 +1225,7 @@ describe('rights on the functions', () => {
         'enable_member',
         'set_member_role',
         'change_member',
+        'set_member_login',
         'set_extension',
         'support',
       ],
@@ -1247,6 +1266,12 @@ describe('rights on the functions', () => {
     ),
     // Triggers.
     ['open_delegations', []],
+    // What is told to the Directors, copied to the Developers (19/12/2026, « sans limite »).
+    ['copy_to_developers', []],
+    // « prénom.nom » drawn when an account of the team is created, forgotten when it is anonymized (19/12/2026).
+    ['login_part', []],
+    ['free_login', []],
+    ['keep_login', []],
     ['tell_substitute', []],
     ['keep_account_history', []],
     ['keep_catalogue_scenarios', []],
@@ -1256,6 +1281,8 @@ describe('rights on the functions', () => {
     ['accept_deposit', ['staff']],
     ['refuse_deposit', ['staff']],
     ['case_exists', ['staff']],
+    // The case an address by SIRET names, for an « Accès refusé » (20/12/2026): its identifier alone.
+    ['case_by_siret', ['staff']],
     // The original of a letter with the access code (question 118): the Director alone, checked inside.
     ['sealed_letter', ['staff']],
     ['correct_debtor', ['staff']],
@@ -1267,6 +1294,7 @@ describe('rights on the functions', () => {
     ['is_director', ['staff']],
     // The Developer reads for the Director with the administrative delegation (question 275).
     ['reads_as_delegate', ['staff']],
+    ['real_role', ['staff']],
     ...['save_interest_rate', 'remove_interest_rate', 'decide_plan', 'record_payment', 'change_payment', 'ask_plan'].map(
       (name) => [name, ['staff']] as [string, string[]],
     ),
@@ -1347,8 +1375,10 @@ describe('rights on the functions', () => {
     ['resume_service_account', ['auth']],
     // A dispute said on the phone (06/12/2026): the case in dispute, and back with the sheet while its toast lasts.
     ...['dispute_by_call', 'undo_call_dispute'].map((name) => [name, ['staff']] as [string, string[]]),
-    // « Lever le litige » (question 305, 07/12/2026): a case in dispute back to « En relance », by whoever acts on it.
+    // « Lever la contestation » (question 305, 07/12/2026): a case in dispute back to « En relance », by whoever acts on it.
     ['lift_dispute', ['staff']],
+    ...['hold_case', 'resume_case'].map((name) => [name, ['staff']] as [string, string[]]),
+    ['end_hold', []],
     ['service_key', ['worker']],
     // OVH mailboxes (lot R): changed by the team under the checks of each function; the keys of OVH to the worker alone.
     ...[
@@ -1410,7 +1440,7 @@ describe('rights on the functions', () => {
     ['letter_named', ['hook']],
     ['hook_alert', ['hook']],
     ['invalidate_unreachable_contact', ['worker']],
-    // Hunter.io (13/12/2026): its key and what it says, for the worker; the addresses never checked, counted for the team.
+    // Hunter.io, removed on 19/12/2026: called by nothing, kept for a way back to the release before.
     ...['hunter_key', 'invalidate_checked_contact', 'tell_email_check'].map((name) => [name, ['worker']] as [string, string[]]),
     ...['hunter_ready', 'unchecked_emails'].map((name) => [name, ['staff']] as [string, string[]]),
     // « État des services » of the help page (13/12/2026): booleans and closed codes, for the whole team.
@@ -1448,7 +1478,7 @@ describe('rights on the functions', () => {
     ['queue_plan_pdf', []],
     // The reference of an invoice is drawn by whoever writes one (17/12/2026); the statuses follow plans and promises.
     ['new_invoice_reference', ['staff', 'worker']],
-    ...['follow_plan', 'follow_promise', 'keep_invoice_reference'].map((name) => [name, []] as [string, string[]]),
+    ...['follow_plan', 'follow_promise', 'keep_invoice_reference', 'waive_invoice'].map((name) => [name, []] as [string, string[]]),
     // « Annuler le plan », « Modifier le plan » and the months of the mandate (17/12/2026); the follow-up by the worker alone.
     ...['plan_threshold', 'cancel_plan', 'revise_plan'].map((name) => [name, ['staff']] as [string, string[]]),
     ...['follow_plans', 'installment_notices_due', 'queue_installment_notice'].map((name) => [name, ['worker']] as [string, string[]]),
@@ -1481,7 +1511,7 @@ describe('rights on the functions', () => {
 
   it('are all listed above, but those that read the context of the caller only', async () => {
     const listed = [
-      'add_case_event note_consultation assign_cases next_number purge_audit can_read_case can_act_on_case is_claims_officer is_director reads_as_delegate secure secure_case_table append_only refuse_change',
+      'add_case_event note_consultation assign_cases next_number purge_audit can_read_case can_act_on_case is_claims_officer is_director reads_as_delegate real_role secure secure_case_table append_only refuse_change',
       'log enqueue staff_role has_delegation holds_delegation partner_creditor on_behalf_of actor_kind actor_label actor_id actor_key',
       'purge_sign_ins anonymize_accounts account_of account_of_link dead_link inviter_name resume_session take_attempt clear_attempts subject proved_subject tell_reset',
       'invite_member cancel_invitation hand_over_invitation disable_member enable_member set_member_role change_member set_extension support account_states locked set_delegation open_ticket acts_as_director administers_office',
@@ -1489,7 +1519,7 @@ describe('rights on the functions', () => {
       'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings maintenance maintenance_end maintenance_state cents_separator',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys record_ovh_mailbox close_found_requests',
       'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms mask_received_text debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document link_email_creditor queue_director_alerts portal_notice_sms lift_sms_stop forward_recipients',
-      'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations require_for_developer plain_name keep_account_history keep_catalogue_scenarios',
+      'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations copy_to_developers require_for_developer plain_name keep_account_history keep_catalogue_scenarios',
       'uuid_v7 setting user_id creditor_id debtor_id only_identifiers audit_params',
       // Questions 396, 430 and 431 (11/12/2026).
       'call_transcript writes_creditor_reports queue_written_report_notices',
@@ -1500,7 +1530,7 @@ describe('rights on the functions', () => {
       'debtor_link ask_code_by_sms firm_payment_settings limited_message firm_rib',
       'gdpr_request gdpr_keeper gdpr_registry gdpr_answer gdpr_export gdpr_erasure gdpr_erase',
       'anonymize_case forget_case forget_debtor erasure_blockers erasure_digest case_writable',
-      'note_ai_decision note_ai_report_decision note_report_template_change ai_key ai_spent ai_budget_alert forget_call_lines operations_alert ai_journal ai_journal_totals ai_month_spent planned_contacts sent_contacts service_ready service_key tell_sending_failed hook_secret letter_named hook_alert invalidate_unreachable_contact settle_sending keep_sending check_cap_override keep_done_reminder keep_filing_proof litigation_rules case_exists correct_debtor accept_deposit refuse_deposit remittance_core creditor_payouts creditor_reporting remittance_sources remittance_summary note_settlement remittance_draft validate_remittances mark_remittances_paid remittance_batches remittance_batch',
+      'note_ai_decision note_ai_report_decision note_report_template_change ai_key ai_spent ai_budget_alert forget_call_lines operations_alert ai_journal ai_journal_totals ai_month_spent planned_contacts sent_contacts service_ready service_key tell_sending_failed hook_secret letter_named hook_alert invalidate_unreachable_contact settle_sending keep_sending check_cap_override keep_done_reminder keep_filing_proof litigation_rules case_exists case_by_siret correct_debtor accept_deposit refuse_deposit remittance_core creditor_payouts creditor_reporting remittance_sources remittance_summary note_settlement remittance_draft validate_remittances mark_remittances_paid remittance_batches remittance_batch',
       'billing_overview billing_statistics billing_print creditor_statement remittance_statement batch_remittance credit_notes save_credit_note_draft delete_credit_note_draft issue_credit_note invoice_lines_left invoice_left invoice_settled_on check_credit_lines',
       // « Honoraires » of the reports (question 201): NULL for whoever does not read the billing.
       'report_fees',
@@ -1525,7 +1555,7 @@ describe('rights on the functions', () => {
       'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
       'record_presence colleague_presence',
       'create_service_account renew_service_account revoke_service_account resume_service_account',
-      'dispute_by_call undo_call_dispute lift_dispute',
+      'dispute_by_call undo_call_dispute lift_dispute hold_case resume_case end_hold',
       'partner_file partner_agreement',
       // « Directeur signataire » (question 378).
       'firm_signer',
@@ -1547,7 +1577,7 @@ describe('rights on the functions', () => {
       'note_creditor_report',
       // Letters sent through MySendingBox outside the application (13/12/2026).
       'match_letter_import unmatch_letter_import forget_imported_letter forget_letter_imports name_words street_key',
-      // The e-mail addresses checked by Hunter.io (13/12/2026).
+      // The e-mail addresses once checked by Hunter.io, removed on 19/12/2026.
       'hunter_key hunter_ready unchecked_emails invalidate_checked_contact tell_email_check',
       // « État des services » of the help page (13/12/2026).
       'services_status',
@@ -1558,8 +1588,12 @@ describe('rights on the functions', () => {
       'norm_ref invoice_left_before_transfers bank_event bank_rule_inputs bank_rules_to_try bank_rule_match bank_match_invoices bank_reject bank_list bank_unpaid_invoices bank_reconciliation tell_bank_failure purge_bank_match_events',
       // « Commentaires » of a case (17/12/2026).
       'forget_case_comments',
+      // « Dossier remis au créancier » (question 485).
+      'forget_creditor_files',
       // Statuses and references of the invoices (17/12/2026).
-      'new_invoice_reference follow_plan follow_promise keep_invoice_reference',
+      'new_invoice_reference follow_plan follow_promise keep_invoice_reference waive_invoice',
+      // « Identifiant » of the espace (19/12/2026).
+      'login_part free_login keep_login staff_account_of set_member_login',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
       "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' ORDER BY 1",
@@ -1664,6 +1698,8 @@ describe('files of the storage', () => {
   it('are written by callers that are all known, each one with a row in a column of the list above', () => {
     // A new caller of `Storage.put` keeps its key in a row of HOLDING, or adds its column to HOLDING and to the function.
     expect(calling(/\bstorage\.put\(/u)).toEqual([
+      // documents.storage_key, the file prepared for the creditor of a case (question 485)
+      'modules/cases/creditor-files.jobs.ts',
       // creditor_agreements.storage_key, the signed mandate agreement (question 198)
       'modules/creditors/agreements.ts',
       // documents.storage_key, by app.debtor_upload
@@ -1691,6 +1727,7 @@ describe('files of the storage', () => {
     ]);
     // Nobody writes to the storage by another way.
     expect(calling(/\.put\(|\bnew (Storage|Folder|Bucket)\(|\.write\(key/u)).toEqual([
+      'modules/cases/creditor-files.jobs.ts',
       'modules/creditors/agreements.ts',
       'modules/debtor-access/portal-messages.ts',
       'modules/documents/documents.service.ts',
@@ -1852,6 +1889,65 @@ describe('migrations', () => {
         { relname: 'case_invoices', relforcerowsecurity: true },
         { relname: 'payment_plans', relforcerowsecurity: true },
       ]);
+    } finally {
+      await own.end();
+    }
+  });
+
+  it('give each collaborator already there their identifier, in the order they were created (19/12/2026)', async () => {
+    const name = `${inject('testPrefix')}logins`;
+    await test.admin.query(`CREATE DATABASE ${name} OWNER legarec_owner`);
+    const own = new pg.Client({ connectionString: Object.assign(new URL(test.adminUrl), { pathname: `/${name}` }).href });
+    await own.connect();
+    try {
+      await own.query(readFileSync(fileURLToPath(new URL('../prisma/bootstrap.sql', import.meta.url)), 'utf8'));
+      // The migrations as production had them on 19/12/2026, before the identifiers.
+      const before = mkdtempSync(join(tmpdir(), 'legarec-migrations-'));
+      for (const entry of readdirSync(directory).filter((entry) => entry !== 'migration_lock.toml' && entry < '20261219100000')) {
+        cpSync(join(directory, entry), join(before, entry), { recursive: true });
+      }
+      const url = Object.assign(new URL(test.url('owner')), { pathname: `/${name}` }).href;
+      await migrate(url, before);
+      rmSync(before, { recursive: true });
+      const creditor = (await own.query<{ id: string }>("INSERT INTO creditors (name, siren) VALUES ('Créancier', '900000001') RETURNING id")).rows[0]!.id;
+      // Created in this order: the second Jean Dupont, typed in capitals, comes after the first one.
+      const accounts: [string, string, string, string, string | null, string | null][] = [
+        ['DIRECTOR', 'Jean', 'Dupont', 'jd@legarec.fr', null, null],
+        ['CLAIMS_OFFICER', 'Jérôme', "D'Arc-Lévêque", 'ja@legarec.fr', null, null],
+        ['CLAIMS_OFFICER', 'JEAN', 'DUPONT', 'jd2@legarec.fr', null, null],
+        ['CREDITOR', 'Jean', 'Dupont', 'jean@exemple.test', creditor, null],
+        ['CLAIMS_OFFICER', 'Ancien', 'collaborateur', 'x@anonyme.invalid', null, 'now()'],
+        ['COLLECTION_MANAGER', 'Marie Claire', 'Dupont', 'mc@legarec.fr', null, null],
+      ];
+      for (const [index, [role, first, last, email, creditorId, anonymized]] of accounts.entries()) {
+        await own.query(
+          `INSERT INTO users (role, status, first_name, last_name, email, creditor_id, created_at, anonymized_at)
+           VALUES ($1, 'ACTIVE', $2, $3, $4, $5, now() - make_interval(mins => $6), ${anonymized ? 'now()' : 'NULL'})`,
+          [role, first, last, email, creditorId, 60 - index],
+        );
+      }
+
+      expect(await migrate(url, directory)).toContain('20261219100000_staff_logins');
+      const { rows: logins } = await own.query<{ email: string; login: string | null }>('SELECT email::text, login::text FROM users ORDER BY created_at');
+      expect(logins).toEqual([
+        { email: 'jd@legarec.fr', login: 'jean.dupont' },
+        { email: 'ja@legarec.fr', login: 'jerome.d-arc-leveque' },
+        { email: 'jd2@legarec.fr', login: 'jean.dupont2' },
+        { email: 'jean@exemple.test', login: null },
+        { email: 'x@anonyme.invalid', login: null },
+        { email: 'mc@legarec.fr', login: 'marie-claire.dupont' },
+      ]);
+      // And the next one, created after: the figure that follows.
+      const {
+        rows: [next],
+      } = await own.query<{ login: string }>(
+        "INSERT INTO users (role, status, first_name, last_name, email) VALUES ('CLAIMS_OFFICER', 'INVITED', 'Jean', 'Dupont', 'jd3@legarec.fr') RETURNING login::text",
+      );
+      expect(next).toEqual({ login: 'jean.dupont3' });
+      const {
+        rows: [forced],
+      } = await own.query<{ relforcerowsecurity: boolean }>("SELECT relforcerowsecurity FROM pg_class WHERE relname = 'users'");
+      expect(forced).toEqual({ relforcerowsecurity: true });
     } finally {
       await own.end();
     }

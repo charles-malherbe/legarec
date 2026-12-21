@@ -1,0 +1,110 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.legend {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+.group {
+  display: grid;
+  gap: var(--sp-2);
+}
+.group[data-layout='grid'] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+}
+.card {
+  box-sizing: border-box;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2h);
+  margin: 0;
+  padding: var(--sp-2h) var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+.card:hover {
+  border-color: var(--border-strong);
+}
+.card[data-state='checked'] {
+  border-color: var(--data-3);
+  background: var(--bleu-pale);
+  box-shadow: inset 0 0 0 1px var(--data-3);
+}
+:root[data-theme='dark'] .card[data-state='checked'] {
+  border-color: var(--marine);
+  box-shadow: inset 0 0 0 1px var(--marine);
+}
+.icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+.card[data-state='checked'] .icon {
+  background: var(--surface);
+  color: var(--marine-text);
+}
+/* The ring of the round choice, then its dot. */
+.dot {
+  flex: none;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-full);
+  background: var(--surface);
+}
+.card[data-state='checked'] .dot {
+  border-color: var(--data-3);
+}
+.indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--data-3);
+}
+.text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0h);
+}
+.title {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.hint {
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  color: var(--text-3);
+}
+@media (forced-colors: active) {
+  .card[data-state='checked'] {
+    outline: 2px solid Highlight;
+  }
+  .indicator {
+    background: Highlight;
+  }
+}

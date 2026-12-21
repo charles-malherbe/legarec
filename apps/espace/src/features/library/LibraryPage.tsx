@@ -46,31 +46,14 @@ import {
   Tuile,
   useConfirm,
   useToast,
-  type IconName,
+  ICON_FAMILIES,
   type Tone,
 } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState, type ReactNode } from 'react';
+import css from './LibraryPage.module.css';
 
 const TONES: Tone[] = ['neutral', 'marine', 'info', 'success', 'warning', 'danger', 'violet', 'teal', 'or'];
-const ICONS: IconName[] = [
-  'plus',
-  'search',
-  'phone',
-  'mail',
-  'sms',
-  'calendar',
-  'user',
-  'euro',
-  'file',
-  'scale',
-  'settings',
-  'shield',
-  'check',
-  'alert',
-  'info',
-  'lock',
-];
 const VARIANTS = ['primary', 'secondary', 'ghost', 'danger', 'danger-outline', 'success', 'dark', 'link'] as const;
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -87,6 +70,7 @@ export function LibraryPage() {
   const toast = useToast();
   const [tab, setTab] = useState('one');
   const [text, setText] = useState('');
+  const [iconQuery, setIconQuery] = useState('');
   const [code, setCode] = useState('');
   const [phone, setPhone] = useState('');
   const [amount, setAmount] = useState('1250.50');
@@ -120,11 +104,26 @@ export function LibraryPage() {
         <Bouton variant="secondary" label="Exporter" soon />
         <Bouton label="Envoyer" soon="l’envoi n’est pas encore relié à l’espace." />
       </Group>
-      <Group title="Icone">
-        {ICONS.map((icon) => (
-          <Icone key={icon} icon={icon} size={20} />
-        ))}
-      </Group>
+      <Carte title="Icone">
+        <Champ label="Chercher une icône" value={iconQuery} onChange={setIconQuery} />
+        {ICON_FAMILIES.map((family) => {
+          const shown = family.icons.filter((icon) => icon.includes(iconQuery.trim().toLowerCase()));
+          if (!shown.length) return null;
+          return (
+            <section key={family.label} aria-label={family.label}>
+              <h3 className={css.family}>{family.label}</h3>
+              <ul className={css.icons}>
+                {shown.map((icon) => (
+                  <li key={icon}>
+                    <Icone icon={icon} size={20} />
+                    <code>{icon}</code>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </Carte>
       <Group title="Badge et Statut">
         {TONES.map((tone) => (
           <Badge key={tone} label={tone} tone={tone} />
@@ -184,7 +183,7 @@ export function LibraryPage() {
         <Pagination page={page} size={25} total={248} onPage={setPage} onSize={() => undefined} />
       </Group>
       <div className={layout.grid}>
-        <Tuile title="Tuile" description="Accès à une rubrique" icon="settings" status="À jour" href="/parametres" />
+        <Tuile title="Tuile" description="Accès à une rubrique" icon="sliders" status="À jour" href="/parametres" />
         <Indicateur label="Indicateur" value="54 %" sub="sur 30 jours" bar={54} />
       </div>
       <Carte title="Progression">
@@ -322,6 +321,18 @@ export function LibraryPage() {
             { name: 'Échéancier', value: 9, color: 'var(--warning)' },
             { name: 'Contentieux', value: 4, color: 'var(--danger)' },
             { name: 'Soldé', value: 12, color: 'var(--success)' },
+          ]}
+        />
+      </Carte>
+      <Carte title="Repartition (barre)" description="Des étapes qui se suivent, en une seule barre">
+        <Repartition
+          variant="bar"
+          label="Encours par ancienneté, en une barre"
+          data={[
+            { name: 'Non échu', value: 45, color: 'var(--data-1)' },
+            { name: '0 – 30 jours', value: 23, color: 'var(--data-2)' },
+            { name: '31 – 60 jours', value: 20, color: 'var(--data-3)' },
+            { name: 'Plus de 60 jours', value: 12, color: 'var(--danger)' },
           ]}
         />
       </Carte>

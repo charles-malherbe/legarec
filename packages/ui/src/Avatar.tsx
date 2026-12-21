@@ -1,4 +1,3 @@
-import { Indicator, Avatar as MantineAvatar } from '@mantine/core';
 import tones from './tones.module.css';
 import css from './Avatar.module.css';
 import type { LayoutProps, Tone } from './types';
@@ -25,22 +24,11 @@ export function Avatar({ initials, title, size = 40, tone = 'marine', presence, 
   ).toUpperCase();
   return (
     <span className={`${tones.tone} ${css.root}`} data-tone={tone} data-size={size} title={title} style={layout}>
-      {/* The presence on the Indicator of Mantine (17/12/2026), in the corner of the disc; said in its name. */}
-      <Indicator
-        inline
-        disabled={!presence}
-        position="bottom-end"
-        size="var(--dot)"
-        offset={4}
-        withBorder
-        color={presence ? DOT[presence] : undefined}
-        classNames={{ indicator: css.presence }}
-        data-presence={presence}
-      >
-        <MantineAvatar unstyled component="span" role="img" aria-label={presence ? `${title}, ${PRESENCE[presence]}` : title} className={css.disc}>
-          {text}
-        </MantineAvatar>
-      </Indicator>
+      <span role="img" aria-label={presence ? `${title}, ${PRESENCE[presence]}` : title} className={css.disc}>
+        {text}
+      </span>
+      {/* The presence as a dot in the corner of the disc (17/12/2026; drawn here since 19/12/2026), said in its name. */}
+      {presence && <span aria-hidden className={css.presence} data-presence={presence} style={{ background: DOT[presence] }} />}
     </span>
   );
 }

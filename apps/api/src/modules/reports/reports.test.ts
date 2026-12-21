@@ -129,7 +129,10 @@ describe('the reports', () => {
     expect(all.team.map((item) => item.id)).not.toContain(test.s.director);
     const amount = (data: typeof all) => data.periods.year.bars.reduce((sum, bar) => sum + bar.recovered, 0);
     expect(amount(whole) - amount(all)).toBeGreaterThanOrEqual(50_000);
-    expect((await test.call('GET', '/staff/reports', { as: 'developer' })).status).toBe(403);
+    // The Developer reads the reports as the Director (19/12/2026).
+    const developer = await read('developerAlone');
+    expect(developer.scope).toBe('GLOBAL');
+    expect(developer.periods).toEqual(director.periods);
   });
 
   it('shows nothing of a creditor whose cases one does not read, as of a creditor that has none', async () => {
@@ -303,9 +306,9 @@ describe('the reports', () => {
     const before = await written();
     const toggle = (as: string) =>
       test.call('PUT', '/staff/reports/scheduled/r1', { as, body: { active: false }, headers: { 'idempotency-key': randomUUID() } });
-    expect((await toggle('director')).status).toBe(404);
-    expect((await toggle('manager')).status).toBe(404);
-    for (const as of ['officerA', 'developer', 'liar']) expect((await toggle(as)).status, as).toBe(403);
+    // The Developer steers as the Director (19/12/2026).
+    for (const as of ['director', 'manager', 'developerAlone']) expect((await toggle(as)).status, as).toBe(404);
+    for (const as of ['officerA', 'liar']) expect((await toggle(as)).status, as).toBe(403);
     expect((await test.call('PUT', '/staff/reports/scheduled/r1', { as: 'manager', body: {}, headers: { 'idempotency-key': randomUUID() } })).status).toBe(422);
     // Nothing was done: no line in the audit, no task to run.
     expect(await written()).toEqual(before);

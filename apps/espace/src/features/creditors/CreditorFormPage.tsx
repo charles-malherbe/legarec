@@ -14,6 +14,8 @@ import {
   sirenGroups,
   todayInParis,
   type CreditorFile,
+  directs,
+  creditorPath,
 } from '@legarec/contracts';
 import {
   Alerte,
@@ -30,12 +32,15 @@ import {
   PageHeader,
   useConfirm,
   useToast,
+  ChampEmail,
 } from '@legarec/ui';
+import { checkEmail } from '../../app/emailCheck';
 import { vatNumberOf } from '@legarec/platform';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ApiError } from '../../app/api';
+import { useKnownAddress } from '../../app/address';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import { AccessDenied } from '../error/ErrorPage';
@@ -67,9 +72,10 @@ const errorsOf = (issues: readonly { path: readonly PropertyKey[]; message: stri
 export function CreditorFormPage() {
   const { id } = useParams();
   const user = useCurrentUser();
-  const allowed = user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER';
+  const allowed = directs(user.role) || user.role === 'COLLECTION_MANAGER';
   const choices = useApi(creditorChoices, '/creditors/choices', { enabled: allowed });
   const file = useApi(creditorFile, `/creditors/${id}/file`, { enabled: allowed && !!id });
+  useKnownAddress(id, file.data && creditorPath(file.data), { path: (key) => `/creditors/${key}/file`, data: file.data });
   if (!allowed) return <AccessDenied />;
   const error = choices.error ?? file.error;
   if (!choices.data || (id && !file.data))
@@ -141,7 +147,7 @@ function IdentityFields({
       {field('legalName', 'Raison sociale', { required: true })}
       {field('name', 'Nom affiché', { required: true })}
       {field('sector', 'Secteur', { optional: true })}
-      {field('vatNumber', 'N° de TVA', { optional: true, help: 'Calculé d’après le SIREN, modifiable' })}
+      {field('vatNumber', 'N° de TVA', { optional: true, mask: 'vat', placeholder: 'FR 00 123 456 789', help: 'Calculé d’après le SIREN, modifiable' })}
       <ChampChoix
         label="Gestionnaire du compte"
         optional
@@ -172,7 +178,7 @@ function ContactFields({ value, onChange, errors }: { value: Contact[]; onChange
       )}
       {value.map((contact, index) => {
         const rank = value.length > 1 ? `, interlocuteur ${index + 1}` : '';
-        const field = (key: 'name' | 'title' | 'email', label: string, more: Partial<Parameters<typeof Champ>[0]> = {}) => (
+        const field = (key: 'name' | 'title', label: string, more: Partial<Parameters<typeof Champ>[0]> = {}) => (
           <Champ
             label={`${label}${rank}`}
             value={contact[key]}
@@ -188,7 +194,16 @@ function ContactFields({ value, onChange, errors }: { value: Contact[]; onChange
             <div className={layout.form}>
               {field('name', 'Nom', { required: true })}
               {field('title', 'Fonction', { optional: true })}
-              {field('email', 'E-mail', { type: 'email', required: true })}
+              <ChampEmail
+                label={`E-mail${rank}`}
+                value={contact.email}
+                error={errors[`contacts.${index}.email`]}
+                autocomplete="off"
+                required
+                check={checkEmail}
+                detailed
+                onChange={(email) => change(index, { email })}
+              />
               <ChampTelephone
                 label={`Téléphone${rank}`}
                 countries={['fr']}
@@ -294,7 +309,7 @@ function Create({ managers, bankAccess, rate }: { managers: { id: string; name: 
         { k: 'Échéancier sans accord', v: `${data.mandate.planMonthsWithoutConsent} mois` },
         { k: 'Convention', v: 'À déposer' },
         { k: 'Compte', v: typed ? `•••• ${account.iban.replace(/\s/gu, '').slice(-4)}, à confirmer par un autre collaborateur` : 'À saisir' },
-        ...(typed && user.role !== 'DIRECTOR' ? [{ k: 'Compte, pour le compte de', v: `${fullName(user.directorName)}, Directeur` }] : []),
+        ...(typed && !directs(user.role) ? [{ k: 'Compte, pour le compte de', v: `${fullName(user.directorName)}, Directeur` }] : []),
       ],
       confirmLabel: 'Créer le créancier',
       onConfirm: async () => {
@@ -388,7 +403,7 @@ function Create({ managers, bankAccess, rate }: { managers: { id: string; name: 
             <Champ
               label="BIC"
               mono
-              maxLength={11}
+              mask="bic"
               value={account.bic}
               error={errors['account.bic']}
               autocomplete="off"
@@ -524,7 +539,14 @@ function Change({ file, managers }: { file: CreditorFile; managers: { id: string
   };
   return (
     <div className={layout.stack}>
-      <Bouton label="Fiche du créancier" icon="arrow-left" variant="link" size="sm" href={`/creanciers/${file.id}`} layout={{ alignSelf: 'flex-start' }} />
+      <Bouton
+        label="Fiche du créancier"
+        icon="arrow-left"
+        variant="link"
+        size="sm"
+        href={`/creanciers/${creditorPath(file)}`}
+        layout={{ alignSelf: 'flex-start' }}
+      />
       <PageHeader
         title={`Modifier ${companyName(file.identity.name, file.identity.legalName)}`}
         description="Fiche, interlocuteurs, mandat et compte de reversement"

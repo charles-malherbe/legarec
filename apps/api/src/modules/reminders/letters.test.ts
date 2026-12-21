@@ -416,6 +416,10 @@ describe('Rédiger un courrier (question 210)', () => {
       { title: 'Attestation de solde', category: 'RECEIPT' },
     ]);
     expect(worker.letterPages.at(-1)).toContain('a réglé l’intégralité des sommes dues');
+    // What was received, and nothing asked any more: no account, no legal reminder of a collection (19/12/2026).
+    expect(worker.letterPages.at(-1)).toContain('Détail des règlements reçus');
+    expect(worker.letterPages.at(-1)).toContain('<td>Chèque</td>');
+    expect(worker.letterPages.at(-1)).not.toMatch(/Par virement|L111-8/u);
     expect(worker.letterPages.at(-1)).toContain('F-2026-0712');
     // By the post, as a plain letter, for the case closed by its payment (question 210).
     const posted = await compose('officerA', { caseIds: [found.id], channel: 'LETTER', template: 'CLEARANCE' });
@@ -500,7 +504,7 @@ describe('Rédiger un courrier (question 210)', () => {
     expect((await batch({ expected: 2, filters: { creditor: 'nobody', age: '60+' } })).status).toBe(422);
   });
 
-  it('sends a batch for the Director by the Developer under the administrative delegation (question 410), never on a case of a Director', async () => {
+  it('sends a batch by the Developer in his own name (question 410, 19/12/2026), on a case of a Director too (« sans limite »)', async () => {
     const [creditor] = await rows<{ id: string }>(
       "INSERT INTO creditors (name, address, postal_code, city) VALUES ($1, '3 rue du Port', '13002', 'Marseille') RETURNING id",
       [`Délégué ${reference}`],
@@ -513,34 +517,31 @@ describe('Rédiger un courrier (question 210)', () => {
     const filters = { creditor: creditor!.id, age: '60+' };
     const read = async (as: string) =>
       ((await call(as, 'GET', `/documents/compose?creditor=${creditor!.id}&age=60%2B`)).body as { batch: Record<string, unknown> | null }).batch;
-    // The cases he acts on for the Director, as the manager: those of the officer and of the manager, never the Director's.
-    expect(await read('developer')).toMatchObject({ debtors: 2, withoutFirstLetter: 0 });
+    // The cases he acts on: those of the officer, of the manager and of the Director; the manager's two only.
+    expect(await read('developerAlone')).toMatchObject({ debtors: 3, withoutFirstLetter: 0 });
     expect(await read('manager')).toMatchObject({ debtors: 2 });
     const batch = (as: string, expected: number) => compose(as, { caseIds: null, filters, template: 'FIRM', expected });
-    expect((await batch('developer', 3)).body).toEqual({ code: 'SELECTION_CHANGED' });
-    // Without the delegation, or once the Director withdrew it (the session still naming it): refused, nothing queued.
-    expect((await call('developerAlone', 'GET', '/documents/compose')).status).toBe(403);
-    expect((await batch('developerAlone', 2)).status).toBe(403);
+    expect((await batch('developer', 2)).body).toEqual({ code: 'SELECTION_CHANGED' });
+    // No delegation of his: withdrawing the manager's changes nothing for him.
     const [withdrawn] = await rows<{ granted_by: string }>(
-      "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND delegate_role = 'DEVELOPER' AND withdrawn_at IS NULL RETURNING granted_by",
+      "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND withdrawn_at IS NULL RETURNING granted_by",
     );
     try {
-      expect((await batch('developer', 2)).status).toBe(403);
+      expect(await read('developerAlone')).toMatchObject({ debtors: 3, withoutFirstLetter: 0 });
     } finally {
-      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'DEVELOPER', $1)", [withdrawn!.granted_by]);
+      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'COLLECTION_MANAGER', $1)", [withdrawn!.granted_by]);
     }
     for (const id of [ofOfficer.id, ofManager.id, ofDirector.id]) expect(await lines(id)).toEqual([]);
-    expect((await batch('developer', 2)).body).toEqual({ queued: 2, skipped: [] });
+    expect((await batch('developer', 3)).body).toEqual({ queued: 3, skipped: [] });
     await worker.run();
-    for (const { id } of [ofOfficer, ofManager]) {
+    for (const { id } of [ofOfficer, ofManager, ofDirector]) {
       expect(await lines(id)).toMatchObject([{ channel: 'LETTER', template: 'FIRM', status: 'SENT' }]);
       expect(await rows('SELECT created_by, on_behalf_of_id FROM sendings WHERE case_id = $1', [id])).toEqual([
-        { created_by: test.s.developer, on_behalf_of_id: test.s.director },
+        { created_by: test.s.developer, on_behalf_of_id: null },
       ]);
     }
-    expect(await lines(ofDirector.id)).toEqual([]);
     expect(await rows("SELECT params, on_behalf_of_id FROM audit_log WHERE action = 'LETTERS_GROUPED' AND actor_id = $1", [test.s.developer])).toEqual([
-      { params: { count: 2 }, on_behalf_of_id: test.s.director },
+      { params: { count: 3 }, on_behalf_of_id: null },
     ]);
   });
 
@@ -566,7 +567,11 @@ describe('Rédiger un courrier (question 210)', () => {
     await worker.run();
     expect(await lines(found.id)).toMatchObject([{ channel: 'LETTER', template: 'PAYMENT_PLAN', status: 'SENT' }]);
     const page = worker.letterPages.at(-1)!.replace(/\s/gu, ' ');
-    expect(page).toContain('3 mensualités de 6 200.00');
+    expect(page).toContain('un paiement en 3 échéances');
+    // Each installment with what is left after it, then how to sign in the debtor's space (19/12/2026).
+    for (const left of ['12 400.00', '6 200.00', '0.00 €']) expect(page, left).toContain(left);
+    expect(page).toContain('3 / 3');
+    expect(page).toContain('aria-label="QR code : signer l’échéancier en ligne"');
     expect(page).toContain('18 600.00');
     // Its transfer QR code asks the first installment it announces, never the whole plan (question 345).
     expect(worker.letterPages.at(-1)).toContain(await transferQrOf(found.id, 'EUR6200.00'));

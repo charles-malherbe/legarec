@@ -1,10 +1,8 @@
-import { SERVICE_STATUS_IDS, servicesStatus, type ServicesStatus, type ServiceStatus } from '@legarec/contracts';
+import { SERVICE_STATUS_IDS, servicesStatus, TCX_LICENCES, type ServicesStatus, type ServiceStatus } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { setServices, startApp, type TestApp } from '../../../test/app';
 import { CONFIG } from '../../platform/config/config';
-import { dayOf } from '../../platform/format';
-import { monthOf } from '../email-checks/email-checks.jobs';
 import { serviceSetup } from '../settings/services';
 import { Vault } from '../vault/vault';
 import { ServicesStatusController } from './services-status.controller';
@@ -85,7 +83,6 @@ describe('GET /staff/services-status', () => {
         SMS: 'SIMULATED TEST_SERVER',
         TELEPHONY: 'SIMULATED TEST_SERVER',
         LETTERS: 'SIMULATED TEST_SERVER',
-        EMAIL_CHECKS: 'SIMULATED TEST_SERVER',
         AI: 'OFF TURNED_OFF',
         ANTIVIRUS: 'SIMULATED TEST_SERVER',
       });
@@ -111,7 +108,6 @@ describe('GET /staff/services-status', () => {
       SMS: 'SIMULATED NOT_IN_PRODUCTION',
       TELEPHONY: 'SIMULATED NOT_IN_PRODUCTION',
       LETTERS: 'SIMULATED NOT_IN_PRODUCTION',
-      EMAIL_CHECKS: 'SIMULATED NOT_IN_PRODUCTION',
       AI: 'OFF TURNED_OFF',
       ANTIVIRUS: 'OPERATIONAL',
     });
@@ -122,7 +118,6 @@ describe('GET /staff/services-status', () => {
       MYSENDINGBOX_ENV: 'Production',
       SMSPARTNER_ENV: 'Production',
       TCX_ENV: 'Production',
-      HUNTER_ENV: 'Production',
       AI_ENABLED: 'true',
       AI_PROVIDER: 'anthropic',
       IA_MODELE_RAPIDE: 'modele-rapide',
@@ -137,15 +132,13 @@ describe('GET /staff/services-status', () => {
       SMS: 'NOT_CONFIGURED NO_KEY',
       TELEPHONY: 'NOT_CONFIGURED NO_KEY',
       LETTERS: 'SIMULATED DIRECTOR_CHOICE',
-      EMAIL_CHECKS: 'NOT_CONFIGURED NO_KEY',
       AI: 'NOT_CONFIGURED NO_KEY',
       ANTIVIRUS: 'OPERATIONAL',
     });
     // The keys of the vault, the address of 3CX and the choice of the Director: everything in service.
     for (const name of ['RESEND_API_KEY', 'MYSENDINGBOX_API_KEY', 'SMSPARTNER_API_KEY', 'OVH_API_APP_KEY', 'OVH_API_APP_SECRET', 'OVH_API_CONSUMER_KEY'])
       await key(name, `cle-${name.toLowerCase()}-${randomUUID()}`);
-    for (const name of ['TCX_API_CLIENT_ID', 'TCX_API_CLIENT_SECRET', 'HUNTER_API_KEY', 'IA_API_KEY'])
-      await key(name, `cle-${name.toLowerCase()}-${randomUUID()}`);
+    for (const name of ['TCX_API_CLIENT_ID', 'TCX_API_CLIENT_SECRET', 'IA_API_KEY']) await key(name, `cle-${name.toLowerCase()}-${randomUUID()}`);
     expect(states(await production())).toMatchObject({ TELEPHONY: 'NOT_CONFIGURED NO_ADDRESS', LETTERS: 'SIMULATED DIRECTOR_CHOICE' });
     SECRETS.push('https://standard-legarec.my3cx.example');
     await setting('technical.secrets.instance', 'https://standard-legarec.my3cx.example');
@@ -167,7 +160,6 @@ describe('GET /staff/services-status', () => {
     // One number refused is no incident; what failed two hours ago is forgotten.
     await settled('sms', 'case-sms', '2 hours', 'SMS_UNREACHABLE');
     await settled('sms', 'case-sms', '2 minutes', 'SMS_REFUSED');
-    await settled('checks', 'verify-email', '1 minute', 'HUNTER_UNREACHABLE');
     await assistant('SUGGESTED', '20 minutes');
     await assistant('FAILED', '2 minutes');
     SECRETS.push('compta@legarec.fr', 'recouvrement@legarec.fr');
@@ -181,7 +173,6 @@ describe('GET /staff/services-status', () => {
       SMS: 'OPERATIONAL',
       TELEPHONY: 'INCIDENT TELEPHONY_SILENT',
       LETTERS: 'OPERATIONAL',
-      EMAIL_CHECKS: 'INCIDENT PROVIDER_FAILING',
       AI: 'INCIDENT PROVIDER_FAILING',
       ANTIVIRUS: 'INCIDENT FILES_WAITING',
     };
@@ -191,15 +182,14 @@ describe('GET /staff/services-status', () => {
       const text = JSON.stringify(answer);
       for (const secret of SECRETS) expect(text, as).not.toContain(secret);
       // Never what a provider or the worker said either: a reason of the closed list.
-      expect(text).not.toMatch(/PROVIDER_KEY_REFUSED|HUNTER_UNREACHABLE|SMS_REFUSED|Relevé/u);
+      expect(text).not.toMatch(/PROVIDER_KEY_REFUSED|SMS_REFUSED|Relevé/u);
     }
 
-    // Then: the box no longer in error but no longer read, the provider of the SMS saturated, the month of Hunter.io
-    // spent, the budget of the assistant spent, the files read but clamd silent today.
+    // Then: the box no longer in error but no longer read, the provider of the SMS saturated, the budget
+    // of the assistant spent, the files read but clamd silent today.
     await rows("UPDATE mailboxes SET ovh_state = 'DONE', ovh_error = NULL WHERE address = 'compta@legarec.fr'");
     await rows("UPDATE mailboxes SET last_synced_at = now() - interval '45 minutes' WHERE address = 'recouvrement@legarec.fr'");
     await settled('sms', 'case-sms', '1 minute', 'SMS_BUSY');
-    await rows('INSERT INTO email_check_months (month, used, exhausted_at) VALUES ($1, 3, now())', [dayOf(monthOf(new Date()))]);
     await assistant('OVER_BUDGET', '1 minute');
     await rows("UPDATE documents SET scan_status = 'CLEAN', scanned_at = now() WHERE scan_status = 'PENDING'");
     await rows("INSERT INTO notifications (user_id, kind, actor_id, target_id, created_at) VALUES ($1, 'ANTIVIRUS_DOWN', $1, $1, now() - interval '3 hours')", [
@@ -214,7 +204,6 @@ describe('GET /staff/services-status', () => {
       SMS: 'INCIDENT PROVIDER_BUSY',
       TELEPHONY: 'OPERATIONAL',
       LETTERS: 'OPERATIONAL',
-      EMAIL_CHECKS: 'OFF MONTH_LIMIT',
       AI: 'OFF MONTH_LIMIT',
       ANTIVIRUS: 'INCIDENT ANTIVIRUS_SILENT',
     });
@@ -236,7 +225,6 @@ describe('the state of a service', () => {
           'technical.courriers.mode': 'Production',
           'technical.smspartner.mode': 'Production',
           'technical.telephonie.mode': 'Production',
-          'technical.verification.mode': 'Production',
           'technical.assistant.enabled': true,
           'technical.assistant.provider': 'Anthropic',
           'technical.assistant.fast': 'modele-rapide',
@@ -253,14 +241,12 @@ describe('the state of a service', () => {
       ovh_keys: true,
       telephony_keys: true,
       telephony_address: true,
-      hunter_key: true,
       ai_key: true,
       tasks_waiting: false,
       emails_trouble: null,
       letters_trouble: null,
       sms_trouble: null,
       mailboxes_trouble: null,
-      checks_trouble: null,
       ai_trouble: null,
       mailbox_failed: false,
       mailbox_not_read: false,
@@ -268,7 +254,7 @@ describe('the state of a service', () => {
       files_waiting: false,
       antivirus_silent: false,
     };
-    const made: StatusInput = { production: true, services, lettersChosen: true, checks: { used: 0, exhausted: false }, facts };
+    const made: StatusInput = { production: true, services, lettersChosen: true, facts };
     change(made);
     return made;
   };
@@ -328,16 +314,32 @@ describe('the state of a service', () => {
         made.facts.ovh_keys = false;
       }),
     ).toBe('NOT_CONFIGURED NO_KEY');
+  });
+
+  it('says of 3CX with the licence of 4 extensions that it is in service, without its keys, address nor presence (19/12/2026)', () => {
+    const withoutApi = (made: StatusInput) => {
+      made.services.telephonyApi = false;
+      made.facts.telephony_keys = false;
+      made.facts.telephony_address = false;
+      made.facts.telephony_silent = true;
+    };
+    expect(of('TELEPHONY', withoutApi)).toBe('OPERATIONAL NO_API_LICENCE');
+    // Still simulated before anything else; with the API, a missing key is said as before.
     expect(
-      of('EMAIL_CHECKS', (made) => {
-        made.checks.used = 100;
-      }),
-    ).toBe('OFF MONTH_LIMIT');
-    expect(
-      of('EMAIL_CHECKS', (made) => {
-        made.services.emailChecks = { ...made.services.emailChecks, real: false, active: false };
+      of('TELEPHONY', (made) => {
+        withoutApi(made);
+        made.services.telephony = false;
       }),
     ).toBe('SIMULATED NOT_IN_PRODUCTION');
+    expect(
+      of('TELEPHONY', (made) => {
+        made.facts.telephony_keys = false;
+      }),
+    ).toBe('NOT_CONFIGURED NO_KEY');
+    // The licence is read from its setting: the one with the API until it is changed.
+    expect(serviceSetup(() => undefined, 'production').telephonyApi).toBe(true);
+    expect(serviceSetup((key) => (key === 'technical.telephonie.licence' ? TCX_LICENCES[1] : undefined), 'production').telephonyApi).toBe(false);
+    expect(serviceSetup((key) => (key === 'technical.telephonie.licence' ? TCX_LICENCES[0] : undefined), 'test').telephonyApi).toBe(true);
   });
 
   it('says of the assistant whether it is off, incomplete, simulated or spent', () => {
@@ -376,7 +378,6 @@ describe('the state of a service', () => {
       'SMS',
       'TELEPHONY',
       'LETTERS',
-      'EMAIL_CHECKS',
       'ANTIVIRUS',
     ]);
     expect(shown.find((item) => item.id === 'APP')).toEqual({ id: 'APP', state: 'INCIDENT', reason: 'TASKS_WAITING' });

@@ -90,8 +90,9 @@ describe('the end of Handlebars for Paramètres › Modèles (15/12/2026)', () =
     });
     expect(restored).toMatchObject({ status: 409, body: { code: 'TEMPLATE_NOT_CONVERTIBLE' } });
     const told = await rows<{ user_id: string; kind: string }>("SELECT user_id, kind::text FROM notifications WHERE kind = 'TEMPLATES_ARCHIVED'");
+    // Each Director in office, and each active Developer, copied (19/12/2026, « sans limite »).
     expect(told.map((row) => row.user_id).sort()).toEqual(
-      (await rows<{ id: string }>("SELECT id FROM users WHERE role = 'DIRECTOR' AND status = 'ACTIVE'")).map((row) => row.id).sort(),
+      (await rows<{ id: string }>("SELECT id FROM users WHERE role IN ('DIRECTOR', 'DEVELOPER') AND status = 'ACTIVE'")).map((row) => row.id).sort(),
     );
     expect(await rows("SELECT count(*)::int AS count FROM audit_log WHERE action = 'TEMPLATE_LEGACY_ARCHIVED'")).toEqual([{ count: 3 }]);
     // Once: run again, nothing is left, nobody is told again.

@@ -46,6 +46,16 @@ import { ofDedicatedAccount, readStatement, StatementError } from './bank-files'
 import { proposalsByTransaction, type Candidate } from './matching';
 import { decide, groupInputs, type RuleInputRow } from './rules';
 
+/** Nothing of the firm to show: no operation, no statement, no bank connected for real. The examples may take the place. */
+export const bankIsEmpty = (data: {
+  connection: Pick<NonNullable<BankData['connection']>, 'provider' | 'status'> | null;
+  imports: number;
+  transactions: readonly unknown[];
+}) =>
+  data.imports === 0 &&
+  data.transactions.length === 0 &&
+  !(data.connection?.provider === 'GOCARDLESS' && (data.connection.status === 'ACTIVE' || data.connection.status === 'PENDING'));
+
 const bodies = REQUEST_BODIES.staff;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
@@ -197,6 +207,8 @@ export class AccountingController {
     return {
       connection,
       provider: services.bank ? 'GOCARDLESS' : 'SIMULATED',
+      matching: services.bankMatching.mode,
+      demo: this.config.NODE_ENV === 'production' && !services.bank && bankIsEmpty(data),
       imports: data.imports,
       transactions: data.transactions.map((item) => ({
         id: item.id,
@@ -387,15 +399,17 @@ export class AccountingController {
     const { tx } = this.database;
     const [listed] = await tx.$queryRaw<{ data: BankListItem[] }[]>`SELECT app.bank_list('TO_MATCH', NULL::date, NULL::date, 200) AS data`;
     const credits = listed!.data.filter((item) => item.amount > 0);
-    const rows = credits.length
-      ? await tx.$queryRaw<RuleInputRow[]>`SELECT * FROM app.bank_rule_inputs(${credits.map((item) => item.id)}::uuid[])`
-      : [];
+    const rows = credits.length ? await tx.$queryRaw<RuleInputRow[]>`SELECT * FROM app.bank_rule_inputs(${credits.map((item) => item.id)}::uuid[])` : [];
     const grouped = groupInputs(rows);
     return {
       matching: setup.mode,
       tolerance: setup.tolerance,
       credits: credits.map((item) => {
-        const decision = decide({ id: item.id, amount: item.amount, text: item.text, counterparty: item.counterparty }, grouped.get(item.id)?.invoices ?? [], setup.tolerance);
+        const decision = decide(
+          { id: item.id, amount: item.amount, text: item.text, counterparty: item.counterparty },
+          grouped.get(item.id)?.invoices ?? [],
+          setup.tolerance,
+        );
         const proposals = decision.kind === 'AUTO' ? [decision.proposal] : decision.kind === 'PROPOSED' ? decision.proposals : [];
         return {
           id: item.id,
@@ -461,7 +475,9 @@ export class AccountingController {
     await this.matching();
     await this.allowed();
     // One reading at a time, whoever asks: a second click within the five minutes queues nothing more.
-    const slot = createHash('sha256').update(`bank-read-now:${Math.floor(Date.now() / 300_000)}`).digest('hex');
+    const slot = createHash('sha256')
+      .update(`bank-read-now:${Math.floor(Date.now() / 300_000)}`)
+      .digest('hex');
     const key = `bank-read:${slot.slice(0, 8)}-${slot.slice(8, 12)}-${slot.slice(12, 16)}-${slot.slice(16, 20)}-${slot.slice(20, 32)}`;
     const queued = await this.outbox.add({ queue: 'maintenance', name: 'bank-read-now', payload: {}, dedupeKey: key });
     return { queued };
@@ -483,6 +499,11 @@ export class AccountingController {
     await this.audit.log({ action: 'BANK_RECONCILIATION_EXPORTED', params: { count: Math.min(rows.length, 99_999) } });
     const parisDay = (iso: string) => dayOf(new Date(iso));
     const csvDay = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
-    return exportFile(reconciliationBlocks(rows, (iso) => csvDay(parisDay(iso))), 'rapprochement', dayOf(new Date()), query.format);
+    return exportFile(
+      reconciliationBlocks(rows, (iso) => csvDay(parisDay(iso))),
+      'rapprochement',
+      dayOf(new Date()),
+      query.format,
+    );
   }
 }

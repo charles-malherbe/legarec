@@ -39,6 +39,18 @@ describe('bodies of the requests', () => {
       ['/cases/demo/comments', { invoiceId: null, text: 'x'.repeat(2001) }],
       ['/cases/demo/comments', { invoiceId: null, text: 'Voir <a href="https://exemple.test">ici</a>' }],
       ['/cases/demo/comments', { invoiceId: 'x'.repeat(65), text: 'Bonjour' }],
+      // « Dossier remis au créancier » (question 485): each comment once, 100 at most, and never left unsaid.
+      ['/cases/demo/creditor-files', {}],
+      [
+        '/cases/demo/creditor-files',
+        {
+          comments: [
+            { id: 'a', editedAt: null },
+            { id: 'a', editedAt: null },
+          ],
+        },
+      ],
+      ['/cases/demo/creditor-files', { comments: Array.from({ length: 101 }, (_, index) => ({ id: `c${index}`, editedAt: null })) }],
     ] as const)
       expect(acceptsBody('staff', 'POST', path, JSON.stringify(body)), path).toBe(false);
   });
@@ -120,8 +132,13 @@ const letter = { channel: 'REGISTERED_LETTER', delay: 8, months: 4, options: { t
 /** Bodies as the screens send them: the calls of the portals, and the demonstration data of the mockup. */
 const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly unknown[]> } = {
   staff: {
-    'POST /auth/login': [{ email: 'cl@legarec.fr', password: 'motdepasse12', portal: 'espace', remember: false }],
+    'POST /auth/login': [
+      { identifier: 'camille.laurent', password: 'motdepasse12', portal: 'espace', remember: false },
+      { identifier: 'cl@legarec.fr', password: 'motdepasse12', portal: 'espace', remember: false },
+    ],
     ...auth,
+    // « Identifiant » of the espace (19/12/2026).
+    'POST /auth/forgot-password': [{ identifier: 'camille.laurent' }, { identifier: 'cl@legarec.fr' }],
     'POST /auth/proof': [
       { method: 'PASSWORD', password: 'x' },
       { method: 'TOTP', code: '123456' },
@@ -225,6 +242,15 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     ],
     'PUT /cases/:id/comments/:commentId': [{ text: 'Préférer le téléphone le matin, avant 9 h 30.' }],
     'PUT /cases/:id/comments/:commentId/deleted': [{ deleted: true }, { deleted: false }],
+    'POST /cases/:id/creditor-files': [
+      { comments: [] },
+      {
+        comments: [
+          { id: 'cm-demo-1', editedAt: null },
+          { id: 'cm-demo-2', editedAt: '2026-12-18T10:00:00.000Z' },
+        ],
+      },
+    ],
     'PUT /cases/:id/invoices/:invoiceId/state': [{ state: 'DUPLICATE_REQUEST' }, { state: 'TO_PROCESS' }],
     'POST /deposits/:id/accept': [{ expectedTotal: 1_250_000 }],
     'POST /deposits/:id/refuse': [{ reason: 'Créance déjà réglée selon le débiteur : justificatif demandé au créancier.' }],
@@ -285,6 +311,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /cases/:id/portal-messages': [{ text: 'Bien reçu, merci.' }],
     'POST /cases/:id/creditor-requests': [{ topic: 'MISSING_ATTACHMENT', text: 'Pouvez-vous nous transmettre le bon de livraison ?', accounts: 2 }],
     'PUT /cases/:id/creditor-requests/:requestId/cancel': [{ cancelled: true }, { cancelled: false }],
+    'POST /cases/:id/hold': [{ reason: 'Geste commercial en cours' }],
     'POST /cases/:id/dispute/lift': [{ reason: 'Contestation non fondée' }, { reason: 'Accord trouvé avec le débiteur' }],
     'POST /cases/:id/payment-links': [{ channel: 'SMS', recipient: '0612487703' }],
     'POST /cases/:id/insolvency-lift': [
@@ -373,6 +400,8 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /documents/import': [new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])],
     'POST /creditors/:id/agreement': [new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])],
     'POST /firm-signature/image': [new Uint8Array([0x89, 0x50, 0x4e, 0x47])],
+    'POST /email-check': [{ email: 'contact@exemple.fr' }],
+    'POST /enrichment/jobs': [new TextEncoder().encode('societe;siren\r\n')],
     'POST /accounting/bank/imports': [new TextEncoder().encode('<OFX></OFX>')],
     'PUT /firm-signature/signer': [{ directorId: '0193a7f2-6c1e-7b3d-9f40-2b8e5d1c7a90', current: null }],
     'POST /documents/compose': [
@@ -453,7 +482,10 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { firstName: 'Ana', lastName: 'Costa', role: 'CLAIMS_OFFICER', email: 'ac@legarec.fr' },
       { firstName: 'Ana', lastName: 'Costa', role: 'CREDITOR', email: 'a@exemple.fr', creditorId: 'md' },
     ],
-    'PUT /members/:id': [{ firstName: 'Hugo', lastName: 'Benali', email: 'hb@legarec.fr' }],
+    'PUT /members/:id': [
+      { firstName: 'Hugo', lastName: 'Benali', email: 'hb@legarec.fr' },
+      { firstName: 'Hugo', lastName: 'Benali', email: 'hb@legarec.fr', login: 'hugo.benali-roux' },
+    ],
     'PUT /members/:id/role': [{ role: 'CLAIMS_OFFICER' }],
     'POST /members/:id/disable': [{ reason: 'Départ', cases: 12 }],
     'POST /members/:id/erase': [
@@ -465,7 +497,6 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'PUT /settings/:scope/:id': [{ duration: '12 mois' }, { iban: '[IBAN DU COMPTE DÉDIÉ]' }, { dailyCap: true }],
     'POST /secrets': [{ name: 'IA_API_KEY', value: 'valeur-fictive-de-test', rotation: '90' }],
     'POST /secrets/:id/rotate': [{ value: 'valeur-fictive-de-test' }, {}],
-    'POST /email-checks': [{ count: 37 }],
     'POST /service-accounts': [{ name: 'n8n', scopes: ['STATUS'] }],
     'POST /mailboxes': [
       { local: 'ac', holderId: null, sizeMb: 5000, requestId: '646c222a-4b11-4a27-acc8-6cf1909fc115' },
@@ -546,6 +577,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { from: '2026-11-01', to: '2026-11-30' },
       { from: '2026-10-16', to: '2026-11-15', remittanceId: 'r1' },
     ],
+    'POST /portal/email-check': [{ email: 'contact@exemple.fr' }],
     'POST /portal/imports': [new TextEncoder().encode('debiteur;siret\r\n')],
     'POST /portal/attachments': [new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])],
     'POST /portal/requests/:id/answer': [
@@ -576,6 +608,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /debtor/cases/:id/plan/acceptance': [{ fingerprint: 'a'.repeat(64), total: 120_000, months: 3 }],
     'POST /debtor/cases/:id/plan/signature-code': [{ channel: 'SMS' }, { channel: 'EMAIL' }],
     'POST /debtor/cases/:id/plan/signature': [{ code: '042917', signerName: 'Marc Lefèvre', fingerprint: 'a'.repeat(64), total: 120_000, months: 3 }],
+    'POST /debtor/limited/email-check': [{ email: 'contact@exemple.fr' }],
     'POST /debtor/limited/messages': [
       { name: 'Test', email: '', reference: '', text: 'Bonjour', attachments: [] },
       { name: 'Test', email: 'a@exemple.fr', reference: 'LGR-2026-00181', text: 'Bonjour', attachments: [{ id: 'f1', name: 'virement.pdf' }] },
@@ -619,6 +652,7 @@ const FILES = [
   'POST /creditors/:id/agreement',
   'POST /firm-signature/image',
   'POST /accounting/bank/imports',
+  'POST /enrichment/jobs',
 ];
 const ROUTES = (Object.keys(BODIES) as Portal[]).flatMap((portal) =>
   Object.entries(BODIES[portal] as Record<string, readonly unknown[]>)

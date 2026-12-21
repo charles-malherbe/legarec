@@ -20,7 +20,7 @@ import {
 import { Alerte, Badge, Bouton, Case, Champ, ChampNombre, Identifiant, SuggestionIA, useConfirm } from '@legarec/ui';
 import { useContext, useImperativeHandle, useState, type Dispatch, type Ref } from 'react';
 import { ApiError } from '../../app/api';
-import { CallsDemo, useCallsChange } from './callsDemo';
+import { CallsDemo, CallsNoApi, useCallsChange } from './callsDemo';
 import layout from '@legarec/ui/layout.module.css';
 import { clock, qualificationErrors, type CallEvent, type CallState } from './callMachine';
 import css from './Calls.module.css';
@@ -85,9 +85,11 @@ interface Props {
 
 export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterCall, summaryAsked, onSummarize, onAnnounce, onDial, onSaved }: Props) {
   const change = useCallsChange();
-  // The demonstration follows 3CX without an API key (mock-up of 13/12/2026): the code stays in Legarec, the transcription
-  // and the summary come after the call, with the recording, in « Appels enregistrés ».
-  const noKey = useContext(CallsDemo);
+  // 3CX without an API key, the licence of 4 extensions (19/12/2026), as the demonstration shows it (mock-up of 13/12/2026):
+  // the code stays in Legarec. In the demonstration only, the transcription and the summary come after the call, with the
+  // recording, in « Appels enregistrés »: with the real licence, no recording is fetched.
+  const noKey = useContext(CallsNoApi);
+  const demo = useContext(CallsDemo);
   const confirm = useConfirm();
   const first = target.invoices[0];
   const [who, setWho] = useState('main');
@@ -174,7 +176,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
       ...(recapping && recapTo ? { recapRecipient: recapTo } : {}),
     };
     const sendings = [
-      sheet.absent?.smsLink && 'SMS avec le lien de l’espace débiteur',
+      sheet.absent?.smsLink && 'SMS avec le lien de l’espace paiement',
       recapping &&
         recapTo &&
         `${state.outcome === 'PROMISE_TO_PAY' ? 'E-mail de confirmation de promesse' : 'Récapitulatif par e-mail'} à ${emailText(recapTo)}`,
@@ -267,7 +269,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
         : `rappel ${recallText}, ajouté à votre file d’appels et à l’agenda.`,
     DISPUTE: `${suspend ? 'relances suspendues · ' : ''}avis de ${companyName(target.creditor)} ${asking ? 'demandé dans son espace, onglet « Demandes ».' : 'à demander vous-même : « Demander au créancier » depuis la fiche du dossier.'}`,
     ALREADY_PAID: 'paiement à vérifier et justificatif à demander vous-même, depuis la fiche du dossier : « Enregistrer un paiement », « Écrire un e-mail ».',
-    ABSENT: `${smsLink ? 'SMS avec le lien de l’espace débiteur envoyé au mobile · ' : ''}${newTry}`,
+    ABSENT: `${smsLink ? 'SMS avec le lien de l’espace paiement envoyé au mobile · ' : ''}${newTry}`,
     NO_ANSWER: newTry,
     WRONG_NUMBER: 'appeler un autre numéro du débiteur, ou en trouver un vous-même et l’ajouter avec « Saisir le bon numéro ».',
   };
@@ -310,7 +312,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
         )}
       </div>
       <div className={css.panelBody} tabIndex={0} role="group" aria-label="Fiche de qualification">
-        {noKey && (
+        {demo && (
           <Alerte
             tone="neutral"
             compact
@@ -527,7 +529,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
         {state.outcome === 'ABSENT' && (
           <div className={css.box2}>
             <Case label="Message vocal laissé (sans mention du montant ni de la dette)" checked={voicemail} onToggle={setVoicemail} />
-            <Case label="Envoyer un SMS avec le lien de l’espace débiteur au mobile" checked={smsLink} onToggle={setSmsLink} />
+            <Case label="Envoyer un SMS avec le lien de l’espace paiement au mobile" checked={smsLink} onToggle={setSmsLink} />
           </div>
         )}
         {state.outcome === 'WRONG_NUMBER' && (
@@ -556,7 +558,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
         <span className={layout.hint}>
           {noKey
             ? outcome
-              ? `Récapitulatif : ${outcome.label.toLowerCase()} · ${shownContact} · durée ${clock(state.secs)} (chronomètre Legarec, remplacée par la durée de l’enregistrement à son arrivée)`
+              ? `Récapitulatif : ${outcome.label.toLowerCase()} · ${shownContact} · durée ${clock(state.secs)} (chronomètre Legarec${demo ? ', remplacée par la durée de l’enregistrement à son arrivée' : ''})`
               : 'Le résumé apparaît ici une fois le résultat choisi.'
             : outcome
               ? `Récapitulatif : ${outcome.label.toLowerCase()} · ${shownContact} · durée ${clock(state.secs)} · code 3CX ${TCX_CODES[outcome.code]}`
@@ -565,7 +567,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
         <Case
           label={
             state.outcome === 'PROMISE_TO_PAY'
-              ? 'Envoyer l’e-mail de confirmation de promesse avec le lien de l’espace débiteur'
+              ? 'Envoyer l’e-mail de confirmation de promesse avec le lien de l’espace paiement'
               : 'Envoyer un récapitulatif de l’échange par e-mail'
           }
           checked={recapping}

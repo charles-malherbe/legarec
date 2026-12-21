@@ -1,5 +1,4 @@
 import '@testing-library/jest-dom/vitest';
-import { MantineProvider } from '@mantine/core';
 import { api } from '@legarec/platform';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -28,19 +27,20 @@ it('says when the scheduled maintenance starts and when Legarec comes back', () 
 
 it('appears while the API announces a maintenance, can be closed, and passes axe (17/12/2026)', async () => {
   render(
-    <MantineProvider>
+    <>
       <BandeauMaintenance />
-    </MantineProvider>,
+    </>,
   );
   expect(screen.queryByText('Maintenance programmée')).toBeNull();
-  await answer({ 'X-Maintenance-Starts': '2026-12-18T21:00:00.000Z', 'X-Maintenance-Ends': '2026-12-19T05:00:00.000Z' });
+  // Far ahead, so that the end never reads « aujourd’hui » whatever the day the test runs.
+  await answer({ 'X-Maintenance-Starts': '2099-12-18T21:00:00.000Z', 'X-Maintenance-Ends': '2099-12-19T05:00:00.000Z' });
   const banner = screen.getByRole('status');
   expect(banner).toHaveTextContent('Maintenance programmée');
-  expect(banner).toHaveTextContent(/à partir de 22 h 00, retour prévu le 19\/12\/2026 à 06 h 00/u);
+  expect(banner).toHaveTextContent(/à partir de 22 h 00, retour prévu le 19\/12\/2099 à 06 h 00/u);
   expect(await axeViolations(document.body)).toEqual([]);
   await answer({});
   expect(screen.queryByText('Maintenance programmée')).toBeNull();
-  await answer({ 'X-Maintenance-Starts': '2026-12-18T21:00:00.000Z' });
+  await answer({ 'X-Maintenance-Starts': '2099-12-18T21:00:00.000Z' });
   await userEvent.click(screen.getByRole('button', { name: /Fermer/u }));
   expect(screen.queryByText('Maintenance programmée')).toBeNull();
 });

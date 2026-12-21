@@ -473,3 +473,10 @@ it('points to the plan proposed from the first page', async () => {
   expect(await screen.findByText('Un échéancier vous est proposé : lisez-le et signez-le en ligne.')).toBeVisible();
   expect(screen.getByRole('link', { name: 'Voir l’échéancier proposé' })).toHaveAttribute('href', '/espace/echeancier');
 });
+it('advises on the address typed in the limited access (19/12/2026)', async () => {
+  open('/acces-limite');
+  await userEvent.type(await screen.findByLabelText(/Votre e-mail/u), 'marie@orange.fra');
+  await userEvent.tab();
+  await userEvent.click(await screen.findByRole('button', { name: 'Corriger en marie@orange.fr' }));
+  expect(screen.getByLabelText(/Votre e-mail/u)).toHaveValue('marie@orange.fr');
+});

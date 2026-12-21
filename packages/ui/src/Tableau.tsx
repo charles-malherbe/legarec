@@ -1,4 +1,3 @@
-import { Table } from '@mantine/core';
 import {
   createSortedRowModel,
   rowSelectionFeature,
@@ -68,7 +67,8 @@ export interface TableauProps<Row> extends LayoutProps {
   activeRowId?: string;
   onRow?: (row: Row) => void;
   rowLabel?: (row: Row) => string;
-  selection?: { selected: string[]; onChange: (ids: string[]) => void };
+  /** `canSelect`: the rows the person may take; the box of the others is greyed, and « Tout sélectionner » leaves them out. */
+  selection?: { selected: string[]; onChange: (ids: string[]) => void; canSelect?: (row: Row) => boolean };
 }
 
 /**
@@ -98,6 +98,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
     data: rows,
     getRowId: rowId,
     state: { rowSelection },
+    enableRowSelection: (row) => selection?.canSelect?.(row.original) ?? true,
     onRowSelectionChange: (updater) => {
       const next = typeof updater === 'function' ? updater(rowSelection) : updater;
       selection?.onChange(Object.keys(next).filter((id) => next[id]));
@@ -148,7 +149,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
       data-cards={virtual ? undefined : ''}
       style={props.layout}
     >
-      <Table unstyled className={css.table} aria-rowcount={virtual ? body.length + 1 : undefined}>
+      <table className={css.table} aria-rowcount={virtual ? body.length + 1 : undefined}>
         {props.caption && <caption className={props.hideCaption ? css.hidden : css.caption}>{props.caption}</caption>}
         <thead>
           <tr aria-rowindex={virtual ? 1 : undefined}>
@@ -210,6 +211,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
                       hideLabel
                       label={`Sélectionner ${props.rowLabel?.(row.original) ?? row.id}`}
                       checked={row.getIsSelected()}
+                      disabled={!row.getCanSelect()}
                       onToggle={(next) => row.toggleSelected(next)}
                     />
                   </td>
@@ -228,7 +230,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
             )}
           </tbody>
         )}
-      </Table>
+      </table>
       {empty && (state ? <EtatListe compact {...state} /> : <EtatListe kind="empty" title={props.emptyTitle ?? 'Aucun élément'} compact />)}
     </div>
   );

@@ -44,7 +44,7 @@ afterAll(async () => {
 
 /** What was sent, but the notices of a new browser: the tests have many. */
 const sent = async () => (await worker.run()).filter((mail) => mail.name !== 'staff-new-device' && mail.name !== 'staff-2fa-enabled');
-const ask = (email: string, browser = staff()) => browser.post('/auth/forgot-password', { email });
+const ask = (email: string, browser = staff()) => browser.forgot(email);
 /** Link of reset of that account, as received. */
 const resetLink = async (email: string, browser = staff()) => {
   expect((await ask(email, browser)).status).toBe(204);
@@ -588,10 +588,9 @@ describe('invitation', () => {
       const { body } = await browser.login('dora.premiere@legarec.fr', NEXT);
       expect(loginResponse.parse(body)).toMatchObject({
         status: 'OK',
-        session: { role: 'DIRECTOR', directorName: 'Dora Test', activeDelegations: ['TECHNICAL', 'ADMINISTRATIVE'] },
+        session: { role: 'DIRECTOR', directorName: 'Dora Test', activeDelegations: ['ADMINISTRATIVE'] },
       });
       expect((await browser.get('/delegations')).body).toEqual({
-        developer: { name: 'aucun titulaire', technical: true, administrative: true },
         manager: { name: 'aucun titulaire', administrative: true },
       });
       const { rows: noted } = await empty.admin.query('SELECT action, actor_kind::text FROM audit_log ORDER BY occurred_at, id');

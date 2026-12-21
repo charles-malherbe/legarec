@@ -5,6 +5,8 @@
   "version": "0.0.0",
   "exports": {
     ".": "./src/index.ts",
+    "./naf": "./src/naf.ts",
+    "./naf2025": "./src/naf2025.ts",
     "./*": "./src/*"
   },
   "scripts": {

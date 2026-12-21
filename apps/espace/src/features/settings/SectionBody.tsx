@@ -27,8 +27,8 @@ import { AiJournalCard } from './AiJournalCard';
 import { AI_BLOCKS, AiSection } from './AiSection';
 import { ExtensionsCard } from './ExtensionsCard';
 import { GdprRegistryCard } from './GdprRegistryCard';
+import { BodaccScaleCards } from './BodaccScaleCards';
 import { ContactHoursCard } from './ContactHoursCard';
-import { EmailChecksCard } from './EmailChecksCard';
 import { FIRM_BLOCKS, FirmCard } from './FirmCards';
 import { InterestRatesCard } from './InterestRatesCard';
 import { CommissionSwitchCard } from './CommissionSwitchCard';
@@ -37,6 +37,8 @@ import { MailboxesCard } from './MailboxesCard';
 import { MediaKit } from './MediaKit';
 import { RolesSection } from './RolesSection';
 import { SecretsCard } from './SecretsCard';
+import { isServicePage, ServiceGuide, ServiceState } from './ServiceCards';
+import { TelephonyChoices } from './TelephonyChoices';
 import { ServiceAccountsCard } from './ServiceAccountsCard';
 import { SignatureCard } from './SignatureCard';
 import css from './Settings.module.css';
@@ -131,12 +133,13 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
         body:
           on.length > 0
             ? on.map((key) => SERVICE_MODES[`${id}.${key}`]!.body).join(' ')
-            : 'Plus rien de réel ne partira par ce service : les envois suivants seront simulés ou en test.',
+            : // The licence of 3CX (19/12/2026) says what it stops; the modes say they are simulated again.
+              (one?.offBody ?? 'Plus rien de réel ne partira par ce service : les envois suivants seront simulés ou en test.'),
         details: services.map((key) => ({
           k: SERVICE_MODES[`${id}.${key}`]!.label,
           v: typeof changed[key] === 'boolean' ? (changed[key] ? 'En service' : 'Coupé') : String(changed[key]),
         })),
-        confirmLabel: on.length > 0 ? 'Confirmer la mise en production' : 'Confirmer',
+        confirmLabel: on.length > 0 ? (one?.confirmOn ?? 'Confirmer la mise en production') : 'Confirmer',
         onConfirm: save,
       });
     }
@@ -196,9 +199,13 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
       setSaving(false);
     }
   };
+  // Téléphonie (19/12/2026): its mode and licence are cards; the options that nothing reads are no longer offered.
+  const telephony = scope === 'techniques' && id === 'telephonie';
   return (
     <div className={layout.stack}>
       {fields.length > 0 && data.canEdit && !dirty && <Statut label="Tout est à jour" tone="success" />}
+      {/* Courriers, SMS and Banque (19/12/2026): where the service stands above its settings, how it works under them. */}
+      {scope === 'techniques' && isServicePage(id) && <ServiceState page={id} data={data} />}
       {id === 'users' && <MembersCard />}
       {id === 'kit' && <MediaKit />}
       {/* Rôles et permissions (13/12/2026): its own page, from packages/contracts/src/permissions.ts; the flat table of the
@@ -247,11 +254,15 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
               onChange={set}
             />
           );
+        if (telephony && item.id === 'calls') return null;
         if (item.id === 'send-hours' && data.blocks.some((other) => other.id === 'call-hours')) return null;
         return (
           <Fragment key={item.id}>
+            {telephony && (
+              <TelephonyChoices fields={item.fields} valueOf={(fieldId, saved) => String(draft[fieldId] ?? saved)} disabled={!data.canEdit} onChange={set} />
+            )}
             <Carte title={item.title} description={item.description} padding="none">
-              {item.fields.map((field, index) =>
+              {(telephony ? item.fields.filter((field) => field.kind === 'value') : item.fields).map((field, index) =>
                 scope === 'techniques' && id === 'maintenance' && DATE_FIELDS.includes(field.id) ? (
                   <Reglage key={field.id} first={index === 0} kind="custom" wide label={field.label} description={field.description}>
                     <ChampDateHeure
@@ -301,8 +312,9 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
           </Fragment>
         );
       })}
-      {/* Vérification des e-mails (13/12/2026): the month and the addresses never checked, under its settings. */}
-      {scope === 'techniques' && id === 'verification' && <EmailChecksCard />}
+      {scope === 'techniques' && isServicePage(id) && !telephony && <ServiceGuide page={id} />}
+      {/* The score drawn from the BODACC, in detail (19/12/2026), under its switch. */}
+      {scope === 'techniques' && id === 'bodacc' && <BodaccScaleCards />}
       {/* « Signature des courriers » (questions 308 and 378): after the identity of the firm and its mode of letters. */}
       {scope === 'firm' && id === 'cabinet' && <SignatureCard />}
       {/* « Date de bascule » of the commission (17/12/2026): its own card, the Director alone changes it. */}
@@ -319,6 +331,8 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
           <StaticTable key={item.id} table={item} />
         ),
       )}
+      {/* Téléphonie (19/12/2026): the extensions of the team before the explanations. */}
+      {telephony && <ServiceGuide page={id} />}
       {(scope === 'firm' && id === 'roles' ? [] : data.notes).map((note) => (
         <p key={note} role="note" className={layout.notice}>
           {note}

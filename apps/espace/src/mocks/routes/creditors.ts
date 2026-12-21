@@ -11,6 +11,8 @@ import {
   type MandateVersion,
   type NewCreditor,
   type Session,
+  directs,
+  creditorPath,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import type { z } from 'zod';
@@ -20,6 +22,7 @@ import { mayRead } from '../visibility';
 import { OFFICERS, readable } from './cases';
 import { creditorFacts } from './creditorFacts';
 import { administers } from './steering';
+import { creditorCompanyDemo } from '../companyDemo';
 
 /** Signed agreements (question 198): Matériaux Delta has one, signed when its mandate started. */
 const firstAgreements = () => new Map<string, CreditorAgreement>([['md', { shown: { on: '2024-03-12', size: '412 Ko' }, latest: null }]]);
@@ -186,7 +189,7 @@ const detail = (item: CreditorListItem): CreditorDetail => ({
             amount: 1832000,
             daysLate: 52,
             status: 'DISPUTE',
-            statusLabel: 'Litige',
+            statusLabel: 'Contesté',
             invoices: [inv('F-2026-0874', 'MD-72011', '2026-09-30', 18320, 18320, 'DUPLICATE_REQUEST')],
           },
           {
@@ -253,6 +256,7 @@ const detail = (item: CreditorListItem): CreditorDetail => ({
   mandate: fileOf(item.id)?.mandates.find((mandate) => mandate.state === 'CURRENT') ?? null,
   nextMandateOn: fileOf(item.id)?.mandates.find((mandate) => mandate.state === 'TO_COME')?.startsOn ?? null,
   contact: { name: 'Claire Besson', title: 'Credit manager', phone: '04 72 00 00 00', email: 'c.besson@materiauxdelta.example', portalEnabled: true },
+  company: creditorCompanyDemo(item.id, item.siren.replace(/\D/gu, '')),
 });
 
 /** An officer only meets the creditors of their own cases, and only their own debtors there. */
@@ -260,9 +264,9 @@ export const canSeeCreditor = (session: Session, id: string) => session.role !==
 
 type Info = { request: Request; params: Record<string, unknown> };
 type Stored = Omit<CreditorFile, 'bankAccess' | 'openCases'> & { iban: string };
-const manages = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';
+const manages = (session: Session) => directs(session.role) || session.role === 'COLLECTION_MANAGER';
 /** As the API: the bank accounts of the creditors, never the Developer's, even with the administrative delegation (question 275). */
-const keepsBank = (session: Session) => administers(session) && session.role !== 'DEVELOPER';
+const keepsBank = (session: Session) => administers(session);
 const compact = (value: string) => value.replace(/\s/gu, '').toUpperCase();
 const changed = () => HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
 const invalidField = (field: string) => HttpResponse.json({ code: 'INVALID', fields: [field] }, { status: 422 });
@@ -332,8 +336,11 @@ export const resetCreditors = () => {
   pendingSince.clear();
 };
 const listed = () => [...CREDITORS, ...added];
+/** As the API: a creditor by its identifier, or by its SIREN as corrected. */
+const answers = (item: { id: string; siren: string }, key: unknown) =>
+  item.id === (key === 'demo' ? 'md' : key) || creditorPath({ id: item.id, siren: files.get(item.id)?.siren ?? item.siren }) === key;
 const fileOf = (id: unknown): Stored | null => {
-  const item = listed().find((entry) => entry.id === (id === 'demo' ? 'md' : id));
+  const item = listed().find((entry) => answers(entry, id));
   if (!item) return null;
   const known = files.get(item.id) ?? firstFile(item);
   files.set(item.id, known);
@@ -590,7 +597,7 @@ export const creditorHandlers = [
   http.get(
     '/api/creditors/:id',
     guarded(readsCases, ({ params }: { request: Request; params: Record<string, unknown> }, session) => {
-      const item = listed().find((creditor) => creditor.id === (params.id === 'demo' ? 'md' : params.id));
+      const item = listed().find((creditor) => answers(creditor, params.id));
       if (!item || !canSeeCreditor(session, item.id)) return notFound();
       const corrected = files.get(item.id)?.siren;
       const full = { ...detail(item), ...(corrected ? { siren: corrected } : {}) };

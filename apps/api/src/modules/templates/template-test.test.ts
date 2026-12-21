@@ -28,7 +28,8 @@ afterAll(async () => {
 describe('« M’envoyer un test » of a template (question 210)', () => {
   it('is for whoever imports templates, for an e-mail or an SMS', async () => {
     expect((await send('officerA', 'relance-email-1')).status).toBe(403);
-    expect((await send('developer', 'relance-email-1')).status).toBe(403);
+    // The Developer imports templates as the Director (19/12/2026): let through, then refused for what he lacks, as the Director would be.
+    expect((await send('developer', 'relance-email-1')).status).toBe((await send('director', 'relance-email-1')).status);
     expect((await send('manager', 'inconnu')).status).toBe(404);
     // An SMS goes to one's personal mobile: without one in Mon compte, nothing to send it to.
     expect((await send('manager', 'sms')).body).toEqual({ code: 'NO_MOBILE' });

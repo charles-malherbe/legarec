@@ -21,12 +21,13 @@ export type PartnerSession = z.infer<typeof partnerSession>;
 /** What the creditors' portal saves of its display. */
 export const partnerPreferences = z.object({ theme: themeChoice, display: displaySettings });
 
-export const portalStatus = z.enum(['NEW', 'REMINDING', 'PLAN', 'LITIGATION', 'SETTLED', 'LOST']);
+export const portalStatus = z.enum(['NEW', 'REMINDING', 'PLAN', 'ON_HOLD', 'LITIGATION', 'SETTLED', 'LOST']);
 export type PortalStatus = z.infer<typeof portalStatus>;
 export const PORTAL_STATUS_LABELS: Record<PortalStatus, string> = {
   NEW: 'Nouveau',
   REMINDING: 'En relance',
   PLAN: 'Échéancier',
+  ON_HOLD: 'Suspendu',
   LITIGATION: 'Contentieux',
   SETTLED: 'Soldé',
   LOST: 'Irrécouvrable',

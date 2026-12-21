@@ -353,3 +353,15 @@ export async function scheduleRepeated(
   );
   await queue.close();
 }
+
+/** A task of the clock that no longer exists: its schedule would otherwise go on in Valkey, for a worker that does not know it. */
+export async function forgetRepeated(
+  connection: ConnectionOptions,
+  { queue: name, name: job }: { queue: QueueName; name: string },
+  prefix = QUEUE_PREFIX,
+): Promise<void> {
+  const queue = new Queue(name, { connection, prefix });
+  queue.on('error', () => undefined);
+  await queue.removeJobScheduler(job);
+  await queue.close();
+}

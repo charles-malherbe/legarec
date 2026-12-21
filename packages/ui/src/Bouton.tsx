@@ -1,4 +1,4 @@
-import { UnstyledButton } from '@mantine/core';
+import { UnstyledButton } from './shadcn/unstyled-button';
 import { useId, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Icone } from './Icone';
@@ -43,6 +43,8 @@ const ICON_SIZE = { xs: 14, sm: 16, md: 16, lg: 18 } as const;
 export function Bouton(props: BoutonProps) {
   const { label, variant = 'primary', size = 'md', icon, iconRight, kbd, count, href, loading, full, onPress, layout } = props;
   const iconOnly = !!props.iconOnly && !!icon;
+  // A button that shows only an icon is named by its label (aria-label): never without one (18/12/2026).
+  if (props.iconOnly && (!icon || !(props.ariaLabel ?? label).trim())) throw new Error('Un bouton à icône seule demande une icône et un libellé (aria-label).');
   const describedBy = useId();
   const toast = useToastIfAny();
   const soon = props.soon ? soonText(props.soon) : undefined;

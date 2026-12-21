@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { changedReminderScenario, newReminderScenario, reminderScenarioVisibility } from './scenarios';
 import { absenceForm, passwordForm, profileForm, supportTicket } from './account';
-import { loginRequest, newPassword, PASSWORD_MAX, unlockBody, unlockCodeBody } from './auth';
+import { loginRequest, newPassword, PASSWORD_MAX, signInIdentifier, staffLoginRequest, unlockBody, unlockCodeBody } from './auth';
 import { callQualification } from './calls';
 import {
   addedInvoices,
@@ -9,6 +9,7 @@ import {
   caseCheck,
   caseNote,
   invoiceStateChange,
+  caseHoldBody,
   disputeLiftBody,
   debtorCorrection,
   debtorDetails,
@@ -20,6 +21,7 @@ import {
 } from './cases';
 import { litigationOutcome, litigationStage, newReminder, planCancellationBody, planRevisionBody } from './collection';
 import { creditNoteDraftBody, creditNoteIssue } from './creditNotes';
+import { emailCheckBody, enrichmentFileBody } from './enrichment';
 import {
   bankAcceptBody,
   bankConnectBody,
@@ -33,6 +35,7 @@ import {
   commissionSwitchBody,
 } from './accounting';
 import { caseCommentBody, caseCommentChange, caseCommentDeletion } from './caseComments';
+import { creditorFileBody } from './creditorFiles';
 import { creditorRequestBody, creditorRequestCancel, portalRequestAnswer } from './creditorRequests';
 import {
   callCampaignArchive,
@@ -59,7 +62,7 @@ import { AMOUNT_MAX, enteredAmount } from './money';
 import { importColumns, importOpening, newClaim, partnerPreferences, portalStatementPdfBody, staffStatementBody } from './portal';
 import { preferences } from './roles';
 import { reportPdfRequest, reportTemplateAsk, reportTemplateBody } from './reportTemplates';
-import { emailChecksBatch, firmSignerBody, newMailbox, newSecret, newServiceAccount, redirectionTarget, renewedSecret, signatureImageBody } from './settings';
+import { firmSignerBody, newMailbox, newSecret, newServiceAccount, redirectionTarget, renewedSecret, signatureImageBody } from './settings';
 import {
   billingType,
   creditorReportDraft,
@@ -98,6 +101,8 @@ const oneTimeCode = z.string().trim().min(1).max(20);
 const webauthnAnswer = z.looseObject({}).refine((answer) => JSON.stringify(answer).length <= 20_000, { error: 'Réponse trop longue.' });
 
 export const loginBody = loginRequest.extend({ remember: z.boolean().default(false) });
+/** The espace: « Identifiant », prénom.nom or the e-mail address (19/12/2026). */
+export const staffLoginBody = staffLoginRequest.extend({ remember: z.boolean().default(false) });
 export const twoFactorBody = z.discriminatedUnion('method', [
   z.object({ method: z.literal('TOTP'), code: oneTimeCode }),
   z.object({ method: z.literal('BACKUP_CODE'), code: oneTimeCode }),
@@ -110,6 +115,8 @@ export const proofBody = z.discriminatedUnion('method', [
   z.object({ method: z.literal('WEBAUTHN'), response: webauthnAnswer }),
 ]);
 export const forgotPasswordBody = z.object({ email: z.email().max(EMAIL_MAX) });
+/** The espace: the identifier or the address; the link always goes to the address of the account. */
+export const staffForgotPasswordBody = z.object({ identifier: signInIdentifier });
 export const passwordBody = z.object({ password: newPassword });
 export const oneTimeCodeBody = z.object({ code: oneTimeCode });
 
@@ -367,9 +374,9 @@ export const claimBody = newClaim.and(z.object({ attachments: z.array(id).max(20
 /** Paths as the simulations write them; the API adds the prefix of the portal. */
 export const REQUEST_BODIES = {
   staff: {
-    'POST /auth/login': loginBody,
+    'POST /auth/login': staffLoginBody,
     'POST /auth/two-factor': twoFactorBody,
-    'POST /auth/forgot-password': forgotPasswordBody,
+    'POST /auth/forgot-password': staffForgotPasswordBody,
     'POST /auth/reset/:token': passwordBody,
     'POST /auth/invitation/:token/password': passwordBody,
     'POST /auth/invitation/:token/totp': oneTimeCodeBody,
@@ -421,6 +428,8 @@ export const REQUEST_BODIES = {
     'POST /cases/:id/comments': caseCommentBody,
     'PUT /cases/:id/comments/:commentId': caseCommentChange,
     'PUT /cases/:id/comments/:commentId/deleted': caseCommentDeletion,
+    // « Dossier remis au créancier » (question 485): the internal comments chosen one by one, none by default.
+    'POST /cases/:id/creditor-files': creditorFileBody,
     // The status of an invoice (17/12/2026), from a case one acts on.
     'PUT /cases/:id/invoices/:invoiceId/state': invoiceStateChange,
     'POST /deposits/:id/accept': depositAcceptance,
@@ -450,6 +459,7 @@ export const REQUEST_BODIES = {
     'POST /cases/:id/portal-messages': portalMessageBody,
     'POST /cases/:id/creditor-requests': creditorRequestBody,
     'POST /cases/:id/dispute/lift': disputeLiftBody,
+    'POST /cases/:id/hold': caseHoldBody,
     'PUT /cases/:id/creditor-requests/:requestId/cancel': creditorRequestCancel,
     'POST /cases/:id/payment-links': paymentLinkBody,
     // « Lever la suspension » of a collective procedure (watch of the BODACC, 07/12/2026).
@@ -505,6 +515,9 @@ export const REQUEST_BODIES = {
     'POST /accounting/bank/transactions/:id/undo': bankVersionBody,
     'POST /accounting/bank/transactions/:id/out-of-scope': bankVersionBody,
     'POST /accounting/bank/transactions/:id/restore': bankVersionBody,
+    // Enrichissement (19/12/2026).
+    'POST /enrichment/jobs': enrichmentFileBody,
+    'POST /email-check': emailCheckBody,
     'POST /accounting/bank/transactions/:id/proposals/accept': bankAcceptBody,
     'POST /accounting/bank/transactions/:id/proposals/reject': bankRejectBody,
     'POST /accounting/bank/sync': bankSyncBody,
@@ -536,7 +549,6 @@ export const REQUEST_BODIES = {
     'PUT /settings/:scope/:id': settingsBody,
     'POST /secrets': newSecret,
     'POST /secrets/:id/rotate': renewedSecret,
-    'POST /email-checks': emailChecksBatch,
     'POST /service-accounts': newServiceAccount,
     'POST /mailboxes': mailboxBody,
     'POST /mailboxes/:id/redirections': redirectionBody,
@@ -572,6 +584,7 @@ export const REQUEST_BODIES = {
     'POST /portal/plans/:id/decision': partnerDecisionBody,
     'POST /portal/statement/pdf': portalStatementPdfBody,
     'POST /portal/claims': claimBody,
+    'POST /portal/email-check': emailCheckBody,
     'POST /portal/requests/:id/answer': portalRequestAnswer,
     'POST /portal/attachments': fileBody,
     'POST /portal/imports': fileBody,
@@ -580,6 +593,7 @@ export const REQUEST_BODIES = {
     'POST /debtor/access': debtorAccess,
     'POST /debtor/code-by-sms': debtorIdentifier,
     'POST /debtor/limited/messages': limitedMessage,
+    'POST /debtor/limited/email-check': emailCheckBody,
     'POST /debtor/cases/:id/messages': debtorMessage,
     'POST /debtor/cases/:id/requests': debtorRequest,
     'POST /debtor/cases/:id/plan/acceptance': planAcceptance,

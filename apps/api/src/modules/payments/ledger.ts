@@ -1,4 +1,4 @@
-import type { NewPayment, Payment } from '@legarec/contracts';
+import { isInvoiceClosed, type InvoiceState, type NewPayment, type Payment } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { Audit } from '../../platform/audit/audit';
 import { Database, type Transaction } from '../../platform/database/database';
@@ -24,7 +24,7 @@ export interface Ledger {
   creditorId: string;
   status: string;
   terms: Terms;
-  invoices: (InvoiceDue & { reference: string; principalLeft: number; interestDue: number; feesDue: number; feesPaid: number })[];
+  invoices: (InvoiceDue & { reference: string; state: InvoiceState; principalLeft: number; interestDue: number; feesDue: number; feesPaid: number })[];
   interestAccrued: number;
   interestPaid: number;
   /** Semesters during which interest ran without any rate typed. */
@@ -73,6 +73,23 @@ export const balanceOf = (ledger: Ledger) => {
   return owed.principal + owed.interest + owed.fees;
 };
 
+/**
+ * What a reminder may claim (21/12/2026): the ledger without the invoices the debtor disputes (« Contestée »), nor their
+ * interest and indemnities. They stay owed: the balance of the case, its plans and its payments read the whole ledger.
+ */
+export function claimableOf(ledger: Ledger): Ledger {
+  const disputed = ledger.invoices.filter((invoice) => invoice.state === 'DISPUTED');
+  if (disputed.length === 0) return ledger;
+  return {
+    ...ledger,
+    invoices: ledger.invoices.filter((invoice) => invoice.state !== 'DISPUTED'),
+    interestAccrued: ledger.interestAccrued - disputed.reduce((sum, invoice) => sum + invoice.interestDue, 0),
+  };
+}
+/** Why a reminder has nothing to claim: what is left is disputed, or nothing is left. */
+export const nothingToClaim = (ledger: Ledger | null) =>
+  ledger?.invoices.some((invoice) => invoice.state === 'DISPUTED' && invoice.principalLeft > 0) ? 'CASE_DISPUTED' : 'NOTHING_DUE';
+
 /** An IBAN as it may be typed: any case, spaces or dashes between groups that start with a digit (a word after it stays). */
 const IBAN = /\b[A-Z]{2}\d{2}(?:[\s-]*\d[0-9A-Z]{0,3}){3,10}/giu;
 /** The IBAN typed in the label of a transfer: its last four characters only, but for the Director (tests « fuites »). */
@@ -94,7 +111,7 @@ const ledgerSelect = (debtor: boolean) =>
     formalNoticeOn: true,
     debtor: { select: { kind: true } },
     mandate: { select: { interestMode: true, contractRateBp: true, fixedIndemnity: true } },
-    invoices: { select: { id: true, number: true, reference: true, dueOn: true, principalCents: true, principalPaidCents: true } },
+    invoices: { select: { id: true, number: true, reference: true, dueOn: true, principalCents: true, principalPaidCents: true, state: true } },
     payments: {
       // Identifiers in the order of their creation (UUID v7): what a debtor may read.
       orderBy: [{ receivedOn: 'asc' }, { id: 'asc' }],
@@ -137,6 +154,7 @@ function ledgerOf(found: Found, rates: Rate[], today: Day, director: boolean): L
       dueOn: dayText(invoice.dueOn),
       principal: invoice.principalCents,
       paid: invoice.principalPaidCents,
+      state: invoice.state,
     }))
     .sort(byAge);
   // A bounced payment is as if it had never been received: its entries cancel each other.
@@ -151,8 +169,10 @@ function ledgerOf(found: Found, rates: Rate[], today: Day, director: boolean): L
       .filter((entry) => entry.component === 'PRINCIPAL' && entry.reversesId === null && entry.invoiceId)
       .map((entry) => ({ invoiceId: entry.invoiceId!, on: dayText(payment.receivedOn), amount: entry.amountCents })),
   );
-  const accrued = accruedInterest(invoices, paid, rates, terms, today);
-  const fees = indemnities(invoices, terms, today);
+  // An invoice cancelled or written off bears neither interest nor indemnity.
+  const owing = invoices.filter((invoice) => !isInvoiceClosed(invoice.state));
+  const accrued = accruedInterest(owing, paid, rates, terms, today);
+  const fees = indemnities(owing, terms, today);
   return {
     caseId: found.id,
     creditorId: found.creditorId,
@@ -162,6 +182,7 @@ function ledgerOf(found: Found, rates: Rate[], today: Day, director: boolean): L
       id: invoice.id,
       number: invoice.number,
       reference: invoice.reference,
+      state: invoice.state,
       dueOn: invoice.dueOn,
       principal: invoice.principal,
       principalLeft: invoice.principal - invoice.paid,
@@ -290,9 +311,10 @@ export class Ledgers {
       .$executeRaw`SELECT app.change_payment(${caseId}::uuid, ${paymentId}::uuid, ${status}::payment_status, ${reason}, ${version}::integer)`;
   }
 
-  /** Nothing left to pay: the case is settled. */
+  /** Nothing left to pay: the case is settled, unless an invoice was written off (a colleague closes it then). */
   private async settleIfPaid(caseId: string): Promise<void> {
     const ledger = await this.read(caseId);
+    if (ledger?.invoices.some((invoice) => invoice.state === 'WRITTEN_OFF')) return;
     if (ledger && balanceOf(ledger) === 0 && !['SETTLED', 'LOST', 'LITIGATION'].includes(ledger.status)) {
       await this.database.tx.case.updateMany({
         where: { id: caseId },

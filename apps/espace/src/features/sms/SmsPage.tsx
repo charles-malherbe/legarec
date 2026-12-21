@@ -414,7 +414,7 @@ export function SmsPage() {
                     placeholder={`Écrire un SMS à ${current.contact}…`}
                     onChange={setDraft}
                   />
-                  <Case label="Ajouter le lien de l’espace débiteur" checked={withLink} onToggle={setWithLink} />
+                  <Case label="Ajouter le lien de l’espace paiement" checked={withLink} onToggle={setWithLink} />
                   {capped?.id === current.id && (
                     <PlafondAtteint
                       what="Ce SMS"

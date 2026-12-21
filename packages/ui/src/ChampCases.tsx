@@ -18,6 +18,10 @@ export interface ChampCasesProps extends LayoutProps {
   onChange: (value: string) => void;
   /** The printed texts shown one fixed box per character, filled in advance and never typed (« L », « G », « R », « - »). */
   printedBoxes?: boolean;
+  /** Each run of boxes drawn as a group, a wider space between two runs: a SIREN read « XXX XXX XXX ». */
+  groups?: boolean;
+  /** Label, boxes and help centred in their column (sign-in of the payment portal). */
+  centered?: boolean;
 }
 
 const KEPT = { digits: /\d/gu, letters: /[A-HJ-NP-Z]/gu };
@@ -33,7 +37,20 @@ export function keptOf(text: string, motif: MotifCases, accept: ChampCasesProps[
 }
 
 /** One box per character: the next box takes the focus, Retour arrière goes back, a paste fills them all. */
-export function ChampCases({ label, value, motif, accept, help, error, size = 'lg', onChange, printedBoxes = false, layout }: ChampCasesProps) {
+export function ChampCases({
+  label,
+  value,
+  motif,
+  accept,
+  help,
+  error,
+  size = 'lg',
+  onChange,
+  printedBoxes = false,
+  groups = false,
+  centered = false,
+  layout,
+}: ChampCasesProps) {
   const id = useId();
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
   const total = motif.reduce<number>((sum, part) => sum + (typeof part === 'number' ? part : 0), 0);
@@ -88,11 +105,18 @@ export function ChampCases({ label, value, motif, accept, help, error, size = 'l
   const describedBy = error ? `${id}-err` : help ? `${id}-help` : undefined;
   let at = 0;
   return (
-    <div className={css.root} style={layout}>
+    <div className={css.root} style={layout} data-centered={centered || undefined}>
       <span id={`${id}-label`} className={css.label}>
         {label}
       </span>
-      <div role="group" aria-labelledby={`${id}-label`} aria-describedby={describedBy} className={css.row} data-printed-boxes={printedBoxes || undefined}>
+      <div
+        role="group"
+        aria-labelledby={`${id}-label`}
+        aria-describedby={describedBy}
+        className={css.row}
+        data-printed-boxes={printedBoxes || undefined}
+        data-groups={groups || undefined}
+      >
         {motif.map((part, partIndex) => {
           if (typeof part === 'string' && printedBoxes)
             return (

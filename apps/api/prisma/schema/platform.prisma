@@ -113,8 +113,8 @@ model OutboxTask {
   @@map("outbox")
 }
 
-/// The verifications of the e-mail addresses by Hunter.io, one row a month (Paris): a number, never an address nor a case.
-/// Written by the worker; `exhaustedAt`: Hunter.io said that the credits of the month were spent (HTTP 429).
+/// The verifications of the e-mail addresses by Hunter.io, one row a month (Paris). Unused since the service was removed
+/// (19/12/2026): kept for a way back to the release before.
 model EmailCheckMonth {
   month       DateTime  @id @db.Date
   used        Int       @default(0)

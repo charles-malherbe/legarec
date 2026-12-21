@@ -1,6 +1,7 @@
 import {
   companyName,
   formatCents,
+  formatExact,
   formatDate,
   REMITTANCE_STATE_LABELS,
   remittanceBatch,
@@ -61,22 +62,22 @@ function columns(
       label: 'Créancier',
       value: (row: RemittanceRow) => ({ text: companyName(row.creditor), sub: `${row.payments} encaissement${row.payments > 1 ? 's' : ''}`, strong: true }),
     },
-    { key: 'collected', label: 'Encaissé', align: 'right' as const, value: (row: RemittanceRow) => formatCents(row.collected) },
+    { key: 'collected', label: 'Encaissé', align: 'right' as const, value: (row: RemittanceRow) => formatExact(row.collected) },
     {
       key: 'fees',
       label: 'Honoraires TTC',
       align: 'right' as const,
-      value: (row: RemittanceRow) => (row.feesGross ? { text: `− ${formatCents(row.feesGross)}`, sub: `${formatCents(row.feesNet)} HT` } : '—'),
+      value: (row: RemittanceRow) => (row.feesGross ? { text: `−\u00a0${formatExact(row.feesGross)}`, sub: `${formatExact(row.feesNet)} HT` } : '—'),
     },
     {
       key: 'toPay',
       label: 'À verser',
       align: 'right' as const,
       value: (row: RemittanceRow) => ({
-        text: row.state === 'BELOW_MINIMUM' ? 'reporté' : formatCents(row.toPay),
+        text: row.state === 'BELOW_MINIMUM' ? 'reporté' : formatExact(row.toPay),
         // A credit note given back with this remittance (question 69, V2), a cheque unpaid taken back (question 297).
         sub:
-          [row.credits ? `dont ${formatCents(row.credits)} d’avoir` : '', row.clawbacks ? `après ${formatCents(row.clawbacks)} de reprise` : '']
+          [row.credits ? `dont ${formatExact(row.credits)} d’avoir` : '', row.clawbacks ? `après ${formatExact(row.clawbacks)} de reprise` : '']
             .filter(Boolean)
             .join(' · ') || undefined,
         strong: true,
@@ -173,7 +174,7 @@ function PaymentsDetail({ path, creditor, onClose }: { path: string; creditor: s
       title={`Encaissements de ${creditor}`}
       description={
         data
-          ? `${lines.filter((line) => line.kind === 'PAYMENT').length} encaissements · ${formatCents(lines.reduce((sum, line) => sum + line.amount, 0))}`
+          ? `${lines.filter((line) => line.kind === 'PAYMENT').length} encaissements · ${formatExact(lines.reduce((sum, line) => sum + line.amount, 0))}`
           : ' '
       }
       actionLabel="Fermer"
@@ -210,14 +211,14 @@ function PaymentsDetail({ path, creditor, onClose }: { path: string; creditor: s
             key: 'amount',
             label: 'Montant',
             align: 'right' as const,
-            value: (line: RemittanceLine) => (line.kind === 'OPENING_FEE' ? '—' : formatCents(line.amount)),
+            value: (line: RemittanceLine) => (line.kind === 'OPENING_FEE' ? '—' : formatExact(line.amount)),
           },
           {
             key: 'fee',
             label: withVat ? 'Honoraires TTC' : 'Honoraires HT',
             align: 'right' as const,
             value: (line: RemittanceLine) =>
-              line.feeVat === null ? formatCents(line.feeNet) : { text: formatCents(line.feeNet + line.feeVat), sub: `${formatCents(line.feeNet)} HT` },
+              line.feeVat === null ? formatExact(line.feeNet) : { text: formatExact(line.feeNet + line.feeVat), sub: `${formatExact(line.feeNet)} HT` },
           },
         ]}
       />
@@ -274,15 +275,15 @@ function Clawbacks() {
             key: 'amount',
             label: 'Repris',
             align: 'right' as const,
-            value: (item: RemittanceClawback) => ({ text: `− ${formatCents(item.amount)}`, strong: true }),
+            value: (item: RemittanceClawback) => ({ text: `−\u00a0${formatExact(item.amount)}`, strong: true }),
           },
           {
             key: 'fee',
             label: 'Commission facturée',
             align: 'right' as const,
             value: (item: RemittanceClawback) => ({
-              text: formatCents(item.feeNet + item.feeVat),
-              sub: `${formatCents(item.feeNet)} HT · ${item.invoice ?? '—'}`,
+              text: formatExact(item.feeNet + item.feeVat),
+              sub: `${formatExact(item.feeNet)} HT · ${item.invoice ?? '—'}`,
             }),
           },
           {
@@ -355,7 +356,7 @@ export function RemittancesPage() {
       reasonPlaceholder: 'Ex. : litige sur le mandat, compte à vérifier…',
       details: [
         { k: 'Créancier', v: companyName(row.creditor) },
-        { k: 'Montant', v: formatCents(row.toPay) },
+        { k: 'Montant', v: formatExact(row.toPay) },
         { k: 'Lot suivant', v: 'ses encaissements y passent' },
       ],
       onConfirm: (reason) => {
@@ -376,10 +377,10 @@ export function RemittancesPage() {
       details: [
         { k: 'Période', v: `paiements définitifs jusqu’au ${formatDate(data.until)}` },
         { k: 'Créanciers versés', v: String(ready.length) },
-        { k: 'Encaissé', v: formatCents(sum((row) => row.collected)) },
-        { k: 'Honoraires TTC', v: formatCents(sum((row) => row.feesGross)) },
-        ...(sum((row) => row.clawbacks) ? [{ k: 'Reprises', v: formatCents(sum((row) => row.clawbacks)) }] : []),
-        { k: 'À verser', v: formatCents(total) },
+        { k: 'Encaissé', v: formatExact(sum((row) => row.collected)) },
+        { k: 'Honoraires TTC', v: formatExact(sum((row) => row.feesGross)) },
+        ...(sum((row) => row.clawbacks) ? [{ k: 'Reprises', v: formatExact(sum((row) => row.clawbacks)) }] : []),
+        { k: 'À verser', v: formatExact(total) },
         ...(retained.length ? [{ k: 'Retenus', v: String(retained.length) }] : []),
       ],
       onConfirm: async () => {
@@ -393,7 +394,7 @@ export function RemittancesPage() {
         });
         setRetained([]);
         setTab('todo');
-        toast({ message: `Lot validé : ${ready.length} virement${ready.length > 1 ? 's' : ''} à faire, ${formatCents(total)}.` });
+        toast({ message: `Lot validé : ${ready.length} virement${ready.length > 1 ? 's' : ''} à faire, ${formatExact(total)}.` });
       },
     });
 
@@ -404,7 +405,7 @@ export function RemittancesPage() {
       confirmLabel: 'Marquer comme versés',
       details: [
         { k: 'Lot', v: `paiements jusqu’au ${formatDate(batch.until)}` },
-        { k: 'Total', v: formatCents(batch.total) },
+        { k: 'Total', v: formatExact(batch.total) },
         { k: 'Virements', v: String(batch.transfers) },
         { k: 'Date des virements', v: formatDate(today()) },
       ],
@@ -523,7 +524,7 @@ export function RemittancesPage() {
             />
             <p className={css.note}>
               <strong>
-                {ready.length} virement{ready.length > 1 ? 's' : ''} · {formatCents(total)} à verser.
+                {ready.length} virement{ready.length > 1 ? 's' : ''} · {formatExact(total)} à verser.
               </strong>{' '}
               Seuls comptent les chèques encaissés et les virements rapprochés. Honoraires retenus TVA comprise ; frais refacturés jamais déduits.
             </p>
@@ -600,7 +601,7 @@ function BatchCard({ id, period, onPaid }: { id: string; period: { from: string;
         title={`Lot du ${formatDate(data.validatedAt.slice(0, 10))}`}
         badge={data.status === 'PAID' ? `Versé le ${formatDate(data.paidOn ?? '')}` : 'Virements à faire'}
         badgeTone={data.status === 'PAID' ? 'success' : 'warning'}
-        description={`Paiements jusqu’au ${formatDate(data.until)} · validé par ${data.validatedBy} · ${formatCents(data.total)} en ${data.transfers} virement${data.transfers > 1 ? 's' : ''}`}
+        description={`Paiements jusqu’au ${formatDate(data.until)} · validé par ${data.validatedBy} · ${formatExact(data.total)} en ${data.transfers} virement${data.transfers > 1 ? 's' : ''}`}
         padding="none"
         footer={onPaid ? <Bouton label="Marquer comme versés" variant="primary" onPress={onPaid} /> : undefined}
       >

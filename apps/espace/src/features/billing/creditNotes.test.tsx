@@ -210,7 +210,7 @@ describe('credit notes', () => {
         }),
       ),
     );
-    await userEvent.click(await screen.findByRole('button', { name: /^Avoir\s*Corrige/u }));
+    await userEvent.click(await screen.findByRole('radio', { name: /^Avoir\s*Corrige/u }));
     expect(await screen.findByText('Aucune facture à corriger')).toBeVisible();
     expect(await screen.findByText('Aucun avoir')).toBeVisible();
   });

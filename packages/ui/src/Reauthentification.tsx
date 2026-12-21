@@ -1,6 +1,7 @@
 import { proofError, proofNeeded, SENSITIVE_ACTIONS, sensitiveAction, webauthnOptions } from '@legarec/contracts';
 import { api, ApiError, onProofRequired } from '@legarec/platform';
-import { FocusTrap, Portal } from '@mantine/core';
+import { Portal } from 'radix-ui';
+import { PiegeFocus } from './hooks';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { z } from 'zod';
 import { Bouton } from './Bouton';
@@ -128,9 +129,9 @@ function Fenetre({ request, onEnd, onClosed }: { request: Request; onEnd: (given
     });
 
   return (
-    <Portal>
+    <Portal.Root>
       <div className={css.overlay} data-modal-open="true" role="presentation">
-        <FocusTrap active>
+        <PiegeFocus>
           <div
             role="alertdialog"
             aria-modal="true"
@@ -224,8 +225,8 @@ function Fenetre({ request, onEnd, onClosed }: { request: Request; onEnd: (given
               </form>
             )}
           </div>
-        </FocusTrap>
+        </PiegeFocus>
       </div>
-    </Portal>
+    </Portal.Root>
   );
 }

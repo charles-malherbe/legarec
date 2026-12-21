@@ -1,4 +1,14 @@
-import { checkTextTemplate, TEMPLATE_MAX_BYTES, whileHidden, type Session, type TemplateDetail, type TemplateRender, type Zones } from '@legarec/contracts';
+import {
+  checkTextTemplate,
+  PLACEHOLDER,
+  TEMPLATE_MAX_BYTES,
+  whileHidden,
+  type Session,
+  type TemplateDetail,
+  type TemplateRender,
+  type Zones,
+  directs,
+} from '@legarec/contracts';
 import {
   ACCESS_CODE_FIELD,
   billingSample,
@@ -6,6 +16,7 @@ import {
   customTemplate,
   previewable,
   sampleClaim,
+  sampleTables,
   slug,
   specOf,
   storedSource,
@@ -51,7 +62,7 @@ export const offeredTemplate = (code: string) => !hidden.has(code);
 const validates = (session: Session) => administersTeam(session);
 const today = () => new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' }).format(new Date());
 const staff = (session: Session) => session.role !== 'CREDITOR';
-const imports = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';
+const imports = (session: Session) => directs(session.role) || session.role === 'COLLECTION_MANAGER';
 const detail = (item: Stored, session: Session): TemplateDetail => {
   const state = progress[item.id] ?? { status: 'PUBLISHED', pending: null, by: '', bump: 0 };
   const version = item.version + state.bump;
@@ -73,9 +84,7 @@ const detail = (item: Stored, session: Session): TemplateDetail => {
     fields: specOf(item).fields.filter((code) => code !== ACCESS_CODE_FIELD || item.kind === 'LETTER'),
     canImport: imports(session),
     canValidate: administersTeam(session),
-    validator: session.activeDelegations.includes('ADMINISTRATIVE')
-      ? `Directeur, ou ${session.role === 'DEVELOPER' ? 'Développeur' : 'Responsable'} par délégation`
-      : 'Directeur',
+    validator: session.activeDelegations.includes('ADMINISTRATIVE') ? 'Directeur, ou Responsable par délégation' : 'Directeur',
     samples: SAMPLES,
     versions: [
       { number: version, what: 'Version en service', who: `${item.author} · ${item.date} · validée par Marie Dubreuil`, state: 'PUBLISHED' },
@@ -83,7 +92,7 @@ const detail = (item: Stored, session: Session): TemplateDetail => {
         .filter((back) => version - back >= 1)
         .map((back) => ({
           number: version - back,
-          what: back === 1 ? 'Délai de paiement passé de 15 à 8 jours' : 'Ajout du lien vers l’espace débiteur',
+          what: back === 1 ? 'Délai de paiement passé de 15 à 8 jours' : 'Ajout du lien vers l’espace paiement',
           who: back === 1 ? 'Hugo Benali · 14/08/2026' : `${item.author} · 02/05/2026`,
           state: 'ARCHIVED' as const,
         })),
@@ -92,7 +101,6 @@ const detail = (item: Stored, session: Session): TemplateDetail => {
 };
 /** The logo and the fonts are those of the browser here: the API embeds those of the charte. */
 const ASSETS: CharteAssets = { logo: '', poppins400: '', poppins500: '', poppins700: '' };
-const PLACEHOLDER = /\[[^\]\n]{2,}\]/u;
 /** The fixed parts of an invoice, a quote or a contract of the example, as the API prints an issued document. */
 const blocOf = (item: Stored, values: Record<string, string>): BillingBlocks => {
   const quote = Boolean(item.quote);
@@ -145,6 +153,7 @@ const rendered = (item: Stored, zones: Zones, index: number, highlight: boolean)
       invoices,
       reference: values['dossier.reference'] ?? '',
       title: item.name,
+      ...sampleTables(item.id, index),
     },
     ASSETS,
     highlight,

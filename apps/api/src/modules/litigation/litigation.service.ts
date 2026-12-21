@@ -1,3 +1,4 @@
+import { directs } from '@legarec/contracts';
 import {
   formatSiren,
   formatSiret,
@@ -42,7 +43,8 @@ export class LitigationService {
     @Inject(Ledgers) private readonly ledgers: Ledgers,
   ) {}
 
-  private canAct = (actor: StaffActor, officerId: string | null) => actor.role !== 'DIRECTOR' || officerId === actor.userId;
+  /** The Director on their own cases, the Developer on every case (19/12/2026), the others on what they read. */
+  private canAct = (actor: StaffActor, officer: { officerId: string | null }) => actor.role !== 'DIRECTOR' || officer.officerId === actor.userId;
 
   private async event(caseId: string, kind: string, title: string, detail: string | null, tone: 'info' | 'success' | 'danger', toCreditor: boolean) {
     await this.database.tx.$executeRaw`SELECT app.add_case_event(${caseId}::uuid, ${kind}, ${title}, ${detail}, ${tone}::event_tone, ${toCreditor})`;
@@ -89,7 +91,7 @@ export class LitigationService {
       const row = file.case;
       const amount = row.invoices.reduce((sum, invoice) => sum + invoice.principalCents - invoice.principalPaidCents, 0);
       // What closing compares to zero: all that is owed today, interest and fees included.
-      const ledger = file.stage === 'CLOSED' ? null : await this.ledgers.read(row.id, today, actor.role === 'DIRECTOR');
+      const ledger = file.stage === 'CLOSED' ? null : await this.ledgers.read(row.id, today, directs(actor.role));
       cases.push({
         id: file.id,
         caseId: row.id,
@@ -111,7 +113,7 @@ export class LitigationService {
         consent: file.consent,
         events: row.events.map((event) => ({ title: event.title, date: dayOf(event.occurredAt), who: event.actorLabel })),
         version: file.version,
-        canAct: file.stage !== 'CLOSED' && this.canAct(actor, row.officerId),
+        canAct: file.stage !== 'CLOSED' && this.canAct(actor, { officerId: row.officerId }),
       });
     }
     const open = cases.filter((item) => item.stage < CODES.indexOf('CLOSED'));
@@ -158,7 +160,7 @@ export class LitigationService {
       },
     });
     if (found.length !== ids.length) throw notFound();
-    if (found.some((row) => !this.canAct(actor, row.officerId))) throw new ApiError(403, 'FORBIDDEN');
+    if (found.some((row) => !this.canAct(actor, { officerId: row.officerId }))) throw new ApiError(403, 'FORBIDDEN');
     if (found.some((row) => row.status === 'LITIGATION')) throw conflict('ALREADY_IN_LITIGATION');
     if (found.some((row) => row.status === 'SETTLED' || row.status === 'LOST')) throw conflict('CASE_CLOSED');
     if (found.some((row) => row.plans.length > 0)) throw conflict('PLAN_IN_PROGRESS');
@@ -187,10 +189,17 @@ export class LitigationService {
   private async actOn(actor: StaffActor, id: string, version: number) {
     const file = await this.database.tx.litigationFile.findUnique({
       where: { id },
-      select: { id: true, caseId: true, stage: true, consent: true, version: true, case: { select: { officerId: true, status: true } } },
+      select: {
+        id: true,
+        caseId: true,
+        stage: true,
+        consent: true,
+        version: true,
+        case: { select: { officerId: true, status: true } },
+      },
     });
     if (!file) throw notFound();
-    if (!this.canAct(actor, file.case.officerId)) throw new ApiError(403, 'FORBIDDEN');
+    if (!this.canAct(actor, { officerId: file.case.officerId })) throw new ApiError(403, 'FORBIDDEN');
     if (file.stage === 'CLOSED') throw conflict('LITIGATION_CLOSED');
     if (file.version !== version) throw conflict('CHANGED');
     return file;
@@ -218,7 +227,7 @@ export class LitigationService {
       if (pending > 0) throw conflict('PAYMENT_PENDING');
       const ledger = await this.ledgers.read(file.caseId, dayOf(new Date()));
       if (!ledger) throw notFound();
-      const outcome = balanceOf(ledger) === 0 ? 'SETTLED' : 'LOST';
+      const outcome = balanceOf(ledger) === 0 && !ledger.invoices.some((invoice) => invoice.state === 'WRITTEN_OFF') ? 'SETTLED' : 'LOST';
       if (body.expectedOutcome !== outcome) throw conflict('CHANGED');
       await this.save(id, body.version, { stage: 'CLOSED' });
       const closed = await tx.case.updateMany({

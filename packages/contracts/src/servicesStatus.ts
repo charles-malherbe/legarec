@@ -6,7 +6,7 @@ import { z } from 'zod';
  * answer it, and nothing in it is secret: a state and a reason from closed lists, never a value of a setting, a key, an
  * address nor what a provider answered.
  */
-export const SERVICE_STATUS_IDS = ['APP', 'EMAILS', 'MAILBOXES', 'SMS', 'TELEPHONY', 'LETTERS', 'EMAIL_CHECKS', 'AI', 'ANTIVIRUS'] as const;
+export const SERVICE_STATUS_IDS = ['APP', 'EMAILS', 'MAILBOXES', 'SMS', 'TELEPHONY', 'LETTERS', 'AI', 'ANTIVIRUS'] as const;
 export const serviceStatusId = z.enum(SERVICE_STATUS_IDS);
 export type ServiceStatusId = z.infer<typeof serviceStatusId>;
 /** The names of the card, in its order: the five of the mockup first. */
@@ -17,7 +17,6 @@ export const SERVICE_STATUS_LABELS: Record<ServiceStatusId, string> = {
   SMS: 'Envoi des SMS (SMS Partner)',
   TELEPHONY: 'Téléphonie 3CX',
   LETTERS: 'Courriers et LRAR (MySendingBox)',
-  EMAIL_CHECKS: 'Vérification des adresses (Hunter.io)',
   AI: 'Assistant IA',
   ANTIVIRUS: 'Antivirus (ClamAV)',
 };
@@ -45,6 +44,7 @@ export const serviceStateReason = z.enum([
   'SIMULATED_ANSWERS',
   'NO_KEY',
   'NO_ADDRESS',
+  'NO_API_LICENCE',
   'SETTINGS_INCOMPLETE',
   'TASKS_WAITING',
   'KEY_REFUSED',
@@ -66,6 +66,7 @@ export const SERVICE_STATE_REASONS: Record<ServiceStateReason, string> = {
   SIMULATED_ANSWERS: 'Réponses simulées : aucun fournisseur n’est appelé',
   NO_KEY: 'Clé du prestataire absente',
   NO_ADDRESS: 'Adresse du standard absente',
+  NO_API_LICENCE: 'Licence 4 postes, sans clé d’API : les appels partent de l’application 3CX, Legarec ne les suit pas',
   SETTINGS_INCOMPLETE: 'Réglages incomplets',
   TASKS_WAITING: 'Tâches en attente depuis plus de 5 minutes',
   KEY_REFUSED: 'Clé refusée par le prestataire dans l’heure',

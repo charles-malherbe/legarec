@@ -1,13 +1,13 @@
 import { contactHours, formatCents, reminderAmount, sirenGroups, type Zones } from '@legarec/contracts';
 import { ACCESS_CODE_FIELD, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
-import type { ClaimInvoice } from '@legarec/documents';
+import type { ClaimInvoice, LetterPlan, LetterSettlement } from '@legarec/documents';
 import { randomUUID } from 'node:crypto';
 import { ProviderRefused } from '../../emails/resend';
 import { sameEstablishment, type CompanyRegister } from '../../letters/companies';
 import { signatureImage } from '../../letters/layout';
 import type { MySendingBoxClient, PostalAddress } from '../../letters/mysendingbox';
 import { postalOf, streetLinesOf } from '../../letters/postal';
-import { transferQrSvg } from '../../letters/transferQr';
+import { qrCodeSvg, transferQrSvg } from '../../letters/transferQr';
 import { Audit } from '../../platform/audit/audit';
 import { Keyring } from '../../platform/crypto/keyring';
 import { databaseCode } from '../../platform/database/codes';
@@ -19,7 +19,7 @@ import { mayActOn, type JobDefinition, type Run } from '../../platform/queue/job
 import type { Storage } from '../../platform/storage/storage';
 import { bindingOf } from '../debtor-access/access-codes';
 import { sealedBinding } from '../documents/sealed';
-import { Ledgers, owedOf } from '../payments/ledger';
+import { claimableOf, Ledgers, nothingToClaim, owedOf } from '../payments/ledger';
 import { respectedOf } from '../payments/plans';
 import { SettingValues } from '../settings/values';
 import { keysIn } from '../vault/internal-keys';
@@ -84,6 +84,7 @@ export type LetterTemplate = keyof typeof LETTERS;
 const DEADLINE_DAYS = 8;
 export const LETTER_DELAYS: readonly number[] = [8, 15, 30];
 export const delayOf = (value: unknown) => (typeof value === 'number' && LETTER_DELAYS.includes(value) ? value : DEADLINE_DAYS);
+const METHODS = { TRANSFER: 'Virement', CHEQUE: 'Chèque' } as const;
 const portalLabel = (url: string) => url.replace(/^https?:\/\//u, '').replace(/\/$/u, '');
 
 export type Prepared =
@@ -116,6 +117,9 @@ type Facts =
       values: Record<string, string>;
       /** The invoices of the claim, printed in « Détail de la créance ». */
       invoices: ClaimInvoice[];
+      /** « Proposition d’échéancier »: its installments; « Attestation de solde »: the payments received (19/12/2026). */
+      plan?: LetterPlan;
+      settlement?: LetterSettlement;
       /** The zones of the version in service of Paramètres › Modèles, or of the catalogue (15/12/2026). */
       zones: Zones;
     };
@@ -182,15 +186,25 @@ async function factsOf(
   if (level > 1 && (!found.firstLetterReference || !found.firstLetterOn)) return { refusal: 'NO_FIRST_LETTER' };
   const street = streetLinesOf(found.debtorAddress);
   if (!street || !found.debtorPostalCode || !found.debtorCity?.trim()) return { refusal: 'NO_ADDRESS' };
-  const ledger = await new Ledgers(database, new Audit(database)).read(caseId, today);
+  const whole = await new Ledgers(database, new Audit(database)).read(caseId, today);
+  const ledger = whole && !clearance ? claimableOf(whole) : whole;
   const unpaid = ledger?.invoices.filter((invoice) => invoice.principalLeft > 0) ?? [];
   const owed = ledger && owedOf(ledger);
+  // An invoice cancelled is not named on the certificate, and one written off was never paid: no certificate then.
+  const certified = ledger?.invoices.filter((invoice) => invoice.state !== 'CREDITED') ?? [];
   if (clearance) {
-    if (!ledger || !owed || ledger.invoices.length === 0 || unpaid.length > 0 || owed.principal + owed.interest + owed.fees > 0)
+    if (
+      !ledger ||
+      !owed ||
+      certified.length === 0 ||
+      certified.some((invoice) => invoice.state === 'WRITTEN_OFF') ||
+      unpaid.length > 0 ||
+      owed.principal + owed.interest + owed.fees > 0
+    )
       return { refusal: 'NOT_SETTLED' };
-  } else if (!ledger || !owed || unpaid.length === 0) return { refusal: 'NOTHING_DUE' };
+  } else if (!ledger || !owed || unpaid.length === 0) return { refusal: nothingToClaim(whole) };
   // The certificate names every invoice of the case, all paid; a reminder those still due.
-  const named = clearance ? ledger.invoices : unpaid;
+  const named = clearance ? certified : unpaid;
   // As the e-mails of the same level: the indemnities from the firm letter on, interest in the formal notice only (question 213).
   const total = reminderAmount(Math.max(level, 1), owed);
   const paid = ledger.invoices.reduce((sum, invoice) => sum + invoice.principal - invoice.principalLeft, 0);
@@ -202,9 +216,33 @@ async function factsOf(
   const creditorAddress = [found.creditor.address, [found.creditor.postalCode, found.creditor.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
   const email = found.contacts.find((contact) => contact.kind === 'EMAIL')?.value ?? '';
   const phone = found.contacts.find((contact) => contact.kind === 'PHONE')?.value ?? '';
+  // What is left after each installment, to the cent.
+  let left = plan?.totalCents ?? 0;
+  // A cheque that bounced was never received.
+  const received = clearance ? ledger.payments.filter((payment) => payment.status !== 'BOUNCED') : [];
   return {
     refusal: undefined,
     to: { name: found.debtor.name, lines: street, postalCode: found.debtorPostalCode, city: found.debtorCity.trim() },
+    ...(plan
+      ? {
+          plan: {
+            total: money(plan.totalCents),
+            installments: plan.installments.map((row) => {
+              left -= row.amountCents;
+              return { dueOn: short(row.dueOn), amount: money(row.amountCents), left: money(left) };
+            }),
+          },
+        }
+      : {}),
+    ...(received.length > 0
+      ? {
+          settlement: {
+            total: money(received.reduce((sum, payment) => sum + payment.amount, 0)),
+            settledOn: short(received.at(-1)!.receivedOn),
+            payments: received.map((payment) => ({ on: short(payment.receivedOn), method: METHODS[payment.method], amount: money(payment.amount) })),
+          },
+        }
+      : {}),
     siret: found.debtorSiret ?? '',
     reference: found.reference,
     // The proposal of a plan announces its installments: its QR code asks the first one, never the whole plan (question 345).
@@ -286,7 +324,7 @@ async function documentOf(
         }),
         await tx.document.findFirst({
           where: { id: documentId, caseId },
-          select: { storageKey: true, kind: true, scanStatus: true, containsAccessCode: true },
+          select: { storageKey: true, kind: true, scanStatus: true, containsAccessCode: true, creditorFiles: { select: { id: true } } },
         }),
         await isInsolvent(tx, caseId),
       ] as const,
@@ -300,6 +338,8 @@ async function documentOf(
   if (!document) return { refusal: 'UNKNOWN_DOCUMENT' };
   if (document.scanStatus !== 'CLEAN') return { refusal: 'NOT_SCANNED' };
   if (document.containsAccessCode) return { refusal: 'CONTAINS_ACCESS_CODE' };
+  // « Dossier remis au créancier » (question 485): never to the debtor.
+  if (document.creditorFiles.length > 0) return { refusal: 'CREDITOR_FILE' };
   if (document.kind !== 'PDF') return { refusal: 'NOT_PDF' };
   const settings = await asApplication((tx) => SettingValues.read(tx));
   const firmText = (field: string) => settings.text('firm', 'cabinet', field);
@@ -376,6 +416,9 @@ export function letterPreparer({
       'cabinet.ville': firmPostal.city,
       'cabinet.banque': typed(firmText('bankName')),
       'cabinet.bic': typed(firmText('bic')),
+      // The legal identity at the foot of each page, once typed (19/12/2026).
+      'cabinet.forme': typed(firmText('legalForm')),
+      'cabinet.rcs': typed(firmText('rcs')),
       'paiement.iban': firmText('iban'),
     };
     // The transfer QR code (07/12/2026): the dedicated account, what the letter asks, and the reference of the case as the
@@ -387,6 +430,8 @@ export function letterPreparer({
       cents: facts.amountCents,
       reference: facts.reference,
     });
+    // « Signer en ligne » of a plan (19/12/2026): the page of the plan in the debtor's space, the same for everyone.
+    const plan = facts.plan && { ...facts.plan, qr: await qrCodeSvg(`${portal.replace(/\/+$/u, '')}/espace/echeancier`) };
     // The image of the signature of the Directeur signataire (questions 308 and 378), or none.
     const signature = await signatureImage(asApplication, storage);
     // Asked after the case was read, outside its transaction: the register is a service of the State.
@@ -405,6 +450,8 @@ export function letterPreparer({
         ...(signature ? { signature } : {}),
         access: code,
         title: LETTERS[template].title,
+        ...(plan ? { plan } : {}),
+        ...(facts.settlement ? { settlement: facts.settlement } : {}),
       });
     const copy = letter(null);
     // A field without a value (the access code where none may be given): what would leave would be unfinished; only a code stays.

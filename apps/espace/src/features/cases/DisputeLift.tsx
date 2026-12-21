@@ -7,8 +7,8 @@ import { useChange } from '../../app/data';
 const REASONS = DISPUTE_LIFT_REASONS.map((value) => ({ value, label: value }));
 
 /**
- * « Lever le litige » (question 305, 07/12/2026): whoever acts on a case in dispute gives it back to the amicable collection,
- * with a reason of the list. The case goes back to « En relance », the history says « Litige levé » with the reason, and
+ * « Lever la contestation » (question 305, 07/12/2026): whoever acts on a case in dispute gives it back to the amicable collection,
+ * with a reason of the list. The case goes back to « En relance », the history says « Contestation levée » with the reason, and
  * the reminders resume by the scenario. A litigation is not lifted here.
  */
 export function DisputeLift({ data, onClose }: { data: CaseDetail; onClose: () => void }) {
@@ -18,9 +18,9 @@ export function DisputeLift({ data, onClose }: { data: CaseDetail; onClose: () =
   const [reason, setReason] = useState<DisputeLiftReason>(DISPUTE_LIFT_REASONS[0]);
   const lift = () =>
     confirm({
-      title: 'Lever le litige ?',
+      title: 'Lever la contestation ?',
       body: 'Le dossier revient « En relance » : les relances, les rappels d’échéance et les liens de paiement reprennent selon le scénario. La levée et son motif sont ajoutés à l’historique du dossier.',
-      confirmLabel: 'Lever le litige',
+      confirmLabel: 'Lever la contestation',
       details: [
         { k: 'Dossier', v: `${data.isIndividual ? fullName(data.name) : companyName(data.name)} · ${data.reference}` },
         { k: 'Motif', v: reason },
@@ -28,12 +28,12 @@ export function DisputeLift({ data, onClose }: { data: CaseDetail; onClose: () =
       ],
       onConfirm: async () => {
         await change(`/cases/${data.id}/dispute/lift`, { body: { reason } });
-        toast({ message: 'Litige levé : le dossier est de nouveau en relance.' });
+        toast({ message: 'Contestation levée : le dossier est de nouveau en relance.' });
         onClose();
       },
     });
   return (
-    <Carte title="Lever le litige" actionLabel="Fermer" onAction={onClose}>
+    <Carte title="Lever la contestation" actionLabel="Fermer" onAction={onClose}>
       <div className={layout.stack}>
         <Champ
           label="Motif"
@@ -44,7 +44,7 @@ export function DisputeLift({ data, onClose }: { data: CaseDetail; onClose: () =
         />
         <div className={layout.end}>
           <Bouton variant="secondary" label="Annuler" onPress={onClose} />
-          <Bouton label="Lever le litige" onPress={lift} />
+          <Bouton label="Lever la contestation" onPress={lift} />
         </div>
       </div>
     </Carte>

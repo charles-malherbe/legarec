@@ -8,8 +8,9 @@ import {
   transactionalEmailsData,
   type TransactionalEmail,
   type TransactionalEmailGroup,
+  directs,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, EtatListe, Icone, type IconName } from '@legarec/ui';
+import { Alerte, Badge, Bouton, EtatListe, FenetreModale, Icone, type IconName } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { ApiError } from '../../app/api';
@@ -18,7 +19,7 @@ import { useCurrentUser } from '../../app/session';
 import css from '../settings/Settings.module.css';
 import templates from './Templates.module.css';
 
-const ICONS: Record<TransactionalEmailGroup, IconName> = { DEBTOR: 'users', CREDITOR: 'building', STAFF: 'team', SEVERAL: 'mail' };
+const ICONS: Record<TransactionalEmailGroup, IconName> = { DEBTOR: 'user', CREDITOR: 'building', STAFF: 'users', SEVERAL: 'mail' };
 const counted = (count: number) => `${count} e-mail${count > 1 ? 's' : ''}`;
 /** Where the next version of an e-mail stands, beside its name (lot H3). */
 const STATES: Partial<Record<TransactionalEmail['status'], { label: string; tone: 'warning' | 'info' }>> = {
@@ -55,7 +56,7 @@ export function TransactionalEmails({ onReminders }: { onReminders: () => void }
   const { data, error, refetch } = useApi(transactionalEmailsData, '/transactional-emails');
   const user = useCurrentUser();
   // Who imports or validates a version reads « Modifier »; the others open the page to read it.
-  const changes = user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER' || administersOffice(user);
+  const changes = directs(user.role) || user.role === 'COLLECTION_MANAGER' || administersOffice(user);
   const [shown, setShown] = useState<string | null>(null);
   if (!data)
     return firmIncomplete(error) ? (
@@ -118,16 +119,7 @@ export function TransactionalEmails({ onReminders }: { onReminders: () => void }
                     {item.from !== AUTOMATIC_SENDER && <span className={layout.hint}>De : {item.from}</span>}
                     <span className={layout.hint}>Objet : {item.subject}</span>
                   </span>
-                  <Bouton
-                    variant="secondary"
-                    size="sm"
-                    icon="eye"
-                    label="Aperçu"
-                    ariaLabel={`Aperçu : ${item.name}`}
-                    expanded={shown === item.id}
-                    controls={`apercu-e-mail-${item.id}`}
-                    onPress={() => setShown(shown === item.id ? null : item.id)}
-                  />
+                  <Bouton variant="secondary" size="sm" icon="eye" label="Aperçu" ariaLabel={`Aperçu : ${item.name}`} onPress={() => setShown(item.id)} />
                   {item.editable && (
                     <Bouton
                       variant="secondary"
@@ -138,7 +130,9 @@ export function TransactionalEmails({ onReminders }: { onReminders: () => void }
                       href={`/parametres/modeles/e-mails/${item.id}`}
                     />
                   )}
-                  {shown === item.id && <Apercu item={item} />}
+                  <FenetreModale open={shown === item.id} title={`Aperçu : ${item.name}`} onClose={() => setShown(null)}>
+                    <Apercu item={item} />
+                  </FenetreModale>
                 </li>
               ))}
             </ul>

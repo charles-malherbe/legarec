@@ -198,6 +198,37 @@ describe('ChampCases', () => {
     expect(group).toHaveTextContent('LGR--');
     expect(screen.getAllByLabelText(/^Dossier, chiffre \d sur 9$/u)[3]).toHaveValue('6');
   });
+  it('draws a SIREN as three groups of three boxes, typed and pasted as one number', async () => {
+    function Siren() {
+      const [value, setValue] = useState('');
+      return <ChampCases label="SIREN" motif={[3, 3, 3]} accept="digits" value={value} help="9 chiffres" groups centered onChange={setValue} />;
+    }
+    renderUi(<Siren />);
+    const group = screen.getByRole('group', { name: 'SIREN' });
+    expect(group).toHaveAttribute('data-groups');
+    expect(group.parentElement).toHaveAttribute('data-centered');
+    expect(Array.from(group.children, (run) => run.querySelectorAll('input').length)).toEqual([3, 3, 3]);
+    const boxes = () => screen.getAllByLabelText(/^SIREN, chiffre \d sur 9$/u);
+    const read = () =>
+      boxes()
+        .map((box) => (box as HTMLInputElement).value)
+        .join('');
+    await userEvent.type(boxes()[0]!, '5123');
+    expect(read()).toBe('5123');
+    expect(boxes()[4]).toHaveFocus();
+    await userEvent.keyboard('{Backspace}');
+    expect(boxes()[3]).toHaveFocus();
+    await userEvent.click(boxes()[0]!);
+    await userEvent.paste('512 334 871');
+    expect(read()).toBe('512334871');
+    await userEvent.click(boxes()[0]!);
+    await userEvent.paste('732829320');
+    expect(read()).toBe('732829320');
+  });
+  it('keeps one run of boxes without the wider space when not grouped', () => {
+    renderUi(<ChampCases label="SIREN" motif={[3, 3, 3]} accept="digits" value="" onChange={noop} />);
+    expect(screen.getByRole('group', { name: 'SIREN' })).not.toHaveAttribute('data-groups');
+  });
   it('has no accessibility violation', async () => {
     const { container } = renderUi(<Reference initial="6" />);
     expect(await axeViolations(container)).toEqual([]);
@@ -243,6 +274,9 @@ describe('PageLegale', () => {
     // Question 349: the sign-in to the payment space noted in the history of the cases.
     expect(headings).toContain('Consultation de l’espace de paiement');
     expect(screen.getByText(/le créancier ne la voit pas/u)).toBeVisible();
+    // Question 530: the representatives of a company debtor, read in the public registers.
+    expect(screen.getByText(/le nom et la qualité de ses représentants inscrits au registre, sans leur date de naissance/u)).toBeVisible();
+    expect(screen.getByText(/noms des représentants : tant qu’un débiteur le porte\./u)).toBeVisible();
   });
 
   it('stays a page of its own without the frame, its way back to the home of the portal', () => {
@@ -254,15 +288,18 @@ describe('PageLegale', () => {
 });
 
 describe('PageConnexion', () => {
-  it('shows the firm by the logo of the kit, never set again in text (17/12/2026)', async () => {
+  it('shows the firm by the emblem and its name, large (19/12/2026)', async () => {
     const { container } = renderUi(
       <PageConnexion>
         <h1>Connexion</h1>
       </PageConnexion>,
     );
     const intro = screen.getByRole('region', { name: 'Présentation' });
-    expect(within(intro).getByRole('img', { name: 'Legarec, cabinet de recouvrement' })).toBeVisible();
-    expect(within(intro).queryByText('Legarec')).toBeNull();
+    const logo = within(intro).getByRole('img', { name: 'Legarec, cabinet de recouvrement' });
+    expect(logo).toBeVisible();
+    expect(logo.dataset.size).toBe('lg');
+    expect(logo.querySelector('svg[data-logo]')).not.toBeNull();
+    expect(logo.textContent).toBe('Legarec');
     expect(within(intro).queryByText('Cabinet de recouvrement')).toBeNull();
     // One title for the page, the one of the form: the line on the portal is not a heading.
     expect(screen.getAllByRole('heading', { level: 1 }).map((heading) => heading.textContent)).toEqual(['Connexion']);
@@ -353,7 +390,15 @@ describe('Tableau', () => {
   });
 });
 
-function Asker({ run, ...request }: { run: () => Promise<unknown>; reasonLabel?: string; typeToConfirm?: { label: string; expected: string } }) {
+function Asker({
+  run,
+  ...request
+}: {
+  run: () => Promise<unknown>;
+  details?: { k: string; v: string }[];
+  reasonLabel?: string;
+  typeToConfirm?: { label: string; expected: string };
+}) {
   const ask = useConfirm();
   return (
     <Bouton
@@ -364,6 +409,23 @@ function Asker({ run, ...request }: { run: () => Promise<unknown>; reasonLabel?:
 }
 
 describe('Confirm', () => {
+  it('stands two amounts or more under each other, never a lone one (19/12/2026)', async () => {
+    const lines = [
+      { k: 'Créancier', v: 'Matériaux Delta' },
+      { k: 'Commission HT', v: '2\u202f037.16\u00a0€' },
+      { k: 'TVA 20 %', v: '407.43\u00a0€' },
+      { k: 'Commentaire', v: '12 € par mois' },
+    ];
+    const { unmount } = renderUi(<Asker run={async () => undefined} details={lines} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir' }));
+    const list = (await screen.findByRole('alertdialog')).querySelector('dl')!;
+    expect(list).toHaveAttribute('data-amounts');
+    expect([...list.querySelectorAll('dd[data-amount]')].map((one) => one.textContent)).toEqual([lines[1]!.v, lines[2]!.v]);
+    unmount();
+    renderUi(<Asker run={async () => undefined} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir' }));
+    expect((await screen.findByRole('alertdialog')).querySelector('dl')).not.toHaveAttribute('data-amounts');
+  });
   it('shows the summary, requires the reason and returns focus', async () => {
     const run = vi.fn(async () => undefined);
     renderUi(<Asker run={run} reasonLabel="Motif" />);
@@ -469,7 +531,7 @@ describe('Sidebar', () => {
         </button>
         <Sidebar
           groups={[
-            { id: 'pil', label: 'Pilotage', items: [{ href: '/', label: 'Tableau de bord', icon: 'home' }] },
+            { id: 'pil', label: 'Pilotage', items: [{ href: '/', label: 'Tableau de bord', icon: 'dashboard' }] },
             {
               id: 'rec',
               label: 'Recouvrement',
@@ -479,7 +541,7 @@ describe('Sidebar', () => {
               ],
             },
           ]}
-          footer={[{ href: '/parametres', label: 'Paramètres', icon: 'settings' }]}
+          footer={[{ href: '/parametres', label: 'Paramètres', icon: 'sliders' }]}
           creditors={creditors(3)}
           creditorId="all"
           creditorsHref="/creanciers"
@@ -517,6 +579,24 @@ describe('Sidebar', () => {
     renderUi(<Menu collapsed />);
     expect(nav()).toHaveAttribute('data-collapsed');
     expect(within(nav()).getByRole('button', { name: 'Agrandir le menu' })).toBeVisible();
+  });
+
+  it('marks in gold only what waits for the firm, and names each page beside its icon once reduced (20/12/2026)', async () => {
+    const items: SidebarProps['groups'][number]['items'] = [
+      { href: '/relances', label: 'Relances', icon: 'agenda', count: 7, countTone: 'action', countLabel: 'relances aujourd’hui' },
+      { href: '/appels', label: 'Appels', icon: 'phone', count: 24, countLabel: 'appels en file' },
+    ];
+    renderUi(<Menu groups={[{ id: 'rec', label: 'Recouvrement', items }]} />);
+    // The figure is part of the name of the link, whatever its look.
+    const badge = (name: RegExp) => within(nav()).getByRole('link', { name }).querySelector('[data-slot="sidebar-menu-badge"]');
+    expect(badge(/^Relances\s*7\s*relances aujourd’hui$/u)).toHaveAttribute('data-tone', 'action');
+    expect(badge(/^Appels\s*24\s*appels en file$/u)).toHaveAttribute('data-tone', 'plain');
+    await userEvent.click(within(nav()).getByRole('button', { name: 'Réduire le menu' }));
+    // The same button, still with the focus, now unfolds.
+    expect(within(nav()).getByRole('button', { name: 'Agrandir le menu' })).toHaveFocus();
+    await userEvent.hover(within(nav()).getByRole('link', { name: 'Appels, 24 appels en file' }));
+    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('Appels'));
+    expect(await axeViolations(nav())).toEqual([]);
   });
 
   it('lets the creditor be chosen with the keyboard, as in a select', async () => {

@@ -12,7 +12,7 @@ import { createLogger } from '../logging/logger';
 import { Storage } from '../storage/storage';
 import { GiveUp, TryLater } from './errors';
 import { mayActOn, startWorkers, type AuthorKind, type JobDefinition, type ScheduledHandlers } from './jobs';
-import { maintenance, purge, scheduleMaintenance } from './maintenance';
+import { forgetRepeated, maintenance, purge, scheduleMaintenance, scheduleRepeated } from './maintenance';
 import { Outbox, QUEUES, type QueueName, type Task } from './outbox';
 import { OutboxPublisher } from './publisher';
 import { connectValkey, whenReady, type Valkey } from './valkey';
@@ -765,6 +765,14 @@ describe('purge', () => {
     expect(await valkey.zcard(`${prefix}:maintenance:repeat`)).toBe(3);
     await queue().add('purge', {});
     await until(() => logged('purge done') === 38);
+  });
+
+  it('forgets the schedule of a task that no longer exists, as often as asked, and leaves the others', async () => {
+    const tasks = () => valkey.zrange(`${prefix}:checks:repeat`, 0, -1);
+    for (const name of ['former-sweep', 'kept-sweep']) await scheduleRepeated(valkey, { queue: 'checks', name, pattern: '* * * * *', attempts: 1 }, prefix);
+    expect((await tasks()).sort()).toEqual(['former-sweep', 'kept-sweep']);
+    for (let turn = 0; turn < 2; turn += 1) await forgetRepeated(valkey, { queue: 'checks', name: 'former-sweep' }, prefix);
+    expect(await tasks()).toEqual(['kept-sweep']);
   });
 
   it('is out of reach of the HTTP API', async () => {

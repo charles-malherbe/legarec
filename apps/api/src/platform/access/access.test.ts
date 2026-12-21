@@ -39,9 +39,14 @@ const allowed = (rule: AccessRule) =>
 describe('rules', () => {
   it.each<[string, AccessRule, string[]]>([
     ['any collaborator', { portal: 'staff' }, ['director', 'manager', 'managerAlone', 'developer', 'officer']],
-    ['the Director', { portal: 'staff', roles: ['DIRECTOR'] }, ['director']],
+    // The Developer has the rights of the Director (19/12/2026).
+    ['the Director', { portal: 'staff', roles: ['DIRECTOR'] }, ['director', 'developer']],
     ['the team of the cases', { portal: 'staff', roles: ['COLLECTION_MANAGER', 'CLAIMS_OFFICER'] }, ['manager', 'managerAlone', 'officer']],
-    ['the Director or the administrative delegate', { portal: 'staff', roles: ['DIRECTOR'], delegations: ['ADMINISTRATIVE'] }, ['director', 'manager']],
+    [
+      'the Director or the administrative delegate',
+      { portal: 'staff', roles: ['DIRECTOR'], delegations: ['ADMINISTRATIVE'] },
+      ['director', 'manager', 'developer'],
+    ],
     ['the Director or the technical delegate', { portal: 'staff', roles: ['DIRECTOR'], delegations: ['TECHNICAL'] }, ['director', 'developer']],
     // A list of roles left empty opens to nobody, not to everybody.
     ['no role at all', { portal: 'staff', roles: [] }, []],
@@ -69,6 +74,8 @@ describe('rules', () => {
     const rule: AccessRule = { portal: 'staff', roles: ['DIRECTOR'], delegations: ['ADMINISTRATIVE'] };
     expect(allow(rule, ACTORS.manager!)).toEqual({ ...ACTORS.manager, actingFor: 'ADMINISTRATIVE' });
     expect(allow(rule, ACTORS.director!)).toEqual(ACTORS.director);
+    // The Developer acts in his own name (19/12/2026).
+    expect(allow(rule, ACTORS.developer!)).toEqual(ACTORS.developer);
     // The right comes from the role here: nothing is done for someone else.
     expect(allow({ portal: 'staff', roles: ['COLLECTION_MANAGER'], delegations: ['ADMINISTRATIVE'] }, ACTORS.manager!)).toEqual(ACTORS.manager);
     expect(allow({ portal: 'staff' }, ACTORS.manager!)).toEqual(ACTORS.manager);

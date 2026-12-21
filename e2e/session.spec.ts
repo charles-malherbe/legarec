@@ -6,7 +6,8 @@ test('signs out, signs back in and reaches a page with the keyboard', async ({ p
   await page.getByRole('button', { name: /Compte de Camille LAURENT/ }).click();
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Se déconnecter' }).click();
-  await page.getByLabel('Adresse e-mail').fill('cl@legarec.fr');
+  // « Identifiant » prénom.nom, without the address (19/12/2026).
+  await page.getByLabel('Identifiant', { exact: true }).fill('camille.laurent');
   await page.getByLabel('Mot de passe', { exact: true }).fill('motdepasse12');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Bonjour Camille' })).toBeVisible();

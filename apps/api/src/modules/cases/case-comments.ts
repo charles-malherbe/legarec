@@ -22,7 +22,8 @@ const nameOf = (who: { firstName: string; lastName: string } | null) => (who ? `
 /**
  * « Commentaires » of a case (17/12/2026): internal comments on the debtor in general, or on one invoice of the case.
  * PostgreSQL decides (case_comments): read with the case, written on a case one acts on, changed by its author alone.
- * Nothing here reaches the creditor, the debtor, a PDF, an e-mail, an export or the AI. The history says that a comment
+ * Nothing here reaches the debtor, an e-mail, an export or the AI; the
+ * creditor reads only those chosen one by one for the file prepared for it (question 485, `creditor-files.ts`). The history says that a comment
  * was written, never what it says; the audit notes each change, without its text.
  */
 @ApiTags('cases')

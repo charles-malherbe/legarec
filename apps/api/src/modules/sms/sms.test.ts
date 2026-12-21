@@ -88,7 +88,8 @@ describe('the SMS received', () => {
     expect(mine.threads.some((item) => item.caseId === test.s.cases.ofB)).toBe(false);
     expect(mine.stats).toBeNull();
     expect((await list('manager')).stats).not.toBeNull();
-    expect((await call('developerAlone', 'GET', '')).status).toBe(403);
+    // The Developer reads them as the Director (19/12/2026).
+    expect((await call('developerAlone', 'GET', '')).status).toBe(200);
   });
 
   it('never keep the access code of the debtor who wrote', async () => {
@@ -261,16 +262,16 @@ describe('a STOP lifted by the Developer for the Director (question 410)', () =>
     expect(await read()).toBe(1);
     return { caseId: made!.id, id: (await threadOf(phone))!, phone };
   };
-  const asDeveloper = (actingFor: 'ADMINISTRATIVE' | 'TECHNICAL' | undefined, id: string) =>
+  const asDeveloper = (id: string) =>
     test.pool
       .run(
-        { kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: ['TECHNICAL', 'ADMINISTRATIVE'], ...(actingFor ? { actingFor } : {}) },
+        { kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: [] },
         (tx) => tx.$queryRaw`SELECT app.lift_sms_stop(${id}::uuid) AS lifted`,
       )
       .catch((error: unknown) => databaseCode(error) ?? String(error));
   const lift = (as: string, id: string) => call(as, 'POST', `/${id}/stop-lift`, { debtorAsked: true });
 
-  it('on a case of an officer and of the manager, as the manager, for the Director', async () => {
+  it('on a case of an officer and of the manager, in his own name (19/12/2026)', async () => {
     for (const [officer, reader, phone] of [
       [test.s.officerA, 'officerA', '0699001111'],
       [test.s.manager, 'manager', '0699001212'],
@@ -282,10 +283,10 @@ describe('a STOP lifted by the Developer for the Director (question 410)', () =>
         { lifted_by: test.s.developer, lifted: true },
       ]);
       expect(await rows("SELECT actor_id, on_behalf_of_id FROM audit_log WHERE action = 'SMS_STOP_LIFTED' AND entity_id = $1", [id])).toEqual([
-        { actor_id: test.s.developer, on_behalf_of_id: test.s.director },
+        { actor_id: test.s.developer, on_behalf_of_id: null },
       ]);
       expect(await rows("SELECT actor_id, on_behalf_of_id FROM case_events WHERE case_id = $1 AND kind = 'SMS_STOP_LIFTED'", [caseId])).toEqual([
-        { actor_id: test.s.developer, on_behalf_of_id: test.s.director },
+        { actor_id: test.s.developer, on_behalf_of_id: null },
       ]);
       const { history } = (await test.call('GET', `/staff/cases/${caseId}`, { as: reader })).body as {
         history: { title: string; actor: string; onBehalfOf: string | null }[];
@@ -293,39 +294,35 @@ describe('a STOP lifted by the Developer for the Director (question 410)', () =>
       expect(history.map((entry) => [entry.title, entry.actor, entry.onBehalfOf])).toContainEqual([
         'STOP levé : SMS rétablis à la demande du débiteur',
         'Devon Test',
-        'Dora Test',
+        null,
       ]);
     }
   });
 
-  it('never without the delegation, once it is withdrawn, on a case of a Director, nor for a number of no case', async () => {
+  it('on a case of a Director too (19/12/2026, « sans limite »), never for a number of no case', async () => {
     const mine = await stopped(test.s.officerA, '0699001313');
-    // Without the delegation, the route lets nothing through; nor does PostgreSQL without acting for the Director.
-    expect((await lift('developerAlone', mine.id)).status).toBe(403);
-    for (const actingFor of [undefined, 'TECHNICAL'] as const) expect(await asDeveloper(actingFor, mine.id), actingFor).toBe('42501');
-    // Withdrawn by the Director, the session still naming it: refused from the start of the transaction.
-    const [withdrawn] = await rows<{ granted_by: string }>(
-      "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND delegate_role = 'DEVELOPER' AND withdrawn_at IS NULL RETURNING granted_by",
-    );
-    try {
-      expect((await lift('developer', mine.id)).status).toBe(403);
-    } finally {
-      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'DEVELOPER', $1)", [withdrawn!.granted_by]);
-    }
-    // A case of a Director: not even shown, and PostgreSQL refuses it.
+    // A case of a Director: his to lift as well, by the API and by PostgreSQL.
     const theirs = await stopped(test.s.director, '0699001414');
-    expect((await list('developer')).threads.some((item) => item.id === theirs.id)).toBe(false);
-    expect((await lift('developer', theirs.id)).status).toBe(404);
-    expect(await asDeveloper('ADMINISTRATIVE', theirs.id)).toBe('42501');
+    const also = await stopped(test.s.director, '0699001616');
+    expect((await list('developer')).threads.find((item) => item.id === theirs.id)).toMatchObject({ canLift: true });
+    expect((await lift('developer', theirs.id)).status).toBe(204);
+    expect(await asDeveloper(also.id)).not.toBe('42501');
     // A number of no case stays the manager's (question 410 leaves it out).
     await arrive('+33699001515', 'STOP');
     expect(await read()).toBe(1);
     const lone = (await threadOf('0699001515'))!;
     expect((await lift('developer', lone)).status).toBe(404);
-    expect(await asDeveloper('ADMINISTRATIVE', lone)).toBe('42501');
+    expect(await asDeveloper(lone)).toBe('42501');
     expect(
-      await rows('SELECT phone, lifted_at FROM phone_opt_outs WHERE phone = ANY($1::text[]) ORDER BY phone', [[mine.phone, theirs.phone, '0699001515']]),
-    ).toEqual([mine.phone, theirs.phone, '0699001515'].map((phone) => ({ phone, lifted_at: null })));
+      await rows('SELECT phone, lifted_at IS NOT NULL AS lifted FROM phone_opt_outs WHERE phone = ANY($1::text[]) ORDER BY phone', [
+        [mine.phone, theirs.phone, '0699001515', also.phone],
+      ]),
+    ).toEqual([
+      { phone: mine.phone, lifted: false },
+      { phone: theirs.phone, lifted: true },
+      { phone: '0699001515', lifted: false },
+      { phone: also.phone, lifted: true },
+    ]);
   });
 });
 

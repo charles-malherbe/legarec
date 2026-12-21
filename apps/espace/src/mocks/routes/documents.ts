@@ -10,6 +10,7 @@ import {
   linkBody,
   needsFirstLetter,
   searchBody,
+  creditorFileBody,
   type ComposeChannel,
   type DocumentCategory,
   type DocumentItem,
@@ -19,12 +20,14 @@ import {
   type LetterTemplate,
   type Session,
   todayInParis,
+  directs,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { demoPdf } from '../demoPdf';
 import { done, forbidden, guarded, notFound, readsCases } from '../http';
-import { actsOn, readable, registerOfCase } from './cases';
+import { commentsStand } from './caseComments';
+import { actsOn, commentedCase, readable, registerOfCase } from './cases';
 import { offeredTemplate } from './templates';
 
 type Info = { request: Request; params: Record<string, unknown> };
@@ -239,7 +242,7 @@ export const resetDocuments = () => {
 /** « Corbeille » (17/12/2026): what was put there, with who did it and when. */
 const TRASH: { item: DocumentItem; on: string; by: string }[] = [];
 /** As the API (`app.may_trash`): the Director, the manager, the Developer for the Director. */
-const mayTrash = (session: Session) => session.role === 'DIRECTOR' || handlesAsManager(session);
+const mayTrash = (session: Session) => directs(session.role) || handlesAsManager(session);
 /** As `app.trash_reader`: a case one acts on, or a document to file one sees. */
 const trashReader = (session: Session, item: DocumentItem) =>
   item.caseId ? actsOn(session, item.caseId) : handlesAsManager(session) || item.author === `${session.firstName} ${session.lastName}`;
@@ -434,7 +437,7 @@ export const documentHandlers = [
           auditedReading: !item.caseId || !actsOn(session, item.caseId),
           canAct: !!item.caseId && actsOn(session, item.caseId),
           trash: trashOf(session, item),
-          ...(session.role === 'DIRECTOR' && item.id === 'd1' ? { sealedOriginal: true } : {}),
+          ...(directs(session.role) && item.id === 'd1' ? { sealedOriginal: true } : {}),
         })),
         found: shown.length,
         page: current,
@@ -498,6 +501,53 @@ export const documentHandlers = [
     }),
   ),
   http.post('/api/documents/:id/share', onDocument),
+  // « Dossier remis au créancier » (question 485), as the API: no comment but those chosen, filed unshared; written at once here.
+  http.post(
+    '/api/cases/:id/creditor-files',
+    guarded<Info>(readsCases, async ({ params, request }, session) => {
+      const found = commentedCase(params.id, session);
+      const target = readable(session).find((entry) => entry.id === params.id);
+      if (!found || !target) return notFound();
+      if (!found.canAct) return forbidden();
+      const parsed = creditorFileBody.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID', fields: ['comments'] }, { status: 422 });
+      const { comments } = parsed.data;
+      if (!commentsStand(target.id, comments)) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      const id = crypto.randomUUID();
+      ITEMS.push({
+        ...d(
+          id,
+          'EVIDENCE',
+          `dossier-creancier-${target.reference}.pdf`,
+          `Dossier pour le créancier ${target.reference}`,
+          target.name,
+          target.id,
+          target.creditorId,
+          target.creditor,
+          todayInParis(),
+          '96 Ko',
+          'RECEIVED',
+          '—',
+          `${session.firstName} ${session.lastName}`,
+        ),
+        creditorFile: { comments: comments.length },
+      });
+      const count = comments.length;
+      found.note(
+        'Préparation du dossier pour le créancier',
+        count === 0 ? 'Sans commentaire interne' : `Avec ${count} ${count > 1 ? 'commentaires internes' : 'commentaire interne'}`,
+      );
+      audit(session, `Dossier pour le créancier préparé : ${count} commentaires internes inclus`);
+      return HttpResponse.json({ id });
+    }),
+  ),
+  http.get(
+    '/api/cases/:id/creditor-files/:fileId',
+    guarded<Info>(readsCases, ({ params }, session) => {
+      const item = readable(session).some((entry) => entry.id === params.id) && ITEMS.find((entry) => entry.id === params.fileId && entry.caseId === params.id);
+      return item && item.creditorFile ? HttpResponse.json({ status: 'READY', failure: null, documentId: item.id }) : notFound();
+    }),
+  ),
   // « Corbeille » (17/12/2026), as the API: put there, given back, listed with the day each is erased.
   http.post(
     '/api/documents/:id/trash',
@@ -640,7 +690,7 @@ export const documentHandlers = [
   http.get(
     '/api/documents/:id/original',
     guarded<Info>(readsCases, ({ params }, session) => {
-      if (session.role !== 'DIRECTOR') return forbidden();
+      if (!directs(session.role)) return forbidden();
       if (params.id !== 'd1') return notFound();
       audit(session, 'Original avec code d’accès consulté');
       return new HttpResponse('%PDF-1.4\n%%EOF\n', {
@@ -659,7 +709,7 @@ export const documentHandlers = [
         items: [
           { at: at('08:12'), title: 'Document généré', who: item.author === 'Automatique' ? null : item.author, tone: 'info' },
           { at: at('08:13'), title: 'Analysé : aucune menace', who: null, tone: 'success' },
-          ...(session.role === 'DIRECTOR' ? [{ at: at('09:40'), title: 'Téléchargé hors de ses dossiers', who: 'Directeur', tone: 'neutral' }] : []),
+          ...(directs(session.role) ? [{ at: at('09:40'), title: 'Téléchargé hors de ses dossiers', who: 'Directeur', tone: 'neutral' }] : []),
           ...(filed.has(item.id) ? [{ ...filed.get(item.id)!, title: 'Rattaché au dossier', tone: 'info' }] : []),
         ],
       });
@@ -675,6 +725,8 @@ export const documentHandlers = [
       const own = readable(session).find((entry) => entry.id === item.caseId);
       if (!own) return notFound();
       if (!actsOn(session, own.id)) return forbidden();
+      // « Dossier remis au créancier » (question 485): never to the debtor.
+      if (item.creditorFile) return HttpResponse.json({ code: 'CREDITOR_FILE' }, { status: 409 });
       if (item.kind !== 'PDF') return HttpResponse.json({ code: 'NOT_PDF' }, { status: 409 });
       return done();
     }),

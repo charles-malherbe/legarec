@@ -65,6 +65,11 @@ export const documentItem = z.object({
    * officer, the Director on a case of another).
    */
   trash: z.union([z.literal('ALLOWED'), z.enum(['NOT_SCANNED', 'COMMUNICATED', 'KEPT_AS_PROOF'])]).nullable(),
+  /**
+   * « Dossier remis au créancier » (question 485): how many internal comments it carries, said before it is shared; it never
+   * goes to the debtor. Absent from any other document.
+   */
+  creditorFile: z.object({ comments: z.number().int().min(0) }).optional(),
 });
 export type DocumentItem = z.infer<typeof documentItem>;
 export const documentSort = z.enum(['date', 'name']);
@@ -129,7 +134,7 @@ export type ComposeChannel = z.infer<typeof composeChannel>;
 export const COMPOSE_CHANNELS: Record<ComposeChannel, string> = {
   EMAIL_PDF: 'E-mail avec PDF joint',
   // The debtor space, where the proposal of a plan is signed by a one-time code (« Signer l’échéancier », question 449).
-  EMAIL_SIGNATURE: 'E-mail avec lien vers l’espace débiteur',
+  EMAIL_SIGNATURE: 'E-mail avec lien vers l’espace paiement',
   REGISTERED_LETTER: 'Lettre recommandée avec AR (MySendingBox)',
   LETTER: 'Courrier simple (MySendingBox)',
   DOWNLOAD: 'Télécharger seulement',
@@ -159,6 +164,7 @@ export const sendingRefusal = z.enum([
   'NOT_AVAILABLE',
   'UNKNOWN_RECIPIENT',
   'CASE_DISPUTED',
+  'CASE_ON_HOLD',
   'DEBTOR_INSOLVENT',
   'PLAN_RESPECTED',
   'PROMISE_PENDING',
@@ -187,7 +193,8 @@ export const SENDING_REFUSALS: Record<SendingRefusal, string> = {
   FIRM_INCOMPLETE: 'des valeurs du cabinet sont encore entre crochets dans Paramètres',
   NOT_AVAILABLE: 'ce mode d’envoi n’est pas encore disponible',
   UNKNOWN_RECIPIENT: 'le destinataire n’est pas une adresse e-mail du dossier',
-  CASE_DISPUTED: 'le dossier est en litige ou au contentieux',
+  CASE_DISPUTED: 'la créance est contestée ou au contentieux',
+  CASE_ON_HOLD: 'le dossier est suspendu à la demande du créancier',
   // A collective procedure of the debtor published at the BODACC, not lifted for the case (watch of the BODACC, 07/12/2026).
   DEBTOR_INSOLVENT: 'le débiteur fait l’objet d’une procédure collective',
   PLAN_RESPECTED: 'l’échéancier du dossier est respecté',
@@ -219,6 +226,7 @@ export const documentSendingRefusal = z.enum([
   'NOT_PDF',
   'FILE_TOO_LARGE',
   'UNKNOWN_DOCUMENT',
+  'CREDITOR_FILE',
 ]);
 export type DocumentSendingRefusal = z.infer<typeof documentSendingRefusal>;
 export const DOCUMENT_SENDING_REFUSALS: Record<DocumentSendingRefusal, string> = {
@@ -229,6 +237,7 @@ export const DOCUMENT_SENDING_REFUSALS: Record<DocumentSendingRefusal, string> =
   NOT_PDF: 'seul un PDF part par courrier',
   FILE_TOO_LARGE: 'le document dépasse 10 Mo',
   UNKNOWN_DOCUMENT: 'le document n’est plus dans le dossier',
+  CREDITOR_FILE: 'ce dossier est préparé pour le créancier : il ne part jamais au débiteur',
 };
 /** Reminder of the next installment of a plan (question 221): the installment shown in the confirmation. */
 export const installmentReminderBody = z.object({

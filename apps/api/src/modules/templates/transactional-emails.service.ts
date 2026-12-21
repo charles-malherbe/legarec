@@ -1,3 +1,4 @@
+import { directs } from '@legarec/contracts';
 import {
   administersOffice,
   emailFile,
@@ -111,7 +112,7 @@ export class TransactionalEmailsService {
       fields: emailFields(id),
       pending: pending ? { fileName: pending.fileName, accepted: pending.accepted, checks: pending.checks as TemplateCheck[], source: pending.source } : null,
       // Whoever imports templates, and validates them: the same as for « Recouvrement »; nobody for an e-mail of security.
-      canImport: editable && (actor.role === 'DIRECTOR' || actor.role === 'COLLECTION_MANAGER'),
+      canImport: editable && (directs(actor.role) || actor.role === 'COLLECTION_MANAGER'),
       canValidate: editable && administersOffice({ role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId }),
       validator: validatorOf(actor.delegations.includes('ADMINISTRATIVE') ? [actor.role] : []),
       versions: [

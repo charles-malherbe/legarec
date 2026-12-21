@@ -86,8 +86,10 @@ describe('an account that has proved nothing', () => {
     await api.run(about(), (tx) => tx.$executeRawUnsafe('SELECT app.tell_reset()'));
     expect(await rows('SELECT 1 FROM notifications')).toEqual([]);
     await api.run(proved(), (tx) => tx.$executeRawUnsafe('SELECT app.tell_reset()'));
-    expect(await rows('SELECT kind::text, user_id, actor_id, target_id FROM notifications')).toEqual([
+    expect(await rows('SELECT kind::text, user_id, actor_id, target_id FROM notifications ORDER BY id')).toEqual([
       { kind: 'PASSWORD_RESET', user_id: s.director, actor_id: id(), target_id: id() },
+      // Copied to the Developer (19/12/2026, « sans limite »).
+      { kind: 'PASSWORD_RESET', user_id: s.developer, actor_id: id(), target_id: id() },
     ]);
   });
 });

@@ -7,6 +7,7 @@ import {
   type MandateForm,
   type MandateVersion,
   type NewCreditor,
+  directs,
 } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
@@ -15,10 +16,12 @@ import { siretText, type bankAccountChange, type creditorChanges, type creditorC
 import { Audit } from '../../platform/audit/audit';
 import type { Actor } from '../../platform/database/actor';
 import { Database, type Transaction } from '../../platform/database/database';
-import { containing } from '../../platform/database/sql';
+import { containing, joined, sql, wordsOf } from '../../platform/database/sql';
 import { conflict, invalid, notFound } from '../../platform/errors/api-error';
 import { capitalized, ago, dayOf, moment } from '../../platform/format';
+import { companyOf } from '../companies/company-records';
 import { STATUS_LABELS } from '../cases/labels';
+import { shownStatuses } from '../cases/shown-status';
 import { lateDays } from './late';
 import { currentOf, dayText, hasContract, percent, signedOn, stateOf, termsOf } from './mandates';
 import { SettingValues } from '../settings/values';
@@ -106,17 +109,30 @@ export class CreditorsService {
 
   /** Under the search box. */
   async named(query: string, limit: number) {
+    const words = wordsOf(query);
+    if (words.length === 0) return [];
     const number = query.replace(/\s/gu, '');
     const found = await this.database.tx.$queryRaw<{ id: string; name: string; siren: string | null }[]>`
       SELECT id, name, siren FROM creditors
-      WHERE status = 'ACTIVE' AND (unaccent(name) ILIKE ${containing(query)} OR unaccent(legal_name) ILIKE ${containing(query)}
-        OR (${/^\d{3,14}$/u.test(number)} AND siren LIKE ${`${number.slice(0, 9)}%`}))
+      WHERE status = 'ACTIVE' AND ((${joined(
+        words.map((word) => sql`(unaccent(name) ILIKE ${containing(word)} OR unaccent(legal_name) ILIKE ${containing(word)})`),
+        ' AND ',
+      )}) OR (${/^\d{3,14}$/u.test(number)} AND siren LIKE ${`${number.slice(0, 9)}%`}))
       ORDER BY name, id LIMIT ${limit}`;
     const totals = await this.totals(found.map((item) => item.id));
     return found.map((item) => ({ ...item, debtors: (totals.get(item.id) ?? NONE).debtors }));
   }
 
-  async detail(actor: StaffActor, id: string): Promise<z.infer<typeof creditorDetail>> {
+  /** The creditor an address names: its identifier, or its SIREN (20/12/2026). */
+  private async addressed(key: string): Promise<string> {
+    if (!/^\d{9}$/u.test(key)) return key;
+    const found = await this.database.tx.creditor.findUnique({ where: { siren: key }, select: { id: true } });
+    if (!found) throw notFound();
+    return found.id;
+  }
+
+  async detail(actor: StaffActor, key: string): Promise<z.infer<typeof creditorDetail>> {
+    const id = await this.addressed(key);
     const item = await this.database.tx.creditor.findUnique({
       where: { id },
       select: {
@@ -158,6 +174,7 @@ export class CreditorsService {
         email: main?.email ?? '',
         portalEnabled: item.portalEnabled,
       },
+      company: await companyOf(this.database.tx, item.siren, 'creditor'),
     };
   }
 
@@ -178,7 +195,8 @@ export class CreditorsService {
     };
   }
 
-  async file(actor: StaffActor, id: string): Promise<CreditorFile> {
+  async file(actor: StaffActor, key: string): Promise<CreditorFile> {
+    const id = await this.addressed(key);
     const { tx } = this.database;
     const item = await tx.creditor.findUnique({
       where: { id },
@@ -353,8 +371,8 @@ export class CreditorsService {
   // ---------------------------------------------------------------- Shared
 
   private bankAccess(actor: StaffActor): 'EDIT' | 'NONE' {
-    // Never the Developer, even with the administrative delegation (question 275, choice of 07/12/2026).
-    return actor.role === 'DIRECTOR' ||
+    // The Director and the Developer (19/12/2026), or the manager with the administrative delegation.
+    return directs(actor.role) ||
       (actor.role === 'COLLECTION_MANAGER' &&
         hasDelegation({ role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId }, 'ADMINISTRATIVE'))
       ? 'EDIT'
@@ -397,7 +415,7 @@ export class CreditorsService {
       FROM cases c LEFT JOIN LATERAL (
         SELECT count(*) FILTER (WHERE principal_paid_cents < principal_cents) AS invoices,
           sum(principal_cents - principal_paid_cents) FILTER (WHERE principal_paid_cents < principal_cents) AS amount,
-          sum(principal_cents) AS principal
+          sum(principal_cents + CASE WHEN state = 'WRITTEN_OFF' THEN waived_cents ELSE 0 END) AS principal
         FROM case_invoices WHERE case_id = c.id
       ) i ON true LEFT JOIN LATERAL (
         SELECT sum(amount_cents) FILTER (WHERE received_on >= date_trunc('year', now() AT TIME ZONE 'Europe/Paris')::date) AS year,
@@ -450,8 +468,13 @@ export class CreditorsService {
         invoices: { orderBy: { dueOn: 'asc' } },
       },
     });
+    const statuses = await shownStatuses(
+      this.database.tx,
+      cases.map((item) => item.id),
+    );
     return cases
-      .map(({ id, reference, status, debtorSiret, debtor, invoices }) => {
+      .map(({ id, reference, status: stored, debtorSiret, debtor, invoices }) => {
+        const status = statuses.get(id) ?? stored;
         const unpaid = invoices.filter((invoice) => invoice.principalPaidCents < invoice.principalCents);
         return {
           id,

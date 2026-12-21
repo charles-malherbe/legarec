@@ -9,7 +9,7 @@ import { dayOf, timeOf } from '../../platform/format';
 import { GiveUp, TryLater } from '../../platform/queue/errors';
 import { mayActOn, type JobDefinition, type Run } from '../../platform/queue/jobs';
 import { bindingOf } from '../debtor-access/access-codes';
-import { Ledgers, owedOf } from '../payments/ledger';
+import { claimableOf, Ledgers, nothingToClaim, owedOf } from '../payments/ledger';
 import { installmentStates, nextInstallment, PLAN_INSTALLMENTS, planDaysFrom, respectedOf } from '../payments/plans';
 import { SettingValues } from '../settings/values';
 import { isInsolvent } from '../insolvency/insolvency';
@@ -45,7 +45,7 @@ interface Parts {
    */
   letters?: { prepare: LetterPreparer; storage: Storage };
   /**
-   * The debtor space, where the proposal of a plan is read and accepted (« E-mail avec lien vers l’espace débiteur »). Without it,
+   * The debtor space, where the proposal of a plan is read and accepted (« E-mail avec lien vers l’espace paiement »). Without it,
    * such a line fails `NOT_AVAILABLE`.
    */
   portal?: string;
@@ -96,9 +96,10 @@ async function factsOf(database: Database, vault: Vault, tx: Transaction, caseId
     await isInsolvent(tx, caseId),
   );
   if (suspended) return { refusal: suspended } as const;
-  const ledger = await new Ledgers(database, new Audit(database)).read(caseId, dayOf(new Date()));
+  const whole = await new Ledgers(database, new Audit(database)).read(caseId, dayOf(new Date()));
+  const ledger = whole && claimableOf(whole);
   const unpaid = ledger?.invoices.filter((invoice) => invoice.principalLeft > 0) ?? [];
-  if (!ledger || unpaid.length === 0) return { refusal: 'NOTHING_DUE' } as const;
+  if (!ledger || unpaid.length === 0) return { refusal: nothingToClaim(whole) } as const;
   const owed = owedOf(ledger);
   // As the letters of the same name (`letterAmount`): the indemnities from the firm reminder on, interest in the last one only (question 213).
   const total = reminderAmount(level, owed);

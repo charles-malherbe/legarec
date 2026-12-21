@@ -1,4 +1,14 @@
-import { formatCents, formatSiren, REQUEST_BODIES, searchHit, shellData, type CaseListItem, type SearchResult, type ShellData } from '@legarec/contracts';
+import {
+  formatCents,
+  formatSiren,
+  REQUEST_BODIES,
+  searchHit,
+  shellData,
+  type CaseListItem,
+  type SearchResult,
+  type ShellData,
+  invoiceReferenceText,
+} from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Post } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
@@ -73,7 +83,7 @@ export class ShellController {
         id: `f:${item.id}`,
         kind: 'INVOICE',
         title: item.number,
-        sub: `${item.reference} · ${item.debtor} · ${item.creditor} · ${formatCents(Number(item.left), { decimals: 'always' })}`,
+        sub: `${invoiceReferenceText(item.reference)} · ${item.debtor} · ${item.creditor} · ${formatCents(Number(item.left), { decimals: 'always' })}`,
         // The case opens on its invoices.
         href: `/debiteurs/${item.case_id}?onglet=factures`,
         initials: initialsOf(item.debtor),
@@ -83,7 +93,7 @@ export class ShellController {
 
   private withoutCases(): boolean {
     const actor = currentActor();
-    return actor.kind !== 'staff' || actor.role === 'DEVELOPER';
+    return actor.kind !== 'staff';
   }
 }
 

@@ -37,10 +37,16 @@ const debtor = async () => {
 };
 
 describe('who opens the screen', () => {
-  it.each(['hb', 'dev'])('%s does not', async (account) => {
-    openAs(account, '/debiteurs/nouveau');
+  it('hb does not', async () => {
+    openAs('hb', '/debiteurs/nouveau');
     expect((await screen.findAllByText(/réservé/i))[0]).toBeVisible();
     expect(screen.queryByLabelText(/^Créancier/)).toBeNull();
+  });
+  it('dev does, as the Director (19/12/2026)', async () => {
+    openAs('dev', '/debiteurs');
+    await userEvent.click(await screen.findByRole('link', { name: /Nouveau débiteur/ }));
+    expect(await screen.findByRole('heading', { name: 'Nouveau débiteur' })).toBeVisible();
+    expect(screen.queryByText(/réservé/i)).toBeNull();
   });
   it.each(['/debiteurs', '/', '/creanciers/md'])('an officer is not invited to it from %s', async (path) => {
     openAs('hb', path);

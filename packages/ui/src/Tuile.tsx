@@ -1,4 +1,4 @@
-import { UnstyledButton } from '@mantine/core';
+import { UnstyledButton } from './shadcn/unstyled-button';
 import { Link } from 'react-router';
 import { Badge } from './Badge';
 import { Icone } from './Icone';
@@ -24,7 +24,7 @@ export interface TuileProps extends LayoutProps {
 export function Tuile({
   title,
   description,
-  icon = 'settings',
+  icon = 'sliders',
   status,
   statusTone = 'success',
   badge,

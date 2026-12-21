@@ -60,7 +60,7 @@ export interface RemittancePrint {
 export const STATEMENT_PDFS: RateLimit = { name: 'statement-pdfs', max: 60, seconds: 3_600 };
 const FIRM_FIELDS = ['name', 'address', 'phone', 'siren'] as const;
 type Firm = Record<(typeof FIRM_FIELDS)[number], string>;
-const STATUS: Record<string, PortalStatus> = { NEW: 'NEW', PLAN: 'PLAN', LITIGATION: 'LITIGATION', SETTLED: 'SETTLED', LOST: 'LOST' };
+const STATUS: Record<string, PortalStatus> = { NEW: 'NEW', PLAN: 'PLAN', ON_HOLD: 'ON_HOLD', LITIGATION: 'LITIGATION', SETTLED: 'SETTLED', LOST: 'LOST' };
 const METHODS: Record<string, string> = { TRANSFER: 'Virement', CHEQUE: 'Chèque' };
 /** The status of a case as the creditor reads it in its space. */
 export const portalStatusLabel = (status: string) => PORTAL_STATUS_LABELS[STATUS[status] ?? 'REMINDING'];

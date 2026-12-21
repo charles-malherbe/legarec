@@ -46,6 +46,7 @@ export const AUDIT_ACTIONS = {
   MEMBER_ROLE_CHANGED: 'Rôle modifié : {from} → {to}',
   OWN_ROLE_CHANGED: 'Propre rôle modifié par le Directeur : {from} → {to}',
   MEMBER_EXTENSION_CHANGED: 'Poste 3CX modifié',
+  MEMBER_LOGIN_CHANGED: 'Identifiant de connexion modifié ({role})',
   RESET_LINK_SENT: 'Lien de réinitialisation envoyé',
   SECOND_FACTOR_REQUIRED: 'Double authentification exigée',
   SECOND_FACTOR_RESET: 'Double authentification réinitialisée',
@@ -138,7 +139,7 @@ export const AUDIT_ACTIONS = {
   LEGAL_RATE_REMOVED: 'Taux légal des particuliers supprimé pour le semestre du {day}',
   CONTACT_ADDED: 'Coordonnée d’un débiteur ajoutée',
   CONTACT_CHANGED: 'Coordonnée d’un débiteur modifiée',
-  // Hunter.io (13/12/2026): the address is never written, the case is the entity.
+  // Hunter.io, from 13 to 19/12/2026: nothing writes these lines any more, the journal still shows those it holds.
   EMAIL_CHECK_ASKED: 'Vérification d’une adresse e-mail demandée à Hunter.io',
   EMAIL_CHECKS_BATCH: 'Vérification des adresses e-mail existantes demandée : {count} adresses',
   // Platform
@@ -152,6 +153,8 @@ export const AUDIT_ACTIONS = {
   CASE_COMMENT_CHANGED: 'Commentaire interne modifié',
   CASE_COMMENT_DELETED: 'Commentaire interne supprimé',
   CASE_COMMENT_RESTORED: 'Commentaire interne rétabli',
+  // « Dossier remis au créancier » (question 485): how many comments, never which nor their text.
+  CREDITOR_FILE_ASKED: 'Dossier pour le créancier préparé : {count} commentaires internes inclus',
   INVOICE_STATE_CHANGED: 'Statut d’une facture modifié',
   INSOLVENCY_SUSPENSION_LIFTED: 'Suspension pour procédure collective levée : {count} avis du BODACC',
   INSOLVENCY_SUSPENSION_RESTORED: 'Suspension pour procédure collective rétablie : {count} avis du BODACC',
@@ -171,6 +174,10 @@ export const AUDIT_ACTIONS = {
   SMS_SET_TO_SIMULATED: 'SMS Partner repassé en simulé',
   TELEPHONY_SET_TO_PRODUCTION: 'Téléphonie 3CX passée en production',
   TELEPHONY_SET_TO_SIMULATED: 'Téléphonie 3CX repassée en simulé',
+  // « Licence 3CX » of Paramètres techniques › Téléphonie (19/12/2026).
+  TELEPHONY_LICENCE_SET_TO_API: 'Licence 3CX : 8 postes, avec clé d’API',
+  TELEPHONY_LICENCE_SET_TO_NO_API: 'Licence 3CX : 4 postes, sans clé d’API',
+  // Removed on 19/12/2026, as above.
   EMAIL_CHECKS_SET_TO_PRODUCTION: 'Vérification des e-mails (Hunter.io) passée en production',
   EMAIL_CHECKS_SET_TO_SIMULATED: 'Vérification des e-mails (Hunter.io) repassée en simulée',
   BANK_FEED_SET_TO_PRODUCTION: 'Lecture de la banque (GoCardless) passée en production',
@@ -280,6 +287,9 @@ export const AUDIT_ACTIONS = {
   CALL_CAMPAIGN_RESTORED: 'Campagne d’appels rétablie',
   // Reports written to a creditor (question 313)
   CREDITOR_REPORT_SENT: 'Rapport rédigé envoyé au créancier',
+  // Enrichissement (19/12/2026): never the name of the file nor what it holds
+  ENRICHMENT_SENT: 'Fichier envoyé à l’enrichissement : {count} lignes',
+  ENRICHMENT_DOWNLOADED: 'Fichier enrichi téléchargé',
   TEAM_EXPORTED: 'Export CSV de l’équipe : {count} collaborateurs',
   PLANS_EXPORTED: 'Export des échéanciers : {count} plans',
   AI_JOURNAL_EXPORTED: 'Export CSV du journal de l’IA : {count} lignes',

@@ -3,6 +3,7 @@ import { daysLater, monthText } from './format';
 import { atMost, EMAIL_MAX, ID_MAX, NAME_MAX } from './limits';
 import { cents } from './money';
 import { role } from './roles';
+import { staffLogin } from './auth';
 import { isReservedAddress } from './settings';
 
 export const notificationItem = z.object({
@@ -257,6 +258,8 @@ export const member = z.object({
   firstName: z.string(),
   lastName: z.string(),
   email: z.email(),
+  /** « prénom.nom », to sign in to the espace (19/12/2026); null for a creditor. */
+  login: z.string().nullable(),
   role,
   extension: z.string().nullable(),
   /** « 06 12 34 56 78 »: told to the Directors and the Responsable du recouvrement only (11/12/2026). */
@@ -508,7 +511,12 @@ export const vatNumber = (siren: string) => {
 
 const person = { firstName: z.string().trim().min(1).max(NAME_MAX, atMost(NAME_MAX)), lastName: z.string().trim().min(1).max(NAME_MAX, atMost(NAME_MAX)) };
 /** What may be corrected on an account: the names, and the address of a creditor's account (a staff address is its mailbox). */
-export const memberChanges = z.object({ ...person, email: z.email().max(EMAIL_MAX, atMost(EMAIL_MAX)).toLowerCase() });
+export const memberChanges = z.object({
+  ...person,
+  email: z.email().max(EMAIL_MAX, atMost(EMAIL_MAX)).toLowerCase(),
+  /** « Identifiant de connexion » of a collaborator (19/12/2026); left out, it stays as it is. Never for a creditor. */
+  login: staffLogin.optional(),
+});
 /** Staff accounts live on the firm's domain; a partner account belongs to one creditor. */
 export const newMember = z.discriminatedUnion('role', [
   z.object({

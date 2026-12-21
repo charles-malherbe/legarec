@@ -128,7 +128,7 @@ body {
   /* The single-storey « a » of Inter (cv11) asked by the mockup: Roboto keeps its own letters. */
   font-feature-settings: normal;
 }
-/* Mantine sets 1.55 on body; the mockup uses the natural line height, except with the airy spacing. */
+/* The mockup uses the natural line height, except with the airy spacing. */
 :root:not([data-spacing='airy']) body {
   line-height: normal;
 }
@@ -222,8 +222,6 @@ figcaption {
   --font-title: 'Atkinson Hyperlegible', Roboto, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
   --font-text: 'Atkinson Hyperlegible', Roboto, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
   --font-brand: 'Atkinson Hyperlegible', Roboto, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
-  --mantine-font-family: var(--font-text);
-  --mantine-font-family-headings: var(--font-title);
 }
 :root[data-font='legible'] body {
   font-family: var(--font-text);

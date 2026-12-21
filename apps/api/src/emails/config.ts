@@ -8,6 +8,8 @@ import { formatPhone } from './phone';
 export const firmIncomplete = (config: EmailConfig) => Object.values(config).some((value) => typeof value === 'string' && PLACEHOLDER.test(value));
 
 const MEDIA = 'https://media.legarec.fr';
+/** v2 (14/12/2026): the logo of the new type the user gave; v1 stays served for the e-mails already sent. */
+export const EMAIL_LOGO = `${MEDIA}/e-mails/v2/legarec-logo-en-tete.png`;
 const label = (url: string) => url.replace(/^https?:\/\//u, '').replace(/\/$/u, '');
 
 /** The `config` object of the templates, from Paramètres du cabinet. What the firm has not typed yet stays between brackets. */
@@ -17,8 +19,7 @@ export function emailConfigOf(values: SettingValues, { DEBTOR_PORTAL_URL }: Pick
   return emailConfig.parse({
     firm_name: firm('name'),
     firm_tagline: 'Cabinet de recouvrement amiable',
-    // v2 (14/12/2026): the logo of the new type the user gave; v1 stays served for the e-mails already sent.
-    logo_url: `${MEDIA}/e-mails/v2/legarec-logo-en-tete.png`,
+    logo_url: EMAIL_LOGO,
     logo_width: 260,
     logo_dark_url: `${MEDIA}/e-mails/v2/legarec-logo-en-tete-negatif.png`,
     firm_siren: firm('siren'),

@@ -1,5 +1,5 @@
-import { Dropzone } from '@mantine/dropzone';
-import { useId, useRef, useState } from 'react';
+import { useDropzone } from 'react-dropzone';
+import { useId, useState } from 'react';
 import { Bouton } from './Bouton';
 import css from './DepotFichiers.module.css';
 import { Icone } from './Icone';
@@ -39,12 +39,11 @@ const ICONS: Record<string, IconName> = { png: 'image', jpg: 'image', jpeg: 'ima
 const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
 
 /**
- * Drag-and-drop and file picker, on the dropzone of Mantine: a file dropped beside the zone never opens in the tab. The
+ * Drag-and-drop and file picker (react-dropzone since 19/12/2026, as the dropzone of Mantine was): a file dropped beside the zone never opens in the tab. The
  * files are only listed here: the API reads and checks them (real type, ClamAV). Each refused file says why, a file
  * already listed is not added twice, and the page may show where each file stands once sent (03/12/2026).
  */
 export function DepotFichiers({ label, hint, accept, multiple, maxMb = 10, files, onChange, states, busy }: DepotFichiersProps) {
-  const open = useRef<() => void>(null);
   const [problems, setProblems] = useState<string[]>([]);
   const hintId = useId();
   const extensions = accept.split(',').map((item) => item.trim().toLowerCase());
@@ -63,51 +62,46 @@ export function DepotFichiers({ label, hint, accept, multiple, maxMb = 10, files
     setProblems(refused);
     if (allowed.length > 0) onChange(multiple ? [...files, ...allowed] : allowed.slice(0, 1));
   };
+  // The extension and the size are checked in `add`, to say why a file is refused; the picker opens with the button.
+  const zone = useDropzone({
+    multiple,
+    disabled: busy,
+    noClick: true,
+    noKeyboard: true,
+    useFsAccessApi: false,
+    onDrop: (accepted, rejected) => add([...accepted, ...rejected.map((item) => item.file)]),
+  });
+  const shown = zone.isDragReject ? 'reject' : zone.isDragAccept ? 'accept' : 'idle';
   const total = files.reduce((sum, file) => sum + file.size, 0);
   const removable = files.filter((_file, index) => !states?.[index]?.locked);
   return (
     <div className={css.root}>
-      <Dropzone
-        unstyled
-        classNames={{ root: css.drop, inner: css.inner }}
-        openRef={open}
-        multiple={multiple}
-        disabled={busy}
-        // The extension and the size are checked here, to say why a file is refused; the picker opens with the button.
-        onDrop={add}
-        onReject={(rejected) => add(rejected.map((item) => item.file))}
-        activateOnClick={false}
-        activateOnKeyboard={false}
-        useFsAccessApi={false}
-        inputProps={{ accept, 'aria-label': label, 'aria-describedby': hint ? hintId : undefined }}
+      <div
+        {...zone.getRootProps({ className: css.drop })}
+        data-accept={shown === 'accept' || undefined}
+        data-reject={shown === 'reject' || undefined}
+        data-disabled={busy || undefined}
       >
-        <Dropzone.Idle>
-          <Icone icon="upload" size={22} />
-        </Dropzone.Idle>
-        <Dropzone.Accept>
-          <Icone icon="check" size={22} />
-        </Dropzone.Accept>
-        <Dropzone.Reject>
-          <Icone icon="alert" size={22} />
-        </Dropzone.Reject>
-        <span className={css.label}>{label}</span>
-        <Dropzone.Accept>
-          <span className={css.hint}>Relâchez pour ajouter {multiple ? 'les fichiers' : 'le fichier'}</span>
-        </Dropzone.Accept>
-        {hint && (
-          <span id={hintId} className={css.hint}>
-            {hint}
-          </span>
-        )}
-        <Bouton
-          variant="secondary"
-          size="sm"
-          icon="upload"
-          label={multiple ? 'Choisir des fichiers' : 'Choisir un fichier'}
-          disabled={busy}
-          onPress={() => open.current?.()}
-        />
-      </Dropzone>
+        <input {...zone.getInputProps({ accept, 'aria-label': label, 'aria-describedby': hint ? hintId : undefined })} />
+        <div className={css.inner}>
+          <Icone icon={shown === 'accept' ? 'check' : shown === 'reject' ? 'alert' : 'upload'} size={22} />
+          <span className={css.label}>{label}</span>
+          {shown === 'accept' && <span className={css.hint}>Relâchez pour ajouter {multiple ? 'les fichiers' : 'le fichier'}</span>}
+          {hint && (
+            <span id={hintId} className={css.hint}>
+              {hint}
+            </span>
+          )}
+          <Bouton
+            variant="secondary"
+            size="sm"
+            icon="upload"
+            label={multiple ? 'Choisir des fichiers' : 'Choisir un fichier'}
+            disabled={busy}
+            onPress={zone.open}
+          />
+        </div>
+      </div>
       {problems.length > 0 && (
         <div role="alert" className={css.error}>
           {problems.length === 1 ? (

@@ -33,6 +33,18 @@
 .row[data-printed-boxes] {
   gap: var(--sp-1);
 }
+/* Groups (SIREN « XXX XXX XXX »): the space between two runs is four times the one between two boxes. */
+.row[data-groups] {
+  gap: var(--sp-4);
+}
+.root[data-centered] {
+  align-items: center;
+  text-align: center;
+}
+.root[data-centered] .row {
+  justify-content: center;
+  max-width: 100%;
+}
 /* A box filled in advance (« L », « - »): the size of the others, greyed, never focused. */
 .fixed {
   box-sizing: border-box;

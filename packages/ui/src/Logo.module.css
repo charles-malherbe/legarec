@@ -1,25 +1,29 @@
-/* The logo set again from the media kit (DECISIONS.md, 18/12/2026): the emblem's paths untouched, the two lines in
-   Poppins Bold with the kit's sizes, tracking and metric kerning. Colours of the brand, never those of the theme. */
+/* The logo of the portals (DECISIONS.md, 19/12/2026): the emblem of the media kit, its paths and colours untouched,
+   then the name of the firm in Poppins Bold with the tracking of the kit. The name sets the size (text tokens, so it
+   follows the text size of « Affichage »); the emblem is sized on it as in the kit's logo, where the shield is 500 units
+   high for a name of 269.23. Colours of the brand, never those of the theme. */
 .root {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   flex-shrink: 0;
+  gap: 0.3em;
   max-width: 100%;
-  height: auto;
+  min-width: 0;
+  font-size: var(--fs-xl);
+  line-height: 1;
+}
+.root[data-size='sm'] {
+  font-size: var(--fs-md);
+}
+.root[data-size='lg'] {
+  font-size: var(--fs-2xl);
+}
+.emblem {
+  display: block;
+  flex-shrink: 0;
+  height: 1.857em;
+  width: 1.612em;
   overflow: visible;
-}
-.root text {
-  font-family: Poppins, var(--font-brand);
-  font-weight: 700;
-  font-kerning: normal;
-  /* Glyph advances at the drawn size, not rounded to whole pixels: small sizes rounding
-     breaks the spacing of the letters and pushes them past the edge. */
-  text-rendering: geometricPrecision;
-  text-transform: uppercase;
-}
-.name {
-  font-size: 269.23px;
-  letter-spacing: 0.1017em;
-  fill: var(--brand-marine);
 }
 .shield {
   fill: var(--brand-marine);
@@ -31,18 +35,23 @@
   display: none;
   fill: var(--brand-blanc);
 }
-/* Negative of the kit: on navy (a surface marked data-dark) or in dark mode. */
+.name {
+  font-family: Poppins, var(--font-brand);
+  font-weight: 700;
+  font-kerning: normal;
+  letter-spacing: 0.1017em;
+  /* The tracking also follows the last letter: taken back so the name ends at its ink. */
+  margin-inline-end: -0.1017em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--brand-marine);
+}
+/* Negative: on navy (a surface marked data-dark) or in dark mode. */
+:global(:root[data-theme='dark']) .name,
+:global([data-dark]) .name {
+  color: var(--brand-blanc);
+}
 :global(:root[data-theme='dark']) .outline,
 :global([data-dark]) .outline {
   display: inline;
-}
-:global(:root[data-theme='dark']) .name,
-:global([data-dark]) .name {
-  fill: var(--brand-blanc);
-}
-/* Forced colours: the kit's colours stay, the name readable. */
-@media (forced-colors: active) {
-  .root {
-    forced-color-adjust: none;
-  }
 }

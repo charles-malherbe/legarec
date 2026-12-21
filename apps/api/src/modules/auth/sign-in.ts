@@ -1,4 +1,4 @@
-import type { LoginResponse, TotpSetup } from '@legarec/contracts';
+import { normalizeSignInId, type LoginResponse, type TotpSetup } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Audit } from '../../platform/audit/audit';
@@ -13,6 +13,10 @@ import { AuthKeys } from './keys';
 import { SecondFactors, type Proof } from './second-factors';
 import { actorOf, ownPortal, Sessions, type AccountPortal, type CurrentSession } from './sessions';
 import { SessionViews } from './views';
+
+/** « Identifiant » of the espace (19/12/2026), or the address of a creditor. */
+type SignInBody = ({ identifier: string } | { email: string }) & { password: string; remember: boolean };
+type ForgotBody = { identifier: string } | { email: string };
 
 /** By network, whatever the accounts tried. */
 const SIGN_INS: RateLimit = { name: 'sign-in', max: 30, seconds: 600 };
@@ -43,14 +47,16 @@ export class SignIn {
     @Inject(CONFIG) private readonly config: Config,
   ) {}
 
-  async login(portal: AccountPortal, { email, password, remember }: { email: string; password: string; remember: boolean }): Promise<LoginResponse> {
+  async login(portal: AccountPortal, body: SignInBody): Promise<LoginResponse> {
+    const { password, remember } = body;
     await this.limits.take(SIGN_INS);
     // Before anything is counted: what will not be checked is not a failure.
     this.passwords.refuseIfFull();
-    const key = this.keys.attempt('sign-in', email);
+    const found = await this.findAccount(portal, body);
+    const key = this.keys.attempt('sign-in', found.counted);
     const attempt = await this.accounts.takeAttempt(key, 'SIGN_IN');
     if (!attempt.allowed) throw locked();
-    const id = await this.accounts.find(email);
+    const id = found.id;
     // The same steps for an account that does not exist.
     const subject = id ?? randomUUID();
     const account = await this.accounts.about(subject, (tx) =>
@@ -171,16 +177,29 @@ export class SignIn {
   // ---------------------------------------------------------------- Forgotten password
 
   /** Always the same answer, after the same work. The link is drawn by the worker when it sends it: it is written nowhere else. */
-  async forgot(email: string): Promise<void> {
+  async forgot(portal: AccountPortal, body: ForgotBody): Promise<void> {
     await this.limits.take(FORGOTTEN);
-    await this.limits.take(LINKS_BY_ADDRESS, email.trim().toLowerCase());
-    const id = await this.accounts.find(email);
+    const found = await this.findAccount(portal, body);
+    await this.limits.take(LINKS_BY_ADDRESS, found.counted);
+    const id = found.id;
     const subject = id ?? randomUUID();
     await this.accounts.about(subject, async () => {
-      // To nobody, for an address that has no account: the task finds no one.
+      // To nobody, for an address that has no account: the task finds no one. Always to the address of the account.
       await this.outbox.add({ queue: 'email', name: 'reset-link', payload: { userId: subject } });
       await this.audit.log({ action: 'PASSWORD_RESET_ASKED', ...(id ? { entity: { type: 'user', id } } : {}) });
     });
+  }
+
+  /**
+   * The account of what was typed, and what its failures are counted on: the address of the account when there is one, so
+   * that « prénom.nom » and the address share five tries (19/12/2026); otherwise what was typed, normalized. The same query
+   * whether the account exists or not. The espace takes « Identifiant », the creditors' portal an address.
+   */
+  private async findAccount(portal: AccountPortal, body: SignInBody | ForgotBody): Promise<{ id: string | null; counted: string }> {
+    if ('email' in body) return { id: await this.accounts.find(body.email), counted: body.email.trim().toLowerCase() };
+    const typed = normalizeSignInId(body.identifier);
+    const found = portal === 'staff' && typed ? await this.accounts.findStaff(typed) : null;
+    return { id: found?.id ?? null, counted: found ? found.email.toLowerCase() : typed };
   }
 
   // ---------------------------------------------------------------- Steps shared by the above

@@ -12,7 +12,7 @@
   height: var(--repartition-taille);
 }
 .ring {
-  --chart-empty-background: var(--surface-3);
+  display: flex;
 }
 .legend {
   flex: 1 1 12rem;
@@ -53,4 +53,32 @@ a.item:hover .name {
   padding-left: var(--sp-2);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+/* One bar cut in shares, over its legend (20/12/2026): for steps that follow each other. */
+.repartition[data-variant='bar'] {
+  flex-direction: column;
+  align-items: stretch;
+}
+.repartition[data-variant='bar'] .legend {
+  flex: none;
+}
+.bande {
+  display: flex;
+  gap: var(--sp-0h);
+  height: var(--sp-4);
+  /* Nothing to share out: the empty line stays drawn. */
+  border-radius: var(--r-xs);
+  background: var(--surface-3);
+}
+.part {
+  flex: 1 1 0;
+  /* The smallest share keeps a mark to find. */
+  min-width: 3px;
+  border-radius: var(--r-xs);
+  /* Drawn in forced colours, where the background is not. */
+  border: 1px solid transparent;
+  box-sizing: border-box;
+}
+.bande:has(.part) {
+  background: none;
 }

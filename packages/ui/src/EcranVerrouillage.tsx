@@ -1,5 +1,5 @@
 import { formatDate, formatTime } from '@legarec/contracts';
-import { FocusTrap } from '@mantine/core';
+import { PiegeFocus } from './hooks';
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { titreDePage } from './AnnonceDePage';
 import { Avatar } from './Avatar';
@@ -169,7 +169,7 @@ export function EcranVerrouillage({ firstName, initials, lockedAt, onUnlock, onS
         </div>
       </header>
       {/* Nothing else is left on the page: Tab goes round the card, from the code to « Se déconnecter ». */}
-      <FocusTrap active>
+      <PiegeFocus>
         <main className={css.panel} aria-labelledby={ids.title}>
           <div className={css.intro}>
             <div className={css.head}>
@@ -281,7 +281,7 @@ export function EcranVerrouillage({ firstName, initials, lockedAt, onUnlock, onS
             <Bouton variant="secondary" full icon="logout" label="Se déconnecter" onPress={onSignOut} />
           </div>
         </main>
-      </FocusTrap>
+      </PiegeFocus>
     </div>
   );
 }

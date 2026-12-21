@@ -20,3 +20,12 @@ test-results/
 
 # Client Prisma, généré par pnpm verifier
 apps/api/src/generated/
+
+# Enrichment service: its SQLite file, its backups and real CSV files never enter Git (the examples are fictitious).
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+apps/enrichment/data/*
+!apps/enrichment/data/disposable_domains.txt
+apps/enrichment/**/*.csv
+!apps/enrichment/exemples/*.csv

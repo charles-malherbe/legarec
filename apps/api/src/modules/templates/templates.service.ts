@@ -1,3 +1,4 @@
+import { directs } from '@legarec/contracts';
 import {
   administersOffice,
   checkTextTemplate,
@@ -26,6 +27,7 @@ import {
   templateFile,
   zonesOfFile,
   type StoredTemplate,
+  sampleTables,
 } from '@legarec/contracts/templateCatalogue';
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
@@ -53,8 +55,8 @@ const incompleteZones = (zones: Zones) => Object.values(zones).some((text) => PL
 /** The first 30 lines of a report, then how many more: a file badly made is told so, without filling the database. */
 /** Who may publish a template: the Director, and the delegate who holds the administrative delegation (04/12/2026). */
 export const validatorOf = (holders: readonly Role[]) => {
-  const delegates = [holders.includes('COLLECTION_MANAGER') && 'Responsable', holders.includes('DEVELOPER') && 'Développeur'].filter(Boolean);
-  return delegates.length ? `Directeur, ou ${delegates.join(' ou ')} par délégation` : 'Directeur';
+  // The Developer has the rights of the Director (19/12/2026).
+  return holders.includes('COLLECTION_MANAGER') ? 'Directeur, ou Responsable par délégation' : 'Directeur';
 };
 const SHOWN_CHECKS = 30;
 export const shortened = (checks: TemplateCheck[]): TemplateCheck[] =>
@@ -76,7 +78,7 @@ export const shortened = (checks: TemplateCheck[]): TemplateCheck[] =>
 /** Whoever imports templates, asked of PostgreSQL itself: the guard reads the session, the database the account (« liar »). */
 export async function mustImport(tx: Transaction): Promise<void> {
   const [asked] = await tx.$queryRaw<{ role: string | null }[]>`SELECT app.staff_role()::text AS role`;
-  if (asked?.role !== 'DIRECTOR' && asked?.role !== 'COLLECTION_MANAGER') throw forbidden();
+  if (!directs(asked?.role) && asked?.role !== 'COLLECTION_MANAGER') throw forbidden();
 }
 
 /** Templates of the firm: the catalogue, then the versions published here. PostgreSQL decides who changes what. */
@@ -209,7 +211,7 @@ export class TemplatesService {
       zones: specs.map((zone) => ({ name: zone.name, label: zone.label, max: zone.max, singleLine: zone.singleLine ?? false, text: zones[zone.name] ?? '' })),
       // The access code is offered in a letter alone (question 112).
       fields: specOf(item).fields.filter((code) => code !== ACCESS_CODE_FIELD || item.kind === 'LETTER'),
-      canImport: actor.role === 'DIRECTOR' || actor.role === 'COLLECTION_MANAGER',
+      canImport: directs(actor.role) || actor.role === 'COLLECTION_MANAGER',
       // Read without acting for anyone: the delegations held say it, and the validation checks them again.
       canValidate: administersOffice({ role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId }),
       validator: validatorOf(actor.delegations.includes('ADMINISTRATIVE') ? [actor.role] : []),
@@ -297,6 +299,7 @@ export class TemplatesService {
         invoices,
         reference: values['dossier.reference'] ?? '',
         title: item.name,
+        ...sampleTables(item.id, index),
       },
       highlight,
     );

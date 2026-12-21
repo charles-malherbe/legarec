@@ -1,6 +1,7 @@
 import {
   companyName,
   formatCents,
+  formatExact,
   formatDate,
   formatTime,
   insolvencyHeadline,
@@ -19,7 +20,15 @@ import { useSearchParams } from 'react-router';
 import css from '../app/Portal.module.css';
 import { useApi, useDownload, usePartner } from '../app/data';
 
-const TONES: Record<PortalStatus, Tone> = { NEW: 'neutral', REMINDING: 'info', PLAN: 'warning', LITIGATION: 'danger', SETTLED: 'success', LOST: 'neutral' };
+const TONES: Record<PortalStatus, Tone> = {
+  NEW: 'neutral',
+  REMINDING: 'info',
+  PLAN: 'warning',
+  ON_HOLD: 'violet',
+  LITIGATION: 'danger',
+  SETTLED: 'success',
+  LOST: 'neutral',
+};
 const cell = (text: string) => `"${(/^[=+\-@\t\r]/.test(text) ? `'${text}` : text).replaceAll('"', '""')}"`;
 const toCsv = (items: PortalCase[]) =>
   [
@@ -57,7 +66,7 @@ export function CasePlan({ plan }: { plan: NonNullable<PortalCase['plan']> }) {
         columns={[
           { key: 'number', label: 'N°', value: (row) => ({ text: `${row.number}/${plan.installments.length}` }) },
           { key: 'date', label: 'Échéance', value: (row) => ({ text: formatDate(row.date) }) },
-          { key: 'amount', label: 'Montant', align: 'right', value: (row) => ({ text: formatCents(row.amount) }) },
+          { key: 'amount', label: 'Montant', align: 'right', value: (row) => ({ text: formatExact(row.amount) }) },
           { key: 'state', label: 'État', value: (row) => ({ text: INSTALLMENT_STATES[row.state] }) },
         ]}
       />
@@ -179,8 +188,8 @@ export function CasesPage() {
                         </button>
                       ),
                     },
-                    { key: 'entrusted', label: 'Confié', align: 'right', render: (row) => formatCents(row.entrusted) },
-                    { key: 'recovered', label: 'Recouvré', align: 'right', render: (row) => formatCents(row.recovered) },
+                    { key: 'entrusted', label: 'Confié', align: 'right', render: (row) => formatCents(row.entrusted, { decimals: 'never' }) },
+                    { key: 'recovered', label: 'Recouvré', align: 'right', render: (row) => formatCents(row.recovered, { decimals: 'never' }) },
                     { key: 'status', label: 'Statut', render: (row) => <Badge label={PORTAL_STATUS_LABELS[row.status]} tone={TONES[row.status]} /> },
                     { key: 'last', label: 'Dernière action', render: (row) => row.last },
                   ]}
@@ -198,11 +207,11 @@ export function CasesPage() {
                 <dl className={css.facts}>
                   <div>
                     <dt>Confié</dt>
-                    <dd>{formatCents(current.entrusted)}</dd>
+                    <dd>{formatExact(current.entrusted)}</dd>
                   </div>
                   <div>
                     <dt>Recouvré</dt>
-                    <dd>{formatCents(current.recovered)}</dd>
+                    <dd>{formatExact(current.recovered)}</dd>
                   </div>
                 </dl>
                 {current.plan && <CasePlan plan={current.plan} />}

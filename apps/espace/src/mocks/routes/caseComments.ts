@@ -60,6 +60,10 @@ export const resetCaseComments = () => {
   comments = seed();
 };
 
+/** The comments of a case as « Dossier remis au créancier » checks them: neither deleted nor changed since they were shown. */
+export const commentsStand = (caseId: string, asked: readonly { id: string; editedAt: string | null }[]) =>
+  asked.every((wanted) => comments.some((item) => item.id === wanted.id && item.caseId === caseId && !item.deleted && item.editedAt === wanted.editedAt));
+
 const shown = (found: CommentedCase, session: Session): CaseComments => ({
   canWrite: found.canAct,
   invoices: found.invoices.map((number) => ({ id: invoiceId(found.id, number), number })),
@@ -118,7 +122,7 @@ export const caseCommentHandlers = (find: (id: unknown, session: Session) => Com
           text: parsed.data.text,
           authorId: session.userId,
           author: `${session.firstName} ${session.lastName}`,
-          onBehalfOf: session.role === 'DEVELOPER' ? (session.directorName ?? null) : null,
+          onBehalfOf: null,
           createdAt: new Date().toISOString(),
           editedAt: null,
           deleted: false,

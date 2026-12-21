@@ -64,6 +64,7 @@ services:
       portails:
       api:
       automatisations:
+      enrichissement:
     healthcheck:
       <<: *health
       test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8081/health']
@@ -79,7 +80,7 @@ services:
       args:
         PORTAL: espace
         VITE_API_URL: 'https://api.legarec.fr/staff'
-        VITE_FEATURES: 'emails,mailboxes,sms,calls,letters,document-sending,template-tests'
+        VITE_FEATURES: 'emails,mailboxes,sms,calls,letters,document-sending,template-tests,enrichment'
 
   partenaires:
     <<: *portal
@@ -108,7 +109,8 @@ services:
     # The documents, shared with the worker through their group (docs/deploiement.md, « Documents »); the recordings
     # archived by 3CX on the SFTP server of this machine, read only through the group `legarec-archives` (12/12/2026).
     group_add: ['10120', '10130']
-    environment: { DOCUMENTS_DIR: /documents, ARCHIVES_DIR: /archives }
+    # The enrichment service is asked only once its key is in api.env (docs/deploiement.md, « Enrichissement »).
+    environment: { DOCUMENTS_DIR: /documents, ARCHIVES_DIR: /archives, ENRICHMENT_URL: 'http://enrichissement:3100' }
     volumes: ['/var/lib/legarec/documents:/documents', '/srv/sftp/enregistrements:/archives:ro']
     # Three passwords are checked at once, 64 MB each, outside of the memory of Node.
     mem_limit: 768m
@@ -116,7 +118,7 @@ services:
     stop_grace_period: 40s
     # No way out: the bucket of the documents cannot be reached from here, and stays off (QUESTIONS.md, 205).
     # n8n reaches it by `automatisations`, with a service account (/service, closed to the Internet by Caddy).
-    networks: [api, donnees, automatisations]
+    networks: [api, donnees, automatisations, enrichissement]
     depends_on: &services
       postgres: { condition: service_healthy }
       valkey: { condition: service_healthy }
@@ -288,7 +290,7 @@ services:
       <<: *health
       test: [CMD, legarec-valkey-health]
 
-  # Automations: n8n.legarec.fr, from the addresses of the firm only (Caddy). It meets Caddy and the API, and has
+  # Automations: n8n.legarec.fr, from the addresses of the firm only (Caddy). It meets Caddy, the API and the enrichment service, and has
   # a way out to the Internet of its own, for the services its automations call (DECISIONS.md, 27/11/2026). Its data
   # stay in its volume, never in PostgreSQL.
   n8n:
@@ -337,10 +339,36 @@ services:
     mem_limit: 1g
     memswap_limit: 1g
     stop_grace_period: 30s
-    networks: [automatisations, sortie-n8n]
+    networks: [automatisations, enrichissement, sortie-n8n]
     healthcheck:
       <<: *health
       test: [CMD, node, -e, "fetch('http://127.0.0.1:5678/healthz').then((answer) => process.exit(answer.ok ? 0 : 1), () => process.exit(1))"]
+
+  # Enrichment of contacts and companies: api.legarec.fr/v1, from the addresses of the firm only (Caddy), and n8n from inside.
+  # Started only where /etc/legarec/enrichissement.env exists (infra/deployer.sh). It reads web sites of strangers: it
+  # never meets the database, and only answers the API, whose every route asks for a session. Its way out has no IPv6: the mail servers see one address, the one of the PTR.
+  enrichissement:
+    <<: *container
+    image: legarec/enrichissement:${LEGAREC_VERSION:?}
+    build: { context: ., dockerfile: infra/docker/enrichissement.Dockerfile }
+    profiles: [enrichissement]
+    user: '10118:10118'
+    command: [node, --env-file=/run/secrets/enrichissement, --max-old-space-size=384, dist/main.js]
+    secrets: [enrichissement]
+    environment:
+      ENRICHMENT_DATABASE: /data/enrichment.sqlite
+      ENRICHMENT_BACKUP_DIR: /sauvegardes
+      # Caddy, whose X-Forwarded-For is believed.
+      ENRICHMENT_TRUSTED_PROXIES: 10.213.1.0/24
+    volumes: ['enrichissement-data:/data', 'enrichissement-sauvegardes:/sauvegardes']
+    mem_limit: 512m
+    memswap_limit: 512m
+    # The records under way end, or go back to the queue.
+    stop_grace_period: 30s
+    networks: [enrichissement, sortie-enrichissement]
+    healthcheck:
+      <<: *health
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3100/health').then((answer) => process.exit(answer.ok ? 0 : 1), () => process.exit(1))"]
 
   # Collector of the technical logs. Neither shell nor health check in its image.
   journaux:
@@ -386,12 +414,18 @@ networks:
   antivirus: *closed
   # n8n, Caddy and the API.
   automatisations: *closed
+  # The enrichment service, Caddy, n8n and the API.
+  enrichissement:
+    <<: *closed
+    # Named in the service: the only addresses whose X-Forwarded-For is believed.
+    ipam: { config: [{ subnet: 10.213.1.0/24 }] }
   sortie-worker: {}
   # The signatures of the antivirus, for `freshclam` alone: clamd is not on it.
   sortie-antivirus: {}
   sortie-base: {}
   # The automations of the firm, for n8n alone.
   sortie-n8n: {}
+  sortie-enrichissement: {}
 
 volumes:
   caddy-data:
@@ -403,6 +437,8 @@ volumes:
   clamav-data:
   loki-data:
   n8n-data:
+  enrichissement-data:
+  enrichissement-sauvegardes:
 
 # One file per container, owned by root, readable by the group of its container only (docs/deploiement.md).
 secrets:
@@ -415,3 +451,4 @@ secrets:
   restauration: { file: /etc/legarec/restauration.env }
   valkey: { file: /etc/legarec/valkey.env }
   n8n: { file: /etc/legarec/n8n.env }
+  enrichissement: { file: /etc/legarec/enrichissement.env }

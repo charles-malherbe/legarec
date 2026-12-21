@@ -4,13 +4,39 @@
   min-height: 190px;
   padding-bottom: var(--sp-1);
 }
+/* The calendar of the activity: a column a week, 15 px squares 3 px apart, the names of the days at the left. */
 .heat {
-  --heatmap-empty-rect-bg: var(--surface-3);
-  display: block;
+  display: inline-grid;
+  grid-template-columns: 32px repeat(var(--heat-weeks), 15px);
+  grid-auto-rows: 15px;
+  gap: 3px;
   max-width: none;
 }
 .heatLabel {
-  fill: var(--text-2);
+  font-size: var(--fs-2xs);
+  line-height: 15px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.heatLabel[data-month] {
+  overflow: visible;
+}
+.heatCell {
+  display: block;
+  width: 15px;
+  height: 15px;
+  border-radius: 3px;
+}
+.heatLegend {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  margin-top: var(--sp-1);
+}
+.heatLegend .heatLabel {
+  padding: 0 var(--sp-1);
 }
 .totals {
   display: flex;
@@ -37,9 +63,6 @@
   width: 200px;
   height: 200px;
   flex: none;
-}
-.ringsChart {
-  --chart-empty-background: var(--surface-3);
 }
 .legend {
   flex: 1 1 220px;

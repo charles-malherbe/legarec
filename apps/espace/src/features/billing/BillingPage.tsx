@@ -46,6 +46,9 @@ import {
   useConfirm,
   usePages,
   useToast,
+  ChampChoix,
+  ChoixCartes,
+  type ChoixCarte,
 } from '@legarec/ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -72,10 +75,12 @@ const BillingCharts = lazy(() => import('./BillingCharts'));
 /** Tab and type « Avoir », added after the others (question 69, V4). */
 type Kind = BillingType | 'CREDIT_NOTE';
 const LIST_TABS: [Kind, string][] = [...TABS, ['CREDIT_NOTE', 'Avoirs']];
-const CHOICES: [Kind, string, string][] = [
-  ...TABS.map(([id]): [Kind, string, string] => [id, TYPES[id].label, TYPES[id].hint]),
-  ['CREDIT_NOTE', 'Avoir', 'Corrige une facture émise'],
+const KIND_ICON = { INVOICE: 'invoice', QUOTE: 'quote', CONTRACT: 'contract', CREDIT_NOTE: 'credit-note' } as const;
+const CHOICES: ChoixCarte[] = [
+  ...TABS.map(([id]) => ({ value: id, label: TYPES[id].label, hint: TYPES[id].hint, icon: KIND_ICON[id] })),
+  { value: 'CREDIT_NOTE', label: 'Avoir', hint: 'Corrige une facture émise', icon: KIND_ICON.CREDIT_NOTE },
 ];
+const isKind = (value: string): value is Kind => value in KIND_ICON;
 
 /** No creditor recorded yet: the preview stays empty rather than failing. */
 const NO_CLIENT: BillingData['clients'][number] = { id: '', name: '', legal: '', siren: '', address: '', signer: '' };
@@ -543,19 +548,8 @@ function Creator({
   onIssued: () => void;
 }) {
   const [type, setType] = useState<Kind>(seed.type);
-  const picker = (
-    <fieldset className={css.fieldset}>
-      <legend>1. Type de document</legend>
-      <div className={css.types}>
-        {CHOICES.map(([id, label, hint]) => (
-          <button key={id} type="button" className={css.choice} aria-pressed={type === id} onClick={() => setType(id)}>
-            <strong>{label}</strong>
-            <span className={layout.hint}>{hint}</span>
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  );
+  // The radio group of shadcn/ui (20/12/2026): one type, each with its icon, the arrows to move.
+  const picker = <ChoixCartes label="1. Type de document" layout="grid" value={type} options={CHOICES} onChange={(next) => isKind(next) && setType(next)} />;
   if (type === 'CREDIT_NOTE')
     return (
       <CreditNoteCreator
@@ -730,29 +724,20 @@ function DocumentCreator({
       <div className={css.creator}>
         <div className={layout.stack}>
           {picker}
-          <fieldset className={css.fieldset}>
-            <legend>2. Modèle</legend>
-            {models.map((item) => (
-              <label key={item.id} className={css.choice} data-on={item.id === template.id || undefined}>
-                <span className={layout.inline}>
-                  <input
-                    type="radio"
-                    name="modele"
-                    checked={item.id === template.id}
-                    onChange={() => {
-                      setTemplateId(item.id);
-                      setLines(firmLines(item.lines));
-                    }}
-                  />
-                  <strong>{item.label}</strong>
-                </span>
-                <span className={layout.hint}>{item.hint}</span>
-              </label>
-            ))}
-          </fieldset>
-          <Champ
+          <ChoixCartes
+            label="2. Modèle"
+            value={template.id}
+            options={models.map((item) => ({ value: item.id, label: item.label, hint: item.hint }))}
+            onChange={(id) => {
+              const item = models.find((entry) => entry.id === id);
+              if (!item) return;
+              setTemplateId(item.id);
+              setLines(firmLines(item.lines));
+            }}
+          />
+          {/* A list to search (20/12/2026): the firm may have many creditors. */}
+          <ChampChoix
             label="3. Client"
-            type="select"
             value={clientId}
             options={[
               ...data.clients.map((item) => ({ value: item.id, label: companyName(item.name, item.legal) })),
@@ -860,10 +845,34 @@ function DocumentCreator({
                   label="+ Ajouter une ligne"
                   onPress={() => setLines([...lines, { label: 'Nouvelle ligne', quantity: '1', unitPrice: '0' }])}
                 />
-                <span className={layout.hint}>
-                  Total HT {money(totals.net)} · TVA 20 % · Total TTC {money(totals.gross)}
-                </span>
               </div>
+              {/* The totals of the document, as the preview prints them (20/12/2026). */}
+              <dl className={css.sum} aria-label="Totaux">
+                <div>
+                  <dt>Total HT</dt>
+                  <dd>{money(totals.net)}</dd>
+                </div>
+                <div>
+                  <dt>TVA 20 %</dt>
+                  <dd>{money(totals.gross - totals.net)}</dd>
+                </div>
+                <div className={css.sumTotal}>
+                  <dt>Total TTC</dt>
+                  <dd>{money(totals.gross)}</dd>
+                </div>
+                {type === 'INVOICE' && (
+                  <div>
+                    <dt>Échéance</dt>
+                    <dd>{formatDate(dueOn)}</dd>
+                  </div>
+                )}
+                {quote && (
+                  <div>
+                    <dt>Valable jusqu’au</dt>
+                    <dd>{formatDate(validUntil)}</dd>
+                  </div>
+                )}
+              </dl>
             </fieldset>
           )}
           {byRemittance && (
@@ -875,7 +884,7 @@ function DocumentCreator({
               actionHref="/facturation/reversements"
             />
           )}
-          <div className={layout.end}>
+          <div className={css.bar}>
             <Bouton
               variant="secondary"
               label="Enregistrer le brouillon"

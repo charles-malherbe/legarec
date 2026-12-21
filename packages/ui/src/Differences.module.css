@@ -1,4 +1,4 @@
-/* The colours of the theme in place of those of Mantine: added in green, removed in red. */
+/* The colours of the theme: added in green, removed in red, the words that change a shade darker. */
 .root {
   max-height: min(70vh, 640px);
   overflow: auto;
@@ -7,13 +7,71 @@
   background: var(--surface);
 }
 .diff {
-  --diff-add-color: var(--success-bg);
-  --diff-add-highlight-color: var(--success-border);
-  --diff-remove-color: var(--danger-bg);
-  --diff-remove-highlight-color: var(--danger-border);
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
   color: var(--text);
+  min-width: max-content;
+}
+.line {
+  display: grid;
+  grid-template-columns: 3.5em 3.5em 1.5em 1fr;
+  line-height: 1.6;
+}
+.line[data-kind='added'] {
+  background: var(--success-bg);
+}
+.line[data-kind='removed'] {
+  background: var(--danger-bg);
+}
+.line[data-kind='added'] .word {
+  background: var(--success-border);
+}
+.line[data-kind='removed'] .word {
+  background: var(--danger-border);
+}
+.word {
+  color: inherit;
+  border-radius: var(--r-xs);
+}
+.number {
+  padding: 0 var(--sp-2);
+  text-align: right;
+  color: var(--text-3);
+  user-select: none;
+}
+.sign {
+  text-align: center;
+  color: var(--text-2);
+  user-select: none;
+}
+.code {
+  padding-right: var(--sp-3);
+  white-space: pre;
+}
+.said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.fold {
+  border-block: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.expand {
+  width: 100%;
+  padding: var(--sp-1) var(--sp-3);
+  border: 0;
+  background: transparent;
+  color: var(--marine-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.expand:hover {
+  text-decoration: underline;
 }
 .none {
   margin: 0;

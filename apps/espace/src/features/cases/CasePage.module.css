@@ -1,0 +1,16 @@
+/* The case page (20/12/2026): the sections on the left; on the right the amounts, then what is known of the case. Read in
+   this order on a narrow page: the amounts, the sections, the rest. In rem, so that large text stacks them sooner. */
+.frame {
+  container: fiche / inline-size;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-6);
+}
+@container fiche (min-width: 54rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) 19rem;
+    align-items: start;
+  }
+}
