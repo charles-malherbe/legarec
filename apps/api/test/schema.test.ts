@@ -373,7 +373,7 @@ describe('rights of the roles inside', () => {
       'planned_reminders DELETE (*)',
       'planned_reminders INSERT (case_id, creditor_id, due_on, due_time, kind, title, warning)',
       'planned_reminders SELECT (case_id, created_at, created_by, creditor_id, done_at, due_on, due_time, id, kind, title, warning)',
-      'planned_reminders UPDATE (done_at, due_on, due_time)',
+      'planned_reminders UPDATE (done_at, due_on, due_time, kind, title, warning)',
       // The calls (lot T): read with the case, placed and qualified by whoever acts on it, their own only.
       'calls INSERT (case_id, creditor_id, direction, ended_at, recording_announced)',
       'calls SELECT (answered_at, case_id, created_at, creditor_id, direction, ended_at, extension, id, interlocutor, notes, on_behalf_of_id, outcome, phone, plan_months, promise_cents, promise_method, promise_on, qualified_at, recall, recall_reminder_id, recording_announced, seen_at, started_at, summary_asked_at, taken_by, tcx_code)',
@@ -746,7 +746,7 @@ describe('rights of the roles inside', () => {
       'notification_preferences DELETE (*)',
       'notification_preferences SELECT (user_id)',
       'notifications DELETE (*)',
-      'notifications SELECT (action, actor_id, case_id, created_at, emailed_at, id, kind, read_at, sending_id, target_id, user_id)',
+      'notifications SELECT (action, actor_id, case_id, created_at, emailed_at, id, kind, plan_id, read_at, sending_id, target_id, user_id)',
       'notifications UPDATE (emailed_at)',
       'number_sequences INSERT (*)',
       'number_sequences SELECT (*)',
@@ -915,6 +915,12 @@ describe('rights of the roles inside', () => {
       'case_invoices SELECT (case_id, creditor_id, due_on, id, issued_on, number, principal_cents, principal_paid_cents, reference, state, waived_cents)',
       'case_invoices UPDATE (principal_cents, principal_paid_cents, state, waived_cents)',
       // The notices of the installments, once each (17/12/2026): written by their function alone.
+      // « Supprimer » a plan never signed (19/12/2026): by `app.discard_plan` alone, which checks its state.
+      'installment_notices DELETE (*)',
+      'installments DELETE (*)',
+      'payment_plans DELETE (*)',
+      'plan_approvals DELETE (*)',
+      'plan_signature_codes DELETE (*)',
       'installment_notices INSERT (case_id, creditor_id, installment_id, kind, plan_id)',
       'installment_notices SELECT (case_id, creditor_id, id, installment_id, kind, plan_id, sending_id)',
       'installment_notices UPDATE (sending_id)',
@@ -1480,7 +1486,7 @@ describe('rights on the functions', () => {
     ['new_invoice_reference', ['staff', 'worker']],
     ...['follow_plan', 'follow_promise', 'keep_invoice_reference', 'waive_invoice'].map((name) => [name, []] as [string, string[]]),
     // « Annuler le plan », « Modifier le plan » and the months of the mandate (17/12/2026); the follow-up by the worker alone.
-    ...['plan_threshold', 'cancel_plan', 'revise_plan'].map((name) => [name, ['staff']] as [string, string[]]),
+    ...['plan_threshold', 'cancel_plan', 'revise_plan', 'discard_plan'].map((name) => [name, ['staff']] as [string, string[]]),
     ...['follow_plans', 'installment_notices_due', 'queue_installment_notice'].map((name) => [name, ['worker']] as [string, string[]]),
     ...['open_plan', 'plan_coverage', 'plan_days', 'plan_proposed', 'forget_plan_reasons'].map((name) => [name, []] as [string, string[]]),
     ...['money_case', 'issue_receipt', 'follow_allocation', 'check_allocations', 'keep_receipt', 'keep_sending', 'check_cap_override'].map(
@@ -1549,7 +1555,7 @@ describe('rights on the functions', () => {
       'ai_journal_export',
       'debtor_accept_plan debtor_file debtor_invoice_file queue_plan_pdf',
       // The follow-up of the plans (17/12/2026).
-      'plan_threshold cancel_plan revise_plan follow_plans installment_notices_due queue_installment_notice open_plan plan_coverage plan_days plan_proposed forget_plan_reasons',
+      'plan_threshold cancel_plan revise_plan discard_plan follow_plans installment_notices_due queue_installment_notice open_plan plan_coverage plan_days plan_proposed forget_plan_reasons',
       // « Signer l'échéancier » (question 449).
       'mask_contact plan_code_contact debtor_proposed_plan debtor_plan_destinations debtor_plan_code debtor_check_plan_code debtor_sign_plan seal_plan_signature require_plan_seal keep_plan_signature forget_plan_signatures share_signed_plan',
       'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',

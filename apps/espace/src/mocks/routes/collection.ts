@@ -19,6 +19,8 @@ import {
   plansBlocks,
   plansExportQuery,
   planCancellationBody,
+  planDiscardBody,
+  DISCARDABLE_PLAN_STATES,
   planRevisionBody,
   splitPlan,
   planDates,
@@ -91,6 +93,9 @@ const EVENTS: [string, string | null, ReminderType, string, string | null, (stri
 ];
 const TODAY = '2026-11-21';
 const planned = new Set<string>();
+/** Planned by hand (the demo's or one added): never a scenario step, an installment nor a court deadline. */
+const byHand = (item: Pick<Reminder, 'id' | 'automatic' | 'type'>) =>
+  planned.has(item.id) || (!item.automatic && (['CALL', 'EMAIL', 'SMS', 'LETTER'] as string[]).includes(item.type));
 /** Contacts of the same week (letters: same month) already planned for this debtor, done or not. */
 const overCap = (type: ReminderType, debtor: string, date: string): string | null => {
   const caps = {
@@ -666,7 +671,7 @@ export const collectionHandlers = [
       const item = reminders.find((entry) => entry.id === params.id);
       if (!item) return notFound();
       // Only a reminder planned by hand, never a scenario step, an installment nor a court deadline.
-      if (!acts(session, item.officerId) || item.done || !planned.has(item.id)) return forbidden();
+      if (!acts(session, item.officerId) || item.done || !byHand(item)) return forbidden();
       audit(session, 'Relance planifiée supprimée');
       planned.delete(item.id);
       reminders = reminders.filter((entry) => entry !== item);
@@ -679,8 +684,12 @@ export const collectionHandlers = [
       const item = reminders.find((entry) => entry.id === params.id);
       if (!item) return notFound();
       if (!acts(session, item.officerId)) return forbidden();
-      const body = (await request.json()) as Partial<Pick<Reminder, 'date' | 'time' | 'done'>>;
-      for (const key of ['date', 'time', 'done'] as const) if (body[key] !== undefined) Object.assign(item, { [key]: body[key] });
+      const body = (await request.json()) as Partial<Pick<Reminder, 'date' | 'time' | 'done' | 'type' | 'title'>>;
+      // Done, it stays as it is (as PostgreSQL); the channel and the object change only on one planned by hand (19/12/2026).
+      if (item.done && !(body.done === true && body.date === undefined && body.time === undefined)) return conflict('DONE');
+      if ((body.type !== undefined || body.title !== undefined) && !byHand(item)) return forbidden();
+      for (const key of ['date', 'done', 'type', 'title'] as const) if (body[key] !== undefined) Object.assign(item, { [key]: body[key] });
+      if (body.time !== undefined) item.time = body.time || null;
       return done();
     }),
   ),
@@ -802,6 +811,21 @@ export const collectionHandlers = [
       if (!OPEN.includes(plan.state) || (plan.version ?? 1) !== body.data.version) return conflict('CHANGED');
       Object.assign(plan, { state: 'CANCELLED', endedOn: todayInParis(), cancelReason: body.data.reason, version: (plan.version ?? 1) + 1 });
       audit(session, `Échéancier de ${plan.installments.length} mois annulé`);
+      return done();
+    }),
+  ),
+  // « Supprimer » a plan never signed (19/12/2026): waiting for the manager, the creditor or the debtor.
+  http.post(
+    '/api/payment-plans/:id/deletion',
+    guarded<Info>(readsCases, async ({ params, request }, session) => {
+      const plan = plans.find((item) => item.id === params.id && reads(session, item.officerId));
+      if (!plan) return notFound();
+      if (!acts(session, plan.officerId)) return forbidden();
+      const body = planDiscardBody.safeParse(await request.json());
+      if (!body.success) return HttpResponse.json({ code: 'VALIDATION' }, { status: 422 });
+      if (!DISCARDABLE_PLAN_STATES.includes(plan.state) || (plan.version ?? 1) !== body.data.version) return conflict('CHANGED');
+      plans = plans.filter((item) => item !== plan);
+      audit(session, `Échéancier de ${plan.installments.length} mois jamais signé supprimé`);
       return done();
     }),
   ),

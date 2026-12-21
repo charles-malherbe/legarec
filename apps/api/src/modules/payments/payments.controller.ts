@@ -137,6 +137,16 @@ export class PlansController {
     return this.plans.cancel(id, body);
   }
 
+  /** « Supprimer » a plan never signed (19/12/2026): whoever acts on the case; PostgreSQL checks it again. */
+  @Post(':id/deletion')
+  @WithCases()
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  discard(@Param('id') id: string, @Body({ schema: bodies['POST /payment-plans/:id/deletion'] }) body: In<'POST /payment-plans/:id/deletion'>) {
+    return this.plans.discard(id, body);
+  }
+
   /** The manager only (question 86): PostgreSQL checks it again. */
   @Put('requests/:id')
   @Staff('COLLECTION_MANAGER')

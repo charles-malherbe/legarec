@@ -133,6 +133,8 @@ export const AUDIT_ACTIONS = {
   PLAN_SIGNED: 'Échéancier de {months} mois signé par le débiteur',
   PLAN_CANCELLED: 'Échéancier de {months} mois annulé',
   PLAN_REPLACED: 'Échéancier modifié : nouvelle version en {count} mensualités',
+  // « Supprimer » a plan never signed (19/12/2026).
+  PLAN_DISCARDED: 'Échéancier de {months} mois jamais signé supprimé',
   ECB_RATE_SAVED: 'Taux de la BCE saisi pour le semestre du {day}',
   LEGAL_RATE_SAVED: 'Taux légal des particuliers saisi pour le semestre du {day}',
   ECB_RATE_REMOVED: 'Taux de la BCE supprimé pour le semestre du {day}',

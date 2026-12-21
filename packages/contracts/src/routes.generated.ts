@@ -4240,6 +4240,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/payment-plans/{id}/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PlansController_discard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/payment-plans/requests/{id}": {
         parameters: {
             query?: never;
@@ -14586,6 +14602,23 @@ export interface operations {
         };
     };
     PlansController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlansController_discard: {
         parameters: {
             query?: never;
             header?: never;

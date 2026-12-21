@@ -430,6 +430,12 @@ export class Plans {
     await this.database.tx.$executeRaw`SELECT app.cancel_plan(${id}::uuid, ${body.version}::integer, ${body.reason})`;
   }
 
+  /** « Supprimer » a plan never signed (19/12/2026): PostgreSQL checks who acts, its state and its version. */
+  async discard(id: string, body: { version: number }): Promise<void> {
+    await this.acted(id);
+    await this.database.tx.$executeRaw`SELECT app.discard_plan(${id}::uuid, ${body.version}::integer)`;
+  }
+
   /** The manager validates or refuses a long plan; PostgreSQL checks who decides, and that nothing changed since. */
   async decide(id: string, decision: 'APPROVED' | 'REFUSED', reason: string | undefined, version: number): Promise<void> {
     await this.database.tx.$executeRaw`SELECT app.decide_plan(${id}::uuid, ${decision}::plan_decision, ${reason ?? ''}, ${version}::integer)`;
