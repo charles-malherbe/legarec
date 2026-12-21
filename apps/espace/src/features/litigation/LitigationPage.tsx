@@ -8,6 +8,7 @@ import layout from '@legarec/ui/layout.module.css';
 import { pageOf } from '../../shared/paging';
 import { listState, matches } from '../../shared/listState';
 import css from './Litigation.module.css';
+import { TransferToLitigation } from './TransferToLitigation';
 
 const ALL_PARTNERS = 'Tous les intervenants';
 const OUTCOMES = { SETTLED: 'Recouvré', LOST: 'Irrécouvrable' } as const;
@@ -50,6 +51,9 @@ export function LitigationPage() {
   const [view, setView] = useState<'board' | 'list'>('board');
   const [partner, setPartner] = useState(ALL_PARTNERS);
   const [selected, setSelected] = useState<string | null>(null);
+  const [transferring, setTransferring] = useState(false);
+  /** The case just transferred: shown once the list has it, until another file is picked. */
+  const [pendingCase, setPendingCase] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
   const partners = [
@@ -63,7 +67,8 @@ export function LitigationPage() {
       (partner === ALL_PARTNERS || item.partnerName === partner) &&
       matches(query, item.debtor, item.identifier, item.court, item.creditor, item.partnerName),
   );
-  const current = data?.cases.find((item) => item.id === selected) ?? rows[0];
+  const current =
+    data?.cases.find((item) => item.id === selected) ?? (pendingCase ? data?.cases.find((item) => item.caseId === pendingCase) : undefined) ?? rows[0];
   const paged = pageOf(rows, page, size);
   const state = listState({
     pending: isPending,
@@ -157,6 +162,17 @@ export function LitigationPage() {
   })).filter((item) => stage < 0 || item.index === stage);
   return (
     <>
+      {transferring && (
+        <TransferToLitigation
+          onClose={() => setTransferring(false)}
+          onDone={(caseId) => {
+            setTransferring(false);
+            setStage(-1);
+            setSelected(null);
+            setPendingCase(caseId);
+          }}
+        />
+      )}
       <PageHeader
         title="Contentieux"
         loading={isPending}
@@ -167,7 +183,7 @@ export function LitigationPage() {
           { label: `Titres exécutoires (${new Date().getFullYear()})`, value: String(s?.titles ?? ''), sub: 'obtenus dans l’année', tone: 'success' },
           { label: 'En attente d’accord créancier', value: String(s?.waiting ?? ''), sub: 'avant engagement de frais', tone: 'warning' },
         ]}
-        actions={[{ label: '+ Transférer un dossier', primary: true, kbd: 'N', href: '/debiteurs' }]}
+        actions={[{ label: '+ Transférer un dossier', primary: true, kbd: 'N', onPress: () => setTransferring(true) }]}
       />
       <Toolbar
         label="Filtrer les procédures"

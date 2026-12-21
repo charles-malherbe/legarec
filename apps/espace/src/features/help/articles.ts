@@ -2195,7 +2195,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Dans [Débiteurs](/debiteurs), cochez le dossier et choisissez « Passer en contentieux » dans les actions groupées ; ou, dans [Contentieux](/contentieux), « + Transférer un dossier ».',
+              'Dans [Contentieux](/contentieux), « + Transférer un dossier » (raccourci N) ouvre une fenêtre sans quitter la page. Elle propose d’abord les dossiers les plus en retard ; cherchez par débiteur, SIRET ou référence pour en trouver un autre.',
+              'Les dossiers déjà au contentieux, clos ou en échéancier ne sont pas proposés. Choisissez le dossier, écrivez le motif et cochez « Accord écrit du créancier reçu » si vous l’avez.',
+              '« Transférer au contentieux » affiche le récapitulatif (débiteur, dossier, créancier, montant dû, motif, accord) ; « Passer en contentieux » le confirme et le dossier apparaît dans le suivi.',
+              'Pour plusieurs dossiers à la fois : dans [Débiteurs](/debiteurs), cochez-les et choisissez « Passer en contentieux » dans les actions groupées.',
               'Si le mandat l’exige, le dossier attend l’accord écrit du créancier (« En attente d’accord créancier »).',
               'À réception, « Noter l’accord du créancier ». Le nombre d’accords attendus s’affiche à côté de Contentieux dans le menu.',
             ],
