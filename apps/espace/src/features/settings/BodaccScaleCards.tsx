@@ -58,7 +58,7 @@ function Simulation() {
             <Jauge value={score} label={`Score simulé : ${score} sur 100, risque ${BODACC_LEVELS[level].toLowerCase()}`} tone={BODACC_TONE[level]} size={72}>
               <span className={layout.inline}>
                 <strong className={css.score}>{score}/100</strong>
-                <Badge label={BODACC_LEVELS[level]} tone={BODACC_TONE[level]} variant={level === 'CRITICAL' ? 'solid' : 'soft'} />
+                <Badge label={BODACC_LEVELS[level]} tone={BODACC_TONE[level]} />
               </span>
             </Jauge>
           </div>
@@ -100,7 +100,7 @@ export function BodaccScaleCards() {
           {bodaccLevel.options.map((level) => {
             const [from, to] = bodaccBand(level);
             return (
-              <li key={level} data-tone={BODACC_TONE[level]} data-solid={level === 'CRITICAL' || undefined}>
+              <li key={level} data-tone={BODACC_TONE[level]}>
                 <strong>{BODACC_LEVELS[level]}</strong>
                 <span>
                   {from} à {to}

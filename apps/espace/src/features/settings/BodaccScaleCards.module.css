@@ -35,10 +35,6 @@
   background: var(--danger-bg);
   color: var(--danger-fg);
 }
-.bands > li[data-solid] {
-  background: var(--solid-danger);
-  color: var(--on-primary);
-}
 /* A finding a line, its points in one column of aligned figures. */
 .rules {
   margin: 0;

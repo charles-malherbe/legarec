@@ -7,7 +7,7 @@ import css from './Badge.module.css';
 export interface BadgeProps extends LayoutProps {
   label: string;
   tone?: Tone;
-  variant?: 'soft' | 'solid' | 'outline';
+  variant?: 'soft' | 'outline';
   size?: 'sm' | 'md';
   dot?: boolean;
   icon?: IconName;
