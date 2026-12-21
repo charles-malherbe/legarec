@@ -3014,7 +3014,11 @@ text: 'En tête de la fiche : le nom du débiteur et son statut, les boutons d�
         blocks: [
           {
             kind: 'p',
-            text: 'Les cartes sont rangées en cinq groupes : « Cabinet et équipe » (Cabinet, Comptes utilisateurs, Rôles et permissions), « Recouvrement » (Scénarios de relance, Relances, Règles et validations), « Documents et envois » (Modèles de documents, SMS, Kit média), « Finances » (Reversements, Facturation) et « Conformité et IA » (Données personnelles, Assistant IA).',
+            text: 'Les numéros s’écrivent d’eux-mêmes dans leur format pendant la saisie, collés avec ou sans espaces : SIREN « 512 384 920 », SIRET « 512 384 920 00027 », code postal à 5 chiffres, n° de TVA « FR 40 512 384 920 », IBAN par groupes de 4, BIC en capitales « BNPAFRPPXXX ». Il en va de même dans les fiches des créanciers et des débiteurs.',
+          },
+          {
+            kind: 'p',
+text: 'Les cartes sont rangées en cinq groupes : « Cabinet et équipe » (Cabinet, Comptes utilisateurs, Rôles et permissions), « Recouvrement » (Scénarios de relance, Relances, Règles et validations), « Documents et envois » (Modèles de documents, SMS, Kit média), « Finances » (Reversements, Facturation) et « Conformité et IA » (Données personnelles, Assistant IA).',
           },
           {
             kind: 'table',

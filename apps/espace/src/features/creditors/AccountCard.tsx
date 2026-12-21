@@ -169,7 +169,7 @@ export function AccountCard({ file, onMoved }: { file: CreditorFile; onMoved: (e
           <div className={layout.form}>
             {field('holder', 'Titulaire', { required: true })}
             {field('iban', 'IBAN', { required: true, mono: true, mask: 'iban' })}
-            {field('bic', 'BIC', { required: true, mono: true })}
+            {field('bic', 'BIC', { required: true, mono: true, mask: 'bic' })}
           </div>
           <div className={layout.end}>
             <Bouton variant="secondary" label="Annuler" onPress={() => (setForm(null), setErrors({}))} />

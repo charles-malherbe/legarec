@@ -21,7 +21,7 @@ export interface Suggestion {
  * The formats an identifier is typed in: the groups are written while typing, a paste with or without its spaces fills
  * the field, and what `onChange` gives is the text shown, spaces included, as a person would have typed it.
  */
-export type MasqueChamp = 'siret' | 'siren' | 'iban' | 'postalCode';
+export type MasqueChamp = 'siret' | 'siren' | 'iban' | 'postalCode' | 'vat' | 'bic';
 /** 9: a digit; a: a letter; *: either; ?: what follows may be left out; anything else is written between the groups. */
 const MASKS: Record<MasqueChamp, { mask: string; upper?: boolean }> = {
   siret: { mask: '999 999 999 99999' },
@@ -29,6 +29,10 @@ const MASKS: Record<MasqueChamp, { mask: string; upper?: boolean }> = {
   // Groups of four; 15 characters at least (Norway), 34 at most; a French IBAN has 27.
   iban: { mask: 'aa99 **** **** ***?* **** **** **** **** **', upper: true },
   postalCode: { mask: '99999' },
+  // « FR 12 512 384 920 » (20/12/2026): FR, its key of two characters, then the SIREN by groups of three.
+  vat: { mask: 'aa ** 999 999 999', upper: true },
+  // « BNPAFRPPXXX »: 4 letters of the bank, 2 of the country, 2 of the place, then 3 of the branch, or none.
+  bic: { mask: 'aaaaaa**?***', upper: true },
 };
 const SLOTS: Record<string, RegExp> = { '9': /\d/u, a: /[a-z]/iu, '*': /[a-z\d]/iu };
 /** « 51238492000027 » or « 512 384 920 00027 » → « 512 384 920 00027 »: a value written in the groups of its format. */
@@ -179,7 +183,7 @@ export function Champ(props: ChampProps) {
         placeholder={props.placeholder}
         readOnly={props.readOnly}
         autoComplete={props.autocomplete ?? 'off'}
-        inputMode={props.mask === 'iban' ? 'text' : 'numeric'}
+        inputMode={props.mask === 'iban' || props.mask === 'vat' || props.mask === 'bic' ? 'text' : 'numeric'}
         spellCheck={false}
       />
     ) : props.suggestions ? (
