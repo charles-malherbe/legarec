@@ -31,7 +31,7 @@ import { ReminderForm } from './ReminderForm';
 import css from './CasePage.module.css';
 
 // No tab « Commentaires » since 20/12/2026 (« Supprimer sous page commentaires »): an old address opens the overview.
-type Tab = 'overview' | 'invoices' | 'history' | 'exchanges' | 'documents';
+type Tab = 'overview' | 'invoices' | 'history' | 'exchanges' | 'documents' | 'bodacc';
 /** The name the API gives when no contact person is known. */
 const NO_CONTACT = 'Aucun interlocuteur';
 /** The sections in the address: `/debiteurs/<SIRET>?onglet=factures`. */
@@ -43,6 +43,7 @@ const SLUGS: Record<Tab, string> = {
   history: 'historique',
   exchanges: 'echanges',
   documents: 'documents',
+  bodacc: 'bodacc',
 };
 
 /** A label of the history: a person's name (« Camille Laurent » → « Camille LAURENT »), else as written (« automatique »). */
@@ -93,6 +94,8 @@ function CaseView({ data }: { data: CaseDetail }) {
     ['history', 'Historique', data.history.length],
     ['exchanges', 'Échanges', data.exchanges.length],
     ['documents', 'Documents', data.documentCount],
+    // The BODACC in a tab of its own (20/12/2026), for a company or a sole trader: never for a person.
+    ...(data.bodacc.status !== 'INDIVIDUAL' ? [['bodacc', 'BODACC'] as [Tab, string]] : []),
   ];
   const regenerate = async () => {
     await change(`/cases/${data.id}/ai-summary`);
@@ -223,6 +226,7 @@ function CaseView({ data }: { data: CaseDetail }) {
             {tab === 'exchanges' && panel === 'message' && <CaseMessage key={to ?? 'main'} data={data} to={to} onClose={() => setPanel(null)} />}
             {tab === 'exchanges' && <ExchangesCard data={data} />}
             {tab === 'documents' && <CaseDocumentsTab data={data} />}
+            {tab === 'bodacc' && data.bodacc.status !== 'INDIVIDUAL' && <BodaccCard data={data} />}
           </div>
           <aside className={`${layout.aside} ${css.about}`} aria-label="Informations du dossier">
             <Carte title="Contact principal">
@@ -312,7 +316,6 @@ function CaseView({ data }: { data: CaseDetail }) {
             <CreditorRequests data={data} />
             <AddressCheck data={data} />
             <RegisterCard data={data} onCorrect={data.correctable ? () => setPanel('debtor') : undefined} />
-            {data.bodacc.status !== 'INDIVIDUAL' && <BodaccCard data={data} />}
             {data.otherClaims.map((claim) => (
               <section key={claim.creditor} className={layout.notice}>
                 <h2>Ce débiteur doit aussi à un autre créancier</h2>

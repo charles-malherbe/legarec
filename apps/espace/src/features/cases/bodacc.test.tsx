@@ -13,7 +13,7 @@ const card = async () => within((await screen.findByRole('heading', { name: 'BOD
 
 describe('the score BODACC', () => {
   it('is on the figures of the case, with its level, and detailed factor by factor in the card « BODACC »', async () => {
-    openAs('cl', '/debiteurs/valmont');
+    openAs('cl', '/debiteurs/valmont?onglet=bodacc');
     const figures = (await screen.findByText('Score BODACC')).closest('div')!;
     expect(within(figures as HTMLElement).getByText(/\/100$/u)).toBeVisible();
     expect(within(figures as HTMLElement).getByText('Élevé')).toBeVisible();
@@ -24,6 +24,9 @@ describe('the score BODACC', () => {
     expect(shown.getByText('60 / 90')).toBeVisible();
     // The score on the scale of the four levels (20/12/2026); each factor once, those that count first, the others folded.
     expect(shown.getByRole('img', { name: /^Score BODACC \d+ sur 100, risque élevé$/u })).toBeInTheDocument();
+    // In its own tab, with the gauge of Recharts (20/12/2026).
+    expect(screen.getByRole('tab', { name: 'BODACC', selected: true })).toBeVisible();
+    expect(shown.getByRole('img', { name: /^Jauge du score BODACC : \d+ sur 100$/u })).toBeInTheDocument();
     expect(shown.getByRole('region', { name: 'Détail du score BODACC' })).toHaveTextContent(/^Ce qui fait le scoreProcédure collective60 \/ 90/u);
     expect(shown.getByText(/^\d+ facteurs? sans point$/u)).toBeVisible();
     expect(shown.getAllByText(/Mandataire : SELARL Exemple Mandataires/u)[0]).toBeVisible();
@@ -49,7 +52,7 @@ describe('the score BODACC', () => {
   });
 
   it('is read again on « Actualiser » by whoever acts on the case', async () => {
-    openAs('cl', '/debiteurs/demo');
+    openAs('cl', '/debiteurs/demo?onglet=bodacc');
     await userEvent.click((await card()).getByRole('button', { name: 'Actualiser' }));
     expect(await screen.findByText('Lecture du BODACC demandée : le score se met à jour dans une minute ou deux.')).toBeVisible();
   });

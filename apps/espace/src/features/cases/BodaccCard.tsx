@@ -11,7 +11,7 @@ import {
   type DebtorBodacc,
 } from '@legarec/contracts';
 import { openExternal } from '@legarec/platform';
-import { Badge, Bouton, Carte, useToast } from '@legarec/ui';
+import { Badge, Bouton, Carte, Jauge, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import css from './BodaccCard.module.css';
@@ -82,12 +82,17 @@ export function BodaccCard({ data }: { data: Pick<CaseDetail, 'id' | 'bodacc'> }
         {scored && bodacc.score !== null && bodacc.level ? (
           // The score on the scale of the four levels (20/12/2026, « améliorer visuel score BODACC »): where it stands, at a glance.
           <div className={css.head}>
+            {/* The score as a chart (20/12/2026, « Mettre charts score BODACC »): the gauge of Recharts, in the colour of its level. */}
             <div className={css.figure}>
-              <strong className={css.score} data-level={bodacc.level}>
-                {bodacc.score}
-                <span>/100</span>
-              </strong>
-              <Badge label={BODACC_LEVELS[bodacc.level]} tone={BODACC_TONE[bodacc.level]} variant={bodacc.level === 'CRITICAL' ? 'solid' : 'soft'} />
+              <Jauge value={bodacc.score} size={132} tone={BODACC_TONE[bodacc.level]} label={`Jauge du score BODACC : ${bodacc.score} sur 100`}>
+                <span className={css.gaugeText}>
+                  <strong className={css.score} data-level={bodacc.level}>
+                    {bodacc.score}
+                    <span>/100</span>
+                  </strong>
+                  <Badge label={BODACC_LEVELS[bodacc.level]} tone={BODACC_TONE[bodacc.level]} variant={bodacc.level === 'CRITICAL' ? 'solid' : 'soft'} />
+                </span>
+              </Jauge>
             </div>
             <div className={css.scale} role="img" aria-label={`Score BODACC ${bodacc.score} sur 100, risque ${BODACC_LEVELS[bodacc.level].toLowerCase()}`}>
               {LEVELS.map((level) => (
