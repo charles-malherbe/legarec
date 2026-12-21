@@ -19,7 +19,7 @@ import { mayActOn, type JobDefinition, type Run } from '../../platform/queue/job
 import type { Storage } from '../../platform/storage/storage';
 import { bindingOf } from '../debtor-access/access-codes';
 import { sealedBinding } from '../documents/sealed';
-import { Ledgers, owedOf } from '../payments/ledger';
+import { claimableOf, Ledgers, nothingToClaim, owedOf } from '../payments/ledger';
 import { respectedOf } from '../payments/plans';
 import { SettingValues } from '../settings/values';
 import { keysIn } from '../vault/internal-keys';
@@ -186,15 +186,25 @@ async function factsOf(
   if (level > 1 && (!found.firstLetterReference || !found.firstLetterOn)) return { refusal: 'NO_FIRST_LETTER' };
   const street = streetLinesOf(found.debtorAddress);
   if (!street || !found.debtorPostalCode || !found.debtorCity?.trim()) return { refusal: 'NO_ADDRESS' };
-  const ledger = await new Ledgers(database, new Audit(database)).read(caseId, today);
+  const whole = await new Ledgers(database, new Audit(database)).read(caseId, today);
+  const ledger = whole && !clearance ? claimableOf(whole) : whole;
   const unpaid = ledger?.invoices.filter((invoice) => invoice.principalLeft > 0) ?? [];
   const owed = ledger && owedOf(ledger);
+  // An invoice cancelled is not named on the certificate, and one written off was never paid: no certificate then.
+  const certified = ledger?.invoices.filter((invoice) => invoice.state !== 'CREDITED') ?? [];
   if (clearance) {
-    if (!ledger || !owed || ledger.invoices.length === 0 || unpaid.length > 0 || owed.principal + owed.interest + owed.fees > 0)
+    if (
+      !ledger ||
+      !owed ||
+      certified.length === 0 ||
+      certified.some((invoice) => invoice.state === 'WRITTEN_OFF') ||
+      unpaid.length > 0 ||
+      owed.principal + owed.interest + owed.fees > 0
+    )
       return { refusal: 'NOT_SETTLED' };
-  } else if (!ledger || !owed || unpaid.length === 0) return { refusal: 'NOTHING_DUE' };
+  } else if (!ledger || !owed || unpaid.length === 0) return { refusal: nothingToClaim(whole) };
   // The certificate names every invoice of the case, all paid; a reminder those still due.
-  const named = clearance ? ledger.invoices : unpaid;
+  const named = clearance ? certified : unpaid;
   // As the e-mails of the same level: the indemnities from the firm letter on, interest in the formal notice only (question 213).
   const total = reminderAmount(Math.max(level, 1), owed);
   const paid = ledger.invoices.reduce((sum, invoice) => sum + invoice.principal - invoice.principalLeft, 0);

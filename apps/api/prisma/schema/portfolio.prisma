@@ -336,10 +336,14 @@ model Case {
 enum InvoiceState {
   TO_PROCESS
   IN_PROGRESS
+  PARTIAL
   SETTLED
   PROMISE
   PLAN
   DUPLICATE_REQUEST
+  DISPUTED
+  CREDITED
+  WRITTEN_OFF
 
   @@map("invoice_state")
 }
@@ -355,6 +359,9 @@ model CaseInvoice {
   claimedCents       Int          @map("claimed_cents")
   principalCents     Int          @map("principal_cents")
   principalPaidCents Int          @default(0) @map("principal_paid_cents")
+  /// What is no longer owed of an invoice cancelled or written off (21/12/2026): taken off the principal by the database,
+  /// which writes it alone: never sent by an insertion.
+  waivedCents        Int          @default(dbgenerated("0")) @map("waived_cents")
   state              InvoiceState @default(TO_PROCESS)
   /// « LGR- » and eight characters (17/12/2026): drawn by the database, unique, never changed.
   reference          String       @unique(map: "case_invoices_reference_key") @default(dbgenerated("app.new_invoice_reference()"))

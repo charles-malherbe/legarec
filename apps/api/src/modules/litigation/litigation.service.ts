@@ -227,7 +227,7 @@ export class LitigationService {
       if (pending > 0) throw conflict('PAYMENT_PENDING');
       const ledger = await this.ledgers.read(file.caseId, dayOf(new Date()));
       if (!ledger) throw notFound();
-      const outcome = balanceOf(ledger) === 0 ? 'SETTLED' : 'LOST';
+      const outcome = balanceOf(ledger) === 0 && !ledger.invoices.some((invoice) => invoice.state === 'WRITTEN_OFF') ? 'SETTLED' : 'LOST';
       if (body.expectedOutcome !== outcome) throw conflict('CHANGED');
       await this.save(id, body.version, { stage: 'CLOSED' });
       const closed = await tx.case.updateMany({

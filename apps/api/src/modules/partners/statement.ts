@@ -2,6 +2,7 @@ import { monthlyReportName, PORTAL_STATUS_LABELS, type PortalStatus } from '@leg
 import type { Transaction } from '../../platform/database/database';
 import { dayText } from '../creditors/mandates';
 import { payouts } from './payouts';
+import { ENTRUSTED, entrustedOf } from '../payments/entrusted';
 
 const STATUS: Record<string, PortalStatus> = {
   NEW: 'NEW',
@@ -41,7 +42,7 @@ export async function statement(tx: Transaction, from: string, to: string): Prom
       depositedName: true,
       anonymizedAt: true,
       debtor: { select: { name: true } },
-      invoices: { select: { principalCents: true } },
+      invoices: { select: ENTRUSTED },
       payments: { orderBy: { receivedOn: 'asc' }, select: { amountCents: true, status: true, receivedOn: true, method: true } },
     },
   });
@@ -67,7 +68,7 @@ export async function statement(tx: Transaction, from: string, to: string): Prom
         debtor(row),
         PORTAL_STATUS_LABELS[STATUS[row.status] ?? 'REMINDING'],
         shown(dayText(row.openedOn)),
-        euros(row.invoices.reduce((sum, invoice) => sum + invoice.principalCents, 0)),
+        euros(row.invoices.reduce((sum, invoice) => sum + entrustedOf(invoice), 0)),
         euros(row.payments.filter((payment) => payment.status !== 'BOUNCED').reduce((sum, payment) => sum + payment.amountCents, 0)),
       ]),
     ),

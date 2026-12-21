@@ -18,7 +18,7 @@ import { dayOf } from '../../platform/format';
 import { Audit } from '../../platform/audit/audit';
 import { mayActOn } from '../../platform/queue/jobs';
 import { Outbox } from '../../platform/queue/outbox';
-import { Ledgers, owedOf } from '../payments/ledger';
+import { balanceOf, claimableOf, Ledgers, owedOf } from '../payments/ledger';
 import { respectedOf } from '../payments/plans';
 import { SettingValues } from '../settings/values';
 import { isInsolvent } from '../insolvency/insolvency';
@@ -103,8 +103,10 @@ export class ComposeService {
       today,
     );
     for (const item of found) {
-      const ledger = ledgers.get(item.id);
-      if (!ledger) continue;
+      const whole = ledgers.get(item.id);
+      if (!whole) continue;
+      // What a letter claims, without the invoices disputed; settled only when nothing at all is owed.
+      const ledger = claimableOf(whole);
       const owed = owedOf(ledger);
       const street = streetLinesOf(item.debtorAddress) ?? [];
       const city = [item.debtorPostalCode, item.debtorCity].filter(Boolean).join(' ');
@@ -117,7 +119,7 @@ export class ComposeService {
         creditor: item.creditor.name,
         reference: item.reference,
         isIndividual: item.debtor.kind === 'INDIVIDUAL',
-        settled: owed.principal + owed.interest + owed.fees === 0,
+        settled: balanceOf(whole) === 0,
         lastReminder: sent ? dayOf(sent) : null,
         firstLetter: item.firstLetterReference && item.firstLetterOn ? { reference: item.firstLetterReference, date: dayOf(item.firstLetterOn) } : null,
         interest: owed.interest,
@@ -177,7 +179,7 @@ export class ComposeService {
     const found = await tx.$queryRaw<{ id: string; first: boolean; invoices: number; amount: bigint }[]>`
       SELECT c.id, (c.first_letter_reference IS NOT NULL AND c.first_letter_on IS NOT NULL) AS first,
         count(*)::int AS invoices, sum(i.principal_cents - i.principal_paid_cents) AS amount
-      FROM cases c JOIN case_invoices i ON i.case_id = c.id AND i.principal_cents > i.principal_paid_cents
+      FROM cases c JOIN case_invoices i ON i.case_id = c.id AND i.principal_cents > i.principal_paid_cents AND i.state <> 'DISPUTED'
       WHERE c.closed_on IS NULL AND c.anonymized_at IS NULL AND app.can_act_on_case(c.officer_id)
         AND (${creditor} = 'all' OR c.creditor_id::text = ${creditor})
       GROUP BY c.id
@@ -270,6 +272,9 @@ export class ComposeService {
     const ledger = await this.ledgers.read(caseId, dayOf(this.clock.now()));
     const owed = ledger && owedOf(ledger);
     if (!ledger || !owed || ledger.invoices.length === 0 || owed.principal + owed.interest + owed.fees > 0) throw conflict('NOT_SETTLED');
+    // As the letter: an invoice written off was never paid, and one cancelled is not certified.
+    if (ledger.invoices.some((invoice) => invoice.state === 'WRITTEN_OFF') || ledger.invoices.every((invoice) => invoice.state === 'CREDITED'))
+      throw conflict('NOT_SETTLED');
   }
 
   /** « Télécharger seulement »: the PDF alone, written by the worker and kept in the case, sent to nobody. */

@@ -127,13 +127,33 @@ describe('the status of an invoice (17/12/2026)', () => {
     expect(detail.invoices[0]).toMatchObject({ id: invoice.id, state: 'TO_PROCESS', reference: invoice.reference });
   });
 
-  it('takes one of the six statuses only, of an invoice of this case', async () => {
+  it('takes a known status only, of an invoice of this case', async () => {
     const { id, invoice } = await withInvoice(test.s.officerA);
     const other = await withInvoice(test.s.officerA);
     expect((await change('officerA', id, invoice.id, 'PAID')).status).toBe(422);
     expect((await change('officerA', id, other.invoice.id, 'PLAN')).status).toBe(404);
     expect((await change('officerA', id, 'pas-un-identifiant', 'PLAN')).status).toBe(404);
     expect(await stateOf(other.invoice.id)).toBe('TO_PROCESS');
+  });
+
+  it('is refused where it would say something false: partly paid without a payment, given up once paid, closed under a plan (21/12/2026)', async () => {
+    const { id, invoice } = await withInvoice(test.s.officerA);
+    expect((await change('officerA', id, invoice.id, 'PARTIAL')).body).toMatchObject({ code: 'NOT_AVAILABLE' });
+    const [plan] = await rows<{ id: string }>(
+      `INSERT INTO payment_plans (case_id, creditor_id, total_cents, months, method, first_due_on, status, threshold_months, owned_by_director, requested_by)
+       VALUES ($1, $2, 100000, 3, 'TRANSFER', current_date + 10, 'ACTIVE', 6, false, $3) RETURNING id`,
+      [id, test.s.creditorA, test.s.officerA],
+    );
+    const refused = await change('officerA', id, invoice.id, 'CREDITED');
+    expect([refused.status, refused.body]).toMatchObject([409, { code: 'PLAN_IN_PROGRESS' }]);
+    await rows("UPDATE payment_plans SET status = 'DEFAULT' WHERE id = $1", [plan!.id]);
+    expect((await change('officerA', id, invoice.id, 'CREDITED')).status).toBe(204);
+    const detail = caseDetail.parse((await test.call('GET', `/staff/cases/${id}`, { as: 'officerA' })).body);
+    expect(detail.totals.left).toBe(0);
+    expect(detail.invoices[0]).toMatchObject({ state: 'CREDITED', amount: 0, waived: 100_000 });
+    // Disputed, it stays owed.
+    expect((await change('officerA', id, invoice.id, 'DISPUTED')).status).toBe(204);
+    expect(caseDetail.parse((await test.call('GET', `/staff/cases/${id}`, { as: 'officerA' })).body).invoices[0]).toMatchObject({ amount: 100_000, waived: 0 });
   });
 
   it('is never changed on a case of someone else: the other officer, the Director on the case of an officer', async () => {

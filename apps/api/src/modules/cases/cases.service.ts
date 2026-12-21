@@ -5,6 +5,8 @@ import {
   formatPhone,
   hasDelegation,
   INVOICE_STATE_LABELS,
+  invoiceStatesFor,
+  isInvoiceClosed,
   isValidSiret,
   LEGAL_FORMS,
   SCENARIO_STEPS_MAX,
@@ -429,6 +431,7 @@ export class CasesService {
         amount: invoice.principalCents - invoice.principalPaidCents,
         daysLate: lateDays(invoice.dueOn, now) ?? 0,
         state: invoice.state,
+        waived: invoice.waivedCents,
         figures: figures.invoices.get(invoice.id) ?? plainFigures(invoice),
       })),
       totals: figures.total,
@@ -671,9 +674,19 @@ export class CasesService {
     if (!row) throw notFound();
     if (!row.can_act) throw forbidden();
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u.test(invoiceId)) throw notFound();
-    const invoice = await tx.caseInvoice.findFirst({ where: { id: invoiceId, caseId: id }, select: { number: true, reference: true, state: true } });
+    const invoice = await tx.caseInvoice.findFirst({
+      where: { id: invoiceId, caseId: id },
+      select: { number: true, reference: true, state: true, principalCents: true, principalPaidCents: true },
+    });
     if (!invoice) throw notFound();
     if (invoice.state === state) return;
+    const paid = invoice.principalPaidCents;
+    if (!invoiceStatesFor({ state: invoice.state, left: invoice.principalCents - paid, paid }).includes(state)) throw conflict('NOT_AVAILABLE');
+    // The installments of a plan count what it covers: the plan ends first.
+    if (isInvoiceClosed(state) !== isInvoiceClosed(invoice.state)) {
+      const plans = await tx.paymentPlan.count({ where: { caseId: id, status: { in: ['PENDING_MANAGER', 'WAITING_CREDITOR', 'WAITING_DEBTOR', 'ACTIVE'] } } });
+      if (plans > 0) throw conflict('PLAN_IN_PROGRESS');
+    }
     const { count } = await tx.caseInvoice.updateMany({ where: { id: invoiceId, caseId: id }, data: { state } });
     if (!count) throw forbidden();
     await this.event(

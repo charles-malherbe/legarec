@@ -42,17 +42,44 @@ export type CreditorFigures = z.infer<typeof creditorFigures>;
  * the invoice line of the case page; the database sets « Facture réglée » once its principal is paid, « Échéancier »
  * while a plan of the case is active, « Promesse de paiement » when a call says the debtor promised. New: « À traiter ».
  */
-export const invoiceState = z.enum(['TO_PROCESS', 'IN_PROGRESS', 'SETTLED', 'PROMISE', 'PLAN', 'DUPLICATE_REQUEST']);
+export const invoiceState = z.enum([
+  'TO_PROCESS',
+  'IN_PROGRESS',
+  'PARTIAL',
+  'SETTLED',
+  'PROMISE',
+  'PLAN',
+  'DUPLICATE_REQUEST',
+  'DISPUTED',
+  'CREDITED',
+  'WRITTEN_OFF',
+]);
 export type InvoiceState = z.infer<typeof invoiceState>;
 /** The words of the user, accents restored, in the order the user gave them. */
 export const INVOICE_STATE_LABELS: Record<InvoiceState, string> = {
   TO_PROCESS: 'À traiter',
   IN_PROGRESS: 'En cours de traitement',
+  PARTIAL: 'Partiellement réglée',
   SETTLED: 'Facture réglée',
   PROMISE: 'Promesse de paiement',
   PLAN: 'Échéancier',
   DUPLICATE_REQUEST: 'Demande de duplicata',
+  DISPUTED: 'Contestée',
+  CREDITED: 'Annulée par avoir',
+  WRITTEN_OFF: 'Irrécouvrable',
 };
+/** An invoice no longer owed (21/12/2026): cancelled by its creditor, or closed without payment. */
+export const isInvoiceClosed = (state: InvoiceState) => state === 'CREDITED' || state === 'WRITTEN_OFF';
+/** The statuses an invoice can be given by hand, from what it is and what is left of its principal, in cents. */
+export const invoiceStatesFor = (invoice: { state: InvoiceState; left: number; paid: number }): InvoiceState[] =>
+  invoiceState.options.filter(
+    (state) =>
+      state === invoice.state ||
+      // Written by the payments; back to it, for an invoice partly paid.
+      ((state === 'PARTIAL' ? invoice.paid > 0 && (invoice.left > 0 || isInvoiceClosed(invoice.state)) : true) &&
+        // Nothing is left to cancel nor to give up on an invoice paid.
+        (isInvoiceClosed(state) ? invoice.left > 0 || isInvoiceClosed(invoice.state) : true)),
+  );
 /** « LGR-7KQ2MZ9P »: the reference Legarec gives every invoice (17/12/2026); never a case reference (LGR-AAAA-NNNNN). */
 export const INVOICE_REFERENCE = /^LGR-[A-HJKMNP-Z2-9]{8}$/u;
 /**

@@ -17102,10 +17102,14 @@
                                   "enum": [
                                     "TO_PROCESS",
                                     "IN_PROGRESS",
+                                    "PARTIAL",
                                     "SETTLED",
                                     "PROMISE",
                                     "PLAN",
-                                    "DUPLICATE_REQUEST"
+                                    "DUPLICATE_REQUEST",
+                                    "DISPUTED",
+                                    "CREDITED",
+                                    "WRITTEN_OFF"
                                   ]
                                 }
                               },
@@ -19543,11 +19547,20 @@
                             "enum": [
                               "TO_PROCESS",
                               "IN_PROGRESS",
+                              "PARTIAL",
                               "SETTLED",
                               "PROMISE",
                               "PLAN",
-                              "DUPLICATE_REQUEST"
+                              "DUPLICATE_REQUEST",
+                              "DISPUTED",
+                              "CREDITED",
+                              "WRITTEN_OFF"
                             ]
+                          },
+                          "waived": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           },
                           "figures": {
                             "type": "object",
@@ -19603,6 +19616,7 @@
                           "amount",
                           "daysLate",
                           "state",
+                          "waived",
                           "figures"
                         ],
                         "additionalProperties": false

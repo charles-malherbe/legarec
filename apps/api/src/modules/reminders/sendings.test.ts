@@ -1383,6 +1383,36 @@ describe('what has changed between the request and the departure', () => {
     expect(worker.simulated).toEqual([]);
   });
 
+  it('claims nothing of an invoice disputed, cancelled or written off, and stops when nothing else is left (21/12/2026)', async () => {
+    const other = (made: Made) =>
+      rows(
+        `INSERT INTO case_invoices (case_id, creditor_id, number, issued_on, due_on, claimed_cents, principal_cents)
+         SELECT id, creditor_id, 'F-2026-0999', '2026-08-15', '2026-09-14', 40000, 40000 FROM cases WHERE id = $1`,
+        [made.id],
+      );
+    const put = (made: Made, state: string) =>
+      rows("UPDATE case_invoices SET state = $2::invoice_state WHERE case_id = $1 AND number = 'F-2026-0712'", [made.id, state]);
+    // Alone and disputed since the request, then before it: refused at once, as a case in dispute.
+    await changed((made) => put(made, 'DISPUTED'), 'CASE_DISPUTED');
+    await changed((made) => put(made, 'WRITTEN_OFF'), 'NOTHING_DUE');
+    const held = await eligible(test.s.officerA);
+    await put(held, 'DISPUTED');
+    expect((await remind('officerA', held)).body).toEqual({ code: 'CASE_DISPUTED' });
+    // With another invoice: the reminder leaves for that one alone.
+    for (const state of ['DISPUTED', 'CREDITED']) {
+      const made = await eligible(test.s.officerA);
+      await other(made);
+      await put(made, state);
+      expect((await remind('officerA', made)).status).toBe(204);
+      await worker.run();
+      const message = JSON.parse(asked.splice(0)[0]!.body) as { html: string };
+      expect(message.html).toMatch(/400\.00\s€/u);
+      expect(message.html).toContain('F-2026-0999');
+      expect(message.html).not.toContain('F-2026-0712');
+      expect(message.html).not.toMatch(/18\s600\.00/u);
+    }
+  });
+
   it('stops it while a promise of payment noted meanwhile holds, and lets it go once its sheet is taken back (question 218)', async () => {
     await changed(async (made) => expect((await noteCall('officerA', made, shift(WORKING, 5))).status).toBe(204), 'PROMISE_PENDING');
     const made = await eligible(test.s.officerA);

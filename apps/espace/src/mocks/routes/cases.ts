@@ -1,6 +1,8 @@
 import {
   CREDITOR_REQUEST_TOPICS,
   INVOICE_STATE_LABELS,
+  invoiceStatesFor,
+  isInvoiceClosed,
   invoiceStateChange,
   type InvoiceState,
   SCENARIO_LABELS,
@@ -705,9 +707,15 @@ type MockInvoice = { number: string; issued: string; due: string; principal: num
 const invoicesOf = (caseId: string, rows: MockInvoice[]): Pick<CaseDetail, 'invoices' | 'totals'> => {
   const invoices = rows.map((row, index) => {
     const id = `${caseId}-f${index + 1}`;
-    const total = row.principal + row.interest + row.fees;
+    const state = invoiceStates.get(id) ?? row.state;
     // What is paid goes first to the interest, then to the principal.
-    const principalLeft = row.principal - Math.max(0, row.paid - row.interest);
+    const principalPaid = Math.max(0, row.paid - row.interest);
+    // As PostgreSQL (21/12/2026): cancelled or written off, only what was paid stays of it, without interest nor indemnity.
+    const waived = isInvoiceClosed(state) ? row.principal - principalPaid : 0;
+    const principal = row.principal - waived;
+    const [interest, fees] = isInvoiceClosed(state) ? [Math.min(row.interest, row.paid), 0] : [row.interest, row.fees];
+    const total = principal + interest + fees;
+    const principalLeft = principal - principalPaid;
     return {
       id,
       number: row.number,
@@ -716,8 +724,9 @@ const invoicesOf = (caseId: string, rows: MockInvoice[]): Pick<CaseDetail, 'invo
       due: row.due,
       amount: principalLeft,
       daysLate: lateDays(row.due),
-      state: invoiceStates.get(id) ?? row.state,
-      figures: { principal: row.principal, interest: row.interest, fees: row.fees, total, paid: row.paid, left: total - row.paid },
+      state,
+      waived,
+      figures: { principal, interest, fees, total, paid: row.paid, left: total - row.paid },
     };
   });
   const sum = (key: keyof CaseDetail['totals']) => invoices.reduce((total, invoice) => total + invoice.figures[key], 0);
@@ -1724,13 +1733,16 @@ export const caseHandlers = [
   ),
   http.put(
     '/api/cases/:id/invoices/:invoiceId/state',
-    // As the API: whoever acts on the case; an invoice of this case only; one of the six statuses.
+    // As the API: whoever acts on the case; an invoice of this case only; one of the statuses it can be given.
     acting(async (item, session, { request, params }) => {
       const parsed = invoiceStateChange.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID', fields: parsed.error.issues.map((issue) => String(issue.path[0])) }, { status: 422 });
       const invoice = detailOf(item, session).invoices.find((entry) => entry.id === params.invoiceId);
       if (!invoice) return notFound();
       if (invoice.state === parsed.data.state) return done();
+      const paid = invoice.figures.principal - invoice.amount;
+      if (!invoiceStatesFor({ state: invoice.state, left: invoice.amount, paid }).includes(parsed.data.state))
+        return HttpResponse.json({ code: 'NOT_AVAILABLE' }, { status: 409 });
       invoiceStates.set(invoice.id, parsed.data.state);
       log(
         item.id,

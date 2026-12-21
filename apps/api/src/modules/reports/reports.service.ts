@@ -75,8 +75,8 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
     WITH seen AS (
       SELECT c.id, c.officer_id, c.status, c.opened_on, c.closed_on FROM cases c WHERE ${only}::uuid IS NULL OR c.creditor_id = ${only}::uuid
     ), inv AS (
-      SELECT i.case_id, sum(i.principal_cents) AS entrusted, sum(i.principal_cents - i.principal_paid_cents) AS left_cents, count(*) AS invoices,
-        count(*) FILTER (WHERE i.principal_paid_cents >= i.principal_cents) AS settled
+      SELECT i.case_id, sum(i.principal_cents + CASE WHEN i.state = 'WRITTEN_OFF' THEN i.waived_cents ELSE 0 END) AS entrusted, sum(i.principal_cents - i.principal_paid_cents) AS left_cents, count(*) AS invoices,
+        count(*) FILTER (WHERE i.principal_paid_cents >= i.principal_cents AND i.state NOT IN ('CREDITED', 'WRITTEN_OFF')) AS settled
       FROM case_invoices i WHERE i.case_id IN (SELECT s.id FROM seen s) GROUP BY i.case_id
     ), pay AS (
       SELECT p.case_id, sum(p.amount_cents) AS recovered FROM payments p
@@ -121,7 +121,7 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
         WHERE p.status <> 'BOUNCED' AND p.received_on >= ${from}::date AND p.received_on <= ${today}::date AND p.case_id IN (SELECT s.id FROM seen s)
         GROUP BY p.received_on) d),
       'entrusted', (SELECT coalesce(jsonb_agg(jsonb_build_object('day', d.day, 'amount', d.amount, 'count', d.count)), '[]') FROM (
-        SELECT (i.created_at AT TIME ZONE 'Europe/Paris')::date AS day, sum(i.principal_cents) AS amount, count(*) AS count FROM case_invoices i
+        SELECT (i.created_at AT TIME ZONE 'Europe/Paris')::date AS day, sum(i.principal_cents + CASE WHEN i.state = 'WRITTEN_OFF' THEN i.waived_cents ELSE 0 END) AS amount, count(*) AS count FROM case_invoices i
         WHERE (i.created_at AT TIME ZONE 'Europe/Paris')::date >= ${from}::date AND (i.created_at AT TIME ZONE 'Europe/Paris')::date <= ${today}::date
           AND i.case_id IN (SELECT s.id FROM seen s)
         GROUP BY 1) d),

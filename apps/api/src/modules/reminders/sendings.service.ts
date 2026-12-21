@@ -486,7 +486,13 @@ export class SendingsService {
       tx,
       rows.map((row) => row.id),
     );
-    return rows.map((row) => ({ ...row, insolvent: insolvent.has(row.id) }));
+    // All that is left to pay is disputed, invoice by invoice (21/12/2026): held as a case in dispute.
+    const disputed = await tx.$queryRaw<{ id: string }[]>`
+      SELECT i.case_id AS id FROM case_invoices i
+      WHERE i.case_id = ANY (${rows.map((row) => row.id)}::uuid[]) AND i.principal_paid_cents < i.principal_cents
+      GROUP BY i.case_id HAVING bool_and(i.state = 'DISPUTED')`;
+    const held = new Set(disputed.map((row) => row.id));
+    return rows.map((row) => ({ ...row, status: held.has(row.id) ? ('DISPUTE' as const) : row.status, insolvent: insolvent.has(row.id) }));
   }
 
   /** The cases of a grouped action: all read (404) and acted on (403) by the caller, or nothing is done. */
