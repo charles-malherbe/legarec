@@ -15,7 +15,7 @@ import { BodaccCard } from './BodaccCard';
 import { ALL_COMMENTS, CaseComments, commentCount, commentsByInvoice, useCaseComments } from './CaseComments';
 import { euros } from './amounts';
 import { CaseDocumentsTab } from './CaseDocumentsTab';
-import { CaseAmounts, CaseHeader, DebtorContacts, initialsOf } from './CaseHeader';
+import { CaseHeader, DebtorContacts, initialsOf } from './CaseHeader';
 import { CaseInvoices } from './CaseInvoices';
 import { CaseMessage } from './CaseMessage';
 import { CaseNote } from './CaseNote';
@@ -150,9 +150,6 @@ function CaseView({ data }: { data: CaseDetail }) {
       {panel === 'debtor' && data.correctable && <DebtorCorrection data={data} onClose={() => setPanel(null)} />}
       <div className={css.frame}>
         <div className={css.columns}>
-          <div className={css.amounts}>
-            <CaseAmounts totals={data.totals} />
-          </div>
           <div className={`${layout.wide} ${css.sections}`}>
             {tab === 'overview' && data.aiSummary && (
               <SuggestionIA

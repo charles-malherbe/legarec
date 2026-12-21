@@ -11,15 +11,6 @@
 @container fiche (min-width: 54rem) {
   .columns {
     grid-template-columns: minmax(0, 1fr) 19rem;
-    grid-template-rows: auto 1fr;
-  }
-  .amounts {
-    grid-area: 1 / 2;
-  }
-  .sections {
-    grid-area: 1 / 1 / span 2;
-  }
-  .about {
-    grid-area: 2 / 2;
+    align-items: start;
   }
 }
