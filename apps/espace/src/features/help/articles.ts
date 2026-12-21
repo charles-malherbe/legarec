@@ -1341,7 +1341,7 @@ text: 'En tête de la fiche : le nom du débiteur et son statut, les boutons d�
           },
           {
             kind: 'note',
-            text: 'Le Développeur propose, modifie et rappelle les échéanciers de tous les dossiers, ceux d’un Directeur compris. Il agit en son nom (19/12/2026) : l’historique du dossier et le journal d’audit gardent son nom. Au-delà de la durée maximale, son plan part en validation chez le Responsable du recouvrement, seul à le valider.',
+            text: 'Le Développeur propose, modifie et rappelle les échéanciers de tous les dossiers, ceux d’un Directeur compris. Il agit en son nom (19/12/2026) : l’historique du dossier et le journal d’audit gardent son nom. Au-delà de la durée maximale, son plan part en validation chez le Responsable du recouvrement, seul à le valider. Le détail d’un plan s’ouvre sur son état, ce qui est payé, ce qui reste et la date de la prochaine échéance, avec une barre d’avancement ; chaque mensualité porte un badge : Payée, Impayée, En retard (date passée, paiement non reçu) ou À venir. Dans la liste, la colonne « Avancement » montre aussi le montant déjà payé.',
           },
         ],
       },

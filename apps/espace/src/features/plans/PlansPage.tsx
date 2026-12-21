@@ -86,6 +86,17 @@ const isOpen = (plan: PaymentPlan) => OPEN_PLAN_STATES.includes(plan.state);
 const paid = (plan: PaymentPlan) => plan.installments.filter((item) => item.state === 'PAID').length;
 const missed = (plan: PaymentPlan) => plan.installments.filter((item) => item.state === 'MISSED').length;
 const next = (plan: PaymentPlan) => plan.installments.find((item) => item.state === 'UPCOMING');
+/** What the debtor has paid of the plan, in cents (20/12/2026). */
+const paidAmount = (plan: PaymentPlan) => plan.installments.filter((item) => item.state === 'PAID').reduce((sum, item) => sum + item.amount, 0);
+/** The state of an installment as its badge says it: one still to come whose date has passed is « En retard ». */
+const installmentBadge = (item: PaymentPlan['installments'][number], today: string): { label: string; tone: Tone } =>
+  item.state === 'PAID'
+    ? { label: 'Payée', tone: 'success' }
+    : item.state === 'MISSED'
+      ? { label: 'Impayée', tone: 'danger' }
+      : item.date < today
+        ? { label: 'En retard', tone: 'warning' }
+        : { label: 'À venir', tone: 'neutral' };
 
 export function PlansPage() {
   const scope = useCreditorScope();
@@ -493,8 +504,12 @@ export function PlansPage() {
                             label={`Avancement de ${debtorName(row)}`}
                             layout={{ width: 72 }}
                           />
-                          <span className={`${layout.hint} ${css.count}`}>
-                            {paid(row)} / {row.installments.length}
+                          <span className={layout.text}>
+                            <span className={`${layout.hint} ${css.count}`}>
+                              {paid(row)} / {row.installments.length}
+                            </span>
+                            {/* What is already in, under the count (20/12/2026). */}
+                            <span className={`${layout.hint} ${css.count}`}>{formatCents(paidAmount(row), { decimals: 'never' })} payés</span>
                           </span>
                         </span>
                       ),
@@ -547,19 +562,44 @@ export function PlansPage() {
               description={`${companyName(current.creditor)} · ${formatExact(current.total)} en ${current.installments.length} mensualités`}
             >
               <div className={layout.stack}>
-                <ol className={layout.list}>
-                  {current.installments.map((item) => (
-                    <li key={item.number} style={{ padding: 'var(--sp-2) 0' }}>
-                      <span aria-hidden className={layout.step} data-state={item.state === 'PAID' ? 'DONE' : undefined}>
-                        {item.number}
-                      </span>
-                      <span className={layout.grow}>{formatDate(item.date)}</span>
-                      <strong className={layout.num}>{formatExact(item.amount)}</strong>
-                      <span className={item.state === 'PAID' ? layout.success : item.state === 'MISSED' ? layout.danger : layout.hint}>
-                        {{ PAID: 'Payée', MISSED: 'Impayée', UPCOMING: 'À venir' }[item.state]}
-                      </span>
-                    </li>
-                  ))}
+                {/* Where the plan stands, before its installments (20/12/2026, « Améliorer page échéancier »). */}
+                <div className={css.summary}>
+                  <Badge label={PLAN_STATE_LABELS[current.state]} tone={TONE[current.state]} />
+                  <dl className={css.sums}>
+                    <div>
+                      <dt>Payé</dt>
+                      <dd className={layout.num}>{formatCents(paidAmount(current), { decimals: 'never' })}</dd>
+                    </div>
+                    <div>
+                      <dt>Reste</dt>
+                      <dd className={layout.num}>{formatCents(current.total - paidAmount(current), { decimals: 'never' })}</dd>
+                    </div>
+                    <div>
+                      <dt>Prochaine</dt>
+                      <dd>{next(current) ? formatDate(next(current)!.date) : '—'}</dd>
+                    </div>
+                  </dl>
+                  <Progression
+                    value={(paidAmount(current) / (current.total || 1)) * 100}
+                    tone="marine"
+                    size="md"
+                    label={`${paid(current)} mensualités payées sur ${current.installments.length}`}
+                  />
+                </div>
+                <ol className={css.installments} aria-label="Mensualités">
+                  {current.installments.map((item) => {
+                    const badge = installmentBadge(item, today);
+                    return (
+                      <li key={item.number} data-state={item.state}>
+                        <span aria-hidden className={layout.step} data-state={item.state === 'PAID' ? 'DONE' : undefined}>
+                          {item.number}
+                        </span>
+                        <span className={layout.grow}>{formatDate(item.date)}</span>
+                        <strong className={layout.num}>{formatExact(item.amount)}</strong>
+                        <Badge label={badge.label} tone={badge.tone} />
+                      </li>
+                    );
+                  })}
                 </ol>
                 <PlanFacts plan={current} />
                 {current.signature && <SignatureLine key={current.id} planId={current.id} signature={current.signature} />}
