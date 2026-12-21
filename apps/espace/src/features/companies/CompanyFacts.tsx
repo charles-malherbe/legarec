@@ -1,13 +1,18 @@
 import { companyName, formatDate, siretText, vatText, type CompanyRecord } from '@legarec/contracts';
-import { companyCardOf, sameAddress, sectorOf, type CompanyCard } from '@legarec/platform';
+import { companyCardOf, sameAddress, sectorOf, shortSectorOf, type CompanyCard } from '@legarec/platform';
 import { Alerte, Carte, Icone, TexteIdentifiants } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import css from './Company.module.css';
 import { useQuery } from '@tanstack/react-query';
 
-/** The title of the activity (« Autres travaux de finition »), whose 732 titles load when a company is shown. */
+/** The titles of the activity, the short one and the official one; they load when a company is shown. */
 const useSector = (activity: string) =>
-  useQuery({ queryKey: ['naf', activity], queryFn: () => sectorOf(activity), enabled: activity !== '', staleTime: Infinity }).data ?? '';
+  useQuery({
+    queryKey: ['naf', activity],
+    queryFn: async () => ({ short: await shortSectorOf(activity), full: await sectorOf(activity) }),
+    enabled: activity !== '',
+    staleTime: Infinity,
+  }).data;
 
 const placeText = (where: { line: string; postalCode: string; city: string }) =>
   [where.line, [where.postalCode, where.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
@@ -28,7 +33,7 @@ export function CompanyFacts({ company, knownAddress = '', knownSiret = '', esta
     ['Raison sociale', companyName(company.name)],
     ['Forme juridique', company.legalForm || '—'],
     ['Création', company.createdOn ? formatDate(company.createdOn) : '—'],
-    ['Activité', company.activity ? [company.activity, sector].filter(Boolean).join(' · ') : '—'],
+    ['Activité', company.activity ? [company.activity, sector?.short].filter(Boolean).join(' · ') : '—'],
     ['Effectif', company.workforce || '—'],
     ['Taille', company.size || '—'],
   ];
@@ -42,7 +47,8 @@ export function CompanyFacts({ company, knownAddress = '', knownSiret = '', esta
       {facts.map(([label, value]) => (
         <div key={label}>
           <dt>{label}</dt>
-          <dd>
+          {/* The code and the short title on one line (21/12/2026); the official title when the pointer rests on it. */}
+          <dd {...(label === 'Activité' ? { className: css.oneLine, title: sector?.full || undefined } : {})}>
             <TexteIdentifiants text={value} />
           </dd>
         </div>

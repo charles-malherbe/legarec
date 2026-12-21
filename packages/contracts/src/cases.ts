@@ -407,7 +407,18 @@ export const caseDetail = caseListItem.extend({
 export type CaseDetail = z.infer<typeof caseDetail>;
 /** No code when none of the keys opens it any more. */
 /** `closed`: shown read only, never renewed from a closed case (question 140). */
-export const accessCodeResponse = z.object({ code: z.string().nullable(), version: z.number().int(), closed: z.boolean() });
+/**
+ * `identifier`: what the debtor types with the code (21/12/2026), the SIREN of a company or a sole trader, the reference of
+ * the case for an individual; null when the SIREN is unknown. `portalUrl`: the address of the payment portal, the same for all.
+ */
+export const accessCodeResponse = z.object({
+  code: z.string().nullable(),
+  version: z.number().int(),
+  closed: z.boolean(),
+  identifier: z.object({ kind: z.enum(['SIREN', 'REFERENCE']), value: z.string() }).nullable(),
+  portalUrl: z.url(),
+});
+export type AccessCodeResponse = z.infer<typeof accessCodeResponse>;
 /** The code that was on the screen when it was confirmed. */
 export const renewedCode = z.object({ version: z.number().int().positive().max(1_000_000) });
 export const gdprRequestKind = z.enum(['ACCESS', 'RECTIFICATION', 'OBJECTION', 'ERASURE']);

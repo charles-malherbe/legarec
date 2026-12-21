@@ -1,5 +1,7 @@
+import type { AccessCodeResponse } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { Audit } from '../../platform/audit/audit';
+import { CONFIG, type Config } from '../../platform/config/config';
 import { digest, type Binding } from '../../platform/crypto/keyring';
 import { Database } from '../../platform/database/database';
 import { conflict, forbidden, notFound } from '../../platform/errors/api-error';
@@ -27,20 +29,33 @@ export class AccessCodes {
     @Inject(Audit) private readonly audit: Audit,
     @Inject(LOGGER) private readonly logger: AppLogger,
     @Inject(AuthKeys) private readonly authKeys: AuthKeys,
+    @Inject(CONFIG) private readonly config: Config,
   ) {}
 
   /**
    * In clear for whoever acts on the case, without a trace of it (question 21). A closed case shows it, read only
    * (question 140): never drawn nor renewed from there.
    */
-  async show(caseId: string): Promise<{ code: string | null; version: number; closed: boolean }> {
+  async show(caseId: string): Promise<AccessCodeResponse> {
     const closed = await this.mayRead(caseId);
+    const access = { closed, identifier: await this.identifier(caseId), portalUrl: this.config.DEBTOR_PORTAL_URL };
     if (closed) {
       const known = await this.find(caseId);
-      return { code: known?.code ?? null, version: known?.version ?? 0, closed };
+      return { code: known?.code ?? null, version: known?.version ?? 0, ...access };
     }
     const { code, version } = await this.ensure(caseId);
-    return { code, version, closed };
+    return { code, version, ...access };
+  }
+
+  /** What the debtor types with the code, as `app.debtor_sign_in` finds them (21/12/2026); none once the case is forgotten. */
+  private async identifier(caseId: string): Promise<AccessCodeResponse['identifier']> {
+    const found = await this.database.tx.case.findUnique({
+      where: { id: caseId },
+      select: { reference: true, anonymizedAt: true, debtor: { select: { kind: true, siren: true } } },
+    });
+    if (!found || found.anonymizedAt) return null;
+    if (found.debtor.kind === 'INDIVIDUAL') return { kind: 'REFERENCE', value: found.reference };
+    return found.debtor.siren ? { kind: 'SIREN', value: found.debtor.siren } : null;
   }
 
   /** At the opening of a case: that of the debtor, drawn if they have none. */

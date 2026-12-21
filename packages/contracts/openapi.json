@@ -20906,12 +20906,39 @@
                     },
                     "closed": {
                       "type": "boolean"
+                    },
+                    "identifier": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "SIREN",
+                            "REFERENCE"
+                          ]
+                        },
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "portalUrl": {
+                      "type": "string",
+                      "format": "uri"
                     }
                   },
                   "required": [
                     "code",
                     "version",
-                    "closed"
+                    "closed",
+                    "identifier",
+                    "portalUrl"
                   ],
                   "additionalProperties": false
                 }

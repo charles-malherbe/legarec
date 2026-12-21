@@ -96,7 +96,7 @@ function CaseView({ data }: { data: CaseDetail }) {
     ['exchanges', 'Échanges', data.exchanges.length],
     ['documents', 'Documents', data.documentCount],
     // The BODACC in a tab of its own (20/12/2026), for a company or a sole trader: never for a person.
-    ...(data.bodacc.status !== 'INDIVIDUAL' ? [['bodacc', 'BODACC'] as [Tab, string]] : []),
+    ...(data.bodacc.status !== 'INDIVIDUAL' ? [['bodacc', 'Score de risque'] as [Tab, string]] : []),
   ];
   const regenerate = async () => {
     await change(`/cases/${data.id}/ai-summary`);

@@ -239,12 +239,8 @@ describe('without the API of these parts', () => {
     expect(screen.queryByRole('textbox', { name: /Objet/ })).toBeNull();
     await userEvent.click(screen.getByRole('tab', { name: /Échanges/ }));
     expect(screen.getByRole('button', { name: 'Écrire un e-mail' })).toHaveAccessibleDescription(says('emails'));
-    for (const [channel, feature] of [
-      ['Appeler', 'calls'],
-      ['E-mail', 'emails'],
-      ['SMS', 'sms'],
-    ] as const)
-      expect(screen.getByRole('link', { name: channel })).toHaveAccessibleDescription(says(feature));
+    // No link to the pages of the menu among the exchanges (21/12/2026).
+    for (const channel of ['Appeler', 'E-mail', 'SMS']) expect(screen.queryByRole('link', { name: channel })).toBeNull();
     await userEvent.click(screen.getByRole('tab', { name: /Documents/ }));
     expect(await screen.findByRole('link', { name: '+ Nouveau courrier' })).toHaveAccessibleDescription(says('letters'));
     expect(unanswered(seen)).toEqual([]);
@@ -401,7 +397,8 @@ describe('with the API of these parts, or in development', () => {
     expect(screen.getByRole('button', { name: /^E-mail : / })).not.toHaveAttribute('data-soon');
     await userEvent.click(screen.getByRole('tab', { name: /Échanges/ }));
     expect(screen.getByRole('button', { name: 'Écrire un e-mail' })).not.toHaveAttribute('data-soon');
-    for (const channel of ['Appeler', 'E-mail', 'SMS']) expect(screen.getByRole('link', { name: channel })).not.toHaveAttribute('data-soon');
+    // No link to the pages of the menu among the exchanges (21/12/2026).
+    for (const channel of ['Appeler', 'E-mail', 'SMS']) expect(screen.queryByRole('link', { name: channel })).toBeNull();
     await userEvent.click(screen.getByRole('tab', { name: /Documents/ }));
     expect(await screen.findByRole('link', { name: '+ Nouveau courrier' })).not.toHaveAttribute('data-soon');
   });

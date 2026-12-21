@@ -11,7 +11,6 @@ import { listState } from '../../shared/listState';
 import { DocumentDetail } from '../documents/DocumentDetail';
 import { DocumentList } from '../documents/DocumentList';
 import css from './CaseDocumentsTab.module.css';
-import { CreditorFileForm } from './CreditorFileForm';
 
 /**
  * « Documents » of a case (11/12/2026): those of Tous les documents that belong to it, by category, each opened under the
@@ -22,7 +21,6 @@ export function CaseDocumentsTab({ data }: { data: CaseDetail }) {
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
   const [selected, setSelected] = useState<string | null>(null);
-  const [preparing, setPreparing] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const detail = useRef<HTMLElement>(null);
   const path = `/documents/search?${new URLSearchParams({ case: data.id, category, page: String(page), size: String(size) })}`;
@@ -62,18 +60,6 @@ export function CaseDocumentsTab({ data }: { data: CaseDetail }) {
   const open = data.status !== 'SETTLED' && data.status !== 'LOST';
   return (
     <>
-      {preparing && data.canAct && (
-        <CreditorFileForm
-          data={data}
-          onClose={() => setPreparing(false)}
-          onReady={(id) => {
-            // The latest document comes first: the list shows it, opened to be read before it is shared.
-            choose('all');
-            setSelected(id);
-            setPreparing(false);
-          }}
-        />
-      )}
       <Carte
         title="Documents du dossier"
         padding="none"
@@ -81,29 +67,18 @@ export function CaseDocumentsTab({ data }: { data: CaseDetail }) {
         actionSoon={soonAt('/documents/rediger')}
         actionHref="/documents/rediger"
       >
-        {/* One bar above the list (20/12/2026, « Améliorer Documents du dossier »): the categories, then the file for the creditor. */}
         <div ref={list}>
-          {(all > 0 || (data.canAct && !preparing)) && (
+          {all > 0 && (
             <div className={css.bar}>
-              {all > 0 ? (
-                <div className={css.filters}>
-                  <Onglets
-                    label="Catégorie de documents"
-                    items={[
-                      { label: 'Tous', count: all, selected: category === 'all', pick: () => choose('all') },
-                      ...counts
-                        .filter(([key, count]) => count > 0 || key === category)
-                        .map(([key, count]) => ({ label: DOCUMENT_CATEGORIES[key], count, selected: key === category, pick: () => choose(key) })),
-                    ]}
-                  />
-                </div>
-              ) : (
-                <span />
-              )}
-              {/* « Dossier remis au créancier » (question 485): on a closed case too, its account being final. */}
-              {data.canAct && !preparing && (
-                <Bouton variant="secondary" size="sm" icon="file" label="Préparer le dossier pour le créancier" onPress={() => setPreparing(true)} />
-              )}
+              <Onglets
+                label="Catégorie de documents"
+                items={[
+                  { label: 'Tous', count: all, selected: category === 'all', pick: () => choose('all') },
+                  ...counts
+                    .filter(([key, count]) => count > 0 || key === category)
+                    .map(([key, count]) => ({ label: DOCUMENT_CATEGORIES[key], count, selected: key === category, pick: () => choose(key) })),
+                ]}
+              />
             </div>
           )}
           <DocumentList

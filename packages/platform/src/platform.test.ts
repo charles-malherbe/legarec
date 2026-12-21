@@ -68,3 +68,17 @@ describe('the sector of a company, read from its main activity (18/12/2026)', ()
     }
   });
 });
+
+it('shortens the title of an activity to 40 characters, in both nomenclatures (21/12/2026)', async () => {
+  const { sectorOf, shortSectorOf } = await import('./publicData');
+  const { NAF_SUBCLASSES } = await import('./naf');
+  const { NAF_2025_SUBCLASSES } = await import('./naf2025');
+  for (const activity of [...Object.keys(NAF_SUBCLASSES), ...Object.keys(NAF_2025_SUBCLASSES)]) {
+    const short = await shortSectorOf(activity);
+    expect(short, activity).not.toBe('');
+    expect(short.length, activity).toBeLessThanOrEqual(40);
+  }
+  expect(await shortSectorOf('46.73A')).toBe('Com. gros bois & matériaux construction');
+  expect(await shortSectorOf('43.39Z')).toBe(await sectorOf('43.39Z'));
+  expect(await shortSectorOf('')).toBe('');
+});
