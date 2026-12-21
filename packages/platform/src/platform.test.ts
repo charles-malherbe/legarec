@@ -60,6 +60,11 @@ describe('the sector of a company, read from its main activity (18/12/2026)', ()
     const { NAF_2025_SUBCLASSES } = await import('./naf2025');
     const titles = [...Object.entries(NAF_SUBCLASSES), ...Object.entries(NAF_2025_SUBCLASSES)];
     expect(new Set(titles.map(([activity]) => activity)).size).toBe(732 + 747);
-    for (const [activity, sector] of titles) expect(await companyOf(activity)).toMatchObject({ activity, sector });
+    // The card of a company reads the same tables as the search (21/12/2026).
+    const { sectorOf } = await import('./publicData');
+    for (const [activity, sector] of titles) {
+      expect(await companyOf(activity)).toMatchObject({ activity, sector });
+      expect(await sectorOf(activity)).toBe(sector);
+    }
   });
 });

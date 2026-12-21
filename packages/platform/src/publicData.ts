@@ -269,7 +269,7 @@ const managerOf = (item: NonNullable<Found['dirigeants']>[number]) =>
  * NAF 2025 in the same field: the last letter of the code tells them apart (A to F and Z, then G to L and Y), never the
  * date. The titles (732 and 747) are only loaded when a company is looked up, those of its nomenclature alone.
  */
-async function sectorOf(activity: string): Promise<string> {
+export async function sectorOf(activity: string): Promise<string> {
   if (!activity) return '';
   const titles = /[GHJKLY]$/u.test(activity) ? (await import('./naf2025')).NAF_2025_SUBCLASSES : (await import('./naf')).NAF_SUBCLASSES;
   return Object.hasOwn(titles, activity) ? titles[activity]! : '';
@@ -409,8 +409,6 @@ export type CompanyCard = Pick<
   | 'city'
   | 'managers'
 >;
-/** The official title of an activity (« 43.39Z »); empty when unknown. */
-export const sectorOf = async (activity: string): Promise<string> => (await import('./naf')).NAF_SUBCLASSES[activity] ?? '';
 /** The record kept by the API (19/12/2026), in codes and capitals as the register writes them, worded for the screens. */
 export function companyCardOf(record: {
   siren: string;
