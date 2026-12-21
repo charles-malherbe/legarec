@@ -74,8 +74,8 @@ export function BodaccCard({ data }: { data: Pick<CaseDetail, 'id' | 'bodacc'> }
   const quiet = scored ? bodacc.factors.filter((row) => row.points === 0) : [];
   return (
     <Carte
-      title="BODACC"
-      description="Annonces légales de l’entreprise et score BODACC"
+      title="Score de risque"
+      description="Score BODACC et annonces légales de l’entreprise"
       {...(bodacc.canRefresh ? { actionLabel: 'Actualiser', actionLoading: asked, onAction: () => void refresh() } : {})}
     >
       <div className={css.stack}>

@@ -9,10 +9,10 @@ import { call, mockApi, openAs } from '../../testing';
 mockApi();
 beforeEach(resetCases);
 
-const card = async () => within((await screen.findByRole('heading', { name: 'BODACC' })).closest<HTMLElement>('section')!);
+const card = async () => within((await screen.findByRole('heading', { name: 'Score de risque' })).closest<HTMLElement>('section')!);
 
 describe('the score BODACC', () => {
-  it('is on the figures of the case, with its level, and detailed factor by factor in the card « BODACC »', async () => {
+  it('is on the figures of the case, with its level, and detailed factor by factor in the section « Score de risque »', async () => {
     openAs('cl', '/debiteurs/valmont?onglet=bodacc');
     const figures = (await screen.findByText('Score BODACC')).closest('div')!;
     expect(within(figures as HTMLElement).getByText(/\/100$/u)).toBeVisible();
@@ -25,7 +25,7 @@ describe('the score BODACC', () => {
     // The score on the scale of the four levels (20/12/2026); each factor once, those that count first, the others folded.
     expect(shown.getByRole('img', { name: /^Score BODACC \d+ sur 100, risque élevé$/u })).toBeInTheDocument();
     // In its own tab, with the gauge of Recharts (20/12/2026).
-    expect(screen.getByRole('tab', { name: 'BODACC', selected: true })).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Score de risque', selected: true })).toBeVisible();
     expect(shown.getByRole('img', { name: /^Jauge du score BODACC : \d+ sur 100$/u })).toBeInTheDocument();
     expect(shown.getByRole('region', { name: 'Détail du score BODACC' })).toHaveTextContent(/^Ce qui fait le scoreProcédure collective60 \/ 90/u);
     expect(shown.getByText(/^\d+ facteurs? sans point$/u)).toBeVisible();
