@@ -118,6 +118,18 @@ describe('a code', () => {
     expect(test.logs.join('')).not.toContain(`"${shown}"`);
   });
 
+  it('comes with what the debtor types first and the address of the portal (21/12/2026)', async () => {
+    const access = async (id: string) => (await call('officerA', 'GET', `/cases/${id}/access-code`)).body;
+    const [{ reference } = { reference: '' }] = await rows<{ reference: string }>('SELECT reference FROM cases WHERE id = $1', [mine]);
+    expect(await access(mine)).toMatchObject({ identifier: { kind: 'REFERENCE', value: reference }, portalUrl: test.config.DEBTOR_PORTAL_URL });
+    // As `app.debtor_sign_in` finds them: the SIREN of a company, and nothing to type as long as it is unknown.
+    const [company] = await rows<{ id: string }>("INSERT INTO debtors (kind, name) VALUES ('COMPANY', 'Société fictive') RETURNING id");
+    const theirs = await newCase(company!.id, test.s.officerA);
+    expect(await access(theirs)).toMatchObject({ identifier: null });
+    await rows('UPDATE debtors SET siren = $2 WHERE id = $1', [company!.id, '732829320']);
+    expect(await access(theirs)).toMatchObject({ identifier: { kind: 'SIREN', value: '732829320' } });
+  });
+
   it('leaves no trace when it is shown, is kept by no browser, and is refused to whoever may not act', async () => {
     const before = await rows('SELECT 1 FROM audit_log');
     const answer = await call('officerA', 'GET', `/cases/${mine}/access-code`);
@@ -168,7 +180,7 @@ describe('a closed case', () => {
     // Never from a forgotten case, though the debtor still has open ones.
     const forgotten = await newCase(debtor, test.s.officerB, true);
     await rows('UPDATE cases SET anonymized_at = now() WHERE id = $1', [forgotten]);
-    expect((await call('officerB', 'GET', `/cases/${forgotten}/access-code`)).body).toEqual({ code: null, version: 0, closed: true });
+    expect((await call('officerB', 'GET', `/cases/${forgotten}/access-code`)).body).toMatchObject({ code: null, version: 0, closed: true, identifier: null });
     const database = new Database(test.database.url('app'));
     const officer = { kind: 'staff', userId: test.s.officerB, role: 'CLAIMS_OFFICER', delegations: [] } as const;
     try {
@@ -338,7 +350,7 @@ describe('an internal key', () => {
     const broken = Buffer.from(await cipher(of));
     broken[broken.length - 1]! ^= 1;
     await rows('UPDATE debtor_access_codes SET code_cipher = $2 WHERE debtor_id = $1', [of, broken]);
-    expect((await call('officerA', 'GET', `/cases/${id}/access-code`)).body).toEqual({ code: null, version: 1, closed: false });
+    expect((await call('officerA', 'GET', `/cases/${id}/access-code`)).body).toMatchObject({ code: null, version: 1, closed: false });
     const { id: key } = await keyOf('ACCESS_CODE_KEY');
     expect((await call('director', 'POST', `/secrets/${key}/rotate`, {})).status).toBe(204);
     expect((await renew('officerA', id)).status).toBe(204);

@@ -13564,6 +13564,13 @@ export interface operations {
                         code: string | null;
                         version: number;
                         closed: boolean;
+                        identifier: {
+                            /** @enum {string} */
+                            kind: "SIREN" | "REFERENCE";
+                            value: string;
+                        } | null;
+                        /** Format: uri */
+                        portalUrl: string;
                     };
                 };
             };

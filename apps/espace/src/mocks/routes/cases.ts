@@ -1856,6 +1856,13 @@ export const caseHandlers = [
         code: codes.get(item.id) ?? 'KXPM',
         version: codeVersions.get(item.id) ?? 1,
         closed: item.status === 'SETTLED' || item.status === 'LOST',
+        identifier:
+          item.identifier === 'Particulier'
+            ? { kind: 'REFERENCE', value: item.reference }
+            : sirenOf(item).length === 9
+              ? { kind: 'SIREN', value: sirenOf(item) }
+              : null,
+        portalUrl: 'https://paiement.legarec.fr',
       }),
     ),
   ),

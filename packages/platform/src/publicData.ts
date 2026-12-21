@@ -275,6 +275,13 @@ export async function sectorOf(activity: string): Promise<string> {
   return Object.hasOwn(titles, activity) ? titles[activity]! : '';
 }
 
+/** The title of an activity in 40 characters at most, as the Insee shortens it: for a single line (21/12/2026). */
+export async function shortSectorOf(activity: string): Promise<string> {
+  if (!activity) return '';
+  const { NAF_SHORT_TITLES } = await import('./nafShort');
+  return Object.hasOwn(NAF_SHORT_TITLES, activity) ? NAF_SHORT_TITLES[activity]! : sectorOf(activity);
+}
+
 async function recordOf(found: Found): Promise<CompanyRecord> {
   const office = found.siege;
   const person = (found.dirigeants ?? []).find((item) => item.type_dirigeant === 'personne physique' && item.nom);

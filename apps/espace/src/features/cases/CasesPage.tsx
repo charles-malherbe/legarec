@@ -390,7 +390,7 @@ export function CasesPage() {
                 </span>
               ),
             },
-            { key: 'creditor', label: 'Créancier', value: (row) => companyName(row.creditor) },
+            // No « Créancier » in the list (21/12/2026, asked by the user): it stays on the debtor page, in the scope and in the export.
             { key: 'invoices', label: 'Factures', render: (row) => <InvoicesOf row={row} /> },
             {
               key: 'amount',

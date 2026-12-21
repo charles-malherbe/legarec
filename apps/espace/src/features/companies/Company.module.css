@@ -20,3 +20,9 @@
 .read {
   font-variant-numeric: tabular-nums;
 }
+/* The activity: its code and its short title, never on two lines. */
+.oneLine {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -479,6 +479,21 @@ describe('case file', () => {
     openAs('cl', '/debiteurs/demo');
     expect(await screen.findByText('KXPM')).toBeVisible();
     expect(await (await call('cl', '/cases/demo')).text()).not.toContain('KXPM');
+    // With what the debtor types first, and the link of the portal, which holds neither (21/12/2026).
+    const access = within(screen.getByRole('heading', { name: 'Espace paiement' }).closest<HTMLElement>('section')!);
+    expect(access.getByText('Identifiant (SIREN)')).toBeVisible();
+    expect(access.getByText('512 334 871')).toBeVisible();
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    await userEvent.click(access.getByRole('button', { name: 'Ouvrir l’espace paiement' }));
+    expect(opened).toHaveBeenCalledWith('https://paiement.legarec.fr', '_blank', 'noopener,noreferrer');
+    opened.mockRestore();
+    // `setup` puts the clipboard of the tests on `navigator`.
+    const user = userEvent.setup();
+    const copied = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
+    await user.click(access.getByRole('button', { name: 'Copier le lien' }));
+    expect(copied).toHaveBeenCalledWith('https://paiement.legarec.fr');
+    expect(await screen.findByText('Lien copié.')).toBeVisible();
+    copied.mockRestore();
     await userEvent.click(screen.getByRole('button', { name: 'Régénérer le code d’accès' }));
     await confirmWith('Régénérer le code');
     expect(await screen.findByText('BRTV')).toBeVisible();
@@ -524,9 +539,16 @@ describe('case file', () => {
     expect(screen.queryByRole('button', { name: 'Régénérer le code d’accès' })).toBeNull();
   });
   it('says that a code can no longer be read, and draws another one', async () => {
-    server.use(http.get('/api/cases/demo/access-code', () => HttpResponse.json({ code: null, version: 1, closed: false }), { once: true }));
+    server.use(
+      http.get(
+        '/api/cases/demo/access-code',
+        () => HttpResponse.json({ code: null, version: 1, closed: false, identifier: null, portalUrl: 'https://paiement.legarec.fr' }),
+        { once: true },
+      ),
+    );
     openAs('cl', '/debiteurs/demo');
     expect(await screen.findByText('Illisible : régénérez-le')).toBeVisible();
+    expect(screen.getByText('SIREN à compléter')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Régénérer le code d’accès' }));
     await confirmWith('Régénérer le code');
     expect(await screen.findByText('BRTV')).toBeVisible();
@@ -565,7 +587,7 @@ describe('case file', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(opener).toHaveFocus());
   });
-  it('lists the automatic sendings with their provider, and the proofs of sending, previewed and downloaded (11/12/2026)', async () => {
+  it('lists the automatic sendings with their provider, and no file: they are in « Documents » alone (21/12/2026)', async () => {
     openAs('cl', '/debiteurs/demo');
     await userEvent.click(await screen.findByRole('tab', { name: /Échanges/ }));
     await userEvent.click(screen.getByRole('tab', { name: /^Envois automatiques/ }));
@@ -574,15 +596,7 @@ describe('case file', () => {
     expect(screen.getByText('SMS Partner')).toBeVisible();
     expect(screen.getAllByText('MySendingBox').length).toBeGreaterThan(0);
     expect(screen.queryByText('Appel sortant · 4 min 32')).toBeNull();
-    await userEvent.click(screen.getByRole('tab', { name: /Preuves d’envoi/ }));
-    const proofs = screen.getByRole('list', { name: 'Preuves d’envoi' });
-    expect(within(proofs).getByText('Preuve de dépôt')).toBeVisible();
-    expect(within(proofs).getByText('Accusé de réception signé')).toBeVisible();
-    await userEvent.click(within(proofs).getByRole('button', { name: /^Aperçu : Preuve de dépôt/ }));
-    expect(within(proofs).getByRole('button', { name: /^Fermer l’aperçu : Preuve de dépôt/ })).toHaveAttribute('aria-expanded', 'true');
-    server.use(http.get('/api/documents/:id/proof', () => HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 })));
-    await userEvent.click(within(proofs).getByRole('button', { name: /^Télécharger : Preuve de dépôt/ }));
-    expect(await screen.findByText('La preuve d’envoi n’a pas pu être téléchargée. Réessayez dans un instant.')).toBeVisible();
+    expect(screen.queryByRole('tab', { name: /Preuves d’envoi/ })).toBeNull();
   });
   it('lists the documents of the case by category, and opens one under the list (11/12/2026)', async () => {
     openAs('cl', '/debiteurs/demo');

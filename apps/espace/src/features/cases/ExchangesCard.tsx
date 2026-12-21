@@ -11,19 +11,12 @@ import layout from '@legarec/ui/layout.module.css';
 import { TexteSuivi } from '../../shared/TexteSuivi';
 import { CHANNEL, DELIVERY, THREAD_PAGES } from './exchangeBadges';
 import css from './ExchangesCard.module.css';
-import { SendingProofs } from './SendingProofs';
 
-const CHANNELS = [
-  ['/appels', 'Appeler'],
-  ['/e-mails', 'E-mail'],
-  ['/sms', 'SMS'],
-] as const;
 const FILTERS = [
   ['all', 'Tous'],
   // What left by Resend, SMS Partner or MySendingBox (11/12/2026).
   ['automatic', 'Envois automatiques'],
   ['portal', 'Espace paiement'],
-  ['proof', 'Preuves d’envoi'],
 ] as const;
 
 /** The icon of each kind of exchange, on the line of the timeline (20/12/2026). */
@@ -41,6 +34,10 @@ const CHANNEL_ICON: Record<CaseDetail['exchanges'][number]['channel'], IconName>
 const matches = (filter: (typeof FILTERS)[number][0], item: CaseDetail['exchanges'][number]) =>
   filter === 'all' || (filter === 'portal' ? item.channel.startsWith('PORTAL') : item.provider !== undefined);
 
+/**
+ * What was said with the debtor, never a file (21/12/2026): the letters and their proofs are in « Documents » alone. The
+ * signed acknowledgment stays on the line of its letter.
+ */
 export function ExchangesCard({ data }: { data: CaseDetail }) {
   const change = useChange();
   const confirm = useConfirm();
@@ -72,30 +69,21 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
   const [acknowledgment, setAcknowledgment] = useState<Acknowledgment | null>(null);
   return (
     <Carte title="Échanges avec le débiteur" padding="none">
-      <div style={{ padding: 'var(--sp-3) var(--sp-5)' }} className={layout.between}>
+      <div style={{ padding: 'var(--sp-3) var(--sp-5)' }}>
         <Onglets
           label="Filtrer les échanges"
           items={FILTERS.map(([id, label]) => ({
             label,
             // Each filter says how many it keeps (20/12/2026).
-            count: id === 'proof' ? data.proofs.length : data.exchanges.filter((item) => matches(id, item)).length,
+            count: data.exchanges.filter((item) => matches(id, item)).length,
             selected: id === filter,
             pick: () => setFilter(id),
           }))}
         />
-        {data.canAct && (
-          <span className={layout.inline}>
-            {/* A channel not ready yet stays, greyed with « Bientôt » (DECISIONS.md, 28/11/2026). */}
-            {CHANNELS.map(([href, label]) => (
-              <Bouton key={href} variant="link" size="sm" label={label} href={href} soon={soonAt(href)} />
-            ))}
-          </span>
-        )}
       </div>
-      {filter === 'proof' && <SendingProofs proofs={data.proofs} />}
       {/* A timeline (20/12/2026, « Améliorer Échanges avec le débiteur »): each exchange behind the icon of its channel, what
           the debtor sent set apart from what left the firm. */}
-      <ul className={css.timeline} hidden={filter === 'proof'}>
+      <ul className={css.timeline}>
         {items.map((item) => (
           <li key={item.id} data-in={item.channel.endsWith('_IN') || undefined}>
             <span aria-hidden className={css.dot}>
