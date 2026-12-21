@@ -1,4 +1,4 @@
-import { caseDetail, INVOICE_REFERENCE } from '@legarec/contracts';
+import { caseDetail, INVOICE_REFERENCE, invoiceReferenceText } from '@legarec/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import type { Actor } from '../../platform/database/actor';
@@ -97,9 +97,13 @@ describe('the reference of an invoice (17/12/2026)', () => {
 
   it('finds the invoice in the search of the whole space', async () => {
     const { invoice } = await withInvoice(test.s.officerA);
-    const found = await test.call('POST', '/staff/search', { as: 'officerA', body: { query: invoice.reference } });
-    expect(found.status).toBe(200);
-    expect(found.body).toContainEqual(expect.objectContaining({ kind: 'INVOICE', id: `f:${invoice.id}` }));
+    // As stored, as the screens show it, in small letters with spaces, and without any sign (21/12/2026).
+    const shown = invoiceReferenceText(invoice.reference);
+    for (const query of [invoice.reference, shown, shown.toLowerCase().replaceAll('-', ' '), shown.replaceAll('-', '')]) {
+      const found = await test.call('POST', '/staff/search', { as: 'officerA', body: { query } });
+      expect(found.status).toBe(200);
+      expect(found.body).toContainEqual(expect.objectContaining({ kind: 'INVOICE', id: `f:${invoice.id}` }));
+    }
     // Not to an officer who does not see the case.
     const hidden = await test.call('POST', '/staff/search', { as: 'officerB', body: { query: invoice.reference } });
     expect(hidden.body).not.toContainEqual(expect.objectContaining({ id: `f:${invoice.id}` }));

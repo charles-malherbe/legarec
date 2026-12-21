@@ -55,6 +55,19 @@ export const INVOICE_STATE_LABELS: Record<InvoiceState, string> = {
 };
 /** « LGR-7KQ2MZ9P »: the reference Legarec gives every invoice (17/12/2026); never a case reference (LGR-AAAA-NNNNN). */
 export const INVOICE_REFERENCE = /^LGR-[A-HJKMNP-Z2-9]{8}$/u;
+/**
+ * An invoice reference written in two blocks of four, `LGR-7KQ2-MZ9P`, easier to read out on the phone or to copy on a
+ * transfer (21/12/2026); stored and compared without the middle hyphen. Any other text is given back as it is.
+ */
+export function invoiceReferenceText(reference: string): string {
+  return INVOICE_REFERENCE.test(reference) ? `${reference.slice(0, 8)}-${reference.slice(8)}` : reference;
+}
+/** An invoice reference however it is typed: small letters, spaces, with or without hyphens (`lgr 7kq2 mz9p`). */
+const LOOSE_INVOICE_REFERENCE = /(?<![\p{L}\p{N}])LGR[\s-]*([A-HJKMNP-Z2-9]{4})[\s-]*([A-HJKMNP-Z2-9]{4})(?![\p{L}\p{N}])/giu;
+/** A text where each invoice reference, however typed, is written as stored (`LGR-7KQ2MZ9P`): for a search. */
+export function withInvoiceReferences(text: string): string {
+  return text.replace(LOOSE_INVOICE_REFERENCE, (_whole, first: string, second: string) => `LGR-${first}${second}`.toUpperCase());
+}
 const portfolioDebtor = z.object({
   id: z.string(),
   name: z.string(),

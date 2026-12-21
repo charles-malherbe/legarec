@@ -1,4 +1,4 @@
-import { companyName, formatCents, formatDate, fullName, todayInParis } from '@legarec/contracts';
+import { companyName, formatCents, formatDate, fullName, todayInParis, invoiceReferenceText } from '@legarec/contracts';
 import { Badge, Bouton, Chiffre, Identifiant, LienTelephone, Progression } from '@legarec/ui';
 import css from '../app/Debtor.module.css';
 import { useDebtor } from '../app/data';
@@ -178,7 +178,8 @@ export function HomePage() {
                 <span className={css.text}>
                   <Identifiant value={invoice.number} />
                   <small>
-                    Réf. facture <Identifiant value={invoice.reference} /> · Échue le {formatDate(invoice.dueOn)} · {formatCents(invoice.amount)}
+                    Réf. facture <Identifiant value={invoiceReferenceText(invoice.reference)} /> · Échue le {formatDate(invoice.dueOn)} ·{' '}
+                    {formatCents(invoice.amount)}
                   </small>
                 </span>
                 <Bouton

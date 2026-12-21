@@ -1,4 +1,4 @@
-import { caseDetail, formatCents, setCentsSeparator } from '@legarec/contracts';
+import { caseDetail, formatCents, invoiceReferenceText, setCentsSeparator } from '@legarec/contracts';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -18,7 +18,7 @@ describe('the statuses of the invoices (17/12/2026)', () => {
     const table = await screen.findByRole('table', { name: 'Factures du dossier' });
     const before = await detailOf('cl');
     const first = before.invoices[0]!;
-    expect(within(table).getByText(`Réf. facture ${first.reference}`)).toBeVisible();
+    expect(within(table).getByText(`Réf. facture ${invoiceReferenceText(first.reference)}`)).toBeVisible();
     // The pill of its status opens a menu of the six, the current one ticked (20/12/2026).
     await userEvent.click(within(table).getByRole('button', { name: `Statut de la facture ${first.number} : Promesse de paiement` }));
     const menu = await screen.findByRole('menu', { name: new RegExp(`^Statut de la facture ${first.number}`, 'u') });
@@ -134,7 +134,7 @@ describe('the invoices in the list of debtors (20/12/2026)', () => {
     const bubble = await screen.findByRole('dialog', { name: 'Factures de Bâtiplus SAS' });
     const first = invoices[0]!;
     expect(await within(bubble).findByText(first.number)).toBeVisible();
-    expect(within(bubble).getByText(`Réf. ${first.reference}`)).toBeVisible();
+    expect(within(bubble).getByText(`Réf. ${invoiceReferenceText(first.reference)}`)).toBeVisible();
     expect(bubble).toHaveTextContent(/Échéance \d\d\/\d\d\/\d{4}/u);
     expect(bubble).toHaveTextContent(/\d\.\d\d\s€/u);
     expect(within(bubble).getByRole('link', { name: 'Ouvrir les factures du dossier' })).toHaveAttribute('href', expect.stringMatching(/\?onglet=factures$/u));

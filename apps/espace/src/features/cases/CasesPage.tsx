@@ -21,6 +21,7 @@ import {
   type CaseListItem,
   type ReminderPreview,
   directs,
+  invoiceReferenceText,
 } from '@legarec/contracts';
 import { euros } from './amounts';
 import {
@@ -506,7 +507,7 @@ function InvoicesOf({ row }: { row: CaseListItem }) {
               <li key={invoice.id}>
                 <span className={layout.text}>
                   <strong>{invoice.number}</strong>
-                  <span className={layout.hint}>Réf. {invoice.reference}</span>
+                  <span className={layout.hint}>Réf. {invoiceReferenceText(invoice.reference)}</span>
                   <span className={layout.hint}>
                     Échéance {formatDate(invoice.due)}
                     {invoice.daysLate > 0 ? ` · ${invoice.daysLate} j de retard` : ''}
