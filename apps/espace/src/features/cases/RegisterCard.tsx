@@ -215,8 +215,8 @@ export function RegisterCard({ data, onCorrect }: RegisterCardProps) {
             onAction={onCorrect}
           />
         )}
-        <CompanyFacts company={shown} knownAddress={data.mainContact.address} knownSiret={register?.siret} establishment={elsewhere} withManagers />
-        <span className={layout.hint}>{companySource(live ? undefined : data.company?.checkedAt)} Rien n’est modifié dans le dossier.</span>
+        <CompanyFacts company={shown} knownAddress={data.mainContact.address} knownSiret={register?.siret} establishment={elsewhere} />
+        <span className={layout.hint}>{companySource(live ? undefined : data.company?.checkedAt)}</span>
       </div>
     </Carte>
   );
