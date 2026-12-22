@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { EtatListe } from './EtatListe';
 import css from './VisionneuseDocument.module.css';
+import { lazyPart } from './lazyPart';
 
-const Moteur = lazy(() => import('./VisionneuseMoteur'));
+const Moteur = lazyPart(() => import('./VisionneuseMoteur'), 'default', { ask: true });
 
 export interface VisionneuseDocumentProps {
   /** The file itself, already read from the API: nothing is fetched here, from anywhere. */

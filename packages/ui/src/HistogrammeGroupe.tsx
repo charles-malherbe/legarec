@@ -1,9 +1,10 @@
-import { lazy, Suspense, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { Suspense, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { Chiffre } from './Chiffre';
 import css from './HistogrammeGroupe.module.css';
+import { lazyPart } from './lazyPart';
 
 // The bars are only loaded with it: their library is heavy.
-const BarresGroupees = lazy(() => import('./BarresGroupees').then((module) => ({ default: module.BarresGroupees })));
+const BarresGroupees = lazyPart(() => import('./BarresGroupees'), 'BarresGroupees');
 
 export interface HistogrammeGroupeProps {
   /** A period each, in order: its label, and its value of each series, in the order of `series`. */

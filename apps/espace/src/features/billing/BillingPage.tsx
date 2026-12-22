@@ -49,9 +49,10 @@ import {
   ChampChoix,
   ChoixCartes,
   type ChoixCarte,
+  lazyPart,
 } from '@legarec/ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
@@ -71,7 +72,7 @@ const TABS: [BillingType, string][] = [
   ['CONTRACT', 'Contrats'],
 ];
 /** Their library of charts is heavy: read when the page opens. */
-const BillingCharts = lazy(() => import('./BillingCharts'));
+const BillingCharts = lazyPart(() => import('./BillingCharts'), 'default', { ask: true });
 /** Tab and type « Avoir », added after the others (question 69, V4). */
 type Kind = BillingType | 'CREDIT_NOTE';
 const LIST_TABS: [Kind, string][] = [...TABS, ['CREDIT_NOTE', 'Avoirs']];
