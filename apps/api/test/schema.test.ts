@@ -455,6 +455,8 @@ describe('rights of the roles inside', () => {
       'company_records SELECT (active, activity, ceased_on, checked_at, city, created_on, found, legal_category, managers, name, postal_code, siren, siret, size, street, workforce)',
       // What Société Contacts publishes for a company (22/12/2026).
       'company_contacts SELECT (checked_at, emails, phones, siren)',
+      // Its search by SIRET, asked by a click.
+      'company_contact_searches SELECT (asked_at, emails, outcome, phones, siret)',
       'debtor_bodacc SELECT (announcements, checked_at, debtor_id, factors, level, score, siren)',
     ],
     legarec_worker: [
@@ -597,6 +599,10 @@ describe('rights of the roles inside', () => {
       'debtor_announcements INSERT (accounts_closed_on, administrator, bodacc_id, changes, court, debtor_id, family, kind, nature, published_on, registered_on, seller, summary, url)',
       'debtor_announcements SELECT (accounts_closed_on, administrator, bodacc_id, changes, court, debtor_id, family, id, kind, nature, published_on, recorded_at, registered_on, seller, summary, url)',
       // The register of companies, kept by the worker (19/12/2026).
+      'company_contact_searches DELETE (*)',
+      'company_contact_searches INSERT (asked_at, emails, outcome, phones, request, siret)',
+      'company_contact_searches SELECT (asked_at, emails, outcome, phones, request, siret)',
+      'company_contact_searches UPDATE (asked_at, emails, outcome, phones, request)',
       'company_contacts DELETE (*)',
       'company_contacts INSERT (checked_at, emails, phones, siren)',
       'company_contacts SELECT (checked_at, emails, phones, siren)',

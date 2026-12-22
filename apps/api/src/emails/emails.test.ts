@@ -462,6 +462,7 @@ describe('staff message', () => {
     expect(service.remaining(sender.email)).toBe(HOURLY_QUOTA);
   });
   it('splits paragraphs at blank lines and protects amounts', () => {
+    expect(toBlocks('[12 000 €](https://x.fr/a)')).toEqual([{ paragraph: [{ text: '12\u00a0000\u00a0€', href: 'https://x.fr/a' }] }]);
     expect(toBlocks('A\r\n\r\n4 320,00 €\n \n\nB')).toEqual([
       { paragraph: [{ text: 'A' }] },
       { paragraph: [{ text: '4 320,00 €' }] },

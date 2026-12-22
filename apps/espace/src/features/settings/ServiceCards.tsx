@@ -159,9 +159,7 @@ function TelephonyState({ data }: { data: SettingsSection }) {
           id: 'address',
           label: 'Adresse du standard',
           hint: api ? (
-            <>
-              L’adresse web de votre 3CX, en https. <To to={SECRETS}>Secrets et clés</To>
-            </>
+            'L’adresse web de votre 3CX, en https. Au même endroit que ses clés.'
           ) : (
             <>
               Avec cette licence, elle ne sert qu’au bouton « Ouvrir 3CX » de la page Appels. <To to={SECRETS}>Secrets et clés</To>
@@ -234,11 +232,7 @@ function SmsState({ data }: { data: SettingsSection }) {
         {
           id: 'answers',
           label: 'Réponses des débiteurs',
-          hint: (
-            <>
-              Reçues à l’« Adresse de l’API » : <To to={SECRETS}>Secrets et clés</To>
-            </>
-          ),
+          hint: 'Reçues à l’« Adresse de l’API », saisie dans Secrets et clés.',
           state: 'Automatique',
           tone: 'neutral',
         },
@@ -314,7 +308,7 @@ function BankState({ data }: { data: SettingsSection }) {
           {connection?.status === 'ACTIVE' && connection.consentUntil
             ? `Valable jusqu’au ${formatDate(connection.consentUntil)}. `
             : 'Donné pour 90 jours par le Directeur. '}
-          <To to="/comptabilite?onglet=banque">Comptabilité › Banque</To>
+          <To to="/tresorerie?onglet=banque">Trésorerie › Banque</To>
         </>
       ),
       ...(connection
@@ -577,7 +571,7 @@ function BankGuide() {
             'Le compte dédié est lu quatre fois par jour. Sans connexion, un relevé CAMT.053 ou OFX s’importe à la main.',
             'Chaque crédit est comparé aux dossiers et, si le pointage est actif, aux factures impayées.',
             <>
-              Un collaborateur valide dans <To to="/comptabilite?onglet=banque">Comptabilité › Banque</To>, ou l’application pointe seule un virement sûr.
+              Un collaborateur valide dans <To to="/tresorerie?onglet=banque">Trésorerie › Banque</To>, ou l’application pointe seule un virement sûr.
             </>,
           ]}
         />

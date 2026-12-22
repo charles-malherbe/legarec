@@ -17,13 +17,29 @@ export interface TicketMontantsProps {
   /** The caption is said but not shown: the card around it already names it. */
   hideCaption?: boolean;
   lines: LigneTicket[];
+  /** Inside a table (the detail of a row): a list of the same three columns, never a table in a table (22/12/2026). */
+  list?: boolean;
 }
 
 /**
  * An accounting ticket (17/12/2026): labels on the left, amounts on the right in one column of aligned figures, each sign
  * in its own narrow column, a rule before each total. A real table: a screen reader says « Intérêts, + 512.30 € ».
  */
-export function TicketMontants({ caption, hideCaption, lines }: TicketMontantsProps) {
+export function TicketMontants({ caption, hideCaption, lines, list }: TicketMontantsProps) {
+  if (list)
+    return (
+      <dl aria-label={caption} className={css.list}>
+        {lines.map((line) => (
+          <div key={line.label} data-total={line.total || undefined}>
+            <dt>{line.label}</dt>
+            <dd>
+              <span aria-hidden={line.sign === '=' || undefined}>{line.sign ?? ''}</span>
+              <span>{line.value}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    );
   return (
     <table className={css.ticket}>
       <caption className={hideCaption ? css.hidden : css.caption}>{caption}</caption>

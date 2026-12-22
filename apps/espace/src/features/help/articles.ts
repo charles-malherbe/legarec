@@ -119,7 +119,7 @@ export const ARTICLES: Article[] = [
               ['Portefeuille', 'Débiteurs, Créanciers'],
               ['Recouvrement', 'Relances, Appels, Échéanciers, Contentieux'],
               ['Communication', 'E-mails, SMS, Suivi des courriers, Tous les documents'],
-              ['Finances', 'Facturation, Reversements, Comptabilité'],
+              ['Finances', 'Facturation, Trésorerie (reversements, banque, commission)'],
             ],
           },
           {
@@ -596,13 +596,13 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Vue d’ensemble : synthèse, contact principal (nom et fonction s’ils sont connus, sinon « Contact principal non renseigné » ; adresse sur deux lignes, rue puis code postal et ville), mandat, scénario de relance, et les 5 dernières actions de l’historique (« Voir tout l’historique » ouvre l’onglet « Historique », page par page, 25 actions par page).',
-              'Factures (17/12/2026) : chaque facture du dossier, avec son « N° facture » (celui du créancier), sa « Réf. facture » (la référence Legarec, « LGR- » suivi de 8 lettres et chiffres, unique et jamais modifiée, affichée en deux blocs de quatre, « LGR-7KQ2-MZ9P », pour la lire au téléphone ; la recherche en haut de page la retrouve tapée en minuscules, avec ou sans tirets ni espaces), son échéance et son retard, « Total à payer », « Reste à payer » et son statut (sur un téléphone, une fiche par facture). Chaque statut a sa couleur, en pastille ; un clic sur la pastille d’une facture ouvre la liste des statuts. Les pastilles « Statut des factures », au-dessus du tableau, n’affichent que les factures d’un statut (« Tous les statuts » les montre toutes). « Détail » ouvre le ticket de ses montants : Montant principal + Intérêts + Frais = Total à payer, puis − Total payé = Reste à payer quand un paiement lui a été imputé ; sous le tableau, le même ticket pour toutes les factures du dossier.',
+              'Factures (17/12/2026) : chaque facture du dossier, avec son « N° facture » (celui du créancier), sa « Réf. facture » (la référence Legarec, « LGR- » suivi de 8 lettres et chiffres, unique et jamais modifiée, affichée en deux blocs de quatre, « LGR-7KQ2-MZ9P », pour la lire au téléphone ; la recherche en haut de page la retrouve tapée en minuscules, avec ou sans tirets ni espaces), son échéance et son retard, « Total à payer », « Reste à payer » et son statut (sur un téléphone, une fiche par facture). Chaque statut a sa couleur, en pastille ; un clic sur la pastille d’une facture ouvre la liste des statuts. Les pastilles « Statut des factures », au-dessus du tableau, n’affichent que les factures d’un statut (« Tous les statuts » les montre toutes) ; seuls les statuts présents dans le dossier y sont. Un clic sur une facture, ou sur « Détail », ouvre juste dessous ses dates, son retard, la part déjà payée et le ticket de ses montants : Montant principal + Intérêts + Frais = Total à payer, puis − Total payé = Reste à payer quand un paiement lui a été imputé ; sous le tableau, le même ticket pour toutes les factures du dossier.',
               'Historique : toutes les actions, avec leur auteur. Quand le débiteur se connecte à l’espace de paiement avec son code d’accès, la ligne « Espace consulté le … » (date et heure) s’y ajoute, au plus une fois par jour ; le créancier ne la voit pas.',
               'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, « Lire la transcription » sur un appel résumé par l’assistant IA, pour le Directeur, le Responsable du recouvrement et le Développeur, chaque écoute et chaque lecture au journal d’audit) et messages de l’espace paiement, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès. « Envois automatiques » ne garde que ce qui est parti par Resend (e-mails), SMS Partner (SMS) ou MySendingBox (courriers), le nom du service sur chaque ligne ; les fichiers (copie du courrier, preuve de dépôt, accusé de réception) sont dans l’onglet « Documents » ([Suivre un courrier](/aide/envoyer-une-relance#suivi-courrier)).',
               'Documents : les courriers, pièces et quittances du dossier, par catégorie. Un clic sur un document l’ouvre sous la liste : aperçu, statut, « Télécharger », « Partager au créancier », « Envoyer » et « Historique », comme dans [Documents](/documents) ; « Retour à la liste » le referme.',
               'Déposer des fichiers dans un dossier : au-dessus des documents d’un dossier ouvert sur lequel vous agissez, glissez des PDF ou des images dans « Déposez des fichiers dans ce dossier » (10 Mo au plus par fichier, plusieurs à la fois), ou utilisez « Choisir des fichiers », puis « Déposer ». La confirmation récapitule le dossier, chaque fichier et sa taille. Chaque fichier affiche ensuite son état : « Envoi en cours… », « Déposé », ou « Refusé » avec la raison ; la liste se met à jour. Un fichier déposé va dans ce dossier seulement, même s’il cite la facture d’un autre dossier : dans « Factures du créancier » s’il cite une seule facture du dossier (le débiteur la télécharge alors dans son espace, une fois le fichier analysé par l’antivirus), sinon dans « Justificatifs et preuves ». Le Directeur, en lecture seule sur le dossier d’un autre collaborateur, ne voit pas cette zone, et un dossier réglé ou irrécouvrable n’en a pas.',
               'Échanges : chaque échange sur une frise, derrière l’icône de son canal, ce que le débiteur a envoyé sur fond bleu ; chaque filtre dit combien il en garde.',
-              'Contacts (22/12/2026) : les adresses e-mail et les téléphones du débiteur, avec leur état, leur origine, « Appeler » ou « Écrire », et « Modifier » pour vérifier un contact, le marquer invalide ou en faire celui par défaut. Quand le dossier ne dit pas à qui est une adresse, l’écran propose le nom qu’elle laisse deviner (« p.nom@… ») avec la mention « nom supposé d’après l’adresse » : à confirmer. « Ajouter un contact » en saisit un. « Contacts proposés » montre ce que l’entreprise publie d’après Société Contacts, le premier e-mail et le premier téléphone étant « Suggéré par défaut » ; rien n’entre dans le dossier sans « Ajouter ». Cette lecture demande une clé dans Secrets et clés, ne concerne que les sociétés et se refait au plus une fois par mois.',
+              'Contacts (22/12/2026) : les adresses e-mail et les téléphones du débiteur, avec leur état, « Appeler » ou « Écrire », et « Modifier » pour vérifier un contact, le marquer invalide ou en faire celui par défaut. Quand le dossier ne dit pas à qui est une adresse, l’écran affiche le nom qu’elle laisse deviner (« p.nom@… ») : il est supposé, vérifiez-le avant de vous y fier. « Ajouter un contact » en saisit un. « Contacts proposés » montre ce que l’entreprise publie d’après Société Contacts, le premier e-mail et le premier téléphone étant « Suggéré par défaut » ; rien n’entre dans le dossier sans « Ajouter ». Cette lecture demande une clé dans Secrets et clés, ne concerne que les sociétés et se refait au plus une fois par mois. « Chercher le numéro par SIRET » lance une recherche sur le web pour l’établissement du débiteur : elle prend quelques minutes, compte dans votre abonnement Société Contacts et se refait au plus une fois par mois.',
               'Documents : les catégories, puis la liste, et sous elle la zone pour déposer des fichiers.',
               '« Ajouter une note », dans l’historique : par défaut, la note reste dans l’équipe. Avec « Visible aussi du créancier », et après confirmation, le créancier la lit dans le détail du dossier de son espace (« Note du cabinet ») et dans son rapport mensuel, sans votre nom ; le code d’accès du débiteur y est masqué. Une note ne se modifie ni ne se retire.',
               'Score : pour une entreprise ou un entrepreneur individuel, le score BODACC en jauge, ce qui le fait et les annonces publiées ([détail](/aide/statuts-dossier#score-bodacc)).',
@@ -749,7 +749,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['creer-un-dossier', 'envoyer-une-relance', 'enregistrer-un-paiement'],
-    updated: '19/12/2026',
+    updated: '22/12/2026',
   },
   // Créanciers
   {
@@ -877,7 +877,7 @@ export const ARTICLES: Article[] = [
     title: 'Comprendre un relevé de reversement',
     summary: 'Comment les sommes encaissées deviennent un virement au créancier, avec sa commission et son relevé.',
     audience: 'Directeur, Responsable par délégation ; à expliquer aux créanciers',
-    screens: [{ label: 'Reversements', href: '/facturation/reversements' }],
+    screens: [{ label: 'Trésorerie › Reversements', href: '/tresorerie' }],
     sections: [
       {
         id: 'calcul',
@@ -1525,7 +1525,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un virement reçu sur le compte dédié peut aussi être rapproché depuis [Comptabilité › Banque](/comptabilite?onglet=banque) : quand son libellé porte la référence du dossier et qu’un virement « À rapprocher » du même montant l’attend, l’application le rapproche d’elle-même, avec le même effet que « Rapprocher (virement) ».',
+            text: 'Un virement reçu sur le compte dédié peut aussi être rapproché depuis [Trésorerie › Banque](/tresorerie?onglet=banque) : quand son libellé porte la référence du dossier et qu’un virement « À rapprocher » du même montant l’attend, l’application le rapproche d’elle-même, avec le même effet que « Rapprocher (virement) ».',
           },
         ],
       },
@@ -1677,7 +1677,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Une facture émise ne se modifie pas : « Avoir » crée un avoir qui l’annule, et la facture passe « Annulée par avoir ». Depuis [Reversements](/facturation/reversements), « Préparer l’avoir » ouvre l’avoir sur la facture de commission d’un reversement, motif prérempli. « Dupliquer » repart d’un document existant ; « PDF » le télécharge, avec le cabinet et le client tels qu’ils étaient à son émission (une ancienne facture de commission, ou une facture validée quand une valeur du cabinet était entre crochets, imprime ceux du jour). Le créancier retrouve ses factures et avoirs en PDF dans son espace, rubrique Reversements.',
+            text: 'Une facture émise ne se modifie pas : « Avoir » crée un avoir qui l’annule, et la facture passe « Annulée par avoir ». Depuis [Trésorerie › Reversements](/tresorerie), « Préparer l’avoir » ouvre l’avoir sur la facture de commission d’un reversement, motif prérempli. « Dupliquer » repart d’un document existant ; « PDF » le télécharge, avec le cabinet et le client tels qu’ils étaient à son émission (une ancienne facture de commission, ou une facture validée quand une valeur du cabinet était entre crochets, imprime ceux du jour). Le créancier retrouve ses factures et avoirs en PDF dans son espace, rubrique Reversements.',
           },
           {
             kind: 'p',
@@ -1696,7 +1696,7 @@ export const ARTICLES: Article[] = [
     summary: 'Contrôler, valider puis marquer versés les reversements aux créanciers.',
     audience: 'Directeur, Responsable par délégation administrative',
     role: 'Directeur',
-    screens: [{ label: 'Reversements', href: '/facturation/reversements' }],
+    screens: [{ label: 'Trésorerie › Reversements', href: '/tresorerie' }],
     sections: [
       {
         id: 'etapes',
@@ -1705,7 +1705,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Facturation › Reversements](/facturation/reversements). Le lot regroupe les chèques encaissés et virements rapprochés depuis le dernier lot.',
+              'Ouvrez [Trésorerie › Reversements](/tresorerie). Le lot regroupe les chèques encaissés et virements rapprochés depuis le dernier lot.',
               'Contrôlez chaque ligne. « Retenir » reporte un créancier au lot suivant, avec un motif noté au journal d’audit.',
               '« Valider le lot » : une facture de commission est émise pour chaque créancier versé.',
               'Saisissez les virements à la banque, puis « Marquer comme versés ». Chaque créancier versé dont l’espace est ouvert reçoit alors un e-mail « Reversement et facture » à chaque compte actif de son espace ; le relevé et la facture l’y attendent.',
@@ -1757,23 +1757,23 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Quand le Directeur a fixé une date de bascule dans [Paramètres › Facturation](/parametres/facturation), un paiement devenu définitif à partir de ce jour est reversé en entier : le lot n’en retient plus la commission (les frais d’ouverture d’un dossier restent retenus). Sa commission est facturée à part, chaque mois, dans [Comptabilité › Commission](/comptabilite). Un paiement définitif avant ce jour garde l’ancienne règle : jamais un paiement n’est à la fois retenu et facturé.',
+            text: 'Quand le Directeur a fixé une date de bascule dans [Paramètres › Facturation](/parametres/facturation), un paiement devenu définitif à partir de ce jour est reversé en entier : le lot n’en retient plus la commission (les frais d’ouverture d’un dossier restent retenus). Sa commission est facturée à part, chaque mois, dans [Trésorerie › Commission](/tresorerie?onglet=commission). Un paiement définitif avant ce jour garde l’ancienne règle : jamais un paiement n’est à la fois retenu et facturé.',
           },
         ],
       },
     ],
     related: ['releve-de-reversement', 'factures-et-avoirs', 'comptabilite'],
-    updated: '19/12/2026',
+    updated: '22/12/2026',
   },
   {
     slug: 'comptabilite',
     category: 'billing',
-    title: 'Comptabilité : commission mensuelle et banque',
+    title: 'Trésorerie : banque et commission mensuelle',
     summary: 'Facturer la commission chaque mois par créancier, et associer les crédits du compte dédié aux paiements des dossiers.',
     audience: 'Directeur, Responsable et Développeur',
     role: 'Directeur',
     screens: [
-      { label: 'Comptabilité', href: '/comptabilite' },
+      { label: 'Trésorerie', href: '/tresorerie' },
       { label: 'Paramètres › Facturation', href: '/parametres/facturation' },
     ],
     sections: [
@@ -1795,8 +1795,8 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Chaque début de mois, l’application prépare un brouillon par créancier avec les paiements devenus définitifs le mois précédent : dossier, débiteur, date, montant payé, taux du mandat (amiable ou contentieux) et commission hors taxes.',
-              'En haut de [Comptabilité](/comptabilite), quatre chiffres : la commission à facturer et celle déjà facturée (TTC, avoirs non déduits), les virements reçus à associer et la part des virements rapprochés. « Commission à facturer » et « Virements à associer » ouvrent leur section.',
-              'Ouvrez [Comptabilité](/comptabilite), section « Commission », et vérifiez les lignes. Un paiement qui n’est plus définitif (chèque impayé avant la facture) est marqué « Plus définitif » et laissé hors de la facture.',
+              '[Trésorerie](/tresorerie) réunit depuis le 22/12/2026 les anciennes pages Reversements et Comptabilité, en trois sections : « Reversements », « Banque », « Commission ». En haut, quatre chiffres : ce qui est à verser aux créanciers, les virements reçus à associer, la part des virements rapprochés et la commission à facturer (TTC). Un clic sur un montant ouvre sa section.',
+              'Ouvrez [Trésorerie › Commission](/tresorerie?onglet=commission) et vérifiez les lignes. Un paiement qui n’est plus définitif (chèque impayé avant la facture) est marqué « Plus définitif » et laissé hors de la facture.',
               '« Émettre la facture » : la confirmation reprend le total hors taxes, la TVA à 20 % et le total TTC. La facture prend le prochain numéro de la série FA-, échoit à 30 jours et rejoint [Facturation](/facturation) : PDF, envoi, avoir et « Marquer réglée » comme toute facture.',
             ],
           },
@@ -1877,7 +1877,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les propositions sont dans l’onglet « Propositions » de [Comptabilité › Banque](/comptabilite?onglet=banque), avec les factures, leur reste dû, la raison et l’écart. « Valider » puis confirmez : appliqué une minute plus tard, « Annuler » dans le message. « Rejeter » ne propose plus ce dossier pour ce virement ; sans autre proposition, le virement passe dans « À associer ». Les boutons n’apparaissent que sur les dossiers où vous pouvez agir.',
+            text: 'Les propositions sont dans l’onglet « Propositions » de [Trésorerie › Banque](/tresorerie?onglet=banque), avec les factures, leur reste dû, la raison et l’écart. « Valider » puis confirmez : appliqué une minute plus tard, « Annuler » dans le message. « Rejeter » ne propose plus ce dossier pour ce virement ; sans autre proposition, le virement passe dans « À associer ». Les boutons n’apparaissent que sur les dossiers où vous pouvez agir.',
           },
           {
             kind: 'p',
@@ -1891,7 +1891,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['valider-les-reversements', 'enregistrer-un-paiement', 'factures-et-avoirs'],
-    updated: '21/12/2026',
+    updated: '22/12/2026',
   },
   // Canaux
   {
@@ -2058,7 +2058,9 @@ export const ARTICLES: Article[] = [
               'Dans un nouveau message, « Destinataire » cherche dès deux caractères parmi les adresses connues : tapez une adresse, un nom, un débiteur, un créancier ou une référence de dossier. La liste propose les contacts des dossiers sur lesquels vous agissez (« Débiteur · … · LGR-… ») et ceux des créanciers (« Créancier · … »). En choisir un rattache le message à son dossier, ou à son créancier, ce que l’aide sous le champ et la confirmation rappellent ; dès que le destinataire répond, la conversation apparaît dans E-mails avec son dossier, ou avec « Créancier lié ». Vous pouvez aussi saisir une adresse libre : une adresse qu’un dossier connaît est rattachée à ce dossier, les autres à aucun.',
               'Si aucune adresse ne s’affiche, l’aide sous « Destinataire » dit pourquoi : aucune adresse connue pour cette recherche, ou des adresses trouvées dans des dossiers que vous ne suivez pas, auxquelles seul leur gestionnaire peut écrire.',
               '« Modèles proposés » : un clic remplit l’objet et le message. Les modèles suivent le destinataire, débiteur ou créancier ; un objet que vous avez écrit vous-même est gardé.',
+              '« Tableau récapitulatif » ajoute à votre message, sans l’effacer, les montants du dossier : montant principal, intérêts, frais, total à payer, total payé et reste à payer, avec les factures concernées. Il apparaît dès qu’un débiteur est choisi, et dans la liste « Modèle » d’une réponse. Les montants sont ceux du moment : relisez-les si vous reprenez un brouillon.',
               'Le bouton « Tableau » de la barre d’outils ajoute un tableau, dont la première ligne donne les titres. Une seconde barre permet alors d’ajouter ou de supprimer une ligne, une colonne ou le tableau : 6 colonnes et 50 lignes au plus.',
+              'Le bouton « Lien » ajoute un lien : indiquez l’adresse d’une page (https://…) ou une adresse e-mail, et le texte à afficher. Sélectionnez d’abord des mots pour en faire un lien. Le curseur dans un lien, le même bouton le modifie ou le retire. Une adresse https tapée en entier devient un lien toute seule.',
               '« Proposer un objet avec l’IA » lit votre message et propose un objet neutre, sans nom ni montant. « Appliquer » le place dans « Objet », « Annuler » remet le vôtre. Il faut un message rattaché au dossier d’un débiteur, et la fonction « Objet des e-mails » activée dans [Paramètres › Assistant IA](/parametres/ia).',
               '« Enregistrer le brouillon » garde le message, son destinataire et son dossier ou son créancier dans « Brouillons », où « Reprendre » le rouvre et « Supprimer » l’efface (« Annuler » dans le message qui suit le rétablit).',
               'Depuis [Facturation](/facturation), « Envoyer » d’une facture ou d’un avoir ouvre un nouveau message vers un contact du créancier, avec le PDF joint ; ce message ne s’enregistre pas en brouillon.',

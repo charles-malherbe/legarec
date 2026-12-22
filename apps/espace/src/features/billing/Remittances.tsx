@@ -1,6 +1,5 @@
 import {
   companyName,
-  formatCents,
   formatExact,
   formatDate,
   REMITTANCE_STATE_LABELS,
@@ -16,13 +15,14 @@ import {
   type RemittanceRow,
   type RemittanceState,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, EtatListe, Onglets, PageHeader, Tableau, useConfirm, usePages, useToast, type Tone } from '@legarec/ui';
-import { useState } from 'react';
+import { Alerte, Badge, Bouton, Carte, EtatListe, Onglets, Tableau, useConfirm, usePages, useToast, type Tone } from '@legarec/ui';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
 import { useStatementPdf } from './billingPdf';
 import type { CreditNotePrefill } from './CreditNotes';
+import layout from '@legarec/ui/layout.module.css';
 import css from './Remittances.module.css';
 
 const TONES: Record<RemittanceState, Tone> = {
@@ -323,13 +323,16 @@ function Clawbacks() {
   );
 }
 
-/** Validation des reversements (docs/propositions, écran 3): the Director, or the manager acting for them. */
-export function RemittancesPage() {
+export type Retained = { creditorId: string; reason: string }[];
+/**
+ * « Reversements », a section of Trésorerie since 22/12/2026 (docs/propositions, écran 3): the Director validates, or the
+ * manager acting for them. `retained`: held by the page, so that another section opened meanwhile does not lose it.
+ */
+export function Remittances({ retained, setRetained }: { retained: Retained; setRetained: Dispatch<SetStateAction<Retained>> }) {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
   const [tab, setTab] = useState<Tab>('draft');
-  const [retained, setRetained] = useState<{ creditorId: string; reason: string }[]>([]);
   const [detailOf, setDetailOf] = useState<string | null>(null);
   const draft = useApi(remittanceDraft, '/remittances/draft');
   const batches = useApi(remittanceBatches, '/remittances');
@@ -417,50 +420,6 @@ export function RemittancesPage() {
 
   return (
     <>
-      <PageHeader
-        title="Reversements"
-        loading={draft.isPending}
-        description={data ? `Paiements définitifs jusqu’au ${formatDate(data.until)}` : ' '}
-        statsLabel="Lot à valider"
-        stats={[
-          { label: 'À verser', value: data ? formatCents(total, { decimals: 'never' }) : '', sub: `${ready.length} virement${ready.length > 1 ? 's' : ''}` },
-          {
-            label: 'Encaissé',
-            value: data
-              ? formatCents(
-                  sum((row) => row.collected),
-                  { decimals: 'never' },
-                )
-              : '',
-            sub: `${sum((row) => row.payments)} encaissements`,
-          },
-          {
-            label: 'Honoraires TTC',
-            value: data
-              ? formatCents(
-                  sum((row) => row.feesGross),
-                  { decimals: 'never' },
-                )
-              : '',
-            sub: `${ready.filter((row) => row.feesGross > 0).length} factures de commission`,
-          },
-          {
-            label: 'Reporté',
-            value: data
-              ? formatCents(
-                  deferred.reduce((all, row) => all + row.collected, 0),
-                  { decimals: 'never' },
-                )
-              : '',
-            sub: `${deferred.length} créancier${deferred.length > 1 ? 's' : ''} sous le seuil`,
-            tone: deferred.length ? 'warning' : undefined,
-          },
-        ]}
-        actions={[
-          { label: 'Facturation', href: '/facturation' },
-          ...(tab === 'draft' && ready.length ? [{ label: 'Valider le lot', primary: true, kbd: 'N', onPress: validate }] : []),
-        ]}
-      />
       <Onglets
         label="Étapes des reversements"
         items={TABS.map(([id, label]) => ({
@@ -499,7 +458,24 @@ export function RemittancesPage() {
               actionHref={`/creanciers/${row.creditorId}`}
             />
           ))}
-          <Carte title="Lot à valider" badge="À valider" badgeTone="warning" description="Calculé par l’application, non modifiable à la main." padding="none">
+          <Carte
+            title="Lot à valider"
+            badge="À valider"
+            badgeTone="warning"
+            description={
+              data
+                ? `Paiements définitifs jusqu’au ${formatDate(data.until)}, calculé par l’application, non modifiable à la main.`
+                : 'Calculé par l’application, non modifiable à la main.'
+            }
+            padding="none"
+            footer={
+              ready.length > 0 && (
+                <div className={layout.end}>
+                  <Bouton label="Valider le lot" kbd="N" onPress={validate} />
+                </div>
+              )
+            }
+          >
             <Tableau
               caption="Reversements du lot à valider"
               hideCaption
@@ -526,6 +502,9 @@ export function RemittancesPage() {
               <strong>
                 {ready.length} virement{ready.length > 1 ? 's' : ''} · {formatExact(total)} à verser.
               </strong>{' '}
+              {ready.length > 0 && `Encaissé ${formatExact(sum((row) => row.collected))}, honoraires ${formatExact(sum((row) => row.feesGross))} TTC. `}
+              {deferred.length > 0 &&
+                `${formatExact(deferred.reduce((all, row) => all + row.collected, 0))} reportés : ${deferred.length} créancier${deferred.length > 1 ? 's' : ''} sous le seuil. `}
               Seuls comptent les chèques encaissés et les virements rapprochés. Honoraires retenus TVA comprise ; frais refacturés jamais déduits.
             </p>
           </Carte>

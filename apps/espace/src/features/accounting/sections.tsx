@@ -1,14 +1,13 @@
+import type { bankData, commissionData } from '@legarec/contracts';
 import {
   BANK_CONNECTION_LABELS,
   BANK_INSTITUTIONS,
   BANK_STATUS_LABELS,
-  bankData,
   bankImported,
   bankMatched,
   bankProposals,
   bankSynced,
   COMMISSION_LINE_LABELS,
-  commissionData,
   commissionIssued,
   companyName,
   formatCents,
@@ -24,23 +23,7 @@ import {
   type CommissionLine,
 } from '@legarec/contracts';
 import { api, ApiError, upload } from '@legarec/platform';
-import {
-  Alerte,
-  Badge,
-  Bouton,
-  Carte,
-  Champ,
-  ChampChoix,
-  DepotFichiers,
-  EtatListe,
-  Onglets,
-  PageHeader,
-  type PageHeaderProps,
-  Tableau,
-  useConfirm,
-  useToast,
-  type Tone,
-} from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, ChampChoix, DepotFichiers, EtatListe, Onglets, Tableau, useConfirm, useToast, type Tone } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useContext, useState } from 'react';
@@ -53,13 +36,12 @@ import { EXAMPLE_CASES } from './bankExamples';
 import { InvoiceProposals, type ProposalsView } from './InvoiceProposals';
 
 /**
- * Comptabilité (request of the user, 17/12/2026), in « Finances » after « Facturation », with its rights: « Commission »,
+ * The sections « Commission » and « Banque » of Trésorerie (Comptabilité until 22/12/2026, asked by the user on 17/12/2026):
  * the commission of each creditor invoiced each month from the switch-over (Paramètres › Facturation), issued through the
- * series of Facturation; « Banque », the dedicated account read (GoCardless) or imported (CAMT.053, OFX), its credits
- * associated with the payments of the cases, or pointed on the invoices (« Propositions », 18/12/2026). Read-only at the
- * bank: nothing here starts a payment.
+ * series of Facturation; the dedicated account read (GoCardless) or imported (CAMT.053, OFX), its credits associated with
+ * the payments of the cases, or pointed on the invoices (« Propositions », 18/12/2026). Read-only at the bank: nothing here
+ * starts a payment.
  */
-const TABS = { commission: 'commission', bank: 'banque' } as const;
 const STATES = { PROPOSED: 'propositions', TO_MATCH: 'a-associer', PENDING: 'en-cours', MATCHED: 'rapproches', OUT_OF_SCOPE: 'hors-recouvrement' } as const;
 const STATUS_TONES: Record<BankStatus, Tone> = { TO_MATCH: 'warning', PENDING: 'info', MATCHED: 'success', OUT_OF_SCOPE: 'neutral' };
 const codeOf = (failure: ApiError) => (failure.body as { code?: string } | undefined)?.code;
@@ -69,79 +51,8 @@ const FAILURES: Record<string, string> = {
   NOT_ALLOWED: 'Le droit d’agir sur ce dossier a été perdu : associez de nouveau.',
 };
 
-const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? 's' : ''}`;
-
-export function AccountingPage() {
-  const [tab, setTab] = useTabParam(TABS, 'commission');
-  const commissions = useApi(commissionData, '/accounting/commissions');
-  const bank = useApi(bankData, '/accounting/bank');
-  const drafts = commissions.data?.drafts ?? [];
-  const issued = commissions.data?.issued ?? [];
-  const switchOn = commissions.data?.switchOn;
-  const waiting = (bank.data?.transactions ?? []).filter((item) => item.status === 'TO_MATCH');
-  // What recovery received on the account: neither a debit nor a credit put aside.
-  const received = (bank.data?.transactions ?? []).filter((item) => item.amount > 0 && item.status !== 'OUT_OF_SCOPE');
-  const credits = received.filter((item) => item.status === 'TO_MATCH');
-  const matched = received.filter((item) => item.status === 'MATCHED').length;
-  const rate = received.length ? Math.round((matched / received.length) * 100) : 0;
-  const examples = bank.data?.demo ? ' (exemples)' : '';
-  const euros = (amounts: number[]) =>
-    formatCents(
-      amounts.reduce((sum, amount) => sum + amount, 0),
-      { decimals: 'never' },
-    );
-  // Amounts first, each with how many it holds; what is left to do leads to its section (22/12/2026).
-  const figures: PageHeaderProps['stats'] = [
-    {
-      label: 'Commission à facturer',
-      value: commissions.data ? euros(drafts.map((draft) => draft.gross)) : '',
-      sub: drafts.length ? `TTC · ${plural(drafts.length, 'brouillon')} à vérifier` : 'Aucun brouillon à vérifier',
-      onPress: () => setTab('commission'),
-    },
-    {
-      label: 'Commission facturée',
-      value: commissions.data ? euros(issued.map((item) => item.gross)) : '',
-      sub: `TTC · ${plural(issued.length, 'facture')} · ${switchOn ? `bascule le ${formatDate(switchOn)}` : 'bascule non fixée'}`,
-    },
-    {
-      label: 'Virements à associer',
-      value: bank.data ? euros(credits.map((item) => item.amount)) : '',
-      sub: credits.length ? `${plural(credits.length, 'virement')} sur le compte dédié${examples}` : 'Tout est associé',
-      tone: credits.length ? 'warning' : undefined,
-      onPress: () => setTab('bank'),
-    },
-    {
-      label: 'Virements rapprochés',
-      value: !bank.data ? '' : received.length ? `${rate} %` : '—',
-      sub: received.length ? `${matched} sur ${plural(received.length, 'reçu')}${examples}` : 'Aucun virement reçu',
-      bar: received.length ? rate : undefined,
-      barTone: 'success',
-    },
-  ];
-  return (
-    <>
-      <PageHeader
-        title="Comptabilité"
-        description="Commissions à facturer et virements du compte dédié"
-        loading={commissions.isPending || bank.isPending}
-        stats={figures}
-        actions={[{ label: 'Facturation', href: '/facturation' }]}
-      />
-      <Onglets
-        label="Sections de la comptabilité"
-        variant="underline"
-        items={[
-          { label: 'Commission', count: drafts.length, selected: tab === 'commission', pick: () => setTab('commission') },
-          { label: 'Banque', count: waiting.length, selected: tab === 'bank', pick: () => setTab('bank') },
-        ]}
-      />
-      {tab === 'commission' ? <Commission query={commissions} /> : <Bank query={bank} />}
-    </>
-  );
-}
-
 type CommissionQuery = ReturnType<typeof useApi<typeof commissionData>>;
-function Commission({ query }: { query: CommissionQuery }) {
+export function Commission({ query }: { query: CommissionQuery }) {
   const { data, error, isPending, refetch } = query;
   if (error || isPending || !data) return <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />;
   return (
@@ -289,7 +200,7 @@ function Draft({ draft }: { draft: CommissionDraft }) {
 }
 
 type BankQuery = ReturnType<typeof useApi<typeof bankData>>;
-function Bank({ query }: { query: BankQuery }) {
+export function Bank({ query }: { query: BankQuery }) {
   const { data, error, isPending, refetch } = query;
   const on = data !== undefined && !data.demo && data.matching !== 'OFF';
   const proposals = useApi(bankProposals, '/accounting/bank/proposals', { enabled: on });

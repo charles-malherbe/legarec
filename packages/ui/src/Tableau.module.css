@@ -380,3 +380,25 @@
     padding: 0;
   }
 }
+
+/* What a row opens (22/12/2026), under it and over the whole width, as a table or as cards: the row and its detail read as
+   one block. */
+.root .table.table.table.table tr:has(+ .detailRow) {
+  border-bottom: 0;
+}
+.table tr:has(+ .detailRow) > td {
+  border-bottom-color: transparent;
+}
+.table .detailRow {
+  background: var(--bleu-pale);
+}
+.root .table.table.table.table .detail {
+  grid-column: 1 / -1;
+  padding-top: 0;
+  padding-bottom: var(--sp-4);
+}
+.detail > * {
+  grid-column: 1 / -1;
+  box-sizing: border-box;
+  width: 100%;
+}

@@ -27,6 +27,11 @@ export function LigneChiffres({ label, children, className }: LigneChiffresProps
     if (element.firstElementChild) observer.observe(element.firstElementChild);
     return () => observer.disconnect();
   }, []);
+  // Figures that replace their skeletons may overflow without changing the size of any box: measured at each drawing too.
+  useEffect(() => {
+    const element = row.current;
+    if (element) setScrolls(element.scrollWidth > element.clientWidth + 1);
+  }, [children]);
   return (
     // In the order of the keyboard only while there is something to scroll.
     <section ref={row} aria-label={label} className={cn(css.root, className)} tabIndex={scrolls ? 0 : undefined}>

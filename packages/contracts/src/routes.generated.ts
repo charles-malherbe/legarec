@@ -4160,6 +4160,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/cases/{id}/contact-suggestions/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CompanyContactsController_lookFor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/calls": {
         parameters: {
             query?: never;
@@ -14576,6 +14592,10 @@ export interface operations {
                         state: "OFF" | "NOT_A_COMPANY" | "NEVER" | "READ";
                         /** Format: date-time */
                         checkedAt: string | null;
+                        /** @enum {string} */
+                        search: "NONE" | "READY" | "RUNNING" | "READ" | "FAILED";
+                        /** Format: date-time */
+                        searchedAt: string | null;
                         emails: string[];
                         phones: string[];
                     };
@@ -14584,6 +14604,30 @@ export interface operations {
         };
     };
     CompanyContactsController_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CONTACTS_OFF, CONTACTS_NOT_APPLICABLE, CASE_CLOSED, CONTACTS_RECENT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CompanyContactsController_lookFor: {
         parameters: {
             query?: never;
             header?: never;

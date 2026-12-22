@@ -2,11 +2,40 @@ import { z } from 'zod';
 
 /**
  * Text of a message written by an employee, with its few marks: `**bold**`, `*italic*`, a line `- ` for a bullet, a
- * line `1. ` for a numbered item, lines `| a | b |` for a table whose first row names the columns (22/12/2026); a blank line between two blocks; `\*`, `\|` and `\\` for the characters themselves. The
+ * line `1. ` for a numbered item, lines `| a | b |` for a table whose first row names the columns, `[words](https://…)` for a
+ * link (22/12/2026); a blank line between two blocks; `\*`, `\|`, `\[` and `\\` for the characters themselves. The
  * editor of the espace writes it, a draft or a template keeps it as text, and the API reads it into blocks that the
  * template of the kit escapes (DECISIONS.md, 28/11/2026): no HTML ever comes from the browser.
  */
-export const messageRun = z.object({ text: z.string().min(1), bold: z.literal(true).optional(), italic: z.literal(true).optional() });
+const LINK_MAX = 2000;
+/** The only addresses a message may lead to: a page of the web or an e-mail address, never `javascript:` nor a file. */
+const LINK = /^(?:https?:\/\/[^\s()<>[\]"'*|\\]+|mailto:[^\s()<>[\]"'*|\\]+@[^\s()<>[\]"'*|\\]+)$/iu;
+const encodeMarks = (url: string) => url.replace(/[()<>[\]"'*|\\]/gu, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+/**
+ * The address of a link as typed or pasted, made whole: `legarec.fr` gives `https://legarec.fr`, `a@b.fr` gives `mailto:a@b.fr`.
+ * Null when it is not one. The characters of our marks are encoded, so that the address never closes them.
+ */
+export function linkOf(typed: string): string | null {
+  const value = typed.trim();
+  if (!value || /\s/u.test(value)) return null;
+  const whole = /^[a-z][a-z\d+.-]*:(?!\d)/iu.test(value) ? value : /^[^@/]+@[^@/]+\.[^@/]+$/u.test(value) ? `mailto:${value}` : `https://${value}`;
+  const url = encodeMarks(whole);
+  if (url.length > LINK_MAX || !LINK.test(url)) return null;
+  if (/^mailto:/iu.test(url)) return url;
+  try {
+    const { hostname, username, password } = new URL(url);
+    // A site has a domain name; an address that carries an identifier hides where it leads.
+    return /\.[^.\d][^.]*$/u.test(hostname) && !username && !password ? url : null;
+  } catch {
+    return null;
+  }
+}
+export const messageRun = z.object({
+  text: z.string().min(1),
+  bold: z.literal(true).optional(),
+  italic: z.literal(true).optional(),
+  href: z.string().max(LINK_MAX).regex(LINK).optional(),
+});
 export type MessageRun = z.infer<typeof messageRun>;
 const runs = z.array(messageRun).min(1);
 /** A table is read on a phone too: a statement longer than that goes as an attachment. */
@@ -31,13 +60,22 @@ export type MessageBlock = z.infer<typeof messageBlock>;
 const BULLET = /^[-•]\s+/u;
 const NUMBER = /^\d{1,3}[.)]\s+/u;
 
+/** `[words](address)` at the start of a text; anything else in brackets is text. */
+const LINKED = /^\[((?:\\.|[^\\[\]\n])+)\]\(([^\s()]+)\)/u;
 /** `**` and `*` that open and close a mark; one left alone is a character. */
 export function readRuns(line: string): MessageRun[] {
-  const tokens: { kind: 'text' | '**' | '*'; value: string }[] = [];
+  const tokens: { kind: 'text' | '**' | '*'; value: string; href?: string }[] = [];
   let text = '';
   for (let index = 0; index < line.length; index += 1) {
     const char = line[index] ?? '';
-    if (char === '\\' && /[*|\\]/u.test(line[index + 1] ?? '')) {
+    const linked = char === '[' ? LINKED.exec(line.slice(index)) : null;
+    const href = linked && linkOf(linked[2] ?? '');
+    if (linked && href) {
+      if (text) tokens.push({ kind: 'text', value: text });
+      text = '';
+      tokens.push({ kind: 'text', value: (linked[1] ?? '').replace(/\\([*|\\[\]])/gu, '$1'), href });
+      index += linked[0].length - 1;
+    } else if (char === '\\' && /[*|\\[]/u.test(line[index + 1] ?? '')) {
       text += line[index + 1];
       index += 1;
     } else if (char === '*') {
@@ -62,8 +100,14 @@ export function readRuns(line: string): MessageRun[] {
     else if (token.kind === '*') italic = !italic;
     else {
       const last = result.at(-1);
-      if (last && !!last.bold === bold && !!last.italic === italic) last.text += token.value;
-      else result.push({ text: token.value, ...(bold ? { bold: true as const } : {}), ...(italic ? { italic: true as const } : {}) });
+      if (last && !!last.bold === bold && !!last.italic === italic && last.href === token.href) last.text += token.value;
+      else
+        result.push({
+          text: token.value,
+          ...(bold ? { bold: true as const } : {}),
+          ...(italic ? { italic: true as const } : {}),
+          ...(token.href ? { href: token.href } : {}),
+        });
     }
   }
   return result.some((run) => run.text.trim()) ? result : [];
@@ -120,18 +164,20 @@ export const plainOf = (block: MessageBlock): string =>
       ? block.table.map((row) => row.map((cell) => cell.map((run) => run.text).join('')).join(' ')).join(' · ')
       : ('bullets' in block ? block.bullets : block.numbers).map((item) => item.map((run) => run.text).join('')).join(' · ');
 
-const escapeMarks = (text: string) => text.replace(/[\\*|]/gu, (char) => `\\${char}`);
+/** A bracket is escaped only where it would read as a link: « [pièce jointe] » stays as typed. */
+const escapeMarks = (text: string) => text.replace(/[\\*|]|\[(?=[^[\]\n]*\]\()/gu, (char) => `\\${char}`);
+const escapeLinked = (text: string) => text.replace(/\s*\n\s*/gu, ' ').replace(/[\\*|[\]]/gu, (char) => `\\${char}`);
 /** Runs written back with their marks: what the editor saves. */
 export function writeRuns(list: MessageRun[]): string {
   return list
     .map((run) => {
-      const text = escapeMarks(run.text);
+      const text = run.href ? escapeLinked(run.text) : escapeMarks(run.text);
       // The marks hold the words, not the spaces around them: « **Bonjour** » rather than « ** Bonjour** ».
       const [, before = '', core = '', after = ''] = /^(\s*)([\s\S]*?)(\s*)$/u.exec(text) ?? [];
       if (!core) return text;
       const mark = (run.bold ? '**' : '') + (run.italic ? '*' : '');
       const close = (run.italic ? '*' : '') + (run.bold ? '**' : '');
-      return `${before}${mark}${core}${close}${after}`;
+      return `${before}${mark}${run.href ? `[${core}](${run.href})` : core}${close}${after}`;
     })
     .join('');
 }

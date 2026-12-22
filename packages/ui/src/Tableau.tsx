@@ -9,7 +9,7 @@ import {
   type RowSelectionState,
 } from '@tanstack/react-table';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Badge } from './Badge';
 import { Case } from './Case';
 import { EtatListe, type EtatListeProps } from './EtatListe';
@@ -69,6 +69,8 @@ export interface TableauProps<Row> extends LayoutProps {
   onRow?: (row: Row) => void;
   /** The key of the column whose link or button opens the row: a click anywhere on the row does the same (22/12/2026). */
   opens?: string;
+  /** What opens under a row, over the whole width (22/12/2026): null while it is closed. Not drawn in a virtual table. */
+  detail?: (row: Row) => ReactNode;
   rowLabel?: (row: Row) => string;
   /** `canSelect`: the rows the person may take; the box of the others is greyed, and « Tout sélectionner » leaves them out. */
   selection?: { selected: string[]; onChange: (ids: string[]) => void; canSelect?: (row: Row) => boolean };
@@ -198,34 +200,45 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
                 <td colSpan={span} style={{ height: before }} />
               </tr>
             )}
-            {shown.map(({ row, index }) => (
-              <tr
-                key={row.id}
-                data-index={virtual ? index : undefined}
-                ref={virtual ? virtualizer.measureElement : undefined}
-                aria-rowindex={virtual ? index + 2 : undefined}
-                data-active={row.id === props.activeRowId || undefined}
-                data-clickable={onRow ? true : undefined}
-                {...(props.opens ? ligneCliquable : { onClick: onRow ? () => onRow(row.original) : undefined })}
-              >
-                {selection && (
-                  <td className={css.check} onClick={(event) => event.stopPropagation()}>
-                    <Case
-                      hideLabel
-                      label={`Sélectionner ${props.rowLabel?.(row.original) ?? row.id}`}
-                      checked={row.getIsSelected()}
-                      disabled={!row.getCanSelect()}
-                      onToggle={(next) => row.toggleSelected(next)}
-                    />
-                  </td>
-                )}
-                {columns.map((column) => (
-                  <td key={column.key} data-align={column.align} data-label={column.label} data-opens={column.key === props.opens ? '' : undefined}>
-                    {column.render ? column.render(row.original) : <Cell value={column.value?.(row.original) ?? '—'} type={column.type} />}
-                  </td>
-                ))}
-              </tr>
-            ))}
+            {shown.map(({ row, index }) => {
+              const detail = virtual ? null : props.detail?.(row.original);
+              return (
+                <Fragment key={row.id}>
+                  <tr
+                    data-index={virtual ? index : undefined}
+                    ref={virtual ? virtualizer.measureElement : undefined}
+                    aria-rowindex={virtual ? index + 2 : undefined}
+                    data-active={row.id === props.activeRowId || undefined}
+                    data-clickable={onRow ? true : undefined}
+                    {...(props.opens ? ligneCliquable : { onClick: onRow ? () => onRow(row.original) : undefined })}
+                  >
+                    {selection && (
+                      <td className={css.check} onClick={(event) => event.stopPropagation()}>
+                        <Case
+                          hideLabel
+                          label={`Sélectionner ${props.rowLabel?.(row.original) ?? row.id}`}
+                          checked={row.getIsSelected()}
+                          disabled={!row.getCanSelect()}
+                          onToggle={(next) => row.toggleSelected(next)}
+                        />
+                      </td>
+                    )}
+                    {columns.map((column) => (
+                      <td key={column.key} data-align={column.align} data-label={column.label} data-opens={column.key === props.opens ? '' : undefined}>
+                        {column.render ? column.render(row.original) : <Cell value={column.value?.(row.original) ?? '—'} type={column.type} />}
+                      </td>
+                    ))}
+                  </tr>
+                  {detail && (
+                    <tr className={css.detailRow}>
+                      <td colSpan={span} className={css.detail}>
+                        {detail}
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
             {after > 0 && (
               <tr aria-hidden className={css.spacer}>
                 <td colSpan={span} style={{ height: after }} />

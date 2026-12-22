@@ -16,6 +16,7 @@ import {
   FiltrePastilles,
   Identifiant,
   Pastille,
+  Progression,
   Tableau,
   TicketMontants,
   useConfirm,
@@ -60,9 +61,46 @@ export const ticketLines = (figures: InvoiceFigures, { whole = false } = {}): Li
     : []),
 ];
 
+/** What one invoice says, opened under its row (22/12/2026): its dates, what is already paid, and the sum of its amounts. */
+function InvoiceDetail({ invoice }: { invoice: Invoice }) {
+  const { total, paid, left } = invoice.figures;
+  const share = total > 0 ? Math.floor((paid / total) * 100) : 0;
+  const late = left > 0 && invoice.daysLate > 0;
+  const facts: [string, string][] = [
+    ['Date d’émission', formatDate(invoice.issued)],
+    ['Échéance', formatDate(invoice.due)],
+    ['Retard', late ? `${invoice.daysLate} jour${invoice.daysLate > 1 ? 's' : ''}` : left > 0 ? 'Aucun' : '—'],
+    ...(invoice.waived > 0 ? [['Principal retiré', euros(invoice.waived)] as [string, string]] : []),
+  ];
+  return (
+    <section id={`facture-${invoice.id}`} aria-label={`Détail de la facture ${invoice.number}`} className={css.detail}>
+      <div className={layout.stack}>
+        <dl className={layout.facts}>
+          {facts.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {paid > 0 && (
+          <div className={layout.tightStack}>
+            <span className={layout.between}>
+              <span className={layout.muted}>Part payée</span>
+              <strong className={layout.num}>{share} %</strong>
+            </span>
+            <Progression value={share} tone="success" size="md" label={`Part payée de la facture ${invoice.number}`} />
+          </div>
+        )}
+      </div>
+      <TicketMontants caption={`Montants de la facture ${invoice.number}`} list lines={ticketLines(invoice.figures)} />
+    </section>
+  );
+}
+
 /**
  * The invoices of the case (17/12/2026): their number and their Legarec reference, what is left to pay, their status, set
- * from the line by whoever acts on the case (« Annuler » in the toast), and the ticket of their amounts.
+ * from the line by whoever acts on the case (« Annuler » in the toast); each opens its detail under its row.
  */
 export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: (invoice: CaseDetail['invoices'][number]) => ReactNode }) {
   const change = useChange();
@@ -71,7 +109,8 @@ export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: 
   const [shown, setShown] = useState<string>(ALL);
   const [detail, setDetail] = useState<string | null>(null);
   const rows = shown === ALL ? data.invoices : data.invoices.filter((invoice) => invoice.state === shown);
-  const opened = data.invoices.find((invoice) => invoice.id === detail);
+  // Only the statuses the case has: nothing to filter when they are all the same (22/12/2026).
+  const states = STATE_PILLS.filter((option) => data.invoices.some((invoice) => invoice.state === option.value));
   const setState = async (invoice: Invoice, state: InvoiceState, undo = true) => {
     try {
       await change(`/cases/${data.id}/invoices/${invoice.id}/state`, { method: 'PUT', body: { state } });
@@ -108,18 +147,20 @@ export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: 
   };
   return (
     <Carte title="Factures" padding="none">
-      <div className={css.filter}>
-        <FiltrePastilles
-          label="Statut des factures"
-          allLabel="Tous les statuts"
-          value={shown === ALL ? null : (shown as InvoiceState)}
-          options={STATE_PILLS}
-          onChange={(value) => {
-            setShown(value ?? ALL);
-            setDetail(null);
-          }}
-        />
-      </div>
+      {(states.length > 1 || shown !== ALL) && (
+        <div className={css.filter}>
+          <FiltrePastilles
+            label="Statut des factures"
+            allLabel="Tous les statuts"
+            value={shown === ALL ? null : (shown as InvoiceState)}
+            options={states}
+            onChange={(value) => {
+              setShown(value ?? ALL);
+              setDetail(null);
+            }}
+          />
+        </div>
+      )}
       <Tableau
         caption="Factures du dossier"
         hideCaption
@@ -131,6 +172,9 @@ export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: 
         rowId={(row) => row.id}
         activeRowId={detail ?? undefined}
         emptyTitle="Aucune facture avec ce statut"
+        // A click anywhere on the row opens its detail, right under it (22/12/2026).
+        opens="detail"
+        detail={(row) => detail === row.id && <InvoiceDetail invoice={row} />}
         columns={[
           // The number of the creditor, its Legarec reference under it (17/12/2026), then its comments once it has some: their
           // count opens the tab, filtered on the invoice (under the number since 20/12/2026, so that the row fits).
@@ -150,15 +194,23 @@ export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: 
           {
             key: 'due',
             label: 'Échéance',
+            sortValue: (row) => row.due,
             value: (row) => ({ text: formatDate(row.due), sub: row.figures.left > 0 && row.daysLate > 0 ? `${row.daysLate} j de retard` : undefined }),
           },
           {
             key: 'total',
             label: 'Total à payer',
             align: 'right',
+            sortValue: (row) => row.figures.total,
             value: (row) => ({ text: euros(row.figures.total), sub: row.waived > 0 ? `${euros(row.waived)} retirés` : undefined }),
           },
-          { key: 'left', label: 'Reste à payer', align: 'right', value: (row) => ({ text: euros(row.figures.left), strong: true }) },
+          {
+            key: 'left',
+            label: 'Reste à payer',
+            align: 'right',
+            sortValue: (row) => row.figures.left,
+            value: (row) => ({ text: euros(row.figures.left), strong: true, sub: row.figures.paid > 0 ? `${euros(row.figures.paid)} payés` : undefined }),
+          },
           {
             key: 'state',
             label: 'Statut',
@@ -176,32 +228,22 @@ export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: 
           },
           {
             key: 'detail',
-            label: 'Montants',
+            label: 'Détail',
             render: (row) => (
               <Bouton
                 variant="link"
                 size="sm"
                 label={detail === row.id ? 'Masquer' : 'Détail'}
-                ariaLabel={`${detail === row.id ? 'Masquer' : 'Voir'} le détail des montants de la facture ${row.number}`}
+                ariaLabel={`${detail === row.id ? 'Masquer' : 'Voir'} le détail de la facture ${row.number}`}
                 expanded={detail === row.id}
-                controls="ticket-facture"
+                controls={`facture-${row.id}`}
                 onPress={() => setDetail(detail === row.id ? null : row.id)}
               />
             ),
           },
         ]}
       />
-      <div id="ticket-facture" className={css.tickets}>
-        {opened && (
-          <>
-            <span className={layout.inline}>
-              <strong>Facture {opened.number}</strong>
-              <span className={layout.muted}>{opened.reference}</span>
-              <Pastille label={INVOICE_STATE_LABELS[opened.state]} tone={INVOICE_STATE_TONES[opened.state]} />
-            </span>
-            <TicketMontants caption={`Montants de la facture ${opened.number}`} hideCaption lines={ticketLines(opened.figures)} />
-          </>
-        )}
+      <div className={css.tickets}>
         <TicketMontants
           caption={`Total des ${data.invoices.length > 1 ? `${data.invoices.length} factures` : 'factures'} du dossier`}
           // Since the card « Montants du dossier » left the page (20/12/2026), what is left to pay is always written here.

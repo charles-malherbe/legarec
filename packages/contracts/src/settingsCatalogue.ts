@@ -595,7 +595,7 @@ const technicalCatalogue = (): SettingGroup[] => [
             select(
               'pointage',
               'Pointage des virements',
-              'Désactivé : rien de nouveau, Comptabilité › Banque reste comme avant. Propositions : les virements sont comparés aux factures et proposés, à valider ou rejeter ; import CSV et export du rapprochement. Automatique : en plus, un virement sûr (une seule facture possible) est pointé par l’application quand un virement « À rapprocher » du même montant attend sur le dossier.',
+              'Désactivé : rien de nouveau, Trésorerie › Banque reste comme avant. Propositions : les virements sont comparés aux factures et proposés, à valider ou rejeter ; import CSV et export du rapprochement. Automatique : en plus, un virement sûr (une seule facture possible) est pointé par l’application quand un virement « À rapprocher » du même montant attend sur le dossier.',
               ['Désactivé', 'Propositions', 'Automatique'],
             ),
             text(

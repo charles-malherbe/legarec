@@ -3,7 +3,7 @@ import { canEnrich, canAccessBilling, canAccessTechnicalSettings, directs, hasDe
 /** Mirrors the API rules to show the refusal screen; the API is the real control. */
 export function canOpen(path: string, user: Session): boolean {
   if (path.startsWith('/parametres/techniques')) return canAccessTechnicalSettings(user);
-  if (path.startsWith('/facturation') || path.startsWith('/comptabilite')) return canAccessBilling(user);
+  if (path.startsWith('/facturation') || path.startsWith('/tresorerie') || path.startsWith('/comptabilite')) return canAccessBilling(user);
   if (path.startsWith('/enrichissement')) return canEnrich(user);
   if (path.startsWith('/equipe')) return user.role !== 'CLAIMS_OFFICER';
   // The firm's own right of the Director and of the manager.
@@ -20,7 +20,7 @@ export function canOpen(path: string, user: Session): boolean {
  */
 export function delegationFor(path: string, user: Session, search = ''): string | null {
   if (path.startsWith('/parametres/techniques')) return hasDelegation(user, 'TECHNICAL') ? 'technique' : null;
-  const administrative = ['/facturation', '/comptabilite', '/parametres', '/equipe'];
+  const administrative = ['/facturation', '/tresorerie', '/parametres', '/equipe'];
   const teamSection = path === '/rapports' && ['equipe', 'collaborateurs'].includes(new URLSearchParams(search).get('onglet') ?? '');
   if ((teamSection || administrative.some((route) => path.startsWith(route))) && hasDelegation(user, 'ADMINISTRATIVE')) return 'administrative';
   return null;

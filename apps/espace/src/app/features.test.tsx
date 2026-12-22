@@ -40,8 +40,7 @@ const MENU = [
   '/documents/courriers',
   '/documents',
   '/facturation',
-  '/facturation/reversements',
-  '/comptabilite',
+  '/tresorerie',
 ];
 
 /** The routes the API answers, as its contract describes them. */
@@ -231,13 +230,12 @@ describe('without the API of these parts', () => {
     expect(await screen.findByRole('heading', { name: 'Bâtiplus SAS' })).toBeVisible();
     // An address is data: it stays plain text, readable.
     expect(screen.queryByRole('button', { name: /^Écrire à / })).toBeNull();
-    const mail = screen.getByRole('button', { name: /^E-mail : / });
+    await userEvent.click(screen.getByRole('tab', { name: /Échanges/ }));
+    const mail = screen.getByRole('button', { name: 'Écrire un e-mail' });
     expect(mail).toHaveAccessibleDescription(says('emails'));
     await userEvent.click(mail);
     expect(await toast(says('emails'))).toBeVisible();
     expect(screen.queryByRole('textbox', { name: /Objet/ })).toBeNull();
-    await userEvent.click(screen.getByRole('tab', { name: /Échanges/ }));
-    expect(screen.getByRole('button', { name: 'Écrire un e-mail' })).toHaveAccessibleDescription(says('emails'));
     // No link to the pages of the menu among the exchanges (21/12/2026).
     for (const channel of ['Appeler', 'E-mail', 'SMS']) expect(screen.queryByRole('link', { name: channel })).toBeNull();
     await userEvent.click(screen.getByRole('tab', { name: /Documents/ }));
@@ -296,8 +294,7 @@ describe('without the API of these parts', () => {
   it('keeps calling and drafting greyed beside the SMS ready alone', async () => {
     vi.stubEnv('VITE_FEATURES', 'sms');
     openAs('cl', '/sms');
-    expect(await screen.findByRole('link', { name: 'Ouvrir le dossier' })).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Appeler' })).toHaveAccessibleDescription(says('calls'));
+    expect(await screen.findByRole('link', { name: 'Appeler' })).toHaveAccessibleDescription(says('calls'));
     expect(screen.getByRole('link', { name: 'Envoi groupé' })).toHaveAccessibleDescription(says('letters'));
   });
 });
@@ -306,7 +303,7 @@ describe('with the API of these parts, or in development', () => {
   it('offers a claims officer only what the role opens: no « Finances »', async () => {
     simulated();
     openAs('hb', '/');
-    expect(await menu()).toEqual(MENU.filter((href) => !/^\/(?:facturation|comptabilite)/u.test(href)));
+    expect(await menu()).toEqual(MENU.filter((href) => !/^\/(?:facturation|tresorerie)/u.test(href)));
     expect(screen.queryByRole('button', { name: 'Finances' })).toBeNull();
   });
   it('arranges « Créer » as the menu, each letter opening its action while the list is open', async () => {
@@ -393,7 +390,6 @@ describe('with the API of these parts, or in development', () => {
     settings.unmount();
     openAs('cl', '/debiteurs/demo');
     expect(await screen.findAllByRole('button', { name: /^Écrire à / })).not.toEqual([]);
-    expect(screen.getByRole('button', { name: /^E-mail : / })).not.toHaveAttribute('data-soon');
     await userEvent.click(screen.getByRole('tab', { name: /Échanges/ }));
     expect(screen.getByRole('button', { name: 'Écrire un e-mail' })).not.toHaveAttribute('data-soon');
     // No link to the pages of the menu among the exchanges (21/12/2026).

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
-import { publishedContacts, SocieteContactsClient, type ContactsFetch } from '../../companies/societe-contacts';
+import { publishedContacts, searchedContacts, SocieteContactsClient, type ContactsFetch } from '../../companies/societe-contacts';
 import { Vault } from '../vault/vault';
 import { purgeCompanyContacts } from './company-contacts.jobs';
 
@@ -42,6 +42,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await rows("DELETE FROM vault_secrets WHERE name = 'SOCIETE_CONTACTS_API_KEY'");
   await rows('DELETE FROM company_contacts');
+  await rows('DELETE FROM company_contact_searches');
 });
 afterAll(async () => {
   await worker.stop();
@@ -51,7 +52,7 @@ afterAll(async () => {
 describe('the contacts a company publishes', () => {
   it('asks nothing without the key of the firm', async () => {
     const id = await caseOf('900100010');
-    expect(await read(id)).toEqual({ state: 'OFF', checkedAt: null, emails: [], phones: [] });
+    expect(await read(id)).toEqual({ state: 'OFF', checkedAt: null, search: 'NONE', searchedAt: null, emails: [], phones: [] });
     expect((await ask(id)).body).toMatchObject({ code: 'CONTACTS_OFF' });
   });
 
@@ -68,6 +69,31 @@ describe('the contacts a company publishes', () => {
     });
     expect(await rows('SELECT 1 FROM case_contacts WHERE case_id = $1', [id])).toEqual([]);
     expect((await ask(id)).body).toMatchObject({ code: 'CONTACTS_RECENT' });
+  });
+
+  it('are searched by SIRET on a click only, once, and the number found comes first', async () => {
+    const siret = '90010002000017';
+    const search = (id: string) =>
+      test.call('POST', `/staff/cases/${id}/contact-suggestions/search`, { as: 'officerA', headers: { 'idempotency-key': randomUUID() } });
+    const id = await caseOf('900100020');
+    expect((await search(id)).body).toMatchObject({ code: 'CONTACTS_NOT_APPLICABLE' });
+    await rows('UPDATE cases SET debtor_siret = $2 WHERE id = $1', [id, siret]);
+    expect((await search(id)).body).toMatchObject({ code: 'CONTACTS_OFF' });
+    await saveKey();
+    expect((await read(id)).search).toBe('READY');
+    expect((await search(id)).status).toBe(204);
+    await worker.run();
+    expect(await read(id)).toMatchObject({ search: 'READ', phones: ['0142000002'] });
+    expect((await search(id)).body).toMatchObject({ code: 'CONTACTS_RECENT' });
+    expect(await rows('SELECT 1 FROM case_contacts WHERE case_id = $1', [id])).toEqual([]);
+    // Still running at the provider: said so, then given up after an hour, and possible again.
+    await rows("UPDATE company_contact_searches SET outcome = NULL, phones = '{}'");
+    expect((await read(id)).search).toBe('RUNNING');
+    await rows("UPDATE company_contact_searches SET asked_at = now() - interval '2 hours'");
+    expect((await read(id)).search).toBe('FAILED');
+    await rows("UPDATE company_contact_searches SET asked_at = now() - interval '31 days'");
+    await purgeCompanyContacts(worker.asWorker);
+    expect(await rows('SELECT 1 FROM company_contact_searches')).toEqual([]);
   });
 
   it('are never asked for an individual, a sole trader nor a closed case', async () => {
@@ -111,6 +137,30 @@ describe('the answer of Société Contacts', () => {
       ),
     ).toEqual({ emails: ['contact@exemple.example', 'ancien@exemple.example'], phones: ['0142000001'] });
     expect(publishedContacts(body(null), '900100001')).toEqual({ emails: [], phones: [] });
+  });
+  it('reads a search by SIRET until it ends, its phone as a word or a list', () => {
+    const siret = '90010000100017';
+    const answer = (status: string, result: object | null = null, siren = '900100001') => ({ data: { id: 7, siren, status, result } });
+    expect(searchedContacts(answer('pending'), siret)).toBeNull();
+    expect(searchedContacts(answer('completed', { title: 'Exemple', phone: '01 42 00 00 01', emails: ['contact@exemple.example'] }), siret)).toEqual({
+      emails: ['contact@exemple.example'],
+      phones: ['0142000001'],
+    });
+    expect(searchedContacts(answer('completed', { phones: ['0142000001', '0142000003'] }), siret)?.phones).toEqual(['0142000001', '0142000003']);
+    expect(searchedContacts(answer('completed'), siret)).toEqual({ emails: [], phones: [] });
+    // The SIRET sent back whole is the same company.
+    expect(searchedContacts(answer('completed', null, siret), siret)).toEqual({ emails: [], phones: [] });
+    expect(() => searchedContacts(answer('error'), siret)).toThrow('PROVIDER_SEARCH_FAILED');
+    expect(() => searchedContacts(answer('completed', null, '900100002'), siret)).toThrow('PROVIDER_FAILED');
+  });
+  it('sends the SIRET alone when it asks for a search', async () => {
+    const sent: { url: string; method?: string; body?: string }[] = [];
+    const http: ContactsFetch = (url, { method, body }) => {
+      sent.push({ url, ...(method ? { method } : {}), ...(body ? { body } : {}) });
+      return Promise.resolve({ status: 200, json: () => Promise.resolve({ result: 'success', data: { id: 42 } }) });
+    };
+    expect(await new SocieteContactsClient(http, 0).search('90010000100017', 'cle-fictive')).toBe(42);
+    expect(sent).toEqual([{ url: 'https://api.societe-contacts.com/api/v2/scraping?key=cle-fictive', method: 'POST', body: '{"siren":"90010000100017"}' }]);
   });
   it('refuses the answer of another company', () => {
     expect(() => publishedContacts(body(null, '900100002'), '900100001')).toThrow('PROVIDER_FAILED');

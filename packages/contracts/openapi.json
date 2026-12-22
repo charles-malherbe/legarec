@@ -22589,15 +22589,31 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
+                    "search": {
+                      "type": "string",
+                      "enum": [
+                        "NONE",
+                        "READY",
+                        "RUNNING",
+                        "READ",
+                        "FAILED"
+                      ]
+                    },
+                    "searchedAt": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
                     "emails": {
-                      "maxItems": 5,
+                      "maxItems": 10,
                       "type": "array",
                       "items": {
                         "type": "string"
                       }
                     },
                     "phones": {
-                      "maxItems": 5,
+                      "maxItems": 10,
                       "type": "array",
                       "items": {
                         "type": "string"
@@ -22607,6 +22623,8 @@
                   "required": [
                     "state",
                     "checkedAt",
+                    "search",
+                    "searchedAt",
                     "emails",
                     "phones"
                   ],
@@ -22633,6 +22651,34 @@
       },
       "post": {
         "operationId": "CompanyContactsController_ask",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "409": {
+            "description": "CONTACTS_OFF, CONTACTS_NOT_APPLICABLE, CASE_CLOSED, CONTACTS_RECENT"
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/contact-suggestions/search": {
+      "post": {
+        "operationId": "CompanyContactsController_lookFor",
         "parameters": [],
         "responses": {
           "204": {

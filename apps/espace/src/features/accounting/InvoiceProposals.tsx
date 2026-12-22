@@ -14,7 +14,7 @@ import layout from '@legarec/ui/layout.module.css';
 import { useBankChange } from './bankDemo';
 
 /**
- * « Propositions » of Comptabilité › Banque (request of the user, 18/12/2026): each credit that the rules of pointing lead to
+ * « Propositions » of Trésorerie › Banque (request of the user, 18/12/2026): each credit that the rules of pointing lead to
  * the invoices of a debtor, with why, « Valider » and « Rejeter ». Shown unless « Pointage des virements » is « Désactivé ».
  * Validated as « Associer »: applied a minute later, « Annuler » until then.
  */

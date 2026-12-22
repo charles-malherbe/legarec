@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
 /**
- * Statements of the dedicated account imported by hand (Comptabilité › Banque, 17/12/2026), when no connection reads it:
+ * Statements of the dedicated account imported by hand (Trésorerie › Banque, 17/12/2026), when no connection reads it:
  * CAMT.053 (ISO 20022, XML) or OFX (1.x SGML or 2.x XML). Read without any library nor any entity of the file: a document
  * type or an entity declared is refused (no expansion, nothing fetched). Only what Legarec keeps of a line is read.
  */

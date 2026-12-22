@@ -5,6 +5,15 @@
   gap: var(--sp-2);
   padding: var(--sp-3) var(--sp-5);
 }
+/* The detail of an invoice under its row: its dates, then its amounts, one above the other when the room is short. */
+.detail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--sp-4) var(--sp-6);
+  align-items: start;
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border);
+}
 /* The tickets under the table, no wider than a receipt. */
 .tickets {
   display: flex;

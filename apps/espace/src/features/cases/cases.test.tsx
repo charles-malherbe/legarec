@@ -1325,11 +1325,20 @@ it('lists the contacts of the debtor, guesses who an address belongs to, and add
   const table = within(await screen.findByRole('table', { name: /Contacts/ }));
   expect(table.getByText('Julien FERRAND')).toBeVisible();
   const list = within(await screen.findByRole('list', { name: 'Contacts proposés' }));
-  // The name comes from the address, and is said to be a guess; the first address is the one suggested by default.
+  // The name comes from the address, without a word on where it comes from; the first address is the one suggested by default.
   expect(list.getByText('Paul GARNIER')).toBeVisible();
-  expect(list.getByText(/nom supposé d’après l’adresse/)).toBeVisible();
   expect(within(list.getAllByRole('listitem')[0]!).getByText('Suggéré par défaut')).toBeVisible();
   await userEvent.click(within(list.getAllByRole('listitem')[0]!).getByRole('button', { name: /^Ajouter/ }));
   expect(await screen.findByText('Contact ajouté au dossier, à vérifier.')).toBeVisible();
   await waitFor(() => expect(screen.getByRole('table', { name: /Contacts/ })).toHaveTextContent('paul.garnier@societe-exemple.example'));
+});
+it('searches the number of a company by SIRET on a click, and says nothing of where a contact comes from (22/12/2026)', async () => {
+  openAs('cl', '/debiteurs/demo?onglet=contacts');
+  await userEvent.click(await screen.findByRole('button', { name: 'Chercher le numéro par SIRET' }));
+  const list = within(await screen.findByRole('list', { name: 'Contacts proposés' }));
+  expect(await list.findByText('04 78 00 00 02')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Chercher le numéro par SIRET' })).toBeNull();
+  expect(document.body.textContent).not.toMatch(/nom supposé|Fournie par le créancier/u);
+  // Listed once: neither the card « Contact principal » nor the row repeats them as links.
+  expect(screen.queryByText('Coordonnées synchronisées avec 3CX')).toBeNull();
 });

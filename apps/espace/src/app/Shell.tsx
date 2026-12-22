@@ -141,9 +141,8 @@ const PAGES: [string, string][] = [
   ['/relances', 'Relances'],
   ['/echeanciers', 'Échéanciers'],
   ['/contentieux', 'Contentieux'],
-  ['/facturation/reversements', 'Reversements'],
   ['/facturation', 'Facturation'],
-  ['/comptabilite', 'Comptabilité'],
+  ['/tresorerie', 'Trésorerie'],
   ['/enrichissement', 'Enrichissement'],
   ['/equipe', 'Équipe'],
   ['/rapports', 'Rapports'],
@@ -166,9 +165,8 @@ const TRAILS: [string, { label: string; href?: string }[]][] = [
   ['/rapports', [{ label: 'Rapports' }]],
   ['/notifications', [{ label: 'Compte' }, { label: 'Notifications' }]],
   ['/equipe', [{ label: 'Rapports', href: '/rapports' }, { label: 'Équipe' }]],
-  ['/facturation/reversements', [{ label: 'Finances' }, { label: 'Reversements' }]],
   ['/facturation', [{ label: 'Finances' }, { label: 'Facturation' }]],
-  ['/comptabilite', [{ label: 'Finances' }, { label: 'Comptabilité' }]],
+  ['/tresorerie', [{ label: 'Finances' }, { label: 'Trésorerie' }]],
   ['/enrichissement', [{ label: 'Portefeuille' }, { label: 'Enrichissement' }]],
   ['/creanciers/nouveau', [{ label: 'Portefeuille' }, { label: 'Créanciers', href: '/creanciers' }, { label: 'Nouveau créancier' }]],
   ['/creanciers/', [{ label: 'Portefeuille' }, { label: 'Créanciers', href: '/creanciers' }, { label: 'Fiche créancier' }]],
@@ -391,9 +389,8 @@ export function Shell() {
       label: 'Finances',
       items: [
         { href: '/facturation', label: 'Facturation', icon: 'invoice' },
-        { href: '/facturation/reversements', label: 'Reversements', icon: 'euro' },
-        // Comptabilité (17/12/2026): the commission invoiced each month, and the dedicated account; the rights of Facturation.
-        { href: '/comptabilite', label: 'Comptabilité', icon: 'bank' },
+        // Reversements and Comptabilité in one page (22/12/2026), with the rights of Facturation.
+        { href: '/tresorerie', label: 'Trésorerie', icon: 'bank' },
       ],
     },
   ];
