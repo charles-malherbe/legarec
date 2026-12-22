@@ -258,6 +258,7 @@ describe('without the API of these parts', () => {
     expect(screen.getByText('Nouveau courrier').closest('a')).toHaveAccessibleDescription(says('letters'));
     documents.unmount();
     const plans = openAs('cl', '/echeanciers');
+    await userEvent.click(await screen.findByRole('button', { name: /^SCI Les Tilleuls/u }));
     expect(await screen.findByRole('button', { name: 'Modifier le plan' })).toBeVisible();
     // On the API since question 221: no « Bientôt » on it.
     expect(screen.getByRole('button', { name: 'Envoyer un rappel' })).not.toHaveAccessibleDescription(/Bientôt/u);
@@ -370,6 +371,7 @@ describe('with the API of these parts, or in development', () => {
     expect(screen.getByText('Nouveau courrier').closest('a')).not.toHaveAttribute('data-soon');
     documents.unmount();
     const plans = openAs('cl', '/echeanciers');
+    await userEvent.click(await screen.findByRole('button', { name: /^SCI Les Tilleuls/u }));
     expect(await screen.findByRole('button', { name: 'Envoyer un rappel' })).not.toHaveAttribute('data-soon');
     plans.unmount();
     const template = openAs('cl', '/parametres/modeles/rappel');
