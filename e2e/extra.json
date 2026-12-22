@@ -152,5 +152,5 @@
     "app": "paiement",
     "route": "/espace/page-inexistante"
   },
-  "ComptabiliteBanque": { "app": "espace", "route": "/comptabilite?onglet=banque", "account": "ad" }
+  "ComptabiliteBanque": { "app": "espace", "route": "/tresorerie?onglet=banque", "account": "ad" }
 }
