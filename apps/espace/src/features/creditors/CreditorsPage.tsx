@@ -45,11 +45,7 @@ export function CreditorsPage() {
         title="Créanciers"
         loading={isPending || figuresPending}
         statsLabel="Portefeuille des créanciers"
-        description={
-          isPending || !figures
-            ? ' '
-            : `${figures.activeMandates} mandats actifs · ${sum('debtors')} débiteurs · ${sum('invoices').toLocaleString('fr-FR')} factures impayées confiées`
-        }
+        description={isPending || !figures ? ' ' : `${figures.activeMandates} mandats actifs · ${sum('debtors')} débiteurs`}
         stats={[
           {
             label: 'Encours confié',

@@ -824,7 +824,7 @@ describe('EditeurTexte', () => {
     const box = screen.getByRole('textbox', { name: 'Message' });
     expect(box).toHaveAttribute('aria-describedby');
     expect(box).toHaveAttribute('aria-required', 'true');
-    for (const name of ['Gras', 'Italique', 'Liste à puces', 'Liste numérotée']) expect(screen.getByRole('button', { name })).toBeVisible();
+    for (const name of ['Gras', 'Italique', 'Liste à puces', 'Liste numérotée', 'Tableau']) expect(screen.getByRole('button', { name })).toBeVisible();
     expect(await axeViolations(container)).toEqual([]);
   });
   it('shows a text with marks formatted, and gives back what it is given', () => {
@@ -846,6 +846,27 @@ describe('EditeurTexte', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Gras' }));
     await userEvent.type(box, 'urgent');
     expect(screen.getByLabelText('Texte')).toHaveTextContent('Bonjour **urgent**');
+  });
+  it('puts a table in the text, whose rows and columns are added and removed (22/12/2026)', async () => {
+    const { container } = renderUi(<Message initial={'| Facture | Montant |\n| F-1 | 120 € |'} />);
+    const box = screen.getByRole('textbox', { name: 'Message' });
+    expect(
+      within(box)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual(['Facture', 'Montant']);
+    await userEvent.click(within(box).getByText('F-1'));
+    // jsdom moves no caret by a click: the first cell is where the editor starts.
+    await userEvent.click(screen.getByRole('button', { name: 'Tableau' }));
+    const tools = within(await screen.findByRole('toolbar', { name: 'Tableau : Message' }));
+    await userEvent.click(tools.getByRole('button', { name: 'Ajouter une ligne' }));
+    expect(within(box).getAllByRole('row')).toHaveLength(3);
+    await userEvent.click(tools.getByRole('button', { name: 'Ajouter une colonne' }));
+    expect(within(box).getAllByRole('columnheader')).toHaveLength(3);
+    expect(screen.getByLabelText('Texte')).toHaveTextContent('| Facture | | Montant |');
+    expect(await axeViolations(container)).toEqual([]);
+    await userEvent.click(tools.getByRole('button', { name: 'Supprimer le tableau' }));
+    expect(within(box).queryByRole('table')).toBeNull();
   });
 });
 

@@ -287,7 +287,7 @@ export function BillingPage() {
       <PageHeader
         title="Facturation"
         loading={isPending}
-        description="Factures, devis et contrats du cabinet envers ses créanciers et prospects · créés à partir de modèles"
+        description="Factures, devis et contrats du cabinet"
         statsLabel="Facturation du cabinet"
         // Four figures at most (13/12/2026): the quotes and the contracts are counted on their tabs, below.
         stats={statistics.data && !statistics.error ? invoiceFigures(statistics.data, focus, (next) => showList({ tab: 'INVOICE', focus: next })) : []}

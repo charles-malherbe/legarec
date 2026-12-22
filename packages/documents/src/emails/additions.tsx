@@ -217,6 +217,42 @@ function ScheduledReport({ data, config, subject }: EmailProps<ScheduledReportEm
 }
 
 /** The words of a run: bold and italic from the marks of the typed text, every word escaped by React. */
+/** A table written in a message (22/12/2026): real rows and headers for a screen reader, its widths left to the reader's screen. */
+function MessageTable({ rows }: { rows: MessageRun[][][] }) {
+  const [head = [], ...body] = rows;
+  const cell = {
+    ...padding(8, 10, 8, 10),
+    border: `1px solid ${colors.border}`,
+    fontFamily: font,
+    fontSize: 14,
+    lineHeight: 1.4,
+    wordBreak: 'break-word',
+  } as const;
+  return (
+    <table width="100%" cellPadding={0} cellSpacing={0} style={{ borderCollapse: 'collapse', ...margin(0, 0, 20, 0) }}>
+      <thead>
+        <tr>
+          {head.map((runs, at) => (
+            <th key={at} scope="col" align="left" style={{ ...cell, backgroundColor: colors.panel, color: colors.ink, fontWeight: 'bold' }}>
+              <Runs runs={runs} />
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {body.map((row, index) => (
+          <tr key={index}>
+            {row.map((runs, at) => (
+              <td key={at} valign="top" style={{ ...cell, color: colors.text }}>
+                <Runs runs={runs} />
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
 function Runs({ runs }: { runs: MessageRun[] }) {
   return runs.map((run, index) => {
     const text = run.italic ? <em>{run.text}</em> : run.text;
@@ -269,6 +305,7 @@ function StaffMessage({ data, config, subject }: EmailProps<StaffMessageData>) {
                 <Runs runs={block.paragraph} />
               </P>
             );
+          if ('table' in block) return <MessageTable key={index} rows={block.table} />;
           const items = 'bullets' in block ? block.bullets : block.numbers;
           const children = items.map((runs, at) => (
             <li key={at} style={item}>

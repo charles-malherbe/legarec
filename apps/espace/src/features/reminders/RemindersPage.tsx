@@ -206,7 +206,7 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
     <>
       <PageHeader
         title="Relances"
-        description="Relances automatiques, appels, courriers, échéances et délais judiciaires · tous créanciers"
+        description="Ce qui est prévu pour vos dossiers"
         statsLabel="Aujourd'hui"
         stats={[
           { label: 'Aujourd’hui', value: capital(fr(today, { weekday: 'short', day: 'numeric', month: 'short' })), sub: 'semaine 47' },

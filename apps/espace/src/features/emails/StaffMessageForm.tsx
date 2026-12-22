@@ -1,5 +1,5 @@
 import { companyName, emailText, fullName, phoneText, recipientSuggestions, type EmailDraft, type mailboxData, type MessageTemplate } from '@legarec/contracts';
-import { Alerte, Bouton, Carte, Case, Champ, ChampChoix, EditeurTexte, useConfirm, useToast, useDebouncedValue } from '@legarec/ui';
+import { Alerte, Bouton, Carte, Case, Champ, EditeurTexte, useConfirm, useToast, useDebouncedValue } from '@legarec/ui';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { api } from '../../app/api';
@@ -9,6 +9,7 @@ import { DOCUMENT_WORDS, type DocumentToSend } from '../billing/billingPdf';
 import layout from '@legarec/ui/layout.module.css';
 import css from './Emails.module.css';
 import { refusalText } from './refusals';
+import { SubjectAssistant, type SubjectDraft } from './SubjectAssistant';
 
 const draftSaved = z.object({ id: z.string() });
 type Sender = z.infer<typeof mailboxData>['sender'];
@@ -29,7 +30,10 @@ export interface MessageRecipient {
 export interface StaffMessageFormProps {
   sender: Sender;
   recipient?: MessageRecipient;
+  /** Those for a new message: proposed by whom it is written to. */
   templates?: MessageTemplate[];
+  /** « Proposer un objet » may be asked. */
+  subjectAi?: boolean;
   draft?: EmailDraft;
   /** Address known beforehand, outside any debtor's case (a creditor's contact). */
   initialTo?: string;
@@ -42,7 +46,7 @@ export interface StaffMessageFormProps {
  * Text with its marks only (bold, italic, lists: `messageText.ts`), never HTML: the API reads it into blocks that the
  * template escapes, then sends it from the employee's OVH mailbox.
  */
-export function StaffMessageForm({ sender, recipient, templates = [], draft, initialTo = '', attachment, onClose }: StaffMessageFormProps) {
+export function StaffMessageForm({ sender, recipient, templates = [], subjectAi = false, draft, initialTo = '', attachment, onClose }: StaffMessageFormProps) {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
@@ -50,6 +54,7 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
   const [subject, setSubject] = useState(draft?.subject ?? (attachment ? `${DOCUMENT_WORDS[attachment.kind]} ${attachment.number}` : ''));
   const [text, setText] = useState(draft?.text ?? '');
   const [template, setTemplate] = useState('');
+  const [subjectDraft, setSubjectDraft] = useState<SubjectDraft | null>(null);
   const [statement, setStatement] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   /** Stopped by the cap of contacts of the debtor (question 241): nothing has left. */
@@ -61,7 +66,7 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
       : null,
   );
   /** The known addresses matching what is typed, searched by the API (never in the address bar). */
-  const [found, setFound] = useState<{ query: string; items: Known[] }>({ query: '', items: [] });
+  const [found, setFound] = useState<{ query: string; items: Known[]; withheld: number }>({ query: '', items: [], withheld: 0 });
   const [typed] = useDebouncedValue(to.trim(), 250);
   const searching = !recipient && !attachment && !draft?.caseId && !known && typed.length >= 2;
   useEffect(() => {
@@ -69,7 +74,7 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
     let live = true;
     api(recipientSuggestions, '/emails/recipients', { method: 'POST', body: { query: typed } }).then(
       (answer) => {
-        if (live) setFound({ query: typed, items: answer.items });
+        if (live) setFound({ query: typed, ...answer });
       },
       // No proposal: the address can still be typed whole.
       () => undefined,
@@ -78,9 +83,20 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
       live = false;
     };
   }, [searching, typed]);
-  const proposals = searching && found.query === typed ? found.items : [];
+  const answered = searching && found.query === typed;
+  const proposals = answered ? found.items : [];
+  /** Why nothing is offered (22/12/2026): silence read as a search that does not work. */
+  const nothing =
+    answered && proposals.length === 0 && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(typed)
+      ? found.withheld > 0
+        ? `${found.withheld} adresse${found.withheld > 1 ? 's' : ''} trouvée${found.withheld > 1 ? 's' : ''}, mais dans des dossiers que vous ne suivez pas : seul leur gestionnaire peut y écrire.`
+        : 'Aucune adresse connue pour cette recherche. Vous pouvez saisir l’adresse entière.'
+      : null;
   const caseId = recipient?.caseId ?? draft?.caseId ?? (known?.kind === 'DEBTOR' ? known.caseId : null);
   const creditorId = known?.kind === 'CREDITOR' ? known.creditorId : null;
+  // To a creditor once one is picked, else to a debtor; an address typed freely may be either.
+  const audience = creditorId || attachment ? 'CREDITOR' : caseId ? 'DEBTOR' : null;
+  const offered = attachment ? [] : templates.filter((item) => item.use !== 'REPLY' && (audience === null || item.audience === audience));
   // The form opens below the button: bring the keyboard to it.
   useEffect(() => document.getElementById('message-to')?.focus(), []);
   const left = sender.hourlyQuota - sender.sentThisHour;
@@ -112,6 +128,7 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
           ...(creditorId ? { creditorId } : {}),
           statement: !!caseId && statement,
           ...(attachment ? { documentId: attachment.id } : {}),
+          ...(caseId && subjectDraft ? { subjectDraft } : {}),
           ...(capOverride ? { capOverride } : {}),
         },
       });
@@ -149,18 +166,20 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
     });
   const pick = (id: string) => {
     const next = templates.find((item) => item.id === id);
-    setTemplate(id);
     if (!next) return;
-    const before = { subject, text };
-    setSubject(subject || next.subject);
+    const before = { subject, text, template };
+    const previous = templates.find((item) => item.id === template);
+    setTemplate(id);
+    // The subject typed stays; the one of the template left goes with it.
+    setSubject(!subject.trim() || subject === previous?.subject ? next.subject : subject);
     setText(next.text);
-    if (before.text.trim())
+    if (before.text.trim() && before.text !== next.text)
       toast({
         message: `Modèle « ${next.name} » inséré.`,
         undo: () => {
           setSubject(before.subject);
           setText(before.text);
-          setTemplate('');
+          setTemplate(before.template);
         },
       });
   };
@@ -202,7 +221,7 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
                     ? known.kind === 'DEBTOR'
                       ? `Rattaché au dossier ${companyName(known.label)} · ${known.reference ?? ''}.`
                       : `Rattaché au créancier ${companyName(known.label)}.`
-                    : 'Cherchez une adresse connue (débiteur, créancier, nom ou référence de dossier), ou saisissez une adresse libre.'
+                    : (nothing ?? 'Cherchez un débiteur, un créancier ou une référence de dossier, ou saisissez une adresse.')
               }
               fieldId="message-to"
               value={to}
@@ -228,23 +247,31 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
               }}
             />
           )}
-          {templates.length > 0 && (
-            <ChampChoix
-              label="Modèle"
-              value={template}
-              options={[{ value: '', label: 'Aucun (message libre)' }, ...templates.map((item) => ({ value: item.id, label: item.name }))]}
-              onChange={pick}
-            />
-          )}
           <Champ label="Objet" required value={subject} maxLength={150} onChange={setSubject} />
         </div>
+        <span role="status" className={css.said}>
+          {nothing}
+        </span>
+        {offered.length > 0 && (
+          <div role="group" aria-label="Modèles proposés" className={layout.tightStack}>
+            <span className={layout.strong}>Modèles proposés</span>
+            <div className={layout.chips}>
+              {offered.map((item) => (
+                <button key={item.id} type="button" className={layout.chip} aria-pressed={template === item.id} onClick={() => pick(item.id)}>
+                  {item.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <EditeurTexte
           label="Message"
           required
           value={text}
-          help="Gras, italique et listes avec la barre d’outils (Ctrl+B, Ctrl+I) ; Entrée commence un nouveau paragraphe."
+          help="Gras, italique, listes et tableau avec la barre d’outils ; Entrée commence un nouveau paragraphe."
           onChange={setText}
         />
+        {!attachment && <SubjectAssistant on={subjectAi} caseId={caseId} text={text} subject={subject} onSubject={setSubject} onDraft={setSubjectDraft} />}
         <div className={`${layout.notice} ${css.softNotice}`} aria-label="Aperçu de la signature" role="group">
           <strong>{fullName(sender.name)}</strong>
           <span className={layout.muted}>{sender.roleLabel}</span>

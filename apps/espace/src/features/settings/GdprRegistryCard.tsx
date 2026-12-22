@@ -1,6 +1,7 @@
 import { canAccessBilling, companyName, formatDate, GDPR_LABELS, gdprErasure, gdprExport, gdprRegistry, type GdprRequest, directs } from '@legarec/contracts';
 import { saveFile } from '@legarec/platform';
-import { Badge, Bouton, Carte, EtatListe, Tableau, useConfirm, usePages, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, EtatListe, FenetreModale, Tableau, useConfirm, usePages, useToast } from '@legarec/ui';
+import { useState } from 'react';
 import type { z } from 'zod';
 import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
@@ -11,10 +12,10 @@ import css from './Settings.module.css';
 type Blocker = z.infer<typeof gdprErasure>['blockers'][number];
 /** Why an erasure must wait (article 17.3 of the RGPD), as the API says it. */
 export const ERASURE_BLOCKERS: Record<Blocker, string> = {
-  OPEN_CASE: 'un dossier du débiteur est encore ouvert',
-  PAYMENT_PENDING: 'un paiement du débiteur n’est pas encore encaissé',
-  NOT_REMITTED: 'un paiement n’a pas encore été reversé au créancier',
-  REQUEST_CLOSED: 'la demande est déjà close',
+  OPEN_CASE: 'Un dossier de ce débiteur est encore ouvert. L’effacement sera possible une fois tous ses dossiers clos : soldés ou irrécouvrables.',
+  PAYMENT_PENDING: 'Un paiement de ce débiteur n’est pas encore encaissé. Attendez qu’il soit définitif.',
+  NOT_REMITTED: 'Un paiement n’a pas encore été reversé au créancier. Faites d’abord le reversement.',
+  REQUEST_CLOSED: 'La demande est déjà close.',
 };
 const ERASED = 'Nom, adresses, téléphones, e-mails, messages, pièces, relances prévues et historique des échanges';
 const KEPT = 'Quittances, factures, paiements, reversements et échéanciers signés, avec leur seule trace dans l’historique, sans nom';
@@ -27,6 +28,8 @@ export function GdprRegistryCard() {
   const user = useCurrentUser();
   const allowed = canAccessBilling(user);
   const erases = directs(user.role);
+  /** The erasure that must wait: why, and what to do meanwhile (22/12/2026, a message that passed said neither). */
+  const [blocked, setBlocked] = useState<{ item: GdprRequest; blockers: Blocker[] } | null>(null);
   const { data, error, refetch } = useApi(gdprRegistry, '/gdpr/requests', { enabled: allowed });
   const change = useChange();
   const confirm = useConfirm();
@@ -72,10 +75,7 @@ export function GdprRegistryCard() {
       return;
     }
     if (preview.blockers.length > 0) {
-      toast({
-        tone: 'danger',
-        message: `Effacement impossible pour l’instant : ${preview.blockers.map((blocker) => ERASURE_BLOCKERS[blocker]).join(' ; ')}.`,
-      });
+      setBlocked({ item, blockers: preview.blockers });
       return;
     }
     const cases = `${preview.cases} dossier${preview.cases > 1 ? 's' : ''}`;
@@ -193,6 +193,32 @@ export function GdprRegistryCard() {
         />
       )}
       {pages.bar}
+      {blocked && (
+        <FenetreModale
+          open
+          size="form"
+          title="Effacement impossible pour l’instant"
+          description={companyName(blocked.item.debtor)}
+          onClose={() => setBlocked(null)}
+        >
+          <div className={layout.stack}>
+            {blocked.blockers.map((blocker) => (
+              <p key={blocker}>{ERASURE_BLOCKERS[blocker]}</p>
+            ))}
+            {!blocked.blockers.includes('REQUEST_CLOSED') && (
+              <Alerte
+                tone="info"
+                compact
+                text={`Répondez au débiteur avant le ${formatDate(blocked.item.dueOn)}. Tant que la créance est à recouvrer, ses données peuvent être conservées (article 17.3 du RGPD) : vous pouvez refuser la demande en le lui expliquant.`}
+              />
+            )}
+            <div className={layout.end}>
+              <Bouton variant="secondary" label="Compris" onPress={() => setBlocked(null)} />
+              <Bouton label="Ouvrir le dossier" href={`/debiteurs/${blocked.item.caseId}`} />
+            </div>
+          </div>
+        </FenetreModale>
+      )}
     </Carte>
   );
 }

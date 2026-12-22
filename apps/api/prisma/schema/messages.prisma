@@ -122,6 +122,8 @@ model EmailDraft {
 model MessageTemplate {
   id       String      @id
   use      TemplateUse
+  /// DEBTOR or CREDITOR: whom it is written to.
+  audience String
   name     String
   subject  String
   text     String

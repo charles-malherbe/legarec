@@ -2,6 +2,7 @@ import {
   canAccessBilling,
   handlesAsManager,
   outgoingMessage,
+  emailSubjectAsk,
   recipientSearch,
   ROLE_LABELS,
   smsBody,
@@ -471,6 +472,7 @@ const TEMPLATES: MessageTemplate[] = [
   {
     id: 'amiable',
     use: 'NEW',
+    audience: 'DEBTOR',
     name: 'Relance amiable n°1',
     subject: 'Votre dossier',
     text: 'Bonjour,\n\nSauf erreur de notre part, votre dossier présente toujours un solde impayé. Les moyens de paiement, virement ou chèque, sont indiqués dans votre espace paiement.',
@@ -478,6 +480,7 @@ const TEMPLATES: MessageTemplate[] = [
   {
     id: 'promesse',
     use: 'NEW',
+    audience: 'DEBTOR',
     name: 'Confirmation de promesse',
     subject: 'Confirmation de votre engagement',
     text: 'Bonjour,\n\nNous avons bien noté votre engagement de paiement. Merci d’indiquer la référence de votre dossier sur votre virement ou au dos de votre chèque.',
@@ -485,6 +488,7 @@ const TEMPLATES: MessageTemplate[] = [
   {
     id: 'echeancier',
     use: 'BOTH',
+    audience: 'DEBTOR',
     name: 'Proposition d’échéancier',
     subject: 'Proposition d’échéancier',
     text: 'Bonjour,\n\nComme convenu, nous vous proposons un règlement en plusieurs mensualités. Vous pouvez consulter et signer la proposition dans votre espace paiement.',
@@ -492,6 +496,7 @@ const TEMPLATES: MessageTemplate[] = [
   {
     id: 'paiement',
     use: 'REPLY',
+    audience: 'DEBTOR',
     name: 'Accusé de réception paiement',
     subject: 'Votre paiement',
     text: 'Bonjour,\n\nNous accusons réception de votre message. Votre paiement est en cours de vérification ; une quittance vous sera remise dès qu’il sera définitif.',
@@ -499,6 +504,7 @@ const TEMPLATES: MessageTemplate[] = [
   {
     id: 'contestation',
     use: 'REPLY',
+    audience: 'DEBTOR',
     name: 'Réponse à contestation',
     subject: 'Votre contestation',
     text: 'Bonjour,\n\nNous avons bien reçu votre contestation. Elle est examinée avec notre client ; les relances sont suspendues pendant cet examen.',
@@ -506,9 +512,50 @@ const TEMPLATES: MessageTemplate[] = [
   {
     id: 'ferme',
     use: 'REPLY',
+    audience: 'DEBTOR',
     name: 'Relance ferme',
     subject: 'Votre dossier',
     text: 'Bonjour,\n\nMalgré nos précédents échanges, votre dossier présente toujours un solde impayé. Nous vous remercions de procéder au règlement, par virement ou par chèque, ou de nous proposer un échéancier.',
+  },
+  {
+    id: 'contact',
+    use: 'NEW',
+    audience: 'DEBTOR',
+    name: 'Prise de contact',
+    subject: 'Votre dossier',
+    text: 'Bonjour,\n\nNous cherchons à vous joindre au sujet de votre dossier. Pouvez-vous nous indiquer un numéro de téléphone et un moment où vous appeler ?',
+  },
+  {
+    id: 'justificatif',
+    use: 'NEW',
+    audience: 'DEBTOR',
+    name: 'Demande de justificatif',
+    subject: 'Justificatif de votre paiement',
+    text: 'Bonjour,\n\nVous nous avez indiqué avoir réglé. Pouvez-vous nous transmettre le justificatif du paiement (avis de virement ou copie du chèque), avec sa date et son montant ?',
+  },
+  {
+    id: 'point',
+    use: 'NEW',
+    audience: 'CREDITOR',
+    name: 'Point sur les dossiers',
+    subject: 'Point sur vos dossiers',
+    text: 'Bonjour,\n\nNous vous proposons de faire le point sur les dossiers que vous nous avez confiés. Quel moment vous conviendrait pour en parler ?',
+  },
+  {
+    id: 'piece',
+    use: 'NEW',
+    audience: 'CREDITOR',
+    name: 'Demande de pièce',
+    subject: 'Pièce à nous transmettre',
+    text: 'Bonjour,\n\nPour poursuivre le recouvrement, nous avons besoin d’une pièce : facture, bon de commande ou bon de livraison signé. Pouvez-vous nous la transmettre ?',
+  },
+  {
+    id: 'accord',
+    use: 'NEW',
+    audience: 'CREDITOR',
+    name: 'Avis sur un échéancier',
+    subject: 'Votre avis sur un échéancier',
+    text: 'Bonjour,\n\nUn de vos débiteurs demande à régler en plusieurs mensualités. Pouvez-vous nous dire si le principe vous convient ? Nous lui répondrons après votre avis.',
   },
 ];
 const AUTOMATIC = [
@@ -518,6 +565,8 @@ const AUTOMATIC = [
   ['au4', 'nordis', 'Rappel avant échéance', 'Hier 08:00', 'DELIVERED'],
   ['au5', 'lagarde', 'Rappel avant échéance', '19 nov. 08:00', 'PENDING'],
 ] as const;
+/** « Proposer un objet » in the demonstration: a test switches it off. */
+export const subjectAssistant = { on: true };
 /** Drafts belong to their author only. */
 const drafts = new Map<string, EmailDraft[]>();
 const draftsOf = (session: Session) => drafts.get(session.userId) ?? [];
@@ -583,6 +632,7 @@ export const messageHandlers = [
           return { ...item, recipient: target ? { name: target.name, reference: target.reference } : null };
         }),
         templates: TEMPLATES,
+        subjectAi: subjectAssistant.on,
         automatic: AUTOMATIC.flatMap(([id, caseId, subject, when, status]) => {
           const item = readable(session).find((entry) => entry.id === caseId);
           return item ? [{ id, caseId, debtor: item.name, creditorId: item.creditorId, creditor: item.creditor, subject, when, status }] : [];
@@ -625,6 +675,20 @@ export const messageHandlers = [
     }),
   ),
   http.post(
+    '/api/emails/ai-subject',
+    guarded<Info>(readsCases, async ({ request }, session) => {
+      const parsed = emailSubjectAsk.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      if (!actsOn(session, parsed.data.caseId)) return forbidden();
+      if (!subjectAssistant.on) return HttpResponse.json({ code: 'AI_OFF' }, { status: 409 });
+      return HttpResponse.json({ id: crypto.randomUUID() });
+    }),
+  ),
+  http.get(
+    '/api/emails/ai-subject/:askId',
+    guarded<Info>(readsCases, () => HttpResponse.json({ waiting: false, last: { outcome: 'SUGGESTED', text: 'Suite à notre échange sur votre dossier' } })),
+  ),
+  http.post(
     '/api/emails/recipients',
     guarded(readsCases, async ({ request }, session) => {
       const parsed = recipientSearch.safeParse(await request.json());
@@ -658,7 +722,12 @@ export const messageHandlers = [
           reference: null,
           creditorId: item.creditorId,
         }));
-      return HttpResponse.json({ items: [...debtors, ...creditors] });
+      const withheld = new Set(
+        readable(session)
+          .filter((item) => !actsOn(session, item.id))
+          .flatMap((item) => contactsOf(item.id).filter((email) => [email, item.name, item.reference].some((text) => fold(text).includes(q)))),
+      ).size;
+      return HttpResponse.json({ items: [...debtors, ...creditors], withheld });
     }),
   ),
   http.post(

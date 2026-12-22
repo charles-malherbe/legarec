@@ -19,7 +19,7 @@ const inDialog = async () => within(await screen.findByRole('alertdialog'));
 it('keeps a draft for its author only, then resumes it', async () => {
   openAs('cl', '/e-mails');
   await userEvent.click(await screen.findByRole('button', { name: /Rédiger/ }));
-  await pick((await screen.findAllByLabelText('Modèle'))[0]!, 'Confirmation de promesse');
+  await userEvent.click(await screen.findByRole('button', { name: 'Confirmation de promesse' }));
   await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }));
   expect(await screen.findByText('Brouillon enregistré.')).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: /^Brouillons/ }));

@@ -87,7 +87,19 @@ describe('the messages of a collaborator', () => {
       sentThisHour: 0,
       hourlyQuota: 180,
     });
-    expect(data.templates.map((item) => item.id)).toEqual(['amiable', 'promesse', 'echeancier', 'paiement', 'contestation', 'ferme']);
+    expect(data.templates.map((item) => item.id)).toEqual([
+      'amiable',
+      'promesse',
+      'echeancier',
+      'paiement',
+      'contestation',
+      'ferme',
+      'contact',
+      'justificatif',
+      'point',
+      'piece',
+      'accord',
+    ]);
     expect(data.threads).toEqual([]);
   });
 
@@ -231,6 +243,10 @@ describe('the messages of a collaborator', () => {
     expect(await search('creancier-a')).toEqual([
       expect.objectContaining({ kind: 'CREDITOR', email: 'compta@creancier-a.example', caseId: null, creditorId: test.s.creditorA }),
     ]);
+    // Those of a case only read are counted, never given (22/12/2026).
+    expect((await call('director', 'POST', '/recipients', { query: 'debiteur' })).body).toMatchObject({ withheld: expect.any(Number) });
+    expect(((await call('director', 'POST', '/recipients', { query: 'debiteur' })).body as { withheld: number }).withheld).toBeGreaterThan(0);
+    expect((await call('officerA', 'POST', '/recipients', { query: 'introuvable' })).body).toEqual({ items: [], withheld: 0 });
     // What is typed stays in the body; too short, refused.
     expect((await call('officerA', 'POST', '/recipients', { query: 'c' })).status).toBe(422);
     // Filed with the creditor, to one of its contacts only, outside any case.

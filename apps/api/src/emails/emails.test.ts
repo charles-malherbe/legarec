@@ -398,6 +398,13 @@ describe('staff message', () => {
     const { html } = await make().service.build(sender, { ...input, recipientIsDebtor });
     await expect(html).toMatchFileSnapshot(`__snapshots__/staff-message-${name}.html`);
   });
+  it('sends a table with its headers, its text escaped, and says it in the text part (22/12/2026)', async () => {
+    const { html, text } = await make().service.build(sender, { ...input, text: 'Votre solde :\n\n| Facture | Montant |\n| F-1 <b> | 1 200 € |' });
+    expect(html).toMatch(/<th[^>]*scope="col"[^>]*>Facture<\/th>/u);
+    expect(html).toContain('F-1 &lt;b&gt;');
+    expect(html.match(/<td[^>]*>1\u00a0200\u00a0€<\/td>|<td[^>]*>1&nbsp;200&nbsp;€<\/td>|<td[^>]*>1&#xA0;200&#xA0;€<\/td>/u)).not.toBeNull();
+    for (const word of ['F-1', '200']) expect(text).toContain(word);
+  });
   it('reminds the legal text to debtors only, and shows each item once', async () => {
     const { service } = make();
     for (const recipientIsDebtor of [true, false]) {

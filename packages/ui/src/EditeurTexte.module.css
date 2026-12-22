@@ -88,6 +88,38 @@
   margin: 0 0 var(--sp-2) 0;
   padding-left: var(--sp-6);
 }
+.words {
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+.control:disabled {
+  color: var(--text-3);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.content table {
+  width: 100%;
+  margin: 0 0 var(--sp-3) 0;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.content :is(th, td) {
+  padding: var(--sp-1h) var(--sp-2);
+  border: 1px solid var(--border-strong);
+  text-align: left;
+  vertical-align: top;
+}
+.content th {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+.content :is(th, td) p {
+  margin: 0;
+}
+.content :global(.selectedCell) {
+  background: var(--bleu-pale);
+}
 .help {
   font-size: var(--fs-xs);
   color: var(--text-3);

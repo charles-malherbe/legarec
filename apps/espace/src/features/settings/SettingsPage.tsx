@@ -13,11 +13,11 @@ import { SectionBody } from './SectionBody';
 const TITLES = {
   firm: {
     title: 'Paramètres du cabinet',
-    hub: 'Choisissez un thème. Les réglages techniques sont réservés au rôle Développeur.',
+    hub: 'Choisissez un réglage à modifier',
   },
   techniques: {
     title: 'Paramètres techniques',
-    hub: '3CX, e-mails, boîtes OVH, API, secrets, sécurité et journaux · rôle Développeur',
+    hub: 'Téléphonie, e-mails, services et sécurité',
   },
 };
 

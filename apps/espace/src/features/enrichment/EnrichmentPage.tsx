@@ -19,8 +19,7 @@ const JOBS = '/enrichment/jobs';
 const READ_AGAIN_MS = 4_000;
 const REFUSED = 'L’opération n’a pas abouti : réessayez dans quelques minutes.';
 const lines = (count: number) => `${count.toLocaleString('fr-FR')} ligne${count > 1 ? 's' : ''}`;
-const reasonOf = (failure: unknown) =>
-  (failure instanceof ApiError && ENRICHMENT_REFUSALS[(failure.body as { code?: string } | null)?.code ?? '']) || REFUSED;
+const reasonOf = (failure: unknown) => (failure instanceof ApiError && ENRICHMENT_REFUSALS[(failure.body as { code?: string } | null)?.code ?? '']) || REFUSED;
 
 /** Enrichissement (19/12/2026): a file of companies and contacts, completed from public sources, then given back. */
 export function EnrichmentPage() {
@@ -29,10 +28,7 @@ export function EnrichmentPage() {
   });
   return (
     <>
-      <PageHeader
-        title="Enrichissement"
-        description="Complétez un fichier d’entreprises et de contacts à partir de sources publiques : SIREN, adresse, téléphone, site, e-mail. Chaque valeur trouvée porte sa source."
-      />
+      <PageHeader title="Enrichissement" description="Complétez un fichier avec des données publiques" />
       <div className={layout.stack}>
         {isError ? (
           <EtatListe kind="error" actionLabel="Réessayer" onAction={() => void refetch()} />

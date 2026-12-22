@@ -1,4 +1,4 @@
-import { plainOf, readMessage, ROLE_LABELS, type EmailConfig, type MessageBlock, type Role } from '@legarec/contracts';
+import { plainOf, readMessage, ROLE_LABELS, type EmailConfig, type MessageBlock, type MessageRun, type Role } from '@legarec/contracts';
 import { z } from 'zod';
 import { formatPhone } from './phone';
 import type { EmailRenderer } from './renderer';
@@ -46,9 +46,10 @@ const keepTogether = (text: string) => text.replace(/(?<=\d)[ \u202f](?=\d)/gu, 
 /** The text typed, read into blocks with its marks (`messageText.ts`), with no-break spaces inside numbers and amounts. */
 export const toBlocks = (text: string): MessageBlock[] =>
   readMessage(text).map((block) => {
-    const runs = (list: { text: string }[]) => list.map((run) => ({ ...run, text: keepTogether(run.text) }));
+    const runs = (list: MessageRun[]) => list.map((run) => ({ ...run, text: keepTogether(run.text) }));
     if ('paragraph' in block) return { paragraph: runs(block.paragraph) };
     if ('bullets' in block) return { bullets: block.bullets.map(runs) };
+    if ('table' in block) return { table: block.table.map((row) => row.map(runs)) };
     return { numbers: block.numbers.map(runs) };
   });
 

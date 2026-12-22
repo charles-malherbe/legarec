@@ -291,6 +291,7 @@ export const AI_FEATURE_LABELS = {
   CREDITOR_REPORT: 'Rapport rédigé au créancier',
   REPORT_TEMPLATE: 'Modèle de rapport',
   CREDITOR_REQUEST_DRAFT: 'Brouillon de demande au créancier',
+  EMAIL_SUBJECT: 'Objet d’un e-mail',
 } as const;
 export const AI_OUTCOME_LABELS = {
   SUGGESTED: 'Proposée',
@@ -321,6 +322,7 @@ export const aiJournal = z.object({
         'CREDITOR_REPORT',
         'REPORT_TEMPLATE',
         'CREDITOR_REQUEST_DRAFT',
+        'EMAIL_SUBJECT',
       ]),
       /** Null for whoever may not read the case (the Developer). */
       caseReference: z.string().nullable(),

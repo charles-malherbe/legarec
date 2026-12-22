@@ -285,7 +285,7 @@ export function CasesPage() {
         title="Débiteurs"
         loading={isPending}
         statsLabel="Indicateurs du portefeuille"
-        description={data ? `${data.counts.all} débiteurs · ${s?.invoices.toLocaleString('fr-FR')} factures impayées · identification par SIRET` : ' '}
+        description={data ? `${data.counts.all} débiteurs · ${s?.invoices.toLocaleString('fr-FR')} factures impayées` : ' '}
         stats={[
           {
             label: 'Encours total',

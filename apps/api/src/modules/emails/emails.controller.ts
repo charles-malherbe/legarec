@@ -1,9 +1,21 @@
-import { forwardRecipients, mailboxData, recipientSuggestions, REQUEST_BODIES, ROLE_LABELS, type EmailThread, type Role } from '@legarec/contracts';
+import {
+  creditorRequestAsked,
+  creditorRequestSuggestion,
+  forwardRecipients,
+  mailboxData,
+  recipientSuggestions,
+  REQUEST_BODIES,
+  ROLE_LABELS,
+  type EmailThread,
+  type Role,
+} from '@legarec/contracts';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { aiSettings } from '../../ai/ai.jobs';
 import { EMAIL_DRAFT_SETTING } from '../../ai/email.jobs';
+import { EMAIL_SUBJECT_FEATURE } from '../../ai/email-subject.jobs';
+import { emailSubjectDraft } from '../../ai/prompts/email-subject';
 import { emailDraftOutput } from '../../ai/prompts/email-draft';
 import { emailTriageOutput } from '../../ai/prompts/email-triage';
 import { readAiSetup } from '../settings/services';
@@ -227,7 +239,8 @@ export class EmailsController {
           select: { exchangeId: true, caseId: true, feature: true, outcome: true, output: true, decision: true },
         })
       : [];
-    const draftsOn = (await readAiSetup(tx, this.config.NODE_ENV)) !== null && aiSettings(values, EMAIL_DRAFT_SETTING).on;
+    const aiOn = (await readAiSetup(tx, this.config.NODE_ENV)) !== null;
+    const draftsOn = aiOn && aiSettings(values, EMAIL_DRAFT_SETTING).on;
     const [counts] = await tx.$queryRaw<{ total: number; unread: number; todo: number; delay: number | null }[]>`
       SELECT count(*)::int AS total,
         count(*) FILTER (WHERE v.unread AND v.archived_at IS NULL)::int AS unread,
@@ -270,7 +283,7 @@ export class EmailsController {
     const sentThisWeek = await tx.sending.count({ where: { channel: 'EMAIL', createdAt: { gte: new Date(now.getTime() - 7 * 86_400_000) } } });
     const templates = await tx.messageTemplate.findMany({
       orderBy: { position: 'asc' },
-      select: { id: true, use: true, name: true, subject: true, text: true },
+      select: { id: true, use: true, audience: true, name: true, subject: true, text: true },
     });
     // Most recent first, as the page lists them.
     const listed = [
@@ -361,7 +374,8 @@ export class EmailsController {
           updated: ago(draft.updatedAt, now),
         };
       }),
-      templates,
+      templates: templates.map((item) => ({ ...item, audience: item.audience as 'DEBTOR' | 'CREDITOR' })),
+      subjectAi: aiOn && aiSettings(values, EMAIL_SUBJECT_FEATURE).on,
       automatic: sendings.flatMap((sending) => {
         const found = sendingCases.get(sending.caseId);
         if (!found) return [];
@@ -422,7 +436,7 @@ export class EmailsController {
   @HttpCode(204)
   @ApiNoContentResponse()
   async send(@Body({ schema: bodies['POST /emails/messages'] }) body: In<'POST /emails/messages'>) {
-    const { caseId, to, subject, paragraphs, statement, capOverride, documentId, creditorId } = body;
+    const { caseId, to, subject, paragraphs, statement, capOverride, documentId, creditorId, subjectDraft } = body;
     this.caps.mayOverride(capOverride);
     if (statement && !caseId) throw invalid({ statement: 'Le relevé de compte part avec le message d’un dossier.' });
     // A creditor's contact is written to outside any case: a case is filed with its own creditor already.
@@ -450,6 +464,57 @@ export class EmailsController {
       if (!contact) throw new ApiError(422, 'NOT_A_CONTACT');
     }
     await this.queue(caseId, to.trim(), subject, paragraphs.join('\n\n'), null, capOverride, statement, documentId, creditorId);
+    if (caseId && subjectDraft) await this.subjectDecided(caseId, subjectDraft, subject);
+  }
+
+  /** The subject of the assistant sent as it was, changed, or left aside: said in its journal, once. An unknown one says nothing. */
+  private async subjectDecided(caseId: string, draft: { id: string; applied: boolean }, subject: string): Promise<void> {
+    if (!UUID.test(draft.id)) return;
+    const { tx } = this.database;
+    const where = { askId: draft.id, caseId, feature: 'EMAIL_SUBJECT', outcome: 'SUGGESTED', decision: 'PENDING' } as const;
+    const found = await tx.aiSuggestion.findFirst({ where, select: { output: true } });
+    if (!found) return;
+    const proposed = emailSubjectDraft.safeParse(found.output);
+    const same = proposed.success && proposed.data.text === subject.trim();
+    await tx.aiSuggestion.updateMany({ where, data: { decision: !draft.applied ? 'IGNORED' : same ? 'ACCEPTED' : 'MODIFIED' } });
+  }
+
+  /**
+   * « Proposer un objet » (22/12/2026): the text is kept until the worker reads it; the task carries identifiers only. 409
+   * AI_OFF when the assistant is off; twenty an hour per colleague. Asking again forgets one's previous text.
+   */
+  @Post('ai-subject')
+  @Commits()
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: creditorRequestAsked })
+  async askSubject(@Body({ schema: bodies['POST /emails/ai-subject'] }) { caseId, text }: In<'POST /emails/ai-subject'>): Promise<{ id: string }> {
+    const { tx } = this.database;
+    if (!UUID.test(caseId)) throw notFound();
+    const { creditorId } = await this.actingOn(caseId);
+    const on = !!(await readAiSetup(tx, this.config.NODE_ENV)) && aiSettings(await SettingValues.read(tx), EMAIL_SUBJECT_FEATURE).on;
+    if (!on) throw new ApiError(409, 'AI_OFF');
+    const by = me().userId;
+    await this.limits.take({ name: 'ai-email-subject', max: 20, seconds: 3600 }, by);
+    await tx.emailSubjectAsk.deleteMany({});
+    const made = await tx.emailSubjectAsk.create({ data: { caseId, creditorId, text }, select: { id: true } });
+    await this.outbox.add({ queue: 'ai', name: 'email-subject', payload: { ask: made.id, by } });
+    return made;
+  }
+
+  /** The subject asked: waiting while the text is there, then what the worker wrote. One's own only. */
+  @Get('ai-subject/:askId')
+  @ApiOkResponse({ standardSchema: creditorRequestSuggestion })
+  async subject(@Param('askId') askId: string): Promise<z.infer<typeof creditorRequestSuggestion>> {
+    const { tx } = this.database;
+    if (!UUID.test(askId)) throw notFound();
+    const last = await tx.aiSuggestion.findFirst({ where: { askId, feature: 'EMAIL_SUBJECT' }, select: { caseId: true, outcome: true, output: true } });
+    if (!last) {
+      if ((await tx.emailSubjectAsk.count({ where: { id: askId } })) === 1) return { waiting: true, last: null };
+      throw notFound();
+    }
+    await this.actingOn(last.caseId);
+    const parsed = emailSubjectDraft.safeParse(last.output);
+    return { waiting: false, last: { outcome: last.outcome, text: last.outcome === 'SUGGESTED' && parsed.success ? parsed.data.text : null } };
   }
 
   /**
@@ -471,12 +536,19 @@ export class EmailsController {
       WHERE k.kind = 'EMAIL' AND k.invalidated_at IS NULL AND c.closed_on IS NULL AND c.anonymized_at IS NULL AND app.can_act_on_case(c.officer_id)
         AND (unaccent(k.value) ILIKE ${like} OR unaccent(d.name) ILIKE ${like} OR c.reference ILIKE ${like})
       ORDER BY k.value_normalized, c.id LIMIT 8`;
+    // Read without acting on the case (a Director on a colleague's one): counted only, so that the field says why nothing is offered.
+    const [others] = await tx.$queryRaw<{ found: number }[]>`
+      SELECT count(DISTINCT k.value_normalized)::integer AS found
+      FROM case_contacts k JOIN cases c ON c.id = k.case_id JOIN debtors d ON d.id = c.debtor_id
+      WHERE k.kind = 'EMAIL' AND k.invalidated_at IS NULL AND c.closed_on IS NULL AND c.anonymized_at IS NULL AND NOT app.can_act_on_case(c.officer_id)
+        AND (unaccent(k.value) ILIKE ${like} OR unaccent(d.name) ILIKE ${like} OR c.reference ILIKE ${like})`;
     const creditors = await tx.$queryRaw<{ email: string; name: string; label: string; creditor_id: string }[]>`
       SELECT k.email::text AS email, k.name, r.name AS label, k.creditor_id
       FROM creditor_contacts k JOIN creditors r ON r.id = k.creditor_id
       WHERE unaccent(k.email::text) ILIKE ${like} OR unaccent(k.name) ILIKE ${like} OR unaccent(r.name) ILIKE ${like}
       ORDER BY r.name, k.is_main DESC, k.name, k.id LIMIT 8`;
     return {
+      withheld: others?.found ?? 0,
       items: [
         ...debtors.map((row) => ({
           kind: 'DEBTOR' as const,

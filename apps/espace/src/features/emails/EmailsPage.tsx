@@ -167,7 +167,7 @@ export function EmailsPage() {
       <PageHeader
         title="E-mails"
         loading={isPending}
-        description="Boîte recouvrement@legarec.fr en réception seule · réponses depuis votre adresse professionnelle (OVH) · envois automatiques par Resend"
+        description="Messages reçus et envoyés par le cabinet"
         status={data && syncStatus(data.syncedMinutesAgo)}
         statsLabel="Indicateurs e-mails"
         stats={headStats(data, !!error)}
@@ -214,7 +214,8 @@ export function EmailsPage() {
         <StaffMessageForm
           key={composer.draft?.id ?? 'new'}
           sender={data.sender}
-          templates={data.templates.filter((item) => item.use !== 'REPLY')}
+          templates={data.templates}
+          subjectAi={data.subjectAi}
           draft={composer.draft}
           initialTo={composer.to}
           attachment={composer.document}

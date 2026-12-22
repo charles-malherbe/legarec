@@ -61,7 +61,8 @@ export function shapeOf(cells: Cell[]): string {
     if (/^\d{14}$/u.test(compact)) return '14 chiffres';
     if (/^\d{9}$/u.test(compact)) return '9 chiffres';
     if (/^(?:\+|00)?\d[\d .-]{8,16}$/u.test(value) && /^(?:\+33|0033|0)[1-9]/u.test(compact)) return 'téléphone';
-    if (/^-?\d{1,3}(?:[ \u00a0\u202f.]?\d{3})*(?:[,.]\d{1,2})?\s?€?$/u.test(value)) return value.includes('€') || /[,.]\d{2}$/u.test(value) ? 'montant' : 'nombre';
+    if (/^-?\d{1,3}(?:[ \u00a0\u202f.]?\d{3})*(?:[,.]\d{1,2})?\s?€?$/u.test(value))
+      return value.includes('€') || /[,.]\d{2}$/u.test(value) ? 'montant' : 'nombre';
     if (/\d/u.test(value) && /[a-z]/iu.test(value) && !/\s/u.test(value)) return 'code avec lettres et chiffres';
     if (/^\d+$/u.test(compact)) return 'nombre';
     if (/\d/u.test(value) && value.length > 15) return 'texte avec chiffres';

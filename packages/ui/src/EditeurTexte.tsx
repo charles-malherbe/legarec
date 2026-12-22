@@ -1,5 +1,6 @@
-import { readMessage, writeMessage, type MessageBlock, type MessageRun } from '@legarec/contracts';
+import { readMessage, TABLE_COLUMNS_MAX, TABLE_ROWS_MAX, writeMessage, type MessageBlock, type MessageRun } from '@legarec/contracts';
 import { EditorContent, useEditor, type Editor, type JSONContent } from '@tiptap/react';
+import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
 import StarterKit from '@tiptap/starter-kit';
 import { useEffect, useId, useRef } from 'react';
 import { Icone } from './Icone';
@@ -9,7 +10,7 @@ import type { LayoutProps } from './types';
 
 export interface EditeurTexteProps extends LayoutProps {
   label: string;
-  /** Text with its marks (`messageText.ts` of the contracts): `**gras**`, `*italique*`, lines `- ` and `1. `. */
+  /** Text with its marks (`messageText.ts` of the contracts): `**gras**`, `*italique*`, lines `- ` and `1. `, rows `| a | b |`. */
   value: string;
   onChange: (value: string) => void;
   help?: string;
@@ -46,6 +47,13 @@ function blocksOf(doc: JSONContent): MessageBlock[] {
       const list = items(node);
       return list.length > 0 ? [{ numbers: list }] : [];
     }
+    if (node.type === 'table') {
+      // A cell holds lines of text: one line in the message.
+      const cell = (item: JSONContent) =>
+        runsOf((item.content ?? []).flatMap((child, index) => [...(index > 0 ? [{ type: 'text', text: ' ' }] : []), ...(child.content ?? [])]));
+      const table = (node.content ?? []).map((row) => (row.content ?? []).map(cell));
+      return table.some((row) => row.some((runs) => runs.length > 0)) ? [{ table }] : [];
+    }
     const runs = runsOf(node.content);
     return runs.length > 0 ? [{ paragraph: runs }] : [];
   });
@@ -71,9 +79,20 @@ const docOf = (text: string): JSONContent => {
         : blocks.map((block) =>
             'paragraph' in block
               ? { type: 'paragraph', content: nodesOf(block.paragraph) }
-              : 'bullets' in block
-                ? { type: 'bulletList', content: block.bullets.map(item) }
-                : { type: 'orderedList', content: block.numbers.map(item) },
+              : 'table' in block
+                ? {
+                    type: 'table',
+                    content: block.table.map((row, index) => ({
+                      type: 'tableRow',
+                      content: row.map((runs) => ({
+                        type: index === 0 ? 'tableHeader' : 'tableCell',
+                        content: [{ type: 'paragraph', content: nodesOf(runs) }],
+                      })),
+                    })),
+                  }
+                : 'bullets' in block
+                  ? { type: 'bulletList', content: block.bullets.map(item) }
+                  : { type: 'orderedList', content: block.numbers.map(item) },
           ),
   };
 };
@@ -88,6 +107,33 @@ const CONTROLS: { label: string; icon: IconName; active: string; run: (editor: E
     { label: 'Liste à puces', icon: 'list', active: 'bulletList', run: (editor) => editor.chain().focus().toggleBulletList().run() },
     { label: 'Liste numérotée', icon: 'list-numbers', active: 'orderedList', run: (editor) => editor.chain().focus().toggleOrderedList().run() },
   ],
+  [
+    {
+      label: 'Tableau',
+      icon: 'table',
+      active: 'table',
+      // Pressed inside a table: nothing is put in it twice.
+      run: (editor) => !editor.isActive('table') && editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
+    },
+  ],
+];
+
+/** The rows and columns of the table the cursor is in. */
+const sizeOf = (editor: Editor) => {
+  const { $from } = editor.state.selection;
+  for (let depth = $from.depth; depth > 0; depth -= 1) {
+    const node = $from.node(depth);
+    if (node.type.name === 'table') return { rows: node.childCount, columns: node.firstChild?.childCount ?? 0 };
+  }
+  return { rows: 0, columns: 0 };
+};
+/** Shown under the toolbar while the cursor is in a table (22/12/2026). */
+const TABLE_CONTROLS: { label: string; full?: (size: { rows: number; columns: number }) => boolean; run: (editor: Editor) => void }[] = [
+  { label: 'Ajouter une ligne', full: (size) => size.rows >= TABLE_ROWS_MAX, run: (editor) => editor.chain().focus().addRowAfter().run() },
+  { label: 'Ajouter une colonne', full: (size) => size.columns >= TABLE_COLUMNS_MAX, run: (editor) => editor.chain().focus().addColumnAfter().run() },
+  { label: 'Supprimer la ligne', full: (size) => size.rows <= 1, run: (editor) => editor.chain().focus().deleteRow().run() },
+  { label: 'Supprimer la colonne', full: (size) => size.columns <= 1, run: (editor) => editor.chain().focus().deleteColumn().run() },
+  { label: 'Supprimer le tableau', run: (editor) => editor.chain().focus().deleteTable().run() },
 ];
 
 /**
@@ -114,6 +160,10 @@ export function EditeurTexte({ label, value, onChange, help, error, required, di
         underline: false,
         link: false,
       }),
+      Table.configure({ resizable: false }),
+      TableRow,
+      TableHeader,
+      TableCell,
     ],
     content: docOf(value),
     editorProps: {
@@ -181,6 +231,22 @@ export function EditeurTexte({ label, value, onChange, help, error, required, di
             </div>
           ))}
         </div>
+        {editor && !disabled && editor.isActive('table') && (
+          <div role="toolbar" aria-label={`Tableau : ${label}`} className={css.toolbar}>
+            {TABLE_CONTROLS.map((control) => (
+              <button
+                key={control.label}
+                type="button"
+                className={`${css.control} ${css.words}`}
+                disabled={control.full?.(sizeOf(editor))}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => control.run(editor)}
+              >
+                {control.label}
+              </button>
+            ))}
+          </div>
+        )}
         <EditorContent editor={editor} className={css.area} />
       </div>
       {help && !error && (

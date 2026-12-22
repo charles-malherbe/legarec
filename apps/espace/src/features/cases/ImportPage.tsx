@@ -25,7 +25,7 @@ export function ImportPage() {
   if (!allowed) return <AccessDenied />;
   return (
     <>
-      <PageHeader title="Importer des factures" description="Un fichier CSV ou Excel par créancier : chaque débiteur devient un dossier, sans gestionnaire" />
+      <PageHeader title="Importer des factures" description="Un fichier CSV ou Excel par créancier" />
       {data ? (
         <Importer creditors={data.creditors} />
       ) : (

@@ -18,6 +18,7 @@ export function CaseMessage({ data, to, onClose }: { data: CaseDetail; to: strin
     <StaffMessageForm
       sender={mailbox.data.sender}
       templates={mailbox.data.templates}
+      subjectAi={mailbox.data.subjectAi}
       recipient={{ email: to ?? email, name, isDebtor: true, caseId: data.id, reference: data.reference }}
       onClose={onClose}
     />
