@@ -17,13 +17,14 @@
   border-radius: 0;
   box-shadow: none;
 }
-/* Nothing of a figure is cut: label, amount and subtitle go to the next line rather than end with « … », at every size
-   and with the spacing of WCAG 1.4.12 (DECISIONS.md, 04/12/2026). */
+/* Nothing of a figure is cut: label and subtitle go to the next line rather than end with « … », at every size and with
+   the spacing of WCAG 1.4.12 (DECISIONS.md, 04/12/2026). In a row of figures, a word or an amount widens its column
+   rather than break (break-word counts in the smallest width, anywhere does not; 22/12/2026). */
 .label,
 .sub {
   font-size: var(--fs-xs);
   color: var(--text-3);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .label {
   font-weight: 500;
@@ -34,7 +35,7 @@
   line-height: 1.2;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   color: var(--marine-text);
 }
 .value[data-size='lg'] {
@@ -45,20 +46,26 @@
 .value:not([data-tone='default']) {
   --chiffre-couleur: currentColor;
 }
+.trend {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-2);
+  overflow-wrap: break-word;
+}
 .skeleton {
   height: 24px;
   width: 60%;
 }
-:is(.value, .sub)[data-tone='success'] {
+:is(.value, .sub, .trend)[data-tone='success'] {
   color: var(--success-fg);
 }
-:is(.value, .sub)[data-tone='danger'] {
+:is(.value, .sub, .trend)[data-tone='danger'] {
   color: var(--danger-fg);
 }
-:is(.value, .sub)[data-tone='warning'] {
+:is(.value, .sub, .trend)[data-tone='warning'] {
   color: var(--warning-fg);
 }
-:is(.value, .sub)[data-tone='marine'] {
+:is(.value, .sub, .trend)[data-tone='marine'] {
   color: var(--marine-text);
 }
 button.root {
@@ -77,7 +84,7 @@ button.root:focus-visible {
   outline: 2px solid var(--marine);
   outline-offset: -2px;
 }
-/* Two figures a row on a phone: the large ones keep their amount on one line. */
+/* On a phone, the large ones take the usual size: more of the row shows. */
 @media (max-width: 767px) {
   .root[data-variant='cell'] .value[data-size='lg'] {
     --chiffre-unite: var(--fs-sm);

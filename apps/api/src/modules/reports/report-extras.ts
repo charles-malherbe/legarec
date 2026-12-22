@@ -4,19 +4,11 @@ import type { Transaction } from '../../platform/database/database';
 import { dayText } from '../creditors/mandates';
 import { AGED_CASE, agedBalance } from '../dashboard/aging';
 import { installmentStates, PLAN_INSTALLMENTS } from '../payments/plans';
-import { readReports } from './reports.service';
+import { monthsBefore, readReports } from './reports.service';
 
 type Period = z.infer<typeof reportsPeriod>;
 type Data = z.infer<typeof reportsData>;
 const MONTHS: Record<Period, number> = { month: 1, quarter: 3, year: 12 };
-
-/** The same day `months` earlier, the last day of a shorter month when it has none (31/03 → 28/02). */
-export function monthsBefore(today: string, months: number): string {
-  const [year, month, day] = today.split('-').map(Number) as [number, number, number];
-  const target = new Date(Date.UTC(year, month - 1 - months, 1));
-  const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
-  return `${target.toISOString().slice(0, 7)}-${String(Math.min(day, last)).padStart(2, '0')}`;
-}
 
 /** The blocks of question 471 a template holds, in its PDF or its Excel file. */
 export function extrasOf(template: Pick<ReportTemplateBody, 'sections' | 'sheets'> | null): Set<'AGED_BALANCE' | 'PAYMENT_PLANS' | 'COMPARISON'> {

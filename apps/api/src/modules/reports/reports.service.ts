@@ -1,4 +1,4 @@
-import { formatCents, ROLE_LABELS, scheduledReportMeta, type reportsData, type TeamFigures } from '@legarec/contracts';
+import { changeOf, formatCents, ROLE_LABELS, scheduledReportMeta, type reportsData, type TeamFigures } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
 import { Database, type Transaction } from '../../platform/database/database';
@@ -38,6 +38,7 @@ interface Read {
 }
 /** Invoiced before VAT, credit notes taken off: null for whoever does not read the billing (question 201). */
 type Fees = { net: number; invoices: number; creditNotes: number } | null;
+type PeriodFees = Record<'month' | 'quarter' | 'monthBefore' | 'quarterBefore', Fees>;
 
 const MONTHS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
 const SCOPES = { DIRECTOR: 'GLOBAL', COLLECTION_MANAGER: 'TEAM', CLAIMS_OFFICER: 'PERSONAL' } as const;
@@ -56,6 +57,19 @@ const money = (label: string, cents: number, delta: string, tone: Kpi['tone'] = 
   cents,
 });
 
+/** The same day `months` earlier, the last day of a shorter month when it has none (31/03 → 28/02). */
+export function monthsBefore(today: string, months: number): string {
+  const [year, month, day] = today.split('-').map(Number) as [number, number, number];
+  const target = new Date(Date.UTC(year, month - 1 - months, 1));
+  const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  return `${target.toISOString().slice(0, 7)}-${two(Math.min(day, last))}`;
+}
+/** The figure against the same one of the previous period; nothing from nothing. */
+const against = (label: string, current: number, previous: number, versus: string): Pick<Kpi, 'change'> => {
+  const { change } = changeOf({ label, kind: 'money', current, previous });
+  return change === null ? {} : { change: { percent: change, versus } };
+};
+
 /**
  * The screen « Rapports ». PostgreSQL decides which cases each one reads (policies of `cases`, `case_invoices` and
  * `payments`): every figure is an aggregate of those rows, nothing here filters by role, and a creditor the person reads no
@@ -69,6 +83,8 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
   const month = Number(today.slice(5, 7));
   const only = creditor === 'all' ? null : creditor;
   const from = `${year}-01-01`;
+  // The payments and the debts entrusted are read from the previous year on: each period is set against the one before.
+  const before = `${year - 1}-01-01`;
   const monthStart = `${today.slice(0, 7)}-01`;
   const quarterStart = `${year}-${two(Math.floor((month - 1) / 3) * 3 + 1)}-01`;
   const [{ data }] = (await tx.$queryRaw<{ data: Read }[]>`
@@ -118,11 +134,11 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
       'role', app.staff_role(),
       'payments', (SELECT coalesce(jsonb_agg(jsonb_build_object('day', d.day, 'amount', d.amount, 'count', d.count)), '[]') FROM (
         SELECT p.received_on AS day, sum(p.amount_cents) AS amount, count(*) AS count FROM payments p
-        WHERE p.status <> 'BOUNCED' AND p.received_on >= ${from}::date AND p.received_on <= ${today}::date AND p.case_id IN (SELECT s.id FROM seen s)
+        WHERE p.status <> 'BOUNCED' AND p.received_on >= ${before}::date AND p.received_on <= ${today}::date AND p.case_id IN (SELECT s.id FROM seen s)
         GROUP BY p.received_on) d),
       'entrusted', (SELECT coalesce(jsonb_agg(jsonb_build_object('day', d.day, 'amount', d.amount, 'count', d.count)), '[]') FROM (
         SELECT (i.created_at AT TIME ZONE 'Europe/Paris')::date AS day, sum(i.principal_cents + CASE WHEN i.state = 'WRITTEN_OFF' THEN i.waived_cents ELSE 0 END) AS amount, count(*) AS count FROM case_invoices i
-        WHERE (i.created_at AT TIME ZONE 'Europe/Paris')::date >= ${from}::date AND (i.created_at AT TIME ZONE 'Europe/Paris')::date <= ${today}::date
+        WHERE (i.created_at AT TIME ZONE 'Europe/Paris')::date >= ${before}::date AND (i.created_at AT TIME ZONE 'Europe/Paris')::date <= ${today}::date
           AND i.case_id IN (SELECT s.id FROM seen s)
         GROUP BY 1) d),
       'settled', (SELECT coalesce(jsonb_agg(jsonb_build_object('day', d.day, 'amount', d.amount, 'count', d.count)), '[]') FROM (
@@ -166,18 +182,23 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
   // The role as PostgreSQL knows it: the one that decided what was read.
   const scope = data.role ? SCOPES[data.role === 'DEVELOPER' ? 'DIRECTOR' : data.role] : null;
   if (!scope) throw forbidden();
-  const [fees] = (await tx.$queryRaw<{ month: Fees; quarter: Fees }[]>`
+  const [fees] = (await tx.$queryRaw<PeriodFees[]>`
     SELECT app.report_fees(${only}::uuid, ${monthStart}::date, ${today}::date) AS month,
-      app.report_fees(${only}::uuid, ${quarterStart}::date, ${today}::date) AS quarter`) as [{ month: Fees; quarter: Fees }];
+      app.report_fees(${only}::uuid, ${quarterStart}::date, ${today}::date) AS quarter,
+      app.report_fees(${only}::uuid, ${monthsBefore(monthStart, 1)}::date, ${monthsBefore(today, 1)}::date) AS "monthBefore",
+      app.report_fees(${only}::uuid, ${monthsBefore(quarterStart, 3)}::date, ${monthsBefore(today, 3)}::date) AS "quarterBefore"`) as [PeriodFees];
   // As « Facturation »: the issued invoices, and the credit notes that took part of them back.
-  const feesKpi = (row: Fees): Kpi[] =>
+  const feesKpi = (row: Fees, previous: Fees, versus: string): Kpi[] =>
     row
       ? [
-          money(
-            'Honoraires',
-            row.net,
-            [plural(row.invoices, 'facture', 'factures'), ...(row.creditNotes ? [plural(row.creditNotes, 'avoir', 'avoirs')] : [])].join(', '),
-          ),
+          {
+            ...money(
+              'Honoraires',
+              row.net,
+              [plural(row.invoices, 'facture', 'factures'), ...(row.creditNotes ? [plural(row.creditNotes, 'avoir', 'avoirs')] : [])].join(', '),
+            ),
+            ...against('Honoraires', row.net, previous?.net ?? 0, versus),
+          },
         ]
       : [];
 
@@ -188,27 +209,48 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
   const upTo = `au ${today.slice(8, 10)}/${today.slice(5, 7)}`;
   const closed = data.outcomes.settled + data.outcomes.partial + data.outcomes.lost;
   const { totals } = data;
-  const report = (text: string, start: string, bars: [label: string, start: string, end: string][], more: Kpi[] = []): Report => {
+  const report = (
+    text: string,
+    start: string,
+    months: number,
+    versus: string,
+    bars: [label: string, start: string, end: string][],
+    more: Kpi[] = [],
+  ): Report => {
     const recovered = between(data.payments, start, today);
     const entrusted = between(data.entrusted, start, today);
+    // The previous period, stopped at the same day: a month under way is not set against a whole one.
+    const [first, last] = [monthsBefore(start, months), monthsBefore(today, months)];
     return {
       text: `${text} (${upTo})`,
       kpis: [
-        money('Recouvré', recovered.amount, plural(recovered.count, 'paiement', 'paiements')),
-        money('Nouvelles créances confiées', entrusted.amount, plural(entrusted.count, 'facture', 'factures')),
+        {
+          ...money('Recouvré', recovered.amount, plural(recovered.count, 'paiement', 'paiements')),
+          ...against('Recouvré', recovered.amount, between(data.payments, first, last).amount, versus),
+        },
+        {
+          ...money('Nouvelles créances confiées', entrusted.amount, plural(entrusted.count, 'facture', 'factures')),
+          ...against('Nouvelles créances confiées', entrusted.amount, between(data.entrusted, first, last).amount, versus),
+        },
         // Of all that was entrusted, whatever the period: the rate of the dashboard.
-        kpi(
-          'Taux de recouvrement',
-          totals.entrusted ? `${percent(totals.recovered, totals.entrusted)} %` : '—',
-          `${plural(totals.invoicesSettled, 'facture soldée', 'factures soldées')} sur ${totals.invoices.toLocaleString('fr-FR')}`,
-        ),
+        {
+          ...kpi(
+            'Taux de recouvrement',
+            totals.entrusted ? `${percent(totals.recovered, totals.entrusted)} %` : '—',
+            `${plural(totals.invoicesSettled, 'facture soldée', 'factures soldées')} sur ${totals.invoices.toLocaleString('fr-FR')}`,
+          ),
+          ...(totals.entrusted ? { percent: percent(totals.recovered, totals.entrusted) } : {}),
+        },
         ...more,
       ],
-      bars: bars.map(([label, first, last]) => ({
-        label,
-        entrusted: between(data.entrusted, first, last).amount,
-        recovered: between(data.payments, first, last).amount,
-      })),
+      // A week or a month still to come has nothing to show (22/12/2026).
+      bars: bars
+        .filter(([, begins]) => begins <= today)
+        .map(([label, begins, ends]) => ({
+          label,
+          entrusted: between(data.entrusted, begins, ends).amount,
+          recovered: between(data.payments, begins, ends).amount,
+        })),
     };
   };
   const monthBar = (index: number, label: string): [string, string, string] => [
@@ -219,6 +261,8 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
   const prefix = `${year}-${two(month)}`;
   const quarter = Math.floor((month - 1) / 3);
   const quarterMonths = [1, 2, 3].map((offset) => quarter * 3 + offset);
+  const lastMonth = monthName.format(new Date(Date.UTC(year, month - 2, 1)));
+  const lastQuarter = quarter === 0 ? `T4 ${year - 1}` : `T${quarter}`;
   const long = (index: number) => capitalized(monthName.format(new Date(Date.UTC(year, index - 1, 1))));
 
   return {
@@ -226,24 +270,30 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
     periods: {
       month: report(
         `${long(month)} ${year}`,
-        `${prefix}-01`,
+        monthStart,
+        1,
+        lastMonth,
         [
           ['1–7', `${prefix}-01`, `${prefix}-07`],
           ['8–14', `${prefix}-08`, `${prefix}-14`],
           ['15–21', `${prefix}-15`, `${prefix}-21`],
           [`22–${lastDay(year, month)}`, `${prefix}-22`, `${prefix}-${two(lastDay(year, month))}`],
         ],
-        feesKpi(fees.month),
+        feesKpi(fees.month, fees.monthBefore, lastMonth),
       ),
       quarter: report(
         `${quarter === 0 ? '1er' : `${quarter + 1}e`} trimestre ${year}`,
-        `${year}-${two(quarterMonths[0]!)}-01`,
+        quarterStart,
+        3,
+        lastQuarter,
         quarterMonths.map((index) => monthBar(index, long(index))),
-        feesKpi(fees.quarter),
+        feesKpi(fees.quarter, fees.quarterBefore, lastQuarter),
       ),
       year: report(
         `Année ${year}`,
         from,
+        12,
+        String(year - 1),
         MONTHS.map((label, index) => monthBar(index + 1, label)),
         [money('Irrécouvrable', data.lost.left, plural(data.lost.count, 'dossier', 'dossiers'), data.lost.count ? 'bad' : 'neutral')],
       ),

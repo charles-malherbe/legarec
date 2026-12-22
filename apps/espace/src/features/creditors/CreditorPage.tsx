@@ -14,7 +14,20 @@ import {
   type CreditorDetail,
   directs,
 } from '@legarec/contracts';
-import { Badge, Bouton, Carte, Chiffre, EtatListe, Identifiant, LienTelephone, Onglets, Tableau, TexteIdentifiants, usePages } from '@legarec/ui';
+import {
+  LigneChiffres,
+  Badge,
+  Bouton,
+  Carte,
+  Chiffre,
+  EtatListe,
+  Identifiant,
+  LienTelephone,
+  Onglets,
+  Tableau,
+  TexteIdentifiants,
+  usePages,
+} from '@legarec/ui';
 import { Link, useParams } from 'react-router';
 import { useCreditorScope } from '../../app/creditorScope';
 import { EmailLink } from '../../app/EmailLink';
@@ -173,24 +186,26 @@ export function CreditorPage() {
             {canChange && <Bouton label="+ Ajouter un débiteur" href={`/debiteurs/nouveau?creancier=${data.id}`} />}
           </div>
         </div>
-        <dl className={`${layout.figures} ${layout.framed}`}>
-          {(
-            [
-              ['Débiteurs', data.debtors],
-              ['Factures impayées', data.invoices],
-              ['Encours confié', formatCents(data.outstanding, { decimals: 'never' })],
-              [`Recouvré en ${year}`, formatCents(data.recovered, { decimals: 'never' })],
-              ['Taux de recouvrement', `${data.rate} %`],
-            ] as const
-          ).map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>
-                <Chiffre value={String(value)} />
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <LigneChiffres label="Chiffres du créancier" className={layout.framed}>
+          <dl className={layout.figures}>
+            {(
+              [
+                ['Débiteurs', data.debtors],
+                ['Factures impayées', data.invoices],
+                ['Encours confié', formatCents(data.outstanding, { decimals: 'never' })],
+                [`Recouvré en ${year}`, formatCents(data.recovered, { decimals: 'never' })],
+                ['Taux de recouvrement', `${data.rate} %`],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>
+                  <Chiffre value={String(value)} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </LigneChiffres>
         <Onglets
           variant="underline"
           label="Sections du créancier"

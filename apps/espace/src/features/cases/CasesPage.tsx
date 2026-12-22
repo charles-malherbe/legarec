@@ -1,6 +1,7 @@
 import {
   BATCH_TEMPLATE_LABELS,
   batchTemplate,
+  BODACC_LEVELS,
   canAccessBilling,
   caseChoices,
   caseList,
@@ -48,7 +49,7 @@ import { counted, isBigGroup, namesOf } from '../../shared/groupAction';
 import { listState } from '../../shared/listState';
 import { officerOptions } from '../../shared/officers';
 import { STATUS_TONE } from '../dashboard/DashboardPage';
-import { BodaccScore } from './BodaccCard';
+import { BODACC_TONE } from './BodaccCard';
 import { DepositsTab } from './DepositsTab';
 import { InvoicesBubble } from './InvoicesBubble';
 
@@ -79,9 +80,9 @@ const AGES = [
   ['61-90', '61 – 90 j'],
   ['90+', '+ 90 j'],
 ].map(([value, label]) => ({ value: value ?? '', label: label ?? '' }));
-/** « Score BODACC » (17/12/2026): a level of the debtors' score, or those without one. */
+/** « Score de risque » (« Score BODACC » until 22/12/2026): a level of the debtors' BODACC score, or those without one. */
 const SCORES = [
-  ['', 'Tout score BODACC'],
+  ['', 'Tout score de risque'],
   ['LOW', 'Faible'],
   ['MEDIUM', 'Moyen'],
   ['HIGH', 'Élevé'],
@@ -316,6 +317,12 @@ export function CasesPage() {
             loading: exporting,
             onPress: () => void exportFile(`/cases/export?${exportParams}`, { query: search }),
           },
+          {
+            // The same list for another tool (22/12/2026).
+            label: 'Exporter en CSV',
+            loading: exporting,
+            onPress: () => void exportFile(`/cases/export?${exportParams}&format=csv`, { query: search }),
+          },
           ...(user.role === 'CLAIMS_OFFICER' ? [] : [{ label: '+ Nouveau débiteur', primary: true, kbd: 'N', href: '/debiteurs/nouveau' }]),
         ]}
       />
@@ -341,7 +348,7 @@ export function CasesPage() {
         }}
         filters={[
           { label: 'Ancienneté', value: age, options: AGES, onChange: narrow(setAge) },
-          { label: 'Score BODACC', value: score, options: SCORES, onChange: narrow(setScore) },
+          { label: 'Score de risque', value: score, options: SCORES, onChange: narrow(setScore) },
           ...(validates ? [{ label: 'Gestionnaire', value: officer, options: officers, onChange: narrow(setOfficer) }] : []),
         ]}
       />
@@ -405,14 +412,13 @@ export function CasesPage() {
             },
             { key: 'status', label: 'Statut', render: (row) => <Badge label={row.statusLabel} tone={STATUS_TONE[row.status]} /> },
             {
-              // The score of the debtor drawn from the BODACC (17/12/2026): companies only.
+              // The level drawn from the BODACC, companies only: its pill alone, the score out of 100 on the debtor page (22/12/2026).
               key: 'bodacc',
-              label: 'Score BODACC',
-              align: 'right',
+              label: 'Score de risque',
               sortValue: (row) => row.bodaccScore ?? -1,
               render: (row) =>
                 row.bodaccScore !== null && row.bodaccLevel ? (
-                  <BodaccScore bodacc={{ status: 'SCORED', score: row.bodaccScore, level: row.bodaccLevel }} />
+                  <Badge label={BODACC_LEVELS[row.bodaccLevel]} tone={BODACC_TONE[row.bodaccLevel]} />
                 ) : (
                   <span className={layout.muted}>{row.identifier === 'Particulier' ? 'Non applicable' : '—'}</span>
                 ),

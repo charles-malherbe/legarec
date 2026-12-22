@@ -36,10 +36,17 @@ const report = z.object({
       tone: z.enum(['good', 'bad', 'neutral']),
       /** The exact amount when the figure is one, for the PDF (« 1 250.00 € »); the screen shows `value`, without cents. */
       cents: cents.optional(),
+      /** The figure when it is a share, 0 to 100: drawn as a bar under it (22/12/2026). */
+      percent: z.number().optional(),
+      /** Against the previous period stopped at the same day (22/12/2026); absent when that one had nothing. */
+      change: z.object({ percent: z.number(), versus: z.string() }).optional(),
     }),
   ),
   bars: z.array(z.object({ label: z.string(), entrusted: cents, recovered: cents })),
 });
+/** « +12,4 % vs novembre »: the change of a key figure, the same on the screen and in the PDF. */
+export const kpiChangeText = ({ percent, versus }: { percent: number; versus: string }) =>
+  `${percent > 0 ? '+' : ''}${percent.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}\u00a0% vs ${versus}`;
 /** What a colleague did over one period (« Performance des gestionnaires », 11/12/2026). */
 const teamFigures = z.object({
   /** Call sheets they saved. */

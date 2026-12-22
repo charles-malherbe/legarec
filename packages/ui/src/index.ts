@@ -5,6 +5,7 @@ export * from './Icone';
 export * from './Badge';
 export * from './Statut';
 export * from './Legende';
+export * from './LigneChiffres';
 export * from './Droit';
 export * from './Matrice';
 export * from './Avatar';

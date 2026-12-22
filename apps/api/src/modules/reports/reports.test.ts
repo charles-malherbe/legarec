@@ -30,16 +30,16 @@ const makeCase = async (officer: string | null, cents: number, of = creditor) =>
 };
 let cheque = 7_000_000;
 /** A cheque received today; the test reads sums, not what each cent was allocated to. */
-const pay = (id: string, cents: number, status = 'CASHED', of = creditor) =>
+const pay = (id: string, cents: number, status = 'CASHED', of = creditor, monthsAgo = 0) =>
   rows(
     `WITH p AS (INSERT INTO payments (case_id, creditor_id, method, amount_cents, status, received_on, settled_at, bounced_at, cheque_number, bank, recorded_by)
-       VALUES ($1, $2, 'CHEQUE', $3, $4::payment_status, (now() AT TIME ZONE 'Europe/Paris')::date, CASE WHEN $4 = 'CASHED' THEN now() END,
+       VALUES ($1, $2, 'CHEQUE', $3, $4::payment_status, ((now() AT TIME ZONE 'Europe/Paris')::date - make_interval(months => $7::int))::date, CASE WHEN $4 = 'CASHED' THEN now() END,
          CASE WHEN $4 = 'BOUNCED' THEN now() END, $5, 'BNP', $6) RETURNING id)
      , a AS (INSERT INTO payment_allocations (case_id, creditor_id, payment_id, component, amount_cents) SELECT $1, $2, p.id, 'OVERPAYMENT', $3 FROM p
        RETURNING id, payment_id)
      INSERT INTO payment_allocations (case_id, creditor_id, payment_id, component, amount_cents, reverses_id)
      SELECT $1, $2, a.payment_id, 'OVERPAYMENT', -$3, a.id FROM a WHERE $4 = 'BOUNCED'`,
-    [id, of, cents, status, String((cheque += 1)), test.s.manager],
+    [id, of, cents, status, String((cheque += 1)), test.s.manager, monthsAgo],
   );
 const close = (id: string, status: 'SETTLED' | 'LOST', days: number) =>
   rows(
@@ -75,6 +75,25 @@ beforeAll(async () => {
 afterAll(() => test.stop());
 
 describe('the reports', () => {
+  it('sets each period against the previous one stopped at the same day, and shows no week or month to come (22/12/2026)', async () => {
+    const [made] = await rows<{ id: string }>("INSERT INTO creditors (name) VALUES ('Rapports Évolution') RETURNING id");
+    const own = made!.id;
+    const id = await makeCase(test.s.officerA, 100_000, own);
+    await pay(id, 30_000, 'CASHED', own);
+    await pay(id, 20_000, 'CASHED', own, 1);
+    await pay(id, 60_000, 'CASHED', own, 12);
+    const data = await read('manager', own);
+    expect(kpi(data, 'month', 'Recouvré')?.change).toMatchObject({ percent: 50 });
+    const year = kpi(data, 'year', 'Recouvré');
+    expect(year?.change?.versus).toMatch(/^\d{4}$/u);
+    // Last month is of this year, but in January.
+    const [{ month }] = (await rows<{ month: number }>("SELECT extract(month FROM now() AT TIME ZONE 'Europe/Paris')::int AS month")) as [{ month: number }];
+    expect(year?.change?.percent).toBe(month === 1 ? -62.5 : -16.7);
+    // Entrusted today alone: nothing before, so no change is given.
+    expect(kpi(data, 'month', 'Nouvelles créances confiées')?.change).toBeUndefined();
+    expect(kpi(data, 'month', 'Taux de recouvrement')?.percent).toBe(110);
+    expect(data.periods.year.bars).toHaveLength(month);
+  });
   it('counts for each one the cases PostgreSQL lets them read', async () => {
     const officer = await read('officerA');
     expect(officer.scope).toBe('PERSONAL');

@@ -59,7 +59,11 @@ describe('the score BODACC', () => {
 
   it('is a column and a filter of Débiteurs', async () => {
     openAs('cl', '/debiteurs');
-    expect(await screen.findByRole('columnheader', { name: /Score BODACC/u })).toBeVisible();
+    expect(await screen.findByRole('columnheader', { name: /Score de risque/u })).toBeVisible();
+    // The pill of the level alone: the score out of 100 is on the debtor page (22/12/2026).
+    const list = within(screen.getByRole('table', { name: 'Dossiers' }));
+    expect((await list.findAllByText('Critique')).length).toBeGreaterThan(0);
+    expect(list.queryByText(/\/100/u)).toBeNull();
     const critical = (
       (await (await call('cl', '/cases/search?creditor=all&status=all&officer=all&score=CRITICAL', { query: '' })).json()) as {
         items: { id: string }[];

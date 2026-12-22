@@ -92,9 +92,9 @@
   font-size: var(--fs-base);
   color: var(--text-3);
 }
+/* One row whatever the width (LigneChiffres, 22/12/2026). */
 .kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  --chiffre-largeur: 11rem;
   gap: var(--sp-4);
 }
 .kpi,
