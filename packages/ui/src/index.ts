@@ -70,6 +70,7 @@ export * from './FilMessages';
 export * from './PageLegale';
 export * from './PageErreur';
 export * from './LimiteErreurs';
+export * from './lazyPart';
 export * from './PageMaintenance';
 export * from './EcranVerrouillage';
 export * from './EditeurTexte';

@@ -1,14 +1,15 @@
 import { ACTIVITY_LABELS, formatCents, formatDate, GOAL_LABELS, type ActivityGoal, type ActivityKind, type MemberActivity } from '@legarec/contracts';
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import css from './ActiviteCollaborateur.module.css';
 import { Carte } from './Carte';
 import { EtatListe } from './EtatListe';
 import layout from './layout.module.css';
 import { Tableau } from './Tableau';
+import { lazyPart } from './lazyPart';
 
 // The charts are only loaded with them.
-const CarteChaleur = lazy(() => import('./GraphiquesActivite').then((module) => ({ default: module.CarteChaleur })));
-const Anneaux = lazy(() => import('./GraphiquesActivite').then((module) => ({ default: module.Anneaux })));
+const CarteChaleur = lazyPart(() => import('./GraphiquesActivite'), 'CarteChaleur');
+const Anneaux = lazyPart(() => import('./GraphiquesActivite'), 'Anneaux');
 
 const KINDS = Object.keys(ACTIVITY_LABELS) as ActivityKind[];
 const COLORS: Record<ActivityGoal['id'], string> = { calls: 'var(--marine)', promises: 'var(--info)', cashed: 'var(--success)' };

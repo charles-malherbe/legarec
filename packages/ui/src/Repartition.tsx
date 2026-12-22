@@ -1,10 +1,11 @@
-import { lazy, Suspense, type CSSProperties } from 'react';
+import { Suspense, type CSSProperties } from 'react';
 import { Chiffre } from './Chiffre';
 import { Link } from 'react-router';
 import css from './Repartition.module.css';
+import { lazyPart } from './lazyPart';
 
 // The ring is only loaded with it.
-const AnneauRepartition = lazy(() => import('./AnneauRepartition').then((module) => ({ default: module.AnneauRepartition })));
+const AnneauRepartition = lazyPart(() => import('./AnneauRepartition'), 'AnneauRepartition');
 
 export interface RepartitionProps {
   /** A share each, in the order of the legend; `href` makes its line a link (the list it counts, for example). */

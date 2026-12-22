@@ -16,9 +16,23 @@ import {
   type SendingOutcome,
   directs,
 } from '@legarec/contracts';
-import { Badge, Bouton, Carte, EtatListe, PageHeader, Pagination, Progression, Tableau, TexteIdentifiants, Toolbar, useConfirm, useToast } from '@legarec/ui';
+import {
+  Badge,
+  Bouton,
+  Carte,
+  EtatListe,
+  PageHeader,
+  Pagination,
+  Progression,
+  Tableau,
+  TexteIdentifiants,
+  Toolbar,
+  useConfirm,
+  useToast,
+  lazyPart,
+} from '@legarec/ui';
 import css from './Plans.module.css';
-import { lazy, Suspense, useRef, useState } from 'react';
+import { Suspense, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { z } from 'zod';
 import { useCreditorScope } from '../../app/creditorScope';
@@ -36,7 +50,7 @@ import { PlanDialog } from './PlanDialog';
 import { PlanCard } from './PlanCard';
 
 // FullCalendar is only loaded when the calendar view is opened.
-const PlansCalendar = lazy(() => import('./PlansCalendar').then((module) => ({ default: module.PlansCalendar })));
+const PlansCalendar = lazyPart(() => import('./PlansCalendar'), 'PlansCalendar', { ask: true });
 const VIEWS = [
   ['list', 'Liste'],
   ['calendar', 'Calendrier'],

@@ -1,9 +1,10 @@
-import { lazy, Suspense, type CSSProperties } from 'react';
+import { Suspense, type CSSProperties } from 'react';
 import { Chiffre } from './Chiffre';
 import css from './HistogrammeMensuel.module.css';
+import { lazyPart } from './lazyPart';
 
 // The bars are only loaded with it: their library is heavy.
-const BarresMensuelles = lazy(() => import('./BarresMensuelles').then((module) => ({ default: module.BarresMensuelles })));
+const BarresMensuelles = lazyPart(() => import('./BarresMensuelles'), 'BarresMensuelles');
 
 export interface HistogrammeMensuelProps {
   /** A month each, the oldest first; the last, the current month, is drawn darker. */
