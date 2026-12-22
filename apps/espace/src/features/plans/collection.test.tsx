@@ -405,6 +405,7 @@ describe('what the debtor can pay (22/12/2026)', () => {
     await userEvent.type(amount, '1');
     expect(screen.getByText(/Même en 24 mensualités, il faudrait/)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: /^12 mois/ }));
-    expect(offer).toHaveTextContent('12 × ');
+    // The last installment takes the cents left over.
+    expect(offer).toHaveTextContent(/^11 × .* puis /u);
   });
 });

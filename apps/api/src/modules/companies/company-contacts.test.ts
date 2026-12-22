@@ -26,7 +26,7 @@ const caseOf = async (siren: string | null, kind = 'COMPANY') => {
   return made!.id;
 };
 const read = async (id: string) => contactSuggestions.parse((await test.call('GET', `/staff/cases/${id}/contact-suggestions`, { as: 'officerA' })).body);
-const ask = (id: string, as = 'officerA') => test.call('POST', `/staff/cases/${id}/contact-suggestions`, { as });
+const ask = (id: string, as = 'officerA') => test.call('POST', `/staff/cases/${id}/contact-suggestions`, { as, headers: { 'idempotency-key': randomUUID() } });
 const saveKey = async () => {
   const id = randomUUID();
   await rows("INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, 'SOCIETE_CONTACTS_API_KEY', $2)", [
@@ -50,7 +50,7 @@ afterAll(async () => {
 
 describe('the contacts a company publishes', () => {
   it('asks nothing without the key of the firm', async () => {
-    const id = await caseOf('900100001');
+    const id = await caseOf('900100010');
     expect(await read(id)).toEqual({ state: 'OFF', checkedAt: null, emails: [], phones: [] });
     expect((await ask(id)).body).toMatchObject({ code: 'CONTACTS_OFF' });
   });
@@ -82,7 +82,7 @@ describe('the contacts a company publishes', () => {
   });
 
   it('are unknown to an officer who does not hold the case', async () => {
-    const id = await caseOf('900100001');
+    const id = await caseOf('900100012');
     expect((await ask(id, 'officerB')).status).toBe(404);
   });
 

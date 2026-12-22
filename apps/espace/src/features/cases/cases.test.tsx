@@ -624,7 +624,7 @@ describe('case file', () => {
   it('lists the documents of the case by category, and opens one under the list (11/12/2026)', async () => {
     openAs('cl', '/debiteurs/demo');
     await userEvent.click(await screen.findByRole('tab', { name: /^Documents/ }));
-    const row = await screen.findByRole('button', { name: /Relance n°2 – Bâtiplus SAS\.pdf/ });
+    const row = await screen.findByRole('button', { name: /^(?!Télécharger ).*Relance n°2 – Bâtiplus SAS\.pdf/ });
     // Those of another case are not there.
     expect(screen.queryByText('BL-2026-10-02 (contestation).pdf')).toBeNull();
     expect(screen.queryByRole('complementary', { name: 'Aperçu du document' })).toBeNull();
@@ -1310,7 +1310,7 @@ it('proposes a plan in a window over the debtor, then shows it in the tab « Éc
   expect(within(window).getByText(/Un échéancier est déjà en cours pour ce débiteur/u)).toBeVisible();
   // Still on the debtor: no page left.
   expect(screen.getByRole('heading', { level: 1, name: 'Bâtiplus SAS' })).toBeInTheDocument();
-  await userEvent.click(within(window).getByRole('button', { name: '6 mois' }));
+  await userEvent.click(within(window).getByRole('button', { name: /^6 mois/ }));
   await userEvent.click(within(window).getByRole('button', { name: 'Remplacer le plan' }));
   await confirmWith('Remplacer le plan');
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

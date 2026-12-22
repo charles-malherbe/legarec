@@ -539,6 +539,8 @@ Service de `apps/enrichment` (son README dit ce qu'il fait). **Éteint tant que 
 
    La saisir dans Paramètres techniques › Secrets et clés, ligne « Enrichissement (service de la machine) », « Saisir » (depuis le 19/12/2026 : prise en compte à la requête suivante, sans redémarrage). L'ancienne place, `/etc/legarec/api.env` (`ENRICHMENT_API_KEY=lgr_…`, puis `legarec up -d --force-recreate api`), sert encore tant que le coffre n'en a pas ; une fois la clé dans le coffre, retirer la ligne du fichier. `enrichment` est dans `VITE_FEATURES` depuis le 19/12/2026 : la page n'est plus grisée. Déployée avant que cette clé existe, elle dit que le service n'est pas en marche.
 
+7. Contacts publiés des sociétés (onglet « Contacts » d'un débiteur, 22/12/2026) : facultatif, un compte du cabinet chez Société Contacts. Saisir sa clé dans Paramètres techniques › Secrets et clés, ligne « Société Contacts (contacts des entreprises) » (`SOCIETE_CONTACTS_API_KEY`). Sans elle, rien n'est demandé et l'onglet le dit.
+
 ### Contrôles après chaque déploiement
 
 Depuis un poste du cabinet (la clé demandée est facultative) :

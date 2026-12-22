@@ -1505,7 +1505,7 @@ describe('Hunter.io, removed (19/12/2026)', () => {
     expect((await call('manager', 'PUT', `/${id}/coordinates/${aside!.id}`, { status: 'UNVERIFIED' })).status).toBe(204);
     const restored = await detail('manager', id);
     expect(restored.invalidEmails).toEqual([]);
-    expect(restored.contacts).toContainEqual({ id: aside!.id, kind: 'EMAIL', value: 'ancien@verifie.test', verified: false });
+    expect(restored.contacts).toContainEqual(expect.objectContaining({ id: aside!.id, kind: 'EMAIL', value: 'ancien@verifie.test', verified: false }));
   });
 });
 

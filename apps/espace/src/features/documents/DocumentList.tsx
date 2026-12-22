@@ -161,7 +161,7 @@ export function DocumentList({ items, view, state, current, onPick, selection, i
           ),
         },
         { key: 'date', label: 'Date', align: 'right', value: (row) => formatDate(row.date) },
-        { key: 'file', label: '', align: 'right', render: (row) => <DownloadButton item={row} /> },
+        { key: 'file', label: 'Fichier', align: 'right', render: (row) => <DownloadButton item={row} /> },
       ]}
     />
   );
