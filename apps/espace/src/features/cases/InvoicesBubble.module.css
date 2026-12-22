@@ -8,9 +8,10 @@
 }
 .invoiceList > li {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
-  gap: var(--sp-3);
+  gap: var(--sp-1) var(--sp-3);
   padding: var(--sp-2) 0;
   border-bottom: 1px solid var(--border);
 }
@@ -20,5 +21,32 @@
   align-items: flex-end;
   gap: var(--sp-1);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--sp-1) var(--sp-3);
+  padding-block: var(--sp-1) var(--sp-2);
+  font-variant-numeric: tabular-nums;
+}
+.total > strong {
+  white-space: nowrap;
+}
+.invoiceList > li > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.sum {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-1h);
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+.sum > span {
   white-space: nowrap;
 }

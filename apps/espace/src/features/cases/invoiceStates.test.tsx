@@ -1,4 +1,4 @@
-import { caseDetail, formatCents, invoiceReferenceText, setCentsSeparator } from '@legarec/contracts';
+import { caseDetail, formatCents, formatDate, invoiceReferenceText, setCentsSeparator } from '@legarec/contracts';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -81,8 +81,8 @@ describe('the statuses of the invoices (17/12/2026)', () => {
     await userEvent.click(within(filter).getByRole('button', { name: 'En cours de traitement' }));
     expect(within(filter).getByRole('button', { name: 'En cours de traitement' })).toHaveAttribute('aria-pressed', 'true');
     expect(within(screen.getByRole('table', { name: 'Factures du dossier' })).getAllByRole('row')).toHaveLength(2);
-    await userEvent.click(within(filter).getByRole('button', { name: 'Facture réglée' }));
-    expect(await screen.findByText('Aucune facture avec ce statut')).toBeVisible();
+    // Only the statuses of the case are offered (22/12/2026).
+    expect(within(filter).queryByRole('button', { name: 'Facture réglée' })).toBeNull();
     await userEvent.click(within(filter).getByRole('button', { name: 'Tous les statuts' }));
     expect(within(screen.getByRole('table', { name: 'Factures du dossier' })).getAllByRole('row')).toHaveLength(4);
   });
@@ -122,14 +122,31 @@ describe('the amounts of the debtor page (17/12/2026)', () => {
     expect(figures).not.toHaveTextContent('Montant dû');
   });
 
+  it('opens the detail of an invoice under its row, one at a time (22/12/2026)', async () => {
+    openAs('cl', '/debiteurs/demo?onglet=factures');
+    const { invoices } = await detailOf('cl');
+    const [first, second] = invoices;
+    // A click anywhere on the row does the same as « Détail ».
+    const table = await screen.findByRole('table', { name: 'Factures du dossier' });
+    await userEvent.click(within(table).getByText(formatDate(first!.due)));
+    const detail = await screen.findByRole('region', { name: `Détail de la facture ${first!.number}` });
+    expect(detail).toHaveTextContent(`Date d’émission${formatDate(first!.issued)}`);
+    expect(detail.closest('tr')!.previousElementSibling).toHaveTextContent(first!.number);
+    if (first!.figures.paid > 0) expect(within(detail).getByRole('progressbar')).toBeVisible();
+    await userEvent.click(within(table).getByRole('button', { name: `Voir le détail de la facture ${second!.number}` }));
+    expect(screen.queryByRole('region', { name: `Détail de la facture ${first!.number}` })).toBeNull();
+    await userEvent.click(within(table).getByRole('button', { name: `Masquer le détail de la facture ${second!.number}` }));
+    expect(screen.queryByRole('region', { name: `Détail de la facture ${second!.number}` })).toBeNull();
+  });
+
   it('opens the ticket of an invoice, its amounts aligned, under the separator of the firm', async () => {
     setCentsSeparator('comma');
     openAs('cl', '/debiteurs/demo?onglet=factures');
     const { invoices } = await detailOf('cl');
     const first = invoices[0]!;
-    await userEvent.click(await screen.findByRole('button', { name: `Voir le détail des montants de la facture ${first.number}` }));
-    const ticket = screen.getByRole('table', { name: `Montants de la facture ${first.number}` });
-    const value = (label: string) => within(ticket).getByRole('rowheader', { name: label }).parentElement!.lastElementChild!.textContent;
+    await userEvent.click(await screen.findByRole('button', { name: `Voir le détail de la facture ${first.number}` }));
+    const ticket = screen.getByRole('region', { name: `Détail de la facture ${first.number}` });
+    const value = (label: string) => within(ticket).getByText(label).parentElement!.querySelector('dd')!.lastElementChild!.textContent;
     expect(value('Montant principal')).toBe(formatCents(first.figures.principal, { decimals: 'always', separator: 'comma' }));
     expect(value('Intérêts')).toBe(formatCents(first.figures.interest, { decimals: 'always', separator: 'comma' }));
     expect(value('Frais')).toBe(formatCents(first.figures.fees, { decimals: 'always', separator: 'comma' }));

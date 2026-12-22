@@ -2032,6 +2032,10 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: async (test) => `/staff/cases/${(await newCase(test)).id}/contact-suggestions`,
     expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
   },
+  'POST /staff/cases/:id/contact-suggestions/search': {
+    path: async (test) => `/staff/cases/${(await newCase(test)).id}/contact-suggestions/search`,
+    expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
+  },
   'POST /staff/cases/:id/bodacc-refresh': {
     path: async (test) => `/staff/cases/${(await newCase(test)).id}/bodacc-refresh`,
     expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
@@ -2195,6 +2199,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/cases/:id/coordinates': 204,
   'POST /staff/cases/:id/bodacc-refresh': 409,
   'POST /staff/cases/:id/contact-suggestions': 409,
+  'POST /staff/cases/:id/contact-suggestions/search': 409,
   'POST /staff/cases/:id/creditor-requests': 409,
   'POST /staff/cases/:id/creditor-requests/ai-draft': 409,
   'POST /staff/cases/:id/dispute/lift': 409,

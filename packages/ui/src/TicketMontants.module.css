@@ -49,3 +49,36 @@ tr[data-total] > * {
   font-weight: 700;
   color: inherit;
 }
+/* The same ticket as a list, inside the detail of a row. */
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1.5ch auto;
+  column-gap: var(--sp-2);
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.list > div {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  padding-block: var(--sp-0h);
+}
+.list dt {
+  color: var(--text-2);
+}
+.list dd {
+  display: contents;
+}
+.list dd > span {
+  text-align: end;
+  white-space: nowrap;
+}
+.list > div[data-total] {
+  border-top: 1px solid var(--border-strong);
+  padding-block-start: var(--sp-1h);
+  font-weight: 700;
+}
+.list > div[data-total] dt {
+  color: inherit;
+}

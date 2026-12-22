@@ -234,11 +234,7 @@ function SmsState({ data }: { data: SettingsSection }) {
         {
           id: 'answers',
           label: 'Réponses des débiteurs',
-          hint: (
-            <>
-              Reçues à l’« Adresse de l’API » : <To to={SECRETS}>Secrets et clés</To>
-            </>
-          ),
+          hint: 'Reçues à l’« Adresse de l’API », saisie dans Secrets et clés.',
           state: 'Automatique',
           tone: 'neutral',
         },

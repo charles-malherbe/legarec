@@ -315,6 +315,7 @@ export const resetCases = () => {
   insolvencies = INSOLVENCIES();
   lifted.clear();
   creditorRequests.clear();
+  contactSearches.clear();
   resetCaseComments();
   for (const key of Object.keys(changedDetails)) delete changedDetails[key];
   addressChecks.clear();
@@ -323,6 +324,8 @@ export const resetCases = () => {
 /** « Demandes » (07/12/2026): the requests of each case, as the API keeps them; the creditor answers in its own space. */
 /** The assistant of the demonstration: a test switches it off. */
 export const assistant = { creditorRequests: true };
+/** The cases whose number was searched by SIRET (22/12/2026). */
+const contactSearches = new Set<string>();
 const requestDrafts = new Map<string, { caseId: string; text: string }>();
 const REQUEST_DRAFTS = {
   MISSING_ATTACHMENT:
@@ -2101,20 +2104,33 @@ export const caseHandlers = [
   http.get(
     '/api/cases/:id/contact-suggestions',
     acting((item, session) => {
-      if (item.identifier === 'Particulier') return HttpResponse.json({ state: 'NOT_A_COMPANY', checkedAt: null, emails: [], phones: [] });
+      if (item.identifier === 'Particulier')
+        return HttpResponse.json({ state: 'NOT_A_COMPANY', checkedAt: null, search: 'NONE', searchedAt: null, emails: [], phones: [] });
       const known = detailOf(item, session).contacts.map((contact) => contact.value.replace(/\s/gu, '').toLowerCase());
       const fresh = (values: string[]) => values.filter((value) => !known.includes(value));
       return HttpResponse.json({
         state: 'READ',
         checkedAt: '2026-12-22T09:00:00.000Z',
+        search: closed(item) ? 'NONE' : contactSearches.has(item.id) ? 'READ' : 'READY',
+        searchedAt: contactSearches.has(item.id) ? '2026-12-22T09:00:00.000Z' : null,
         emails: fresh(['paul.garnier@societe-exemple.example', 'contact@societe-exemple.example']),
-        phones: fresh(['0478000001']),
+        phones: fresh([...(contactSearches.has(item.id) ? ['0478000002'] : []), '0478000001']),
       });
     }),
   ),
   http.post(
     '/api/cases/:id/contact-suggestions',
     acting(() => HttpResponse.json({ code: 'CONTACTS_RECENT' }, { status: 409 })),
+  ),
+  // « Chercher le numéro par SIRET » (22/12/2026): found at once in the demonstration.
+  http.post(
+    '/api/cases/:id/contact-suggestions/search',
+    acting((item) => {
+      if (closed(item)) return HttpResponse.json({ code: 'CASE_CLOSED' }, { status: 409 });
+      if (contactSearches.has(item.id)) return HttpResponse.json({ code: 'CONTACTS_RECENT' }, { status: 409 });
+      contactSearches.add(item.id);
+      return done();
+    }),
   ),
   // « Rédiger avec l’IA » (22/12/2026): nothing leaves, a draft of the demonstration at once.
   http.post(

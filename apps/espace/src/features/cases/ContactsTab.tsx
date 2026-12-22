@@ -11,6 +11,7 @@ import {
   SOURCE_LABELS,
   TYPED_SOURCES,
   type CaseDetail,
+  type ContactSuggestions,
   type KnownPerson,
 } from '@legarec/contracts';
 import {
@@ -52,14 +53,15 @@ const peopleOf = (data: CaseDetail): KnownPerson[] => [
   ...(data.company?.managers ?? []),
 ];
 
-/** Who the address or the number seems to belong to: a name known, a name guessed (said so), a service, or the label typed. */
+/** Who the address or the number seems to belong to: a name known or guessed, a service, or the label typed. No word on where it comes from (22/12/2026, asked by the user). */
 function Who({ data, kind, value, label }: { data: CaseDetail; kind: Kind; value: string; label: string }) {
-  const guess = kind === 'EMAIL' ? guessContact(value, peopleOf(data)) : { name: null, role: null, known: false };
+  const guess = kind === 'EMAIL' ? guessContact(value, peopleOf(data)) : { name: null, role: null };
   const role = guess.role ?? label;
+  if (!guess.name && !role) return null;
   return (
     <span className={layout.text}>
       <strong>{guess.name ? fullName(guess.name) : role}</strong>
-      {guess.name && <span className={layout.hint}>{guess.known ? role : `${label ? `${label} · ` : ''}nom supposé d’après l’adresse`}</span>}
+      {guess.name && role && <span className={layout.hint}>{role}</span>}
     </span>
   );
 }
@@ -116,16 +118,16 @@ export function ContactsTab({ data, writeEmail, call }: { data: CaseDetail; writ
                 key: 'value',
                 label: 'E-mail ou téléphone',
                 render: (row) => (
-                  <span className={layout.text}>
-                    <span className={css.value}>
-                      <Icone icon={row.kind === 'PHONE' ? 'phone' : 'mail'} size={14} />
-                      {row.kind === 'PHONE' ? (
-                        <LienTelephone number={row.value} className={layout.link} />
-                      ) : (
-                        <EmailLink address={row.value} className={layout.link} />
-                      )}
-                    </span>
-                    <span className={layout.hint}>{SOURCE_LABELS[row.source]}</span>
+                  <span className={css.value}>
+                    <Icone icon={row.kind === 'PHONE' ? 'phone' : 'mail'} size={14} />
+                    {/* « Appeler » and « Écrire » are at the end of the row; read only, the address itself is the link. */}
+                    {data.canAct && (row.kind === 'PHONE' || ready('emails')) ? (
+                      <span>{shown(row.kind, row.value)}</span>
+                    ) : row.kind === 'PHONE' ? (
+                      <LienTelephone number={row.value} className={layout.link} />
+                    ) : (
+                      <EmailLink address={row.value} className={layout.link} />
+                    )}
                   </span>
                 ),
               },
@@ -181,8 +183,9 @@ export function ContactsTab({ data, writeEmail, call }: { data: CaseDetail; writ
   );
 }
 
-/** The screen stops waiting for Société Contacts beyond. */
+/** The screen stops waiting for Société Contacts beyond: a search by SIRET visits the web, it takes longer. */
 const WAIT_MS = 45_000;
+const SEARCH_WAIT_MS = 300_000;
 
 /** « Contacts proposés »: asked by the application when the tab opens, at most once in thirty days for a company. */
 function Suggestions({ data }: { data: CaseDetail }) {
@@ -192,12 +195,26 @@ function Suggestions({ data }: { data: CaseDetail }) {
   const sent = useRef(false);
   const [late, setLate] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  // Asked here, until the worker takes it: the search shown when the button was clicked, that a new one replaces.
+  const [asked, setAsked] = useState<{ before: string | null } | null>(null);
+  const [tooLong, setTooLong] = useState(false);
+  const isRunning = (read: ContactSuggestions | undefined) => !!read && (read.search === 'RUNNING' || (asked !== null && asked.before === read.searchedAt));
   const { data: found } = useQuery({
     queryKey: [path],
     queryFn: () => api(contactSuggestions, path, { background: true }),
-    refetchInterval: (query) => (!late && query.state.data?.state === 'NEVER' ? 2_000 : false),
+    refetchInterval: (query) => {
+      if (!late && query.state.data?.state === 'NEVER') return 2_000;
+      return !tooLong && isRunning(query.state.data) ? 4_000 : false;
+    },
   });
   const state = found?.state;
+  const search = found?.search;
+  const running = !tooLong && isRunning(found);
+  useEffect(() => {
+    if (!running) return undefined;
+    const timer = window.setTimeout(() => setTooLong(true), SEARCH_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [running]);
   useEffect(() => {
     if (state !== 'NEVER') return undefined;
     if (!sent.current) {
@@ -210,6 +227,22 @@ function Suggestions({ data }: { data: CaseDetail }) {
   }, [state, change, path]);
 
   if (!found || state === 'NOT_A_COMPANY') return null;
+  const lookFor = async () => {
+    setAsked({ before: found.searchedAt });
+    setTooLong(false);
+    try {
+      await change(`${path}/search`);
+    } catch (error) {
+      setAsked(null);
+      toast({
+        tone: 'danger',
+        message:
+          error instanceof ApiError && error.status === 429
+            ? 'Une recherche vient d’être faite pour ce SIRET. Réessayez dans deux minutes.'
+            : 'La recherche n’a pas pu être lancée. Réessayez.',
+      });
+    }
+  };
   const add = async (kind: Kind, value: string) => {
     setBusy(value);
     try {
@@ -267,7 +300,7 @@ function Suggestions({ data }: { data: CaseDetail }) {
                       <strong>{shown(row.kind, row.value)}</strong>
                       {row.main && <Statut label="Suggéré par défaut" tone="info" />}
                     </span>
-                    {row.kind === 'EMAIL' && <Who data={data} kind="EMAIL" value={row.value} label="Contact" />}
+                    {row.kind === 'EMAIL' && <Who data={data} kind="EMAIL" value={row.value} label="" />}
                   </span>
                   <Bouton
                     variant="secondary"
@@ -282,6 +315,22 @@ function Suggestions({ data }: { data: CaseDetail }) {
             ))}
           </ul>
         )}
+        {running ? (
+          <p role="status" className={layout.muted}>
+            Recherche du numéro par SIRET en cours. Elle peut prendre quelques minutes : vous pouvez quitter cette page.
+          </p>
+        ) : search === 'READY' || search === 'FAILED' ? (
+          <div className={css.proposal}>
+            <span className={layout.hint}>
+              {search === 'FAILED' ? 'La dernière recherche n’a pas abouti. ' : ''}Chaque recherche est décomptée de votre abonnement Société Contacts.
+            </span>
+            <Bouton variant="secondary" size="sm" icon="search" label="Chercher le numéro par SIRET" onPress={() => void lookFor()} />
+          </div>
+        ) : search === 'RUNNING' ? (
+          <p className={layout.muted}>La recherche du numéro prend plus de temps que prévu. Rouvrez cet onglet plus tard.</p>
+        ) : search === 'READ' && found.phones.length === 0 ? (
+          <p className={layout.muted}>Aucun nouveau numéro trouvé pour ce SIRET.</p>
+        ) : null}
         {found.checkedAt && (
           <span className={layout.hint}>
             Source : Société Contacts, lu le {formatDate(found.checkedAt.slice(0, 10))}. À vérifier avant tout échange sur le dossier.

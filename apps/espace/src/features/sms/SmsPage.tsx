@@ -310,10 +310,13 @@ export function SmsPage() {
                     {current.contact} · {current.phone}
                   </span>
                 </span>
-                {(current.canAct !== false || current.caseId) && (
+                {(current.canAct !== false || (current.caseId && !current.linked)) && (
                   <span className={layout.inline}>
                     {current.canAct !== false && <Bouton variant="secondary" size="sm" label="Appeler" icon="phone" href="/appels" soon={soonAt('/appels')} />}
-                    {current.caseId && <Bouton variant="secondary" size="sm" label="Ouvrir le dossier" href={`/debiteurs/${current.caseId}`} />}
+                    {/* The panel « Dossier » beside it already leads there. */}
+                    {current.caseId && !current.linked && (
+                      <Bouton variant="secondary" size="sm" label="Ouvrir le dossier" href={`/debiteurs/${current.caseId}`} />
+                    )}
                   </span>
                 )}
               </div>

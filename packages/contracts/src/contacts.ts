@@ -133,8 +133,16 @@ export const contactSuggestions = z.object({
    */
   state: z.enum(['OFF', 'NOT_A_COMPANY', 'NEVER', 'READ']),
   checkedAt: z.iso.datetime().nullable(),
-  /** The first of each is the one proposed by default. */
-  emails: z.array(z.string()).max(5),
-  phones: z.array(z.string()).max(5),
+  /**
+   * « Chercher le numéro par SIRET » (22/12/2026), counted in the subscription of the firm: NONE, not possible (no key, no
+   * SIRET, not a company, case closed). READY: may be asked. RUNNING, then READ or FAILED; asked again only after a failure
+   * or thirty days.
+   */
+  search: z.enum(['NONE', 'READY', 'RUNNING', 'READ', 'FAILED']),
+  /** When the last search was asked: a new one changes it. */
+  searchedAt: z.iso.datetime().nullable(),
+  /** The first of each is the one proposed by default; what the search by SIRET found comes first. */
+  emails: z.array(z.string()).max(10),
+  phones: z.array(z.string()).max(10),
 });
 export type ContactSuggestions = z.infer<typeof contactSuggestions>;

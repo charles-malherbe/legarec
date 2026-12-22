@@ -179,6 +179,20 @@ model CompanyContact {
   @@map("company_contacts")
 }
 
+/// The search of the phones of one establishment by its SIRET, asked by a click (migration 20261222230000_contact_searches).
+model CompanyContactSearch {
+  siret   String   @id
+  askedAt DateTime @default(dbgenerated("now()")) @map("asked_at") @db.Timestamptz(3)
+  request Int?
+  /// Null while it runs, then READ or FAILED.
+  outcome String?
+  emails  String[] @default([])
+  phones  String[] @default([])
+
+  @@index([askedAt], map: "company_contact_searches_asked")
+  @@map("company_contact_searches")
+}
+
 /// What the register of companies says of a company debtor or of a creditor, read with its SIREN alone, every month
 /// (19/12/2026). Written by the worker; never replaces what the firm typed (migration 20261220100000_company_records).
 model CompanyRecord {

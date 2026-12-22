@@ -399,7 +399,7 @@ export function startMailWorker(
     checks: {
       // The register of companies (19/12/2026): made up.
       ...companyRecordJobs({ directory: new SimulatedCompanies(), logger }),
-      ...companyContactJobs({ directory: new SimulatedContacts(), vault, logger }),
+      ...companyContactJobs({ directory: new SimulatedContacts(), vault, logger, pauseMs: 0 }),
       // The BODACC of each company debtor (17/12/2026): made up, unless a test stands for the DILA.
       ...bodaccDebtorJobs({
         setup: () => ({ active: true, real: Boolean(bodacc?.records) }),

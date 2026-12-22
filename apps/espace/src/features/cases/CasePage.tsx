@@ -288,7 +288,8 @@ function CaseView({ data }: { data: CaseDetail }) {
                     )}
                   </div>
                 </div>
-                <DebtorContacts data={data} writeEmail={writeEmail} />
+                {/* The tab « Contacts » lists them already. */}
+                {tab !== 'contacts' && <DebtorContacts data={data} writeEmail={writeEmail} />}
                 <dl className={layout.stacked}>
                   <div>
                     <dt>Adresse</dt>
@@ -300,26 +301,10 @@ function CaseView({ data }: { data: CaseDetail }) {
                     </dd>
                   </div>
                 </dl>
-                {data.canAct && (
-                  <div className={layout.inline}>
-                    <Bouton
-                      variant="secondary"
-                      label="Appeler"
-                      ariaLabel={`Appeler ${contactName || companyName(data.name)}`}
-                      onPress={() => startCall(data.mainContact.phone)}
-                    />
-                    <Bouton
-                      variant="secondary"
-                      label="E-mail"
-                      ariaLabel={`E-mail : ${contactName || companyName(data.name)}`}
-                      onPress={() => writeEmail(null)}
-                      soon={soon('emails')}
-                    />
-                  </div>
-                )}
               </div>
             </Carte>
-            <Carte title="Mandat" actionLabel="Voir le créancier →" actionVariant="link" actionHref={`/creanciers/${data.creditorId}`}>
+            {/* Its page opens from the header, which names the creditor on every tab: no second link here (22/12/2026). */}
+            <Carte title="Mandat">
               <div className={layout.stack}>
                 <div className={layout.inline}>
                   <span aria-hidden className={layout.initials}>

@@ -155,9 +155,6 @@ export function CreditorsPage() {
                 <span className={layout.muted}>
                   Honoraires {item.fee} · {fullName(item.owner)}
                 </span>
-                <Link to={`/creanciers/${item.id}`} className={layout.link} aria-label={`Portefeuille → ${companyName(item.name)}`}>
-                  Portefeuille →
-                </Link>
               </div>
             </article>
           ))}
