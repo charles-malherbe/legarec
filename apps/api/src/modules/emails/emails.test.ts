@@ -87,19 +87,7 @@ describe('the messages of a collaborator', () => {
       sentThisHour: 0,
       hourlyQuota: 180,
     });
-    expect(data.templates.map((item) => item.id)).toEqual([
-      'amiable',
-      'promesse',
-      'echeancier',
-      'paiement',
-      'contestation',
-      'ferme',
-      'contact',
-      'justificatif',
-      'point',
-      'piece',
-      'accord',
-    ]);
+    expect(data.templates.map((item) => item.id)).toEqual(['echeancier', 'paiement', 'contestation', 'ferme', 'contact', 'justificatif', 'point', 'piece']);
     expect(data.threads).toEqual([]);
   });
 

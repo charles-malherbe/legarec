@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   readMessage,
+  linkOf,
   writeMessage,
   formatPhone as writePhone,
   accessCode,
@@ -214,5 +215,46 @@ describe('text of a message', () => {
     ]);
     expect(readMessage('| 1 | 2 | 3 | 4 | 5 | 6 | 7 |')[0]).toMatchObject({ table: [{ length: 6 }] });
     expect(readMessage('| a | b')).toEqual([{ paragraph: [{ text: '| a | b' }] }]);
+  });
+  it('reads a link and writes it back, in a table too; anything else in brackets is text (22/12/2026)', () => {
+    const text =
+      'Payez sur **[votre espace](https://paiement.legarec.fr)** ou [écrivez](mailto:contact@legarec.fr).\n\n| Lien |\n| [a \\| b](https://x.fr/?q=1&r=2) |';
+    const blocks = readMessage(text);
+    expect(blocks[0]).toEqual({
+      paragraph: [
+        { text: 'Payez sur ' },
+        { text: 'votre espace', bold: true, href: 'https://paiement.legarec.fr' },
+        { text: ' ou ' },
+        { text: 'écrivez', href: 'mailto:contact@legarec.fr' },
+        { text: '.' },
+      ],
+    });
+    expect(blocks[1]).toEqual({ table: [[[{ text: 'Lien' }]], [[{ text: 'a | b', href: 'https://x.fr/?q=1&r=2' }]]] });
+    expect(writeMessage(blocks)).toBe(text);
+    for (const typed of ['[pièce jointe]', 'Voir [1] (page 2)', '[x](javascript:alert(1))', '[x](file:///etc)', '[](https://x.fr)']) {
+      expect(readMessage(typed)).toEqual([{ paragraph: [{ text: typed }] }]);
+      expect(readMessage(writeMessage(readMessage(typed)))).toEqual(readMessage(typed));
+    }
+    // Typed as text, it stays text.
+    const typed = [{ paragraph: [{ text: '[x](https://x.fr)' }] }];
+    expect(readMessage(writeMessage(typed))).toEqual(typed);
+  });
+  it('makes the address of a link whole, and refuses what is not one', () => {
+    expect(linkOf(' legarec.fr/aide ')).toBe('https://legarec.fr/aide');
+    expect(linkOf('contact@legarec.fr')).toBe('mailto:contact@legarec.fr');
+    expect(linkOf('http://x.fr:8080/a')).toBe('http://x.fr:8080/a');
+    expect(linkOf('https://x.fr/a_(b)*')).toBe('https://x.fr/a_%28b%29%2A');
+    for (const refused of [
+      '',
+      'facture',
+      'deux mots.fr',
+      'javascript:alert(1)',
+      'data:text/html,x',
+      'file:///etc/hosts',
+      'https://',
+      'https://banque.fr@x.fr',
+      'https://10.0.0.1',
+    ])
+      expect(linkOf(refused)).toBeNull();
   });
 });

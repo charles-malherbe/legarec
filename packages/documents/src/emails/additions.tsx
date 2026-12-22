@@ -220,11 +220,13 @@ function ScheduledReport({ data, config, subject }: EmailProps<ScheduledReportEm
 /** A table written in a message (22/12/2026): real rows and headers for a screen reader, its widths left to the reader's screen. */
 function MessageTable({ rows }: { rows: MessageRun[][][] }) {
   const [head = [], ...body] = rows;
+  // Five columns and more, as « Tableau récapitulatif »: closer, so that a phone shows the amounts whole.
+  const wide = head.length >= 5;
   const cell = {
-    ...padding(8, 10, 8, 10),
+    ...(wide ? padding(6, 5, 6, 5) : padding(8, 10, 8, 10)),
     border: `1px solid ${colors.border}`,
     fontFamily: font,
-    fontSize: 14,
+    fontSize: wide ? 12 : 14,
     lineHeight: 1.4,
     wordBreak: 'break-word',
   } as const;
@@ -260,7 +262,15 @@ function MessageTable({ rows }: { rows: MessageRun[][][] }) {
 }
 function Runs({ runs }: { runs: MessageRun[] }) {
   return runs.map((run, index) => {
-    const text = run.italic ? <em>{run.text}</em> : run.text;
+    const words = run.italic ? <em>{run.text}</em> : run.text;
+    // Underlined: a colour alone does not tell a link (WCAG 1.4.1).
+    const text = run.href ? (
+      <a href={run.href} target="_blank" style={{ color: colors.navy, textDecoration: 'underline' }}>
+        {words}
+      </a>
+    ) : (
+      words
+    );
     return <Fragment key={index}>{run.bold ? <strong>{text}</strong> : text}</Fragment>;
   });
 }

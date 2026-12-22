@@ -470,22 +470,6 @@ const onSms = (resolve: (item: SmsThread, info: Info, session: Session) => Respo
 
 const TEMPLATES: MessageTemplate[] = [
   {
-    id: 'amiable',
-    use: 'NEW',
-    audience: 'DEBTOR',
-    name: 'Relance amiable n°1',
-    subject: 'Votre dossier',
-    text: 'Bonjour,\n\nSauf erreur de notre part, votre dossier présente toujours un solde impayé. Les moyens de paiement, virement ou chèque, sont indiqués dans votre espace paiement.',
-  },
-  {
-    id: 'promesse',
-    use: 'NEW',
-    audience: 'DEBTOR',
-    name: 'Confirmation de promesse',
-    subject: 'Confirmation de votre engagement',
-    text: 'Bonjour,\n\nNous avons bien noté votre engagement de paiement. Merci d’indiquer la référence de votre dossier sur votre virement ou au dos de votre chèque.',
-  },
-  {
     id: 'echeancier',
     use: 'BOTH',
     audience: 'DEBTOR',
@@ -548,14 +532,6 @@ const TEMPLATES: MessageTemplate[] = [
     name: 'Demande de pièce',
     subject: 'Pièce à nous transmettre',
     text: 'Bonjour,\n\nPour poursuivre le recouvrement, nous avons besoin d’une pièce : facture, bon de commande ou bon de livraison signé. Pouvez-vous nous la transmettre ?',
-  },
-  {
-    id: 'accord',
-    use: 'NEW',
-    audience: 'CREDITOR',
-    name: 'Avis sur un échéancier',
-    subject: 'Votre avis sur un échéancier',
-    text: 'Bonjour,\n\nUn de vos débiteurs demande à régler en plusieurs mensualités. Pouvez-vous nous dire si le principe vous convient ? Nous lui répondrons après votre avis.',
   },
 ];
 const AUTOMATIC = [
