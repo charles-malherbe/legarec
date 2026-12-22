@@ -8,6 +8,7 @@ import { useCreditorScope } from '../../app/creditorScope';
 import { useApi } from '../../app/data';
 import { soonAt } from '../../app/features';
 import { campaignRule } from './CampaignPanel';
+import { ClavierAppel } from './ClavierAppel';
 import css from './FileTerminee.module.css';
 
 const SHOWN = 5;
@@ -16,7 +17,7 @@ const weekday = (day: string) => new Intl.DateTimeFormat('fr-FR', { weekday: 'lo
 
 /**
  * No call left (22/12/2026): in place of an empty page, what the session gave, a campaign to call, the calls planned for
- * the days to come and what else the day asks. Nobody is proposed for a call here: the queue alone knows the caps of
+ * the days to come, what else the day asks, and a keypad for any other number. Nobody is proposed for a call here: the queue alone knows the caps of
  * calls and the collective procedures.
  */
 export function FileTerminee({ data, onChoose }: { data: z.infer<typeof callsData>; onChoose: (campaign: string | null) => void }) {
@@ -50,72 +51,75 @@ export function FileTerminee({ data, onChoose }: { data: z.infer<typeof callsDat
         </span>
         {data.campaignId && <Bouton variant="secondary" label="Revenir aux appels du jour" onPress={() => onChoose(null)} />}
       </section>
-      <div className={css.grid}>
-        <Block
-          title="Lancer une campagne"
-          description="Ses dossiers entrent dans votre file."
-          read={campaigns}
-          empty={others.length === 0 && 'Aucune autre campagne en cours.'}
-        >
-          {others.slice(0, SHOWN).map((item) => (
-            <li key={item.id}>
-              <span className={`${layout.text} ${layout.grow}`}>
-                <strong>{item.name}</strong>
-                <span className={layout.hint}>{campaignRule(item)}</span>
-              </span>
-              <Bouton variant="secondary" size="sm" label="Appeler" ariaLabel={`Appeler la campagne ${item.name}`} onPress={() => onChoose(item.id)} />
-            </li>
-          ))}
-        </Block>
-        <Block
-          title="Prochains appels"
-          description={calls.length > SHOWN ? `${SHOWN} premiers sur ${calls.length}` : 'Prévus dans l’agenda, après aujourd’hui.'}
-          read={planned}
-          empty={calls.length === 0 && 'Aucun appel prévu dans les prochains jours.'}
-          more={{ label: 'Ouvrir l’agenda', to: '/relances' }}
-        >
-          {calls.slice(0, SHOWN).map((item) => (
-            <li key={item.id}>
-              <span className={`${layout.text} ${layout.grow}`}>
-                {item.caseId ? (
-                  <Link to={`/debiteurs/${item.caseId}`} className={layout.link}>
-                    {companyName(item.debtor)}
-                  </Link>
-                ) : (
-                  <strong>{companyName(item.debtor)}</strong>
-                )}
-                <span className={layout.hint}>{item.title}</span>
-              </span>
-              <span className={css.when}>
-                <span>{weekday(item.date)}</span>
-                <span className={layout.hint}>
-                  {formatDate(item.date)}
-                  {item.time && ` · ${item.time}`}
+      <div className={css.columns}>
+        <ClavierAppel down={data.tcx === 'DOWN'} />
+        <div className={css.grid}>
+          <Block
+            title="Lancer une campagne"
+            description="Ses dossiers entrent dans votre file."
+            read={campaigns}
+            empty={others.length === 0 && 'Aucune autre campagne en cours.'}
+          >
+            {others.slice(0, SHOWN).map((item) => (
+              <li key={item.id}>
+                <span className={`${layout.text} ${layout.grow}`}>
+                  <strong>{item.name}</strong>
+                  <span className={layout.hint}>{campaignRule(item)}</span>
                 </span>
-              </span>
-            </li>
-          ))}
-        </Block>
-        <Block
-          title="À faire en attendant"
-          description="Vos autres priorités du jour, sans appel."
-          read={day}
-          empty={tasks.length === 0 && 'Aucune autre priorité aujourd’hui.'}
-          more={{ label: 'Voir le tableau de bord', to: '/' }}
-        >
-          {tasks.slice(0, SHOWN).map((item) => (
-            <li key={item.id}>
-              <span className={`${layout.text} ${layout.grow}`}>
-                <strong>{item.title}</strong>
-                <span className={layout.hint}>{item.meta}</span>
-                <span>
-                  <Badge label={item.tag} tone="neutral" />
+                <Bouton variant="secondary" size="sm" label="Appeler" ariaLabel={`Appeler la campagne ${item.name}`} onPress={() => onChoose(item.id)} />
+              </li>
+            ))}
+          </Block>
+          <Block
+            title="Prochains appels"
+            description={calls.length > SHOWN ? `${SHOWN} premiers sur ${calls.length}` : 'Prévus dans l’agenda, après aujourd’hui.'}
+            read={planned}
+            empty={calls.length === 0 && 'Aucun appel prévu dans les prochains jours.'}
+            more={{ label: 'Ouvrir l’agenda', to: '/relances' }}
+          >
+            {calls.slice(0, SHOWN).map((item) => (
+              <li key={item.id}>
+                <span className={`${layout.text} ${layout.grow}`}>
+                  {item.caseId ? (
+                    <Link to={`/debiteurs/${item.caseId}`} className={layout.link}>
+                      {companyName(item.debtor)}
+                    </Link>
+                  ) : (
+                    <strong>{companyName(item.debtor)}</strong>
+                  )}
+                  <span className={layout.hint}>{item.title}</span>
                 </span>
-              </span>
-              <Bouton variant="secondary" size="sm" label={item.cta} ariaLabel={`${item.cta} : ${item.title}`} href={item.href} soon={soonAt(item.href)} />
-            </li>
-          ))}
-        </Block>
+                <span className={css.when}>
+                  <span>{weekday(item.date)}</span>
+                  <span className={layout.hint}>
+                    {formatDate(item.date)}
+                    {item.time && ` · ${item.time}`}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </Block>
+          <Block
+            title="À faire en attendant"
+            description="Vos autres priorités du jour, sans appel."
+            read={day}
+            empty={tasks.length === 0 && 'Aucune autre priorité aujourd’hui.'}
+            more={{ label: 'Voir le tableau de bord', to: '/' }}
+          >
+            {tasks.slice(0, SHOWN).map((item) => (
+              <li key={item.id}>
+                <span className={`${layout.text} ${layout.grow}`}>
+                  <strong>{item.title}</strong>
+                  <span className={layout.hint}>{item.meta}</span>
+                  <span>
+                    <Badge label={item.tag} tone="neutral" />
+                  </span>
+                </span>
+                <Bouton variant="secondary" size="sm" label={item.cta} ariaLabel={`${item.cta} : ${item.title}`} href={item.href} soon={soonAt(item.href)} />
+              </li>
+            ))}
+          </Block>
+        </div>
       </div>
     </>
   );
