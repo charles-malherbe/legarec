@@ -13,13 +13,15 @@ export interface ReportData {
   span: string;
   scope: string;
   madeOn: string;
-  kpis: { label: string; value: string; delta: string; tone: string }[];
+  /** `change`: against the previous period at the same day; `width`: the bar of a share. */
+  kpis: { label: string; value: string; delta: string; tone: string; change: string | null; width: number | null }[];
   comment: { paragraphs: string[]; note: string } | null;
   bars: { label: string; entrusted: string; recovered: string; rate: string; entrustedWidth: number; recoveredWidth: number }[];
   barsTotal: { entrusted: string; recovered: string; rate: string } | null;
   outcomes: { label: string; value: string; width: number }[];
+  promisesKept: string | null;
   teamTitle: string;
-  team: { name: string; cases: string; calls: string; promises: string; reminders: string; recovered: string; rate: string }[];
+  team: { name: string; cases: string; calls: string; promises: string; reminders: string; recovered: string; kept: string; rate: string }[];
   teamTotal: { cases: string; calls: string; promises: string; reminders: string; recovered: string } | null;
   /** The parts of the report's template, in its order (17/12/2026); the standard report prints the first five. */
   parts: ReportPart[];
@@ -42,19 +44,39 @@ const CSS = `${NUMBERED_PAGES}
   body { counter-reset: part; }
   h2::before { counter-increment: part; content: counter(part) '. '; }
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(40mm, 1fr)); gap: 3mm; margin: 0 0 2mm; break-inside: avoid; }
-  .kpi { padding: 2.4mm 2mm; background: var(--panel); border: 0.26mm solid var(--line); border-radius: 2.5mm; text-align: center; }
+  .kpi { padding: 1.8mm 2mm; background: var(--panel); border: 0.26mm solid var(--line); border-radius: 2.5mm; text-align: center; }
   .kpi b { display: block; font-size: 13pt; line-height: 1.2; color: var(--navy); white-space: nowrap; }
   .kpi .label { margin: 0.8mm 0 0; }
   .kpi .delta { display: block; font-size: 7.5pt; line-height: 1.35; color: var(--slate); }
   .box .small { margin-top: 1.6mm; }
   /* A part stays whole with its title, as the tables before the charte. */
   .part { break-inside: avoid; }
-  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6mm 6mm; }
+  /* Never alone on a page: the last part goes with it. */
+  .foot { margin-top: 3mm; padding-top: 1.6mm; font-size: 7pt; line-height: 1.35; break-before: avoid; break-inside: avoid; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6mm 6mm; }
   .foot span { white-space: nowrap; }
   /* The amounts drawn as bars (11/12/2026): entrusted in slate, recovered in navy, against the largest of the period. */
-  .kpi .delta.good { color: var(--navy); font-weight: 700; }
-  .kpi .delta.bad { color: var(--ink); font-weight: 700; }
-  .bar { display: block; height: 1.6mm; margin-top: 0.8mm; border-radius: 0.8mm; background: var(--line); }
+  .kpi .change { display: block; margin-top: 0.6mm; font-size: 7.5pt; line-height: 1.35; font-weight: 700; color: var(--navy); }
+  .kpi .bar { margin: 1.2mm auto 0; width: 80%; }
+  /* The rows of amounts and of the team are close, so that a year holds on one page with its team (22/12/2026). */
+  .part .lines td { padding-top: 0.55mm; padding-bottom: 0.55mm; line-height: 1.35; }
+  .part .lines th { padding-top: 1.3mm; padding-bottom: 1.3mm; }
+  .part h2 { margin: 3mm 0 1.5mm; }
+  .part h2::after { margin-top: 1mm; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.8mm 6mm; margin: 0; padding: 0; list-style: none; font-size: 8pt; }
+  .legend i, .graph i.dot { display: inline-block; width: 2.2mm; height: 2.2mm; margin-right: 1.4mm; border-radius: 0.6mm; background: var(--navy); }
+  .legend i.s1, .graph i.dot.entrusted { background: var(--slate); }
+  .legend i.s2 { background: #B9C5D6; }
+  .legend i.s3 { background: var(--gold); }
+  .legend i.s4 { background: var(--ink); }
+  .graph i.dot + span { margin-right: 3mm; }
+  /* The outcomes as one bar cut in shares, its legend under it. */
+  .shares { display: flex; gap: 0.5mm; height: 4mm; margin: 1mm 0 2mm; border-radius: 1mm; overflow: hidden; }
+  .shares i { display: block; height: 100%; background: var(--navy); }
+  .shares i.s1 { background: var(--slate); }
+  .shares i.s2 { background: #B9C5D6; }
+  .shares i.s3 { background: var(--gold); }
+  .shares i.s4 { background: var(--ink); }
+  .bar { display: block; height: 1.4mm; margin-top: 0.6mm; border-radius: 0.8mm; background: var(--line); }
   .bar i { display: block; height: 100%; border-radius: 0.8mm; background: var(--navy); }
   .bar.entrusted i { background: var(--slate); }
   .graph { width: 34%; }
@@ -101,7 +123,8 @@ export function Report({ data, assets }: { data: ReportData; assets: CharteAsset
       ))}
       <div className="small foot">
         <span>LEGAREC · Cabinet de recouvrement · Document interne au cabinet</span>
-        <span>Appels : fiches d’appel enregistrées. Dossiers et taux : à ce jour.</span>
+        {data.kpis.some((kpi) => kpi.change) ? <span>Évolutions : face à la période précédente, arrêtée à la même date.</span> : null}
+        <span>Appels : fiches d’appel enregistrées. Dossiers et taux : à ce jour. Promesses tenues : 30 derniers jours.</span>
       </div>
     </PdfPage>
   );
@@ -118,6 +141,12 @@ function parts(data: ReportData): Record<ReportPart, ReactElement | null> {
               <b>{kpi.value}</b>
               <span className="label">{kpi.label}</span>
               <span className={`delta ${kpi.tone}`}>{kpi.delta}</span>
+              {kpi.change ? <span className="change">{kpi.change}</span> : null}
+              {kpi.width === null ? null : (
+                <span className="bar">
+                  <i style={{ width: `${kpi.width}%` }}></i>
+                </span>
+              )}
             </div>
           ))}
         </div>
@@ -147,7 +176,12 @@ function parts(data: ReportData): Record<ReportPart, ReactElement | null> {
               <thead>
                 <tr>
                   <th>Période</th>
-                  <th className="graph">Confié / recouvré</th>
+                  <th className="graph">
+                    <i className="dot entrusted"></i>
+                    <span>Confié</span>
+                    <i className="dot"></i>
+                    <span>Recouvré</span>
+                  </th>
                   <th className="num">Confié</th>
                   <th className="num">Recouvré</th>
                   <th className="num">Taux</th>
@@ -192,24 +226,29 @@ function parts(data: ReportData): Record<ReportPart, ReactElement | null> {
         <section className="part">
           <h2>Issue des dossiers clos</h2>
           {data.outcomes.length ? (
-            <table className="lines">
-              <tbody>
+            <>
+              <div className="shares">
+                {data.outcomes.map((outcome, index) =>
+                  outcome.width > 0 ? <i key={index} className={`s${index}`} style={{ flexGrow: outcome.width }}></i> : null,
+                )}
+              </div>
+              <ul className="legend">
                 {data.outcomes.map((outcome, index) => (
-                  <tr key={index}>
-                    <td>{outcome.label}</td>
-                    <td className="graph">
-                      <span className="bar">
-                        <i style={{ width: `${outcome.width}%` }}></i>
-                      </span>
-                    </td>
-                    <td className="num">{outcome.value}</td>
-                  </tr>
+                  <li key={index}>
+                    <i className={`s${index}`}></i>
+                    {outcome.label} <b>{outcome.value}</b>
+                  </li>
                 ))}
-              </tbody>
-            </table>
+              </ul>
+            </>
           ) : (
             <p className="empty">Aucun dossier clos sur ce périmètre.</p>
           )}
+          {data.promisesKept ? (
+            <p className="small">
+              Promesses de paiement tenues (30 derniers jours) : <b>{data.promisesKept}</b>
+            </p>
+          ) : null}
         </section>
       </>
     ),
@@ -224,6 +263,7 @@ function parts(data: ReportData): Record<ReportPart, ReactElement | null> {
                 <th className="num">Dossiers</th>
                 <th className="num">Appels</th>
                 <th className="num">Promesses</th>
+                <th className="num">Tenues</th>
                 <th className="num">Relances</th>
                 <th className="num">Recouvré</th>
                 <th className="num">Taux</th>
@@ -236,6 +276,7 @@ function parts(data: ReportData): Record<ReportPart, ReactElement | null> {
                   <td className="num">{member.cases}</td>
                   <td className="num">{member.calls}</td>
                   <td className="num">{member.promises}</td>
+                  <td className="num">{member.kept}</td>
                   <td className="num">{member.reminders}</td>
                   <td className="num">{member.recovered}</td>
                   <td className="num">{member.rate}</td>
@@ -247,6 +288,7 @@ function parts(data: ReportData): Record<ReportPart, ReactElement | null> {
                   <td className="num">{data.teamTotal.cases}</td>
                   <td className="num">{data.teamTotal.calls}</td>
                   <td className="num">{data.teamTotal.promises}</td>
+                  <td className="num">{data.promisesKept ?? '—'}</td>
                   <td className="num">{data.teamTotal.reminders}</td>
                   <td className="num">{data.teamTotal.recovered}</td>
                   <td></td>

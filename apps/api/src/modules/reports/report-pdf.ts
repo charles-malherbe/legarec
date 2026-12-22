@@ -1,6 +1,7 @@
 import {
   changeOf,
   formatCents,
+  kpiChangeText,
   STANDARD_SECTIONS,
   type ReportExtras,
   type ReportSection,
@@ -68,6 +69,8 @@ function startOf(period: Period, today: string): string {
   return `${today.slice(0, 4)}-${String(month).padStart(2, '0')}-01`;
 }
 const cents = (value: number) => formatCents(value, { decimals: 'always' });
+/** A share as the width of its bar, in whole percents. */
+const wholeWidth = (percent: number) => Math.min(100, Math.max(0, Math.round(percent)));
 const KICKERS: Record<Period, string> = { month: 'Rapport mensuel', quarter: 'Rapport trimestriel', year: 'Rapport annuel' };
 
 /** The comment of the period, once a colleague applied it: shown as proposed by the AI, with who checked it. */
@@ -109,8 +112,11 @@ export function reportView(
     kpis: current.kpis.map((item) => ({
       label: item.label,
       value: item.cents === undefined ? item.value : cents(item.cents),
-      delta: item.delta,
+      // « sur 1 108 » stays whole: a number is never cut at the end of a line.
+      delta: item.delta.replace(/(\d) (?=\d)/gu, '$1\u00a0'),
       tone: item.tone === 'good' || item.tone === 'bad' ? item.tone : '',
+      change: item.change ? kpiChangeText(item.change) : null,
+      width: item.percent === undefined ? null : wholeWidth(item.percent),
     })),
     comment: comment && {
       paragraphs: comment.paragraphs,
@@ -126,18 +132,11 @@ export function reportView(
     })),
     // The sum of the period, once there are two lines to add.
     barsTotal: current.bars.length > 1 ? { entrusted: cents(entrusted), recovered: cents(recovered), rate: rateOf(recovered, entrusted) } : null,
-    outcomes: [
-      ...data.outcomes.map((item) => ({ label: item.label, value: percent(item.percent), width: Math.min(100, Math.max(0, Math.round(item.percent))) })),
-      ...(data.promisesKept === null
-        ? []
-        : [
-            {
-              label: 'Promesses de paiement tenues (30 derniers jours)',
-              value: percent(data.promisesKept),
-              width: Math.min(100, Math.max(0, Math.round(data.promisesKept))),
-            },
-          ]),
-    ],
+    // Without a closed case every share is 0: the part says so, rather than print zeros.
+    outcomes: data.outcomes.some((item) => item.percent > 0)
+      ? data.outcomes.map((item) => ({ label: item.label, value: percent(item.percent), width: wholeWidth(item.percent) }))
+      : [],
+    promisesKept: data.promisesKept === null ? null : percent(data.promisesKept),
     teamTitle: data.scope === 'PERSONAL' ? 'Vos résultats' : 'Performance des gestionnaires',
     team: data.team.map((item) => {
       const figures = item.periods[period];
@@ -148,6 +147,7 @@ export function reportView(
         promises: figures.promises.toLocaleString('fr-FR'),
         reminders: figures.reminders.toLocaleString('fr-FR'),
         recovered: cents(figures.recovered),
+        kept: item.kept === null ? '—' : percent(item.kept),
         rate: `${item.rate.toLocaleString('fr-FR')} %`,
       };
     }),
@@ -166,7 +166,7 @@ export function reportView(
       label: item.label,
       amount: cents(item.amount),
       share: percent(item.percent),
-      width: Math.min(100, Math.max(0, Math.round(item.percent))),
+      width: wholeWidth(item.percent),
     })),
     agingAny: (extras.aging ?? []).some((item) => item.amount > 0),
     periodText: data.periods[period].text.replace(/\s*\(au [^)]*\)$/u, ''),

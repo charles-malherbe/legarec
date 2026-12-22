@@ -202,13 +202,10 @@
 .list > li:first-child {
   border-top: 0;
 }
+/* In a LigneChiffres, which keeps them on one row whatever the width (22/12/2026). */
 .figures {
+  --chiffre-largeur: 9.375rem;
   margin: 0;
-  display: grid;
-  /* In rem: the columns follow the text size and stack rather than overflow. */
-  grid-template-columns: repeat(auto-fit, minmax(min(9.375rem, 100%), 1fr));
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
 }
 .figures > div {
   padding: var(--sp-3h) var(--sp-6);
@@ -224,7 +221,7 @@
 .figures dd {
   --chiffre-unite: var(--fs-xs);
   margin: var(--sp-1) 0 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   font-size: var(--fs-lg);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -248,7 +245,7 @@
   background: var(--surface);
   box-shadow: var(--shadow-sm);
 }
-.framed > div {
+.framed > .figures > div {
   padding-inline: var(--sp-5);
 }
 
@@ -495,9 +492,6 @@
   .fiche {
     padding: var(--sp-4);
   }
-  .figures {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .figures > div {
     padding: var(--sp-3) var(--sp-4);
   }
@@ -537,28 +531,4 @@
 }
 .details[open] > summary {
   margin-bottom: var(--sp-2);
-}
-
-/* On a phone, one line per figure, label and value face to face, rather than a grid with a lonely last cell (13/12/2026). */
-@media (max-width: 480px) {
-  .figures {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .figures > div {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: var(--sp-3);
-    padding: var(--sp-2) var(--sp-5);
-    border-left: 0;
-    border-top: 1px solid var(--surface-3);
-  }
-  .figures > div:first-child {
-    border-top: 0;
-  }
-  .figures dd {
-    margin: 0;
-    font-size: var(--fs-md);
-    text-align: end;
-  }
 }

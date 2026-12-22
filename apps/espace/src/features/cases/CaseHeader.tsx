@@ -1,6 +1,6 @@
 import { companyName, emailText, fullName, type CaseDetail } from '@legarec/contracts';
 import { startCall } from '@legarec/platform';
-import { Badge, Bouton, Icone, LienTelephone, MenuActions, Statut, TexteIdentifiants } from '@legarec/ui';
+import { LigneChiffres, Badge, Bouton, Icone, LienTelephone, MenuActions, Statut, TexteIdentifiants } from '@legarec/ui';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ready } from '../../app/features';
@@ -143,39 +143,41 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
           </div>
         </dl>
       </div>
-      <dl className={`${layout.figures} ${layout.framed}`}>
-        <div>
-          <dt>Relances envoyées</dt>
-          {/* What left, then where the scenario stands (20/12/2026): never « 2 sur 0 » when the case follows no scenario. */}
-          <dd>
-            <span>{data.remindersSent}</span>
-            <span className={layout.hint}>{scenarioText(data.scenario)}</span>
-          </dd>
-        </div>
-        {data.risk && (
+      <LigneChiffres label="Chiffres du dossier" className={layout.framed}>
+        <dl className={layout.figures}>
           <div>
-            <dt>Score de risque</dt>
+            <dt>Relances envoyées</dt>
+            {/* What left, then where the scenario stands (20/12/2026): never « 2 sur 0 » when the case follows no scenario. */}
             <dd>
-              <span className={RISK_TONE[data.risk.level]}>{data.risk.label}</span>
-              <span className={layout.hint}>{data.risk.reason}. Indicatif, aucune décision automatique</span>
+              <span>{data.remindersSent}</span>
+              <span className={layout.hint}>{scenarioText(data.scenario)}</span>
             </dd>
           </div>
-        )}
-        {/* The score of the debtor drawn from the BODACC (17/12/2026), or why there is none. */}
-        <div>
-          <dt>Score BODACC</dt>
-          <dd>
-            <BodaccScore bodacc={data.bodacc} />
-          </dd>
-        </div>
-        <div>
-          <dt>Prochaine action</dt>
-          <dd>
-            {data.nextAction}
-            {data.nextDate !== '—' && <span className={layout.hint}>{data.nextDate}</span>}
-          </dd>
-        </div>
-      </dl>
+          {data.risk && (
+            <div>
+              <dt>Score de risque</dt>
+              <dd>
+                <span className={RISK_TONE[data.risk.level]}>{data.risk.label}</span>
+                <span className={layout.hint}>{data.risk.reason}. Indicatif, aucune décision automatique</span>
+              </dd>
+            </div>
+          )}
+          {/* The score of the debtor drawn from the BODACC (17/12/2026), or why there is none. */}
+          <div>
+            <dt>Score BODACC</dt>
+            <dd>
+              <BodaccScore bodacc={data.bodacc} />
+            </dd>
+          </div>
+          <div>
+            <dt>Prochaine action</dt>
+            <dd>
+              {data.nextAction}
+              {data.nextDate !== '—' && <span className={layout.hint}>{data.nextDate}</span>}
+            </dd>
+          </div>
+        </dl>
+      </LigneChiffres>
       {children}
     </section>
   );

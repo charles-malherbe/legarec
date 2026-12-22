@@ -806,6 +806,45 @@ describe('what the API answers before the telephony', () => {
     await screen.findByText(/· vos dossiers/);
     expect(screen.queryByText('Rapports programmés')).toBeNull();
   });
+  it('says how each figure moved against the previous period, and draws the rate (22/12/2026)', async () => {
+    openAs('cl', '/rapports');
+    const figures = within(await screen.findByRole('region', { name: 'Indicateurs de la période' }));
+    expect(await figures.findByText(/^\+18\s% vs 2025$/u)).toHaveAttribute('data-tone', 'success');
+    // What is entrusted is neither good nor bad.
+    expect(figures.getByText(/^\+7,5\s% vs 2025$/u)).toHaveAttribute('data-tone', 'default');
+    expect(figures.getByRole('progressbar', { name: 'Taux de recouvrement' })).toBeInTheDocument();
+  });
+  it('opens on the month, week by week, while the year is nearly empty, and keeps the year once picked (22/12/2026)', async () => {
+    const report = (text: string, bars: [string, number][]) => ({
+      text,
+      kpis: [],
+      bars: bars.map(([label, recovered]) => ({ label, entrusted: 0, recovered })),
+    });
+    const year = report('Année 2026 (au 22/12)', [
+      ['Oct.', 0],
+      ['Nov.', 90_000],
+      ['Déc.', 120_000],
+    ]);
+    server.use(
+      http.get('/api/reports', () =>
+        HttpResponse.json({
+          scope: 'TEAM',
+          periods: { month: report('Décembre 2026 (au 22/12)', [['1–7', 120_000]]), quarter: year, year },
+          outcomes: [],
+          promisesKept: null,
+          team: [],
+          unassigned: { month: 0, quarter: 0, year: 0 },
+          scheduled: [],
+        }),
+      ),
+    );
+    openAs('cl', '/rapports');
+    expect(await screen.findByRole('tab', { name: 'Mois', selected: true })).toBeVisible();
+    expect(screen.getByText(/^Décembre 2026/u)).toBeVisible();
+    await userEvent.click(screen.getByRole('tab', { name: 'Année' }));
+    expect(await screen.findByText(/^Année 2026/u)).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Année', selected: true })).toBeVisible();
+  });
   it('gives the figures of the chart as a table, « Voir les données »', async () => {
     const report = {
       text: 'Année 2026 (au 26/11)',

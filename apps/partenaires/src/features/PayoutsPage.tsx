@@ -1,5 +1,5 @@
 import { formatCents, formatExact, formatDate, portalBilling, portalPayouts, statementPeriod, todayInParis } from '@legarec/contracts';
-import { Bouton, Chiffre, EtatListe, Identifiant, Tableau, usePages } from '@legarec/ui';
+import { LigneChiffres, Bouton, Chiffre, EtatListe, Identifiant, Tableau, usePages } from '@legarec/ui';
 import css from '../app/Portal.module.css';
 import { useApi, useDownload, usePreparedPdf } from '../app/data';
 
@@ -37,32 +37,34 @@ export function PayoutsPage() {
         </div>
       ) : (
         <>
-          <section aria-label="Prochain reversement" className={css.kpis}>
-            <div className={css.kpi}>
-              <span>Prochain reversement · {data.next.date}</span>
-              <strong>
-                <Chiffre value={formatCents(data.next.net, { decimals: 'never' })} />
-              </strong>
-              <small>
-                {formatCents(data.next.collected, { decimals: 'never' })} encaissés − {formatCents(data.next.fee, { decimals: 'never' })} de commission
-              </small>
+          <LigneChiffres label="Prochain reversement">
+            <div className={css.kpis}>
+              <div className={css.kpi}>
+                <span>Prochain reversement · {data.next.date}</span>
+                <strong>
+                  <Chiffre value={formatCents(data.next.net, { decimals: 'never' })} />
+                </strong>
+                <small>
+                  {formatCents(data.next.collected, { decimals: 'never' })} encaissés − {formatCents(data.next.fee, { decimals: 'never' })} de commission
+                </small>
+              </div>
+              <div className={css.kpi}>
+                <span>Reversé en {year}</span>
+                <strong>
+                  <Chiffre value={formatCents(data.year.paid, { decimals: 'never' })} />
+                </strong>
+                <small>sur {formatCents(data.year.recovered, { decimals: 'never' })} recouvrés</small>
+              </div>
+              <div className={css.kpi}>
+                <span>Commissions {year}</span>
+                <strong>
+                  <Chiffre value={formatCents(data.year.fees, { decimals: 'never' })} />
+                </strong>
+                {/* The rate of the creditor's own mandate (06/12/2026). */}
+                <small>{data.rate === null ? 'sur les sommes recouvrées' : `${data.rate.toLocaleString('fr-FR')} % HT des sommes recouvrées`}</small>
+              </div>
             </div>
-            <div className={css.kpi}>
-              <span>Reversé en {year}</span>
-              <strong>
-                <Chiffre value={formatCents(data.year.paid, { decimals: 'never' })} />
-              </strong>
-              <small>sur {formatCents(data.year.recovered, { decimals: 'never' })} recouvrés</small>
-            </div>
-            <div className={css.kpi}>
-              <span>Commissions {year}</span>
-              <strong>
-                <Chiffre value={formatCents(data.year.fees, { decimals: 'never' })} />
-              </strong>
-              {/* The rate of the creditor's own mandate (06/12/2026). */}
-              <small>{data.rate === null ? 'sur les sommes recouvrées' : `${data.rate.toLocaleString('fr-FR')} % HT des sommes recouvrées`}</small>
-            </div>
-          </section>
+          </LigneChiffres>
           <section aria-label="Historique des reversements" className={css.panel} data-flush>
             {data.items.length === 0 ? (
               <EtatListe kind="empty" title="Aucun reversement" text="Vos reversements apparaîtront ici." />

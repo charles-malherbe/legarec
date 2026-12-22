@@ -9,7 +9,7 @@ import {
   type PlanApproval,
   type PortalStatus,
 } from '@legarec/contracts';
-import { Alerte, Bouton, Chiffre, EtatListe, HistogrammeMensuel, Jauge, Repartition, useConfirm, useToast } from '@legarec/ui';
+import { LigneChiffres, Alerte, Bouton, Chiffre, EtatListe, HistogrammeMensuel, Jauge, Repartition, useConfirm, useToast } from '@legarec/ui';
 import css from '../app/Portal.module.css';
 import { useApi, useChange, usePartner } from '../app/data';
 
@@ -49,26 +49,28 @@ export function DashboardPage() {
             .map((item) => (
               <Approval key={item.id} item={item} />
             ))}
-          <section aria-label="Indicateurs" className={css.kpis}>
-            {data.kpis.map((item) => (
-              <div key={item.label} className={css.kpi}>
-                <span>{item.label}</span>
-                {item.percent === undefined ? (
-                  <strong>
-                    <Chiffre value={wholeEuros(item.value)} />
-                  </strong>
-                ) : (
-                  // A rate: its gauge beside its figure, full at 100 % (more can be recovered than was entrusted this year).
-                  <Jauge value={item.percent} max={Math.max(100, item.percent)} label={`${item.label} : ${item.value}`}>
+          <LigneChiffres label="Indicateurs">
+            <div className={css.kpis}>
+              {data.kpis.map((item) => (
+                <div key={item.label} className={css.kpi}>
+                  <span>{item.label}</span>
+                  {item.percent === undefined ? (
                     <strong>
                       <Chiffre value={wholeEuros(item.value)} />
                     </strong>
-                  </Jauge>
-                )}
-                <small>{wholeEuros(item.hint)}</small>
-              </div>
-            ))}
-          </section>
+                  ) : (
+                    // A rate: its gauge beside its figure, full at 100 % (more can be recovered than was entrusted this year).
+                    <Jauge value={item.percent} max={Math.max(100, item.percent)} label={`${item.label} : ${item.value}`}>
+                      <strong>
+                        <Chiffre value={wholeEuros(item.value)} />
+                      </strong>
+                    </Jauge>
+                  )}
+                  <small>{wholeEuros(item.hint)}</small>
+                </div>
+              ))}
+            </div>
+          </LigneChiffres>
           <div className={css.two}>
             <section aria-labelledby="rep-titre" className={css.panel}>
               <h2 id="rep-titre">Vos {total} dossiers par statut</h2>

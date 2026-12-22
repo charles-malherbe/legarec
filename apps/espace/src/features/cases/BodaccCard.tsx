@@ -21,7 +21,7 @@ import { useChange } from '../../app/data';
 /** The colour of each level: the risk of not recovering, from the lowest. */
 export const BODACC_TONE: Record<BodaccLevel, 'success' | 'warning' | 'danger'> = { LOW: 'success', MEDIUM: 'warning', HIGH: 'danger', CRITICAL: 'danger' };
 
-/** « 62/100 », its level, or why there is none: what the figures of the case and the list Débiteurs show. */
+/** « 62/100 », its level, or why there is none: what the figures of the case and its section show; the list Débiteurs has the level alone (22/12/2026). */
 export function BodaccScore({ bodacc }: { bodacc: Pick<DebtorBodacc, 'status' | 'score' | 'level'> }) {
   if (bodacc.status !== 'SCORED' || bodacc.score === null || !bodacc.level)
     return <span className={layout.muted}>{BODACC_STATUS_TEXT[bodacc.status === 'SCORED' ? 'PENDING' : bodacc.status]}</span>;

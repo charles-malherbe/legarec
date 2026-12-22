@@ -9806,6 +9806,11 @@ export interface operations {
                                     /** @enum {string} */
                                     tone: "good" | "bad" | "neutral";
                                     cents?: number;
+                                    percent?: number;
+                                    change?: {
+                                        percent: number;
+                                        versus: string;
+                                    };
                                 }[];
                                 bars: {
                                     label: string;
@@ -9822,6 +9827,11 @@ export interface operations {
                                     /** @enum {string} */
                                     tone: "good" | "bad" | "neutral";
                                     cents?: number;
+                                    percent?: number;
+                                    change?: {
+                                        percent: number;
+                                        versus: string;
+                                    };
                                 }[];
                                 bars: {
                                     label: string;
@@ -9838,6 +9848,11 @@ export interface operations {
                                     /** @enum {string} */
                                     tone: "good" | "bad" | "neutral";
                                     cents?: number;
+                                    percent?: number;
+                                    change?: {
+                                        percent: number;
+                                        versus: string;
+                                    };
                                 }[];
                                 bars: {
                                     label: string;

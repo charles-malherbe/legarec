@@ -78,6 +78,16 @@ describe('Exporter, on each list', () => {
     expect(auditEntries()[0]?.what).toMatch(/^Export de l’agenda des relances : \d+ relances$/u);
   });
 
+  it('« Exporter en CSV » on Débiteurs: the same list, as text (22/12/2026)', async () => {
+    openAs('hb', '/debiteurs');
+    await userEvent.click(await screen.findByRole('button', { name: 'Exporter en CSV' }, { timeout: 5000 }));
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(asked).toEqual(['POST /api/cases/export?creditor=all&status=all&age=all&officer=all&format=csv']);
+    expect(saved[0]!.name).toMatch(/^debiteurs-\d{4}-\d{2}-\d{2}\.csv$/u);
+    expect(await saved[0]!.text).toMatch(/^\uFEFF?"?Référence/u);
+    expect(auditEntries()[0]?.what).toMatch('Export des débiteurs');
+  });
+
   it('keeps the search of Débiteurs in the body, never in the URL', async () => {
     openAs('ad', '/debiteurs');
     await userEvent.type(await screen.findByPlaceholderText('Débiteur, SIRET, n° de facture…'), 'Bâtiplus');

@@ -1,5 +1,6 @@
 import { Bouton, type BoutonProps } from './Bouton';
 import { Indicateur, type IndicateurProps } from './Indicateur';
+import { LigneChiffres } from './LigneChiffres';
 import css from './PageHeader.module.css';
 import { useShortcut } from './shortcuts';
 import { Statut, type StatutProps } from './Statut';
@@ -54,10 +55,12 @@ export interface ChiffresClesProps {
 /** The row of key figures of a page header, drawn on its own where a page places it lower (the dashboard, 14/12/2026). */
 export function ChiffresCles({ label, stats, loading, size }: ChiffresClesProps) {
   return (
-    <section aria-label={label} className={css.stats}>
-      {stats.map((stat) => (
-        <Indicateur key={stat.label} {...stat} size={stat.size ?? size} variant="cell" loading={loading} />
-      ))}
-    </section>
+    <LigneChiffres label={label} className={css.frame}>
+      <div className={css.stats}>
+        {stats.map((stat) => (
+          <Indicateur key={stat.label} {...stat} size={stat.size ?? size} variant="cell" loading={loading} />
+        ))}
+      </div>
+    </LigneChiffres>
   );
 }

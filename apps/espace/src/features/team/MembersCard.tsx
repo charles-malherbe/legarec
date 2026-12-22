@@ -16,6 +16,7 @@ import {
   type Role,
 } from '@legarec/contracts';
 import {
+  LigneChiffres,
   Alerte,
   Badge,
   Bouton,
@@ -272,7 +273,7 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
         </Alerte>
       )}
       {!children && (
-        <section aria-label="Synthèse des comptes" className={layout.card}>
+        <LigneChiffres label="Synthèse des comptes" className={layout.card}>
           <div className={css.figures}>
             {figures.map(({ opens, ...figure }) =>
               opens ? (
@@ -286,7 +287,7 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
               ),
             )}
           </div>
-        </section>
+        </LigneChiffres>
       )}
       <Carte
         title="Collaborateurs"

@@ -9,7 +9,7 @@ import {
   type SettingsHub,
   type SettingsSection,
 } from '@legarec/contracts';
-import { Bouton, Carte, Icone, Indicateur, Reglage, type IconName, type IndicateurProps } from '@legarec/ui';
+import { LigneChiffres, Bouton, Carte, Icone, Indicateur, Reglage, type IconName, type IndicateurProps } from '@legarec/ui';
 import { useId } from 'react';
 import layout from '@legarec/ui/layout.module.css';
 import { useApi } from '../../app/data';
@@ -108,13 +108,15 @@ function AiOverview({ on, total, budget }: { on: number; total: number; budget: 
         </h2>
         {technical && <Bouton variant="link" size="sm" label="Régler le fournisseur" iconRight="arrow-right" href="/parametres/techniques/assistant" />}
       </div>
-      <div className={css.figures}>
-        {figures.map((figure) => (
-          <div key={figure.label}>
-            <Indicateur variant="cell" {...figure} />
-          </div>
-        ))}
-      </div>
+      <LigneChiffres label="Chiffres de l’assistant">
+        <div className={css.figures}>
+          {figures.map((figure) => (
+            <div key={figure.label}>
+              <Indicateur variant="cell" {...figure} />
+            </div>
+          ))}
+        </div>
+      </LigneChiffres>
     </section>
   );
 }

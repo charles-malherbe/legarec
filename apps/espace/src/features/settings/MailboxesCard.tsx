@@ -1,5 +1,19 @@
 import { emailText, fullName, issuedPassword, mailboxesData, newMailbox, redirectionTarget, type Mailbox } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, FenetreModale, Indicateur, Progression, Tableau, useConfirm, useToast } from '@legarec/ui';
+import {
+  LigneChiffres,
+  Alerte,
+  Badge,
+  Bouton,
+  Carte,
+  Champ,
+  EtatListe,
+  FenetreModale,
+  Indicateur,
+  Progression,
+  Tableau,
+  useConfirm,
+  useToast,
+} from '@legarec/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { z } from 'zod';
 import { ApiError } from '../../app/api';
@@ -151,7 +165,7 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
           </div>
         </Alerte>
       )}
-      <section aria-label="Synthèse des boîtes" className={layout.card}>
+      <LigneChiffres label="Synthèse des boîtes" className={layout.card}>
         <div className={css.figures}>
           {figures.map((figure) => (
             <div key={figure.label} className={css.figure}>
@@ -159,7 +173,7 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
             </div>
           ))}
         </div>
-      </section>
+      </LigneChiffres>
       {data.requests.length > 0 && (
         <Carte title="Demandes de boîte" description="Créées à l’invitation d’un collaborateur." padding="none">
           <ul className={layout.list}>

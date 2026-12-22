@@ -9902,6 +9902,25 @@
                                     "type": "integer",
                                     "minimum": -9007199254740991,
                                     "maximum": 9007199254740991
+                                  },
+                                  "percent": {
+                                    "type": "number"
+                                  },
+                                  "change": {
+                                    "type": "object",
+                                    "properties": {
+                                      "percent": {
+                                        "type": "number"
+                                      },
+                                      "versus": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "percent",
+                                      "versus"
+                                    ],
+                                    "additionalProperties": false
                                   }
                                 },
                                 "required": [
@@ -9980,6 +9999,25 @@
                                     "type": "integer",
                                     "minimum": -9007199254740991,
                                     "maximum": 9007199254740991
+                                  },
+                                  "percent": {
+                                    "type": "number"
+                                  },
+                                  "change": {
+                                    "type": "object",
+                                    "properties": {
+                                      "percent": {
+                                        "type": "number"
+                                      },
+                                      "versus": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "percent",
+                                      "versus"
+                                    ],
+                                    "additionalProperties": false
                                   }
                                 },
                                 "required": [
@@ -10058,6 +10096,25 @@
                                     "type": "integer",
                                     "minimum": -9007199254740991,
                                     "maximum": 9007199254740991
+                                  },
+                                  "percent": {
+                                    "type": "number"
+                                  },
+                                  "change": {
+                                    "type": "object",
+                                    "properties": {
+                                      "percent": {
+                                        "type": "number"
+                                      },
+                                      "versus": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "percent",
+                                      "versus"
+                                    ],
+                                    "additionalProperties": false
                                   }
                                 },
                                 "required": [

@@ -2,6 +2,7 @@ import {
   companyName,
   formatCents,
   fullName,
+  kpiChangeText,
   REPORT_FREQUENCY_LABELS,
   reportFrequency,
   reportsData,
@@ -37,6 +38,18 @@ const PERIODS = [
 ] as const;
 /** The period in the address (`?periode=`, since `?onglet=` names the section): a reload or a shared link keeps it. */
 const PERIOD_SLUGS = { month: 'mois', quarter: 'trimestre', year: 'annee' } as const;
+/** Below this many months with an amount, the year looks empty. */
+const FILLED_MONTHS = 3;
+/**
+ * The period « Rapports » opens on when the address names none: the year, or the month under way, week by week, while the
+ * year has too little to show (22/12/2026). A period that was picked is always kept.
+ */
+function openingPeriod(data?: z.infer<typeof reportsData>): keyof typeof PERIOD_SLUGS {
+  if (!data) return 'year';
+  const filled = (period: keyof typeof PERIOD_SLUGS) => data.periods[period].bars.filter((bar) => bar.entrusted > 0 || bar.recovered > 0).length;
+  if (filled('year') >= FILLED_MONTHS) return 'year';
+  return filled('month') > 0 ? 'month' : 'year';
+}
 /** The colour of each issue in the ring, as their bars had: won, won in part, in progress, returned, lost. */
 const OUTCOME = {
   success: 'var(--success)',
@@ -112,7 +125,7 @@ function RecoveryReports({ sections, performance }: { sections?: ReactNode; perf
   const { data, isPending, error, refetch } = useApi(reportsData, `/reports?creditor=${scope.id}`);
   // Already read by the shell: the name of the creditor that is picked.
   const { data: shell } = useQuery({ queryKey: ['shell'], queryFn: () => api(shellData, '/shell'), enabled: false });
-  const [period, setPeriod] = useTabParam(PERIOD_SLUGS, 'year', 'periode');
+  const [period, setPeriod] = useTabParam(PERIOD_SLUGS, openingPeriod(data), 'periode');
   const current = data?.periods[period];
   const { exporting, exportFile } = useExport();
   const report = useReportPdf();
@@ -150,6 +163,12 @@ function RecoveryReports({ sections, performance }: { sections?: ReactNode; perf
               value: item.value,
               sub: item.delta,
               tone: item.tone === 'bad' ? 'danger' : 'default',
+              // Against the previous period at the same day (22/12/2026): coloured for what the firm collects, never for what it is entrusted.
+              trend: item.change && {
+                text: kpiChangeText(item.change),
+                tone: item.label === 'Nouvelles créances confiées' || item.change.percent === 0 ? 'default' : item.change.percent > 0 ? 'success' : 'danger',
+              },
+              bar: item.percent,
             })),
       }}
       actions={[
@@ -222,6 +241,12 @@ function RecoveryReports({ sections, performance }: { sections?: ReactNode; perf
                       { key: 'label', label: 'Période', value: (row: (typeof bars)[number]) => row.label },
                       { key: 'entrusted', label: 'Confié', align: 'right', value: (row) => formatCents(row.entrusted, { decimals: 'never' }) },
                       { key: 'recovered', label: 'Recouvré', align: 'right', value: (row) => formatCents(row.recovered, { decimals: 'never' }) },
+                      {
+                        key: 'rate',
+                        label: 'Taux',
+                        align: 'right',
+                        value: (row) => (row.entrusted > 0 ? `${Math.round((row.recovered / row.entrusted) * 100).toLocaleString('fr-FR')} %` : '—'),
+                      },
                     ]}
                     rows={bars}
                     rowId={(row) => row.label}
@@ -233,11 +258,15 @@ function RecoveryReports({ sections, performance }: { sections?: ReactNode; perf
               <Carte title="Issue des dossiers clos" fill>
                 <div className={layout.stack}>
                   {/* Shares of the closed cases (13/12/2026): a ring, each share written in its legend. */}
-                  <Repartition
-                    label="Issue des dossiers clos"
-                    data={data.outcomes.map((item) => ({ name: item.label, value: item.percent, color: OUTCOME[item.tone] }))}
-                    valueFormatter={(value) => `${value.toLocaleString('fr-FR')}\u00a0%`}
-                  />
+                  {data.outcomes.some((item) => item.percent > 0) ? (
+                    <Repartition
+                      label="Issue des dossiers clos"
+                      data={data.outcomes.map((item) => ({ name: item.label, value: item.percent, color: OUTCOME[item.tone] }))}
+                      valueFormatter={(value) => `${value.toLocaleString('fr-FR')}\u00a0%`}
+                    />
+                  ) : (
+                    <p className={layout.body}>Aucun dossier clos sur ce périmètre.</p>
+                  )}
                   {data.promisesKept !== null && (
                     <p className={layout.body}>
                       Promesses de paiement tenues (30 derniers jours) : <strong>{data.promisesKept} %</strong>

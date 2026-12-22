@@ -70,7 +70,7 @@ describe('the PDF of the reports', () => {
         periods: {
           month: {
             text: 'Novembre 2026',
-            kpis: [{ label: 'Recouvré', value: '12 400 €', delta: '+8 %', tone: 'good' }],
+            kpis: [{ label: 'Recouvré', value: '12 400 €', delta: '+8 %', tone: 'good', change: { percent: 12.4, versus: 'octobre' } }],
             bars: [{ label: 'Nov.', entrusted: 5_000_000, recovered: 1_240_000 }],
           },
           quarter: { text: 'T4 2026', kpis: [], bars: [] },
@@ -111,7 +111,7 @@ describe('the PDF of the reports', () => {
       comment: null,
     });
     // Without its cents, a figure stays as the screen says it.
-    expect(view.kpis).toEqual([{ label: 'Recouvré', value: '12 400 €', delta: '+8 %', tone: 'good' }]);
+    expect(view.kpis).toEqual([{ label: 'Recouvré', value: '12 400 €', delta: '+8 %', tone: 'good', change: '+12,4\u00a0% vs octobre', width: null }]);
     const euros = (cents: number) => formatCents(cents, { decimals: 'always' });
     expect(view.bars).toEqual([
       { label: 'Nov.', entrusted: euros(5_000_000), recovered: euros(1_240_000), rate: '24,8 %', entrustedWidth: 100, recoveredWidth: 25 },
@@ -120,8 +120,18 @@ describe('the PDF of the reports', () => {
     expect(view.barsTotal).toBeNull();
     expect(view.teamTotal).toBeNull();
     expect(view.outcomes).toEqual([{ label: 'Soldés', value: '62 %', width: 62 }]);
+    expect(view.promisesKept).toBeNull();
     expect(view.team).toEqual([
-      { name: 'Hugo Benali', cases: '41', calls: '12', promises: '3', reminders: (1_250).toLocaleString('fr-FR'), recovered: euros(1_240_000), rate: '24,5 %' },
+      {
+        name: 'Hugo Benali',
+        cases: '41',
+        calls: '12',
+        promises: '3',
+        reminders: (1_250).toLocaleString('fr-FR'),
+        recovered: euros(1_240_000),
+        kept: '—',
+        rate: '24,5 %',
+      },
     ]);
   });
   it('adds the totals of the period and of the team, and draws the bars against the largest amount (11/12/2026)', () => {
@@ -174,10 +184,8 @@ describe('the PDF of the reports', () => {
       ['—', 0, 50],
     ]);
     expect(view.barsTotal).toEqual({ entrusted: euros(400_000), recovered: euros(300_000), rate: '75 %' });
-    expect(view.outcomes).toEqual([
-      { label: 'Soldés', value: '33,3 %', width: 33 },
-      { label: 'Promesses de paiement tenues (30 derniers jours)', value: '50 %', width: 50 },
-    ]);
+    expect(view.outcomes).toEqual([{ label: 'Soldés', value: '33,3 %', width: 33 }]);
+    expect(view.promisesKept).toBe('50 %');
     // The sum of the lines of the period printed.
     expect(view.teamTotal).toEqual({ cases: '5', calls: '11', promises: '3', reminders: '7', recovered: euros(300_000) });
   });

@@ -11,6 +11,8 @@ export interface IndicateurProps extends LayoutProps {
   label: string;
   value: string;
   sub?: string;
+  /** How the figure moved (« +12,4 % vs novembre »), on its own line under it. */
+  trend?: { text: string; tone?: IndicTone };
   tone?: IndicTone;
   subTone?: IndicTone;
   bar?: number;
@@ -27,6 +29,7 @@ export function Indicateur({
   label,
   value,
   sub,
+  trend,
   tone = 'default',
   subTone = 'default',
   bar,
@@ -46,6 +49,11 @@ export function Indicateur({
       ) : (
         <span title={wholeEuros(value)} className={css.value} data-tone={tone} data-size={size}>
           <Chiffre value={wholeEuros(value)} />
+        </span>
+      )}
+      {trend && !loading && (
+        <span className={css.trend} data-tone={trend.tone ?? 'default'}>
+          {trend.text}
         </span>
       )}
       {bar !== undefined && <Progression value={bar} tone={barTone} label={label} />}

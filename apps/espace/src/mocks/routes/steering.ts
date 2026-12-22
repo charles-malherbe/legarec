@@ -192,47 +192,48 @@ const seedScheduled = (): z.infer<typeof reportsData>['scheduled'] => [
   { id: 'r4', title: 'Balance âgée détaillée', meta: 'Trimestriel · Excel', active: false },
 ];
 let scheduled = seedScheduled();
-const k = (label: string, value: string, delta: string, tone: 'good' | 'bad' | 'neutral' = 'good') => ({ label, value, delta, tone });
+type ExampleKpi = z.infer<typeof reportsData>['periods']['month']['kpis'][number];
+/** As the API: what the figure counts, its change against the previous period, the share it is. */
+const k = (label: string, value: string, delta: string, more: Partial<ExampleKpi> = {}): ExampleKpi => ({ label, value, delta, tone: 'neutral', ...more });
+const vs = (percent: number, versus: string) => ({ change: { percent, versus } });
 const bars = (rows: [string, number, number][]) =>
   rows.map(([label, entrusted, recovered]) => ({ label, entrusted: entrusted * 100_000, recovered: recovered * 100_000 }));
 const PERIODS = {
   month: {
     text: 'Novembre 2026 (au 21/11)',
     kpis: [
-      k('Recouvré', '186 420 €', '▲ 12,4 % vs octobre'),
-      k('Nouvelles créances confiées', '214 300 €', '96 factures', 'neutral'),
-      k('Taux de recouvrement', '58 %', '▲ 2 pts'),
-      k('Honoraires', '15 880 €', '▲ 9 %'),
+      k('Recouvré', '186 420 €', '96 paiements', vs(12.4, 'octobre')),
+      k('Nouvelles créances confiées', '214 300 €', '96 factures', vs(-3.2, 'octobre')),
+      k('Taux de recouvrement', '58 %', '612 factures soldées sur 1 108', { percent: 58 }),
+      k('Honoraires', '15 880 €', '12 factures', vs(9, 'octobre')),
     ],
     bars: bars([
       ['1–7', 52, 58],
       ['8–14', 61, 64],
       ['15–21', 58, 64],
-      ['22–30', 43, 0],
     ]),
   },
   quarter: {
     text: '4e trimestre 2026 (au 21/11)',
     kpis: [
-      k('Recouvré', '352 400 €', '▲ 6,8 % vs T3'),
-      k('Nouvelles créances confiées', '442 300 €', '204 factures', 'neutral'),
-      k('Taux de recouvrement', '56 %', '▲ 1 pt'),
-      k('Honoraires', '29 960 €', '▲ 5 %'),
+      k('Recouvré', '352 400 €', '184 paiements', vs(6.8, 'T3')),
+      k('Nouvelles créances confiées', '442 300 €', '204 factures', vs(4.1, 'T3')),
+      k('Taux de recouvrement', '56 %', '612 factures soldées sur 1 108', { percent: 56 }),
+      k('Honoraires', '29 960 €', '23 factures', vs(5, 'T3')),
     ],
     bars: bars([
       ['Octobre', 228, 166],
       ['Novembre', 214, 186],
-      ['Décembre', 0, 0],
     ]),
   },
   year: {
     text: 'Année 2026 (au 21/11)',
     kpis: [
-      k('Recouvré', '1 578 000 €', '▲ 18 % vs 2025'),
+      k('Recouvré', '1 578 000 €', '824 paiements', vs(18, '2025')),
       // « 2,18 M€ » in the mock-up: written as the API writes it, by the shared formatter (decimal point, 13/12/2026).
-      k('Nouvelles créances confiées', formatCents(218_000_000, { decimals: 'never' }), '1 108 factures', 'neutral'),
-      k('Taux de recouvrement', '55 %', '▲ 4 pts'),
-      k('Irrécouvrable', '38 200 €', '▲ 2 dossiers', 'bad'),
+      k('Nouvelles créances confiées', formatCents(218_000_000, { decimals: 'never' }), '1 108 factures', vs(7.5, '2025')),
+      k('Taux de recouvrement', '55 %', '612 factures soldées sur 1 108', { percent: 55 }),
+      k('Irrécouvrable', '38 200 €', '2 dossiers', { tone: 'bad' }),
     ],
     bars: bars([
       ['Janv.', 182, 118],
@@ -246,7 +247,6 @@ const PERIODS = {
       ['Sept.', 230, 167],
       ['Oct.', 228, 166],
       ['Nov.', 214, 186],
-      ['Déc.', 0, 0],
     ]),
   },
 };
@@ -865,7 +865,10 @@ const reportsOf = (session: Session): z.infer<typeof reportsData> => {
   const own = {
     month: withoutFees(PERIODS.month),
     quarter: withoutFees(PERIODS.quarter),
-    year: { ...PERIODS.year, kpis: [k('Recouvré', '491 400 €', '▲ 9 % vs 2025'), k('Taux de recouvrement', '52 %', '▲ 1 pt')] },
+    year: {
+      ...PERIODS.year,
+      kpis: [k('Recouvré', '491 400 €', '256 paiements', vs(9, '2025')), k('Taux de recouvrement', '52 %', '190 factures soldées sur 364', { percent: 52 })],
+    },
   };
   return {
     scope: personal ? 'PERSONAL' : directs(session.role) ? 'GLOBAL' : 'TEAM',
