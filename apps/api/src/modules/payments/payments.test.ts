@@ -1,11 +1,11 @@
-import { caseDetail, csvDay, firmGroups, interestRates, plansData, planSimulation } from '@legarec/contracts';
+import { caseDetail, contactHours, csvDay, firmGroups, interestRates, plansData, planSimulation } from '@legarec/contracts';
 import { PLACEHOLDER } from '../../platform/pdf/pdf';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import type { Actor } from '../../platform/database/actor';
 import { Database, type Transaction } from '../../platform/database/database';
-import { dayOf } from '../../platform/format';
+import { dayOf, startOfDay } from '../../platform/format';
 import { addDays } from './money';
 import { installmentStates } from './plans';
 import { followPlans } from './plans.jobs';
@@ -576,8 +576,16 @@ describe('installments', () => {
 
 describe('follow-up of the plans (17/12/2026)', () => {
   const plans = async (as: string) => plansData.parse((await call(as, 'GET', '/payment-plans')).body);
-  /** A Wednesday at 10:30 in Paris: within the hours of the firm, whatever day the tests run. */
-  const inHours = () => new Date('2026-12-16T09:30:00Z');
+  /**
+   * 10:30 in Paris, today or the next day the firm writes on: PostgreSQL keeps its own clock, and an e-mail asked there
+   * expires at the end of the next such day (`sendingDeadline`). A date written here would be days late, or early.
+   */
+  const inHours = () => {
+    const hours = contactHours(() => '');
+    let day = today;
+    while (hours.outsideHours('EMAIL', day, '10:30')) day = addDays(day, 1);
+    return new Date(startOfDay(day).getTime() + 10.5 * 3_600_000);
+  };
   let worker: MailWorker;
   beforeAll(async () => {
     worker = startMailWorker(test, { now: inHours });
@@ -742,10 +750,16 @@ describe('follow-up of the plans (17/12/2026)', () => {
   it('a plan proposed and not signed within 15 days expires, the officer is told, and another plan may be asked', async () => {
     const id = await makeCase(test.s.officerA, [60_000], 'INDIVIDUAL');
     expect((await call('officerA', 'POST', '/payment-plans', { caseId: id, months: 2, method: 'TRANSFER', expected: 60_000 })).status).toBe(204);
-    await rows("UPDATE payment_plans SET proposed_at = now() - interval '15 days' WHERE case_id = $1", [id]);
+    // By the calendar of Paris, as the application counts: across a change of hour, 15 times 24 hours may be 16 days ago.
+    const proposed = (days: number) =>
+      rows(
+        "UPDATE payment_plans SET proposed_at = (now() AT TIME ZONE 'Europe/Paris' - make_interval(days => $2)) AT TIME ZONE 'Europe/Paris' WHERE case_id = $1",
+        [id, days],
+      );
+    await proposed(15);
     await follow();
     expect(await statusOf(id)).toBe('WAITING_DEBTOR');
-    await rows("UPDATE payment_plans SET proposed_at = now() - interval '16 days' WHERE case_id = $1", [id]);
+    await proposed(16);
     await follow();
     expect(await statusOf(id)).toBe('EXPIRED');
     expect(await rows("SELECT user_id FROM notifications WHERE case_id = $1 AND kind = 'PLAN_EXPIRED'", [id])).toEqual([{ user_id: test.s.officerA }]);

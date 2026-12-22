@@ -204,10 +204,10 @@ describe('the summary of a call', () => {
     expect(Number(cost!.cost)).toBeGreaterThan(3000);
     // The sound is kept nowhere; the whole transcription, in the journal neither.
     expect(JSON.stringify(await rows('SELECT input_summary, output FROM ai_suggestions WHERE case_id = $1', [caseId]))).not.toContain('gros retard');
-    // The transcription, kept 6 months, encrypted, bound to its row (question 361).
+    // The transcription, kept 6 months, encrypted, bound to its row (question 361). To the very day in Paris: age() counts 31/10 to 30/04 as five months.
     const [kept] = await rows<{ id: string; call_id: string; text_cipher: Buffer; months: number }>(
       `SELECT id, call_id, text_cipher,
-         (extract(year FROM age(expires_on, created_at::date)) * 12 + extract(month FROM age(expires_on, created_at::date)))::int AS months
+         (SELECT n FROM generate_series(1, 24) n WHERE expires_on = ((created_at AT TIME ZONE 'Europe/Paris')::date + make_interval(months => n))::date) AS months
        FROM call_transcripts WHERE case_id = $1`,
       [caseId],
     );
