@@ -10,6 +10,7 @@ on:
     paths:
       - '.github/workflows/heures-simulees.yml'
       - 'scripts/heures-simulees.sh'
+      - 'scripts/horloge.c'
       - 'scripts/nopreload.cjs'
 permissions:
   contents: read
