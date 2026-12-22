@@ -70,7 +70,6 @@ export function ClaudeTokensCard() {
       title="Claude (MCP)"
       description="Lire vos dossiers depuis Claude, en lecture seule"
       actionLabel={data.enabled && !full && name === null ? 'Créer un jeton' : undefined}
-      actionIcon="plus"
       onAction={() => {
         setProblem(undefined);
         setName('');

@@ -40,6 +40,9 @@ for portal in espace partenaires paiement; do
     grep -qi "^$header" <<< "$headers" || fail "$portal: $header"
   done
   [ "$(grep -ci '^x-content-type-options' <<< "$headers")" = 1 ] || fail "$portal: header set twice"
+  # The espace alone plays a sound, the recording of a call kept in memory (22/12/2026).
+  if [ "$portal" = espace ]; then media='blob:'; else media="'none'"; fi
+  grep -qi "^content-security-policy: .*; media-src $media;" <<< "$headers" || fail "$portal: media-src $media"
   if grep -qi '^server:' <<< "$headers"; then fail "$portal: server named"; fi
   page="$(get "https://$portal.legarec.fr/")"
   asset="$(grep -oE '/assets/[^"]+\.js' <<< "$page" | head -n 1)"

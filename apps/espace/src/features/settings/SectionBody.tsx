@@ -37,7 +37,7 @@ import { MailboxesCard } from './MailboxesCard';
 import { MediaKit } from './MediaKit';
 import { RolesSection } from './RolesSection';
 import { SecretsCard } from './SecretsCard';
-import { isServicePage, ServiceGuide, ServiceState } from './ServiceCards';
+import { MailboxesState, isServicePage, ServiceGuide, ServiceState } from './ServiceCards';
 import { TelephonyChoices } from './TelephonyChoices';
 import { ServiceAccountsCard } from './ServiceAccountsCard';
 import { SignatureCard } from './SignatureCard';
@@ -214,7 +214,12 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
       {id === 'modeles' && <TemplatesCard />}
       {id === 'secrets' && <SecretsCard canEdit={data.canEdit} />}
       {id === 'integrations' && <ServiceAccountsCard canEdit={data.canEdit} />}
-      {id === 'boites' && <MailboxesCard canEdit={data.canEdit} />}
+      {id === 'boites' && (
+        <>
+          <MailboxesState />
+          <MailboxesCard canEdit={data.canEdit} />
+        </>
+      )}
       {/* Paramètres › Assistant IA (13/12/2026): its state, then its features beside the guards and the budget. */}
       {aiPage && (
         <AiSection

@@ -569,7 +569,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un clic n’importe où sur la ligne d’un débiteur ouvre son dossier, comme un clic sur son nom (Ctrl + clic : dans un nouvel onglet) ; la case à cocher et les factures gardent leur propre clic. Il en va de même dans les autres listes : créanciers, relances du jour, courriers, appels passés. En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté, Score de risque (Faible, Moyen, Élevé, Critique, ou « Non applicable ou non lu ») et Gestionnaire affinent la liste ; la colonne « Score de risque » donne en pastille le niveau du score BODACC du débiteur, « Non applicable » pour un particulier ; la note sur 100 est sur sa fiche. La prochaine action ne figure pas dans la liste : elle est sur la fiche du débiteur. « Exporter » télécharge la liste filtrée, en classeur Excel (.xlsx) ; « Exporter en CSV », la même liste dans un fichier CSV, pour un autre logiciel.',
+            text: 'Un clic n’importe où sur la ligne d’un débiteur ouvre son dossier, comme un clic sur son nom (Ctrl + clic : dans un nouvel onglet) ; la case à cocher et les factures gardent leur propre clic. Il en va de même dans les autres listes : créanciers, relances du jour, courriers, appels passés. En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté, Score de risque (Faible, Moyen, Élevé, Critique, ou « Non applicable ou non lu ») et Gestionnaire affinent la liste ; la colonne « Score de risque » donne en pastille le niveau du score BODACC du débiteur, « Non applicable » pour un particulier ; la note sur 100 est sur sa fiche. La prochaine action ne figure pas dans la liste : elle est sur la fiche du débiteur. « Exporter » télécharge la liste filtrée : choisissez « Fichier Excel » (.xlsx), ou « Fichier CSV » pour un autre logiciel.',
           },
         ],
       },
@@ -926,7 +926,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Dans [Débiteurs](/debiteurs), cliquez sur « Importer des factures ».',
+              'Dans [Débiteurs](/debiteurs), cliquez sur « Importer ».',
               '1. Créancier : choisissez le créancier. Un fichier par créancier.',
               '2. Fichier des factures : « Télécharger le modèle » si besoin, puis déposez votre fichier CSV ou Excel.',
               'Si le fichier n’a pas les colonnes du modèle, la carte « 3. Colonnes du fichier » s’ouvre : pour chaque colonne du modèle (Débiteur, Adresse, N° de facture, dates, Montant TTC ; SIRET, e-mail et téléphone facultatifs), choisissez la colonne de votre fichier. « Proposer avec l’IA » pré-remplit une correspondance, d’après les seuls noms des colonnes et la forme des valeurs : « Appliquer » la reprend, « Ignorer » l’écarte. Puis « Relire le fichier avec ces colonnes ».',
@@ -1918,6 +1918,10 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: 'Quand il ne reste aucun appel, la page dit « File d’appels terminée », avec les chiffres de votre journée, et propose la suite : « Lancer une campagne » (« Appeler » fait entrer ses dossiers dans votre file), « Prochains appels » (ceux de l’agenda après aujourd’hui) et « À faire en attendant » (vos autres priorités du jour, sans appel). Avec une campagne choisie, « Revenir aux appels du jour » la quitte. Dans la file, un filtre sans appel propose « Voir toute la file ».',
+          },
+          {
+            kind: 'p',
             text: 'Depuis une fiche, « Appeler » compose le contact principal via 3CX. Si 3CX est injoignable, la page passe en mode manuel ; « Ouvrir 3CX » mène au standard, dont l’adresse se saisit dans Paramètres techniques › Secrets et clés.',
           },
           {
@@ -1998,7 +2002,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: '« Appels enregistrés » donne le dernier dépôt de 3CX, les chiffres du jour (appels enregistrés, durée totale, rattachés, à rattacher, transcriptions reçues) et la liste, filtrée par « Tous », « À rattacher », « Sans fiche d’appel », par poste et par période. « Rattacher » choisit le dossier d’un enregistrement à rattacher (« Annuler » dans le message le défait) ; « Qualifier » ouvre la fiche d’un appel enregistré sans fiche dans la file d’appels. Cliquer sur une ligne l’affiche à droite : son lecteur, « Transcription (3CX) », « Résumé proposé par l’IA, à vérifier » avec « Appliquer à la fiche » ou « Ignorer », et le chemin du fichier sur le serveur. « Écouter », le lecteur et « Lire » sont réservés au Directeur et au Responsable du recouvrement ; dans la démonstration, aucun son n’est lu et rien n’est noté au journal d’audit.',
+            text: '« Appels enregistrés » donne le dernier dépôt de 3CX, les chiffres du jour (appels enregistrés, durée totale, rattachés, à rattacher, transcriptions reçues) et la liste, filtrée par « Tous », « À rattacher », « Sans fiche d’appel », par poste et par période. « Rattacher » choisit le dossier d’un enregistrement à rattacher : quand un seul débiteur a ce numéro, il est proposé, à vérifier (« Annuler » dans le message le défait) ; « Qualifier » ouvre la fiche d’un appel enregistré sans fiche dans la file d’appels. Cliquer sur une ligne l’affiche à droite, ou sous la liste sur un petit écran : son lecteur (avancer ou reculer de 10 secondes, aller à un moment de l’appel, vitesse de 1 à 2), « Transcription (3CX) » en conversation, « Résumé proposé par l’IA, à vérifier » avec « Appliquer à la fiche » ou « Ignorer », et le chemin du fichier sur le serveur. « Appel précédent » et « Appel suivant » passent d’un appel à l’autre. « Écouter », le lecteur et la transcription sont réservés au Directeur et au Responsable du recouvrement ; dans la démonstration, aucun son n’est lu et rien n’est noté au journal d’audit.',
           },
         ],
       },
@@ -3224,7 +3228,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Chaque nuit, la taille et la place occupée des boîtes sont relues chez OVH. Une boîte créée directement chez OVH apparaît dans Boîtes e-mail avec « Mot de passe à mettre à jour » ; une boîte en « Connexion impossible » qui existe déjà chez OVH aussi. Donnez-lui un mot de passe pour la relier à l’espace ; si elle porte l’adresse d’un collaborateur invité, son invitation part à ce moment. En haut de la page, la synthèse compte les boîtes, celles qui sont connectées et ce qui reste à traiter; chaque boîte de la liste montre son état et son bouton « Gérer ». La barre d’espace passe à l’orange à 80 %, au rouge à 95 %. L’historique montre les 10 dernières actions, « Afficher tout l’historique » les autres.',
+            text: 'Chaque nuit, la taille et la place occupée des boîtes sont relues chez OVH. Une boîte créée directement chez OVH apparaît dans Boîtes e-mail avec « Mot de passe à mettre à jour » ; une boîte en « Connexion impossible » qui existe déjà chez OVH aussi. Donnez-lui un mot de passe pour la relier à l’espace ; si elle porte l’adresse d’un collaborateur invité, son invitation part à ce moment. En haut de la page, « État du service » reprend l’état de « Messagerie (OVH) » de la page Aide et dit quoi faire : mode des boîtes, clés de l’API OVH, lecture des messages. Puis la synthèse compte les boîtes, celles qui sont connectées et ce qui reste à traiter; chaque boîte de la liste montre son état et son bouton « Gérer ». La barre d’espace passe à l’orange à 80 %, au rouge à 95 %. L’historique montre les 10 dernières actions, « Afficher tout l’historique » les autres.',
           },
           {
             kind: 'p',

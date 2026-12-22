@@ -1,5 +1,5 @@
 import { startCall } from '@legarec/platform';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { callState, resetCalls } from '../../mocks/routes/calls';
@@ -71,6 +71,9 @@ describe('the page Appels while the telephony is « Simulé » in production (11
     await userEvent.click(screen.getByRole('tab', { name: /À rattacher/u }));
     await userEvent.click(screen.getByRole('button', { name: 'Rattacher l’appel de 13:48' }));
     expect(screen.getByRole('heading', { name: 'Appel de 13:48 · poste 101' })).toHaveFocus();
+    // Nobody has that number: no case is chosen in advance (22/12/2026).
+    expect(screen.getByRole('button', { name: 'Rattacher' })).toBeDisabled();
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /Dossier à rattacher/u }), 'demo');
     await userEvent.click(screen.getByRole('button', { name: 'Rattacher' }));
     expect(await screen.findByText(/Enregistrement de 13:48 rattaché à Bâtiplus SAS/u)).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Rattacher l’appel de 13:48' })).toBeNull();
@@ -80,6 +83,27 @@ describe('the page Appels while the telephony is « Simulé » in production (11
     expect(screen.getByText(/Cabinet Orsay · /u)).toBeVisible();
     expect(written).toEqual([]);
     server.events.removeAllListeners();
+  });
+
+  it('moves in a recording, changes its speed, goes from call to call and follows the period (22/12/2026)', async () => {
+    callState.demo = true;
+    openAs('cl', '/appels?onglet=enregistres');
+    const track = await screen.findByRole('slider', { name: 'Position dans l’enregistrement' });
+    expect(track).toHaveAttribute('aria-valuetext', '0 s sur 4 min 32 s');
+    fireEvent.change(track, { target: { value: '65' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Avancer de 10 secondes' }));
+    expect(track).toHaveAttribute('aria-valuetext', '1 min 15 s sur 4 min 32 s');
+    await userEvent.click(screen.getByRole('button', { name: 'Vitesse 1 ×, passer à 1,25 ×' }));
+    expect(screen.getByRole('button', { name: 'Vitesse 1,25 ×, passer à 1,5 ×' })).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Appel suivant' }));
+    expect(screen.getByRole('heading', { name: 'Appel de 14:05 · poste 102' })).toBeVisible();
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuetext', '0 s sur 2 min 47 s');
+    // « 30 jours » adds the older calls; a number one debtor has is proposed, to check.
+    expect(screen.queryByText(/il y a 12 jours/u)).toBeNull();
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /Période/u }), 'month');
+    await userEvent.click(screen.getByText(/il y a 12 jours/u));
+    expect(screen.getByText('Numéro connu : Groupe Hélio. À vérifier avant de rattacher.')).toBeVisible();
+    expect(screen.getByRole('combobox', { name: /Dossier à rattacher/u })).toHaveValue('helio');
   });
 
   it('keeps the listening and the transcription to the Director and the Responsable du recouvrement', async () => {

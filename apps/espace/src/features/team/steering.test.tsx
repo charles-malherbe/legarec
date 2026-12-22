@@ -482,15 +482,19 @@ it('limits reports to the officer’s own results', async () => {
 });
 
 describe('the recordings of the calls (question 245)', () => {
-  it('plays the recording read from the API, then stops it', async () => {
+  it('plays the recording read from the API, pauses it, then goes on', async () => {
     const played: string[] = [];
     vi.spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:enregistrement');
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (this: HTMLMediaElement) {
       played.push(this.src);
+      // As a browser does: the player follows what the sound says.
+      this.dispatchEvent(new Event('play'));
       return Promise.resolve();
     });
-    const paused = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+    const paused = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(function (this: HTMLMediaElement) {
+      this.dispatchEvent(new Event('pause'));
+    });
     openAs('cl', '/equipe');
     await userEvent.click(await screen.findByRole('button', { name: 'Écouter : appel 11:42, Groupe Hélio' }));
     expect(await screen.findByRole('button', { name: 'Pause : appel 11:42, Groupe Hélio' })).toHaveAttribute('aria-pressed', 'true');
@@ -498,6 +502,10 @@ describe('the recordings of the calls (question 245)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Pause : appel 11:42, Groupe Hélio' }));
     expect(await screen.findByRole('button', { name: 'Écouter : appel 11:42, Groupe Hélio' })).toBeVisible();
     expect(paused).toHaveBeenCalled();
+    // Paused, its player stays until it is closed (22/12/2026).
+    expect(screen.getByRole('group', { name: 'Lecteur : appel 11:42, Groupe Hélio' })).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer le lecteur' }));
+    expect(screen.queryByRole('group', { name: /^Lecteur/u })).toBeNull();
     vi.restoreAllMocks();
   });
   it('says when the recording cannot be read', async () => {

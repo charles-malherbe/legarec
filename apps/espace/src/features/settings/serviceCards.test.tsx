@@ -94,3 +94,23 @@ it('asks neither the keys nor the address of 3CX with the licence of 4 extension
   expect(screen.queryByText('Clé du prestataire absente')).toBeNull();
   resetSettings();
 });
+
+it('says on Boîtes e-mail the state that « Messagerie (OVH) » of the help page shows, and what to do (22/12/2026)', async () => {
+  server.use(status('MAILBOXES', 'INCIDENT', 'MAILBOX_NOT_READ'), secrets('OVH_API_APP_KEY', 'OVH_API_APP_SECRET', 'OVH_API_CONSUMER_KEY'));
+  const { container } = openAs('dev', '/parametres/techniques/boites');
+  expect(await screen.findByText('Une boîte e-mail n’est plus relevée depuis 30 minutes')).toBeVisible();
+  const needs = screen.getByRole('list', { name: 'Ce qu’il faut pour relier les boîtes' });
+  expect(await within(needs).findByText('Enregistrée')).toBeVisible();
+  expect(line(needs, 'Lecture des messages')).toHaveTextContent('En retard');
+  expect(line(needs, 'Lecture des messages')).toHaveTextContent('changez le mot de passe de la boîte concernée avec « Gérer »');
+  expect(within(needs).getByRole('link', { name: 'Paramètres techniques › E-mails' })).toHaveAttribute('href', '/parametres/techniques/emails');
+  expect(await screen.findByRole('region', { name: 'Synthèse des boîtes' })).toBeVisible();
+  expect(await axeViolations(container)).toEqual([]);
+});
+
+it('calls the reading of the mailboxes up to date only once their state is known (22/12/2026)', async () => {
+  server.use(status('MAILBOXES', 'OPERATIONAL', null));
+  openAs('dev', '/parametres/techniques/boites');
+  expect(await screen.findByText('Les boîtes sont lues et les réponses partent.')).toBeVisible();
+  expect(line(screen.getByRole('list', { name: 'Ce qu’il faut pour relier les boîtes' }), 'Lecture des messages')).toHaveTextContent('À jour');
+});

@@ -1,11 +1,12 @@
 import { companyName, fullName, handlesAsManager, phoneText, type CallTarget, directs } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Champ, Progression, SuggestionIA, Tableau, Toolbar, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Champ, SuggestionIA, Tableau, Toolbar, useToast } from '@legarec/ui';
 import { useEffect, useRef, useState } from 'react';
 import layout from '@legarec/ui/layout.module.css';
 import { useCurrentUser } from '../../app/session';
 import { matches } from '../../shared/listState';
 import { clock } from './callMachine';
 import css from './Calls.module.css';
+import { LecteurAppel } from './LecteurAppel';
 import { DEMO_EXTENSIONS, type DemoRecording, type DemoSheet } from './demo';
 
 const FILTERS = [
@@ -14,13 +15,16 @@ const FILTERS = [
   ['nosheet', 'Sans fiche d’appel', (item: DemoRecording) => !!item.caseId && !item.sheet],
 ] as const;
 const PERIODS = [
-  ['day', 'Aujourd’hui'],
-  ['week', '7 jours'],
-  ['month', '30 jours'],
+  ['day', 'Aujourd’hui', 1],
+  ['week', '7 jours', 7],
+  ['month', '30 jours', 30],
 ] as const;
 /** « Camille LAURENT », but « Accueil » as it is: an extension may be a desk rather than a person. */
 const personName = (name: string) => (name.includes(' ') ? fullName(name) : name);
 const extensionName = (extension: string) => personName(DEMO_EXTENSIONS.find((item) => item.extension === extension)?.name ?? '');
+/** Nothing for today, which the page is about; « hier », « il y a 3 jours » otherwise. */
+const dayOf = (item: DemoRecording) => (item.daysAgo === 0 ? '' : item.daysAgo === 1 ? 'hier' : `il y a ${item.daysAgo} jours`);
+const digits = (value: string) => value.replace(/\D/gu, '');
 /** « 20 min », « 1 h 52 »: the total length of the recordings, as the mock-up writes it. */
 export const totalLength = (seconds: number) => {
   const minutes = Math.round(seconds / 60);
@@ -60,11 +64,15 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
   const [selectedId, setSelectedId] = useState(recordings[0]?.id ?? '');
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
-  const [caseToAttach, setCaseToAttach] = useState(targets[0]?.caseId ?? '');
+  const [rate, setRate] = useState(1);
+  /** The case chosen for each recording to attach, before « Rattacher ». */
+  const [picked, setPicked] = useState<Record<string, string>>({});
   const [suggestion, setSuggestion] = useState<Record<string, 'proposed' | 'applied' | 'ignored'>>({});
   const aside = useRef<HTMLHeadingElement>(null);
   const caseOf = (item: DemoRecording) => targets.find((target) => target.caseId === item.caseId) ?? null;
-  const rows = recordings.filter((item) => {
+  const days = PERIODS.find(([id]) => id === period)?.[2] ?? 1;
+  const inPeriod = recordings.filter((item) => item.daysAgo < days);
+  const rows = inPeriod.filter((item) => {
     const target = caseOf(item);
     const test = FILTERS.find(([id]) => id === filter)?.[2] ?? (() => true);
     return (
@@ -73,29 +81,43 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
       matches(query, item.phone, phoneText(item.phone), target?.debtor ?? '', target?.reference ?? '', `poste ${item.extension}`)
     );
   });
-  const selected = recordings.find((item) => item.id === selectedId) ?? recordings[0];
+  // Always a call of the list: once it left the filter (attached, qualified), the panel goes on with the first one left.
+  const selected = rows.find((item) => item.id === selectedId) ?? rows[0];
   const target = selected ? caseOf(selected) : null;
+  const rank = selected ? rows.indexOf(selected) : -1;
+  // The player belongs to the call it was started on.
+  const heard = selected?.id === selectedId;
+  const isPlaying = playing && heard;
+  /** The debtor who has that number, when only one does: proposed, never attached alone. */
+  const knownBy = (item: DemoRecording) => {
+    const found = targets.filter((entry) => entry.coordinates.some((line) => line.kind === 'PHONE' && digits(line.value) === digits(item.phone)));
+    return found.length === 1 ? found[0]! : null;
+  };
+  const known = selected && !selected.caseId ? knownBy(selected) : null;
+  const caseToAttach = selected ? (picked[selected.id] ?? known?.caseId ?? '') : '';
 
   // The player of the demonstration plays no sound: its time only goes on, as a recording would be heard.
   useEffect(() => {
-    if (!playing || !selected) return;
+    if (!isPlaying || !selected) return;
     const timer = setInterval(
       () =>
         setPosition((now) => {
           if (now + 1 >= selected.seconds) setPlaying(false);
           return Math.min(now + 1, selected.seconds);
         }),
-      1000,
+      1000 / rate,
     );
     return () => clearInterval(timer);
-  }, [playing, selected]);
+  }, [isPlaying, selected, rate]);
   const choose = (id: string, focus = false) => {
     if (id !== selectedId) {
       setPlaying(false);
       setPosition(0);
     }
     setSelectedId(id);
-    if (focus) aside.current?.focus();
+    // On a narrow screen the call chosen is under the list: brought in sight, or the click would seem to do nothing.
+    const box = aside.current?.getBoundingClientRect();
+    if (focus || (box && box.top > window.innerHeight)) aside.current?.focus();
   };
   const listen = (id: string) => {
     choose(id);
@@ -133,7 +155,7 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
         onQuery={setQuery}
         tabs={FILTERS.map(([id, label, check]) => ({
           label,
-          count: recordings.filter(check).length,
+          count: inPeriod.filter(check).length,
           selected: id === filter,
           pick: () => setFilter(id),
         }))}
@@ -167,7 +189,7 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
             rows={rows}
             rowId={(row) => row.id}
             activeRowId={selected?.id}
-            onRow={(row) => choose(row.id)}
+            opens="time"
             rowLabel={(row) => `Appel de ${row.time} · poste ${row.extension}`}
             state={
               rows.length === 0
@@ -178,28 +200,35 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
               {
                 key: 'time',
                 label: 'Heure',
-                value: (row) => ({ text: row.time, sub: row.direction === 'OUT' ? 'sortant' : 'entrant', strong: true }),
+                render: (row) => (
+                  <button type="button" className={css.pick} aria-pressed={row.id === selected?.id} onClick={() => choose(row.id)}>
+                    <strong>{row.time}</strong>
+                    <span className={layout.hint}>{[row.direction === 'OUT' ? 'sortant' : 'entrant', dayOf(row)].filter(Boolean).join(' · ')}</span>
+                  </button>
+                ),
               },
               { key: 'extension', label: 'Poste', value: (row) => ({ text: `Poste ${row.extension}`, sub: extensionName(row.extension) }) },
-              { key: 'phone', label: 'Numéro', render: (row) => <span className={css.number}>{phoneText(row.phone)}</span> },
               {
                 key: 'case',
-                label: 'Dossier',
+                label: 'Dossier et numéro',
                 render: (row) => {
                   const found = caseOf(row);
                   return found ? (
                     <span className={layout.text}>
                       <strong>{companyName(found.debtor)}</strong>
                       <span className={layout.hint}>{found.reference}</span>
+                      <span className={`${layout.hint} ${css.number}`}>{phoneText(row.phone)}</span>
                     </span>
                   ) : (
                     <span className={layout.tightStack}>
                       <strong className={layout.warning}>À rattacher</strong>
+                      <span className={`${layout.hint} ${css.number}`}>{phoneText(row.phone)}</span>
                       <Bouton
                         variant="secondary"
                         size="xs"
                         label="Rattacher"
                         ariaLabel={`Rattacher l’appel de ${row.time}`}
+                        layout={{ alignSelf: 'flex-start' }}
                         onPress={() => choose(row.id, true)}
                       />
                     </span>
@@ -212,29 +241,20 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
                 render: (row) => (
                   <span className={layout.tightStack}>
                     {listens && (
-                      <span className={layout.inline}>
-                        <Bouton
-                          variant="secondary"
-                          size="xs"
-                          icon={playing && selected?.id === row.id ? 'pause' : 'play'}
-                          label={playing && selected?.id === row.id ? 'Pause' : 'Écouter'}
-                          ariaLabel={`${playing && selected?.id === row.id ? 'Pause' : 'Écouter'} : appel de ${row.time}, ${caseLabel(row)}`}
-                          pressed={playing && selected?.id === row.id}
-                          onPress={() => listen(row.id)}
-                        />
-                        {row.transcript === 'READY' && (
-                          <Bouton
-                            variant="link"
-                            size="xs"
-                            label="Lire"
-                            ariaLabel={`Lire la transcription : appel de ${row.time}, ${caseLabel(row)}`}
-                            onPress={() => choose(row.id, true)}
-                          />
-                        )}
-                      </span>
+                      <Bouton
+                        variant="secondary"
+                        size="xs"
+                        icon={isPlaying && selected?.id === row.id ? 'pause' : 'play'}
+                        label={isPlaying && selected?.id === row.id ? 'Pause' : 'Écouter'}
+                        ariaLabel={`${isPlaying && selected?.id === row.id ? 'Pause' : 'Écouter'} : appel de ${row.time}, ${caseLabel(row)}`}
+                        pressed={isPlaying && selected?.id === row.id}
+                        layout={{ alignSelf: 'flex-start' }}
+                        onPress={() => listen(row.id)}
+                      />
                     )}
                     <span className={layout.hint}>
                       {clock(row.seconds)}
+                      {row.transcript === 'READY' && ' · transcrit'}
                       {row.transcript === 'PENDING' && ' · transcription en attente'}
                       {row.transcript === 'TOO_SHORT' && ' · trop court pour une transcription'}
                     </span>
@@ -264,56 +284,98 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
         </section>
         {selected && (
           <aside aria-labelledby="appel-choisi" className={`${layout.card} ${css.chosen}`}>
-            <span className={layout.text}>
-              <h2 id="appel-choisi" ref={aside} tabIndex={-1} className={css.h2}>
-                Appel de {selected.time} · poste {selected.extension}
-              </h2>
-              <span className={layout.muted}>
-                {target ? `${companyName(target.debtor)} · ${fullName(target.contact)} · ` : 'À rattacher · '}
-                {phoneText(selected.phone)}
-              </span>
-            </span>
-            {listens && (
-              <div className={css.player}>
-                <Bouton
-                  variant="primary"
-                  icon={playing ? 'pause' : 'play'}
-                  iconOnly
-                  label={playing ? 'Mettre l’enregistrement en pause' : 'Lire l’enregistrement'}
-                  pressed={playing}
-                  onPress={() => listen(selected.id)}
-                />
-                <span className={`${layout.tightStack} ${layout.grow}`}>
-                  <Progression value={(position / Math.max(1, selected.seconds)) * 100} tone="marine" label="Position dans l’enregistrement" />
-                  <span className={layout.hint}>
-                    {clock(position)} / {clock(selected.seconds)}
-                  </span>
+            <div className={css.chosenHead}>
+              <span className={layout.text}>
+                <h2 id="appel-choisi" ref={aside} tabIndex={-1} className={css.h2}>
+                  Appel de {selected.time} · poste {selected.extension}
+                </h2>
+                <strong className={target ? undefined : layout.warning}>{target ? companyName(target.debtor) : 'À rattacher'}</strong>
+                <span className={layout.muted}>
+                  {target && `${fullName(target.contact)} · `}
+                  <span className={css.number}>{phoneText(selected.phone)}</span>
                 </span>
+                <span className={layout.hint}>
+                  {[
+                    selected.direction === 'OUT' ? 'Sortant' : 'Entrant',
+                    extensionName(selected.extension),
+                    clock(selected.seconds),
+                    dayOf(selected),
+                    target?.reference,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              </span>
+              <span className={css.turn}>
+                <Bouton
+                  variant="secondary"
+                  size="sm"
+                  icon="chevron-left"
+                  iconOnly
+                  label="Appel précédent"
+                  disabled={rank <= 0}
+                  onPress={() => choose(rows[rank - 1]!.id)}
+                />
+                <Bouton
+                  variant="secondary"
+                  size="sm"
+                  icon="chevron-right"
+                  iconOnly
+                  label="Appel suivant"
+                  disabled={rank >= rows.length - 1}
+                  onPress={() => choose(rows[rank + 1]!.id)}
+                />
+              </span>
+            </div>
+            {listens && (
+              <LecteurAppel
+                name={`appel de ${selected.time}, ${caseLabel(selected)}`}
+                playing={isPlaying}
+                position={heard ? position : 0}
+                seconds={selected.seconds}
+                rate={rate}
+                onToggle={() => listen(selected.id)}
+                onSeek={(to) => {
+                  choose(selected.id);
+                  setPosition(to);
+                }}
+                onRate={setRate}
+              />
+            )}
+            {selected.caseId && (
+              <div className={layout.between}>
+                <span className={layout.muted}>Fiche d’appel</span>
+                {selected.sheet ? (
+                  <Badge label={selected.sheet.label} tone={selected.sheet.tone} />
+                ) : (
+                  <Bouton variant="secondary" size="sm" label="Qualifier cet appel" onPress={() => onQualify(selected.caseId!)} />
+                )}
               </div>
             )}
-            <p className={layout.hint}>
-              Écoute réservée au Directeur et au Responsable du recouvrement ; chaque écoute est notée au journal d’audit. Démonstration : aucun son n’est lu et
-              rien n’est noté.
-            </p>
             {!selected.caseId && (
               <div className={css.box2}>
                 <Champ
                   label="Dossier à rattacher"
                   type="select"
                   value={caseToAttach}
-                  options={targets.map((item) => ({ value: item.caseId, label: `${companyName(item.debtor)} · ${item.reference}` }))}
-                  onChange={setCaseToAttach}
+                  help={known ? `Numéro connu : ${companyName(known.debtor)}. À vérifier avant de rattacher.` : 'Aucun débiteur n’a ce numéro.'}
+                  options={[
+                    { value: '', label: 'Choisir un dossier' },
+                    ...targets.map((item) => ({ value: item.caseId, label: `${companyName(item.debtor)} · ${item.reference}` })),
+                  ]}
+                  onChange={(caseId) => setPicked((now) => ({ ...now, [selected.id]: caseId }))}
                 />
-                <Bouton variant="secondary" size="sm" label="Rattacher" onPress={() => attach(selected, caseToAttach)} />
+                <Bouton variant="primary" size="sm" label="Rattacher" disabled={!caseToAttach} onPress={() => attach(selected, caseToAttach)} />
               </div>
             )}
             {listens && selected.transcript === 'READY' && (
               <div className={css.box2}>
                 <strong>Transcription (3CX)</strong>
-                <ol aria-label="Transcription de l’appel" className={css.lines}>
+                <ol aria-label="Transcription de l’appel" className={css.talk}>
                   {selected.lines.map((line) => (
-                    <li key={line.text}>
-                      <b>{line.who === 'Vous' || line.who === 'Interlocuteur' ? line.who : fullName(line.who)} :</b> {line.text}
+                    <li key={line.text} data-own={line.who === 'Vous' || undefined}>
+                      <b>{line.who === 'Vous' || line.who === 'Interlocuteur' ? line.who : fullName(line.who)}</b>
+                      <span>{line.text}</span>
                     </li>
                   ))}
                 </ol>
@@ -343,10 +405,17 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
                 </div>
               </SuggestionIA>
             )}
-            <p className={layout.hint}>
-              Fichier déposé par 3CX dans /enregistrements/{selected.extension} : son nom donne le poste, le numéro, la date et l’identifiant de l’appel. Le
-              fichier reste sur le serveur ; Legarec garde son chemin.
-            </p>
+            <details className={layout.details}>
+              <summary>Écoute, fichier et conservation</summary>
+              <p className={layout.hint}>
+                Écoute réservée au Directeur et au Responsable du recouvrement ; chaque écoute est notée au journal d’audit. Démonstration : aucun son n’est lu
+                et rien n’est noté.
+              </p>
+              <p className={layout.hint}>
+                Fichier déposé par 3CX dans /enregistrements/{selected.extension} : son nom donne le poste, le numéro, la date et l’identifiant de l’appel. Le
+                fichier reste sur le serveur, 6 mois ; Legarec garde son chemin.
+              </p>
+            </details>
           </aside>
         )}
       </div>

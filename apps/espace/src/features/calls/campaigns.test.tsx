@@ -1,13 +1,15 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetCalls } from '../../mocks/routes/calls';
 import { resetCases } from '../../mocks/routes/cases';
+import { axeViolations } from '../../../../../packages/ui/src/testing';
 import { ALL_DELEGATIONS, state } from '../../mocks/state';
 import { call, mockApi, openAs, pick } from '../../testing';
 
 vi.mock('@legarec/platform', async (original) => ({ ...(await original<object>()), startCall: vi.fn(), openExternal: vi.fn() }));
-mockApi();
+const server = mockApi();
 beforeEach(() => {
   resetCalls();
   resetCases();
@@ -96,5 +98,61 @@ describe('the campaigns of calls (question 242)', () => {
     } finally {
       state.delegations = [...ALL_DELEGATIONS];
     }
+  });
+});
+
+describe('no call left (22/12/2026)', () => {
+  const emptyQueue = (campaign: string | null) => ({
+    campaign: campaign ? 'Retards 60 j +' : 'Appels du jour',
+    campaignId: campaign,
+    line: '01 87 88 02 98',
+    extension: '101',
+    pbxUrl: null,
+    tcx: 'CONNECTED',
+    licence: 'WITH_API',
+    aiAfterCall: false,
+    targets: [],
+    active: null,
+    colleagues: [],
+    stats: { calls: 2, target: 0, reached: 1, promises: '1 · 500 €', duration: '2 min 10', corrected: 0 },
+    demo: false,
+  });
+
+  it('offers a campaign, the next calls and the other tasks instead of an empty page', async () => {
+    const asked: (string | null)[] = [];
+    server.use(
+      http.get('/api/calls', ({ request }) => {
+        const campaign = new URL(request.url).searchParams.get('campaign');
+        asked.push(campaign);
+        return HttpResponse.json(emptyQueue(campaign));
+      }),
+    );
+    const { container } = openAs('cl', '/appels');
+    expect(await screen.findByRole('heading', { name: 'File d’appels terminée' })).toBeVisible();
+    expect(screen.getByText(/Aujourd’hui : 2 appels, 1 débiteur joint, promesses : 1 · 500 €\./u)).toBeVisible();
+    const next = await screen.findByRole('list', { name: 'Prochains appels' });
+    expect(within(next).getAllByRole('listitem').length).toBeGreaterThan(0);
+    expect(await screen.findByRole('list', { name: 'À faire en attendant' })).toBeVisible();
+    expect(await axeViolations(container)).toEqual([]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Appeler la campagne Retards 60 j +' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Revenir aux appels du jour' }));
+    expect(await screen.findByRole('button', { name: 'Appeler la campagne Retards 60 j +' })).toBeVisible();
+    expect(asked[0]).toBeNull();
+    expect(asked.some((id) => id !== null)).toBe(true);
+  });
+
+  it('leads back to the whole queue from a filter without any call', async () => {
+    const queue = (await (await call('cl', '/calls')).json()) as { targets: { kind: string }[] };
+    const targets = queue.targets.filter((item) => item.kind !== 'CALLBACK');
+    expect(targets.length).toBeGreaterThan(0);
+    server.use(http.get('/api/calls', () => HttpResponse.json({ ...queue, targets, active: null })));
+    openAs('cl', '/appels');
+    await screen.findByPlaceholderText('Débiteur, SIRET, numéro…');
+    const rail = screen.queryByRole('button', { name: /Afficher la file d'appels$/u });
+    if (rail) await userEvent.click(rail);
+    await userEvent.click(screen.getByRole('tab', { name: /^Rappels/u }));
+    expect(await screen.findByText('Aucun appel dans ce filtre')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: `Voir toute la file (${targets.length})` }));
+    expect(screen.queryByText('Aucun appel dans ce filtre')).toBeNull();
   });
 });

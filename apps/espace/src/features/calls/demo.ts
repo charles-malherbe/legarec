@@ -273,6 +273,8 @@ export type DemoSheet = { label: string; tone: 'success' | 'info' | 'warning' | 
  */
 export interface DemoRecording {
   id: string;
+  /** How many days ago: 0 today. */
+  daysAgo: number;
   time: string;
   direction: 'OUT' | 'IN';
   extension: string;
@@ -291,6 +293,7 @@ export const DEMO_LAST_DROP = '14:37';
 export const demoRecordings = (): DemoRecording[] => [
   {
     id: 'r1432',
+    daysAgo: 0,
     time: '14:32',
     direction: 'OUT',
     extension: '101',
@@ -307,6 +310,7 @@ export const demoRecordings = (): DemoRecording[] => [
   },
   {
     id: 'r1405',
+    daysAgo: 0,
     time: '14:05',
     direction: 'OUT',
     extension: '102',
@@ -320,6 +324,7 @@ export const demoRecordings = (): DemoRecording[] => [
   },
   {
     id: 'r1348',
+    daysAgo: 0,
     time: '13:48',
     direction: 'OUT',
     extension: '101',
@@ -336,6 +341,7 @@ export const demoRecordings = (): DemoRecording[] => [
   },
   {
     id: 'r1120',
+    daysAgo: 0,
     time: '11:20',
     direction: 'OUT',
     extension: '103',
@@ -352,6 +358,7 @@ export const demoRecordings = (): DemoRecording[] => [
   },
   {
     id: 'r1002',
+    daysAgo: 0,
     time: '10:02',
     direction: 'OUT',
     extension: '102',
@@ -365,6 +372,7 @@ export const demoRecordings = (): DemoRecording[] => [
   },
   {
     id: 'r0912',
+    daysAgo: 0,
     time: '09:12',
     direction: 'IN',
     extension: '104',
@@ -381,6 +389,7 @@ export const demoRecordings = (): DemoRecording[] => [
   },
   {
     id: 'r0841',
+    daysAgo: 0,
     time: '08:41',
     direction: 'OUT',
     extension: '103',
@@ -393,6 +402,40 @@ export const demoRecordings = (): DemoRecording[] => [
       { who: 'Interlocuteur', text: 'Il est absent cette semaine, rappelez lundi.' },
     ],
     chips: ['Rappel lundi'],
+    sheet: null,
+  },
+  {
+    id: 'j3-1610',
+    daysAgo: 3,
+    time: '16:10',
+    direction: 'OUT',
+    extension: '102',
+    phone: '0472112233',
+    caseId: 'valmont',
+    seconds: 143,
+    transcript: 'READY',
+    lines: [
+      { who: 'Vous', text: 'Je vous appelle au sujet de la facture TransAlp Leasing, échue depuis trois mois.' },
+      { who: 'Paul Valmont', text: 'Rappelez-moi en début de semaine, je regarde avec mon comptable.' },
+    ],
+    chips: ['Rappel lundi'],
+    sheet: { label: 'Rappel', tone: 'info' },
+  },
+  {
+    id: 'j12-0955',
+    daysAgo: 12,
+    time: '09:55',
+    direction: 'IN',
+    extension: '104',
+    phone: '0145678901',
+    caseId: null,
+    seconds: 88,
+    transcript: 'READY',
+    lines: [
+      { who: 'Interlocuteur', text: 'Je rappelle au sujet de votre message, pour les factures Médiatel.' },
+      { who: 'Vous', text: 'Merci de votre appel, je vous passe la personne qui suit votre dossier.' },
+    ],
+    chips: ['Transfert au gestionnaire'],
     sheet: null,
   },
 ];

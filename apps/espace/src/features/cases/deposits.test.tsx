@@ -53,7 +53,7 @@ describe('claims deposited by creditors (question 155)', () => {
 describe('the import of invoices by the Director (30/11/2026)', () => {
   it('reads the file for the creditor chosen, then opens the cases after a confirmation', async () => {
     const page = openAs('ad', '/debiteurs');
-    expect(await screen.findByRole('link', { name: 'Importer des factures' })).toHaveAttribute('href', '/debiteurs/import');
+    expect(await screen.findByRole('link', { name: 'Importer' })).toHaveAttribute('href', '/debiteurs/import');
     page.unmount();
     openAs('ad', '/debiteurs/import');
     await pick(await screen.findByLabelText(/^Créancier/), 'Matériaux Delta');
@@ -100,10 +100,10 @@ describe('the import of invoices by the Director (30/11/2026)', () => {
 
   it('starts from Créanciers or from a creditor’s page, with that creditor chosen (04/12/2026)', async () => {
     let page = openAs('ad', '/creanciers');
-    expect(await screen.findByRole('link', { name: 'Importer des créances' })).toHaveAttribute('href', '/debiteurs/import');
+    expect(await screen.findByRole('link', { name: 'Importer' })).toHaveAttribute('href', '/debiteurs/import');
     page.unmount();
     page = openAs('ad', '/creanciers/md');
-    expect(await screen.findByRole('link', { name: 'Importer des factures (CSV)' })).toHaveAttribute('href', '/debiteurs/import?creancier=md');
+    expect(await screen.findByRole('link', { name: 'Importer' })).toHaveAttribute('href', '/debiteurs/import?creancier=md');
     page.unmount();
     openAs('ad', '/debiteurs/import?creancier=md');
     await waitFor(async () => expect(await screen.findByLabelText(/^Créancier/)).toHaveDisplayValue('Matériaux Delta'));
@@ -112,16 +112,16 @@ describe('the import of invoices by the Director (30/11/2026)', () => {
   it('is for the Director alone', async () => {
     let list = openAs('cl', '/creanciers');
     expect(await screen.findByRole('heading', { name: 'Créanciers' })).toBeVisible();
-    expect(screen.queryByRole('link', { name: 'Importer des créances' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Importer des créances' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Importer' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Importer' })).toBeNull();
     list.unmount();
     list = openAs('cl', '/creanciers/md');
     expect(await screen.findByRole('heading', { name: 'Matériaux Delta', level: 1 })).toBeVisible();
-    expect(screen.queryByRole('link', { name: 'Importer des factures (CSV)' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Importer' })).toBeNull();
     list.unmount();
     const page = openAs('cl', '/debiteurs');
     expect(await screen.findByRole('heading', { name: 'Débiteurs' })).toBeVisible();
-    expect(screen.queryByRole('link', { name: 'Importer des factures' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Importer' })).toBeNull();
     page.unmount();
     openAs('cl', '/debiteurs/import');
     expect(await screen.findByRole('heading', { name: /accès|refusé/i })).toBeVisible();

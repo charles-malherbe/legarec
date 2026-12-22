@@ -107,7 +107,6 @@ export function ServiceAccountsCard({ canEdit }: { canEdit: boolean }) {
         title="Comptes de service"
         description={`Accès de n8n à l’API (https://api.legarec.fr/service), limités aux portées choisies · ${data.items.length} compte${data.items.length > 1 ? 's' : ''} actif${data.items.length > 1 ? 's' : ''}`}
         actionLabel={canEdit ? 'Créer un compte de service' : undefined}
-        actionIcon="plus"
         onAction={() => {
           setErrors({});
           setForm(EMPTY);
