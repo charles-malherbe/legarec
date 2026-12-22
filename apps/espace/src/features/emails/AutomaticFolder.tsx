@@ -1,5 +1,5 @@
 import { companyName } from '@legarec/contracts';
-import { Badge, EtatListe } from '@legarec/ui';
+import { ligneCliquable, Badge, EtatListe } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { Link } from 'react-router';
 import { counted } from '../../shared/groupAction';
@@ -26,9 +26,9 @@ export function AutomaticFolder({ items, failed, onRetry, searching, onClear }: 
           {items.map((item) => {
             const [status, tone] = AUTO_STATUS[item.status];
             return (
-              <li key={item.id}>
+              <li key={item.id} {...ligneCliquable}>
                 <span className={`${layout.text} ${layout.grow}`}>
-                  <Link to={`/debiteurs/${item.caseId}`} className={`${layout.strong} ${css.wraps}`}>
+                  <Link to={`/debiteurs/${item.caseId}`} className={`${layout.strong} ${css.wraps}`} data-opens>
                     {companyName(item.debtor)}
                   </Link>
                   <span className={layout.hint}>

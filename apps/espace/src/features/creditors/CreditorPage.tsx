@@ -243,6 +243,7 @@ export function CreditorPage() {
                 {/* The list of Débiteurs (21/12/2026): sorted by a click, the invoices in the same bubble. */}
                 <Tableau
                   caption="Débiteurs et factures"
+                  opens="name"
                   hideCaption
                   tight
                   bordered={false}

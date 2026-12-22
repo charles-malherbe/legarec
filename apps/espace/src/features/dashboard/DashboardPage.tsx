@@ -287,6 +287,7 @@ export function DashboardPage() {
             </div>
             <Tableau
               caption="Encours par créancier"
+              opens="name"
               hideCaption
               // Without a minimum width, the table fits the card; on a narrow card, one card per creditor.
               tight="fit"
@@ -359,8 +360,10 @@ export function DashboardPage() {
                     <Link to={`/debiteurs/${item.id}`} className={css.debtor}>
                       <span className={css.text}>
                         <span className={css.strong}>{companyName(item.name)}</span>
+                        {/* Three lines (22/12/2026): the name, the creditor, the SIRET. */}
+                        <span className={css.meta}>{companyName(item.creditor)}</span>
                         <span className={css.meta}>
-                          {companyName(item.creditor)} · SIRET <Identifiant value={siretText(item.siret)} />
+                          SIRET <Identifiant value={siretText(item.siret)} />
                         </span>
                       </span>
                       <span className={css.amount}>

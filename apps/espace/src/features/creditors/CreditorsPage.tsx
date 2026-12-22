@@ -1,5 +1,5 @@
 import { companyName, creditorListItem, creditorFigures, formatCents, fullName, sirenText, directs } from '@legarec/contracts';
-import { Badge, Chiffre, EtatListe, Identifiant, PageHeader, Progression, Toolbar, usePages } from '@legarec/ui';
+import { ligneCliquable, Badge, Chiffre, EtatListe, Identifiant, PageHeader, Progression, Toolbar, usePages } from '@legarec/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { z } from 'zod';
@@ -115,13 +115,13 @@ export function CreditorsPage() {
       ) : (
         <section aria-label="Liste des créanciers" className={layout.grid}>
           {pages.shown.map((item) => (
-            <article key={item.id} className={css.card}>
+            <article key={item.id} className={css.card} {...ligneCliquable}>
               <div className={css.head}>
                 <span aria-hidden className={layout.initials} data-dark>
                   {item.initials}
                 </span>
                 <span className={`${layout.text} ${layout.grow}`}>
-                  <Link to={`/creanciers/${item.id}`} className={layout.strong}>
+                  <Link to={`/creanciers/${item.id}`} className={layout.strong} data-opens>
                     {companyName(item.name)}
                   </Link>
                   {/* Under the name, the SIREN in place of the sector (03/12/2026); no SIRET since 05/12/2026. */}

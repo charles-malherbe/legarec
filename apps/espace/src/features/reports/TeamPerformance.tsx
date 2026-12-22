@@ -92,6 +92,7 @@ export function TeamPerformance({ data, period, description }: { data: Data; per
       )}
       <Tableau
         caption={title}
+        opens="name"
         hideCaption
         bordered={false}
         tight="fit"

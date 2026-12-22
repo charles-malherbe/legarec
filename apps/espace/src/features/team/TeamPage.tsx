@@ -401,6 +401,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
           </div>
           <Tableau
             caption="Appels passés"
+            opens="debtor"
             hideCaption
             tight
             bordered={false}

@@ -263,6 +263,7 @@ export function LitigationPage() {
         <Carte title="Procédures" description={`${rows.length} dossiers`} padding="none">
           <Tableau
             caption="Procédures"
+            opens="debtor"
             hideCaption
             tight
             bordered={false}

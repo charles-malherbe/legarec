@@ -9,7 +9,7 @@ import {
   type ReminderType,
   directs,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, Icone, PageHeader, Toolbar, useConfirm, useToast, type Tone } from '@legarec/ui';
+import { ligneCliquable, Alerte, Badge, Bouton, Carte, Champ, EtatListe, Icone, PageHeader, Toolbar, useConfirm, useToast, type Tone } from '@legarec/ui';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/react/daygrid';
 import interactionPlugin from '@fullcalendar/react/interaction';
@@ -382,7 +382,7 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
             ) : (
               <ul className={`${layout.list} ${layout.stack}`}>
                 {ofDay.map((item) => (
-                  <li key={item.id} className={css.item}>
+                  <li key={item.id} className={css.item} {...ligneCliquable}>
                     <span className={layout.between}>
                       <Badge label={REMINDER_LABELS[item.type]} tone={TONE[item.type]} />
                       <span className={layout.hint}>
@@ -391,7 +391,7 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
                     </span>
                     <span className={layout.text}>
                       {item.caseId ? (
-                        <Link to={`/debiteurs/${item.caseId}`} className={layout.strong}>
+                        <Link to={`/debiteurs/${item.caseId}`} className={layout.strong} data-opens>
                           {companyName(item.debtor)}
                         </Link>
                       ) : (

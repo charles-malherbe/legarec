@@ -354,6 +354,7 @@ export function PlansPage() {
               <>
                 <Tableau
                   caption="Plans de paiement"
+                  opens="debtor"
                   hideCaption
                   tight
                   narrowCards

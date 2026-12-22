@@ -354,6 +354,7 @@ export function CasesPage() {
       <section aria-label="Liste des dossiers" className={layout.card} hidden={tab === 'deposits'}>
         <Tableau
           caption="Dossiers"
+          opens="name"
           hideCaption
           tight
           bordered={false}
