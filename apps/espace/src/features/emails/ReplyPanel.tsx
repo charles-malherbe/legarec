@@ -7,6 +7,7 @@ import { useChange } from '../../app/data';
 import css from './Emails.module.css';
 import { PORTAL_TEXT, QUOTA_WARNING, type Sender } from './mailbox';
 import { Address } from './parts';
+import { RECAP, withRecap } from './recap';
 import { refusalText } from './refusals';
 
 interface ReplyPanelProps {
@@ -122,7 +123,19 @@ export function ReplyPanel({ mail, sender, templates, drafting, onDraftAsked }: 
     setDrafted(true);
     setTemplate('');
   };
+  /** The amounts of the case, added after the answer; in the space of the debtor, a plain text, no table. */
+  const recapOffered = !inSpace && !!mail.caseId;
+  const addRecap = async (caseId: string) => {
+    const before = reply;
+    try {
+      setReply(await withRecap(caseId, before));
+      toast({ message: `${RECAP.name} ajouté : vérifiez les montants avant d’envoyer.`, undo: () => setReply(before) });
+    } catch {
+      toast({ tone: 'danger', message: 'Les montants du dossier n’ont pas pu être lus. Réessayez dans un instant.' });
+    }
+  };
   const pickTemplate = (id: string) => {
+    if (id === RECAP.id) return void (mail.caseId && addRecap(mail.caseId));
     const before = { reply, drafted };
     setTemplate(id);
     const next = templates.find((item) => item.id === id);
@@ -188,7 +201,11 @@ export function ReplyPanel({ mail, sender, templates, drafting, onDraftAsked }: 
           <ChampChoix
             label="Modèle"
             value={template}
-            options={[{ value: '', label: 'Aucun (message libre)' }, ...templates.map((item) => ({ value: item.id, label: item.name }))]}
+            options={[
+              { value: '', label: 'Aucun (message libre)' },
+              ...templates.map((item) => ({ value: item.id, label: item.name })),
+              ...(recapOffered ? [{ value: RECAP.id, label: RECAP.name }] : []),
+            ]}
             onChange={pickTemplate}
           />
           {inSpace ? (

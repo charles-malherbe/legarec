@@ -98,17 +98,46 @@
   cursor: not-allowed;
   opacity: 0.6;
 }
+/* The form of a link, under the toolbar. */
+.link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  align-items: flex-start;
+  padding: var(--sp-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.link > * {
+  flex: 1 1 calc(var(--sp-12) * 4);
+  min-width: 0;
+}
+.link > .linkActions {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+.content a {
+  color: var(--marine);
+  text-decoration: underline;
+}
+.content :global(.tableWrapper) {
+  overflow-x: auto;
+}
 .content table {
   width: 100%;
   margin: 0 0 var(--sp-3) 0;
   border-collapse: collapse;
-  table-layout: fixed;
 }
 .content :is(th, td) {
   padding: var(--sp-1h) var(--sp-2);
   border: 1px solid var(--border-strong);
+  min-width: var(--sp-12);
   text-align: left;
   vertical-align: top;
+  overflow-wrap: normal;
 }
 .content th {
   background: var(--surface-2);

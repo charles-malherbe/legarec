@@ -8,6 +8,7 @@ import { useChange } from '../../app/data';
 import { DOCUMENT_WORDS, type DocumentToSend } from '../billing/billingPdf';
 import layout from '@legarec/ui/layout.module.css';
 import css from './Emails.module.css';
+import { RECAP, withRecap } from './recap';
 import { refusalText } from './refusals';
 import { SubjectAssistant, type SubjectDraft } from './SubjectAssistant';
 
@@ -183,6 +184,29 @@ export function StaffMessageForm({ sender, recipient, templates = [], subjectAi 
         },
       });
   };
+  const [recapping, setRecapping] = useState(false);
+  /** The amounts of the case, added to the message: what is written stays. */
+  const addRecap = async () => {
+    if (!caseId) return;
+    const before = { subject, text };
+    setRecapping(true);
+    try {
+      const next = await withRecap(caseId, text);
+      setText(next);
+      if (!subject.trim()) setSubject(RECAP.subject);
+      toast({
+        message: `${RECAP.name} ajouté : vérifiez les montants avant d’envoyer.`,
+        undo: () => {
+          setText(before.text);
+          setSubject(before.subject);
+        },
+      });
+    } catch {
+      toast({ tone: 'danger', message: 'Les montants du dossier n’ont pas pu être lus. Réessayez dans un instant.' });
+    } finally {
+      setRecapping(false);
+    }
+  };
   const saveDraft = async () => {
     try {
       await change('/emails/drafts', { body: { id: draft?.id, to, subject, text, caseId, creditorId }, schema: draftSaved });
@@ -261,14 +285,20 @@ export function StaffMessageForm({ sender, recipient, templates = [], subjectAi 
                   {item.name}
                 </button>
               ))}
+              {caseId && (
+                <button type="button" className={layout.chip} disabled={recapping} onClick={() => void addRecap()}>
+                  {RECAP.name}
+                </button>
+              )}
             </div>
+            {!audience && <span className={layout.hint}>{RECAP.name} : choisissez d’abord un débiteur, ses montants se remplissent seuls.</span>}
           </div>
         )}
         <EditeurTexte
           label="Message"
           required
           value={text}
-          help="Gras, italique, listes et tableau avec la barre d’outils ; Entrée commence un nouveau paragraphe."
+          help="Gras, italique, listes, tableau et lien avec la barre d’outils ; Entrée commence un nouveau paragraphe."
           onChange={setText}
         />
         {!attachment && <SubjectAssistant on={subjectAi} caseId={caseId} text={text} subject={subject} onSubject={setSubject} onDraft={setSubjectDraft} />}

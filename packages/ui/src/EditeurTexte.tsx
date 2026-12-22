@@ -1,8 +1,10 @@
-import { readMessage, TABLE_COLUMNS_MAX, TABLE_ROWS_MAX, writeMessage, type MessageBlock, type MessageRun } from '@legarec/contracts';
+import { linkOf, readMessage, TABLE_COLUMNS_MAX, TABLE_ROWS_MAX, writeMessage, type MessageBlock, type MessageRun } from '@legarec/contracts';
 import { EditorContent, useEditor, type Editor, type JSONContent } from '@tiptap/react';
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
 import StarterKit from '@tiptap/starter-kit';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Bouton } from './Bouton';
+import { Champ } from './Champ';
 import { Icone } from './Icone';
 import type { IconName } from './icons';
 import css from './EditeurTexte.module.css';
@@ -10,7 +12,7 @@ import type { LayoutProps } from './types';
 
 export interface EditeurTexteProps extends LayoutProps {
   label: string;
-  /** Text with its marks (`messageText.ts` of the contracts): `**gras**`, `*italique*`, lines `- ` and `1. `, rows `| a | b |`. */
+  /** Text with its marks (`messageText.ts` of the contracts): `**gras**`, `*italique*`, lines `- ` and `1. `, rows `| a | b |`, `[mots](https://…)`. */
   value: string;
   onChange: (value: string) => void;
   help?: string;
@@ -26,9 +28,11 @@ const runsOf = (nodes: JSONContent[] = []): MessageRun[] => {
     if (!text) continue;
     const bold = node.marks?.some((mark) => mark.type === 'bold') ? true : undefined;
     const italic = node.marks?.some((mark) => mark.type === 'italic') ? true : undefined;
+    const link = node.marks?.find((mark) => mark.type === 'link');
+    const href = (link && linkOf(String(link.attrs?.href ?? ''))) ?? undefined;
     const last = runs.at(-1);
-    if (last && (last.bold === bold || text === '\n') && (last.italic === italic || text === '\n')) last.text += text;
-    else runs.push({ text, ...(bold ? { bold } : {}), ...(italic ? { italic } : {}) });
+    if (last && (last.href === href || text === '\n') && (last.bold === bold || text === '\n') && (last.italic === italic || text === '\n')) last.text += text;
+    else runs.push({ text, ...(bold ? { bold } : {}), ...(italic ? { italic } : {}), ...(href ? { href } : {}) });
   }
   return runs;
 };
@@ -60,7 +64,11 @@ function blocksOf(doc: JSONContent): MessageBlock[] {
 }
 const nodesOf = (runs: MessageRun[]): JSONContent[] =>
   runs.flatMap((run) => {
-    const marks = [...(run.bold ? [{ type: 'bold' }] : []), ...(run.italic ? [{ type: 'italic' }] : [])];
+    const marks = [
+      ...(run.bold ? [{ type: 'bold' }] : []),
+      ...(run.italic ? [{ type: 'italic' }] : []),
+      ...(run.href ? [{ type: 'link', attrs: { href: run.href } }] : []),
+    ];
     return run.text
       .split('\n')
       .flatMap((part, index): JSONContent[] => [
@@ -118,6 +126,16 @@ const CONTROLS: { label: string; icon: IconName; active: string; run: (editor: E
   ],
 ];
 
+/** The link the cursor is in or the words selected: what the form of a link starts from. */
+interface LinkDraft {
+  words: string;
+  /** As selected: left unchanged, the words keep their bold and their lines. */
+  selected: string;
+  href: string;
+  existing: boolean;
+  tried: boolean;
+}
+
 /** The rows and columns of the table the cursor is in. */
 const sizeOf = (editor: Editor) => {
   const { $from } = editor.state.selection;
@@ -158,9 +176,16 @@ export function EditeurTexte({ label, value, onChange, help, error, required, di
         horizontalRule: false,
         strike: false,
         underline: false,
-        link: false,
+        // An address typed whole becomes a link; a figure or « facture.pdf » does not.
+        link: {
+          openOnClick: false,
+          defaultProtocol: 'https',
+          shouldAutoLink: (url) => /^https?:\/\//iu.test(url) && linkOf(url) !== null,
+          isAllowedUri: (url) => linkOf(url) !== null,
+        },
       }),
-      Table.configure({ resizable: false }),
+      // In a frame that scrolls: on a phone, an amount is never cut in two.
+      Table.configure({ resizable: false, renderWrapper: true }),
       TableRow,
       TableHeader,
       TableCell,
@@ -191,6 +216,44 @@ export function EditeurTexte({ label, value, onChange, help, error, required, di
     editor.commands.setContent(docOf(value), { emitUpdate: false });
   }, [editor, value]);
   useEffect(() => editor?.setEditable(!disabled), [editor, disabled]);
+
+  const [link, setLink] = useState<LinkDraft | null>(null);
+  const linkOpen = link !== null;
+  // The form opens below the button: bring the keyboard to it.
+  useEffect(() => {
+    if (linkOpen) document.getElementById(`${id}-href`)?.focus();
+  }, [linkOpen, id]);
+  const openLink = () => {
+    if (!editor) return;
+    if (link) return closeLink();
+    const existing = editor.isActive('link');
+    // The whole link, wherever the cursor is in it.
+    if (existing) editor.commands.extendMarkRange('link');
+    const { from, to } = editor.state.selection;
+    const selected = editor.state.doc.textBetween(from, to, ' ', ' ');
+    const href = existing ? String(editor.getAttributes('link').href ?? '') : (/^(?:https?:|www\.)/iu.test(selected.trim()) && linkOf(selected)) || '';
+    setLink({ words: selected, selected, href: href.replace(/^mailto:/iu, ''), existing, tried: false });
+  };
+  const closeLink = () => {
+    setLink(null);
+    editor?.commands.focus();
+  };
+  const putLink = () => {
+    if (!editor || !link) return;
+    const href = linkOf(link.href);
+    if (!href) return setLink({ ...link, tried: true });
+    const words = link.words.trim() || link.href.trim();
+    if (link.selected.trim() && words === link.selected.trim()) editor.chain().focus().setLink({ href }).run();
+    else {
+      const marks = (['bold', 'italic'] as const).filter((mark) => editor.isActive(mark)).map((type) => ({ type }));
+      editor
+        .chain()
+        .focus()
+        .insertContent({ type: 'text', text: words, marks: [...marks, { type: 'link', attrs: { href } }] })
+        .run();
+    }
+    setLink(null);
+  };
 
   return (
     <div className={css.root} style={layout}>
@@ -230,7 +293,68 @@ export function EditeurTexte({ label, value, onChange, help, error, required, di
               })}
             </div>
           ))}
+          <div className={css.group}>
+            <button
+              type="button"
+              className={css.control}
+              aria-label="Lien"
+              title="Lien"
+              aria-pressed={editor?.isActive('link') ?? false}
+              aria-expanded={!!link}
+              data-active={editor?.isActive('link') || undefined}
+              disabled={disabled}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={openLink}
+            >
+              <Icone icon="link" size={16} />
+            </button>
+          </div>
         </div>
+        {link && !disabled && (
+          // Not a form: the editor is most often inside one already.
+          <div
+            role="group"
+            aria-label={`Lien : ${label}`}
+            className={css.link}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter' && event.key !== 'Escape') return;
+              // A button keeps its own Enter; Escape closes this, not the window around it.
+              if (event.key === 'Enter' && event.target instanceof HTMLButtonElement) return;
+              event.preventDefault();
+              event.stopPropagation();
+              if (event.key === 'Enter') putLink();
+              else closeLink();
+            }}
+          >
+            <Champ
+              label="Adresse du lien"
+              value={link.href}
+              onChange={(href) => setLink({ ...link, href, tried: false })}
+              placeholder="https://www.exemple.fr"
+              inputMode="url"
+              autocomplete="off"
+              spellCheck={false}
+              fieldId={`${id}-href`}
+              error={link.tried ? 'Indiquez une adresse complète, par exemple https://www.exemple.fr ou contact@exemple.fr' : undefined}
+            />
+            <Champ label="Texte affiché" value={link.words} onChange={(words) => setLink({ ...link, words })} placeholder="L’adresse, si vide" />
+            <div className={css.linkActions}>
+              {link.existing && (
+                <Bouton
+                  label="Retirer le lien"
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => {
+                    editor?.chain().focus().extendMarkRange('link').unsetLink().run();
+                    setLink(null);
+                  }}
+                />
+              )}
+              <Bouton label="Annuler" variant="secondary" size="sm" onPress={closeLink} />
+              <Bouton label={link.existing ? 'Modifier le lien' : 'Insérer le lien'} size="sm" onPress={putLink} />
+            </div>
+          </div>
+        )}
         {editor && !disabled && editor.isActive('table') && (
           <div role="toolbar" aria-label={`Tableau : ${label}`} className={css.toolbar}>
             {TABLE_CONTROLS.map((control) => (

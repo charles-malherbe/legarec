@@ -824,7 +824,7 @@ describe('EditeurTexte', () => {
     const box = screen.getByRole('textbox', { name: 'Message' });
     expect(box).toHaveAttribute('aria-describedby');
     expect(box).toHaveAttribute('aria-required', 'true');
-    for (const name of ['Gras', 'Italique', 'Liste à puces', 'Liste numérotée', 'Tableau']) expect(screen.getByRole('button', { name })).toBeVisible();
+    for (const name of ['Gras', 'Italique', 'Liste à puces', 'Liste numérotée', 'Tableau', 'Lien']) expect(screen.getByRole('button', { name })).toBeVisible();
     expect(await axeViolations(container)).toEqual([]);
   });
   it('shows a text with marks formatted, and gives back what it is given', () => {
@@ -837,6 +837,29 @@ describe('EditeurTexte', () => {
     renderUi(<Message initial="Bonjour" />);
     await userEvent.click(screen.getByRole('button', { name: 'Insérer' }));
     expect(within(screen.getByRole('textbox', { name: 'Message' })).getByText('Modèle inséré')).toBeInTheDocument();
+  });
+  it('puts a link, changes it and takes it away (22/12/2026)', async () => {
+    const { container } = renderUi(<Message initial="Bonjour" />);
+    const box = screen.getByRole('textbox', { name: 'Message' });
+    await userEvent.click(screen.getByRole('button', { name: 'Lien' }));
+    const form = within(screen.getByRole('group', { name: 'Lien : Message' }));
+    expect(form.getByLabelText('Adresse du lien')).toHaveFocus();
+    expect(await axeViolations(container)).toEqual([]);
+    await userEvent.type(form.getByLabelText('Texte affiché'), 'notre site');
+    await userEvent.type(form.getByLabelText('Adresse du lien'), 'javascript:x{Enter}');
+    expect(form.getByRole('alert')).toHaveTextContent('Indiquez une adresse complète');
+    await userEvent.clear(form.getByLabelText('Adresse du lien'));
+    await userEvent.type(form.getByLabelText('Adresse du lien'), 'legarec.fr{Enter}');
+    expect(screen.queryByRole('group', { name: 'Lien : Message' })).toBeNull();
+    expect(within(box).getByText('notre site')).toHaveAttribute('href', 'https://legarec.fr');
+    expect(screen.getByLabelText('Texte')).toHaveTextContent('[notre site](https://legarec.fr)');
+    // The cursor in it: the same form changes it, or takes it away and leaves the words.
+    await userEvent.click(screen.getByRole('button', { name: 'Lien' }));
+    expect(screen.getByLabelText('Adresse du lien')).toHaveValue('https://legarec.fr');
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer le lien' }));
+    expect(within(box).queryByRole('link')).toBeNull();
+    expect(screen.getByLabelText('Texte')).toHaveTextContent('notre site');
+    expect(screen.getByLabelText('Texte')).not.toHaveTextContent('https');
   });
   it('writes what is typed, in bold once asked', async () => {
     renderUi(<Message />);

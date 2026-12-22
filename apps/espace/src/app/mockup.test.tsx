@@ -19,12 +19,12 @@ const inDialog = async () => within(await screen.findByRole('alertdialog'));
 it('keeps a draft for its author only, then resumes it', async () => {
   openAs('cl', '/e-mails');
   await userEvent.click(await screen.findByRole('button', { name: /Rédiger/ }));
-  await userEvent.click(await screen.findByRole('button', { name: 'Confirmation de promesse' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Demande de justificatif' }));
   await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }));
   expect(await screen.findByText('Brouillon enregistré.')).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: /^Brouillons/ }));
   await userEvent.click(await screen.findByRole('button', { name: /^Reprendre/ }));
-  expect(screen.getByDisplayValue('Confirmation de votre engagement')).toBeVisible();
+  expect(screen.getByDisplayValue('Justificatif de votre paiement')).toBeVisible();
   expect(((await (await call('hb', '/emails')).json()) as { drafts: unknown[] }).drafts).toEqual([]);
 });
 it('lists the automatic reminders of readable cases only', async () => {
