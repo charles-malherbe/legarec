@@ -1925,7 +1925,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Quand il ne reste aucun appel, la page dit « File d’appels terminée », avec les chiffres de votre journée, et propose la suite : « Lancer une campagne » (« Appeler » fait entrer ses dossiers dans votre file), « Prochains appels » (ceux de l’agenda après aujourd’hui) et « À faire en attendant » (vos autres priorités du jour, sans appel). Avec une campagne choisie, « Revenir aux appels du jour » la quitte. Dans la file, un filtre sans appel propose « Voir toute la file ».',
+            text: 'Quand il ne reste aucun appel, la page dit « File d’appels terminée », avec les chiffres de votre journée, et propose la suite : « Lancer une campagne » (« Appeler » fait entrer ses dossiers dans votre file), « Prochains appels » (ceux de l’agenda après aujourd’hui) et « À faire en attendant » (vos autres priorités du jour, sans appel). Avec une campagne choisie, « Revenir aux appels du jour » la quitte. « Composer un numéro » appelle n’importe quel numéro : cliquez sur les touches ou tapez-le au clavier, puis « Appeler » ou Entrée. L’appel part de votre application 3CX et n’est noté dans aucun dossier. Dans la file, un filtre sans appel propose « Voir toute la file ».',
           },
           {
             kind: 'p',
@@ -2015,7 +2015,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['recherche-et-raccourcis', 'agenda-des-relances'],
-    updated: '19/12/2026',
+    updated: '22/12/2026',
   },
   {
     slug: 'repondre-aux-e-mails',
