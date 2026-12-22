@@ -960,7 +960,7 @@ describe('rights of the roles inside', () => {
       'payment_allocations INSERT (amount_cents, case_id, component, creditor_id, invoice_id, payment_id, reverses_id)',
       'payment_allocations SELECT (amount_cents, case_id, component, creditor_id, id, invoice_id, payment_id, reverses_id)',
       'payment_plans INSERT (case_id, creditor_id, first_due_on, id, method, months, on_behalf_of_id, owned_by_director, requested_by, status, threshold_months, total_cents)',
-      'payment_plans SELECT (case_id, created_at, creditor_id, defaulted_at, document_id, document_sha256, ended_at, id, months, proposed_at, replaces_id, requested_by, status, total_cents, version)',
+      'payment_plans SELECT (accepted_at, case_id, created_at, creditor_id, defaulted_at, document_id, document_sha256, ended_at, id, months, proposed_at, replaces_id, requested_by, status, total_cents, version)',
       'payment_plans UPDATE (accepted_at, accepted_ip, cancel_reason, cancelled_by, defaulted_at, ended_at, replaces_id, status, version)',
       'payments INSERT (amount_cents, bank, case_id, cheque_number, creditor_id, deposited_on, id, label, method, on_behalf_of_id, received_on, recorded_by, settled_at, status)',
       'payments SELECT (amount_cents, bounced_at, case_id, cheque_number, creditor_id, id, method, received_on, settled_at, settled_in_litigation, status, version)',

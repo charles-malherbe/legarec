@@ -700,6 +700,7 @@ describe('follow-up of the plans (17/12/2026)', () => {
 
   it('« Supprimer » a plan that ended without being signed; one that was accepted stays, even cancelled (22/12/2026)', async () => {
     const id = await running(10);
+    await rows('UPDATE payment_plans SET accepted_at = now() WHERE case_id = $1', [id]);
     const listed = async () => (await plans('officerA')).plans.filter((item) => item.caseId === id);
     const accepted = (await listed())[0]!;
     expect(accepted.canDelete).toBe(false);
