@@ -12,6 +12,7 @@ import {
   settingsSection,
   tcxApiOf,
   TCX_LICENCES,
+  type ServiceStateReason,
   type SettingsSection,
   type ServiceSecret,
   type ServiceStatusId,
@@ -104,7 +105,7 @@ function StateCard({
   service: ServiceStatusId;
   works?: string;
   caption?: string;
-  children: (reason: string | null) => Line[];
+  children: (reason: ServiceStateReason | null, known: boolean) => Line[];
 }) {
   const { data, isError, refetch } = useApi(servicesStatus, '/services-status');
   const found = data?.services.find((one) => one.id === service);
@@ -118,7 +119,7 @@ function StateCard({
           <span>{found.reason ? SERVICE_STATE_REASONS[found.reason] : works}</span>
         </p>
       )}
-      <Lines caption={caption} lines={children(found?.reason ?? null)} />
+      <Lines caption={caption} lines={children(found?.reason ?? null, Boolean(found))} />
     </Carte>
   );
 }
@@ -242,6 +243,58 @@ function SmsState({ data }: { data: SettingsSection }) {
           tone: 'neutral',
         },
       ]}
+    </StateCard>
+  );
+}
+/** What an incident of the mailboxes asks for: said here, since « Messagerie (OVH) » of the help page leads to this one. */
+const MAILBOX_READING: Partial<Record<ServiceStateReason, { state: string; tone: Tone; todo: string }>> = {
+  MAILBOX_FAILED: {
+    state: 'Une boîte en erreur',
+    tone: 'danger',
+    todo: 'OVH a refusé un changement : la boîte concernée le dit dans la liste, avec « Gérer ».',
+  },
+  MAILBOX_NOT_READ: {
+    state: 'En retard',
+    tone: 'danger',
+    todo: 'Au moins une boîte n’a pas été lue depuis 30 minutes. Si cela dure, changez le mot de passe de la boîte concernée avec « Gérer ».',
+  },
+  TEST_SERVER: { state: 'Simulée', tone: 'neutral', todo: 'Aucune vraie boîte n’est lue.' },
+  NOT_IN_PRODUCTION: { state: 'Simulée', tone: 'neutral', todo: 'Aucune vraie boîte n’est lue.' },
+};
+
+/** Boîtes e-mail (22/12/2026): the state « État des services » gives, above the mailboxes. Its mode is set under E-mails. */
+export function MailboxesState() {
+  const key = useKeys();
+  const emails = useApi(settingsSection, '/settings/techniques/emails');
+  const mode = emails.data ? savedMode(emails.data, 'ovh-mode') : null;
+  return (
+    <StateCard service="MAILBOXES" works="Les boîtes sont lues et les réponses partent." caption="Ce qu’il faut pour relier les boîtes">
+      {(reason, known) => {
+        const reading = reason ? MAILBOX_READING[reason] : undefined;
+        return [
+          {
+            ...modeLine('Mode des boîtes OVH', mode ?? (emails.isError ? 'Non lu' : 'Lecture…')),
+            hint: (
+              <>
+                Réglé dans <To to="/parametres/techniques/emails">Paramètres techniques › E-mails</To>
+              </>
+            ),
+          },
+          key(
+            'Trois clés de l’API OVH',
+            'Pour créer, modifier ou supprimer une boîte. La lecture des messages n’en dépend pas.',
+            ['OVH_API_APP_KEY', 'OVH_API_APP_SECRET', 'OVH_API_CONSUMER_KEY'],
+            mode === 'Production',
+          ),
+          {
+            id: 'reading',
+            label: 'Lecture des messages',
+            hint: reading?.todo ?? 'Chaque boîte est relue toutes les quelques minutes.',
+            state: reading?.state ?? (known ? 'À jour' : 'Lecture…'),
+            tone: reading?.tone ?? (known ? 'success' : 'neutral'),
+          },
+        ];
+      }}
     </StateCard>
   );
 }

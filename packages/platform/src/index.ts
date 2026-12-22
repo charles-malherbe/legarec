@@ -34,32 +34,53 @@ export function saveFile(blob: Blob, fileName: string): void {
   setTimeout(() => URL.revokeObjectURL(url), SAVED_MS);
 }
 
+/** A sound received from the API, ready to play. */
+export interface Sound {
+  play: () => Promise<void>;
+  pause: () => void;
+  /** To that second. */
+  seek: (seconds: number) => void;
+  setRate: (rate: number) => void;
+  /** Stops it and forgets it. */
+  close: () => void;
+}
+
 /**
- * Plays a sound received from the API (the recording of a call), kept in memory only: never a link to it. Gives what stops
- * it; `ended` is told when it has played to its end.
+ * A sound received from the API (the recording of a call), kept in memory only: never a link to it. The policy of the site
+ * must allow it (`media-src blob:`, infra/caddy/Caddyfile). Played to its end, it goes back to its start, paused.
  */
-export async function playSound(blob: Blob, ended: () => void): Promise<() => void> {
+export function openSound(
+  blob: Blob,
+  on: { onPlaying: (playing: boolean) => void; onTime: (seconds: number) => void; onLength: (seconds: number) => void },
+): Sound {
   const url = URL.createObjectURL(blob);
   const audio = new Audio(url);
-  const stop = () => {
-    audio.pause();
-    URL.revokeObjectURL(url);
-  };
-  audio.addEventListener(
-    'ended',
-    () => {
-      stop();
-      ended();
+  const events = new AbortController();
+  const listen = (name: string, act: () => void) => audio.addEventListener(name, act, { signal: events.signal });
+  listen('play', () => on.onPlaying(true));
+  listen('pause', () => on.onPlaying(false));
+  listen('timeupdate', () => on.onTime(audio.currentTime));
+  listen('durationchange', () => on.onLength(Number.isFinite(audio.duration) ? audio.duration : 0));
+  listen('ended', () => {
+    audio.currentTime = 0;
+    on.onPlaying(false);
+    on.onTime(0);
+  });
+  return {
+    play: () => audio.play(),
+    pause: () => audio.pause(),
+    seek: (seconds) => {
+      audio.currentTime = seconds;
     },
-    { once: true },
-  );
-  try {
-    await audio.play();
-  } catch (error) {
-    stop();
-    throw error;
-  }
-  return stop;
+    setRate: (rate) => {
+      audio.playbackRate = rate;
+    },
+    close: () => {
+      events.abort();
+      audio.pause();
+      URL.revokeObjectURL(url);
+    },
+  };
 }
 
 export function openExternal(url: string): void {

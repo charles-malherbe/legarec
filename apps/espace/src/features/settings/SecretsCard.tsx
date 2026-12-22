@@ -147,7 +147,6 @@ export function SecretsCard({ canEdit }: { canEdit: boolean }) {
         title="Secrets enregistrés"
         description={`${active} secrets actifs · ${missing.length} non saisis · ${expiring} à renouveler bientôt`}
         actionLabel={canEdit && missing.length > 0 ? 'Ajouter un secret' : undefined}
-        actionIcon="plus"
         onAction={() => setForm(EMPTY)}
         padding="none"
       >

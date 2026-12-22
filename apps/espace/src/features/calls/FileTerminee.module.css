@@ -1,0 +1,44 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+}
+.title {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--sp-5);
+  align-items: start;
+}
+.when {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+/* The list folds on a phone: the day goes under the name, on its side. */
+@media (max-width: 767px) {
+  .when {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--sp-2);
+  }
+}
+.none {
+  margin: 0;
+  padding: var(--sp-4) var(--sp-5);
+  color: var(--text-2);
+}
+.more {
+  display: block;
+  width: fit-content;
+  padding: var(--sp-3) var(--sp-5) var(--sp-4);
+}

@@ -206,7 +206,6 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
         title="Boîtes e-mail"
         description="Boîtes OVH MX Plan du domaine legarec.fr. Toute action est inscrite à l’historique."
         actionLabel={canEdit ? 'Créer une boîte' : undefined}
-        actionIcon="plus"
         onAction={() => setCreating(true)}
         padding="none"
       >

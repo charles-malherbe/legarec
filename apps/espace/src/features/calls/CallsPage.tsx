@@ -27,6 +27,7 @@ import layout from '@legarec/ui/layout.module.css';
 import { listState, matches } from '../../shared/listState';
 import { acwText, callReducer, clock, idle } from './callMachine';
 import { CampaignPanel } from './CampaignPanel';
+import { FileTerminee } from './FileTerminee';
 import css from './Calls.module.css';
 import { QualificationPanel, type QualificationHandle } from './QualificationPanel';
 
@@ -102,13 +103,7 @@ export function CallsPage() {
       <>
         <PageHeader title="Appels" description={`Campagne « ${data.campaign} »`} actions={[change]} />
         {panel}
-        <div className={layout.card}>
-          <EtatListe
-            kind="empty"
-            title="File d’appels terminée"
-            text="Plus aucun appel prévu dans ce filtre. Les rappels du jour s’ajouteront automatiquement."
-          />
-        </div>
+        <FileTerminee data={data} onChoose={choose} />
       </>
     );
   return (
@@ -152,6 +147,7 @@ function Workspace({
       { replace: true },
     );
   const [recordings, setRecordings] = useState(demoRecordings);
+  const today = recordings.filter((item) => item.daysAgo === 0);
   const tabs = noKey ? TABS.filter(([id]) => id !== 'missed') : TABS;
   const [state, dispatch] = useReducer(callReducer, data, (initial) => {
     const index = Math.max(
@@ -191,8 +187,8 @@ function Workspace({
     error: null,
     count: rows.length,
     query,
-    empty: 'File d’appels terminée',
-    emptyText: 'Plus aucun appel prévu dans ce filtre. Les rappels du jour s’ajouteront automatiquement.',
+    empty: 'Aucun appel dans ce filtre',
+    emptyText: 'Les autres appels de votre file vous attendent.',
     noResultText: 'Vérifiez l’orthographe, ou cherchez par numéro SIRET, SIREN ou de facture.',
     onRetry,
     onClear: () => setQuery(''),
@@ -316,7 +312,7 @@ function Workspace({
       label="Sections de la page Appels"
       items={[
         { label: 'File d’appels', selected: section === 'queue', pick: () => showSection('queue') },
-        { label: 'Appels enregistrés', count: recordings.length, selected: section === 'recordings', pick: () => showSection('recordings') },
+        { label: 'Appels enregistrés', count: today.length, selected: section === 'recordings', pick: () => showSection('recordings') },
       ]}
     />
   );
@@ -328,8 +324,8 @@ function Workspace({
     />
   );
   if (section === 'recordings') {
-    const seconds = recordings.reduce((sum, item) => sum + item.seconds, 0);
-    const attached = recordings.filter((item) => item.caseId).length;
+    const seconds = today.reduce((sum, item) => sum + item.seconds, 0);
+    const attached = today.filter((item) => item.caseId).length;
     return (
       <>
         <PageHeader
@@ -338,11 +334,11 @@ function Workspace({
           status={{ label: `Dernier dépôt de 3CX : ${DEMO_LAST_DROP} · ${DEMO_EXTENSIONS.length} postes`, tone: 'success' }}
           statsLabel="Appels enregistrés"
           stats={[
-            { label: 'Appels enregistrés aujourd’hui', value: String(recordings.length) },
+            { label: 'Appels enregistrés aujourd’hui', value: String(today.length) },
             { label: 'Durée totale', value: totalLength(seconds) },
             { label: 'Rattachés à un dossier', value: String(attached) },
-            { label: 'À rattacher', value: String(recordings.length - attached), tone: recordings.length > attached ? 'warning' : undefined },
-            { label: 'Transcriptions reçues', value: String(recordings.filter((item) => item.transcript === 'READY').length) },
+            { label: 'À rattacher', value: String(today.length - attached), tone: today.length > attached ? 'warning' : undefined },
+            { label: 'Transcriptions reçues', value: String(today.filter((item) => item.transcript === 'READY').length) },
           ]}
         />
         {sections}
@@ -440,7 +436,18 @@ function Workspace({
               </span>
             </div>
             {queueState ? (
-              <EtatListe {...queueState} compact />
+              // The queue has calls (an empty one never comes here): the way back to them, never a dead end.
+              <EtatListe
+                {...queueState}
+                compact
+                {...(queueState.kind === 'empty' && {
+                  actionLabel: `Voir toute la file (${data.targets.length})`,
+                  onAction: () => {
+                    setTab('all');
+                    scope.setId('all');
+                  },
+                })}
+              />
             ) : (
               rows.map(({ item, index }) => (
                 <button

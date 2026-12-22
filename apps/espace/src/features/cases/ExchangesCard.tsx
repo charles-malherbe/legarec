@@ -3,6 +3,7 @@ import { Badge, Bouton, Carte, Champ, Icone, Onglets, useConfirm, useToast, type
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useChange } from '../../app/data';
+import { LecteurAppel } from '../calls/LecteurAppel';
 import { useTranscription } from '../calls/TranscriptionAppel';
 import { useRecording } from '../calls/useRecording';
 import { AcknowledgmentWindow, type Acknowledgment } from '../documents/AcknowledgmentWindow';
@@ -45,7 +46,7 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>('all');
   const [reply, setReply] = useState('');
   // « Écouter » a call whose recording is kept: the Director and the manager, as Équipe › Appels passés (question 385).
-  const { playing, unheard, listen } = useRecording();
+  const { current, playing, unheard, listen, player } = useRecording();
   // « Lire la transcription » of a call whose transcription is kept: the Director and the manager (question 396).
   const readTranscript = useTranscription();
   const navigate = useNavigate();
@@ -99,6 +100,7 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
                 <TexteSuivi text={item.text} />
               </span>
               {item.author && <span className={layout.hint}>{item.channel.endsWith('_IN') ? `De ${item.author}` : `Par ${item.author}`}</span>}
+              {current === item.id && <LecteurAppel name={`${item.title.toLowerCase()}, ${item.when}`} {...player} />}
               <span className={layout.inline}>
                 {item.provider && <Badge label={PROVIDER_LABELS[item.provider]} tone="neutral" variant="outline" />}
                 {item.imported && <Badge label={IMPORTED_LETTER_LABEL} tone="neutral" variant="outline" />}

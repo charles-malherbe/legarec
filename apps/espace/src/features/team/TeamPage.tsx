@@ -22,6 +22,7 @@ import layout from '@legarec/ui/layout.module.css';
 import { pageOf } from '../../shared/paging';
 import { listState, matches } from '../../shared/listState';
 import { ReportsFrame } from '../reports/ReportsFrame';
+import { LecteurAppel } from '../calls/LecteurAppel';
 import { useTranscription } from '../calls/TranscriptionAppel';
 import { useRecording } from '../calls/useRecording';
 import css from './Team.module.css';
@@ -65,7 +66,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
   const [who, setWho] = useState('all');
   const [creditor, setCreditor] = useState('all');
   // The recording of a call, read from the API and played in memory (question 245); one at a time.
-  const { playing, unheard, listen } = useRecording();
+  const { current: heard, playing, unheard, listen, player } = useRecording();
   const readTranscript = useTranscription();
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
@@ -84,6 +85,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
       matches(query, item.agent, item.debtor, item.creditor, item.siret),
   );
   const paged = pageOf(calls, page, size);
+  const heardCall = data?.calls.find((item) => item.id === heard);
   const state = listState({
     pending: isPending,
     error,
@@ -399,6 +401,11 @@ function Activity({ sections }: { sections?: ReactNode }) {
               </button>
             ))}
           </div>
+          {heardCall && (
+            <div style={{ padding: '0 var(--sp-5) var(--sp-3)' }}>
+              <LecteurAppel name={`appel ${heardCall.time}, ${companyName(heardCall.debtor)}`} caption {...player} />
+            </div>
+          )}
           <Tableau
             caption="Appels passés"
             opens="debtor"
