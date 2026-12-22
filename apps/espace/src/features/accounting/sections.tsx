@@ -1,6 +1,4 @@
-import type {
-  bankData,
-  commissionData} from '@legarec/contracts';
+import type { bankData, commissionData } from '@legarec/contracts';
 import {
   BANK_CONNECTION_LABELS,
   BANK_INSTITUTIONS,
