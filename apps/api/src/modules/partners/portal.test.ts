@@ -422,6 +422,49 @@ describe('an import of claims', () => {
     expect(missing.valid).toBe(0);
     expect(missing.errors[0]?.message).toMatch(/^Colonnes manquantes/u);
   });
+
+  it('separates the street, the postal code and the city of an imported address (22/12/2026)', async () => {
+    const lines = [
+      'debiteur;siret;email;telephone;adresse;code_postal;ville;numero_facture;date_emission;date_echeance;montant_ttc',
+      'Adresse Une;;;;12 rue Haute;1000;Bourg-en-Bresse;AD-1;01/09/2026;01/10/2026;150',
+      'Adresse Deux;;;;"3 RUE BASSE 69003 LYON CEDEX 03";;;AD-2;01/09/2026;01/10/2026;150',
+      'Adresse Trois;;;;5 rue Neuve, 75011 Paris;75011;Paris;AD-3;01/09/2026;01/10/2026;150',
+      'Adresse Quatre;;;;Lieu-dit Les Aubiers;;;AD-4;01/09/2026;01/10/2026;150',
+    ].join('\r\n');
+    const answer = await test.call('POST', `/staff/imports/creditors/${test.s.creditorA}`, {
+      as: 'director',
+      file: new TextEncoder().encode(lines),
+      headers: { 'content-type': 'text/csv', 'idempotency-key': randomUUID() },
+    });
+    expect(answer.body, JSON.stringify(answer.body)).toMatchObject({ valid: 4, errors: [] });
+    const { id } = answer.body as { id: string };
+    expect(await call('director', 'POST', `/staff/imports/${id}/confirm`, { expected: 4 })).toMatchObject({ status: 200, body: { created: 4 } });
+    expect(
+      await rows(
+        "SELECT debtor_address AS street, debtor_postal_code AS code, debtor_city AS city FROM cases WHERE deposited_name LIKE 'Adresse %' ORDER BY deposited_name",
+      ),
+    ).toEqual([
+      { street: '3 RUE BASSE', code: '69003', city: 'LYON CEDEX 03' },
+      { street: 'Lieu-dit Les Aubiers', code: null, city: null },
+      { street: '5 rue Neuve', code: '75011', city: 'Paris' },
+      { street: '12 rue Haute', code: '01000', city: 'Bourg-en-Bresse' },
+    ]);
+  });
+
+  it.each([
+    ['12 rue Haute, 69003 Lyon, France', ['12 rue Haute', '69003', 'Lyon']],
+    ['12 rue Haute - 69003 LYON FRANCE', ['12 rue Haute', '69003', 'LYON']],
+    ['12 rue de France\n97200 FORT DE FRANCE', ['12 rue de France', '97200', 'FORT DE FRANCE']],
+    ['BP 12345, F-95700 Roissy-en-France', ['BP 12345', '95700', 'Roissy-en-France']],
+    ['12 rue Haute, Lyon 69003', ['12 rue Haute', '69003', 'Lyon']],
+    ["8 bis av. de l'Église 13001 Marseille", ["8 bis av. de l'Église", '13001', 'Marseille']],
+    ['12345 route de Lyon', [null, null, null]],
+    ['69003 Lyon', [null, null, null]],
+    ['12 rue Haute, Lyon', [null, null, null]],
+  ])('reads « %s »', async (address, parts) => {
+    const [found] = await rows<{ street: string; postal_code: string; city: string }>('SELECT * FROM app.address_parts($1)', [address]);
+    expect([found!.street, found!.postal_code, found!.city]).toEqual(parts);
+  });
 });
 
 describe('the documents of a creditor', () => {

@@ -853,6 +853,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
         email: null,
         telephone: null,
         adresse: null,
+        code_postal: null,
+        ville: null,
         numero_facture: 'N°',
         date_emission: 'Date',
         date_echeance: 'Échéance',

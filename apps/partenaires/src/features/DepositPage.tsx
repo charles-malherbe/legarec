@@ -5,7 +5,7 @@ import { useState } from 'react';
 import css from '../app/Portal.module.css';
 import { useChange } from '../app/data';
 
-const TEMPLATE = 'debiteur;siret;email;telephone;adresse;numero_facture;date_emission;date_echeance;montant_ttc\r\n';
+const TEMPLATE = 'debiteur;siret;email;telephone;adresse;code_postal;ville;numero_facture;date_emission;date_echeance;montant_ttc\r\n';
 
 export function DepositPage() {
   const [mode, setMode] = useState<'one' | 'batch'>('one');

@@ -1,4 +1,4 @@
-import { IMPORT_COLUMNS, type DepositItem, type ImportColumn, type ImportReport, directs } from '@legarec/contracts';
+import { ADDED_IMPORT_COLUMNS, IMPORT_COLUMNS, type DepositItem, type ImportColumn, type ImportReport, directs } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { done, forbidden, notFound } from '../http';
 import { currentSession } from '../state';
@@ -58,6 +58,8 @@ const WORDS: Record<ImportColumn, RegExp> = {
   email: /mail/iu,
   telephone: /t[ée]l/iu,
   adresse: /adresse/iu,
+  code_postal: /postal|^cp$/iu,
+  ville: /ville|commune/iu,
   numero_facture: /n°|num[ée]ro|facture/iu,
   date_emission: /[ée]mis|[ée]mission/iu,
   date_echeance: /[ée]ch[ée]ance/iu,
@@ -105,7 +107,7 @@ export const depositHandlers = [
       .split(first.includes(';') ? ';' : ',')
       .map((name) => name.trim())
       .filter(Boolean);
-    const missing = first ? IMPORT_COLUMNS.filter((column) => !headers.some((name) => name.toLowerCase() === column)) : [];
+    const missing = first ? IMPORT_COLUMNS.filter((column) => !ADDED_IMPORT_COLUMNS.has(column) && !headers.some((name) => name.toLowerCase() === column)) : [];
     const report: ImportReport = missing.length
       ? {
           id,
