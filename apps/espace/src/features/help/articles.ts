@@ -531,8 +531,8 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Dans [Débiteurs](/debiteurs), cochez un ou plusieurs dossiers.',
-              'Dans « Actions groupées », choisissez « Attribuer à… » puis le gestionnaire, ou « Moi-même ». La liste montre les comptes actifs de l’équipe (Directeur, Responsable, gestionnaires), comme le filtre « Gestionnaire » de la liste.',
-              'Cliquez sur « Attribuer ». Moins de 10 dossiers : c’est fait tout de suite, et « Annuler » dans le message les rend à leurs gestionnaires. À partir de 10 dossiers, une confirmation dit combien.',
+              'Dans « Actions groupées », ouvrez « Attribuer à… » et cliquez sur le gestionnaire, ou sur « Moi-même » : les dossiers cochés lui sont attribués. La liste montre les comptes actifs de l’équipe (Directeur, Responsable, gestionnaires), comme le filtre « Gestionnaire » de la liste.',
+              'Moins de 10 dossiers : c’est fait tout de suite, et « Annuler » dans le message les rend à leurs gestionnaires. À partir de 10 dossiers, une confirmation dit combien.',
             ],
           },
           {

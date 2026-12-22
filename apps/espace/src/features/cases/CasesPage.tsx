@@ -22,10 +22,10 @@ import {
 } from '@legarec/contracts';
 import { euros } from './amounts';
 import {
+  MenuActions,
   Avatar,
   Badge,
   Bouton,
-  Champ,
   PageHeader,
   Pagination,
   Tableau,
@@ -140,7 +140,6 @@ export function CasesPage() {
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
   const [selected, setSelected] = useState<string[]>([]);
-  const [target, setTarget] = useState('');
   // A tab picked, or opened by a link, starts on its first page with nothing selected.
   const [shown, setShown] = useState(tab);
   if (shown !== tab) {
@@ -251,7 +250,6 @@ export function CasesPage() {
     const run = async () => {
       await change('/cases/assign', { body: { ids, officerId } });
       setSelected([]);
-      setTarget('');
       // Back to whoever held each case; a case held by nobody cannot be given back to nobody.
       const undo = before.every((item) => item.officerId)
         ? () => {
@@ -453,28 +451,16 @@ export function CasesPage() {
           </span>
           {groups && <Bouton variant="dark" size="sm" label="Envoyer une relance" onPress={() => void sendReminders()} />}
           {mayAssign && (
-            <>
-              <Champ
-                label="Attribuer à"
-                hideLabel
-                type="select"
-                value={target}
-                options={[{ value: '', label: 'Attribuer à…' }, { value: user.userId, label: 'Moi-même' }, ...colleagues]}
-                onChange={setTarget}
-              />
-              <Bouton
-                variant="dark"
-                size="sm"
-                label="Attribuer"
-                disabled={!target}
-                onPress={() =>
-                  assign(
-                    target,
-                    target === user.userId ? personName(user.firstName, user.lastName) : (colleagues.find((item) => item.value === target)?.label ?? ''),
-                  )
-                }
-              />
-            </>
+            // One button (22/12/2026): the name picked is the assignment. A menu, not a list: the arrows go through the names, only a choice acts.
+            <MenuActions
+              variant="dark"
+              size="sm"
+              label="Attribuer à…"
+              items={[{ value: user.userId, label: 'Moi-même', name: personName(user.firstName, user.lastName) }, ...colleagues].map((person) => ({
+                label: person.label,
+                onPress: () => assign(person.value, 'name' in person ? person.name : person.label),
+              }))}
+            />
           )}
           {groups && <Bouton variant="danger" size="sm" label="Passer en contentieux" onPress={toLitigation} />}
           <Bouton variant="dark" size="sm" label="Désélectionner" onPress={() => setSelected([])} />
