@@ -54,6 +54,9 @@ import { SHOWN_STATUS } from './shown-status';
 import { brokenPromises, riskOf } from './risk';
 import { scenarioSteps } from './scenario';
 import { ScenariosService, type ScenarioChoice } from '../reminders/scenarios.service';
+import { aiSettings } from '../../ai/ai.jobs';
+import { CREDITOR_REQUEST_FEATURE } from '../../ai/creditor-request.jobs';
+import { aiSetup } from '../../ai/provider';
 import { SettingValues } from '../settings/values';
 import { readServices } from '../settings/services';
 import { CONFIG, type Config } from '../../platform/config/config';
@@ -528,6 +531,7 @@ export class CasesService {
       creditorAccounts: await creditorAccountsOf(tx, row.creditor_id),
       creditorContact: await creditorContactOf(tx, row.creditor_id),
       creditorRequests: await creditorRequestsOf(tx, id),
+      creditorRequestAi: aiSetup(services.ai) !== null && aiSettings(await SettingValues.read(tx), CREDITOR_REQUEST_FEATURE).on,
     };
   }
 

@@ -403,6 +403,8 @@ export const caseDetail = caseListItem.extend({
   creditorContact: z.object({ id: z.string(), name: z.string(), email: z.string() }).nullable(),
   /** The requests of the case, open ones first; a cancelled one is not shown. */
   creditorRequests: z.array(creditorRequestItem),
+  /** « Rédiger avec l'IA » in « Demander au créancier » may be asked: the assistant in service and « Demandes au créancier » on. */
+  creditorRequestAi: z.boolean(),
 });
 export type CaseDetail = z.infer<typeof caseDetail>;
 /** No code when none of the keys opens it any more. */

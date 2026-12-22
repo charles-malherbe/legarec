@@ -342,6 +342,13 @@ const firmCatalogue = (): SettingGroup[] => [
                 'Modèle du PDF et de l’export Excel proposé dans Rapports à partir d’une phrase, avec les seules parties que les rapports calculent ; aucun chiffre ni nom n’est envoyé, le modèle est relu avant d’être enregistré',
                 false,
               ),
+              // 22/12/2026: off until the firm chooses it; the note of the colleague, masked, and the debt leave.
+              sw(
+                'ia11',
+                'Demandes au créancier',
+                'Message proposé dans « Demander au créancier » à partir de votre note et du dossier (montants, numéros de facture), sans nom ni coordonnée, à relire avant l’envoi',
+                false,
+              ),
             ],
           ),
           block('guards', 'Garde-fous', 'Règles fixes, non désactivables. Textes et périmètre à valider avec votre juriste et votre DPO.', [

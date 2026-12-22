@@ -1,20 +1,25 @@
 import {
   askedTopic,
+  CREDITOR_REQUEST_NOTE_MAX,
   companyName,
   CREDITOR_REQUEST_STATES,
   CREDITOR_REQUEST_TOPICS,
+  creditorRequestAsk,
+  creditorRequestAsked,
   creditorRequestBody,
+  creditorRequestSuggestion,
   formatDate,
   fullName,
   type AskedTopic,
   type CaseDetail,
   type CreditorRequestItem,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, FenetreModale, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, FenetreModale, SuggestionIA, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { ApiError } from '../../app/api';
+import { api, ApiError } from '../../app/api';
 import { useChange } from '../../app/data';
 
 const TOPICS = askedTopic.options.map((value) => ({ value, label: CREDITOR_REQUEST_TOPICS[value] }));
@@ -47,6 +52,7 @@ export function CreditorRequest({ data, onClose }: { data: CaseDetail; onClose: 
   const [text, setText] = useState('');
   const [error, setError] = useState<string | undefined>();
   const [refusal, setRefusal] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
   const accounts = data.creditorAccounts;
   // Without any active account in the space: the main contact, by e-mail (question 351).
   const contact = accounts === 0 ? data.creditorContact : null;
@@ -54,7 +60,9 @@ export function CreditorRequest({ data, onClose }: { data: CaseDetail; onClose: 
   const recipient = contact ? `${contact.name} (${contact.email}), contact principal, par e-mail` : `Espace créancier · ${accountsText(accounts)}`;
   const post = async () => {
     try {
-      await change(`/cases/${data.id}/creditor-requests`, { body: { topic, text, accounts, ...(contact ? { contact: contact.id } : {}) } });
+      await change(`/cases/${data.id}/creditor-requests`, {
+        body: { topic, text, accounts, ...(contact ? { contact: contact.id } : {}), ...(draft ? { draft } : {}) },
+      });
     } catch (failure) {
       const reason = refusalOf(failure);
       if (!reason) throw failure;
@@ -111,6 +119,7 @@ export function CreditorRequest({ data, onClose }: { data: CaseDetail; onClose: 
               />
             )}
             <Champ label="Message" type="textarea" rows={5} required value={text} error={error} onChange={setText} />
+            <RequestAssistant data={data} topic={topic} text={text} onText={setText} onDraft={setDraft} />
             {topic === 'PLAN_AGREEMENT' && (
               <Alerte
                 tone="info"
@@ -133,6 +142,147 @@ export function CreditorRequest({ data, onClose }: { data: CaseDetail; onClose: 
         </div>
       </div>
     </FenetreModale>
+  );
+}
+
+/** The draft proposed for this request, and whether it is in « Message »: said to the API with the request. */
+interface Draft {
+  id: string;
+  applied: boolean;
+}
+/** Beyond, the screen stops waiting for the draft. */
+const WAIT_MS = 90_000;
+const DRAFT_FAILURES = {
+  SUGGESTED: 'L’IA n’a pas pu rédiger la demande. Reformulez votre note, ou écrivez le message vous-même.',
+  FAILED: 'L’IA n’a pas pu rédiger la demande. Reformulez votre note, ou écrivez le message vous-même.',
+  REFUSED_BY_GUARD: 'Le brouillon a été écarté par un garde-fou de l’IA. Reformulez votre note, ou écrivez le message vous-même.',
+  OVER_BUDGET: 'Le budget mensuel de l’IA est atteint : écrivez le message vous-même.',
+} as const;
+
+/**
+ * « Rédiger avec l’IA » (22/12/2026): from what is typed in « Message » and the debt of the case, a draft shown as a
+ * suggestion to check. « Appliquer » puts it in the field, « Annuler » puts back what was typed; nothing leaves without
+ * « Envoyer la demande » and its confirmation.
+ */
+function RequestAssistant({
+  data,
+  topic,
+  text,
+  onText,
+  onDraft,
+}: {
+  data: CaseDetail;
+  topic: AskedTopic;
+  text: string;
+  onText: (text: string) => void;
+  onDraft: (draft: Draft | null) => void;
+}) {
+  const change = useChange();
+  const toast = useToast();
+  const [asked, setAsked] = useState<{ id: string; expired: boolean } | null>(null);
+  const [sending, setSending] = useState(false);
+  const [status, setStatus] = useState<'proposed' | 'applied' | 'ignored'>('proposed');
+  /** What was typed before « Appliquer ». */
+  const [before, setBefore] = useState('');
+  const path = asked ? `/cases/${data.id}/creditor-requests/ai-draft/${asked.id}` : '';
+  const { data: found, isError } = useQuery({
+    queryKey: [path],
+    enabled: asked !== null,
+    queryFn: () => api(creditorRequestSuggestion, path, { background: true }),
+    refetchInterval: (query) => (asked && !asked.expired && query.state.data?.waiting !== false ? 2_000 : false),
+  });
+  const waiting = asked !== null && !asked.expired && !isError && found?.waiting !== false;
+  const last = found?.last ?? null;
+
+  const ask = async () => {
+    const body = creditorRequestAsk.safeParse({ topic, note: text });
+    if (!body.success) {
+      toast({ tone: 'danger', message: body.error.issues[0]?.message ?? 'Votre note est trop longue.' });
+      return;
+    }
+    setSending(true);
+    try {
+      const { id } = await change(`/cases/${data.id}/creditor-requests/ai-draft`, { body: body.data, schema: creditorRequestAsked });
+      setStatus('proposed');
+      setAsked({ id, expired: false });
+      onDraft({ id, applied: false });
+      window.setTimeout(() => setAsked((current) => (current?.id === id ? { id, expired: true } : current)), WAIT_MS);
+    } catch (error) {
+      const code = error instanceof ApiError ? (error.body as { code?: string } | null)?.code : null;
+      toast({
+        tone: 'danger',
+        message:
+          code === 'AI_OFF'
+            ? 'L’assistant IA est désactivé pour les demandes au créancier : écrivez le message vous-même.'
+            : code === 'CASE_CLOSED'
+              ? 'Le dossier est clos : rouvrez la page.'
+              : error instanceof ApiError && error.status === 429
+                ? 'Trop de brouillons en une heure : réessayez plus tard.'
+                : 'Le brouillon n’a pas pu être demandé. Réessayez dans un instant.',
+      });
+    } finally {
+      setSending(false);
+    }
+  };
+  const settle = (next: typeof status) => {
+    setStatus(next);
+    if (asked) onDraft({ id: asked.id, applied: next === 'applied' });
+  };
+
+  return (
+    <>
+      <div className={layout.tightStack}>
+        <span>
+          <Bouton
+            variant="secondary"
+            size="sm"
+            icon="sparkle"
+            label={last ? 'Proposer un autre texte' : 'Rédiger avec l’IA'}
+            disabled={!data.creditorRequestAi || text.length > CREDITOR_REQUEST_NOTE_MAX}
+            loading={sending || waiting}
+            onPress={() => void ask()}
+          />
+        </span>
+        <span className={layout.muted}>
+          {data.creditorRequestAi
+            ? 'Notez l’essentiel dans « Message » : l’IA le met en forme, avec les montants du dossier. Les noms et coordonnées connus du dossier sont masqués avant l’envoi à l’IA.'
+            : 'Aide à la rédaction désactivée : « Demandes au créancier » s’active dans Paramètres › Assistant IA.'}
+        </span>
+      </div>
+      {waiting ? (
+        <p role="status" className={layout.muted}>
+          Brouillon en cours de préparation…
+        </p>
+      ) : last?.outcome === 'SUGGESTED' && last.text ? (
+        <SuggestionIA
+          title="Brouillon de la demande"
+          status={status}
+          note="Proposé par l’IA, à vérifier : relisez et complétez le message avant de l’envoyer."
+          appliedText="Brouillon placé dans « Message »."
+          ignoredText="Brouillon ignoré."
+          onApply={() => {
+            setBefore(text);
+            onText(last.text!);
+            settle('applied');
+          }}
+          onIgnore={() => settle('ignored')}
+          onUndo={() => {
+            if (status === 'applied') onText(before);
+            settle('proposed');
+          }}
+        >
+          {status === 'proposed' && last.text.split(/\n+/u).map((line, index) => <p key={index}>{line}</p>)}
+        </SuggestionIA>
+      ) : last ? (
+        <p role="status" className={layout.muted}>
+          {DRAFT_FAILURES[last.outcome]}
+        </p>
+      ) : asked && (asked.expired || isError) ? (
+        <p role="status" className={layout.muted}>
+          Aucun brouillon n’est arrivé. Réessayez, ou écrivez le message vous-même.
+        </p>
+      ) : null}
+    </>
   );
 }
 

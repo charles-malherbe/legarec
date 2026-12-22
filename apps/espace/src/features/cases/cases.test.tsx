@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { resetCalls } from '../../mocks/routes/calls';
-import { addressChecks, changedDetails, checkedEmails, resetCases } from '../../mocks/routes/cases';
+import { addressChecks, assistant, changedDetails, checkedEmails, resetCases } from '../../mocks/routes/cases';
 import { creditorFacts } from '../../mocks/routes/creditorFacts';
 import { resetSettings } from '../../mocks/routes/settings';
 import { ALL_DELEGATIONS, state } from '../../mocks/state';
@@ -960,6 +960,34 @@ it('asks the creditor in its space from the case file, after a confirmation with
   const body = { topic: 'OTHER', text: 'Bonjour', accounts: 1 };
   expect((await call('ad', '/cases/demo/creditor-requests', body)).status).toBe(403);
   expect((await call('cl', '/cases/demo/creditor-requests', { ...body, accounts: 2 })).status).toBe(409);
+});
+it('proposes a text for the request to the creditor, applied and undone by a click, never sent by itself (22/12/2026)', async () => {
+  openAs('cl', '/debiteurs/demo');
+  await userEvent.click(await screen.findByRole('button', { name: 'Demander au créancier' }));
+  const message = screen.getByLabelText(/^Message/);
+  await userEvent.type(message, 'bon de livraison svp');
+  await userEvent.click(screen.getByRole('button', { name: 'Rédiger avec l’IA' }));
+  const draft = within(await screen.findByRole('region', { name: 'Brouillon de la demande' }));
+  expect(message).toHaveValue('bon de livraison svp');
+  await userEvent.click(draft.getByRole('button', { name: 'Appliquer' }));
+  expect((message as HTMLTextAreaElement).value).toMatch(/bon de livraison signé/);
+  await userEvent.click(draft.getByRole('button', { name: 'Annuler' }));
+  expect(message).toHaveValue('bon de livraison svp');
+  await userEvent.click(draft.getByRole('button', { name: 'Ignorer' }));
+  expect(draft.getByText('Brouillon ignoré.')).toBeVisible();
+  // Another request says nothing of what is needed: it has to be noted first.
+  await userEvent.selectOptions(screen.getByLabelText('Demande'), 'OTHER');
+  await userEvent.clear(message);
+  await userEvent.click(screen.getByRole('button', { name: 'Proposer un autre texte' }));
+  expect(await screen.findByText(/Notez en quelques mots ce que vous demandez/)).toBeVisible();
+});
+it('says why the help is off when the firm did not switch it on', async () => {
+  onTestFinished(() => void (assistant.creditorRequests = true));
+  assistant.creditorRequests = false;
+  openAs('cl', '/debiteurs/demo');
+  await userEvent.click(await screen.findByRole('button', { name: 'Demander au créancier' }));
+  expect(screen.getByRole('button', { name: 'Rédiger avec l’IA' })).toBeDisabled();
+  expect(screen.getByText(/s’active dans Paramètres › Assistant IA/)).toBeVisible();
 });
 it('asks the main contact by e-mail when the space of the creditor has no active account (question 351)', async () => {
   onTestFinished(() => void vi.restoreAllMocks());
