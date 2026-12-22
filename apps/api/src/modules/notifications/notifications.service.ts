@@ -207,15 +207,15 @@ export class NotificationsService {
             };
           case 'BANK_CONSENT_ENDING':
             return {
-              text: 'Comptabilité : l’accord donné à la banque pour lire le compte dédié prend fin dans moins de dix jours. Déconnectez puis reconnectez la banque pour le renouveler.',
-              meta: 'Comptabilité',
+              text: 'Trésorerie : l’accord donné à la banque pour lire le compte dédié prend fin dans moins de dix jours. Déconnectez puis reconnectez la banque pour le renouveler.',
+              meta: 'Trésorerie',
               href: '/comptabilite?onglet=banque',
               cta: 'Ouvrir la banque',
             };
           case 'BANK_FEED_FAILED':
             return {
-              text: 'Comptabilité : la lecture du compte dédié a échoué, ou la banque demande de redonner l’accord. Les virements ne sont plus lus tant que ce n’est pas réglé : ouvrez la banque, reconnectez-la si besoin, ou importez le relevé.',
-              meta: 'Comptabilité',
+              text: 'Trésorerie : la lecture du compte dédié a échoué, ou la banque demande de redonner l’accord. Les virements ne sont plus lus tant que ce n’est pas réglé : ouvrez la banque, reconnectez-la si besoin, ou importez le relevé.',
+              meta: 'Trésorerie',
               href: '/comptabilite?onglet=banque',
               cta: 'Ouvrir la banque',
             };

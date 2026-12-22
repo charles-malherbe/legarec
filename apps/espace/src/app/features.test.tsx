@@ -40,8 +40,7 @@ const MENU = [
   '/documents/courriers',
   '/documents',
   '/facturation',
-  '/facturation/reversements',
-  '/comptabilite',
+  '/tresorerie',
 ];
 
 /** The routes the API answers, as its contract describes them. */
@@ -306,7 +305,7 @@ describe('with the API of these parts, or in development', () => {
   it('offers a claims officer only what the role opens: no « Finances »', async () => {
     simulated();
     openAs('hb', '/');
-    expect(await menu()).toEqual(MENU.filter((href) => !/^\/(?:facturation|comptabilite)/u.test(href)));
+    expect(await menu()).toEqual(MENU.filter((href) => !/^\/(?:facturation|tresorerie)/u.test(href)));
     expect(screen.queryByRole('button', { name: 'Finances' })).toBeNull();
   });
   it('arranges « Créer » as the menu, each letter opening its action while the list is open', async () => {

@@ -8,19 +8,22 @@ mockApi();
 beforeEach(resetAccounting);
 const inDialog = async () => within(await screen.findByRole('alertdialog'));
 
-describe('Comptabilité (17/12/2026)', () => {
+describe('Trésorerie: commission and bank (17/12/2026)', () => {
   beforeEach(() => setMatching('OFF'));
 
-  it('sits in « Finances », after « Facturation » and « Reversements »', async () => {
-    openAs('ad', '/comptabilite');
-    expect(await screen.findByRole('heading', { name: 'Comptabilité', level: 1 })).toBeVisible();
+  it('sits in « Finances », after « Facturation », Reversements and Comptabilité being its sections (22/12/2026)', async () => {
+    openAs('ad', '/tresorerie?onglet=commission');
+    expect(await screen.findByRole('heading', { name: 'Trésorerie', level: 1 })).toBeVisible();
     const links = screen.getAllByRole('link').map((link) => link.textContent ?? '');
     const billing = links.findIndex((text) => text.startsWith('Facturation'));
-    expect(links[billing + 2]).toMatch(/^Comptabilité/u);
+    expect(links[billing + 1]).toMatch(/^Trésorerie/u);
+    expect(links.filter((text) => /^(?:Reversements|Comptabilité)/u.test(text))).toEqual([]);
+    const sections = within(screen.getByRole('tablist', { name: 'Sections de la trésorerie' }));
+    expect(sections.getAllByRole('tab').map((item) => item.textContent?.replace(/\d+$/u, ''))).toEqual(['Reversements', 'Banque', 'Commission']);
   });
 
   it('issues the commission draft of a creditor, as confirmed with its totals', async () => {
-    openAs('ad', '/comptabilite');
+    openAs('ad', '/tresorerie?onglet=commission');
     const draft = await screen.findByRole('table', { name: 'Brouillon de commission de Matériaux Delta' });
     expect(within(draft).getAllByText('LGR-2026-00142')).toHaveLength(2);
     await userEvent.click(screen.getByRole('button', { name: 'Émettre la facture' }));
@@ -54,7 +57,7 @@ describe('Comptabilité (17/12/2026)', () => {
   });
 
   it('is refused to a claims officer', async () => {
-    openAs('hb', '/comptabilite');
+    openAs('hb', '/tresorerie?onglet=commission');
     expect(await screen.findByRole('heading', { name: 'Accès réservé' })).toBeVisible();
   });
 });
@@ -117,11 +120,23 @@ describe('« Propositions » de Banque (18/12/2026)', () => {
   });
 });
 
-it('opens the bank from the transfers left to associate, among the key figures (22/12/2026)', async () => {
-  openAs('ad', '/comptabilite');
+it('opens a section from what is left to do, among the key figures (22/12/2026)', async () => {
+  openAs('ad', '/tresorerie');
   const figures = within(await screen.findByRole('region', { name: 'Chiffres clés' }));
-  expect(await figures.findByText('Commission facturée')).toBeVisible();
-  expect(figures.getByText(/bascule/)).toBeVisible();
   await userEvent.click(await figures.findByRole('button', { name: /^Virements à associer/ }));
   expect(screen.getByRole('tab', { name: /^Banque/ })).toHaveAttribute('aria-selected', 'true');
+  await userEvent.click(figures.getByRole('button', { name: /^Commission à facturer/ }));
+  expect(screen.getByRole('tab', { name: /^Commission/ })).toHaveAttribute('aria-selected', 'true');
+  await userEvent.click(figures.getByRole('button', { name: /^À verser aux créanciers/ }));
+  expect(await screen.findByRole('table', { name: 'Reversements du lot à valider' })).toBeVisible();
+});
+
+it.each([
+  ['/facturation/reversements', /^Reversements/],
+  ['/comptabilite', /^Commission/],
+  ['/comptabilite?onglet=banque&ref=accord', /^Banque/],
+])('leads the former address %s to its section', async (path, section) => {
+  openAs('ad', path);
+  expect(await screen.findByRole('heading', { name: 'Trésorerie', level: 1 })).toBeVisible();
+  expect(screen.getByRole('tab', { name: section })).toHaveAttribute('aria-selected', 'true');
 });

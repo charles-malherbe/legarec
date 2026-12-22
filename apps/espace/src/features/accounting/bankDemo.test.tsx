@@ -14,14 +14,14 @@ beforeEach(() => {
 const inDialog = async () => within(await screen.findByRole('alertdialog'));
 const show = async (tab: RegExp) => userEvent.click(screen.getByRole('tab', { name: tab }));
 
-describe('Comptabilité › Banque while the reading is « Simulé » in production (19/12/2026)', () => {
+describe('Trésorerie › Banque while the reading is « Simulé » in production (19/12/2026)', () => {
   it('shows examples under a notice, pointed on the screen only', async () => {
     const asked: string[] = [];
     server.events.on('request:start', ({ request }) => {
       const { pathname } = new URL(request.url);
       if (request.method !== 'GET' || pathname.endsWith('/proposals') || pathname === '/api/search') asked.push(pathname);
     });
-    openAs('ad', '/comptabilite?onglet=banque');
+    openAs('ad', '/tresorerie?onglet=banque');
     expect(await screen.findByText('Démonstration')).toBeVisible();
     expect(screen.getByText('Connectée')).toBeVisible();
 
@@ -49,7 +49,7 @@ describe('Comptabilité › Banque while the reading is « Simulé » in product
   });
 
   it('reads the account again: one more credit, once; disconnects and connects', async () => {
-    openAs('ad', '/comptabilite?onglet=banque');
+    openAs('ad', '/tresorerie?onglet=banque');
     await userEvent.click(await screen.findByRole('button', { name: 'Synchroniser maintenant' }));
     expect(await screen.findByText('ATELIERS VERNE')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Synchroniser maintenant' }));
@@ -60,7 +60,7 @@ describe('Comptabilité › Banque while the reading is « Simulé » in product
   });
 
   it('leaves the import real, offers no export, and counts nothing fictitious at the top', async () => {
-    openAs('cl', '/comptabilite?onglet=banque');
+    openAs('cl', '/tresorerie?onglet=banque');
     expect(await screen.findByRole('button', { name: 'Importer le relevé' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Exporter le rapprochement' })).toBeNull();
     expect(screen.getByRole('tab', { name: /^Banque/u }).textContent).not.toMatch(/[1-9]/u);
@@ -68,7 +68,7 @@ describe('Comptabilité › Banque while the reading is « Simulé » in product
 
   it('gives way to the operations of the firm', async () => {
     setBankDemo(false);
-    openAs('ad', '/comptabilite?onglet=banque');
+    openAs('ad', '/tresorerie?onglet=banque');
     expect(await screen.findByText('Connexion à la banque')).toBeVisible();
     expect(screen.queryByText('Démonstration')).toBeNull();
   });

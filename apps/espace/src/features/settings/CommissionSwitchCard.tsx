@@ -7,7 +7,7 @@ import { useApi, useChange } from '../../app/data';
 
 /**
  * « Date de bascule » (Paramètres › Facturation, 17/12/2026): from that day, the remittances keep no commission any more
- * and the commission of each creditor is invoiced each month (Comptabilité › Commission). The Director alone, in their
+ * and the commission of each creditor is invoiced each month (Trésorerie › Commission). The Director alone, in their
  * own name, with a proof of identity; never a day that would put a payment in both regimes.
  */
 export function CommissionSwitchCard() {
@@ -67,7 +67,7 @@ export function CommissionSwitchCard() {
       title="Date de bascule de la commission"
       description={
         data.switchOn
-          ? `Depuis le ${formatDate(data.switchOn)}, la commission est facturée chaque mois (Comptabilité › Commission) et n’est plus retenue sur les reversements.`
+          ? `Depuis le ${formatDate(data.switchOn)}, la commission est facturée chaque mois (Trésorerie › Commission) et n’est plus retenue sur les reversements.`
           : 'Aucune date : la commission est retenue sur chaque reversement, comme aujourd’hui.'
       }
       badge={data.switchOn ? formatDate(data.switchOn) : 'Non fixée'}

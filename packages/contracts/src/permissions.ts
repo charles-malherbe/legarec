@@ -135,7 +135,7 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
     rows: [
       row('Facturation et reversements', [yes(), delegated(), no()]),
       // Comptabilité (17/12/2026): the rights of Facturation; the switch-over of the commission, the Director alone.
-      row('Comptabilité : commission mensuelle et banque', [yes(), delegated(), no()]),
+      row('Trésorerie : banque et commission mensuelle', [yes(), delegated(), no()]),
       row('Date de bascule de la commission', [yes(), no(), no()], 'Jamais par délégation.'),
       row('Registre des données personnelles (RGPD)', [yes(), delegated(), no()]),
       // Question 248.

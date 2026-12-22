@@ -61,7 +61,7 @@ describe('the error pages of the espace (14/12/2026)', () => {
   });
 
   it('keep the shell around a page refused to the role, with whom to ask', async () => {
-    openAs('hb', '/facturation/reversements');
+    openAs('hb', '/tresorerie');
     const title = await screen.findByRole('heading', { level: 1, name: 'Accès réservé' });
     expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument();
     const card = title.closest('section') as HTMLElement;

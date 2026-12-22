@@ -294,7 +294,6 @@ export function BillingPage() {
         stats={statistics.data && !statistics.error ? invoiceFigures(statistics.data, focus, (next) => showList({ tab: 'INVOICE', focus: next })) : []}
         actions={[
           { label: 'Modèles', href: '/parametres/modeles' },
-          { label: 'Reversements', href: '/facturation/reversements' },
           {
             label: creating ? 'Fermer la création' : 'Créer depuis un modèle',
             primary: !creating,
@@ -882,7 +881,7 @@ function DocumentCreator({
               title="Émise par le reversement"
               text="La facture de commission est émise à la validation du lot de reversements, et déduite des sommes reversées : choisissez un autre modèle pour une facture saisie à la main."
               actionLabel="Ouvrir les reversements"
-              actionHref="/facturation/reversements"
+              actionHref="/tresorerie"
             />
           )}
           <div className={css.bar}>

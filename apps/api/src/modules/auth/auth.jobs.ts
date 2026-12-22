@@ -43,7 +43,7 @@ export function directorAlertDescription(support: number, debtorAccess: boolean,
     ...(support === 1 ? ["un compte de l'équipe a été dépanné par quelqu'un d'autre que son titulaire"] : []),
     ...(support > 1 ? [`${support} dépannages de comptes de l'équipe ont été faits par quelqu'un d'autre que leur titulaire`] : []),
     ...(debtorAccess ? ['plus de 200 échecs de connexion en une heure au portail de paiement : les adresses en cause sont suspendues 15 minutes'] : []),
-    // Comptabilité › Banque (18/12/2026): the reading failed, or the consent of the bank must be given again.
+    // Trésorerie › Banque (18/12/2026): the reading failed, or the consent of the bank must be given again.
     ...(bank.failed ? ['la lecture du compte dédié a échoué ou la banque demande de redonner son accord : les virements ne sont plus lus'] : []),
     ...(bank.consent ? ["l'accord donné à la banque pour lire le compte dédié prend fin dans moins de dix jours"] : []),
   ];
@@ -207,7 +207,7 @@ export function accountJobs({ keys, portals, mail }: Parts): Record<string, JobD
             title: security ? 'Alerte de sécurité' : 'Alerte de la banque',
             description: directorAlertDescription(support, debtorAccess, bank),
             service: !security
-              ? 'Comptabilité › Banque'
+              ? 'Trésorerie › Banque'
               : debtorAccess && !support
                 ? 'Portail de paiement'
                 : debtorAccess

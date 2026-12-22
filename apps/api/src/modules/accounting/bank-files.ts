@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
 /**
- * Statements of the dedicated account imported by hand (Comptabilité › Banque, 17/12/2026), when no connection reads it:
+ * Statements of the dedicated account imported by hand (Trésorerie › Banque, 17/12/2026), when no connection reads it:
  * CAMT.053 (ISO 20022, XML) or OFX (1.x SGML or 2.x XML). Read without any library nor any entity of the file: a document
  * type or an entity declared is refused (no expansion, nothing fetched). Only what Legarec keeps of a line is read.
  */
@@ -189,8 +189,7 @@ function cells(line: string, separator: string): string[] {
     } else if (char === '"' && current.trim() === '') {
       quoted = true;
       current = '';
-    }
-    else if (char === separator) {
+    } else if (char === separator) {
       out.push(current);
       current = '';
     } else current += char;
@@ -237,7 +236,9 @@ function csvStatement(text: string): Statement {
         separator = candidate;
         found = at;
         // Every column that completes the label, in the order of the file.
-        extras = names.flatMap((name, position) => ((COLUMNS.extra as readonly string[]).includes(name) && !Object.values(at).includes(position) ? [position] : []));
+        extras = names.flatMap((name, position) =>
+          (COLUMNS.extra as readonly string[]).includes(name) && !Object.values(at).includes(position) ? [position] : [],
+        );
         if (at.extra !== undefined && !extras.includes(at.extra)) extras.unshift(at.extra);
         extras.sort((left, right) => left - right);
         break;
@@ -245,7 +246,11 @@ function csvStatement(text: string): Statement {
     }
   }
   if (start < 0) throw new StatementError('UNREADABLE');
-  const account = lines.slice(0, start).map((line) => ibanOf(/\b([A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,4})?)\b/u.exec(line)?.[1])).find(Boolean) ?? null;
+  const account =
+    lines
+      .slice(0, start)
+      .map((line) => ibanOf(/\b([A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,4})?)\b/u.exec(line)?.[1]))
+      .find(Boolean) ?? null;
   const rows = lines.slice(start + 1).filter((line) => line.trim() !== '');
   if (rows.length > STATEMENT_LINES_MAX) throw new StatementError('TOO_MANY');
   const seen = new Map<string, number>();

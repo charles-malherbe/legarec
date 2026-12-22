@@ -274,7 +274,7 @@ export class Ledgers {
 
   /**
    * Records a payment, allocated as of the day it was received. The case is one the person acts on (checked before). Its
-   * identifier back: a credit of the dedicated account names the payment it became (Comptabilité › Banque, 17/12/2026).
+   * identifier back: a credit of the dedicated account names the payment it became (Trésorerie › Banque, 17/12/2026).
    */
   async record(caseId: string, body: NewPayment, today: Day = dayOf(new Date())): Promise<string> {
     const { tx } = this.database;
