@@ -581,10 +581,11 @@ describe('follow-up of the plans (17/12/2026)', () => {
    * expires at the end of the next such day (`sendingDeadline`). A date written here would be days late, or early.
    */
   const inHours = () => {
-    const hours = contactHours(() => '');
-    let day = today;
-    while (hours.outsideHours('EMAIL', day, '10:30')) day = addDays(day, 1);
-    return new Date(startOfDay(day).getTime() + 10.5 * 3_600_000);
+    // Not a range of hours: those by default apply (an empty one would close the day).
+    const hours = contactHours(() => 'défaut');
+    const days = Array.from({ length: 7 }, (_, index) => addDays(today, index));
+    const open = days.find((day) => !hours.outsideHours('EMAIL', day, '10:30'))!;
+    return new Date(startOfDay(open).getTime() + 10.5 * 3_600_000);
   };
   let worker: MailWorker;
   beforeAll(async () => {
