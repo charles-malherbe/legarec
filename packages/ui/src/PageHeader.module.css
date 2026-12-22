@@ -35,6 +35,15 @@
   line-height: 1.5;
   color: var(--text-3);
 }
+/* An amount is never cut for who reads larger, nor at 320 px (a page zoomed to 400 %): it wraps there. */
+:root:is([data-a11y='malvoyant'], [data-text-size]:not([data-text-size='100'])) .description {
+  white-space: normal;
+}
+@media (max-width: 359px) {
+  .description {
+    white-space: normal;
+  }
+}
 .actions {
   display: flex;
   flex-wrap: wrap;
