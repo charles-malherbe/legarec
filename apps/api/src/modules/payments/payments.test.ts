@@ -698,6 +698,32 @@ describe('follow-up of the plans (17/12/2026)', () => {
     expect((await call('officerA', 'POST', path, { version: draft.version })).status).toBe(404);
   });
 
+  it('« Supprimer » a plan that ended without being signed; one that was accepted stays, even cancelled (22/12/2026)', async () => {
+    const id = await running(10);
+    const listed = async () => (await plans('officerA')).plans.filter((item) => item.caseId === id);
+    const accepted = (await listed())[0]!;
+    expect(accepted.canDelete).toBe(false);
+    await call('officerA', 'POST', `/payment-plans/${accepted.id}/cancellation`, { reason: 'Erreur', version: accepted.version });
+    const closed = (await listed())[0]!;
+    expect(closed).toMatchObject({ state: 'CANCELLED', canDelete: false });
+    expect((await call('officerA', 'POST', `/payment-plans/${closed.id}/deletion`, { version: closed.version })).status).toBe(409);
+    const balance = planSimulation.parse((await call('officerA', 'GET', `/payment-plans/simulation/${id}`)).body).balance;
+    expect((await call('officerA', 'POST', '/payment-plans', { caseId: id, months: 4, method: 'CHEQUE', expected: balance })).status).toBe(204);
+    const draft = (await listed()).find((item) => item.state === 'WAITING_DEBTOR')!;
+    expect(draft.canDelete).toBe(true);
+    // The Director reads it, and does not act on the case of someone else.
+    expect((await plans('director')).plans.find((item) => item.id === draft.id)).toMatchObject({ canDelete: false });
+    await call('officerA', 'POST', `/payment-plans/${draft.id}/cancellation`, { reason: 'Erreur de saisie', version: draft.version });
+    const ended = (await listed()).find((item) => item.id === draft.id)!;
+    expect(ended).toMatchObject({ state: 'CANCELLED', canDelete: true });
+    const path = `/payment-plans/${ended.id}/deletion`;
+    expect((await call('officerB', 'POST', path, { version: ended.version })).status).toBe(404);
+    expect((await call('director', 'POST', path, { version: ended.version })).status).toBe(403);
+    expect((await call('officerA', 'POST', path, { version: draft.version })).status).toBe(409);
+    expect((await call('officerA', 'POST', path, { version: ended.version })).status).toBe(204);
+    expect((await listed()).map((item) => item.id)).toEqual([closed.id]);
+  });
+
   it('« Modifier le plan » of a running plan: a new version replaces it at once, never a 409, and its approvals are redone', async () => {
     const id = await running(10);
     const plan = (await plans('officerA')).plans.find((item) => item.caseId === id)!;

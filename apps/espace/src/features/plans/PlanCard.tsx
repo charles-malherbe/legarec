@@ -4,7 +4,6 @@ import {
   formatDate,
   formatExact,
   fullName,
-  DISCARDABLE_PLAN_STATES,
   OPEN_PLAN_STATES,
   PLAN_STATE_LABELS,
   planSignatureProof,
@@ -51,6 +50,33 @@ export const installmentBadge = (item: PaymentPlan['installments'][number], toda
 
 /** A plan whose next installment may be recalled: acted on, with one to come, not waiting for an answer. */
 export const remindable = (plan: PaymentPlan) => plan.canAct && Boolean(next(plan)) && (plan.state === 'ON_TRACK' || plan.state === 'DEFAULT');
+
+/**
+ * « Supprimer » a plan never signed (19/12/2026), always confirmed: from its detail, and from the list since 22/12/2026. It
+ * leaves the list; the history keeps that it existed.
+ */
+export function useDiscardPlan() {
+  const change = useChange();
+  const confirm = useConfirm();
+  const toast = useToast();
+  return (plan: PaymentPlan) =>
+    confirm({
+      tone: 'danger',
+      title: `Supprimer l’échéancier de ${debtorName(plan)} ?`,
+      body: `Ce plan n’a jamais été signé : il est effacé avec ses échéances${isOpen(plan) ? ', et le débiteur ne peut plus le signer' : ''}. L’historique du dossier et le journal d’audit gardent la trace de sa suppression.${isOpen(plan) ? ' Les relances continuent selon le scénario du créancier.' : ''}`,
+      confirmLabel: 'Supprimer l’échéancier',
+      details: [
+        { k: 'Débiteur', v: debtorName(plan) },
+        { k: 'Créancier', v: companyName(plan.creditor) },
+        { k: 'Plan', v: `${formatExact(plan.total)} en ${plan.installments.length} mensualités` },
+        { k: 'État', v: PLAN_STATE_LABELS[plan.state] },
+      ],
+      onConfirm: async () => {
+        await change(`/payment-plans/${plan.id}/deletion`, { body: { version: plan.version } });
+        toast({ message: `Échéancier de ${debtorName(plan)} supprimé.` });
+      },
+    });
+}
 
 /**
  * One plan, where it stands and its installments (20/12/2026), with what can be done on it: in Échéanciers beside the list,
@@ -124,24 +150,7 @@ export function PlanCard({
       },
     });
 
-  /** « Supprimer » a plan never signed (19/12/2026): it leaves the list; the history keeps that it existed. */
-  const discard = (plan: PaymentPlan) =>
-    confirm({
-      tone: 'danger',
-      title: `Supprimer l’échéancier de ${debtorName(plan)} ?`,
-      body: 'Ce plan n’a jamais été signé : il est effacé avec ses échéances, et le débiteur ne peut plus le signer. L’historique du dossier et le journal d’audit gardent la trace de sa suppression. Les relances continuent selon le scénario du créancier.',
-      confirmLabel: 'Supprimer l’échéancier',
-      details: [
-        { k: 'Débiteur', v: debtorName(plan) },
-        { k: 'Créancier', v: companyName(plan.creditor) },
-        { k: 'Plan', v: `${formatExact(plan.total)} en ${plan.installments.length} mensualités` },
-        { k: 'État', v: PLAN_STATE_LABELS[plan.state] },
-      ],
-      onConfirm: async () => {
-        await change(`/payment-plans/${plan.id}/deletion`, { body: { version: plan.version } });
-        toast({ message: `Échéancier de ${debtorName(plan)} supprimé.` });
-      },
-    });
+  const discard = useDiscardPlan();
   return (
     <Carte
       title={title ?? debtorName(plan)}
@@ -202,11 +211,17 @@ export function PlanCard({
                 if (due) remind(plan, due);
               }}
             />
-            {DISCARDABLE_PLAN_STATES.includes(plan.state) ? (
+            {plan.canDelete ? (
               <Bouton variant="danger-outline" label="Supprimer l’échéancier" onPress={() => discard(plan)} />
             ) : (
               <Bouton variant="danger-outline" label="Annuler le plan" onPress={() => cancel(plan)} />
             )}
+          </div>
+        )}
+        {/* Ended without ever being signed: nothing else to do with it. */}
+        {plan.canDelete && !isOpen(plan) && (
+          <div className={layout.inline}>
+            <Bouton variant="danger-outline" label="Supprimer l’échéancier" onPress={() => discard(plan)} />
           </div>
         )}
         {refusal && <Alerte tone="danger" compact text={`Le rappel n’est pas parti : ${refusal}.`} />}

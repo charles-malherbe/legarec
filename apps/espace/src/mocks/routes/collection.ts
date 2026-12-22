@@ -152,7 +152,7 @@ const monthly = (start: string, count: number) =>
     return date.toISOString().slice(0, 10);
   });
 /** What the list adds to a stored plan (17/12/2026): its version, who holds it, and its life. */
-type StoredPlan = Omit<PaymentPlan, 'canAct' | 'version' | 'officer' | 'replacesOn' | 'expiresOn' | 'endedOn' | 'cancelReason'> &
+type StoredPlan = Omit<PaymentPlan, 'canAct' | 'canDelete' | 'version' | 'officer' | 'replacesOn' | 'expiresOn' | 'endedOn' | 'cancelReason'> &
   Partial<Pick<PaymentPlan, 'version' | 'replacesOn' | 'expiresOn' | 'endedOn' | 'cancelReason'>> & { officerId: string };
 const seedPlans = (): StoredPlan[] => [
   {
@@ -283,6 +283,9 @@ const seedPlans = (): StoredPlan[] => [
 let plans = seedPlans();
 /** The days of Paramètres › Règles et validations (17/12/2026), as the API reads them. */
 const PLAN_DAYS_DEMO = { tolerance: 8, expiry: 15, reminder: 3 };
+/** Never signed, still open or ended: « Supprimer » (22/12/2026). */
+const neverSigned = (plan: Pick<PaymentPlan, 'state' | 'signature' | 'installments'>) =>
+  DISCARDABLE_PLAN_STATES.includes(plan.state) && !plan.signature && plan.installments.every((item) => item.state !== 'PAID');
 const shownPlan = ({ officerId, ...plan }: StoredPlan, session: Session): PaymentPlan => ({
   version: 1,
   replacesOn: null,
@@ -293,6 +296,7 @@ const shownPlan = ({ officerId, ...plan }: StoredPlan, session: Session): Paymen
   officerId,
   officer: OFFICERS[officerId]?.name ?? null,
   canAct: acts(session, officerId),
+  canDelete: acts(session, officerId) && neverSigned(plan),
 });
 const OPEN = ['ON_TRACK', 'DEFAULT', 'PENDING_MANAGER', 'WAITING_CREDITOR', 'WAITING_DEBTOR'];
 /** Accepted by its debtor: « À jour » or « En défaut », both active for the API (it never writes a default). */
@@ -851,7 +855,7 @@ export const collectionHandlers = [
       if (!acts(session, plan.officerId)) return forbidden();
       const body = planDiscardBody.safeParse(await request.json());
       if (!body.success) return HttpResponse.json({ code: 'VALIDATION' }, { status: 422 });
-      if (!DISCARDABLE_PLAN_STATES.includes(plan.state) || (plan.version ?? 1) !== body.data.version) return conflict('CHANGED');
+      if (!neverSigned(plan) || (plan.version ?? 1) !== body.data.version) return conflict('CHANGED');
       plans = plans.filter((item) => item !== plan);
       audit(session, `Échéancier de ${plan.installments.length} mois jamais signé supprimé`);
       return done();
