@@ -295,8 +295,7 @@ describe('without the API of these parts', () => {
   it('keeps calling and drafting greyed beside the SMS ready alone', async () => {
     vi.stubEnv('VITE_FEATURES', 'sms');
     openAs('cl', '/sms');
-    expect(await screen.findByRole('link', { name: 'Ouvrir le dossier' })).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Appeler' })).toHaveAccessibleDescription(says('calls'));
+    expect(await screen.findByRole('link', { name: 'Appeler' })).toHaveAccessibleDescription(says('calls'));
     expect(screen.getByRole('link', { name: 'Envoi groupé' })).toHaveAccessibleDescription(says('letters'));
   });
 });

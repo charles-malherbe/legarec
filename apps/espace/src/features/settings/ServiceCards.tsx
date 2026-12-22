@@ -159,9 +159,7 @@ function TelephonyState({ data }: { data: SettingsSection }) {
           id: 'address',
           label: 'Adresse du standard',
           hint: api ? (
-            <>
-              L’adresse web de votre 3CX, en https. <To to={SECRETS}>Secrets et clés</To>
-            </>
+            'L’adresse web de votre 3CX, en https. Au même endroit que ses clés.'
           ) : (
             <>
               Avec cette licence, elle ne sert qu’au bouton « Ouvrir 3CX » de la page Appels. <To to={SECRETS}>Secrets et clés</To>

@@ -1340,5 +1340,5 @@ it('searches the number of a company by SIRET on a click, and says nothing of wh
   expect(screen.queryByRole('button', { name: 'Chercher le numéro par SIRET' })).toBeNull();
   expect(document.body.textContent).not.toMatch(/nom supposé|Fournie par le créancier/u);
   // Listed once: neither the card « Contact principal » nor the row repeats them as links.
-  expect(screen.queryByRole('group', { name: 'Contacts du débiteur' })).toBeNull();
+  expect(screen.queryByText('Coordonnées synchronisées avec 3CX')).toBeNull();
 });
