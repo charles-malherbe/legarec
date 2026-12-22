@@ -78,7 +78,7 @@ const search = z.object({
 /** What a search answers: null while it runs; another company, an error or another shape is a failure. */
 export function searchedContacts(body: unknown, siret: string): PublishedContacts | null {
   const read = search.safeParse(body);
-  if (!read.success || read.data.data.siren !== siret.slice(0, 9)) throw new Error('PROVIDER_FAILED');
+  if (!read.success || read.data.data.siren.slice(0, 9) !== siret.slice(0, 9)) throw new Error('PROVIDER_FAILED');
   const { status, result } = read.data.data;
   if (status === 'error') throw new ProviderRefused('PROVIDER_SEARCH_FAILED');
   if (status !== 'completed') return null;
@@ -152,6 +152,7 @@ export class SimulatedContacts implements ContactDirectory {
   constructor(
     private readonly samples: Readonly<Record<string, PublishedContacts>> = {
       '900100001': { emails: ['compta@societe-exemple.example', 'contact@societe-exemple.example'], phones: ['0142000001'] },
+      '900100020': { emails: ['contact@autre-exemple.example'], phones: ['0142000001'] },
     },
   ) {}
 

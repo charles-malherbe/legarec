@@ -72,10 +72,10 @@ describe('the contacts a company publishes', () => {
   });
 
   it('are searched by SIRET on a click only, once, and the number found comes first', async () => {
-    const siret = '90010000100017';
+    const siret = '90010002000017';
     const search = (id: string) =>
       test.call('POST', `/staff/cases/${id}/contact-suggestions/search`, { as: 'officerA', headers: { 'idempotency-key': randomUUID() } });
-    const id = await caseOf('900100001');
+    const id = await caseOf('900100020');
     expect((await search(id)).body).toMatchObject({ code: 'CONTACTS_NOT_APPLICABLE' });
     await rows('UPDATE cases SET debtor_siret = $2 WHERE id = $1', [id, siret]);
     expect((await search(id)).body).toMatchObject({ code: 'CONTACTS_OFF' });
@@ -148,6 +148,8 @@ describe('the answer of Société Contacts', () => {
     });
     expect(searchedContacts(answer('completed', { phones: ['0142000001', '0142000003'] }), siret)?.phones).toEqual(['0142000001', '0142000003']);
     expect(searchedContacts(answer('completed'), siret)).toEqual({ emails: [], phones: [] });
+    // The SIRET sent back whole is the same company.
+    expect(searchedContacts(answer('completed', null, siret), siret)).toEqual({ emails: [], phones: [] });
     expect(() => searchedContacts(answer('error'), siret)).toThrow('PROVIDER_SEARCH_FAILED');
     expect(() => searchedContacts(answer('completed', null, '900100002'), siret)).toThrow('PROVIDER_FAILED');
   });
