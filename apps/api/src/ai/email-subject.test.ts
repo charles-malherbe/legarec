@@ -67,6 +67,16 @@ beforeAll(async () => {
   );
   const id = randomUUID();
   await rows("INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, 'IA_API_KEY', $2)", [id, new Vault(test.config).seal(id, 'cle-de-test')]);
+  // The message leaves from the author's own mailbox at OVH.
+  await rows("UPDATE users SET email = 'alba@legarec.fr' WHERE id = $1", [test.s.officerA]);
+  const made = await test.call('POST', '/staff/mailboxes', {
+    as: 'director',
+    body: { local: 'alba', holderId: test.s.officerA, sizeMb: 5000 },
+    headers: { 'idempotency-key': randomUUID() },
+  });
+  expect(made.status).toBe(200);
+  await worker.run();
+  await worker.run();
 });
 afterAll(async () => {
   await worker.stop();
@@ -107,6 +117,8 @@ describe('the subject of an e-mail proposed by the assistant (22/12/2026)', () =
   });
 
   it('says in its journal what became of it once the message is sent', async () => {
+    // Three messages in a row: the cap of e-mails a week is of two by default.
+    await set('firm.relances.emails', '"3"');
     for (const [subject, applied, decision] of [
       [SUBJECT, true, 'ACCEPTED'],
       [`${SUBJECT} de ce matin`, true, 'MODIFIED'],

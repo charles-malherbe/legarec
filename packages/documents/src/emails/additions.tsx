@@ -232,11 +232,16 @@ function MessageTable({ rows }: { rows: MessageRun[][][] }) {
     <table width="100%" cellPadding={0} cellSpacing={0} style={{ borderCollapse: 'collapse', ...margin(0, 0, 20, 0) }}>
       <thead>
         <tr>
-          {head.map((runs, at) => (
-            <th key={at} scope="col" align="left" style={{ ...cell, backgroundColor: colors.panel, color: colors.ink, fontWeight: 'bold' }}>
-              <Runs runs={runs} />
-            </th>
-          ))}
+          {head.map((runs, at) =>
+            // A header without a word names nothing: a plain cell.
+            runs.length === 0 ? (
+              <td key={at} style={{ ...cell, backgroundColor: colors.panel }} />
+            ) : (
+              <th key={at} scope="col" align="left" style={{ ...cell, backgroundColor: colors.panel, color: colors.ink, fontWeight: 'bold' }}>
+                <Runs runs={runs} />
+              </th>
+            ),
+          )}
         </tr>
       </thead>
       <tbody>

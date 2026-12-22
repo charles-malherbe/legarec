@@ -4252,7 +4252,8 @@
                               "REPORT_COMMENT",
                               "CREDITOR_REPORT",
                               "REPORT_TEMPLATE",
-                              "CREDITOR_REQUEST_DRAFT"
+                              "CREDITOR_REQUEST_DRAFT",
+                              "EMAIL_SUBJECT"
                             ]
                           },
                           "caseReference": {
@@ -14068,6 +14069,13 @@
                               "BOTH"
                             ]
                           },
+                          "audience": {
+                            "type": "string",
+                            "enum": [
+                              "DEBTOR",
+                              "CREDITOR"
+                            ]
+                          },
                           "name": {
                             "type": "string"
                           },
@@ -14081,12 +14089,16 @@
                         "required": [
                           "id",
                           "use",
+                          "audience",
                           "name",
                           "subject",
                           "text"
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "subjectAi": {
+                      "type": "boolean"
                     },
                     "sender": {
                       "type": "object",
@@ -14407,6 +14419,7 @@
                     "drafts",
                     "automatic",
                     "templates",
+                    "subjectAi",
                     "sender",
                     "syncedMinutesAgo",
                     "threads",
@@ -14527,6 +14540,113 @@
         }
       }
     },
+    "/staff/emails/ai-subject": {
+      "post": {
+        "operationId": "EmailsController_askSubject",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "emails"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/emails/ai-subject/{askId}": {
+      "get": {
+        "operationId": "EmailsController_subject",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "waiting": {
+                      "type": "boolean"
+                    },
+                    "last": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "outcome": {
+                          "type": "string",
+                          "enum": [
+                            "SUGGESTED",
+                            "REFUSED_BY_GUARD",
+                            "FAILED",
+                            "OVER_BUDGET"
+                          ]
+                        },
+                        "text": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "outcome",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "waiting",
+                    "last"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "emails"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
     "/staff/emails/recipients": {
       "post": {
         "operationId": "EmailsController_recipients",
@@ -14584,10 +14704,16 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "withheld": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
-                    "items"
+                    "items",
+                    "withheld"
                   ],
                   "additionalProperties": false
                 }

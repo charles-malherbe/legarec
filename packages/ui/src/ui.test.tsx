@@ -847,7 +847,7 @@ describe('EditeurTexte', () => {
     await userEvent.type(box, 'urgent');
     expect(screen.getByLabelText('Texte')).toHaveTextContent('Bonjour **urgent**');
   });
-  it('puts a table in the text, whose rows and columns are added and removed (22/12/2026)', async () => {
+  it('shows a table written in the text, with its headers (22/12/2026)', async () => {
     const { container } = renderUi(<Message initial={'| Facture | Montant |\n| F-1 | 120 € |'} />);
     const box = screen.getByRole('textbox', { name: 'Message' });
     expect(
@@ -855,16 +855,28 @@ describe('EditeurTexte', () => {
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
     ).toEqual(['Facture', 'Montant']);
-    await userEvent.click(within(box).getByText('F-1'));
-    // jsdom moves no caret by a click: the first cell is where the editor starts.
+    expect(within(box).getByRole('cell', { name: 'F-1' })).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+  it('puts a table in the text, whose rows and columns are added and removed (22/12/2026)', async () => {
+    // Selection.modify, which the editor calls beside an empty cell, is missing from jsdom.
+    Object.assign(Selection.prototype, { modify: noop });
+    renderUi(<Message />);
+    const box = screen.getByRole('textbox', { name: 'Message' });
+    await userEvent.click(box);
     await userEvent.click(screen.getByRole('button', { name: 'Tableau' }));
     const tools = within(await screen.findByRole('toolbar', { name: 'Tableau : Message' }));
-    await userEvent.click(tools.getByRole('button', { name: 'Ajouter une ligne' }));
     expect(within(box).getAllByRole('row')).toHaveLength(3);
+    await userEvent.click(tools.getByRole('button', { name: 'Ajouter une ligne' }));
+    expect(within(box).getAllByRole('row')).toHaveLength(4);
     await userEvent.click(tools.getByRole('button', { name: 'Ajouter une colonne' }));
-    expect(within(box).getAllByRole('columnheader')).toHaveLength(3);
-    expect(screen.getByLabelText('Texte')).toHaveTextContent('| Facture | | Montant |');
-    expect(await axeViolations(container)).toEqual([]);
+    expect(within(box).getAllByRole('columnheader')).toHaveLength(4);
+    await userEvent.click(tools.getByRole('button', { name: 'Supprimer la ligne' }));
+    await userEvent.click(tools.getByRole('button', { name: 'Supprimer la colonne' }));
+    expect(within(box).getAllByRole('row')).toHaveLength(3);
+    // Pressed again inside a table, « Tableau » adds none.
+    await userEvent.click(screen.getByRole('button', { name: 'Tableau' }));
+    expect(within(box).getAllByRole('table')).toHaveLength(1);
     await userEvent.click(tools.getByRole('button', { name: 'Supprimer le tableau' }));
     expect(within(box).queryByRole('table')).toBeNull();
   });
