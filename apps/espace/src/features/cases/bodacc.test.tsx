@@ -25,7 +25,7 @@ describe('the score BODACC', () => {
     // The score on the scale of the four levels (20/12/2026); each factor once, those that count first, the others folded.
     expect(shown.getByRole('img', { name: /^Score BODACC \d+ sur 100, risque élevé$/u })).toBeInTheDocument();
     // In its own tab, with the gauge of Recharts (20/12/2026).
-    expect(screen.getByRole('tab', { name: 'Score de risque', selected: true })).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Score', selected: true })).toBeVisible();
     expect(shown.getByRole('img', { name: /^Jauge du score BODACC : \d+ sur 100$/u })).toBeInTheDocument();
     expect(shown.getByRole('region', { name: 'Détail du score BODACC' })).toHaveTextContent(/^Ce qui fait le scoreProcédure collective60 \/ 90/u);
     expect(shown.getByText(/^\d+ facteurs? sans point$/u)).toBeVisible();
