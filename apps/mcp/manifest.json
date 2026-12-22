@@ -4,7 +4,7 @@
   "display_name": "Legarec",
   "version": "0.1.0",
   "description": "Claude lit vos dossiers Legarec, en lecture seule, avec votre jeton personnel.",
-  "long_description": "Recherchez un débiteur, un créancier ou une facture, ouvrez un dossier ou votre tableau de bord depuis Claude. L'extension ne lit que ce que vous lisez dans l'Espace Legarec, et ne modifie jamais rien. Le Directeur active d'abord « Accès de Claude (MCP) » dans Paramètres techniques › Intégrations et API ; vous créez ensuite votre jeton dans Mon compte › Claude (MCP). Les données lues sont transmises à Claude (Anthropic).",
+  "long_description": "Recherchez un débiteur, un créancier ou une facture, ouvrez un dossier ou votre tableau de bord depuis Claude. L'extension ne lit que ce que vous lisez dans l'Espace Legarec, et ne modifie jamais rien. Le Directeur active d'abord « Accès de Claude (MCP) » dans Paramètres techniques › Intégrations et API ; vous créez ensuite votre jeton dans Mon compte › Sécurité et connexion › Claude (MCP). Les données lues sont transmises à Claude (Anthropic).",
   "author": {
     "name": "Legarec"
   },
@@ -37,7 +37,7 @@
     "token": {
       "type": "string",
       "title": "Jeton personnel",
-      "description": "Le jeton créé dans Mon compte › Claude (MCP) de l'Espace Legarec (il commence par « lgp_ »). Gardez-le comme un mot de passe.",
+      "description": "Le jeton créé dans Mon compte › Sécurité et connexion › Claude (MCP) de l'Espace Legarec (il commence par « lgp_ »). Gardez-le comme un mot de passe.",
       "sensitive": true,
       "required": true
     },

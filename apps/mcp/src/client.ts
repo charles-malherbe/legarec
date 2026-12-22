@@ -12,7 +12,7 @@ export class LegarecError extends Error {
 }
 
 export const MESSAGES = {
-  401: 'Jeton refusé : il est peut-être expiré ou révoqué, ou l’accès de Claude est coupé dans Paramètres techniques › Intégrations et API. Créez un jeton dans Mon compte › Claude (MCP).',
+  401: 'Jeton refusé : il est peut-être expiré ou révoqué, ou l’accès de Claude est coupé dans Paramètres techniques › Intégrations et API. Créez un jeton dans Mon compte › Sécurité et connexion › Claude (MCP).',
   403: 'Vous n’avez pas accès à cet élément.',
   404: 'Introuvable, ou hors de vos dossiers.',
   429: 'Trop de demandes : réessayez dans une minute.',

@@ -47,7 +47,10 @@ export const readToken = ({ env, readFile = (path) => readFileSync(path, 'utf8')
   let token = env.LEGAREC_TOKEN?.trim();
   if (!token) {
     const file = env.LEGAREC_TOKEN_FILE?.trim();
-    if (!file) throw new ConfigError('Jeton absent : renseignez LEGAREC_TOKEN ou LEGAREC_TOKEN_FILE. Créez un jeton dans Mon compte › Claude (MCP).');
+    if (!file)
+      throw new ConfigError(
+        'Jeton absent : renseignez LEGAREC_TOKEN ou LEGAREC_TOKEN_FILE. Créez un jeton dans Mon compte › Sécurité et connexion › Claude (MCP).',
+      );
     try {
       token = readFile(expandHome(file, home)).trim();
     } catch {
@@ -55,7 +58,9 @@ export const readToken = ({ env, readFile = (path) => readFileSync(path, 'utf8')
     }
   }
   if (!TOKEN_FORMAT.test(token)) {
-    throw new ConfigError('Jeton mal formé : copiez le jeton entier, tel que Mon compte › Claude (MCP) l’a affiché (il commence par « lgp_ »).');
+    throw new ConfigError(
+      'Jeton mal formé : copiez le jeton entier, tel que Mon compte › Sécurité et connexion › Claude (MCP) l’a affiché (il commence par « lgp_ »).',
+    );
   }
   return token;
 };

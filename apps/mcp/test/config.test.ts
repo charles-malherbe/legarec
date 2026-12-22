@@ -51,7 +51,7 @@ describe('token', () => {
   });
 
   it('says so when no token is given', () => {
-    expect(() => readToken({ env: {} })).toThrow(/Mon compte › Claude \(MCP\)/u);
+    expect(() => readToken({ env: {} })).toThrow(/Mon compte › Sécurité et connexion › Claude \(MCP\)/u);
   });
 
   it('refuses an unreadable file without quoting its path', () => {
