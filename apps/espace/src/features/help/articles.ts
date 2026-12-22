@@ -116,7 +116,7 @@ export const ARTICLES: Article[] = [
             kind: 'table',
             head: ['Rubrique', 'Pages'],
             rows: [
-              ['Portefeuille', 'Débiteurs, Créanciers, Enrichissement'],
+              ['Portefeuille', 'Débiteurs, Créanciers'],
               ['Recouvrement', 'Relances, Appels, Échéanciers, Contentieux'],
               ['Communication', 'E-mails, SMS, Suivi des courriers, Tous les documents'],
               ['Finances', 'Facturation, Reversements, Comptabilité'],
@@ -967,7 +967,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Préparez un fichier CSV (10 Mo et 5 000 lignes au plus) dont la première ligne porte les titres des colonnes. Il faut au moins une société, un SIREN, un SIRET, un site web, un e-mail ou un téléphone ; plus il y a d’éléments (code postal, ville), plus le résultat est sûr.',
-              'Ouvrez [Enrichissement](/enrichissement), déposez le fichier puis « Compléter le fichier ». Le message dit les colonnes reconnues.',
+              'Ouvrez [Enrichissement](/enrichissement) : la page n’est pas dans le menu, passez par ce lien ou par la recherche. Déposez le fichier puis « Compléter le fichier ». Le message dit les colonnes reconnues.',
               'L’avancement se met à jour seul ; vous pouvez quitter la page. Comptez quelques secondes par ligne.',
               'Une fois le fichier « Terminé », « Télécharger » donne votre fichier, avec les valeurs trouvées dans de nouvelles colonnes. Rien de ce que vous avez saisi n’est remplacé.',
             ],
@@ -1027,7 +1027,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['importer-des-creances'],
-    updated: '21/12/2026',
+    updated: '22/12/2026',
   },
   {
     slug: 'valider-un-depot',

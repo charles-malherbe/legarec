@@ -46,6 +46,16 @@ describe('Enrichissement (19/12/2026)', () => {
     expect(screen.queryByRole('button', { name: 'Compléter le fichier' })).toBeNull();
   });
 
+  it('is out of the menu, and found by the search (22/12/2026)', async () => {
+    openAs('ad', '/debiteurs');
+    const nav = await screen.findByRole('navigation', { name: 'Navigation principale' });
+    expect(within(nav).queryByRole('link', { name: /Enrichissement/ })).toBeNull();
+    await userEvent.keyboard('/');
+    await userEvent.type(await screen.findByPlaceholderText('Débiteur, SIRET, SIREN, facture…'), 'enrichissement');
+    await userEvent.click(await screen.findByRole('option', { name: /^Enrichissement/ }));
+    expect(await screen.findByRole('heading', { name: 'Enrichissement', level: 1 })).toBeVisible();
+  });
+
   it('is refused to a claims officer and to the Developer', async () => {
     openAs('hb', '/enrichissement');
     expect(await screen.findByRole('heading', { name: 'Accès réservé' })).toBeVisible();

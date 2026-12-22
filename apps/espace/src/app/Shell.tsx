@@ -356,8 +356,7 @@ export function Shell() {
       items: [
         { href: '/debiteurs', label: 'Débiteurs', icon: 'users' },
         { href: '/creanciers', label: 'Créanciers', icon: 'building' },
-        // Enrichissement (19/12/2026): files of companies and contacts completed from public sources.
-        { href: '/enrichissement', label: 'Enrichissement', icon: 'upload' },
+        // « Enrichissement » left the menu on 22/12/2026 (request of the user): its page stays, by its address or the search.
       ],
     },
     {
