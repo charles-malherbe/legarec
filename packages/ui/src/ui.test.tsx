@@ -18,6 +18,7 @@ import {
   Icone,
   Indicateur,
   Interrupteur,
+  LigneChiffres,
   keptOf,
   Onglets,
   PageConnexion,
@@ -917,4 +918,13 @@ it('ignores shortcuts while typing in the editor of a message', async () => {
   await userEvent.click(box);
   await userEvent.type(box, '1');
   expect(pick).not.toHaveBeenCalled();
+});
+it('lets the keyboard reach a row of figures as soon as they overflow, without any box changing size', () => {
+  const wide = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(0);
+  const { rerender } = renderUi(<LigneChiffres label="Chiffres clés">…</LigneChiffres>);
+  expect(screen.getByRole('region', { name: 'Chiffres clés' })).not.toHaveAttribute('tabindex');
+  wide.mockReturnValue(900);
+  rerender(<LigneChiffres label="Chiffres clés">1 284 560 €</LigneChiffres>);
+  expect(screen.getByRole('region', { name: 'Chiffres clés' })).toHaveAttribute('tabindex', '0');
+  wide.mockRestore();
 });
