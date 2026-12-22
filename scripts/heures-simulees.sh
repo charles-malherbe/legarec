@@ -35,7 +35,12 @@ cleanup() {
     docker rm --force legarec-heures-postgres legarec-heures-valkey > /dev/null 2>&1 || true
   else
     if [ -f "$work/postgres/postmaster.pid" ]; then LD_LIBRARY_PATH="$libs" "$bin/pg_ctl" -D "$work/postgres" -m fast -w stop > /dev/null 2>&1 || true; fi
-    if [ -f "$work/valkey.pid" ]; then kill "$(cat "$work/valkey.pid")" 2> /dev/null || true; fi
+    if [ -f "$work/valkey.pid" ]; then
+      valkey_pid="$(cat "$work/valkey.pid")"
+      kill "$valkey_pid" 2> /dev/null || true
+      # Until it is gone (10 s at most): it writes its log as it stops, in the folder removed below.
+      for _ in $(seq 100); do kill -0 "$valkey_pid" 2> /dev/null || break; sleep 0.1; done
+    fi
   fi
   rm -rf "$work"
 }
