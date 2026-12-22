@@ -5,6 +5,8 @@
 ALTER TABLE message_templates ADD COLUMN audience text NOT NULL DEFAULT 'DEBTOR' CHECK (audience IN ('DEBTOR', 'CREDITOR'));
 ALTER TABLE message_templates ALTER COLUMN audience DROP DEFAULT;
 GRANT SELECT (audience) ON message_templates TO legarec_staff;
+-- Past the policies for these two statements alone (no role writes this table); forced again below.
+ALTER TABLE message_templates NO FORCE ROW LEVEL SECURITY;
 -- The space was renamed on 20/12/2026.
 UPDATE message_templates SET text = replace(text, 'votre espace débiteur', 'votre espace paiement') WHERE text LIKE '%votre espace débiteur%';
 INSERT INTO message_templates (id, use, audience, name, subject, text, position) VALUES
@@ -18,6 +20,7 @@ INSERT INTO message_templates (id, use, audience, name, subject, text, position)
    E'Bonjour,\n\nPour poursuivre le recouvrement, nous avons besoin d’une pièce : facture, bon de commande ou bon de livraison signé. Pouvez-vous nous la transmettre ?', 10),
   ('accord', 'NEW', 'CREDITOR', 'Avis sur un échéancier', 'Votre avis sur un échéancier',
    E'Bonjour,\n\nUn de vos débiteurs demande à régler en plusieurs mensualités. Pouvez-vous nous dire si le principe vous convient ? Nous lui répondrons après votre avis.', 11);
+ALTER TABLE message_templates FORCE ROW LEVEL SECURITY;
 
 -- ---------------------------------------------------------------- Subject proposed by the assistant (docs/ia.md)
 ALTER TYPE ai_feature ADD VALUE 'EMAIL_SUBJECT';

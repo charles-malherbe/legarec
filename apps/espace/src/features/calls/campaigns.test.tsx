@@ -14,7 +14,7 @@ beforeEach(() => {
   resetCalls();
   resetCases();
 });
-const header = async () => (await screen.findByText(/^Campagne « .* » · téléphonie|^Campagne « [^»]* »$/u)).closest('header') ?? document.body;
+const header = async () => (await screen.findByText(/^Campagne « [^»]* »(?: · poste \d+)?$/u)).closest('header') ?? document.body;
 
 describe('the campaigns of calls (question 242)', () => {
   it('are chosen with « Changer de campagne », whose cases follow the calls of the day', async () => {

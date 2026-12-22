@@ -31,9 +31,9 @@ describe('a new message (22/12/2026)', () => {
     await userEvent.click((await screen.findAllByRole('option', { name: /Débiteur/ }))[0]!);
     expect(offered()).toEqual(['Relance amiable n°1', 'Confirmation de promesse', 'Proposition d’échéancier', 'Prise de contact', 'Demande de justificatif']);
     await userEvent.click(screen.getByRole('button', { name: 'Confirmation de promesse' }));
-    expect(screen.getByLabelText(/^Objet/)).toHaveValue('Confirmation de votre engagement');
+    expect(screen.getByRole('textbox', { name: /^Objet/ })).toHaveValue('Confirmation de votre engagement');
     await userEvent.click(screen.getByRole('button', { name: 'Demande de justificatif' }));
-    expect(screen.getByLabelText(/^Objet/)).toHaveValue('Justificatif de votre paiement');
+    expect(screen.getByRole('textbox', { name: /^Objet/ })).toHaveValue('Justificatif de votre paiement');
     expect(screen.getByRole('button', { name: 'Demande de justificatif' })).toHaveAttribute('aria-pressed', 'true');
     expect(await axeViolations(container)).toEqual([]);
   });
@@ -55,9 +55,9 @@ describe('a new message (22/12/2026)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Confirmation de promesse' }));
     await userEvent.click(screen.getByRole('button', { name: 'Proposer un objet avec l’IA' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Appliquer' }));
-    expect(screen.getByLabelText(/^Objet/)).toHaveValue('Suite à notre échange sur votre dossier');
+    expect(screen.getByRole('textbox', { name: /^Objet/ })).toHaveValue('Suite à notre échange sur votre dossier');
     await userEvent.click(within(screen.getByText('Objet appliqué.').parentElement!).getByRole('button', { name: 'Annuler' }));
-    await waitFor(() => expect(screen.getByLabelText(/^Objet/)).toHaveValue('Confirmation de votre engagement'));
+    await waitFor(() => expect(screen.getByRole('textbox', { name: /^Objet/ })).toHaveValue('Confirmation de votre engagement'));
   });
 
   it('says that the assistant is off', async () => {
