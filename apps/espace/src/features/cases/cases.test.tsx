@@ -196,13 +196,17 @@ describe('case list', () => {
     await call('cl', '/cases/assign', { ids: ['demo'], officerId: 'ad' });
     openAs('ad', '/debiteurs');
     await userEvent.click(await screen.findByLabelText('Sélectionner Bâtiplus SAS'));
-    const target = await screen.findByRole('combobox', { name: /^Attribuer à/ });
-    await waitFor(() => expect(within(target).getByRole('option', { name: 'Hugo BENALI' })).toBeInTheDocument());
-    const names = within(target)
-      .getAllByRole('option')
+    const button = await screen.findByRole('button', { name: 'Attribuer à…' });
+    // One button only (22/12/2026): no « Attribuer » beside it.
+    expect(screen.queryByRole('button', { name: 'Attribuer' })).toBeNull();
+    await userEvent.click(button);
+    const menu = await screen.findByRole('menu');
+    expect(await within(menu).findByRole('menuitem', { name: 'Hugo BENALI' })).toBeVisible();
+    const names = within(menu)
+      .getAllByRole('menuitem')
       .map((option) => option.textContent);
     // No colleague of the demonstration that has no account (« Thomas Giraud »), and not oneself twice.
-    expect(names).toEqual(['Attribuer à…', 'Moi-même', 'Camille LAURENT', 'Hugo BENALI', 'Sarah MOREL']);
+    expect(names).toEqual(['Moi-même', 'Camille LAURENT', 'Hugo BENALI', 'Sarah MOREL']);
     let sent: unknown;
     server.events.on('request:start', ({ request }) => {
       if (request.url.endsWith('/cases/assign'))
@@ -211,9 +215,11 @@ describe('case list', () => {
           .json()
           .then((body) => (sent = body));
     });
+    // Going through the names with the arrows assigns nothing; choosing one does.
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    expect(sent).toBeUndefined();
     // One case: at once, with « Annuler » (06/12/2026).
-    await userEvent.selectOptions(target, 'hb');
-    await userEvent.click(screen.getByRole('button', { name: 'Attribuer' }));
+    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Hugo BENALI' }));
     await waitFor(() => expect(sent).toMatchObject({ ids: ['demo'], officerId: 'hb' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(await screen.findByText('1 dossier attribué à Hugo BENALI.')).toBeVisible();
@@ -250,8 +256,8 @@ describe('case list', () => {
           .json()
           .then((body) => (sent = body));
     });
-    await userEvent.selectOptions(within(bar).getByRole('combobox', { name: /^Attribuer à/ }), 'hb');
-    await userEvent.click(within(bar).getByRole('button', { name: 'Attribuer' }));
+    await userEvent.click(within(bar).getByRole('button', { name: 'Attribuer à…' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Hugo BENALI' }));
     await waitFor(() => expect(sent).toMatchObject({ ids: ['demo'], officerId: 'hb' }));
     expect(await screen.findByText('1 dossier attribué à Hugo BENALI.')).toBeVisible();
   });

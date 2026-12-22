@@ -5,6 +5,9 @@
   box-shadow: var(--shadow-md);
   padding: var(--sp-1);
   min-width: 14rem;
+  /* A long list scrolls inside the window. */
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  overflow-y: auto;
 }
 .item {
   display: flex;
