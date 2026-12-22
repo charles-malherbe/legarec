@@ -915,7 +915,7 @@ describe('templates', () => {
   });
   it('adds a template, opens it to import its text, then removes it; those of the catalogue are hidden only (13/12/2026)', async () => {
     openAs('cl', '/parametres/modeles');
-    await userEvent.click(await screen.findByRole('button', { name: '+ Ajouter un modèle' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter un modèle' }));
     await userEvent.type(screen.getByRole('textbox', { name: /Nom du modèle/ }), 'Mise en demeure');
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter le modèle' }));
     expect(await screen.findByText('Un modèle porte déjà ce nom.')).toBeVisible();
@@ -991,7 +991,7 @@ describe('templates', () => {
   it('lets officers read only', async () => {
     openAs('hb', '/parametres/modeles');
     await screen.findByRole('link', { name: 'Ouvrir : Mise en demeure' });
-    expect(screen.queryByRole('button', { name: '+ Ajouter un modèle' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ajouter un modèle' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^(Masquer|Supprimer) : / })).toBeNull();
     expect((await call('hb', '/templates', { name: 'Relance après appel', kind: 'LETTER' })).status).toBe(403);
     expect((await call('hb', '/templates/perso-000000000001', undefined, 'DELETE')).status).toBe(403);

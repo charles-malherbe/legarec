@@ -104,7 +104,7 @@ export function CaseFormPage() {
         <EtatListe
           title="Aucun créancier"
           text="Ajoutez un créancier pour lui confier des dossiers."
-          actionLabel="+ Nouveau créancier"
+          actionLabel="Nouveau créancier"
           onAction={() => void navigate('/creanciers/nouveau')}
         />
       </div>
@@ -509,8 +509,8 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
               );
             })}
             <div className={layout.inline}>
-              <Bouton variant="secondary" size="sm" label="+ Ajouter un numéro" disabled={contacts.length >= 20} onPress={() => addContact('PHONE')} />
-              <Bouton variant="secondary" size="sm" label="+ Ajouter une adresse" disabled={contacts.length >= 20} onPress={() => addContact('EMAIL')} />
+              <Bouton variant="secondary" size="sm" label="Ajouter un numéro" disabled={contacts.length >= 20} onPress={() => addContact('PHONE')} />
+              <Bouton variant="secondary" size="sm" label="Ajouter une adresse" disabled={contacts.length >= 20} onPress={() => addContact('EMAIL')} />
             </div>
           </div>
         </Carte>
@@ -592,7 +592,7 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
             <Bouton
               variant="secondary"
               size="sm"
-              label="+ Ajouter une facture"
+              label="Ajouter une facture"
               disabled={invoices.length >= 50}
               onPress={() => setInvoices([...invoices, INVOICE])}
             />

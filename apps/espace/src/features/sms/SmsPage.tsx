@@ -232,7 +232,7 @@ export function SmsPage() {
           { label: 'Modèles de SMS', href: '/parametres/modeles/sms' },
           // A grouped sending: the manager's, and the Developer's for the Director (question 410).
           ...(handlesAsManager(user) ? [{ label: 'Envoi groupé', href: '/documents/rediger', soon: soonAt('/documents/rediger') }] : []),
-          ...(canWrite ? [{ label: '+ Nouveau SMS', primary: true, kbd: 'N', onPress: startNew }] : []),
+          ...(canWrite ? [{ label: 'Nouveau SMS', primary: true, kbd: 'N', onPress: startNew }] : []),
         ]}
       />
       <Toolbar

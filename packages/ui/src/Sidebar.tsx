@@ -446,7 +446,6 @@ function Switcher({ creditors, creditorId, creditorsHref, expanded, onCreditor }
             </p>
           )}
           <Link to={creditorsHref} className={css.manage} onClick={() => close(false)}>
-            <Icone icon="plus" size={16} color="var(--text-3)" />
             Ajouter ou gérer les créanciers
           </Link>
         </div>

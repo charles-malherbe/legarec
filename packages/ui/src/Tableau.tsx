@@ -15,6 +15,7 @@ import { Case } from './Case';
 import { EtatListe, type EtatListeProps } from './EtatListe';
 import { Icone } from './Icone';
 import { Identifiant, TexteIdentifiants } from './Identifiant';
+import { ligneCliquable } from './ligneCliquable';
 import { Statut } from './Statut';
 import css from './Tableau.module.css';
 import type { LayoutProps, Tone } from './types';
@@ -66,6 +67,8 @@ export interface TableauProps<Row> extends LayoutProps {
   emptyTitle?: string;
   activeRowId?: string;
   onRow?: (row: Row) => void;
+  /** The key of the column whose link or button opens the row: a click anywhere on the row does the same (22/12/2026). */
+  opens?: string;
   rowLabel?: (row: Row) => string;
   /** `canSelect`: the rows the person may take; the box of the others is greyed, and « Tout sélectionner » leaves them out. */
   selection?: { selected: string[]; onChange: (ids: string[]) => void; canSelect?: (row: Row) => boolean };
@@ -203,7 +206,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
                 aria-rowindex={virtual ? index + 2 : undefined}
                 data-active={row.id === props.activeRowId || undefined}
                 data-clickable={onRow ? true : undefined}
-                onClick={onRow ? () => onRow(row.original) : undefined}
+                {...(props.opens ? ligneCliquable : { onClick: onRow ? () => onRow(row.original) : undefined })}
               >
                 {selection && (
                   <td className={css.check} onClick={(event) => event.stopPropagation()}>
@@ -217,7 +220,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
                   </td>
                 )}
                 {columns.map((column) => (
-                  <td key={column.key} data-align={column.align} data-label={column.label}>
+                  <td key={column.key} data-align={column.align} data-label={column.label} data-opens={column.key === props.opens ? '' : undefined}>
                     {column.render ? column.render(row.original) : <Cell value={column.value?.(row.original) ?? '—'} type={column.type} />}
                   </td>
                 ))}

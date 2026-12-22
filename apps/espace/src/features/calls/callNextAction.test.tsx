@@ -21,7 +21,7 @@ const pick = async (label: string, code: string) => {
 };
 /** What the mock-up promised after the saving, and that no lot does (question 306). */
 const PROMISED = /automatique|nouvel essai (demain|dans)|tentatives|transmis|sous 8 jours|sous 48 h|demandé par e-mail|3CX|recherche de coordonnées/u;
-const NEW_TRY = 'nouvel essai à planifier vous-même : « + Planifier une relance » dans l’agenda des relances.';
+const NEW_TRY = 'nouvel essai à planifier vous-même : « Planifier une relance » dans l’agenda des relances.';
 
 describe('the next action of the call sheet', () => {
   it('says what the saving does, and otherwise what to do oneself and from where', async () => {
@@ -54,7 +54,7 @@ describe('the next action of the call sheet', () => {
     expect(screen.getByText(/^Rappel prévu :/u).textContent).toBe("Rappel prévu : dans 1 h · ajouté à votre file et à l'agenda");
     // « Autre date » plans nothing: the date is chosen in the agenda.
     await userEvent.click(screen.getByRole('button', { name: 'Autre date…' }));
-    expect(read()).toBe('Prochaine action : rappel à planifier vous-même : « + Planifier une relance » dans l’agenda des relances.');
+    expect(read()).toBe('Prochaine action : rappel à planifier vous-même : « Planifier une relance » dans l’agenda des relances.');
     expect(screen.getByText(/^Rappel prévu :/u).textContent).toBe('Rappel prévu : date à choisir dans l’agenda');
 
     await pick('Litige', 'LITIGE');
@@ -92,6 +92,6 @@ describe('the next action of the call sheet', () => {
       expect(await screen.findByRole('button', { name })).toBeVisible();
     view.unmount();
     openAs('cl', '/relances');
-    expect(await screen.findByRole('button', { name: /^\+ Planifier une relance/u })).toBeVisible();
+    expect(await screen.findByRole('button', { name: /^Planifier une relance/u })).toBeVisible();
   });
 });

@@ -1,0 +1,9 @@
+/* A row whose main link can be opened from anywhere on it; a row without that link stays plain. */
+:global([data-row-opens]):has(:global([data-opens]):is(a, button), :global([data-opens]) :is(a, button)) {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  :global([data-row-opens]):not([data-active]):has(:global([data-opens]):is(a, button), :global([data-opens]) :is(a, button)):hover {
+    background: var(--surface-2);
+  }
+}

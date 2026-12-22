@@ -1,4 +1,4 @@
-import { formatCents, isInvoiceClosed, type CaseStatus, type Dashboard, directs } from '@legarec/contracts';
+import { companyName, formatCents, fullName, isInvoiceClosed, type CaseStatus, type Dashboard, directs } from '@legarec/contracts';
 import type { StaffActor } from '../account/account.service';
 
 type StaffRole = StaffActor['role'];
@@ -51,7 +51,7 @@ export class DashboardService {
         debtorSiret: true,
         depositedName: true,
         creditor: { select: { id: true, name: true, siren: true, sector: true } },
-        debtor: { select: { id: true, name: true } },
+        debtor: { select: { id: true, name: true, kind: true } },
         invoices: { select: { ...ENTRUSTED, principalPaidCents: true, dueOn: true } },
         payments: { select: { amountCents: true, status: true, receivedOn: true } },
       },
@@ -84,7 +84,11 @@ export class DashboardService {
       ? Math.round(settled.reduce((sum, row) => sum + (row.closedOn!.getTime() - row.openedOn.getTime()) / 86_400_000, 0) / settled.length)
       : 0;
 
-    const name = (row: (typeof cases)[number]) => row.depositedName ?? row.debtor.name;
+    // Written as in every list (22/12/2026): « Garage Valmont SARL », « Paul MEUNIER », whatever the capitals typed.
+    const name = (row: (typeof cases)[number]) => {
+      const typed = row.depositedName ?? row.debtor.name;
+      return row.debtor.kind === 'INDIVIDUAL' ? fullName(typed) : companyName(typed);
+    };
     const marks = new Set((await tx.taskMark.findMany({ where: { userId }, select: { key: true } })).map((mark) => mark.key));
     // Shown as in « Débiteurs »; the amounts and the balance keep reading the status stored.
     const statuses = await shownStatuses(

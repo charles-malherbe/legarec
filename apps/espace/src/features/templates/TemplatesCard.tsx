@@ -123,7 +123,7 @@ export function TemplatesCard() {
       title="Modèles de documents"
       description="Courriers, LRAR, e-mails et SMS de recouvrement, factures, devis et contrats du cabinet. Chaque modification est validée par le Directeur avant d’être utilisée."
       padding="none"
-      actionLabel={edits && !transactional ? (adding ? 'Fermer' : '+ Ajouter un modèle') : undefined}
+      actionLabel={edits && !transactional ? (adding ? 'Fermer' : 'Ajouter un modèle') : undefined}
       onAction={() => setAdding(!adding)}
     >
       {adding && !transactional && <AddTemplateForm onDone={() => setAdding(false)} />}

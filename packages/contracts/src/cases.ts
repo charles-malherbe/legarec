@@ -599,7 +599,7 @@ export const debtorDetails = z.object({
   contactName: optionalText(120),
   contactTitle: optionalText(120),
 });
-/** A note of the team in the history of a case, never shown to the creditor (« + Ajouter une note » of the mockup). */
+/** A note of the team in the history of a case, never shown to the creditor (« Ajouter une note » of the mockup). */
 /** The status of an invoice chosen from the case page (17/12/2026); « Annuler » sends back the one before. */
 export const invoiceStateChange = z.object({ state: invoiceState });
 /**

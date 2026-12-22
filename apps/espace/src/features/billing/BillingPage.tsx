@@ -295,7 +295,7 @@ export function BillingPage() {
           { label: 'Modèles', href: '/parametres/modeles' },
           { label: 'Reversements', href: '/facturation/reversements' },
           {
-            label: creating ? 'Fermer la création' : '+ Créer depuis un modèle',
+            label: creating ? 'Fermer la création' : 'Créer depuis un modèle',
             primary: !creating,
             kbd: 'N',
             expanded: creating,
@@ -842,7 +842,7 @@ function DocumentCreator({
                 <Bouton
                   variant="link"
                   size="sm"
-                  label="+ Ajouter une ligne"
+                  label="Ajouter une ligne"
                   onPress={() => setLines([...lines, { label: 'Nouvelle ligne', quantity: '1', unitPrice: '0' }])}
                 />
               </div>

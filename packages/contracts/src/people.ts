@@ -96,8 +96,14 @@ export function softCapitals(value: string): string {
     })
     .join(' ');
 }
-/** A company by its display name, else its legal name; never all in capitals. */
-export const companyName = (display: string | null | undefined, legal?: string | null) => softCapitals((display ?? '').trim() || (legal ?? '').trim());
+/**
+ * A company by its display name, else its legal name; never all in capitals, nor without any: « garage valmont sarl » →
+ * « Garage Valmont SARL » (22/12/2026).
+ */
+export const companyName = (display: string | null | undefined, legal?: string | null) => {
+  const name = (display ?? '').trim() || (legal ?? '').trim();
+  return softCapitals(/\p{Lu}/u.test(name) ? name : capitalsOf(name));
+};
 
 /** An e-mail address in lower case. */
 export const emailText = (value: string | null | undefined) => (value ?? '').trim().toLowerCase();

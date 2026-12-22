@@ -221,7 +221,7 @@ export function PlansPage() {
           ...(data?.simulation
             ? [
                 {
-                  label: simulate ? 'Fermer le simulateur' : '+ Nouvel échéancier',
+                  label: simulate ? 'Fermer le simulateur' : 'Nouvel échéancier',
                   primary: !simulate,
                   kbd: 'N',
                   expanded: !!simulate,
@@ -354,6 +354,7 @@ export function PlansPage() {
               <>
                 <Tableau
                   caption="Plans de paiement"
+                  opens="debtor"
                   hideCaption
                   tight
                   narrowCards

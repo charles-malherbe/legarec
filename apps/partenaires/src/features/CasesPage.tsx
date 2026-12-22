@@ -170,6 +170,7 @@ export function CasesPage() {
               <section aria-label="Liste des dossiers" className={css.panel} data-flush>
                 <Tableau
                   caption="Liste des dossiers"
+                  opens="debtor"
                   hideCaption
                   bordered={false}
                   rows={pages.shown}

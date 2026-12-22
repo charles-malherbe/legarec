@@ -48,6 +48,7 @@ export function DocumentList({ items, view, state, current, onPick, selection, i
   return (
     <Tableau
       caption="Documents"
+      opens="name"
       hideCaption
       tight
       bordered={false}

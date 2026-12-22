@@ -199,7 +199,7 @@ function CaseView({ data }: { data: CaseDetail }) {
             {(tab === 'overview' || tab === 'invoices') && <CaseInvoices data={data} />}
             {tab === 'invoices' && <PaymentsCard data={data} />}
             {(tab === 'overview' || tab === 'history') && (
-              <Carte title="Historique des actions" actionLabel={data.canAct && !noting ? '+ Ajouter une note' : undefined} onAction={() => setNoting(true)}>
+              <Carte title="Historique des actions" actionLabel={data.canAct && !noting ? 'Ajouter une note' : undefined} onAction={() => setNoting(true)}>
                 {noting && <CaseNote caseId={data.id} creditor={creditorName} onClose={() => setNoting(false)} />}
                 <ol className={layout.timeline}>
                   {(tab === 'overview'

@@ -49,6 +49,11 @@ describe('how people, companies and identifiers are shown', () => {
     expect(companyName('Bâtiplus', 'BATIPLUS SAS')).toBe('Bâtiplus');
     expect(companyName('', 'BATIPLUS SAS')).toBe('Batiplus SAS');
     expect(companyName(null, null)).toBe('');
+    // Typed without any capital (22/12/2026): the first letters, the legal form and the acronyms get them.
+    expect(companyName('garage valmont sarl')).toBe('Garage Valmont SARL');
+    expect(companyName('les jardins du lac')).toBe('Les Jardins du Lac');
+    expect(companyName('eBay')).toBe('eBay');
+    expect(softCapitals('12 rue de la paix')).toBe('12 rue de la paix');
   });
 
   it('writes e-mail addresses in lower case and phone numbers as in France or abroad', () => {

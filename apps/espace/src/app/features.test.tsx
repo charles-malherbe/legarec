@@ -242,7 +242,7 @@ describe('without the API of these parts', () => {
     // No link to the pages of the menu among the exchanges (21/12/2026).
     for (const channel of ['Appeler', 'E-mail', 'SMS']) expect(screen.queryByRole('link', { name: channel })).toBeNull();
     await userEvent.click(screen.getByRole('tab', { name: /Documents/ }));
-    expect(await screen.findByRole('link', { name: '+ Nouveau courrier' })).toHaveAccessibleDescription(says('letters'));
+    expect(await screen.findByRole('link', { name: 'Nouveau courrier' })).toHaveAccessibleDescription(says('letters'));
     expect(unanswered(seen)).toEqual([]);
     expect(await axeViolations(container)).toEqual([]);
   });
@@ -258,7 +258,7 @@ describe('without the API of these parts', () => {
     await userEvent.click(send);
     expect(await toast(says('document-sending'))).toBeVisible();
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByText('+ Nouveau courrier').closest('a')).toHaveAccessibleDescription(says('letters'));
+    expect(screen.getByText('Nouveau courrier').closest('a')).toHaveAccessibleDescription(says('letters'));
     documents.unmount();
     const plans = openAs('cl', '/echeanciers');
     expect(await screen.findByRole('button', { name: 'Modifier le plan' })).toBeVisible();
@@ -371,7 +371,7 @@ describe('with the API of these parts, or in development', () => {
     // A PDF of a case: the first document of the list is a Word file, which is never posted.
     await userEvent.click(await screen.findByRole('button', { name: /Relance n°2 – Bâtiplus SAS/ }));
     expect(await screen.findByRole('button', { name: 'Envoyer' })).not.toHaveAttribute('data-soon');
-    expect(screen.getByText('+ Nouveau courrier').closest('a')).not.toHaveAttribute('data-soon');
+    expect(screen.getByText('Nouveau courrier').closest('a')).not.toHaveAttribute('data-soon');
     documents.unmount();
     const plans = openAs('cl', '/echeanciers');
     expect(await screen.findByRole('button', { name: 'Envoyer un rappel' })).not.toHaveAttribute('data-soon');
@@ -400,6 +400,6 @@ describe('with the API of these parts, or in development', () => {
     // No link to the pages of the menu among the exchanges (21/12/2026).
     for (const channel of ['Appeler', 'E-mail', 'SMS']) expect(screen.queryByRole('link', { name: channel })).toBeNull();
     await userEvent.click(screen.getByRole('tab', { name: /Documents/ }));
-    expect(await screen.findByRole('link', { name: '+ Nouveau courrier' })).not.toHaveAttribute('data-soon');
+    expect(await screen.findByRole('link', { name: 'Nouveau courrier' })).not.toHaveAttribute('data-soon');
   });
 });

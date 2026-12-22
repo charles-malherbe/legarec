@@ -532,13 +532,13 @@ describe('case file', () => {
   });
   it('keeps a note in the team, or writes it for the creditor too once confirmed (21/12/2026)', async () => {
     openAs('cl', '/debiteurs/demo?onglet=historique');
-    await userEvent.click(await screen.findByRole('button', { name: '+ Ajouter une note' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une note' }));
     expect(screen.getByRole('checkbox', { name: /^Visible aussi du créancier/u })).not.toBeChecked();
     await userEvent.type(screen.getByLabelText(/^Note/u), 'Rappeler lundi.');
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter la note' }));
     expect(await screen.findByText('Note ajoutée à l’historique.')).toBeVisible();
     expect(screen.queryByRole('alertdialog')).toBeNull();
-    await userEvent.click(await screen.findByRole('button', { name: '+ Ajouter une note' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une note' }));
     await userEvent.type(screen.getByLabelText(/^Note/u), 'Virement annoncé.');
     await userEvent.click(screen.getByRole('checkbox', { name: /^Visible aussi du créancier/u }));
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter la note' }));

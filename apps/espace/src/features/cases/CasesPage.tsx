@@ -321,7 +321,7 @@ export function CasesPage() {
             loading: exporting,
             onPress: () => void exportFile(`/cases/export?${exportParams}&format=csv`, { query: search }),
           },
-          ...(user.role === 'CLAIMS_OFFICER' ? [] : [{ label: '+ Nouveau débiteur', primary: true, kbd: 'N', href: '/debiteurs/nouveau' }]),
+          ...(user.role === 'CLAIMS_OFFICER' ? [] : [{ label: 'Nouveau débiteur', primary: true, kbd: 'N', href: '/debiteurs/nouveau' }]),
         ]}
       />
       <Toolbar
@@ -354,6 +354,7 @@ export function CasesPage() {
       <section aria-label="Liste des dossiers" className={layout.card} hidden={tab === 'deposits'}>
         <Tableau
           caption="Dossiers"
+          opens="name"
           hideCaption
           tight
           bordered={false}

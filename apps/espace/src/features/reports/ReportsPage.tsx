@@ -294,7 +294,7 @@ function RecoveryReports({ sections, performance }: { sections?: ReactNode; perf
                   description="Envoyés par e-mail aux collaborateurs choisis."
                   padding="none"
                   fill
-                  actionLabel={editing === null ? '+ Ajouter' : undefined}
+                  actionLabel={editing === null ? 'Ajouter' : undefined}
                   actionVariant="secondary"
                   onAction={() => setEditing('new')}
                 >

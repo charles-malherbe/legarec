@@ -198,6 +198,7 @@ export function LettersPage() {
       />
       <Tableau<CaseExchangeItem>
         caption="Courriers envoyés"
+        opens="debtor"
         hideCaption
         rows={rows}
         rowId={(row) => row.id}

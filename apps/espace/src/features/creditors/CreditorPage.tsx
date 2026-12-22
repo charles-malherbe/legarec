@@ -183,7 +183,7 @@ export function CreditorPage() {
               />
             )}
             {canChange && <Bouton variant="secondary" label="Modifier" href={`/creanciers/${creditorPath(data)}/modifier`} />}
-            {canChange && <Bouton label="+ Ajouter un débiteur" href={`/debiteurs/nouveau?creancier=${data.id}`} />}
+            {canChange && <Bouton label="Ajouter un débiteur" href={`/debiteurs/nouveau?creancier=${data.id}`} />}
           </div>
         </div>
         <LigneChiffres label="Chiffres du créancier" className={layout.framed}>
@@ -243,6 +243,7 @@ export function CreditorPage() {
                 {/* The list of Débiteurs (21/12/2026): sorted by a click, the invoices in the same bubble. */}
                 <Tableau
                   caption="Débiteurs et factures"
+                  opens="name"
                   hideCaption
                   tight
                   bordered={false}

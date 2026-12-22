@@ -26,7 +26,7 @@ describe('« E-mails transactionnels » of Paramètres › Modèles (13/12/2026)
     expect(said?.textContent?.replace(/\s+/gu, ' ')).toContain(`ils partent de « ${AUTOMATIC_SENDER} » et n’acceptent pas de réponse.`);
     expect(screen.getByText(/^De : La boîte e-mail OVH du collaborateur/)).toBeVisible();
     // Nothing to add or hide here; each e-mail but those of security opens its page (lot H3).
-    expect(screen.queryByRole('button', { name: '+ Ajouter un modèle' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ajouter un modèle' })).toBeNull();
     expect(screen.getAllByRole('link', { name: /^Modifier : / })).toHaveLength(TRANSACTIONAL_EMAILS.length - SECURITY_EMAILS.length - FIRM_ONLY_EMAILS.length);
     expect(screen.getAllByText('Sécurité : texte du kit')).toHaveLength(SECURITY_EMAILS.length);
     // « Rappel avant échéance », the firm's template sent by nothing yet (question 466): shown, not changed here.
@@ -75,7 +75,7 @@ describe('« E-mails transactionnels » of Paramètres › Modèles (13/12/2026)
     await userEvent.click(await screen.findByRole('tab', { name: 'E-mails transactionnels' }));
     expect(await screen.findByRole('heading', { name: 'Collaborateurs', level: 3 })).toBeVisible();
     await userEvent.click(screen.getByRole('tab', { name: 'Tous' }));
-    expect(await screen.findByRole('button', { name: '+ Ajouter un modèle' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Ajouter un modèle' })).toBeVisible();
   });
 
   it('asks for the values of the firm when they cannot render the e-mails', async () => {

@@ -293,7 +293,7 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
         title="Collaborateurs"
         description="Rôle unique : Responsable du recouvrement"
         padding="none"
-        actionLabel={data.canInvite && !children ? (inviting ? 'Fermer' : '+ Créer un compte') : undefined}
+        actionLabel={data.canInvite && !children ? (inviting ? 'Fermer' : 'Créer un compte') : undefined}
         onAction={() => setInviting(!inviting)}
       >
         {inviting && <InviteForm creditors={data.creditors} onDone={() => setInviting(false)} />}
@@ -452,7 +452,7 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
   );
   if (!children) return content;
   return children({
-    actions: data.canInvite ? [{ label: inviting ? 'Fermer' : '+ Créer un compte', primary: true, kbd: 'N', onPress: () => setInviting(!inviting) }] : [],
+    actions: data.canInvite ? [{ label: inviting ? 'Fermer' : 'Créer un compte', primary: true, kbd: 'N', onPress: () => setInviting(!inviting) }] : [],
     toolbar,
     figures: { label: 'Synthèse des comptes', stats: figures.map(({ opens: _, ...figure }) => figure) },
     content,

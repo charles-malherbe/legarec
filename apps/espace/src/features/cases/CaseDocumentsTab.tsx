@@ -63,7 +63,7 @@ export function CaseDocumentsTab({ data }: { data: CaseDetail }) {
       <Carte
         title="Documents du dossier"
         padding="none"
-        actionLabel={data.canAct ? '+ Nouveau courrier' : undefined}
+        actionLabel={data.canAct ? 'Nouveau courrier' : undefined}
         actionSoon={soonAt('/documents/rediger')}
         actionHref="/documents/rediger"
       >

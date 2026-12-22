@@ -45,6 +45,26 @@ describe('the dashboard', () => {
     expect((await read('developer')).scope).toBe('GLOBAL');
   });
 
+  it('writes the names of the priorities as in the lists, whatever the capitals typed (22/12/2026)', async () => {
+    const titles = new Map([
+      ['MATÉRIAUX DU RHÔNE SARL', 'Matériaux du Rhône SARL'],
+      ['garage valmont sas', 'Garage Valmont SAS'],
+      ['Bâtiplus SAS', 'Bâtiplus SAS'],
+    ]);
+    const made = new Map<string, string>();
+    for (const [typed, shown] of titles) {
+      const id = await makeCase(test.s.officerA, 10_000);
+      await rows('UPDATE debtors SET name = $1 WHERE id = (SELECT debtor_id FROM cases WHERE id = $2)', [typed, id]);
+      made.set(`call:${id}`, shown);
+    }
+    const person = await makeCase(test.s.officerA, 10_000);
+    await rows("UPDATE debtors SET name = 'paul meunier', kind = 'INDIVIDUAL' WHERE id = (SELECT debtor_id FROM cases WHERE id = $1)", [person]);
+    made.set(`call:${person}`, 'Paul MEUNIER');
+    const { priorities } = await read('officerA');
+    expect(Object.fromEntries(priorities.filter((item) => made.has(item.id)).map((item) => [item.id, item.title]))).toEqual(Object.fromEntries(made));
+    await rows("UPDATE cases SET status = 'SETTLED', closed_on = current_date WHERE id = ANY($1)", [[...made.keys()].map((key) => key.slice(5))]);
+  });
+
   it('draws no goal while the firm has typed none', async () => {
     const data = await read('manager');
     expect(data.monthlyTarget).toBe(0);
