@@ -604,7 +604,7 @@ export const ARTICLES: Article[] = [
               'Échanges : chaque échange sur une frise, derrière l’icône de son canal, ce que le débiteur a envoyé sur fond bleu ; chaque filtre dit combien il en garde.',
               'Documents : les catégories, puis la liste, et sous elle la zone pour déposer des fichiers.',
               '« Ajouter une note », dans l’historique : par défaut, la note reste dans l’équipe. Avec « Visible aussi du créancier », et après confirmation, le créancier la lit dans le détail du dossier de son espace (« Note du cabinet ») et dans son rapport mensuel, sans votre nom ; le code d’accès du débiteur y est masqué. Une note ne se modifie ni ne se retire.',
-              'Score de risque : pour une entreprise ou un entrepreneur individuel, le score BODACC en jauge, ce qui le fait et les annonces publiées ([détail](/aide/statuts-dossier#score-bodacc)).',
+              'Score : pour une entreprise ou un entrepreneur individuel, le score BODACC en jauge, ce qui le fait et les annonces publiées ([détail](/aide/statuts-dossier#score-bodacc)).',
             ],
           },
           {
@@ -701,7 +701,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Niveaux : « Faible » de 0 à 24, « Moyen » de 25 à 49, « Élevé » de 50 à 74, « Critique » de 75 à 100. L’onglet « Score de risque » de la fiche (entreprises et entrepreneurs individuels) montre le score en jauge, de la couleur de son niveau, avec son chiffre et son niveau, puis le place sur l’échelle des quatre niveaux (un repère sur la barre, le niveau atteint en couleur). « Ce qui fait le score » liste les facteurs qui comptent, du plus lourd au plus léger, chacun avec son constat, ses points sur son maximum et une barre ; les facteurs sans point se déplient sous « N facteurs sans point ». Les annonces trouvées suivent en frise, de la plus récente à la plus ancienne : date de publication, type, jugement ou description, tribunal, mandataire judiciaire quand le jugement le nomme, et « Voir l’avis ». Une annonce annulée au BODACC ne compte plus. Le score BODACC ne remplace pas le « Score de risque » affiché en tête de la fiche, qui est celui du dossier et suit ses propres règles. Le créancier ne voit pas le score BODACC.',
+            text: 'Niveaux : « Faible » de 0 à 24, « Moyen » de 25 à 49, « Élevé » de 50 à 74, « Critique » de 75 à 100. L’onglet « Score » de la fiche (entreprises et entrepreneurs individuels) montre le score en jauge, de la couleur de son niveau, avec son chiffre et son niveau, puis le place sur l’échelle des quatre niveaux (un repère sur la barre, le niveau atteint en couleur). « Ce qui fait le score » liste les facteurs qui comptent, du plus lourd au plus léger, chacun avec son constat, ses points sur son maximum et une barre ; les facteurs sans point se déplient sous « N facteurs sans point ». Les annonces trouvées suivent en frise, de la plus récente à la plus ancienne : date de publication, type, jugement ou description, tribunal, mandataire judiciaire quand le jugement le nomme, et « Voir l’avis ». Une annonce annulée au BODACC ne compte plus. Le score BODACC ne remplace pas le « Score de risque » affiché en tête de la fiche, qui est celui du dossier et suit ses propres règles. Le créancier ne voit pas le score BODACC.',
           },
           {
             kind: 'note',
