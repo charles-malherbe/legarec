@@ -126,7 +126,7 @@ export const SERVICE_MODES: Record<
     label: 'Lecture de la banque (GoCardless)',
     on: 'Passer la lecture de la banque en production ?',
     off: 'Repasser la lecture de la banque en simulée ?',
-    body: 'Le compte dédié sera lu par GoCardless Bank Account Data, avec l’accord donné à la banque par le Directeur dans Comptabilité › Banque : date, montant, nom de l’émetteur et libellé de chaque opération. Aucun paiement ne peut être lancé.',
+    body: 'Le compte dédié sera lu par GoCardless Bank Account Data, avec l’accord donné à la banque par le Directeur dans Trésorerie › Banque : date, montant, nom de l’émetteur et libellé de chaque opération. Aucun paiement ne peut être lancé.',
   },
   'assistant.enabled': {
     label: 'Assistant IA',

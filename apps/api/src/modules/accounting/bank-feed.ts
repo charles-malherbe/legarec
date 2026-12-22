@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { centsOf } from './bank-files';
 
 /**
- * The layer of the providers that read the dedicated account (Comptabilité › Banque, 17/12/2026). Read-only: nothing here
+ * The layer of the providers that read the dedicated account (Trésorerie › Banque, 17/12/2026). Read-only: nothing here
  * can start a payment. A first adapter, GoCardless Bank Account Data (DSP2, information on the accounts), and a simulated
  * one for the tests and development. Called by the worker alone, never in a request nor in a transaction; the keys are
  * given for each call (Secrets et clés) and kept nowhere but in the token of the moment.

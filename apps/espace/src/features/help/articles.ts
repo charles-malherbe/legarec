@@ -119,7 +119,7 @@ export const ARTICLES: Article[] = [
               ['Portefeuille', 'Débiteurs, Créanciers'],
               ['Recouvrement', 'Relances, Appels, Échéanciers, Contentieux'],
               ['Communication', 'E-mails, SMS, Suivi des courriers, Tous les documents'],
-              ['Finances', 'Facturation, Reversements, Comptabilité'],
+              ['Finances', 'Facturation, Trésorerie (reversements, banque, commission)'],
             ],
           },
           {
@@ -877,7 +877,7 @@ export const ARTICLES: Article[] = [
     title: 'Comprendre un relevé de reversement',
     summary: 'Comment les sommes encaissées deviennent un virement au créancier, avec sa commission et son relevé.',
     audience: 'Directeur, Responsable par délégation ; à expliquer aux créanciers',
-    screens: [{ label: 'Reversements', href: '/facturation/reversements' }],
+    screens: [{ label: 'Trésorerie › Reversements', href: '/tresorerie' }],
     sections: [
       {
         id: 'calcul',
@@ -1525,7 +1525,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un virement reçu sur le compte dédié peut aussi être rapproché depuis [Comptabilité › Banque](/comptabilite?onglet=banque) : quand son libellé porte la référence du dossier et qu’un virement « À rapprocher » du même montant l’attend, l’application le rapproche d’elle-même, avec le même effet que « Rapprocher (virement) ».',
+            text: 'Un virement reçu sur le compte dédié peut aussi être rapproché depuis [Trésorerie › Banque](/tresorerie?onglet=banque) : quand son libellé porte la référence du dossier et qu’un virement « À rapprocher » du même montant l’attend, l’application le rapproche d’elle-même, avec le même effet que « Rapprocher (virement) ».',
           },
         ],
       },
@@ -1677,7 +1677,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Une facture émise ne se modifie pas : « Avoir » crée un avoir qui l’annule, et la facture passe « Annulée par avoir ». Depuis [Reversements](/facturation/reversements), « Préparer l’avoir » ouvre l’avoir sur la facture de commission d’un reversement, motif prérempli. « Dupliquer » repart d’un document existant ; « PDF » le télécharge, avec le cabinet et le client tels qu’ils étaient à son émission (une ancienne facture de commission, ou une facture validée quand une valeur du cabinet était entre crochets, imprime ceux du jour). Le créancier retrouve ses factures et avoirs en PDF dans son espace, rubrique Reversements.',
+            text: 'Une facture émise ne se modifie pas : « Avoir » crée un avoir qui l’annule, et la facture passe « Annulée par avoir ». Depuis [Trésorerie › Reversements](/tresorerie), « Préparer l’avoir » ouvre l’avoir sur la facture de commission d’un reversement, motif prérempli. « Dupliquer » repart d’un document existant ; « PDF » le télécharge, avec le cabinet et le client tels qu’ils étaient à son émission (une ancienne facture de commission, ou une facture validée quand une valeur du cabinet était entre crochets, imprime ceux du jour). Le créancier retrouve ses factures et avoirs en PDF dans son espace, rubrique Reversements.',
           },
           {
             kind: 'p',
@@ -1696,7 +1696,7 @@ export const ARTICLES: Article[] = [
     summary: 'Contrôler, valider puis marquer versés les reversements aux créanciers.',
     audience: 'Directeur, Responsable par délégation administrative',
     role: 'Directeur',
-    screens: [{ label: 'Reversements', href: '/facturation/reversements' }],
+    screens: [{ label: 'Trésorerie › Reversements', href: '/tresorerie' }],
     sections: [
       {
         id: 'etapes',
@@ -1705,7 +1705,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Facturation › Reversements](/facturation/reversements). Le lot regroupe les chèques encaissés et virements rapprochés depuis le dernier lot.',
+              'Ouvrez [Trésorerie › Reversements](/tresorerie). Le lot regroupe les chèques encaissés et virements rapprochés depuis le dernier lot.',
               'Contrôlez chaque ligne. « Retenir » reporte un créancier au lot suivant, avec un motif noté au journal d’audit.',
               '« Valider le lot » : une facture de commission est émise pour chaque créancier versé.',
               'Saisissez les virements à la banque, puis « Marquer comme versés ». Chaque créancier versé dont l’espace est ouvert reçoit alors un e-mail « Reversement et facture » à chaque compte actif de son espace ; le relevé et la facture l’y attendent.',
@@ -1757,23 +1757,23 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Quand le Directeur a fixé une date de bascule dans [Paramètres › Facturation](/parametres/facturation), un paiement devenu définitif à partir de ce jour est reversé en entier : le lot n’en retient plus la commission (les frais d’ouverture d’un dossier restent retenus). Sa commission est facturée à part, chaque mois, dans [Comptabilité › Commission](/comptabilite). Un paiement définitif avant ce jour garde l’ancienne règle : jamais un paiement n’est à la fois retenu et facturé.',
+            text: 'Quand le Directeur a fixé une date de bascule dans [Paramètres › Facturation](/parametres/facturation), un paiement devenu définitif à partir de ce jour est reversé en entier : le lot n’en retient plus la commission (les frais d’ouverture d’un dossier restent retenus). Sa commission est facturée à part, chaque mois, dans [Trésorerie › Commission](/tresorerie?onglet=commission). Un paiement définitif avant ce jour garde l’ancienne règle : jamais un paiement n’est à la fois retenu et facturé.',
           },
         ],
       },
     ],
     related: ['releve-de-reversement', 'factures-et-avoirs', 'comptabilite'],
-    updated: '19/12/2026',
+    updated: '22/12/2026',
   },
   {
     slug: 'comptabilite',
     category: 'billing',
-    title: 'Comptabilité : commission mensuelle et banque',
+    title: 'Trésorerie : banque et commission mensuelle',
     summary: 'Facturer la commission chaque mois par créancier, et associer les crédits du compte dédié aux paiements des dossiers.',
     audience: 'Directeur, Responsable et Développeur',
     role: 'Directeur',
     screens: [
-      { label: 'Comptabilité', href: '/comptabilite' },
+      { label: 'Trésorerie', href: '/tresorerie' },
       { label: 'Paramètres › Facturation', href: '/parametres/facturation' },
     ],
     sections: [
@@ -1795,8 +1795,8 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Chaque début de mois, l’application prépare un brouillon par créancier avec les paiements devenus définitifs le mois précédent : dossier, débiteur, date, montant payé, taux du mandat (amiable ou contentieux) et commission hors taxes.',
-              'En haut de [Comptabilité](/comptabilite), quatre chiffres : la commission à facturer et celle déjà facturée (TTC, avoirs non déduits), les virements reçus à associer et la part des virements rapprochés. « Commission à facturer » et « Virements à associer » ouvrent leur section.',
-              'Ouvrez [Comptabilité](/comptabilite), section « Commission », et vérifiez les lignes. Un paiement qui n’est plus définitif (chèque impayé avant la facture) est marqué « Plus définitif » et laissé hors de la facture.',
+              '[Trésorerie](/tresorerie) réunit depuis le 22/12/2026 les anciennes pages Reversements et Comptabilité, en trois sections : « Reversements », « Banque », « Commission ». En haut, quatre chiffres : ce qui est à verser aux créanciers, les virements reçus à associer, la part des virements rapprochés et la commission à facturer (TTC). Un clic sur un montant ouvre sa section.',
+              'Ouvrez [Trésorerie › Commission](/tresorerie?onglet=commission) et vérifiez les lignes. Un paiement qui n’est plus définitif (chèque impayé avant la facture) est marqué « Plus définitif » et laissé hors de la facture.',
               '« Émettre la facture » : la confirmation reprend le total hors taxes, la TVA à 20 % et le total TTC. La facture prend le prochain numéro de la série FA-, échoit à 30 jours et rejoint [Facturation](/facturation) : PDF, envoi, avoir et « Marquer réglée » comme toute facture.',
             ],
           },
@@ -1877,7 +1877,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les propositions sont dans l’onglet « Propositions » de [Comptabilité › Banque](/comptabilite?onglet=banque), avec les factures, leur reste dû, la raison et l’écart. « Valider » puis confirmez : appliqué une minute plus tard, « Annuler » dans le message. « Rejeter » ne propose plus ce dossier pour ce virement ; sans autre proposition, le virement passe dans « À associer ». Les boutons n’apparaissent que sur les dossiers où vous pouvez agir.',
+            text: 'Les propositions sont dans l’onglet « Propositions » de [Trésorerie › Banque](/tresorerie?onglet=banque), avec les factures, leur reste dû, la raison et l’écart. « Valider » puis confirmez : appliqué une minute plus tard, « Annuler » dans le message. « Rejeter » ne propose plus ce dossier pour ce virement ; sans autre proposition, le virement passe dans « À associer ». Les boutons n’apparaissent que sur les dossiers où vous pouvez agir.',
           },
           {
             kind: 'p',
@@ -1891,7 +1891,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['valider-les-reversements', 'enregistrer-un-paiement', 'factures-et-avoirs'],
-    updated: '21/12/2026',
+    updated: '22/12/2026',
   },
   // Canaux
   {

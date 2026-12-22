@@ -16,7 +16,7 @@ import {
 } from '@legarec/ui';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { lazy, useState } from 'react';
-import { Navigate, Outlet, Route, Routes } from 'react-router';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 import { SignInHelpPage } from '../features/help/SignInHelpPage';
 import { ErrorDemoPage, ErrorPage } from '../features/error/ErrorPage';
 import { LoginPage } from '../features/login/LoginPage';
@@ -29,9 +29,8 @@ import { Shell } from './Shell';
 
 // Each page in its own file (19/12/2026); FullCalendar is only loaded with the agenda.
 const BillingPage = lazyPage(() => import('../features/billing/BillingPage'), 'BillingPage');
-const AccountingPage = lazyPage(() => import('../features/accounting/AccountingPage'), 'AccountingPage');
+const TreasuryPage = lazyPage(() => import('../features/accounting/TreasuryPage'), 'TreasuryPage');
 const EnrichmentPage = lazyPage(() => import('../features/enrichment/EnrichmentPage'), 'EnrichmentPage');
-const RemittancesPage = lazyPage(() => import('../features/billing/RemittancesPage'), 'RemittancesPage');
 const NotificationsPage = lazyPage(() => import('../features/notifications/NotificationsPage'), 'NotificationsPage');
 const TeamRoute = lazyPage(() => import('../features/team/TeamPage'), 'TeamRoute');
 const AccountPage = lazyPage(() => import('../features/account/AccountPage'), 'AccountPage');
@@ -94,6 +93,17 @@ function RequireSession() {
   );
 }
 
+/**
+ * Comptabilité became the sections « Banque » and « Commission » of Trésorerie (22/12/2026). Its address stays for the links
+ * already sent and for the bank, which sends the Director back here after the consent, with its own parameters.
+ */
+function FormerAccounting() {
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  if (!params.has('onglet')) params.set('onglet', 'commission');
+  return <Navigate to={`/tresorerie?${params.toString()}`} replace />;
+}
+
 export function App() {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } }));
   return (
@@ -134,8 +144,9 @@ export function App() {
                   <Route path="rapports" element={<ReportsPage />} />
                   <Route path="equipe" element={<TeamRoute />} />
                   <Route path="facturation" element={<BillingPage />} />
-                  <Route path="facturation/reversements" element={<RemittancesPage />} />
-                  <Route path="comptabilite" element={<AccountingPage />} />
+                  <Route path="tresorerie" element={<TreasuryPage />} />
+                  <Route path="facturation/reversements" element={<Navigate to="/tresorerie" replace />} />
+                  <Route path="comptabilite" element={<FormerAccounting />} />
                   <Route path="enrichissement" element={<EnrichmentPage />} />
                   <Route path="documents" element={<DocumentsPage />} />
                   <Route path="documents/rediger" element={ready('letters') ? <ComposePage /> : <SoonPage feature="letters" />} />

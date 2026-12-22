@@ -6,7 +6,7 @@ import { bankDemo, changeDemo, creditsOf, settleDemo } from './bankExamples';
 import type { ProposalsView } from './InvoiceProposals';
 
 type Change = ReturnType<typeof useChange>;
-/** The demonstration of Comptabilité › Banque: what replaces the API for its changes; null on the real account. */
+/** The demonstration of Trésorerie › Banque: what replaces the API for its changes; null on the real account. */
 export const BankDemoChange = createContext<Change | null>(null);
 /** `useChange` of the section « Banque »: in the demonstration, the examples change on the screen and nothing is sent. */
 export function useBankChange(): Change {

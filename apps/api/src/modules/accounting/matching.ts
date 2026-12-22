@@ -22,7 +22,7 @@ const WEIGHTS: Record<MatchReason, number> = { REFERENCE: 50, TRANSFER: 30, IBAN
 export const PROPOSALS_MAX = 3;
 
 /**
- * A case proposed for a credit, with its reasons and a score out of 100 (Comptabilité › Banque, 17/12/2026). Only a
+ * A case proposed for a credit, with its reasons and a score out of 100 (Trésorerie › Banque, 17/12/2026). Only a
  * proposal: a colleague associates. The reference typed by the debtor weighs most, then a transfer « À rapprocher » of the
  * same amount, an IBAN already seen on the case, an installment of that amount, a name close to the debtor's.
  */

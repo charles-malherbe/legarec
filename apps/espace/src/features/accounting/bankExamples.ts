@@ -1,7 +1,7 @@
 import { daysLater, type BankData, type BankProposals, type BankTransaction, type InvoiceProposal } from '@legarec/contracts';
 
 /**
- * The examples of Comptabilité › Banque: what the simulations serve in development, and what the page shows in production
+ * The examples of Trésorerie › Banque: what the simulations serve in development, and what the page shows in production
  * while the reading is « Simulé » and nothing was imported (19/12/2026, `demo` of the API). Fictitious debtors of
  * maquette/donnees-demo, never a case of the firm.
  */

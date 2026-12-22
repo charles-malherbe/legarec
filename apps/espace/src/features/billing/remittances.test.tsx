@@ -10,7 +10,7 @@ const inDialog = async () => within(await screen.findByRole('alertdialog'));
 
 describe('remittances', () => {
   it('validates the batch as computed, after a creditor is retained with its reason', async () => {
-    openAs('ad', '/facturation/reversements');
+    openAs('ad', '/tresorerie');
     expect(await screen.findByRole('row', { name: /Médiatel/u })).toBeVisible();
     // Kept out of the batch: no account confirmed by phone.
     expect(screen.getByText('TransAlp Leasing : compte manquant')).toBeVisible();
@@ -32,7 +32,7 @@ describe('remittances', () => {
   });
 
   it('details the payments behind a row of the batch to validate', async () => {
-    openAs('ad', '/facturation/reversements');
+    openAs('ad', '/tresorerie');
     const lot = await screen.findByRole('table', { name: 'Reversements du lot à valider' });
     const delta = await within(lot).findByRole('row', { name: /Matériaux Delta/u });
     await userEvent.click(within(delta).getByRole('button', { name: 'Détail : encaissements de Matériaux Delta' }));
@@ -46,7 +46,7 @@ describe('remittances', () => {
   });
 
   it('prepares the credit note of a remittance paid, on its invoice, in Facturation', async () => {
-    openAs('ad', '/facturation/reversements');
+    openAs('ad', '/tresorerie');
     await userEvent.click(await screen.findByRole('tab', { name: /Versés/u }));
     const delta = await screen.findByRole('row', { name: /Matériaux Delta/u });
     await userEvent.click(within(delta).getByRole('button', { name: 'Détail : encaissements de Matériaux Delta' }));
@@ -60,7 +60,7 @@ describe('remittances', () => {
   });
 
   it('takes back a cheque unpaid after its remittance, and prepares the credit note of its commission', async () => {
-    openAs('ad', '/facturation/reversements');
+    openAs('ad', '/tresorerie');
     const lot = await screen.findByRole('table', { name: 'Reversements du lot à valider' });
     expect(await within(lot).findByRole('row', { name: /Matériaux Delta/u })).toHaveTextContent(/après 1\s200\.00\s€ de reprise/u);
     const reprises = await screen.findByRole('table', { name: 'Reprises sur les reversements' });
@@ -81,7 +81,7 @@ describe('remittances', () => {
 
   it('is closed to the Claims officer and to the manager without the delegation', async () => {
     expect((await call('hb', '/remittances/draft')).status).toBe(403);
-    openAs('hb', '/facturation/reversements');
+    openAs('hb', '/tresorerie');
     expect(await screen.findByRole('heading', { name: 'Accès réservé' })).toBeVisible();
   });
 });
