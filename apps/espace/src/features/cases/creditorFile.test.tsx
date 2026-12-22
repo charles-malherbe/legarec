@@ -25,7 +25,7 @@ describe('the file prepared for the creditor', () => {
     const comments = items.slice(0, 1).map(({ id, editedAt }) => ({ id, editedAt }));
     creditorFileAsked.parse(await (await call('cl', '/cases/demo/creditor-files', { comments })).json());
     openAs('cl', '/debiteurs/demo?onglet=documents');
-    await userEvent.click(await screen.findByRole('button', { name: /dossier-creancier-LGR-2026-00142\.pdf/u }));
+    await userEvent.click(await screen.findByRole('button', { name: /^(?!Télécharger ).*dossier-creancier-LGR-2026-00142\.pdf/u }));
     const detail = within(await screen.findByRole('complementary', { name: 'Aperçu du document' }));
     expect(detail.getByText('Dossier préparé pour le créancier : il ne part jamais au débiteur.')).toBeVisible();
     expect(detail.queryByRole('button', { name: 'Envoyer' })).toBeNull();

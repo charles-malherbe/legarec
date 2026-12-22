@@ -12484,6 +12484,7 @@
                               "GOCARDLESS_SECRET_ID",
                               "GOCARDLESS_SECRET_KEY",
                               "ENRICHMENT_API_KEY",
+                              "SOCIETE_CONTACTS_API_KEY",
                               "MAILBOX_SECRETS_KEY",
                               "ACCESS_CODE_KEY",
                               "LOOKUP_KEY",
@@ -20047,13 +20048,32 @@
                           },
                           "verified": {
                             "type": "boolean"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "primary": {
+                            "type": "boolean"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "CALL",
+                              "IMPORT",
+                              "DOCUMENT",
+                              "CREDITOR",
+                              "DIRECTORY"
+                            ]
                           }
                         },
                         "required": [
                           "id",
                           "kind",
                           "value",
-                          "verified"
+                          "verified",
+                          "label",
+                          "primary",
+                          "source"
                         ],
                         "additionalProperties": false
                       }
@@ -22406,6 +22426,102 @@
           "roles": [
             "DIRECTOR",
             "COLLECTION_MANAGER"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/contact-suggestions": {
+      "get": {
+        "operationId": "CompanyContactsController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "OFF",
+                        "NOT_A_COMPANY",
+                        "NEVER",
+                        "READ"
+                      ]
+                    },
+                    "checkedAt": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "emails": {
+                      "maxItems": 5,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "phones": {
+                      "maxItems": 5,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "checkedAt",
+                    "emails",
+                    "phones"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "CompanyContactsController_ask",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "409": {
+            "description": "CONTACTS_OFF, CONTACTS_NOT_APPLICABLE, CASE_CLOSED, CONTACTS_RECENT"
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       }

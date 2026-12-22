@@ -20,14 +20,14 @@ const drop = (account: string, caseId: string, type = 'application/pdf') => {
 const listed = async (account: string, filters: string) =>
   documentList.parse(await (await call(account, `/documents/search?case=demo&${filters}`, { query: '' })).json()).items.map((item) => item.name);
 /** Its name never leaves the browser: the API gives it one of its own. */
-const IMPORTED = /Document importé le \d{2}\/\d{2}\/\d{4}\.(?:pdf|png)/u;
+const IMPORTED = /^(?!Télécharger ).*Document importé le \d{2}\/\d{2}\/\d{4}\.(?:pdf|png)/u;
 
 /** « Déposez des fichiers dans ce dossier », in « Documents » of a case (13/12/2026). */
 describe('files dropped in a case', () => {
   it('are not offered to whoever only reads the case, nor in a closed case; the API refuses them as well', async () => {
     // The Director reads the case of Camille Laurent without acting on it.
     const read = openAs('ad', '/debiteurs/demo?onglet=documents');
-    expect(await screen.findByRole('button', { name: /Relance n°2 – Bâtiplus SAS\.pdf/ })).toBeVisible();
+    expect(await screen.findByRole('button', { name: /^(?!Télécharger ).*Relance n°2 – Bâtiplus SAS\.pdf/ })).toBeVisible();
     expect(screen.queryByLabelText(LABEL)).toBeNull();
     expect(screen.queryByRole('button', { name: /^Déposer/ })).toBeNull();
     read.unmount();
