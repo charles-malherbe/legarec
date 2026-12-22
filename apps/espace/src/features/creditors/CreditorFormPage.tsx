@@ -352,7 +352,7 @@ function Create({ managers, bankAccess, rate }: { managers: { id: string; name: 
         submit();
       }}
     >
-      <PageHeader title="Nouveau créancier" description="Fiche, interlocuteurs, mandat et compte de reversement" />
+      <PageHeader title="Nouveau créancier" description="Fiche, contacts, mandat et compte bancaire" />
       <Carte title="1. Identité" description="Reprise sur les courriers, les factures et dans l’espace créancier">
         <IdentityFields
           value={identity}
@@ -547,10 +547,7 @@ function Change({ file, managers }: { file: CreditorFile; managers: { id: string
         href={`/creanciers/${creditorPath(file)}`}
         layout={{ alignSelf: 'flex-start' }}
       />
-      <PageHeader
-        title={`Modifier ${companyName(file.identity.name, file.identity.legalName)}`}
-        description="Fiche, interlocuteurs, mandat et compte de reversement"
-      />
+      <PageHeader title={`Modifier ${companyName(file.identity.name, file.identity.legalName)}`} description="Fiche, contacts, mandat et compte bancaire" />
       {stale && (
         <Alerte
           tone="warning"

@@ -211,7 +211,7 @@ export function SmsPage() {
       <PageHeader
         title="SMS"
         loading={isPending}
-        description="Conversations avec les débiteurs · réponses reçues dans l’application · réponse STOP gérée automatiquement"
+        description="Conversations avec les débiteurs"
         statsLabel="Indicateurs SMS"
         stats={
           s === null

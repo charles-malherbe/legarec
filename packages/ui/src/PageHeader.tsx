@@ -13,6 +13,7 @@ export type PageAction = Omit<BoutonProps, 'variant'> & {
 };
 export interface PageHeaderProps {
   title: string;
+  /** A few words, shown on one line whatever the width (22/12/2026): the page itself says the rest. */
   description?: string;
   stats?: Omit<IndicateurProps, 'variant'>[];
   actions?: PageAction[];
@@ -35,7 +36,11 @@ export function PageHeader({ title, description, stats = [], actions = [], statu
       <header className={css.header}>
         <div className={css.text}>
           <h1 className={css.title}>{title}</h1>
-          {description && <p className={css.description}>{description}</p>}
+          {description && (
+            <p className={css.description} title={description.trim() || undefined}>
+              {description}
+            </p>
+          )}
         </div>
         <div className={css.actions}>
           {status && <Statut live {...status} />}

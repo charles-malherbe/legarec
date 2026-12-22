@@ -2056,6 +2056,10 @@ export const ARTICLES: Article[] = [
               'Écrivez « Votre réponse », avec un modèle si besoin. « Joindre le relevé de compte » n’est proposé que pour un e-mail rattaché à un dossier.',
               'Cliquez sur « Envoyer » et confirmez. Dans l’espace paiement, la réponse s’y affiche (texte simple, 5 000 caractères au plus) et un e-mail avertit le débiteur sans reprendre le contenu. « Rédiger » écrit un nouveau message.',
               'Dans un nouveau message, « Destinataire » cherche dès deux caractères parmi les adresses connues : tapez une adresse, un nom, un débiteur, un créancier ou une référence de dossier. La liste propose les contacts des dossiers sur lesquels vous agissez (« Débiteur · … · LGR-… ») et ceux des créanciers (« Créancier · … »). En choisir un rattache le message à son dossier, ou à son créancier, ce que l’aide sous le champ et la confirmation rappellent ; dès que le destinataire répond, la conversation apparaît dans E-mails avec son dossier, ou avec « Créancier lié ». Vous pouvez aussi saisir une adresse libre : une adresse qu’un dossier connaît est rattachée à ce dossier, les autres à aucun.',
+              'Si aucune adresse ne s’affiche, l’aide sous « Destinataire » dit pourquoi : aucune adresse connue pour cette recherche, ou des adresses trouvées dans des dossiers que vous ne suivez pas, auxquelles seul leur gestionnaire peut écrire.',
+              '« Modèles proposés » : un clic remplit l’objet et le message. Les modèles suivent le destinataire, débiteur ou créancier ; un objet que vous avez écrit vous-même est gardé.',
+              'Le bouton « Tableau » de la barre d’outils ajoute un tableau, dont la première ligne donne les titres. Une seconde barre permet alors d’ajouter ou de supprimer une ligne, une colonne ou le tableau : 6 colonnes et 50 lignes au plus.',
+              '« Proposer un objet avec l’IA » lit votre message et propose un objet neutre, sans nom ni montant. « Appliquer » le place dans « Objet », « Annuler » remet le vôtre. Il faut un message rattaché au dossier d’un débiteur, et la fonction « Objet des e-mails » activée dans [Paramètres › Assistant IA](/parametres/ia).',
               '« Enregistrer le brouillon » garde le message, son destinataire et son dossier ou son créancier dans « Brouillons », où « Reprendre » le rouvre et « Supprimer » l’efface (« Annuler » dans le message qui suit le rétablit).',
               'Depuis [Facturation](/facturation), « Envoyer » d’une facture ou d’un avoir ouvre un nouveau message vers un contact du créancier, avec le PDF joint ; ce message ne s’enregistre pas en brouillon.',
               '« Archiver » retire une conversation de la boîte de réception (« Annuler » la remet) ; elle reste dans « Archivés », d’où « Désarchiver » la remet. Les messages de l’espace paiement ne s’archivent pas.',
@@ -2104,7 +2108,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['sms-de-relance', 'assistant-ia'],
-    updated: '19/12/2026',
+    updated: '22/12/2026',
   },
   {
     slug: 'sms-de-relance',
@@ -3028,6 +3032,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Exporter : le fichier contient des données personnelles ; l’export est inscrit au journal d’audit.',
               'Effacer (Directeur seulement) : définitif. Les dossiers sont anonymisés, la demande est marquée traitée. Les pièces comptables restent conservées 10 ans (obligation légale).',
+              '« Effacement impossible pour l’instant » : un dossier du débiteur est encore ouvert, ou un paiement n’est pas encore encaissé ou reversé. La fenêtre dit pourquoi, rappelle la date de réponse et ouvre le dossier. L’effacement devient possible quand tous les dossiers du débiteur sont clos (soldés ou irrécouvrables).',
               'Refuser : le refus doit être motivé auprès du débiteur.',
             ],
           },
@@ -3039,7 +3044,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'roles-et-permissions'],
-    updated: '20/12/2026',
+    updated: '22/12/2026',
   },
   // Paramètres
   {

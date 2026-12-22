@@ -420,7 +420,7 @@ export function RemittancesPage() {
       <PageHeader
         title="Reversements"
         loading={draft.isPending}
-        description={data ? `Prochain lot · paiements définitifs jusqu’au ${formatDate(data.until)}` : ' '}
+        description={data ? `Paiements définitifs jusqu’au ${formatDate(data.until)}` : ' '}
         statsLabel="Lot à valider"
         stats={[
           { label: 'À verser', value: data ? formatCents(total, { decimals: 'never' }) : '', sub: `${ready.length} virement${ready.length > 1 ? 's' : ''}` },

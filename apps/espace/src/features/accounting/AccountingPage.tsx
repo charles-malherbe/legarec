@@ -122,7 +122,7 @@ export function AccountingPage() {
     <>
       <PageHeader
         title="Comptabilité"
-        description="Commission facturée chaque mois par créancier, et compte dédié rapproché des paiements des dossiers."
+        description="Commissions à facturer et virements du compte dédié"
         loading={commissions.isPending || bank.isPending}
         stats={figures}
         actions={[{ label: 'Facturation', href: '/facturation' }]}

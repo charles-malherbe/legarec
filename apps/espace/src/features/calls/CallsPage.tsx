@@ -330,7 +330,7 @@ function Workspace({
       <>
         <PageHeader
           title="Appels"
-          description="Déposés par 3CX sur ftp.legarec.fr (FTPS) · rattachés par poste, numéro et heure · conservés 6 mois"
+          description="Appels enregistrés, conservés 6 mois"
           status={{ label: `Dernier dépôt de 3CX : ${DEMO_LAST_DROP} · ${DEMO_EXTENSIONS.length} postes`, tone: 'success' }}
           statsLabel="Appels enregistrés"
           stats={[
@@ -352,7 +352,7 @@ function Workspace({
     <>
       <PageHeader
         title="Appels"
-        description={`Campagne « ${data.campaign} »${noKey ? '' : ' · téléphonie 3CX'} · ligne ${data.line}${data.extension ? ` · votre poste ${data.extension}` : ''}`}
+        description={`Campagne « ${data.campaign} »${data.extension ? ` · poste ${data.extension}` : ''}`}
         status={status}
         statsLabel="Ma session d'appels"
         stats={

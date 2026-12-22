@@ -319,12 +319,21 @@ export const automaticEmail = z.object({
 /** The colleagues a message may be forwarded to: those who may read its case (or all the team, for one without a case). */
 export const forwardRecipients = z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), address: z.string() })) });
 
-export const messageTemplate = z.object({ id: z.string(), use: z.enum(['NEW', 'REPLY', 'BOTH']), name: z.string(), subject: z.string(), text: z.string() });
+export const messageTemplate = z.object({
+  id: z.string(),
+  use: z.enum(['NEW', 'REPLY', 'BOTH']),
+  audience: z.enum(['DEBTOR', 'CREDITOR']),
+  name: z.string(),
+  subject: z.string(),
+  text: z.string(),
+});
 export type MessageTemplate = z.infer<typeof messageTemplate>;
 export const mailboxData = z.object({
   drafts: z.array(emailDraft),
   automatic: z.array(automaticEmail),
   templates: z.array(messageTemplate),
+  /** « Proposer un objet » may be asked: the assistant in service and « Objet des e-mails » on (22/12/2026). */
+  subjectAi: z.boolean(),
   sender: z.object({
     name: z.string(),
     address: z.email(),
@@ -419,6 +428,18 @@ export const outgoingMessage = z.object({
   documentId: z.string().min(1).max(ID_MAX).nullable().default(null),
   /** Outside any case, the creditor whose contact was picked: the message is filed with it (07/12/2026). */
   creditorId: z.string().min(1).max(ID_MAX).nullable().default(null),
+  /** The subject the assistant proposed for this message, and whether it was applied: its journal says what became of it. */
+  subjectDraft: z.object({ id: z.string().min(1).max(ID_MAX), applied: z.boolean() }).optional(),
+});
+/** « Proposer un objet » (22/12/2026): the text typed for the debtor of a case one acts on. */
+export const EMAIL_SUBJECT_TEXT_MAX = 5000;
+export const emailSubjectAsk = z.object({
+  caseId: z.string().min(1).max(ID_MAX),
+  text: z
+    .string()
+    .trim()
+    .min(20, { error: 'Écrivez d’abord le message : l’IA part de votre texte.' })
+    .max(EMAIL_SUBJECT_TEXT_MAX, atMost(EMAIL_SUBJECT_TEXT_MAX)),
 });
 /** « Destinataire » of a new message: what is typed, in the body, never in the address (07/12/2026). */
 export const recipientSearch = z.object({ query: z.string().trim().min(2).max(80) });
@@ -437,6 +458,8 @@ export const recipientSuggestions = z.object({
       creditorId: z.string(),
     }),
   ),
+  /** Addresses found on cases the author reads without acting on them: counted, never given, so that the list says why it is empty. */
+  withheld: z.number().int().nonnegative(),
 });
 /** Whom an invoice or a credit note may be sent to: the contacts of its creditor, the main one first. */
 export const billingRecipients = z.object({

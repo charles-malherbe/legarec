@@ -124,7 +124,7 @@ export function LettersPage() {
     <>
       <PageHeader
         title="Suivi des courriers"
-        description="Courriers simples et LRAR envoyés par MySendingBox · statut de La Poste, numéro de suivi et accusé de réception"
+        description="Courriers simples et recommandés envoyés"
         statsLabel="Courriers de la période"
         loading={isPending}
         stats={[

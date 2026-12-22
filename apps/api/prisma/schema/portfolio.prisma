@@ -792,6 +792,7 @@ enum AiFeature {
   CALL_SUMMARY
   SMS_DRAFT
   CREDITOR_REQUEST_DRAFT
+  EMAIL_SUBJECT
 
   @@map("ai_feature")
 }
@@ -839,7 +840,7 @@ model AiSuggestion {
   exchangeId    String?    @map("exchange_id") @db.Uuid
   /// The call summarized (CALL_SUMMARY).
   callId        String?    @map("call_id") @db.Uuid
-  /// The request to the creditor drafted (CREDITOR_REQUEST_DRAFT): what was asked, removed since.
+  /// What was asked, removed since: a request to the creditor or a subject (CREDITOR_REQUEST_DRAFT, EMAIL_SUBJECT).
   askId         String?    @map("ask_id") @db.Uuid
   createdAt     DateTime   @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
 
@@ -861,6 +862,20 @@ model CreditorRequestAsk {
   @@index([caseId], map: "creditor_request_asks_case")
   @@index([askedBy], map: "creditor_request_asks_asked_by")
   @@map("creditor_request_asks")
+}
+
+/// The message whose subject a colleague asked to the assistant (22/12/2026): removed once the worker read it.
+model EmailSubjectAsk {
+  id         String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  caseId     String   @map("case_id") @db.Uuid
+  creditorId String   @map("creditor_id") @db.Uuid
+  askedBy    String   @default(dbgenerated("app.user_id()")) @map("asked_by") @db.Uuid
+  text       String
+  createdAt  DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  @@index([caseId], map: "email_subject_asks_case")
+  @@index([askedBy], map: "email_subject_asks_asked_by")
+  @@map("email_subject_asks")
 }
 
 /// A proposal of the columns of an imported file (06/12/2026): the journal of the assistant, without a case.

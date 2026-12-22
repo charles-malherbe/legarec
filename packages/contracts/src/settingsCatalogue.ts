@@ -141,10 +141,10 @@ const firmCatalogue = (): SettingGroup[] => [
           ),
         ]),
       ]),
-      section('users', 'Comptes utilisateurs', 'Équipe Legarec, accès des créanciers et invitations', 'users', '', 'neutral'),
+      section('users', 'Comptes utilisateurs', 'Équipe, accès des créanciers, invitations', 'users', '', 'neutral'),
       // The matrix itself is in permissions.ts (13/12/2026): grouped by theme for the page, flat here.
       section('roles', 'Rôles et permissions', 'Qui peut faire quoi', 'shield', '5 rôles', 'neutral', [], [permissionsTable()], [CREDITOR_NOTE]),
-      section('kit', 'Kit média', 'Logos et couleurs à télécharger ou à partager par URL', 'image', '12 logos, 4 couleurs', 'neutral'),
+      section('kit', 'Kit média', 'Logos et couleurs à télécharger', 'image', '12 logos, 4 couleurs', 'neutral'),
     ],
   },
   {
@@ -252,7 +252,7 @@ const firmCatalogue = (): SettingGroup[] => [
   {
     label: 'Communication',
     items: [
-      section('sms', 'SMS', 'SMS Partner : expéditeur, plages, crédits', 'sms', '', 'neutral', [
+      section('sms', 'SMS', 'Expéditeur, plages et crédits', 'sms', '', 'neutral', [
         block('sending', 'Envoi des SMS · SMS Partner', 'Les SMS de relance partent par l’API de SMS Partner. Paramètres communs à tous les envois.', [
           value('provider', 'Fournisseur', 'Compte SMS Partner, clé d’API dans Secrets et clés', 'SMS Partner'),
           value('sender', 'Expéditeur', 'Numéro qui reçoit les réponses des débiteurs', 'Numéro court de SMS Partner'),
@@ -305,6 +305,8 @@ const firmCatalogue = (): SettingGroup[] => [
               ),
               sw('ia2', 'Tri et analyse des e-mails', 'Catégorie, dossier rattaché, montants et dates extraits (E-mails)'),
               sw('ia3', 'Brouillons de réponse', 'Proposés dans le ton du cabinet, à relire avant envoi (E-mails, SMS)'),
+              // 22/12/2026: off until the firm chooses it; the text of the message, masked, leaves.
+              sw('ia12', 'Objet des e-mails', 'Objet proposé d’après votre message à un débiteur, sans nom ni montant, à relire avant l’envoi', false),
               sw('ia4', 'Synthèse des dossiers', 'Résumé en 5 lignes en tête de la fiche débiteur'),
               // Not in the mockup (question 179): off until the firm chooses it.
               sw(
@@ -476,7 +478,7 @@ const technicalCatalogue = (): SettingGroup[] => [
       section(
         'emails',
         'E-mails',
-        'Resend pour les e-mails automatiques, OVH pour la messagerie',
+        'Envois automatiques et messagerie',
         'mail',
         '',
         'neutral',
@@ -547,7 +549,7 @@ const technicalCatalogue = (): SettingGroup[] => [
       ),
       // Was MYSENDINGBOX_ENV (07/12/2026). Both are still required for a real letter: this mode, and « Production » chosen by
       // the Director in Paramètres › Cabinet.
-      section('courriers', 'Courriers', 'MySendingBox : mode du serveur pour les lettres et les LRAR', 'file', '', 'neutral', [
+      section('courriers', 'Courriers', 'Envoi des lettres et des recommandés', 'file', '', 'neutral', [
         block('mysendingbox', 'Courriers · MySendingBox', 'Lettres simples et recommandées, postées par MySendingBox.', [
           select(
             'mode',
@@ -558,7 +560,7 @@ const technicalCatalogue = (): SettingGroup[] => [
         ]),
       ]),
       // Was SMSPARTNER_ENV (07/12/2026); the address SMS Partner calls back is « Adresse de l’API », in Secrets et clés.
-      section('smspartner', 'SMS', 'SMS Partner : mode des envois', 'sms', '', 'neutral', [
+      section('smspartner', 'SMS', 'Mode des envois', 'sms', '', 'neutral', [
         block('smspartner', 'SMS · SMS Partner', 'SMS des collaborateurs, codes d’accès et alertes du Directeur.', [
           select(
             'mode',
@@ -570,7 +572,7 @@ const technicalCatalogue = (): SettingGroup[] => [
       ]),
       // The dedicated account read through GoCardless Bank Account Data (17/12/2026), « Simulé » until it is changed; its two
       // keys in Secrets et clés (GOCARDLESS_SECRET_ID, GOCARDLESS_SECRET_KEY). Read-only: never a payment.
-      section('banque', 'Banque', 'Lecture du compte dédié pour Comptabilité › Banque', 'euro', '', 'neutral', [
+      section('banque', 'Banque', 'Lecture du compte dédié', 'euro', '', 'neutral', [
         block(
           'gocardless',
           'Lecture du compte dédié · GoCardless Bank Account Data',
@@ -607,7 +609,7 @@ const technicalCatalogue = (): SettingGroup[] => [
       ]),
       // The BODACC asked for each company debtor, by its SIREN alone (request of the user, 17/12/2026): on by default, since
       // it holds the reminders of a debtor in collective procedure; the daily watch of the procedures runs whatever it says.
-      section('bodacc', 'Score de risque', 'Score de risque des débiteurs, d’après les annonces légales des entreprises', 'search', '', 'neutral', [
+      section('bodacc', 'Score de risque', 'D’après les annonces légales des entreprises', 'search', '', 'neutral', [
         block(
           'bodacc',
           'BODACC · annonces des débiteurs',
@@ -621,7 +623,7 @@ const technicalCatalogue = (): SettingGroup[] => [
           ],
         ),
       ]),
-      section('boites', 'Boîtes e-mail', 'Boîtes OVH MX Plan : création, mots de passe, redirections, départs', 'send', '', 'neutral'),
+      section('boites', 'Boîtes e-mail', 'Création, mots de passe et redirections', 'send', '', 'neutral'),
     ],
   },
   {
@@ -731,7 +733,7 @@ const technicalCatalogue = (): SettingGroup[] => [
       section(
         'stockage',
         'Stockage des fichiers',
-        'OVHcloud Object Storage : bucket des documents',
+        'Où sont rangés les documents',
         'box',
         '',
         'neutral',
@@ -820,7 +822,7 @@ const technicalCatalogue = (): SettingGroup[] => [
           ),
         ]),
       ]),
-      section('secrets', 'Secrets et clés', 'Clés d’API et mots de passe techniques, rotation et révocation', 'key', '', 'neutral', [
+      section('secrets', 'Secrets et clés', 'Clés d’API et mots de passe techniques', 'key', '', 'neutral', [
         // Not a secret (06/12/2026): the address the keys of the API go with, moved here from Intégrations et API; shown.
         // Typed since 07/12/2026 (was API_PUBLIC_URL): SMS Partner posts the answers of the debtors there.
         block('api', 'API Legarec', 'L’adresse de l’API va avec les clés d’accès des créanciers et des intégrations ; elle reste affichée.', [

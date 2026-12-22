@@ -189,4 +189,30 @@ describe('text of a message', () => {
     const text = 'Le solde : **4 320 €**, *avant* le 05/12, ***urgent***.\n\n- F-1\n- \\*F-2\n\n1. Virement\n2. Chèque';
     expect(writeMessage(readMessage(text))).toBe(text);
   });
+  it('reads a table, its first row as headers, and writes it back (22/12/2026)', () => {
+    const text = 'Votre solde :\n\n| Facture | Montant |\n| F-1 | **120 €** |\n| A \\| B |  |';
+    const blocks = readMessage(text);
+    expect(blocks).toEqual([
+      { paragraph: [{ text: 'Votre solde :' }] },
+      {
+        table: [
+          [[{ text: 'Facture' }], [{ text: 'Montant' }]],
+          [[{ text: 'F-1' }], [{ text: '120 €', bold: true }]],
+          [[{ text: 'A | B' }], []],
+        ],
+      },
+    ]);
+    expect(readMessage(writeMessage(blocks))).toEqual(blocks);
+    // Rows of unequal length are completed; six columns at most; a line that is not closed stays text.
+    expect(readMessage('| a | b |\n| c |')).toEqual([
+      {
+        table: [
+          [[{ text: 'a' }], [{ text: 'b' }]],
+          [[{ text: 'c' }], []],
+        ],
+      },
+    ]);
+    expect(readMessage('| 1 | 2 | 3 | 4 | 5 | 6 | 7 |')[0]).toMatchObject({ table: [{ length: 6 }] });
+    expect(readMessage('| a | b')).toEqual([{ paragraph: [{ text: '| a | b' }] }]);
+  });
 });

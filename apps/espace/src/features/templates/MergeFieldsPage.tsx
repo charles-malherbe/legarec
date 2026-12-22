@@ -14,7 +14,7 @@ export function MergeFieldsPage() {
     <>
       <PageHeader
         title="Champs de fusion"
-        description="À écrire entre deux accolades dans le texte des modèles, par exemple {{debiteur.raison_sociale}}"
+        description="Les champs à placer dans vos modèles"
         actions={[
           {
             label: 'Télécharger la liste (.txt)',

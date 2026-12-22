@@ -27,11 +27,22 @@
 }
 .description {
   margin: 0;
-  /* A long word ({{debiteur.raison_sociale}}) breaks rather than widen the page. */
-  overflow-wrap: anywhere;
+  /* One line whatever the width (22/12/2026): cut rather than wrapped, whole in its title. */
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: var(--fs-base);
   line-height: 1.5;
   color: var(--text-3);
+}
+/* An amount is never cut for who reads larger, nor at 320 px (a page zoomed to 400 %): it wraps there. */
+:root:is([data-a11y='malvoyant'], [data-text-size]:not([data-text-size='100'])) .description {
+  white-space: normal;
+}
+@media (max-width: 359px) {
+  .description {
+    white-space: normal;
+  }
 }
 .actions {
   display: flex;

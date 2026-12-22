@@ -2720,6 +2720,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/emails/ai-subject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EmailsController_askSubject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/emails/ai-subject/{askId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EmailsController_subject"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/emails/recipients": {
         parameters: {
             query?: never;
@@ -7771,7 +7803,7 @@ export interface operations {
                             id: string;
                             at: string;
                             /** @enum {string} */
-                            feature: "CASE_SUMMARY" | "EMAIL_TRIAGE" | "EMAIL_DRAFT" | "SMS_DRAFT" | "CALL_SUMMARY" | "IMPORT_COLUMNS" | "REPORT_COMMENT" | "CREDITOR_REPORT" | "REPORT_TEMPLATE" | "CREDITOR_REQUEST_DRAFT";
+                            feature: "CASE_SUMMARY" | "EMAIL_TRIAGE" | "EMAIL_DRAFT" | "SMS_DRAFT" | "CALL_SUMMARY" | "IMPORT_COLUMNS" | "REPORT_COMMENT" | "CREDITOR_REPORT" | "REPORT_TEMPLATE" | "CREDITOR_REQUEST_DRAFT" | "EMAIL_SUBJECT";
                             caseReference: string | null;
                             input: string;
                             model: string | null;
@@ -11480,10 +11512,13 @@ export interface operations {
                             id: string;
                             /** @enum {string} */
                             use: "NEW" | "REPLY" | "BOTH";
+                            /** @enum {string} */
+                            audience: "DEBTOR" | "CREDITOR";
                             name: string;
                             subject: string;
                             text: string;
                         }[];
+                        subjectAi: boolean;
                         sender: {
                             name: string;
                             /** Format: email */
@@ -11613,6 +11648,53 @@ export interface operations {
             };
         };
     };
+    EmailsController_askSubject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                    };
+                };
+            };
+        };
+    };
+    EmailsController_subject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        waiting: boolean;
+                        last: {
+                            /** @enum {string} */
+                            outcome: "SUGGESTED" | "REFUSED_BY_GUARD" | "FAILED" | "OVER_BUDGET";
+                            text: string | null;
+                        } | null;
+                    };
+                };
+            };
+        };
+    };
     EmailsController_recipients: {
         parameters: {
             query?: never;
@@ -11638,6 +11720,7 @@ export interface operations {
                             reference: string | null;
                             creditorId: string;
                         }[];
+                        withheld: number;
                     };
                 };
             };

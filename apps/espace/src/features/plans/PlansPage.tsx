@@ -196,9 +196,7 @@ export function PlansPage() {
         title="Échéanciers"
         loading={isPending}
         statsLabel="Indicateurs des échéanciers"
-        description={
-          s ? `${s.active} plans de paiement actifs · ${formatCents(s.remaining, { decimals: 'never' })} restant à percevoir · tous créanciers` : ' '
-        }
+        description={s ? `${s.active} actifs · ${formatCents(s.remaining, { decimals: 'never' })} à percevoir` : ' '}
         stats={[
           // The API counts the installments of the next calendar month, and the share of those already due that were paid.
           {

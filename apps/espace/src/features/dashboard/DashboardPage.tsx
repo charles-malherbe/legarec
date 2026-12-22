@@ -117,7 +117,7 @@ export function DashboardPage() {
     <>
       <PageHeader
         title={`Bonjour ${firstNameCase(user.firstName)}`}
-        description={data ? `${date.charAt(0).toUpperCase()}${date.slice(1)} · ${portfolio} · voici l'essentiel avant votre session d'appels` : ' '}
+        description={data ? `${date.charAt(0).toUpperCase()}${date.slice(1)} · ${portfolio}` : ' '}
         actions={[
           { label: 'Exporter', loading: exporting, onPress: () => void exportFile(`/dashboard/export?creditor=${scope.id}&period=${period}`) },
           { label: 'Démarrer ma session d’appels', href: '/appels', soon: soonAt('/appels') },

@@ -117,7 +117,7 @@ export function DocumentsPage() {
       <PageHeader
         title="Documents"
         loading={isPending}
-        description={data ? `${data.total.toLocaleString('fr-FR')} documents · ${data.size} · classés par créancier et par débiteur` : ' '}
+        description={data ? `${data.total.toLocaleString('fr-FR')} documents · ${data.size}` : ' '}
         actions={[
           { label: 'Importer des fichiers', onPress: () => document.querySelector<HTMLElement>('#import-documents button')?.focus() },
           { label: 'Nouveau courrier', primary: true, kbd: 'N', href: '/documents/rediger', soon: soonAt('/documents/rediger') },

@@ -467,3 +467,11 @@ ul.rows > li {
     font-size: var(--fs-lg);
   }
 }
+/* Said to a screen reader when a search finds nothing: the help of the field shows the same words. */
+.said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

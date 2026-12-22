@@ -1133,6 +1133,9 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: withCases(409),
   },
   'POST /staff/emails/recipients': { body: () => ({ query: 'test' }), expect: withCases(200) },
+  // A case nobody knows, a subject nobody asked.
+  'POST /staff/emails/ai-subject': { body: () => ({ caseId: randomUUID(), text: 'Bonjour, voici votre proposition.' }), expect: withCases(404) },
+  'GET /staff/emails/ai-subject/:askId': { path: () => `/staff/emails/ai-subject/${randomUUID()}`, expect: withCases(404) },
   'POST /staff/emails/:id/read': { path: conversation('/read'), expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }) },
   'PUT /staff/emails/:id/archive': {
     path: conversation('/archive'),
@@ -2225,6 +2228,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/emails/drafts': 200,
   'POST /staff/emails/messages': 409,
   'POST /staff/emails/recipients': 200,
+  'POST /staff/emails/ai-subject': 404,
   'POST /staff/gdpr/requests': 204,
   'POST /staff/litigation/:id/consent': 204,
   'POST /staff/litigation/:id/stage': 204,

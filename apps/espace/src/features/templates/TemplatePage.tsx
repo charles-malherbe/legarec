@@ -316,7 +316,7 @@ function Template({ item }: { item: TemplateDetail }) {
     <>
       <PageHeader
         title={item.name}
-        description={`${item.channel} · ${item.category === 'COLLECTION' ? 'Recouvrement' : 'Facturation'} · utilisé ${item.uses.toLocaleString('fr-FR')} fois ce mois · ${item.usedBy}`}
+        description={`${item.channel} · ${item.category === 'COLLECTION' ? 'Recouvrement' : 'Facturation'} · utilisé ${item.uses.toLocaleString('fr-FR')} fois ce mois`}
         status={status}
         actions={[
           { label: 'Liste des champs de fusion', href: '/parametres/champs-de-fusion' },
