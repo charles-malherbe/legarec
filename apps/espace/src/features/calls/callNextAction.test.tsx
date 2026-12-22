@@ -92,6 +92,6 @@ describe('the next action of the call sheet', () => {
       expect(await screen.findByRole('button', { name })).toBeVisible();
     view.unmount();
     openAs('cl', '/relances');
-    expect(await screen.findByRole('button', { name: /^\+ Planifier une relance/u })).toBeVisible();
+    expect(await screen.findByRole('button', { name: /^Planifier une relance/u })).toBeVisible();
   });
 });
