@@ -11,7 +11,7 @@ import { useCurrentUser } from '../../app/session';
 import { AccessDenied } from '../error/ErrorPage';
 import css from './ImportPage.module.css';
 
-const TEMPLATE = 'debiteur;siret;email;telephone;adresse;numero_facture;date_emission;date_echeance;montant_ttc\r\n';
+const TEMPLATE = 'debiteur;siret;email;telephone;adresse;code_postal;ville;numero_facture;date_emission;date_echeance;montant_ttc\r\n';
 const plural = (count: number, word: string) => `${count.toLocaleString('fr-FR')} ${word}${count > 1 ? 's' : ''}`;
 
 /**

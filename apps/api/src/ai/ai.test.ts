@@ -420,6 +420,8 @@ describe('the columns of an imported file (06/12/2026)', () => {
     email: 'Mail',
     telephone: null,
     adresse: 'Adresse postale',
+    code_postal: null,
+    ville: null,
     numero_facture: 'N° facture',
     date_emission: 'Émise le',
     date_echeance: 'Échéance',

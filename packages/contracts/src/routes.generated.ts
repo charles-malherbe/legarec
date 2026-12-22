@@ -8553,7 +8553,7 @@ export interface operations {
                             message: string;
                         }[];
                         headers?: string[];
-                        missing?: ("debiteur" | "siret" | "email" | "telephone" | "adresse" | "numero_facture" | "date_emission" | "date_echeance" | "montant_ttc")[];
+                        missing?: ("debiteur" | "siret" | "email" | "telephone" | "adresse" | "code_postal" | "ville" | "numero_facture" | "date_emission" | "date_echeance" | "montant_ttc")[];
                         aiColumns?: boolean;
                     };
                 };
@@ -8586,7 +8586,7 @@ export interface operations {
                             message: string;
                         }[];
                         headers?: string[];
-                        missing?: ("debiteur" | "siret" | "email" | "telephone" | "adresse" | "numero_facture" | "date_emission" | "date_echeance" | "montant_ttc")[];
+                        missing?: ("debiteur" | "siret" | "email" | "telephone" | "adresse" | "code_postal" | "ville" | "numero_facture" | "date_emission" | "date_echeance" | "montant_ttc")[];
                         aiColumns?: boolean;
                     };
                 };
@@ -17216,7 +17216,7 @@ export interface operations {
                             message: string;
                         }[];
                         headers?: string[];
-                        missing?: ("debiteur" | "siret" | "email" | "telephone" | "adresse" | "numero_facture" | "date_emission" | "date_echeance" | "montant_ttc")[];
+                        missing?: ("debiteur" | "siret" | "email" | "telephone" | "adresse" | "code_postal" | "ville" | "numero_facture" | "date_emission" | "date_echeance" | "montant_ttc")[];
                         aiColumns?: boolean;
                     };
                 };

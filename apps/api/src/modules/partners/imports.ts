@@ -1,4 +1,13 @@
-import { IMPORT_COLUMNS, isValidSiret, newClaim, parseCents, type ImportColumn, type ImportReport, type importDone } from '@legarec/contracts';
+import {
+  ADDED_IMPORT_COLUMNS,
+  IMPORT_COLUMNS,
+  isValidSiret,
+  newClaim,
+  parseCents,
+  type ImportColumn,
+  type ImportReport,
+  type importDone,
+} from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { readSheet } from 'read-excel-file/node';
 import type { z } from 'zod';
@@ -80,6 +89,16 @@ function merged(first: string, others: string[], found: string[], key: (value: s
 }
 const amountOf = (cell: Cell) => (typeof cell === 'number' ? Math.round(cell * 100) : parseCents(text(cell)));
 
+/** One line, « 12 rue Haute, 01000 Bourg-en-Bresse »: PostgreSQL separates it again when the case opens. Excel drops the first zero. */
+function addressOf(street: string, postalCell: Cell, city: string): string {
+  const digits = text(postalCell).replace(/\s/gu, '');
+  const postalCode = /^\d{4}$/u.test(digits) ? `0${digits}` : digits;
+  // Without a street the line is refused as before; an address that already holds them is not said twice.
+  if (!street || (!postalCode && !city)) return street;
+  const has = (part: string) => part === '' || street.toLowerCase().includes(part.toLowerCase());
+  return has(postalCode) && has(city) ? street : `${street}, ${[postalCode, city].filter(Boolean).join(' ')}`;
+}
+
 /** What a line cannot do without: the others may stay empty. */
 const REQUIRED = new Set<ImportColumn>(['debiteur', 'adresse', 'numero_facture', 'date_emission', 'date_echeance', 'montant_ttc']);
 /** The lines kept while the columns are chosen: dates as days, the rest as read. */
@@ -110,7 +129,7 @@ export function readClaims(
   const errors: ImportReport['errors'] = [];
   // Without a choice, every column must be there; with one, those left out stay empty, and the checks of each line say
   // what an empty column lacks.
-  const missing = COLUMNS.filter((column) => indexOf(column) < 0);
+  const missing = COLUMNS.filter((column) => indexOf(column) < 0 && (chosen || !ADDED_IMPORT_COLUMNS.has(column)));
   const required = chosen ? missing.filter((column) => REQUIRED.has(column)) : missing;
   if (required.length) return { lines: 0, claims: [], contacts: 0, missing, errors: [{ line: 1, message: `Colonnes manquantes : ${required.join(', ')}` }] };
   const lines = body.filter((row) => row.some((cell) => text(cell) !== ''));
@@ -139,7 +158,12 @@ export function readClaims(
     const emails = merged(known?.email ?? '', known?.otherEmails ?? [], valuesOf(at(row, 'email')), emailKey);
     const phones = merged(known?.phone ?? '', known?.otherPhones ?? [], valuesOf(at(row, 'telephone')), phoneKey);
     const candidate: Claim = {
-      ...(known ?? { debtor: text(at(row, 'debiteur')), siret, address: text(at(row, 'adresse')), invoices: [] }),
+      ...(known ?? {
+        debtor: text(at(row, 'debiteur')),
+        siret,
+        address: addressOf(text(at(row, 'adresse')), at(row, 'code_postal'), text(at(row, 'ville'))),
+        invoices: [],
+      }),
       email: emails.first,
       phone: phones.first,
       otherEmails: emails.others,

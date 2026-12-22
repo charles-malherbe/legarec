@@ -13,12 +13,14 @@ export const COLUMN_LABELS: Record<ImportColumn, string> = {
   email: 'E-mail',
   telephone: 'Téléphone',
   adresse: 'Adresse',
+  code_postal: 'Code postal',
+  ville: 'Ville',
   numero_facture: 'N° de facture',
   date_emission: 'Date d’émission',
   date_echeance: 'Date d’échéance',
   montant_ttc: 'Montant TTC',
 };
-const OPTIONAL = new Set<ImportColumn>(['siret', 'email', 'telephone']);
+const OPTIONAL = new Set<ImportColumn>(['siret', 'email', 'telephone', 'code_postal', 'ville']);
 type Choice = Record<ImportColumn, string>;
 /** The column of the file of the model's own name, if it has one. */
 const initial = (headers: string[]): Choice =>

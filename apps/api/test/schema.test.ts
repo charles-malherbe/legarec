@@ -1301,6 +1301,8 @@ describe('rights on the functions', () => {
     ['confirm_debtor_address', ['staff']],
     ['firm_signer', ['staff', 'worker']],
     ['address_changed', []],
+    ['address_parts', []],
+    ['separate_address', []],
     ['is_claims_officer', ['staff']],
     ['is_director', ['staff']],
     // The Developer reads for the Director with the administrative delegation (question 275).
@@ -1590,6 +1592,8 @@ describe('rights on the functions', () => {
       'tell_insolvency lift_insolvency purge_insolvency_notices restore_insolvency forget_debtor_bodacc',
       'ask_creditor cancel_creditor_request answer_creditor_request forget_creditor_requests',
       'ask_creditor_address withdraw_address_request',
+      // The street, the postal code and the city of an imported address (22/12/2026).
+      'address_parts separate_address',
       // The written report to a creditor (question 313).
       'note_creditor_report',
       // Letters sent through MySendingBox outside the application (13/12/2026).

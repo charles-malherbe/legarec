@@ -160,12 +160,16 @@ export const IMPORT_COLUMNS = [
   'email',
   'telephone',
   'adresse',
+  'code_postal',
+  'ville',
   'numero_facture',
   'date_emission',
   'date_echeance',
   'montant_ttc',
 ] as const;
 export type ImportColumn = (typeof IMPORT_COLUMNS)[number];
+/** Added on 22/12/2026: a file of the model before, its whole address in « adresse », is read as it was. */
+export const ADDED_IMPORT_COLUMNS: ReadonlySet<ImportColumn> = new Set<ImportColumn>(['code_postal', 'ville']);
 export const importReport = z.object({
   id: z.string(),
   lines: z.number().int(),
