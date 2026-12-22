@@ -3952,6 +3952,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/cases/{id}/creditor-requests/ai-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CreditorRequestsController_askDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/cases/{id}/creditor-requests/ai-draft/{askId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CreditorRequestsController_draft"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/cases/{id}/creditor-requests/{requestId}/cancel": {
         parameters: {
             query?: never;
@@ -7723,7 +7755,7 @@ export interface operations {
                             id: string;
                             at: string;
                             /** @enum {string} */
-                            feature: "CASE_SUMMARY" | "EMAIL_TRIAGE" | "EMAIL_DRAFT" | "SMS_DRAFT" | "CALL_SUMMARY" | "IMPORT_COLUMNS" | "REPORT_COMMENT" | "CREDITOR_REPORT" | "REPORT_TEMPLATE";
+                            feature: "CASE_SUMMARY" | "EMAIL_TRIAGE" | "EMAIL_DRAFT" | "SMS_DRAFT" | "CALL_SUMMARY" | "IMPORT_COLUMNS" | "REPORT_COMMENT" | "CREDITOR_REPORT" | "REPORT_TEMPLATE" | "CREDITOR_REQUEST_DRAFT";
                             caseReference: string | null;
                             input: string;
                             model: string | null;
@@ -13866,6 +13898,7 @@ export interface operations {
                                 files: number;
                             } | null;
                         }[];
+                        creditorRequestAi: boolean;
                     };
                 };
             };
@@ -14217,6 +14250,67 @@ export interface operations {
         requestBody?: never;
         responses: {
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CreditorRequestsController_askDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                    };
+                };
+            };
+            /** @description AI_OFF, CASE_CLOSED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CreditorRequestsController_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        waiting: boolean;
+                        last: {
+                            /** @enum {string} */
+                            outcome: "SUGGESTED" | "REFUSED_BY_GUARD" | "FAILED" | "OVER_BUDGET";
+                            text: string | null;
+                        } | null;
+                    };
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

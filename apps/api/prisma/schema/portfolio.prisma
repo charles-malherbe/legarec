@@ -851,6 +851,7 @@ model AiSuggestion {
 model CreditorRequestAsk {
   id        String               @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
   caseId    String               @map("case_id") @db.Uuid
+  creditorId String              @map("creditor_id") @db.Uuid
   askedBy   String               @default(dbgenerated("app.user_id()")) @map("asked_by") @db.Uuid
   topic     CreditorRequestTopic
   note      String

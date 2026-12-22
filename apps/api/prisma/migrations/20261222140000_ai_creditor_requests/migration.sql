@@ -7,11 +7,13 @@ ALTER TYPE ai_feature ADD VALUE 'CREDITOR_REQUEST_DRAFT';
 -- day at most otherwise. Never in the journal.
 CREATE TABLE creditor_request_asks (
   id uuid PRIMARY KEY DEFAULT app.uuid_v7(),
-  case_id uuid NOT NULL REFERENCES cases (id),
+  case_id uuid NOT NULL,
+  creditor_id uuid NOT NULL,
   asked_by uuid NOT NULL DEFAULT app.user_id() REFERENCES users (id),
   topic creditor_request_topic NOT NULL,
   note text NOT NULL CHECK (length(note) <= 2000),
-  created_at timestamptz(3) NOT NULL DEFAULT now()
+  created_at timestamptz(3) NOT NULL DEFAULT now(),
+  FOREIGN KEY (case_id, creditor_id) REFERENCES cases (id, creditor_id)
 );
 CREATE INDEX creditor_request_asks_case ON creditor_request_asks (case_id);
 CREATE INDEX creditor_request_asks_asked_by ON creditor_request_asks (asked_by);
@@ -20,7 +22,12 @@ CALL app.secure('creditor_request_asks');
 CREATE POLICY staff_own ON creditor_request_asks TO legarec_staff
   USING (asked_by = (SELECT app.user_id()))
   WITH CHECK (asked_by = (SELECT app.user_id()) AND case_id IN (SELECT c.id FROM cases c WHERE app.can_act_on_case(c.officer_id)));
-GRANT SELECT (id, case_id, asked_by, created_at), INSERT (case_id, topic, note), DELETE ON creditor_request_asks TO legarec_staff;
+GRANT SELECT (id, case_id, asked_by, created_at), INSERT (case_id, creditor_id, topic, note), DELETE ON creditor_request_asks TO legarec_staff;
+-- Nothing added to an anonymized case nor changed in it, whatever the role.
+CREATE POLICY case_not_forgotten_add ON creditor_request_asks AS RESTRICTIVE FOR INSERT TO legarec_staff, legarec_partner, legarec_debtor, legarec_worker
+  WITH CHECK (app.case_writable(case_id));
+CREATE POLICY case_not_forgotten_change ON creditor_request_asks AS RESTRICTIVE FOR UPDATE TO legarec_staff, legarec_partner, legarec_debtor, legarec_worker
+  USING (app.case_writable(case_id));
 CREATE POLICY worker_all ON creditor_request_asks TO legarec_worker USING (true) WITH CHECK (true);
 GRANT SELECT (id, case_id, asked_by, topic, note, created_at), DELETE ON creditor_request_asks TO legarec_worker;
 CREATE POLICY retention_purge ON creditor_request_asks FOR DELETE TO legarec_retention USING (created_at < now() - interval '1 day');

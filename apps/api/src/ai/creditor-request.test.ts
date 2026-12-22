@@ -156,7 +156,7 @@ describe('the draft of a request to the creditor (22/12/2026)', () => {
     expect((await ask()).body).toEqual({ code: 'AI_OFF' });
     expect(caseDetail.parse((await test.call('GET', `/staff/cases/${caseId}`, { as: 'officerA' })).body).creditorRequestAi).toBe(false);
     await set('firm.ia.ia11', 'true');
-    await rows('UPDATE cases SET status = 'LOST', closed_on = current_date WHERE id = $1', [caseId]);
+    await rows("UPDATE cases SET status = 'LOST', closed_on = current_date WHERE id = $1", [caseId]);
     expect((await ask()).body).toEqual({ code: 'CASE_CLOSED' });
     expect(asked.length).toBe(calls);
   });

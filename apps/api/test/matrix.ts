@@ -2044,7 +2044,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   // A draft nobody asked.
   'GET /staff/cases/:id/creditor-requests/ai-draft/:askId': {
     path: async (test) => `/staff/cases/${(await newCase(test)).id}/creditor-requests/ai-draft/${randomUUID()}`,
-    expect: only({ director: 403, manager: 404, managerAlone: 404, officerA: 404, officerB: 404, liar: 404 }),
+    expect: only({ developer: 404, director: 403, manager: 404, managerAlone: 404, officerA: 404, officerB: 404, liar: 404 }),
   },
   // Held by nobody and not in dispute: the manager is told it changed; the Director does not act on it.
   'POST /staff/cases/:id/dispute/lift': {

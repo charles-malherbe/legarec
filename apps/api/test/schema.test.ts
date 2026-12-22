@@ -289,7 +289,7 @@ describe('rights of the roles inside', () => {
       'report_template_asks SELECT (asked_by, created_at, id)',
       // What was noted for the draft of a request to the creditor (22/12/2026), one's own, until the worker reads it.
       'creditor_request_asks DELETE (*)',
-      'creditor_request_asks INSERT (case_id, note, topic)',
+      'creditor_request_asks INSERT (case_id, creditor_id, note, topic)',
       'creditor_request_asks SELECT (asked_by, case_id, created_at, id)',
       'sealed_letters SELECT (case_id, created_at, creditor_id, document_id, id)',
       // The proof of a signature (question 449), never the digest of a code.

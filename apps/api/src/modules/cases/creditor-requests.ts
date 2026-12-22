@@ -150,13 +150,13 @@ export class CreditorRequestsController {
   }
 
   /** The case, known to the caller (404 otherwise) and theirs to act on (403 otherwise). */
-  private async writable(id: string): Promise<{ id: string; closed: boolean }> {
+  private async writable(id: string): Promise<{ id: string; creditorId: string; closed: boolean }> {
     const { tx } = this.database;
-    const found = await tx.case.findFirst({ where: { id }, select: { id: true, officerId: true, closedOn: true } });
+    const found = await tx.case.findFirst({ where: { id }, select: { id: true, creditorId: true, officerId: true, closedOn: true } });
     if (!found) throw notFound();
     const [row] = await tx.$queryRaw<{ may: boolean }[]>`SELECT app.can_act_on_case(${found.officerId}::uuid) AS may`;
     if (row?.may !== true) throw forbidden();
-    return { id: found.id, closed: found.closedOn !== null };
+    return { id: found.id, creditorId: found.creditorId, closed: found.closedOn !== null };
   }
 
   /** The draft of the assistant sent as it was, changed, or left aside: said in its journal, once. An unknown one says nothing. */
@@ -193,7 +193,7 @@ export class CreditorRequestsController {
     const by = (currentActor() as { userId: string }).userId;
     await this.limits.take({ name: 'ai-creditor-request', max: DRAFTS_PER_HOUR, seconds: 3600 }, by);
     await tx.creditorRequestAsk.deleteMany({});
-    const made = await tx.creditorRequestAsk.create({ data: { caseId: found.id, topic, note }, select: { id: true } });
+    const made = await tx.creditorRequestAsk.create({ data: { caseId: found.id, creditorId: found.creditorId, topic, note }, select: { id: true } });
     await this.outbox.add({ queue: 'ai', name: 'creditor-request-draft', payload: { ask: made.id, by } });
     return made;
   }
