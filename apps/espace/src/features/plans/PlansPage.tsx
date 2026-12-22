@@ -221,7 +221,7 @@ export function PlansPage() {
           ...(data?.simulation
             ? [
                 {
-                  label: simulate ? 'Fermer le simulateur' : '+ Nouvel échéancier',
+                  label: simulate ? 'Fermer le simulateur' : 'Nouvel échéancier',
                   primary: !simulate,
                   kbd: 'N',
                   expanded: !!simulate,

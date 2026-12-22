@@ -121,7 +121,7 @@ export function DashboardPage() {
         actions={[
           { label: 'Exporter', loading: exporting, onPress: () => void exportFile(`/dashboard/export?creditor=${scope.id}&period=${period}`) },
           { label: 'Démarrer ma session d’appels', href: '/appels', soon: soonAt('/appels') },
-          ...(user.role === 'CLAIMS_OFFICER' ? [] : [{ label: '+ Nouveau dossier', kbd: 'N', href: '/debiteurs/nouveau' }]),
+          ...(user.role === 'CLAIMS_OFFICER' ? [] : [{ label: 'Nouveau dossier', kbd: 'N', href: '/debiteurs/nouveau' }]),
         ]}
       />
       {/* Claims deposited by creditors, waiting before they become cases (question 155): the Director and the manager. */}

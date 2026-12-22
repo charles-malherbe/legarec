@@ -183,7 +183,7 @@ export function CreditorPage() {
               />
             )}
             {canChange && <Bouton variant="secondary" label="Modifier" href={`/creanciers/${creditorPath(data)}/modifier`} />}
-            {canChange && <Bouton label="+ Ajouter un débiteur" href={`/debiteurs/nouveau?creancier=${data.id}`} />}
+            {canChange && <Bouton label="Ajouter un débiteur" href={`/debiteurs/nouveau?creancier=${data.id}`} />}
           </div>
         </div>
         <LigneChiffres label="Chiffres du créancier" className={layout.framed}>

@@ -780,7 +780,7 @@ describe('what the API answers before the telephony', () => {
   it('schedules a report for members of the team, confirmed with its summary, then changes it', async () => {
     const { container } = openAs('cl', '/rapports');
     const card = within(await screen.findByRole('complementary', { name: 'Rapports programmés' }));
-    await userEvent.click(card.getByRole('button', { name: '+ Ajouter' }));
+    await userEvent.click(card.getByRole('button', { name: 'Ajouter' }));
     await userEvent.type(card.getByLabelText(/Nom du rapport/), 'Synthèse du lundi');
     // The Developer reads every case since 19/12/2026: offered too.
     expect(card.getByRole('checkbox', { name: /Nora PETIT/ })).toBeInTheDocument();

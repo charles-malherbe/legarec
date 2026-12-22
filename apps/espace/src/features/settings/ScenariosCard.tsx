@@ -309,7 +309,6 @@ export function ScenariosCard() {
         <Bouton
           label="Ajouter une étape"
           variant="secondary"
-          icon="plus"
           disabled={current.steps.length >= SCENARIO_STEPS_MAX}
           onPress={() => setDraft({ ...current, steps: [...current.steps, stepOf()] })}
         />

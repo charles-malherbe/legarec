@@ -93,7 +93,7 @@ export const creditNotePrefill = (state: unknown): CreditNotePrefill | null => {
 const commissionLine = <T extends { label: string }>(lines: readonly T[]) =>
   lines.find((line) => line.label.startsWith('Honoraires de recouvrement')) ?? lines.find((line) => line.label.startsWith('Commission')) ?? lines[0];
 
-/** « + Créer depuis un modèle » › Avoir (docs/propositions, écran 4): corrects an invoice already issued. */
+/** « Créer depuis un modèle » › Avoir (docs/propositions, écran 4): corrects an invoice already issued. */
 export function CreditNoteCreator({
   typePicker,
   invoiceNumber,

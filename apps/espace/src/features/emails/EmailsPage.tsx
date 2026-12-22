@@ -174,7 +174,7 @@ export function EmailsPage() {
         actions={[
           { label: 'Modèles', href: '/parametres/modeles' },
           {
-            label: '+ Rédiger',
+            label: 'Rédiger',
             primary: true,
             kbd: 'N',
             expanded: !!composer,

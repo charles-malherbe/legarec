@@ -235,7 +235,10 @@ export function Topbar(props: TopbarProps) {
         <div className={css.tools}>
           <div className={css.anchor} onKeyDown={createByKey}>
             <button type="button" className={css.create} aria-expanded={panel === 'create'} aria-label="Créer" onClick={toggle('create')}>
-              <Icone icon="plus" size={18} />
+              {/* The text alone (22/12/2026); the plus takes its place where there is no room for it. */}
+              <span className={css.createIcon}>
+                <Icone icon="plus" size={18} />
+              </span>
               <span className={css.createText}>Créer</span>
               <span className={css.chevron}>
                 <Icone icon="chevron-down" size={14} />

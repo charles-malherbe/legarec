@@ -147,7 +147,7 @@ export const TRANSACTIONAL_EMAILS = [
     name: 'Invitation à l’espace créancier',
     group: 'CREDITOR',
     to: 'La personne invitée dans l’espace créancier',
-    trigger: 'Paramètres › Comptes utilisateurs › « + Créer un compte » pour un créancier, puis « Envoyer l’invitation ». Lien valable 72 heures.',
+    trigger: 'Paramètres › Comptes utilisateurs › « Créer un compte » pour un créancier, puis « Envoyer l’invitation ». Lien valable 72 heures.',
     sent: true,
   }),
   entry({
@@ -223,7 +223,7 @@ export const TRANSACTIONAL_EMAILS = [
     name: 'Invitation collaborateur',
     group: 'STAFF',
     to: 'Le collaborateur invité, à son adresse @legarec.fr',
-    trigger: 'Paramètres › Comptes utilisateurs › « + Créer un compte » : part dès que la boîte e-mail OVH du collaborateur existe. Lien valable 72 heures.',
+    trigger: 'Paramètres › Comptes utilisateurs › « Créer un compte » : part dès que la boîte e-mail OVH du collaborateur existe. Lien valable 72 heures.',
     sent: true,
   }),
   entry({

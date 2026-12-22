@@ -257,7 +257,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
   };
   // What the saving does (calls.service.ts, qualify()), and nothing more: what it does not do, the collaborator does
   // themselves, and the line says from where, as the sendings « Bientôt disponible » of the sheet (question 306).
-  const newTry = 'nouvel essai à planifier vous-même : « + Planifier une relance » dans l’agenda des relances.';
+  const newTry = 'nouvel essai à planifier vous-même : « Planifier une relance » dans l’agenda des relances.';
   const promised = formatDate(promiseDate).slice(0, 5);
   const next: Record<string, string> = {
     // The promise holds every reminder of the case until its day included (question 218): a text to validate.
@@ -265,7 +265,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
     PAYMENT_PLAN: `proposition de ${months} mensualités à envoyer vous-même : « Proposer un échéancier » depuis la fiche du dossier.`,
     CALLBACK:
       recall === 'custom'
-        ? 'rappel à planifier vous-même : « + Planifier une relance » dans l’agenda des relances.'
+        ? 'rappel à planifier vous-même : « Planifier une relance » dans l’agenda des relances.'
         : `rappel ${recallText}, ajouté à votre file d’appels et à l’agenda.`,
     DISPUTE: `${suspend ? 'relances suspendues · ' : ''}avis de ${companyName(target.creditor)} ${asking ? 'demandé dans son espace, onglet « Demandes ».' : 'à demander vous-même : « Demander au créancier » depuis la fiche du dossier.'}`,
     ALREADY_PAID: 'paiement à vérifier et justificatif à demander vous-même, depuis la fiche du dossier : « Enregistrer un paiement », « Écrire un e-mail ».',

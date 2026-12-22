@@ -183,7 +183,7 @@ export function LitigationPage() {
           { label: `Titres exécutoires (${new Date().getFullYear()})`, value: String(s?.titles ?? ''), sub: 'obtenus dans l’année', tone: 'success' },
           { label: 'En attente d’accord créancier', value: String(s?.waiting ?? ''), sub: 'avant engagement de frais', tone: 'warning' },
         ]}
-        actions={[{ label: '+ Transférer un dossier', primary: true, kbd: 'N', onPress: () => setTransferring(true) }]}
+        actions={[{ label: 'Transférer un dossier', primary: true, kbd: 'N', onPress: () => setTransferring(true) }]}
       />
       <Toolbar
         label="Filtrer les procédures"

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useChange } from '../../app/data';
 
 /**
- * « + Ajouter une note » of the history, noted in the audit without its text: kept in the team, or read by the creditor too
+ * « Ajouter une note » of the history, noted in the audit without its text: kept in the team, or read by the creditor too
  * (21/12/2026), in its space and its monthly report. That one is confirmed: a line of the history is never taken back.
  */
 export function CaseNote({ caseId, creditor, onClose }: { caseId: string; creditor: string; onClose: () => void }) {

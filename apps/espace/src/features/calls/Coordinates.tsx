@@ -27,7 +27,7 @@ const STATUS: Record<Coordinate['status'], [string, Tone]> = {
 const GROUPS = {
   PHONE: {
     label: 'Téléphones',
-    add: '+ Ajouter un numéro',
+    add: 'Ajouter un numéro',
     field: 'Numéro',
     type: 'tel',
     placeholder: '06 12 34 56 78',
@@ -35,7 +35,7 @@ const GROUPS = {
   },
   EMAIL: {
     label: 'E-mails',
-    add: '+ Ajouter une adresse',
+    add: 'Ajouter une adresse',
     field: 'Adresse e-mail',
     type: 'email',
     placeholder: 'nom@entreprise.fr',

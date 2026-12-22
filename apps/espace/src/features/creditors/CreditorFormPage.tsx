@@ -243,7 +243,7 @@ function ContactFields({ value, onChange, errors }: { value: Contact[]; onChange
         <Bouton
           variant="secondary"
           size="sm"
-          label="+ Ajouter un interlocuteur"
+          label="Ajouter un interlocuteur"
           disabled={value.length >= 20}
           onPress={() => onChange([...value, EMPTY_CONTACT])}
         />

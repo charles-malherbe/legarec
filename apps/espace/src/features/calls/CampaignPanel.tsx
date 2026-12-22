@@ -100,14 +100,7 @@ export function CampaignPanel({ current, onChoose, onClose }: { current: string 
                 }}
               />
             ) : (
-              <Bouton
-                label="Nouvelle campagne"
-                icon="plus"
-                variant="secondary"
-                size="sm"
-                onPress={() => setCreating(true)}
-                layout={{ alignSelf: 'flex-start' }}
-              />
+              <Bouton label="Nouvelle campagne" variant="secondary" size="sm" onPress={() => setCreating(true)} layout={{ alignSelf: 'flex-start' }} />
             ))}
         </div>
       )}

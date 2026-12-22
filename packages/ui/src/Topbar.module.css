@@ -143,6 +143,9 @@
 .create:is(:hover, [aria-expanded='true']) {
   background: var(--marine-hover);
 }
+.createIcon {
+  display: none;
+}
 /* It opens a list: said by its chevron, where there is room. */
 .chevron {
   display: inline-flex;
@@ -665,6 +668,9 @@
   .searchKbd,
   .searchText {
     display: none;
+  }
+  .createIcon {
+    display: inline-flex;
   }
   .searchBox {
     flex: none;

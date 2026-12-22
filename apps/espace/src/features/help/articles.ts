@@ -479,11 +479,11 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Débiteurs](/debiteurs) et cliquez sur « + Nouveau débiteur » (touche N), ou passez par « Créer › Débiteur ».',
+              'Ouvrez [Débiteurs](/debiteurs) et cliquez sur « Nouveau débiteur » (touche N), ou passez par « Créer › Débiteur ».',
               'Dans la liste, chaque débiteur tient sur trois lignes : son nom, la référence du dossier (LGR-…), puis son SIRET (ou « Particulier »).',
               '1. Créancier : choisissez le créancier. Il doit avoir un mandat actif.',
               '2. Débiteur : entreprise ou particulier. Pour une entreprise, saisissez son SIRET (14 chiffres) : la recherche dans les registres pré-remplit la fiche.',
-              '3. Coordonnées : téléphones, e-mails et adresses (« + Ajouter un numéro », « + Ajouter une adresse »). Une adresse e-mail est contrôlée quand vous quittez le champ : voir [Adresse e-mail contrôlée à la saisie](/aide/enrichir-un-fichier#adresse-saisie).',
+              '3. Coordonnées : téléphones, e-mails et adresses (« Ajouter un numéro », « Ajouter une adresse »). Une adresse e-mail est contrôlée quand vous quittez le champ : voir [Adresse e-mail contrôlée à la saisie](/aide/enrichir-un-fichier#adresse-saisie).',
               '4. Factures impayées : une ligne par facture. « N° de facture » vide : il est généré automatiquement (référence du dossier suivie de -F1, -F2…). Un numéro déjà enregistré pour ce créancier, dans ce dossier ou un autre, ou saisi deux fois, est gardé dans « Réf. créancier de la facture » et un numéro est généré ; l’historique du dossier l’indique (« N° de facture déjà enregistré »). Le PDF de la facture se joint ensuite depuis le dossier.',
               '5. Suivi : choisissez le gestionnaire (Moi-même, un gestionnaire, ou « À attribuer ») et le scénario de relance.',
               'Vérifiez le récapitulatif et enregistrez.',
@@ -603,7 +603,7 @@ export const ARTICLES: Article[] = [
               'Déposer des fichiers dans un dossier : au-dessus des documents d’un dossier ouvert sur lequel vous agissez, glissez des PDF ou des images dans « Déposez des fichiers dans ce dossier » (10 Mo au plus par fichier, plusieurs à la fois), ou utilisez « Choisir des fichiers », puis « Déposer ». La confirmation récapitule le dossier, chaque fichier et sa taille. Chaque fichier affiche ensuite son état : « Envoi en cours… », « Déposé », ou « Refusé » avec la raison ; la liste se met à jour. Un fichier déposé va dans ce dossier seulement, même s’il cite la facture d’un autre dossier : dans « Factures du créancier » s’il cite une seule facture du dossier (le débiteur la télécharge alors dans son espace, une fois le fichier analysé par l’antivirus), sinon dans « Justificatifs et preuves ». Le Directeur, en lecture seule sur le dossier d’un autre collaborateur, ne voit pas cette zone, et un dossier réglé ou irrécouvrable n’en a pas.',
               'Échanges : chaque échange sur une frise, derrière l’icône de son canal, ce que le débiteur a envoyé sur fond bleu ; chaque filtre dit combien il en garde.',
               'Documents : les catégories, puis la liste, et sous elle la zone pour déposer des fichiers.',
-              '« + Ajouter une note », dans l’historique : par défaut, la note reste dans l’équipe. Avec « Visible aussi du créancier », et après confirmation, le créancier la lit dans le détail du dossier de son espace (« Note du cabinet ») et dans son rapport mensuel, sans votre nom ; le code d’accès du débiteur y est masqué. Une note ne se modifie ni ne se retire.',
+              '« Ajouter une note », dans l’historique : par défaut, la note reste dans l’équipe. Avec « Visible aussi du créancier », et après confirmation, le créancier la lit dans le détail du dossier de son espace (« Note du cabinet ») et dans son rapport mensuel, sans votre nom ; le code d’accès du débiteur y est masqué. Une note ne se modifie ni ne se retire.',
               'Score de risque : pour une entreprise ou un entrepreneur individuel, le score BODACC en jauge, ce qui le fait et les annonces publiées ([détail](/aide/statuts-dossier#score-bodacc)).',
             ],
           },
@@ -766,7 +766,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Créanciers](/creanciers) et cliquez sur « + Nouveau créancier ».',
+              'Ouvrez [Créanciers](/creanciers) et cliquez sur « Nouveau créancier ».',
               '1. Identité : commencez par le SIREN, le répertoire Sirene remplit le reste (raison sociale, adresse, et le secteur, tiré de l’activité principale). Le créancier n’a pas de SIRET : la liste et la fiche affichent son SIREN.',
               '2. Interlocuteurs : le principal reçoit les relevés, les factures et les demandes d’accord.',
               '3. Mandat : conditions appliquées aux dossiers confiés (commission, durée maximale d’échéancier, accord pour la mise en demeure…).',
@@ -1155,7 +1155,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: '« + Planifier une relance » ajoute une relance manuelle : tapez le nom du débiteur, de son créancier ou la référence du dossier, puis choisissez-le dans la liste ; choisissez le canal (Appel, E-mail, SMS, Courrier) et le jour, au besoin d’un clic (« Aujourd’hui », « Demain », « Dans 3 jours », « Dans une semaine ») ; l’objet est proposé selon le canal tant que vous n’en tapez pas un autre, et une phrase redit ce qui sera planifié. Rien ne part avant sa propre confirmation ; un dépassement de plafond ou des heures de contact est signalé à l’enregistrement. « Démarrer ma session d’appels » ouvre la file d’appels. Le nombre de relances du jour s’affiche à côté de Relances dans le menu.',
+            text: '« Planifier une relance » ajoute une relance manuelle : tapez le nom du débiteur, de son créancier ou la référence du dossier, puis choisissez-le dans la liste ; choisissez le canal (Appel, E-mail, SMS, Courrier) et le jour, au besoin d’un clic (« Aujourd’hui », « Demain », « Dans 3 jours », « Dans une semaine ») ; l’objet est proposé selon le canal tant que vous n’en tapez pas un autre, et une phrase redit ce qui sera planifié. Rien ne part avant sa propre confirmation ; un dépassement de plafond ou des heures de contact est signalé à l’enregistrement. « Démarrer ma session d’appels » ouvre la file d’appels. Le nombre de relances du jour s’affiche à côté de Relances dans le menu.',
           },
         ],
       },
@@ -1617,7 +1617,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Ouvrez [Facturation](/facturation) puis « Créer depuis un modèle ».',
               'Choisissez le type (une carte par type, avec son icône ; les flèches du clavier passent de l’un à l’autre), le modèle et le client (liste où taper les premières lettres de son nom) : l’aperçu se met à jour au fur et à mesure.',
-              'Ajoutez des lignes avec « + Ajouter une ligne ». Sous les lignes, l’encadré des totaux reprend le total HT, la TVA, le total TTC et l’échéance (ou la date de validité d’un devis) ; les boutons restent visibles en bas de l’écran.',
+              'Ajoutez des lignes avec « Ajouter une ligne ». Sous les lignes, l’encadré des totaux reprend le total HT, la TVA, le total TTC et l’échéance (ou la date de validité d’un devis) ; les boutons restent visibles en bas de l’écran.',
               '« Enregistrer le brouillon », ou « Émettre la facture », « Émettre le devis », « Émettre le contrat ».',
             ],
           },
@@ -1953,7 +1953,7 @@ export const ARTICLES: Article[] = [
               ],
               [
                 'Rappel demandé',
-                'Le rappel est ajouté à l’agenda et revient dans votre file d’appels le jour prévu ; « Demain 10:00 » et « Vendredi 9:00 » passent au jour d’appel suivant si le cabinet n’appelle pas ce jour-là ([Paramètres › Relances](/parametres/relances)). « Autre date… » ne planifie rien : « + Planifier une relance » dans l’agenda des [Relances](/relances).',
+                'Le rappel est ajouté à l’agenda et revient dans votre file d’appels le jour prévu ; « Demain 10:00 » et « Vendredi 9:00 » passent au jour d’appel suivant si le cabinet n’appelle pas ce jour-là ([Paramètres › Relances](/parametres/relances)). « Autre date… » ne planifie rien : « Planifier une relance » dans l’agenda des [Relances](/relances).',
               ],
               [
                 'Litige',
@@ -1965,11 +1965,11 @@ export const ARTICLES: Article[] = [
               ],
               [
                 'Absent',
-                'Case du SMS cochée : après confirmation, le SMS avec le lien de l’espace paiement part au mobile du débiteur. Aucun nouvel essai n’est planifié : « + Planifier une relance » dans l’agenda des [Relances](/relances).',
+                'Case du SMS cochée : après confirmation, le SMS avec le lien de l’espace paiement part au mobile du débiteur. Aucun nouvel essai n’est planifié : « Planifier une relance » dans l’agenda des [Relances](/relances).',
               ],
               [
                 'Pas de réponse',
-                'Aucun nouvel essai n’est planifié : rappelez plus tard depuis la file d’appels, ou « + Planifier une relance » dans l’agenda. Chaque appel compte dans le plafond d’appels par débiteur et par semaine ([Paramètres › Relances](/parametres/relances)).',
+                'Aucun nouvel essai n’est planifié : rappelez plus tard depuis la file d’appels, ou « Planifier une relance » dans l’agenda. Chaque appel compte dans le plafond d’appels par débiteur et par semaine ([Paramètres › Relances](/parametres/relances)).',
               ],
               [
                 'Mauvais numéro',
@@ -2043,7 +2043,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Dans [E-mails](/e-mails), filtrez (À traiter, Non lus, étiquette) et ouvrez le message.',
               'Écrivez « Votre réponse », avec un modèle si besoin. « Joindre le relevé de compte » n’est proposé que pour un e-mail rattaché à un dossier.',
-              'Cliquez sur « Envoyer » et confirmez. Dans l’espace paiement, la réponse s’y affiche (texte simple, 5 000 caractères au plus) et un e-mail avertit le débiteur sans reprendre le contenu. « + Rédiger » écrit un nouveau message.',
+              'Cliquez sur « Envoyer » et confirmez. Dans l’espace paiement, la réponse s’y affiche (texte simple, 5 000 caractères au plus) et un e-mail avertit le débiteur sans reprendre le contenu. « Rédiger » écrit un nouveau message.',
               'Dans un nouveau message, « Destinataire » cherche dès deux caractères parmi les adresses connues : tapez une adresse, un nom, un débiteur, un créancier ou une référence de dossier. La liste propose les contacts des dossiers sur lesquels vous agissez (« Débiteur · … · LGR-… ») et ceux des créanciers (« Créancier · … »). En choisir un rattache le message à son dossier, ou à son créancier, ce que l’aide sous le champ et la confirmation rappellent ; dès que le destinataire répond, la conversation apparaît dans E-mails avec son dossier, ou avec « Créancier lié ». Vous pouvez aussi saisir une adresse libre : une adresse qu’un dossier connaît est rattachée à ce dossier, les autres à aucun.',
               '« Enregistrer le brouillon » garde le message, son destinataire et son dossier ou son créancier dans « Brouillons », où « Reprendre » le rouvre et « Supprimer » l’efface (« Annuler » dans le message qui suit le rétablit).',
               'Depuis [Facturation](/facturation), « Envoyer » d’une facture ou d’un avoir ouvre un nouveau message vers un contact du créancier, avec le PDF joint ; ce message ne s’enregistre pas en brouillon.',
@@ -2110,7 +2110,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [SMS](/sms), choisissez une conversation ou « + Nouveau SMS ».',
+              'Ouvrez [SMS](/sms), choisissez une conversation ou « Nouveau SMS ».',
               'Rédigez « Votre SMS », ou partez d’une réponse rapide. « Ajouter le lien de l’espace paiement » ajoute à la fin l’adresse du portail de paiement (paiement.legarec.fr), où le débiteur s’identifie avec son code. Une valeur entre crochets, comme [DATE], doit être remplacée : le SMS part tel qu’il est écrit, et « Envoyer » reste grisé tant qu’elle y est.',
               '« Envoyer », ou « Programmer » pour plus tard. « Envoi groupé » vise plusieurs débiteurs.',
             ],
@@ -2195,7 +2195,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Dans [Contentieux](/contentieux), « + Transférer un dossier » (raccourci N) ouvre une fenêtre sans quitter la page. Elle propose d’abord les dossiers les plus en retard ; cherchez par débiteur, SIRET ou référence pour en trouver un autre.',
+              'Dans [Contentieux](/contentieux), « Transférer un dossier » (raccourci N) ouvre une fenêtre sans quitter la page. Elle propose d’abord les dossiers les plus en retard ; cherchez par débiteur, SIRET ou référence pour en trouver un autre.',
               'Les dossiers déjà au contentieux, clos ou en échéancier ne sont pas proposés. Choisissez le dossier, écrivez le motif et cochez « Accord écrit du créancier reçu » si vous l’avez.',
               '« Transférer au contentieux » affiche le récapitulatif (débiteur, dossier, créancier, montant dû, motif, accord) ; « Passer en contentieux » le confirme et le dossier apparaît dans le suivi.',
               'Pour plusieurs dossiers à la fois : dans [Débiteurs](/debiteurs), cochez-les et choisissez « Passer en contentieux » dans les actions groupées.',
@@ -2290,7 +2290,7 @@ export const ARTICLES: Article[] = [
               '« Mettre à la corbeille », dans le détail d’un document (et dans les actions groupées du Directeur) : réservé au Directeur sur ses dossiers, au Responsable du recouvrement et au Développeur. Après confirmation, le document disparaît des listes, du dossier et des espaces créancier et débiteur ; « Annuler » le remet aussitôt. Une preuve reste toujours : courrier ou LRAR envoyé, accusé de réception, original avec code, quittance, échéancier, pièce d’un message ou d’une réponse au créancier, document comptable ; un document partagé au créancier ou visible du débiteur aussi, et un fichier en cours d’analyse attend son résultat. Le détail dit alors pourquoi.',
               '« Corbeille », sous les catégories : les documents mis à la corbeille sur les dossiers où vous agissez, avec qui les y a mis, quand, et le jour où ils seront effacés. « Restaurer » remet un document à sa place, pendant 30 jours ; ensuite il est effacé définitivement, la nuit, avec son fichier. L’historique du dossier et le journal d’audit notent chaque mise à la corbeille et chaque restauration.',
               'Un dossier préparé pour le créancier avant le 21/12/2026 (« dossier-creancier-… » ; cette préparation a été retirée de la fiche) indique dans son détail le nombre de commentaires internes inclus ; il se partage au créancier, mais ne s’envoie jamais au débiteur.',
-              '« + Nouveau courrier » ouvre [Rédiger un courrier](/documents/rediger).',
+              '« Nouveau courrier » ouvre [Rédiger un courrier](/documents/rediger).',
             ],
           },
           {
@@ -2390,7 +2390,7 @@ export const ARTICLES: Article[] = [
               '« Afficher » ouvre le modèle dans une fenêtre, en lecture seule, rempli avec des valeurs d’exemple : un courrier, une LRAR, une facture, un devis ou un contrat sous la forme d’une page A4, un e-mail ou un SMS tel qu’il part. Dans l’onglet « E-mails transactionnels », « Aperçu » ouvre aussi une fenêtre. Échap ou « Fermer » la referme.',
               '« Modifier » ouvre la page du modèle : import, validation et versions.',
               '« Masquer » : le modèle reste dans la liste avec le badge « Masqué » et dans l’onglet « Masqués », mais il n’est plus proposé à l’envoi ni à la génération ([Rédiger un courrier](/documents/rediger), [Facturation](/facturation)). Les relances automatiques et les scénarios continuent de l’utiliser, et les reversements la facture de commission mensuelle. « Annuler » dans le message, ou « Réafficher » plus tard.',
-              '« Supprimer », sur un modèle ajouté par le cabinet (« + Ajouter un modèle ») seulement, demande une confirmation. Le modèle disparaît de la liste et ne peut plus être réaffiché ; ses versions, l’historique et les documents déjà générés restent intacts, une version en attente de validation est annulée, et son nom peut être repris par un nouveau modèle.',
+              '« Supprimer », sur un modèle ajouté par le cabinet (« Ajouter un modèle ») seulement, demande une confirmation. Le modèle disparaît de la liste et ne peut plus être réaffiché ; ses versions, l’historique et les documents déjà générés restent intacts, une version en attente de validation est annulée, et son nom peut être repris par un nouveau modèle.',
             ],
           },
           {
@@ -2936,7 +2936,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Rapports › Collaborateurs](/rapports?onglet=collaborateurs) (Développeur : [Équipe](/equipe)) ou [Paramètres › Comptes utilisateurs](/parametres/users), carte « Collaborateurs ».',
-              'Cliquez sur « + Créer un compte » (en haut de la page dans Rapports, touche N ; dans la carte dans Paramètres).',
+              'Cliquez sur « Créer un compte » (en haut de la page dans Rapports, touche N ; dans la carte dans Paramètres).',
               'Saisissez prénom, nom, rôle et adresse. Pour un collaborateur : une adresse @legarec.fr (initiales ; en double, ajoutez la deuxième lettre du nom). Les adresses partagées (recouvrement@, support@, contact@, dpo@, no-reply@…) sont refusées : « Adresse partagée réservée » ; administratif@ peut être le compte d’une personne. Pour un créancier : l’adresse de l’interlocuteur et le créancier.',
               '« Envoyer l’invitation » et confirmez.',
             ],
