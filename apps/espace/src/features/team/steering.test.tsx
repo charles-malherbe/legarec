@@ -86,7 +86,7 @@ describe('« Rapports » (« Statistiques » from 14 to 17/12/2026) with the sec
 describe('members', () => {
   it('refuses a second holder of a unique role', async () => {
     openAs('ad', '/rapports?onglet=collaborateurs');
-    await userEvent.click(await screen.findByRole('button', { name: /^\+ Créer un compte/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Créer un compte/ }));
     await userEvent.type(screen.getByLabelText(/Prénom/), 'Zoé');
     await userEvent.type(screen.getByLabelText(/^Nom/), 'Marchand');
     await userEvent.type(screen.getByLabelText(/Adresse professionnelle/), 'zm@legarec.fr');
@@ -138,7 +138,7 @@ describe('members', () => {
   });
   it('says why the professional address is refused once the field is left', async () => {
     openAs('ad', '/rapports?onglet=collaborateurs');
-    await userEvent.click(await screen.findByRole('button', { name: /^\+ Créer un compte/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Créer un compte/ }));
     await userEvent.type(screen.getByLabelText(/Adresse professionnelle/), 'zoe@gmail.com');
     expect(screen.queryByText(/Adresse @legarec\.fr attendue/)).toBeNull();
     await userEvent.tab();
@@ -147,7 +147,7 @@ describe('members', () => {
   });
   it('says that a shared address is reserved, and lets administratif@ through (07/12/2026)', async () => {
     openAs('ad', '/rapports?onglet=collaborateurs');
-    await userEvent.click(await screen.findByRole('button', { name: /^\+ Créer un compte/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Créer un compte/ }));
     const field = screen.getByLabelText(/Adresse professionnelle/);
     await userEvent.type(field, 'Contact@legarec.fr');
     await userEvent.tab();
@@ -166,7 +166,7 @@ describe('members', () => {
   });
   it('tells that the invitation of a collaborator waits for their mailbox', async () => {
     openAs('ad', '/rapports?onglet=collaborateurs');
-    await userEvent.click(await screen.findByRole('button', { name: /^\+ Créer un compte/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Créer un compte/ }));
     await userEvent.type(screen.getByLabelText(/Prénom/), 'Zoé');
     await userEvent.type(screen.getByLabelText(/^Nom/), 'Marchand');
     await userEvent.type(screen.getByLabelText(/Adresse professionnelle/), 'zm@legarec.fr');
