@@ -27,6 +27,7 @@ import { EmailCheckController } from './enrichment/email-check.controller';
 import { EnrichmentController } from './enrichment/enrichment.controller';
 import { CONFIG, type Config } from '../platform/config/config';
 import { Database } from '../platform/database/database';
+import { CompanyContactsController } from './companies/company-contacts.controller';
 import { BodaccController } from './insolvency/bodacc.controller';
 import { CaseExchangesService } from './cases/case-exchanges.service';
 import { CasesService } from './cases/cases.service';
@@ -170,6 +171,7 @@ export const controllers: Type[] = [
   PaymentLinksController,
   InsolvencyController,
   BodaccController,
+  CompanyContactsController,
   CallsController,
   PaymentsController,
   PlansController,

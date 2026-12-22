@@ -13,6 +13,7 @@ import { AccessDenied } from '../error/ErrorPage';
 import { AccessCodeCard } from './AccessCodeCard';
 import { BodaccCard } from './BodaccCard';
 import { euros } from './amounts';
+import { ContactsTab } from './ContactsTab';
 import { CaseDocumentsTab } from './CaseDocumentsTab';
 import { CaseHeader, DebtorContacts, initialsOf } from './CaseHeader';
 import { CaseInvoices } from './CaseInvoices';
@@ -34,7 +35,7 @@ import { CasePlans } from '../plans/CasePlans';
 import { PlanDialog } from '../plans/PlanDialog';
 
 // No tab « Commentaires » since 20/12/2026 (« Supprimer sous page commentaires »): an old address opens the overview.
-type Tab = 'overview' | 'invoices' | 'plan' | 'history' | 'exchanges' | 'documents' | 'bodacc';
+type Tab = 'overview' | 'invoices' | 'plan' | 'history' | 'exchanges' | 'documents' | 'contacts' | 'bodacc';
 /** The name the API gives when no contact person is known. */
 const NO_CONTACT = 'Aucun interlocuteur';
 /** The sections in the address: `/debiteurs/<SIRET>?onglet=factures`. */
@@ -46,6 +47,7 @@ const SLUGS: Record<Tab, string> = {
   history: 'historique',
   exchanges: 'echanges',
   documents: 'documents',
+  contacts: 'contacts',
   bodacc: 'bodacc',
   plan: 'echeancier',
 };
@@ -102,6 +104,8 @@ function CaseView({ data }: { data: CaseDetail }) {
     ['history', 'Historique', data.history.length],
     ['exchanges', 'Échanges', data.exchanges.length],
     ['documents', 'Documents', data.documentCount],
+    // Every e-mail and phone, with who it seems to belong to (22/12/2026).
+    ['contacts', 'Contacts', data.contacts.length],
     // The BODACC in a tab of its own (20/12/2026), for a company or a sole trader: never for a person.
     ...(data.bodacc.status !== 'INDIVIDUAL' ? [['bodacc', 'Score'] as [Tab, string]] : []),
   ];
@@ -251,6 +255,7 @@ function CaseView({ data }: { data: CaseDetail }) {
             {tab === 'exchanges' && panel === 'message' && <CaseMessage key={to ?? 'main'} data={data} to={to} onClose={() => setPanel(null)} />}
             {tab === 'exchanges' && <ExchangesCard data={data} />}
             {tab === 'documents' && <CaseDocumentsTab data={data} />}
+            {tab === 'contacts' && <ContactsTab data={data} writeEmail={writeEmail} call={startCall} />}
             {tab === 'plan' && (
               <CasePlans
                 data={data}

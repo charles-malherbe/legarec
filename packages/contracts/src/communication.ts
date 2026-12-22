@@ -16,12 +16,15 @@ export const coordinate = z.object({
   note: z.string(),
 });
 export type Coordinate = z.infer<typeof coordinate>;
-export const coordinateSource = z.enum(['CALL', 'IMPORT', 'DOCUMENT', 'CREDITOR']);
+export const coordinateSource = z.enum(['CALL', 'IMPORT', 'DOCUMENT', 'CREDITOR', 'DIRECTORY']);
+/** The origins a colleague chooses; DIRECTORY comes with a proposal of Société Contacts (22/12/2026). */
+export const TYPED_SOURCES = ['CALL', 'IMPORT', 'DOCUMENT', 'CREDITOR'] as const;
 export const SOURCE_LABELS: Record<z.infer<typeof coordinateSource>, string> = {
   CALL: 'Donnée pendant l’appel',
   IMPORT: 'Erreur de saisie à l’import',
   DOCUMENT: 'Document du débiteur',
   CREDITOR: 'Transmise par le créancier',
+  DIRECTORY: 'Société Contacts',
 };
 
 export const callTarget = z.object({

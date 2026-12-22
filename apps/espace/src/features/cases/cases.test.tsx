@@ -1320,3 +1320,16 @@ it('proposes a plan in a window over the debtor, then shows it in the tab « Éc
   const [running] = await screen.findAllByRole('list', { name: 'Mensualités' });
   expect(within(running!).getAllByRole('listitem')).toHaveLength(6);
 });
+it('lists the contacts of the debtor, guesses who an address belongs to, and adds one proposed by a click (22/12/2026)', async () => {
+  openAs('cl', '/debiteurs/demo?onglet=contacts');
+  const table = within(await screen.findByRole('table', { name: /Contacts/ }));
+  expect(table.getByText('Julien FERRAND')).toBeVisible();
+  const list = within(await screen.findByRole('list', { name: 'Contacts proposés' }));
+  // The name comes from the address, and is said to be a guess; the first address is the one suggested by default.
+  expect(list.getByText('Paul GARNIER')).toBeVisible();
+  expect(list.getByText(/nom supposé d’après l’adresse/)).toBeVisible();
+  expect(within(list.getAllByRole('listitem')[0]!).getByText('Suggéré par défaut')).toBeVisible();
+  await userEvent.click(within(list.getAllByRole('listitem')[0]!).getByRole('button', { name: /^Ajouter/ }));
+  expect(await screen.findByText('Contact ajouté au dossier, à vérifier.')).toBeVisible();
+  await waitFor(() => expect(screen.getByRole('table', { name: /Contacts/ })).toHaveTextContent('paul.garnier@societe-exemple.example'));
+});

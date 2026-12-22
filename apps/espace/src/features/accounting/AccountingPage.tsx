@@ -35,6 +35,7 @@ import {
   EtatListe,
   Onglets,
   PageHeader,
+  type PageHeaderProps,
   Tableau,
   useConfirm,
   useToast,
@@ -68,36 +69,62 @@ const FAILURES: Record<string, string> = {
   NOT_ALLOWED: 'Le droit d’agir sur ce dossier a été perdu : associez de nouveau.',
 };
 
+const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? 's' : ''}`;
+
 export function AccountingPage() {
   const [tab, setTab] = useTabParam(TABS, 'commission');
   const commissions = useApi(commissionData, '/accounting/commissions');
   const bank = useApi(bankData, '/accounting/bank');
-  const toMatch = (bank.data?.transactions ?? []).filter((item) => item.status === 'TO_MATCH').length;
   const drafts = commissions.data?.drafts ?? [];
+  const issued = commissions.data?.issued ?? [];
+  const switchOn = commissions.data?.switchOn;
+  const waiting = (bank.data?.transactions ?? []).filter((item) => item.status === 'TO_MATCH');
+  // What recovery received on the account: neither a debit nor a credit put aside.
+  const received = (bank.data?.transactions ?? []).filter((item) => item.amount > 0 && item.status !== 'OUT_OF_SCOPE');
+  const credits = received.filter((item) => item.status === 'TO_MATCH');
+  const matched = received.filter((item) => item.status === 'MATCHED').length;
+  const rate = received.length ? Math.round((matched / received.length) * 100) : 0;
+  const examples = bank.data?.demo ? ' (exemples)' : '';
+  const euros = (amounts: number[]) =>
+    formatCents(
+      amounts.reduce((sum, amount) => sum + amount, 0),
+      { decimals: 'never' },
+    );
+  // Amounts first, each with how many it holds; what is left to do leads to its section (22/12/2026).
+  const figures: PageHeaderProps['stats'] = [
+    {
+      label: 'Commission à facturer',
+      value: commissions.data ? euros(drafts.map((draft) => draft.gross)) : '',
+      sub: drafts.length ? `TTC · ${plural(drafts.length, 'brouillon')} à vérifier` : 'Aucun brouillon à vérifier',
+      onPress: () => setTab('commission'),
+    },
+    {
+      label: 'Commission facturée',
+      value: commissions.data ? euros(issued.map((item) => item.gross)) : '',
+      sub: `TTC · ${plural(issued.length, 'facture')} · ${switchOn ? `bascule le ${formatDate(switchOn)}` : 'bascule non fixée'}`,
+    },
+    {
+      label: 'Virements à associer',
+      value: bank.data ? euros(credits.map((item) => item.amount)) : '',
+      sub: credits.length ? `${plural(credits.length, 'virement')} sur le compte dédié${examples}` : 'Tout est associé',
+      tone: credits.length ? 'warning' : undefined,
+      onPress: () => setTab('bank'),
+    },
+    {
+      label: 'Virements rapprochés',
+      value: !bank.data ? '' : received.length ? `${rate} %` : '—',
+      sub: received.length ? `${matched} sur ${plural(received.length, 'reçu')}${examples}` : 'Aucun virement reçu',
+      bar: received.length ? rate : undefined,
+      barTone: 'success',
+    },
+  ];
   return (
     <>
       <PageHeader
         title="Comptabilité"
         description="Commission facturée chaque mois par créancier, et compte dédié rapproché des paiements des dossiers."
-        loading={commissions.isPending}
-        stats={[
-          {
-            label: 'Commission à facturer',
-            value: commissions.data
-              ? formatCents(
-                  drafts.reduce((sum, draft) => sum + draft.gross, 0),
-                  { decimals: 'never' },
-                )
-              : '',
-            sub: `${drafts.length} brouillon${drafts.length > 1 ? 's' : ''} TTC`,
-          },
-          {
-            label: 'Date de bascule',
-            value: commissions.data ? (commissions.data.switchOn ? formatDate(commissions.data.switchOn) : 'Non fixée') : '',
-            sub: 'Paramètres › Facturation',
-          },
-          { label: 'À associer', value: bank.data ? String(toMatch) : '', sub: 'crédits du compte dédié', tone: toMatch ? 'warning' : undefined },
-        ]}
+        loading={commissions.isPending || bank.isPending}
+        stats={figures}
         actions={[{ label: 'Facturation', href: '/facturation' }]}
       />
       <Onglets
@@ -105,7 +132,7 @@ export function AccountingPage() {
         variant="underline"
         items={[
           { label: 'Commission', count: drafts.length, selected: tab === 'commission', pick: () => setTab('commission') },
-          { label: 'Banque', count: toMatch, selected: tab === 'bank', pick: () => setTab('bank') },
+          { label: 'Banque', count: waiting.length, selected: tab === 'bank', pick: () => setTab('bank') },
         ]}
       />
       {tab === 'commission' ? <Commission query={commissions} /> : <Bank query={bank} />}

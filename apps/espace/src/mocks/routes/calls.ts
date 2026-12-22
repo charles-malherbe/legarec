@@ -25,6 +25,8 @@ import {
   promiseByCall,
   readable,
   recapByCall,
+  changeContact,
+  noteContact,
   restoreCheckedEmail,
   undoCallDispute,
   undoCallPromise,
@@ -309,6 +311,13 @@ export const callHandlers = [
       return done();
     }),
   ),
+  // From the page of a case (22/12/2026); a case of the queue of calls goes on to the next handler.
+  http.post('/api/cases/:id/coordinates', async ({ request, params }) => {
+    const session = currentSession();
+    if (!session || !readsCases(session)) return undefined;
+    const noted = noteContact(String(params.id), (await request.clone().json()) as Parameters<typeof noteContact>[1], session);
+    return targets.some((entry) => entry.caseId === params.id) ? undefined : noted;
+  }),
   http.post(
     '/api/cases/:id/coordinates',
     onTarget(async (item, { request }) => {
@@ -339,8 +348,10 @@ export const callHandlers = [
     const body = (await request.clone().json()) as Partial<Coordinate>;
     const restored =
       session && readsCases(session) && body.status === 'UNVERIFIED' ? restoreCheckedEmail(String(params.id), String(params.coordinateId), session) : null;
+    if (restored) return restored;
+    const changed = session && readsCases(session) ? changeContact(String(params.id), String(params.coordinateId), body, session) : null;
     // Any other coordinate, or nobody signed in: the next handler answers, that of the page Appels.
-    return restored ?? undefined;
+    return changed ?? undefined;
   }),
   http.put(
     '/api/cases/:id/coordinates/:coordinateId',

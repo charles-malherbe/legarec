@@ -76,6 +76,8 @@ export const SERVICE_SECRETS = {
    * which still serves while none is saved here.
    */
   ENRICHMENT_API_KEY: 'Enrichissement (service de la machine)',
+  /** The e-mails and phones a company publishes, proposed in the tab « Contacts » of a debtor (22/12/2026). */
+  SOCIETE_CONTACTS_API_KEY: 'Société Contacts (contacts des entreprises)',
 } as const;
 export type ServiceSecret = keyof typeof SERVICE_SECRETS;
 /** Drawn by the API: renewed, never typed nor revoked (question 108). */

@@ -168,6 +168,17 @@ model DebtorBodacc {
   @@map("debtor_bodacc")
 }
 
+/// The e-mails and phones a company publishes (Société Contacts, 22/12/2026): proposed in the tab « Contacts », thirty days.
+model CompanyContact {
+  siren     String   @id
+  checkedAt DateTime @default(dbgenerated("now()")) @map("checked_at") @db.Timestamptz(3)
+  emails    String[] @default([])
+  phones    String[] @default([])
+
+  @@index([checkedAt], map: "company_contacts_checked")
+  @@map("company_contacts")
+}
+
 /// What the register of companies says of a company debtor or of a creditor, read with its SIREN alone, every month
 /// (19/12/2026). Written by the worker; never replaces what the firm typed (migration 20261220100000_company_records).
 model CompanyRecord {

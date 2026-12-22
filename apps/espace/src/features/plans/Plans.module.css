@@ -28,9 +28,47 @@
   font-weight: 400;
 }
 .durations {
+  margin-block: var(--sp-2);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--sp-2);
+}
+/* A usual duration and what it comes to each month (22/12/2026). */
+.duration {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-1h);
+  flex-direction: column;
+  gap: var(--sp-0h);
+  min-height: var(--control-md);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.duration > span {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+.offer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--bleu-pale);
+  color: var(--marine-text);
+  font-variant-numeric: tabular-nums;
+}
+.offer > strong {
+  font-size: var(--fs-lg);
+}
+.offer > span {
+  font-size: var(--fs-sm);
 }
 .schedule {
   font-size: var(--fs-sm);

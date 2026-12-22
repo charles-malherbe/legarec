@@ -505,3 +505,11 @@ it('never shows the trash to a claims officer', async () => {
   expect(screen.queryByRole('button', { name: 'Corbeille' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Mettre à la corbeille' })).toBeNull();
 });
+it('downloads from the line and opens the case from the debtor (22/12/2026)', async () => {
+  openAs('cl', '/documents');
+  const list = within(await screen.findByRole('region', { name: 'Liste des documents' }));
+  expect((await list.findAllByRole('link', { name: 'Bâtiplus SAS' }))[0]).toHaveAttribute('href', expect.stringMatching(/^\/debiteurs\//u));
+  expect(list.getByRole('button', { name: 'Télécharger BL-2026-10-02 (contestation).pdf' })).toBeEnabled();
+  // Not before the antivirus has read it.
+  expect(list.getByRole('button', { name: 'Télécharger Avis de virement 20-11-2026.pdf' })).toBeDisabled();
+});

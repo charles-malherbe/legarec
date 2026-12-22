@@ -4,6 +4,9 @@
   gap: var(--sp-5);
   align-items: start;
 }
+.nav {
+  padding: var(--sp-2);
+}
 .category {
   box-sizing: border-box;
   width: 100%;
@@ -37,6 +40,10 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+.pick > :first-child {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .tiles {
   display: grid;
@@ -123,6 +130,18 @@
   font-weight: 500;
   overflow-wrap: anywhere;
 }
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+/* A narrow column: the buttons share its width, instead of a ragged edge. */
+@media (max-width: 767px), (min-width: 1600px) {
+  .buttons > button,
+  .buttons > a {
+    flex: 1 1 auto;
+  }
+}
 .why {
   margin: 0;
   color: var(--text-2);
@@ -134,11 +153,6 @@
   top: var(--sp-5);
   max-height: calc(100dvh - 2 * var(--sp-5));
   overflow-y: auto;
-}
-.aside[data-wide] {
-  position: static;
-  grid-column: 1 / -1;
-  max-height: none;
 }
 /* « Retour à la liste »: only while the detail is under the list (up to 1599 px). */
 .back {
@@ -152,12 +166,6 @@
   }
   .aside .viewer {
     margin-right: 0;
-  }
-  .aside[data-wide] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .aside[data-wide] .viewer {
-    margin-right: var(--sp-5);
   }
 }
 .h2 {
@@ -371,12 +379,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* On a phone, the preview already has the whole width. */
-@media (max-width: 767px) {
-  .enlarge {
-    display: none;
-  }
-}
 @media (max-width: 639px) {
   .paper {
     padding: var(--sp-2);
@@ -455,12 +457,12 @@
   padding: var(--sp-3) var(--sp-5) 0;
 }
 @media (min-width: 768px) {
-  .aside[data-under]:not([data-wide]) {
+  .aside[data-under] {
     display: grid;
     grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
     align-items: start;
   }
-  .aside[data-under]:not([data-wide]) .viewer {
+  .aside[data-under] .viewer {
     margin-right: 0;
   }
 }
@@ -547,5 +549,37 @@
   .preview {
     position: sticky;
     top: var(--sp-4);
+  }
+}
+
+/*
+ * On a tablet or a phone (22/12/2026), the categories are one row to swipe above the list, and the files to drop come
+ * after it: the documents are the first thing seen.
+ */
+@media (max-width: 1023px) {
+  .side {
+    display: contents;
+  }
+  .side > :global(#import-documents) {
+    order: 2;
+  }
+  .nav {
+    display: flex;
+    gap: var(--sp-1);
+    min-width: 0;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+  .nav .category {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: var(--control-md);
+    scroll-snap-align: start;
+    white-space: nowrap;
+  }
+  .nav .trashEntry {
+    margin-top: 0;
+    border-top: 0;
+    border-radius: var(--r-sm);
   }
 }

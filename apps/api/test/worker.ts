@@ -66,6 +66,8 @@ import { createLogger } from '../src/platform/logging/logger';
 import { BodaccClient, BodaccRecords, SimulatedBodacc, type BodaccFetch } from '../src/insolvency/bodacc';
 import { SIMULATED_DEBTORS } from '../src/insolvency/bodacc.debtors.sample';
 import { SimulatedCompanies } from '../src/companies/register';
+import { SimulatedContacts } from '../src/companies/societe-contacts';
+import { companyContactJobs } from '../src/modules/companies/company-contacts.jobs';
 import { companyRecordJobs } from '../src/modules/companies/company-records.jobs';
 import { bodaccDebtorJobs } from '../src/modules/insolvency/bodacc-debtors.jobs';
 import { accountingJobs, ibanDigester, type AccountingParts } from '../src/modules/accounting/accounting.jobs';
@@ -396,6 +398,7 @@ export function startMailWorker(
     checks: {
       // The register of companies (19/12/2026): made up.
       ...companyRecordJobs({ directory: new SimulatedCompanies(), logger }),
+      ...companyContactJobs({ directory: new SimulatedContacts(), vault, logger }),
       // The BODACC of each company debtor (17/12/2026): made up, unless a test stands for the DILA.
       ...bodaccDebtorJobs({
         setup: () => ({ active: true, real: Boolean(bodacc?.records) }),

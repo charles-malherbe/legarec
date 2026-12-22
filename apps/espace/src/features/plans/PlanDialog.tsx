@@ -2,6 +2,7 @@ import {
   companyName,
   formatDate,
   formatExact,
+  parseCents,
   PLAN_STATE_LABELS,
   planApprovals,
   planDates,
@@ -13,7 +14,7 @@ import {
   type PaymentPlan,
   type PlanSimulation,
 } from '@legarec/contracts';
-import { Alerte, Bouton, ChoixCartes, EtatListe, FenetreModale, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Champ, ChoixCartes, EtatListe, FenetreModale, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { useApi, useChange } from '../../app/data';
@@ -75,6 +76,9 @@ export function PlanDialog({
   );
 }
 
+/** The months a plan may have, as the API takes them. */
+const MONTHS = Array.from({ length: 23 }, (_, index) => index + 2);
+
 /**
  * The simulator of a case. With `revising`, « Modifier le plan » (17/12/2026): the new plan replaces the open one in the
  * same step, which is cancelled; its approvals and its signature are asked again.
@@ -87,6 +91,10 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
   const toast = useToast();
   const [months, setMonths] = useState(revising?.installments.length ?? 4);
   const [method, setMethod] = useState<'TRANSFER' | 'CHEQUE'>(revising?.method ?? 'TRANSFER');
+  // « Le débiteur peut payer » (22/12/2026): what they say they can pay each month gives the number of months.
+  const [capacity, setCapacity] = useState('');
+  const monthly = parseCents(capacity);
+  const shortest = monthly && monthly > 0 ? MONTHS.find((count) => (splitPlan(simulation.balance, count)[0] ?? 0) <= monthly) : undefined;
   const amounts = splitPlan(simulation.balance, months);
   const approvals = planApprovals(months, threshold, simulation.ownedByDirector);
   const dates = planDates(months, todayInParis());
@@ -136,10 +144,35 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
     });
   return (
     <div className={layout.stack}>
-      <div className={layout.text}>
-        <span className={layout.muted}>Solde à étaler</span>
-        <strong className={layout.num}>{formatExact(simulation.balance)}</strong>
+      {/* What the plan comes to, before how it is set (22/12/2026). */}
+      <div className={css.offer} role="status" aria-label="Échéancier proposé">
+        <strong>{schedule}</strong>
+        <span>
+          Solde à étaler : {formatExact(simulation.balance)} · du {formatDate(`${dates[0] ?? ''}T00:00:00Z`)} au {formatDate(last)}
+        </span>
       </div>
+      <Champ
+        label="Le débiteur peut payer, par mois"
+        type="text"
+        inputMode="decimal"
+        value={capacity}
+        placeholder="Exemple : 500"
+        help={
+          !capacity.trim()
+            ? 'Facultatif : le nombre de mensualités est calculé d’après ce montant.'
+            : !monthly || monthly <= 0
+              ? 'Indiquez un montant en euros.'
+              : shortest
+                ? `${shortest} mensualités suffisent${shortest > threshold ? `, avec l’accord du créancier (plus de ${threshold} mois)` : ''}.`
+                : `Même en ${MONTHS.at(-1)} mensualités, il faudrait ${formatExact(splitPlan(simulation.balance, MONTHS.at(-1)!)[0] ?? 0)} par mois.`
+        }
+        onChange={(value) => {
+          setCapacity(value);
+          const cents = parseCents(value);
+          const count = cents && cents > 0 ? MONTHS.find((each) => (splitPlan(simulation.balance, each)[0] ?? 0) <= cents) : undefined;
+          if (count) setMonths(count);
+        }}
+      />
       <div className={layout.text}>
         <span className={layout.muted} id="nb-mensualites">
           Nombre de mensualités
@@ -151,7 +184,7 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
             icon="minus"
             iconOnly
             label="Une mensualité de moins"
-            disabled={months <= 2}
+            disabled={months <= MONTHS[0]!}
             onPress={() => setMonths(months - 1)}
           />
           <strong aria-live="polite" className={css.months}>
@@ -164,32 +197,22 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
             icon="plus"
             iconOnly
             label="Une mensualité de plus"
-            disabled={months >= 24}
+            disabled={months >= MONTHS.at(-1)!}
             onPress={() => setMonths(months + 1)}
           />
         </div>
         {/* The usual durations in one click (20/12/2026); beyond the threshold they ask the creditor too. */}
         <div className={css.durations} role="group" aria-label="Durées courantes">
           {[3, 6, 10, 12].map((count) => (
-            <Bouton key={count} variant="secondary" size="xs" label={`${count} mois`} pressed={months === count} onPress={() => setMonths(count)} />
+            <button key={count} type="button" className={css.duration} aria-pressed={months === count} onClick={() => setMonths(count)}>
+              <strong>{count} mois</strong>
+              <span>{formatExact(splitPlan(simulation.balance, count)[0] ?? 0)} / mois</span>
+              {count > threshold && <span>Accord du créancier</span>}
+            </button>
           ))}
         </div>
         <span className={layout.hint}>Jusqu’à {threshold} mois, sans accord du créancier.</span>
       </div>
-      <dl className={layout.facts}>
-        <div>
-          <dt>Mensualité</dt>
-          <dd>{lastAmount === unit ? formatExact(unit) : `${formatExact(unit)}, la dernière ${formatExact(lastAmount)}`}</dd>
-        </div>
-        <div>
-          <dt>Première échéance</dt>
-          <dd>{formatDate(`${dates[0] ?? ''}T00:00:00Z`)}</dd>
-        </div>
-        <div>
-          <dt>Dernière échéance</dt>
-          <dd>{formatDate(last)}</dd>
-        </div>
-      </dl>
       {/* Every installment, as the debtor will read it (20/12/2026). */}
       <details className={css.schedule}>
         <summary>Voir les {months} échéances</summary>

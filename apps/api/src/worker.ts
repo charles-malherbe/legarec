@@ -49,6 +49,8 @@ import { companyRegister } from './letters/companies';
 import { LaPosteClient } from './letters/laposte';
 import { BodaccClient, BodaccRecords, SimulatedBodacc } from './insolvency/bodacc';
 import { SIMULATED_DEBTORS } from './insolvency/bodacc.debtors.sample';
+import { SimulatedContacts, SocieteContactsClient } from './companies/societe-contacts';
+import { companyContactJobs, purgeCompanyContacts } from './modules/companies/company-contacts.jobs';
 import { companyRecordJobs, sweepCompanyRecords } from './modules/companies/company-records.jobs';
 import { bodaccDebtorJobs, sweepBodaccDebtors, type BodaccDebtorParts } from './modules/insolvency/bodacc-debtors.jobs';
 import { bodaccJobs, queueBodaccRead } from './modules/insolvency/bodacc.jobs';
@@ -193,6 +195,13 @@ const bodaccDebtors: BodaccDebtorParts = {
 // most, never redirected; made up outside production.
 const companyRecords = {
   directory: config.NODE_ENV === 'production' ? new CompanyRegisterClient((url, init) => fetch(url, { ...init, redirect: 'error' })) : new SimulatedCompanies(),
+  logger,
+};
+// The contacts a company publishes (22/12/2026), read in Société Contacts with the SIREN alone, one call every two seconds
+// at most, never redirected: its address holds the key. Made up outside production.
+const companyContacts = {
+  directory: config.NODE_ENV === 'production' ? new SocieteContactsClient((url, init) => fetch(url, { ...init, redirect: 'error' })) : new SimulatedContacts(),
+  vault,
   logger,
 };
 // Comptabilité (17/12/2026): the dedicated account read by GoCardless Bank Account Data in « Production » of Paramètres
@@ -372,7 +381,7 @@ const handlers: JobHandlers = {
     ...accountingJobs(accounting),
   },
   // The readings of the BODACC, one after the other: a slow answer holds back nothing else.
-  checks: { ...bodaccDebtorJobs(bodaccDebtors), ...companyRecordJobs(companyRecords) },
+  checks: { ...bodaccDebtorJobs(bodaccDebtors), ...companyRecordJobs(companyRecords), ...companyContactJobs(companyContacts) },
   ai: {
     ...aiJobs(ai, vault),
     ...emailAiJobs(ai, vault),
@@ -521,6 +530,7 @@ async function main() {
       },
       // The companies whose record is to read: a debtor or a creditor just recorded, a month passed (19/12/2026).
       'company-records-sweep': async () => {
+        await purgeCompanyContacts((work) => database.run({ kind: 'worker', job: 'company-records-sweep' }, work));
         const queued = await sweepCompanyRecords((work) => database.run({ kind: 'worker', job: 'company-records-sweep' }, work));
         if (queued) logger.info({ count: queued }, 'company readings queued');
       },

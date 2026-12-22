@@ -414,6 +414,7 @@ enum ContactSource {
   IMPORT
   DOCUMENT
   CREDITOR
+  DIRECTORY
 
   @@map("contact_source")
 }

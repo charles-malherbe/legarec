@@ -1,0 +1,28 @@
+/* The tab « Contacts » of a debtor (22/12/2026): what is proposed, with its button at the end of the line. */
+.line.line {
+  padding-inline: 0;
+}
+.proposal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+  width: 100%;
+}
+.value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  overflow-wrap: anywhere;
+}
+.value > svg {
+  flex-shrink: 0;
+}
+/* « Appeler » or « Écrire », then « Modifier »: beside each other, never one above the other. */
+.actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  white-space: nowrap;
+}

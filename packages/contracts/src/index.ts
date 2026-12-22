@@ -50,6 +50,7 @@ export * from './exports';
 export * from './xlsx';
 export * from './reportTemplates';
 export * from './people';
+export * from './contacts';
 export * from './transferQr';
 export * from './textTemplate';
 export * from './accounting';
