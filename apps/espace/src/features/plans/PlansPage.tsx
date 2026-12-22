@@ -45,7 +45,7 @@ import { pageOf } from '../../shared/paging';
 import { listState } from '../../shared/listState';
 import { refusalOf } from '../cases/ReminderForm';
 import { withSkipped } from '../documents/ComposePage';
-import { debtorName, METHOD, missed, next, paid, paidAmount, PLAN_TONE, remindable } from './PlanCard';
+import { debtorName, METHOD, missed, next, paid, paidAmount, PLAN_TONE, remindable, useDiscardPlan } from './PlanCard';
 import { PlanDialog } from './PlanDialog';
 import { PlanCard } from './PlanCard';
 
@@ -66,6 +66,7 @@ export function PlansPage() {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
+  const discard = useDiscardPlan();
   const { data, isPending, error, refetch } = useApi(plansData, '/payment-plans');
   const { exporting, exportFile } = useExport();
   const [query, setQuery] = useState('');
@@ -443,7 +444,26 @@ export function PlansPage() {
                               },
                     },
                     { key: 'method', label: 'Mode', value: (row) => METHOD[row.method] },
-                    { key: 'state', label: 'État', render: (row) => <Badge label={PLAN_STATE_LABELS[row.state]} tone={PLAN_TONE[row.state]} /> },
+                    {
+                      key: 'state',
+                      label: 'État',
+                      // The bin of a plan never signed (22/12/2026), beside its state: no column of its own on a narrow screen.
+                      render: (row) => (
+                        <span className={css.state}>
+                          <Badge label={PLAN_STATE_LABELS[row.state]} tone={PLAN_TONE[row.state]} />
+                          {row.canDelete && (
+                            <Bouton
+                              label={`Supprimer l’échéancier de ${debtorName(row)}`}
+                              icon="trash"
+                              iconOnly
+                              variant="ghost"
+                              size="sm"
+                              onPress={() => discard(row)}
+                            />
+                          )}
+                        </span>
+                      ),
+                    },
                   ]}
                 />
                 {!state && s && (

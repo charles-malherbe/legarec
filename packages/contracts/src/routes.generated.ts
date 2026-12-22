@@ -15073,6 +15073,7 @@ export interface operations {
                                 state: "PAID" | "MISSED" | "UPCOMING";
                             }[];
                             canAct: boolean;
+                            canDelete: boolean;
                             signature?: {
                                 signedAt: string;
                                 signer: string;

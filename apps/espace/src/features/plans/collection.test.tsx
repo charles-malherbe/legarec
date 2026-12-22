@@ -146,7 +146,7 @@ describe('the follow-up of the plans (17/12/2026)', () => {
   it('deletes a plan never signed, after its summary; a running plan keeps « Annuler le plan » (19/12/2026)', async () => {
     openAs('cl', '/echeanciers');
     const table = await screen.findByRole('table', { name: 'Plans de paiement' });
-    await userEvent.click(await within(table).findByRole('button', { name: /Bâtiplus SAS/ }));
+    await userEvent.click(await within(table).findByRole('button', { name: /^Bâtiplus SAS/ }));
     expect(screen.queryByRole('button', { name: 'Annuler le plan' })).toBeNull();
     await userEvent.click(await screen.findByRole('button', { name: 'Supprimer l’échéancier' }));
     const dialog = await inDialog();
@@ -156,6 +156,22 @@ describe('the follow-up of the plans (17/12/2026)', () => {
     expect(await call('cl', '/payment-plans/p5/deletion', { version: 1 })).toMatchObject({ status: 404 });
     // A running plan is never deleted, only cancelled.
     expect((await call('cl', '/payment-plans/p1/deletion', { version: 1 })).status).toBe(409);
+  });
+  it('deletes from the list, after a confirmation, a plan never signed, ended or not (22/12/2026)', async () => {
+    openAs('cl', '/echeanciers');
+    const table = await screen.findByRole('table', { name: 'Plans de paiement' });
+    const bin = { name: 'Supprimer l’échéancier de Bâtiplus SAS' };
+    // A signed plan has no bin.
+    expect(await within(table).findByRole('button', bin)).toBeVisible();
+    expect(within(table).queryByRole('button', { name: 'Supprimer l’échéancier de SCI Les Tilleuls' })).toBeNull();
+    await userEvent.click(within(table).getByRole('button', bin));
+    const dialog = await inDialog();
+    await userEvent.click(dialog.getByRole('button', { name: 'Annuler' }));
+    expect(within(table).getByRole('button', bin)).toBeVisible();
+    expect((await call('cl', '/payment-plans/p5/cancellation', { reason: 'Erreur', version: 1 })).status).toBe(204);
+    // Signed and paid in part, then cancelled: kept.
+    expect((await call('cl', '/payment-plans/p9/deletion', { version: 1 })).status).toBe(409);
+    expect((await call('cl', '/payment-plans/p5/deletion', { version: 2 })).status).toBe(204);
   });
   it('replaces a running plan by a new version from « Modifier le plan »', async () => {
     openAs('cl', '/echeanciers?onglet=en-defaut');

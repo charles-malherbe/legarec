@@ -113,6 +113,8 @@ export const paymentPlan = z.object({
   method: z.enum(['CHEQUE', 'TRANSFER']),
   installments: z.array(installment),
   canAct: z.boolean(),
+  /** « Supprimer » (22/12/2026): never signed nor accepted, still open or ended, by whoever acts on its case. */
+  canDelete: z.boolean(),
   /** Signed by its debtor (question 449): when, by whom, how the code came, and the signed PDF once written. */
   signature: z
     .object({ signedAt: z.string(), signer: z.string(), channel: z.enum(['SMS', 'EMAIL']), signedDocumentId: z.string().nullable() })
@@ -209,8 +211,8 @@ export const plansData = z.object({
 });
 
 /** « Annuler le plan » (17/12/2026): the reason, kept with the plan, and the version shown. */
-/** « Supprimer » a plan never signed (19/12/2026): these states only, at the version shown; any other is cancelled. */
-export const DISCARDABLE_PLAN_STATES: readonly PlanState[] = ['PENDING_MANAGER', 'WAITING_CREDITOR', 'WAITING_DEBTOR'];
+/** « Supprimer » a plan never signed (19/12/2026; ended ones since 22/12/2026): these states only, at the version shown. */
+export const DISCARDABLE_PLAN_STATES: readonly PlanState[] = ['PENDING_MANAGER', 'WAITING_CREDITOR', 'WAITING_DEBTOR', 'CANCELLED', 'EXPIRED'];
 export const planDiscardBody = z.object({ version: z.number().int().min(1).max(1_000_000) });
 export const planCancellationBody = z.object({
   reason: z.string().trim().min(1, { error: 'Indiquez le motif de l’annulation.' }).max(500, { error: '500 caractères au plus.' }),

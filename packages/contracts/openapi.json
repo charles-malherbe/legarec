@@ -23794,6 +23794,9 @@
                           "canAct": {
                             "type": "boolean"
                           },
+                          "canDelete": {
+                            "type": "boolean"
+                          },
                           "signature": {
                             "nullable": true,
                             "type": "object",
@@ -23872,6 +23875,7 @@
                           "method",
                           "installments",
                           "canAct",
+                          "canDelete",
                           "version",
                           "officerId",
                           "officer",

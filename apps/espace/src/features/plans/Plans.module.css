@@ -177,3 +177,13 @@
 .installments > li[data-state='MISSED'] {
   background: var(--danger-bg);
 }
+
+/* The state of a plan, and its bin at the end of the line. */
+.state {
+  display: flex;
+  /* Under the state rather than out of a narrow table. */
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1);
+}

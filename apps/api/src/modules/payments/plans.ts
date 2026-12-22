@@ -10,6 +10,7 @@ import {
   type planRequest,
   type PlanSimulation,
   type plansData,
+  DISCARDABLE_PLAN_STATES,
 } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
@@ -151,6 +152,7 @@ export class Plans {
         version: true,
         createdAt: true,
         replacesId: true,
+        acceptedAt: true,
         proposedAt: true,
         endedAt: true,
         cancelReason: true,
@@ -238,6 +240,8 @@ export class Plans {
         method: plan.method,
         installments,
         canAct: acts.has(plan.caseId),
+        // As app.discard_plan decides it: a plan signed or accepted is a proof, whatever became of it.
+        canDelete: acts.has(plan.caseId) && DISCARDABLE_PLAN_STATES.includes(state) && !plan.acceptedAt && !plan.signatures.length && !replaced.has(plan.id),
         signature: plan.signatures[0]
           ? {
               signedAt: plan.signatures[0].signedAt.toISOString(),
