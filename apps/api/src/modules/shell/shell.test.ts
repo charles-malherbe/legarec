@@ -28,9 +28,11 @@ const newCase = async (name: string, siren: string, officer: string | null, invo
     debtor!.id,
     officer,
   ]);
+  // Letters only: the reference drawn by PostgreSQL holds « 55 » about once in 140, and a search of « 55 » rightly finds it.
+  const reference = `LGR-${[...String(number).padStart(8, '0')].map((digit) => 'ABCDEFGHJK'[Number(digit)]).join('')}`;
   await rows(
-    "INSERT INTO case_invoices (case_id, creditor_id, number, external_ref, issued_on, due_on, claimed_cents, principal_cents, created_by) VALUES ($1, $2, $3, $4, '2026-08-01', '2026-09-01', 120050, 120050, $5)",
-    [made!.id, creditor, invoice, `REF-${invoice}`, test.s.manager],
+    "INSERT INTO case_invoices (case_id, creditor_id, number, external_ref, reference, issued_on, due_on, claimed_cents, principal_cents, created_by) VALUES ($1, $2, $3, $4, $5, '2026-08-01', '2026-09-01', 120050, 120050, $6)",
+    [made!.id, creditor, invoice, `REF-${invoice}`, reference, test.s.manager],
   );
   return made!.id;
 };

@@ -66,10 +66,11 @@ const logger = createLogger('debug', new Writable({ write: (_chunk, _encoding, d
 const rows = async <T extends object = Record<string, unknown>>(sql: string, values: unknown[] = []) => (await test.database.admin.query<T>(sql, values)).rows;
 const call = (as: string, method: string, path: string, body?: unknown) =>
   test.call(method, `/staff${path}`, { as, body, headers: method === 'GET' ? {} : { 'idempotency-key': randomUUID() } });
+/** `months`: to the very day, in Paris. Not age(), for which 31/10 to 30/04, the end of the month, is five months and 30 days. */
 const recordings = (caseId: string) =>
   rows<{ id: string; call_id: string | null; storage_key: string | null; archive_path: string | null; seconds: number; months: number }>(
     `SELECT id, call_id, storage_key, archive_path, seconds,
-       (extract(year FROM age(expires_on, created_at::date)) * 12 + extract(month FROM age(expires_on, created_at::date)))::int AS months
+       (SELECT n FROM generate_series(1, 24) n WHERE expires_on = ((created_at AT TIME ZONE 'Europe/Paris')::date + make_interval(months => n))::date) AS months
      FROM call_recordings WHERE case_id = $1`,
     [caseId],
   );

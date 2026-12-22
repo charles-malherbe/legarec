@@ -1,10 +1,10 @@
 #!/bin/bash
 # Tests of the API at a simulated instant (proposition 22 of 07/12/2026): the hours a working day never meets, such as
 # the night from Sunday to Monday, the changes of hour, a Monday holiday, 31/12 or 29/02. Node and PostgreSQL read the
-# same false clock (libfaketime, by an offset: every process agrees). Two keep the true one: Chromium, which crashes
-# under it (scripts/nopreload.cjs), and Valkey, whose start in the background never returns under it; BullMQ hands it
-# the hour of Node, and its delays are relative. The instant is in UTC, then come the arguments of vitest (`--project
-# api` if none):
+# same false clock, moved by the same offset: Node by libfaketime, PostgreSQL by scripts/horloge.c (compiled here with
+# gcc), for libfaketime breaks its timeouts. Two keep the true one: Chromium, which crashes under libfaketime
+# (scripts/nopreload.cjs), and Valkey, whose start in the background never returns under it; BullMQ hands it the hour of
+# Node, and its delays are relative. The instant is in UTC, then come the arguments of vitest (`--project api` if none):
 #
 #   scripts/heures-simulees.sh '2026-12-13 23:30' --project api apps/api/src/modules/calls/calls.test.ts
 #
@@ -35,7 +35,12 @@ cleanup() {
     docker rm --force legarec-heures-postgres legarec-heures-valkey > /dev/null 2>&1 || true
   else
     if [ -f "$work/postgres/postmaster.pid" ]; then LD_LIBRARY_PATH="$libs" "$bin/pg_ctl" -D "$work/postgres" -m fast -w stop > /dev/null 2>&1 || true; fi
-    if [ -f "$work/valkey.pid" ]; then kill "$(cat "$work/valkey.pid")" 2> /dev/null || true; fi
+    if [ -f "$work/valkey.pid" ]; then
+      valkey_pid="$(cat "$work/valkey.pid")"
+      kill "$valkey_pid" 2> /dev/null || true
+      # Until it is gone (10 s at most): it writes its log as it stops, in the folder removed below.
+      for _ in $(seq 100); do kill -0 "$valkey_pid" 2> /dev/null || break; sleep 0.1; done
+    fi
   fi
   rm -rf "$work"
 }
@@ -53,23 +58,25 @@ if [ ! -f "$lib" ]; then
   fi
 fi
 fake() { env LD_PRELOAD="$lib" FAKETIME="$offset" FAKETIME_DONT_FAKE_MONOTONIC=1 "$@"; }
+command -v gcc > /dev/null || { echo 'gcc est nécessaire (scripts/horloge.c).' >&2; exit 1; }
+gcc -shared -fPIC -O2 -Wall -Wextra -Werror "-DOFFSET=($seconds)" -o "$work/horloge.so" scripts/horloge.c
 
 if [ "$mode" = docker ]; then
-  # The images of verifier.yml, named by their digest. PostgreSQL with the libfaketime of its own Debian, for the server
-  # alone, as below: initdb and the server of the first start, run by the entrypoint of the image, keep the true clock.
-  # The entrypoint ends by `exec postgres`, found first in /usr/local/bin.
+  # The images of verifier.yml, named by their digest. PostgreSQL with the false clock, for the server alone, as below:
+  # initdb and the server of the first start, run by the entrypoint of the image, keep the true one. The entrypoint ends
+  # by `exec postgres`, found first in /usr/local/bin.
   image() { sed -n "s|^ *image: \\($1:[^ ]*\\)\$|\\1|p" .github/workflows/verifier.yml | head -n 1; }
   postgres="$(image postgres)"
   valkey="$(image valkey/valkey)"
   [ -n "$postgres" ] && [ -n "$valkey" ] || { echo 'Images absentes de verifier.yml.' >&2; exit 1; }
-  docker build --quiet --tag legarec-heures-postgres - > /dev/null << EOF
+  docker build --quiet --tag legarec-heures-postgres --file - "$work" > /dev/null << EOF
 FROM $postgres
-RUN apt-get update && apt-get install -y --no-install-recommends libfaketime && rm -rf /var/lib/apt/lists/*
-RUN printf '#!/bin/sh\\nexec env LD_PRELOAD=/usr/lib/x86_64-linux-gnu/faketime/libfaketime.so.1 "/usr/lib/postgresql/\$PG_MAJOR/bin/postgres" "\$@"\\n' > /usr/local/bin/postgres && chmod 755 /usr/local/bin/postgres
+COPY --chmod=755 horloge.so /usr/local/lib/horloge.so
+RUN printf '#!/bin/sh\\nexec env LD_PRELOAD=/usr/local/lib/horloge.so "/usr/lib/postgresql/\$PG_MAJOR/bin/postgres" "\$@"\\n' > /usr/local/bin/postgres && chmod 755 /usr/local/bin/postgres
 EOF
   # Kept when it stops, for its log; removed at the end anyway.
-  docker run --detach --name legarec-heures-postgres --env "FAKETIME=$offset" --env FAKETIME_DONT_FAKE_MONOTONIC=1 \
-    --env "POSTGRES_PASSWORD=$password" --publish "127.0.0.1:$pg_port:5432" legarec-heures-postgres > /dev/null
+  docker run --detach --name legarec-heures-postgres --env "POSTGRES_PASSWORD=$password" --publish "127.0.0.1:$pg_port:5432" \
+    legarec-heures-postgres > /dev/null
   docker run --detach --rm --name legarec-heures-valkey --publish "127.0.0.1:$valkey_port:6379" "$valkey" valkey-server --save '' --databases 64 > /dev/null
   admin=postgres
   # Over TCP: the server the image starts for its own setup listens on its socket only.
@@ -89,7 +96,7 @@ else
   rm "$work/motdepasse"
   printf "listen_addresses='127.0.0.1'\nport=%s\nunix_socket_directories=''\ntimezone='UTC'\nfsync=off\nsynchronous_commit=off\nfull_page_writes=off\nmax_connections=200\n" \
     "$pg_port" >> "$work/postgres/postgresql.auto.conf"
-  LD_LIBRARY_PATH="$libs" fake "$bin/pg_ctl" -D "$work/postgres" -w -l "$work/postgres.log" start > /dev/null
+  LD_LIBRARY_PATH="$libs" LD_PRELOAD="$work/horloge.so" "$bin/pg_ctl" -D "$work/postgres" -w -l "$work/postgres.log" start > /dev/null
   LD_LIBRARY_PATH="$libs" "$dev/debian/usr/bin/valkey-server" --bind 127.0.0.1 --port "$valkey_port" --dir "$work" --save '' \
     --databases 64 --daemonize yes --pidfile "$work/valkey.pid" --logfile "$work/valkey.log"
   # Its number, for the end: never left running.
