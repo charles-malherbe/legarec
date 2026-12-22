@@ -1,5 +1,6 @@
 import { withCentsMark } from '@legarec/contracts';
 import { CALL_SUMMARY_SYSTEM } from './prompts/call-summary';
+import { CREDITOR_REQUEST_SYSTEM } from './prompts/creditor-request';
 import { EMAIL_DRAFT_SYSTEM } from './prompts/email-draft';
 import { SMS_DRAFT_SYSTEM } from './prompts/sms-draft';
 import { EMAIL_TRIAGE_SYSTEM } from './prompts/email-triage';
@@ -153,6 +154,7 @@ const simulatedAnswer = (request: CompletionRequest) => {
   if (request.system.includes('<rapport>')) return JSON.stringify({ paragraphs: [`Commentaire ${SIMULATED}`] });
   if (request.system === EMAIL_TRIAGE_SYSTEM) return JSON.stringify({ category: 'OTHER', summary: `Tri ${SIMULATED}`, facts: [], actions: [] });
   if (request.system === EMAIL_DRAFT_SYSTEM) return JSON.stringify({ text: `Bonjour,\n\nBrouillon ${SIMULATED}` });
+  if (request.system === CREDITOR_REQUEST_SYSTEM) return JSON.stringify({ text: `Bonjour,\n\nBrouillon ${SIMULATED}\n\nMerci d’avance.` });
   if (request.system === SMS_DRAFT_SYSTEM)
     return JSON.stringify({ text: "Bonjour, merci pour votre message. Brouillon SMS simulé : aucun fournisseur d'IA appelé." });
   if (request.system === CALL_SUMMARY_SYSTEM)

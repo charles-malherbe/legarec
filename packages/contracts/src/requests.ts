@@ -36,7 +36,7 @@ import {
 } from './accounting';
 import { caseCommentBody, caseCommentChange, caseCommentDeletion } from './caseComments';
 import { creditorFileBody } from './creditorFiles';
-import { creditorRequestBody, creditorRequestCancel, portalRequestAnswer } from './creditorRequests';
+import { creditorRequestAsk, creditorRequestBody, creditorRequestCancel, portalRequestAnswer } from './creditorRequests';
 import {
   callCampaignArchive,
   capOverride,
@@ -462,6 +462,7 @@ export const REQUEST_BODIES = {
     'POST /cases/assign': assignBody,
     'POST /cases/:id/portal-messages': portalMessageBody,
     'POST /cases/:id/creditor-requests': creditorRequestBody,
+    'POST /cases/:id/creditor-requests/ai-draft': creditorRequestAsk,
     'POST /cases/:id/dispute/lift': disputeLiftBody,
     'POST /cases/:id/hold': caseHoldBody,
     'PUT /cases/:id/creditor-requests/:requestId/cancel': creditorRequestCancel,

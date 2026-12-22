@@ -287,6 +287,10 @@ describe('rights of the roles inside', () => {
       'report_template_asks DELETE (*)',
       'report_template_asks INSERT (request)',
       'report_template_asks SELECT (asked_by, created_at, id)',
+      // What was noted for the draft of a request to the creditor (22/12/2026), one's own, until the worker reads it.
+      'creditor_request_asks DELETE (*)',
+      'creditor_request_asks INSERT (case_id, creditor_id, note, topic)',
+      'creditor_request_asks SELECT (asked_by, case_id, created_at, id)',
       'sealed_letters SELECT (case_id, created_at, creditor_id, document_id, id)',
       // The proof of a signature (question 449), never the digest of a code.
       'plan_signatures SELECT (case_id, code_channel, code_destination_masked, consent_text, consent_version, creditor_id, document_id, document_sha256, id, ip, plan_id, seal, signed_at, signed_document_id, signer_name, user_agent)',
@@ -362,7 +366,7 @@ describe('rights of the roles inside', () => {
       // The journal of the assistant: read with the case; the decision said by whoever acts on it.
       'ai_import_columns SELECT (asked_by, created_at, decision, id, import_id, outcome, output)',
       'ai_import_columns UPDATE (decision)',
-      'ai_suggestions SELECT (call_id, case_id, created_at, creditor_id, decision, events, exchange_id, feature, id, model, outcome, output, prompt_version)',
+      'ai_suggestions SELECT (ask_id, call_id, case_id, created_at, creditor_id, decision, events, exchange_id, feature, id, model, outcome, output, prompt_version)',
       'ai_suggestions UPDATE (decision)',
       // The comments of the reports (06/12/2026): one's own, applied, ignored or undone.
       'ai_report_comments SELECT (ask_id, asked_by, created_at, creditor_id, decided_at, decided_by, decision, id, outcome, output, period, report_id)',
@@ -521,6 +525,8 @@ describe('rights of the roles inside', () => {
       'report_pdfs SELECT (creditor_id, id, period, requested_by, status, template_id)',
       'report_template_asks DELETE (*)',
       'report_template_asks SELECT (asked_by, created_at, id, request)',
+      'creditor_request_asks DELETE (*)',
+      'creditor_request_asks SELECT (asked_by, case_id, created_at, id, note, topic)',
       'report_pdfs UPDATE (failure, pdf, status)',
       'template_previews SELECT (id, requested_by, sample, status, template_code)',
       'template_previews UPDATE (failure, pdf, status)',
@@ -528,8 +534,8 @@ describe('rights of the roles inside', () => {
       // The suggestions of the assistant it writes, and what the month has cost.
       'ai_import_columns INSERT (asked_by, cost_micro, decision, import_id, input_summary, input_tokens, model, outcome, output, output_tokens, prompt_version)',
       'ai_import_columns SELECT (created_at, decision, id, import_id, outcome)',
-      'ai_suggestions INSERT (asked_by, call_id, case_id, cost_micro, creditor_id, decision, events, exchange_id, feature, input_summary, input_tokens, model, outcome, output, output_tokens, prompt_version)',
-      'ai_suggestions SELECT (call_id, case_id, cost_micro, created_at, creditor_id, decision, events, exchange_id, feature, id, outcome)',
+      'ai_suggestions INSERT (ask_id, asked_by, call_id, case_id, cost_micro, creditor_id, decision, events, exchange_id, feature, input_summary, input_tokens, model, outcome, output, output_tokens, prompt_version)',
+      'ai_suggestions SELECT (ask_id, call_id, case_id, cost_micro, created_at, creditor_id, decision, events, exchange_id, feature, id, outcome)',
       'ai_report_comments INSERT (ask_id, asked_by, cost_micro, creditor_id, decision, input_summary, input_tokens, model, outcome, output, output_tokens, period, prompt_version, report_id)',
       'ai_report_comments SELECT (ask_id, created_at, creditor_id, decision, id, outcome, period, report_id)',
       // A written report once sent (question 313), for the monthly report of the creditor.
@@ -610,6 +616,8 @@ describe('rights of the roles inside', () => {
       'ai_report_comments SELECT (created_at, id)',
       'report_template_asks DELETE (*)',
       'report_template_asks SELECT (created_at, id)',
+      'creditor_request_asks DELETE (*)',
+      'creditor_request_asks SELECT (created_at, id)',
       // Imports never confirmed, after 30 days; messages without a code, after 6 months.
       'limited_messages DELETE (*)',
       'limited_messages SELECT (created_at, id)',

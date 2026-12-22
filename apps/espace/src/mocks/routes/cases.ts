@@ -8,7 +8,9 @@ import {
   SCENARIO_LABELS,
   callDisputeRequest,
   type CallDisputeReason,
+  creditorRequestAsk,
   creditorRequestBody,
+  type creditorRequestSuggestion,
   caseHoldBody,
   disputeLiftBody,
   creditorRequestCancel,
@@ -317,6 +319,17 @@ export const resetCases = () => {
   checkedEmails.clear();
 };
 /** « Demandes » (07/12/2026): the requests of each case, as the API keeps them; the creditor answers in its own space. */
+/** The assistant of the demonstration: a test switches it off. */
+export const assistant = { creditorRequests: true };
+const requestDrafts = new Map<string, { caseId: string; text: string }>();
+const REQUEST_DRAFTS = {
+  MISSING_ATTACHMENT:
+    'Bonjour,\n\nLe débiteur nous demande le justificatif de livraison avant de régler. Pourriez-vous nous transmettre le bon de livraison signé des factures de ce dossier ? Il nous permettra de répondre à sa demande et de poursuivre le recouvrement.\n\nMerci d’avance.',
+  PLAN_AGREEMENT:
+    'Bonjour,\n\nLe débiteur souhaite régler sa dette en plusieurs fois. Pourriez-vous nous dire si le principe d’un échéancier vous convient ? Nous lui répondrons après votre avis.\n\nMerci d’avance.',
+  OTHER:
+    'Bonjour,\n\nPour avancer sur ce dossier, nous avons besoin d’une précision de votre part au sujet des factures en attente. Pourriez-vous nous répondre dans votre espace ?\n\nMerci d’avance.',
+} as const;
 const creditorRequests = new Map<string, (CreditorRequestItem & { cancelled: boolean })[]>();
 /** Open ones first; a cancelled one is not shown. */
 const requestsOf = (caseId: string): CreditorRequestItem[] =>
@@ -785,6 +798,7 @@ export const restoreCheckedEmail = (caseId: string, contactId: string, session: 
 };
 const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoices: CaseInvoice[] }, session: Session): CaseDetail => ({
   ...toItem(item, session),
+  creditorRequestAi: assistant.creditorRequests,
   path: pathOf(item, session),
   creditorRef: body.externalReference || '—',
   isIndividual: body.kind === 'INDIVIDUAL',
@@ -1269,6 +1283,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
     creditorAccounts: creditorFacts.accountsOf(item.creditorId),
     creditorContact: creditorFacts.contactOf(item.creditorId),
     creditorRequests: requestsOf(item.id),
+    creditorRequestAi: assistant.creditorRequests,
   };
 }
 
@@ -2020,6 +2035,29 @@ export const caseHandlers = [
       const topic = CREDITOR_REQUEST_TOPICS[body.topic];
       log(item.id, session, 'Demande au créancier', channel === 'EMAIL' ? `${topic} · par e-mail au contact principal du créancier` : topic, 'info');
       return done();
+    }),
+  ),
+  // « Rédiger avec l’IA » (22/12/2026): nothing leaves, a draft of the demonstration at once.
+  http.post(
+    '/api/cases/:id/creditor-requests/ai-draft',
+    acting(async (item, _session, { request }) => {
+      const body = creditorRequestAsk.safeParse(await request.json());
+      if (!body.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      if (closed(item)) return HttpResponse.json({ code: 'CASE_CLOSED' }, { status: 409 });
+      if (!assistant.creditorRequests) return HttpResponse.json({ code: 'AI_OFF' }, { status: 409 });
+      const id = crypto.randomUUID();
+      requestDrafts.set(id, { caseId: item.id, text: REQUEST_DRAFTS[body.data.topic] });
+      return HttpResponse.json({ id });
+    }),
+  ),
+  http.get(
+    '/api/cases/:id/creditor-requests/ai-draft/:askId',
+    acting(async (item, _session, { params }) => {
+      const found = requestDrafts.get(String(params.askId));
+      if (!found || found.caseId !== item.id) return HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 });
+      return HttpResponse.json({ waiting: false, last: { outcome: 'SUGGESTED', text: found.text } } satisfies ReturnType<
+        (typeof creditorRequestSuggestion)['parse']
+      >);
     }),
   ),
   // « Lever la contestation » (question 305), as app.lift_dispute: a case in dispute only, back to « En relance ».

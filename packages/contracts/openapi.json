@@ -4251,7 +4251,8 @@
                               "IMPORT_COLUMNS",
                               "REPORT_COMMENT",
                               "CREDITOR_REPORT",
-                              "REPORT_TEMPLATE"
+                              "REPORT_TEMPLATE",
+                              "CREDITOR_REQUEST_DRAFT"
                             ]
                           },
                           "caseReference": {
@@ -21388,6 +21389,9 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "creditorRequestAi": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -21444,7 +21448,8 @@
                     "company",
                     "creditorAccounts",
                     "creditorContact",
-                    "creditorRequests"
+                    "creditorRequests",
+                    "creditorRequestAi"
                   ],
                   "additionalProperties": false
                 }
@@ -22088,6 +22093,119 @@
         "responses": {
           "204": {
             "description": ""
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/creditor-requests/ai-draft": {
+      "post": {
+        "operationId": "CreditorRequestsController_askDraft",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "AI_OFF, CASE_CLOSED"
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/creditor-requests/ai-draft/{askId}": {
+      "get": {
+        "operationId": "CreditorRequestsController_draft",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "waiting": {
+                      "type": "boolean"
+                    },
+                    "last": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "outcome": {
+                          "type": "string",
+                          "enum": [
+                            "SUGGESTED",
+                            "REFUSED_BY_GUARD",
+                            "FAILED",
+                            "OVER_BUDGET"
+                          ]
+                        },
+                        "text": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "outcome",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "waiting",
+                    "last"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND"
           }
         },
         "tags": [

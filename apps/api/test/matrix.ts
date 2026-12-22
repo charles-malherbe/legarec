@@ -2037,6 +2037,17 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ topic: 'OTHER', text: 'Bonjour', accounts: 999 }),
     expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
   },
+  // The assistant is off: the manager is told so; the Director does not act on the case.
+  'POST /staff/cases/:id/creditor-requests/ai-draft': {
+    path: async (test) => `/staff/cases/${(await newCase(test)).id}/creditor-requests/ai-draft`,
+    body: () => ({ topic: 'MISSING_ATTACHMENT', note: '' }),
+    expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
+  },
+  // A draft nobody asked.
+  'GET /staff/cases/:id/creditor-requests/ai-draft/:askId': {
+    path: async (test) => `/staff/cases/${(await newCase(test)).id}/creditor-requests/ai-draft/${randomUUID()}`,
+    expect: only({ developer: 404, director: 403, manager: 404, managerAlone: 404, officerA: 404, officerB: 404, liar: 404 }),
+  },
   // Held by nobody and not in dispute: the manager is told it changed; the Director does not act on it.
   'POST /staff/cases/:id/dispute/lift': {
     path: async (test) => `/staff/cases/${(await newCase(test)).id}/dispute/lift`,
@@ -2172,6 +2183,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/cases/:id/coordinates': 204,
   'POST /staff/cases/:id/bodacc-refresh': 409,
   'POST /staff/cases/:id/creditor-requests': 409,
+  'POST /staff/cases/:id/creditor-requests/ai-draft': 409,
   'POST /staff/cases/:id/dispute/lift': 409,
   'POST /staff/cases/:id/hold': 204,
   'POST /staff/cases/:id/hold/lift': 409,

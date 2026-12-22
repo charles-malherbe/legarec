@@ -71,6 +71,8 @@ const STEPS: readonly [kind: string, remove: (tx: Transaction) => Promise<number
   ['ai-report-comments', (tx) => tx.$executeRaw`DELETE FROM ai_report_comments WHERE created_at < now() - interval '1 year'`],
   // The sentence typed to ask for a template of the reports, the worker never read: a day (17/12/2026).
   ['report-template-asks', (tx) => tx.$executeRaw`DELETE FROM report_template_asks WHERE created_at < now() - interval '1 day'`],
+  // What was noted for the draft of a request to the creditor, the worker never read: a day (22/12/2026).
+  ['creditor-request-asks', (tx) => tx.$executeRaw`DELETE FROM creditor_request_asks WHERE created_at < now() - interval '1 day'`],
   // The registry of the RGPD: 10 years from the close of the request, counted as the accounting from the end of its year
   // (questions 115 and 175); one still open stays.
   [

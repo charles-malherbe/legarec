@@ -45,8 +45,27 @@ export const creditorRequestBody = z
     text: z.string().trim().min(1, { error: 'Écrivez votre demande.' }).max(5000, atMost(5000)),
     accounts: z.number().int().min(0).max(1000),
     contact: z.string().min(1).max(ID_MAX).optional(),
+    /** The draft of the assistant shown for this request (22/12/2026), and whether it was applied: its journal says what became of it. */
+    draft: z.object({ id: z.string().min(1).max(ID_MAX), applied: z.boolean() }).optional(),
   })
   .refine((body) => (body.accounts === 0) === (body.contact !== undefined), { path: ['contact'] });
+/**
+ * « Rédiger avec l'IA » (22/12/2026): what is asked, and what the colleague typed in « Message », a few words or a first
+ * text. The topic says enough for a missing attachment or a plan; another request has to be noted.
+ */
+export const CREDITOR_REQUEST_NOTE_MAX = 2000;
+export const creditorRequestAsk = z
+  .object({ topic: askedTopic, note: z.string().trim().max(CREDITOR_REQUEST_NOTE_MAX, atMost(CREDITOR_REQUEST_NOTE_MAX)) })
+  .refine((body) => body.topic !== 'OTHER' || body.note.length >= 10, {
+    path: ['note'],
+    error: 'Notez en quelques mots ce que vous demandez : l’IA part de votre texte.',
+  });
+export const creditorRequestAsked = z.object({ id: z.string() });
+/** One's own draft, watched by the screen after asking: `waiting` until the worker answered. */
+export const creditorRequestSuggestion = z.object({
+  waiting: z.boolean(),
+  last: z.object({ outcome: z.enum(['SUGGESTED', 'REFUSED_BY_GUARD', 'FAILED', 'OVER_BUDGET']), text: z.string().nullable() }).nullable(),
+});
 /**
  * « Annuler la demande », confirmed first (question 353). `cancelled` false puts it back to wait: kept by the API, no
  * screen asks it any more.
