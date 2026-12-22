@@ -61,7 +61,7 @@ describe('LegarecClient', () => {
 
   it('names the switch of the firm and Mon compte on a 401', () => {
     expect(MESSAGES[401]).toContain('Paramètres techniques › Intégrations et API');
-    expect(MESSAGES[401]).toContain('Mon compte › Claude (MCP)');
+    expect(MESSAGES[401]).toContain('Mon compte › Sécurité et connexion › Claude (MCP)');
   });
 
   it('never hands over an answer that breaks the contract', async () => {

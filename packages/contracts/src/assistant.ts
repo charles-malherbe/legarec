@@ -30,7 +30,7 @@ export const personalTokenItem = z.object({
   used: z.string(),
 });
 export type PersonalTokenItem = z.infer<typeof personalTokenItem>;
-/** Mon compte › Claude (MCP): whether the firm opened the access, and the live tokens of this person. */
+/** Mon compte › Sécurité et connexion › Claude (MCP): whether the firm opened the access, and the live tokens of this person. */
 export const personalTokensData = z.object({ enabled: z.boolean(), items: z.array(personalTokenItem) });
 /** Drawn by the API and returned once, never again. */
 export const issuedPersonalToken = z.object({ token: z.string(), expires: z.string() });
