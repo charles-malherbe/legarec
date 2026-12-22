@@ -1,11 +1,16 @@
 import { Bouton, type BoutonProps } from './Bouton';
 import { Indicateur, type IndicateurProps } from './Indicateur';
 import { LigneChiffres } from './LigneChiffres';
+import { MenuActions, type ActionDuMenu } from './MenuActions';
 import css from './PageHeader.module.css';
 import { useShortcut } from './shortcuts';
 import { Statut, type StatutProps } from './Statut';
 
-export type PageAction = Omit<BoutonProps, 'variant'> & { primary?: boolean };
+export type PageAction = Omit<BoutonProps, 'variant'> & {
+  primary?: boolean;
+  /** One button that opens a menu, for the forms of a same action (« Exporter »: Excel or CSV, 22/12/2026). */
+  items?: ActionDuMenu[];
+};
 export interface PageHeaderProps {
   title: string;
   description?: string;
@@ -34,9 +39,13 @@ export function PageHeader({ title, description, stats = [], actions = [], statu
         </div>
         <div className={css.actions}>
           {status && <Statut live {...status} />}
-          {actions.map(({ primary, ...action }) => (
-            <Bouton key={action.label} {...action} variant={primary ? 'primary' : 'secondary'} />
-          ))}
+          {actions.map(({ primary, items, ...action }) =>
+            items ? (
+              <MenuActions key={action.label} label={action.label} items={items} loading={action.loading} />
+            ) : (
+              <Bouton key={action.label} {...action} variant={primary ? 'primary' : 'secondary'} />
+            ),
+          )}
         </div>
       </header>
       {stats.length > 0 && <ChiffresCles label={statsLabel} stats={stats} loading={loading} />}

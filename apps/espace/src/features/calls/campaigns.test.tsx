@@ -150,7 +150,7 @@ describe('no call left (22/12/2026)', () => {
     await screen.findByPlaceholderText('Débiteur, SIRET, numéro…');
     const rail = screen.queryByRole('button', { name: /Afficher la file d'appels$/u });
     if (rail) await userEvent.click(rail);
-    await userEvent.click(screen.getByRole('button', { name: /^Rappels/u }));
+    await userEvent.click(screen.getByRole('tab', { name: /^Rappels/u }));
     expect(await screen.findByText('Aucun appel dans ce filtre')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: `Voir toute la file (${targets.length})` }));
     expect(screen.queryByText('Aucun appel dans ce filtre')).toBeNull();

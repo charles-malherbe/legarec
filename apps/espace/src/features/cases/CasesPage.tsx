@@ -309,17 +309,15 @@ export function CasesPage() {
         ]}
         actions={[
           // The Director imports a file for a creditor (30/11/2026).
-          ...(directs(user.role) ? [{ label: 'Importer des factures', href: '/debiteurs/import' }] : []),
+          ...(directs(user.role) ? [{ label: 'Importer', href: '/debiteurs/import' }] : []),
           {
             label: 'Exporter',
             loading: exporting,
-            onPress: () => void exportFile(`/cases/export?${exportParams}`, { query: search }),
-          },
-          {
-            // The same list for another tool (22/12/2026).
-            label: 'Exporter en CSV',
-            loading: exporting,
-            onPress: () => void exportFile(`/cases/export?${exportParams}&format=csv`, { query: search }),
+            // One button for the two files of the same list (22/12/2026).
+            items: [
+              { label: 'Fichier Excel', onPress: () => void exportFile(`/cases/export?${exportParams}`, { query: search }) },
+              { label: 'Fichier CSV', onPress: () => void exportFile(`/cases/export?${exportParams}&format=csv`, { query: search }) },
+            ],
           },
           ...(user.role === 'CLAIMS_OFFICER' ? [] : [{ label: 'Nouveau débiteur', primary: true, kbd: 'N', href: '/debiteurs/nouveau' }]),
         ]}

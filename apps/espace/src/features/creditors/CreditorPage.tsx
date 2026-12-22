@@ -169,9 +169,7 @@ export function CreditorPage() {
             </p>
           </div>
           <div className={layout.inline}>
-            {directs(user.role) && (
-              <Bouton variant="secondary" icon="upload" label="Importer des factures (CSV)" href={`/debiteurs/import?creancier=${data.id}`} />
-            )}
+            {directs(user.role) && <Bouton variant="secondary" icon="upload" label="Importer" href={`/debiteurs/import?creancier=${data.id}`} />}
             {/* The monthly report of the last whole month, as the portal serves it (question 274): those who read the billing. */}
             {canAccessBilling(user) && (
               <Bouton

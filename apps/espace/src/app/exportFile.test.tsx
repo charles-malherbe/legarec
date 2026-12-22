@@ -78,9 +78,12 @@ describe('Exporter, on each list', () => {
     expect(auditEntries()[0]?.what).toMatch(/^Export de l’agenda des relances : \d+ relances$/u);
   });
 
-  it('« Exporter en CSV » on Débiteurs: the same list, as text (22/12/2026)', async () => {
+  it('« Exporter » › « Fichier CSV » on Débiteurs: the same list, as text (22/12/2026)', async () => {
     openAs('hb', '/debiteurs');
-    await userEvent.click(await screen.findByRole('button', { name: 'Exporter en CSV' }, { timeout: 5000 }));
+    // One button, two files (22/12/2026).
+    expect(await screen.findAllByRole('button', { name: /^Exporter/u }, { timeout: 5000 })).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Exporter' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Fichier CSV' }));
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(asked).toEqual(['POST /api/cases/export?creditor=all&status=all&age=all&officer=all&format=csv']);
     expect(saved[0]!.name).toMatch(/^debiteurs-\d{4}-\d{2}-\d{2}\.csv$/u);
@@ -93,6 +96,7 @@ describe('Exporter, on each list', () => {
     await userEvent.type(await screen.findByPlaceholderText('Débiteur, SIRET, n° de facture…'), 'Bâtiplus');
     await new Promise((resolve) => setTimeout(resolve, 300));
     await userEvent.click(screen.getByRole('button', { name: 'Exporter' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Fichier Excel' }));
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(asked[0]).not.toMatch(/tiplus/iu);
     const sheet = strFromU8(unzipSync(new Uint8Array(await saved[0]!.blob.arrayBuffer()))['xl/worksheets/sheet1.xml']!);

@@ -569,7 +569,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un clic n’importe où sur la ligne d’un débiteur ouvre son dossier, comme un clic sur son nom (Ctrl + clic : dans un nouvel onglet) ; la case à cocher et les factures gardent leur propre clic. Il en va de même dans les autres listes : créanciers, relances du jour, courriers, appels passés. En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté, Score de risque (Faible, Moyen, Élevé, Critique, ou « Non applicable ou non lu ») et Gestionnaire affinent la liste ; la colonne « Score de risque » donne en pastille le niveau du score BODACC du débiteur, « Non applicable » pour un particulier ; la note sur 100 est sur sa fiche. La prochaine action ne figure pas dans la liste : elle est sur la fiche du débiteur. « Exporter » télécharge la liste filtrée, en classeur Excel (.xlsx) ; « Exporter en CSV », la même liste dans un fichier CSV, pour un autre logiciel.',
+            text: 'Un clic n’importe où sur la ligne d’un débiteur ouvre son dossier, comme un clic sur son nom (Ctrl + clic : dans un nouvel onglet) ; la case à cocher et les factures gardent leur propre clic. Il en va de même dans les autres listes : créanciers, relances du jour, courriers, appels passés. En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté, Score de risque (Faible, Moyen, Élevé, Critique, ou « Non applicable ou non lu ») et Gestionnaire affinent la liste ; la colonne « Score de risque » donne en pastille le niveau du score BODACC du débiteur, « Non applicable » pour un particulier ; la note sur 100 est sur sa fiche. La prochaine action ne figure pas dans la liste : elle est sur la fiche du débiteur. « Exporter » télécharge la liste filtrée : choisissez « Fichier Excel » (.xlsx), ou « Fichier CSV » pour un autre logiciel.',
           },
         ],
       },
@@ -926,7 +926,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Dans [Débiteurs](/debiteurs), cliquez sur « Importer des factures ».',
+              'Dans [Débiteurs](/debiteurs), cliquez sur « Importer ».',
               '1. Créancier : choisissez le créancier. Un fichier par créancier.',
               '2. Fichier des factures : « Télécharger le modèle » si besoin, puis déposez votre fichier CSV ou Excel.',
               'Si le fichier n’a pas les colonnes du modèle, la carte « 3. Colonnes du fichier » s’ouvre : pour chaque colonne du modèle (Débiteur, Adresse, N° de facture, dates, Montant TTC ; SIRET, e-mail et téléphone facultatifs), choisissez la colonne de votre fichier. « Proposer avec l’IA » pré-remplit une correspondance, d’après les seuls noms des colonnes et la forme des valeurs : « Appliquer » la reprend, « Ignorer » l’écarte. Puis « Relire le fichier avec ces colonnes ».',
