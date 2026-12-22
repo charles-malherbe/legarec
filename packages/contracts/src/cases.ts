@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { checkCoordinate, coordinateKind } from './communication';
+import { checkCoordinate, coordinateKind, coordinateSource } from './communication';
 import { creditorRequestItem } from './creditorRequests';
 import { invoiceState, scenarioCode } from './creditors';
 import { caseStatus } from './dashboard';
@@ -318,6 +318,10 @@ export const caseDetail = caseListItem.extend({
       kind: z.enum(['PHONE', 'EMAIL']),
       value: z.string(),
       verified: z.boolean(),
+      /** « Comptabilité », « Mobile »… as typed; whether it is the main one of its kind; where it comes from (tab « Contacts », 22/12/2026). */
+      label: z.string(),
+      primary: z.boolean(),
+      source: coordinateSource,
     }),
   ),
   /**

@@ -116,3 +116,12 @@ describe('« Propositions » de Banque (18/12/2026)', () => {
     saved.mockRestore();
   });
 });
+
+it('opens the bank from the transfers left to associate, among the key figures (22/12/2026)', async () => {
+  openAs('ad', '/comptabilite');
+  const figures = within(await screen.findByRole('region', { name: 'Chiffres clés' }));
+  expect(await figures.findByText('Commission facturée')).toBeVisible();
+  expect(figures.getByText(/bascule/)).toBeVisible();
+  await userEvent.click(await figures.findByRole('button', { name: /^Virements à associer/ }));
+  expect(screen.getByRole('tab', { name: /^Banque/ })).toHaveAttribute('aria-selected', 'true');
+});

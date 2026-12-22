@@ -392,3 +392,20 @@ describe('reminders', () => {
     expect((await call('hb', '/reminders/r0', { done: true }, 'PUT')).status).toBe(403);
   });
 });
+describe('what the debtor can pay (22/12/2026)', () => {
+  it('gives the number of installments, and says when no plan is long enough', async () => {
+    openAs('cl', '/debiteurs/demo?onglet=echeancier');
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifier le plan' }));
+    const amount = await screen.findByLabelText(/Le débiteur peut payer, par mois/);
+    const offer = screen.getByRole('status', { name: 'Échéancier proposé' });
+    await userEvent.type(amount, '5000');
+    expect(offer).toHaveTextContent(/^6 × |^5 × /u);
+    expect(screen.getByText(/mensualités suffisent\./)).toBeVisible();
+    await userEvent.clear(amount);
+    await userEvent.type(amount, '1');
+    expect(screen.getByText(/Même en 24 mensualités, il faudrait/)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: /^12 mois/ }));
+    // The last installment takes the cents left over.
+    expect(offer).toHaveTextContent(/^11 × .* puis /u);
+  });
+});

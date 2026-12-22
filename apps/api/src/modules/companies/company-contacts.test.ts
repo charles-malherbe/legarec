@@ -1,0 +1,132 @@
+import { contactSuggestions } from '@legarec/contracts';
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { startApp, type TestApp } from '../../../test/app';
+import { startMailWorker, type MailWorker } from '../../../test/worker';
+import { publishedContacts, SocieteContactsClient, type ContactsFetch } from '../../companies/societe-contacts';
+import { Vault } from '../vault/vault';
+import { purgeCompanyContacts } from './company-contacts.jobs';
+
+/** The contacts a company publishes (22/12/2026), made up: nothing reaches Société Contacts. */
+let test: TestApp;
+let worker: MailWorker;
+let reference = 96_000;
+const rows = async <T extends object = Record<string, unknown>>(sql: string, values: unknown[] = []) => (await test.database.admin.query<T>(sql, values)).rows;
+const caseOf = async (siren: string | null, kind = 'COMPANY') => {
+  reference += 1;
+  const [debtor] = await rows<{ id: string }>('INSERT INTO debtors (kind, name, siren) VALUES ($1::debtor_kind, $2, $3) RETURNING id', [
+    kind,
+    `Société ${reference}`,
+    siren,
+  ]);
+  const [made] = await rows<{ id: string }>(
+    "INSERT INTO cases (reference, creditor_id, debtor_id, officer_id, status) VALUES ($1, $2, $3, $4, 'REMINDER') RETURNING id",
+    [`LGR-2026-${reference}`, test.s.creditorA, debtor!.id, test.s.officerA],
+  );
+  return made!.id;
+};
+const read = async (id: string) => contactSuggestions.parse((await test.call('GET', `/staff/cases/${id}/contact-suggestions`, { as: 'officerA' })).body);
+const ask = (id: string, as = 'officerA') => test.call('POST', `/staff/cases/${id}/contact-suggestions`, { as, headers: { 'idempotency-key': randomUUID() } });
+const saveKey = async () => {
+  const id = randomUUID();
+  await rows("INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, 'SOCIETE_CONTACTS_API_KEY', $2)", [
+    id,
+    new Vault(test.config).seal(id, 'cle-fictive'),
+  ]);
+};
+
+beforeAll(async () => {
+  test = await startApp();
+  worker = startMailWorker(test, {});
+});
+beforeEach(async () => {
+  await rows("DELETE FROM vault_secrets WHERE name = 'SOCIETE_CONTACTS_API_KEY'");
+  await rows('DELETE FROM company_contacts');
+});
+afterAll(async () => {
+  await worker.stop();
+  await test.stop();
+});
+
+describe('the contacts a company publishes', () => {
+  it('asks nothing without the key of the firm', async () => {
+    const id = await caseOf('900100010');
+    expect(await read(id)).toEqual({ state: 'OFF', checkedAt: null, emails: [], phones: [] });
+    expect((await ask(id)).body).toMatchObject({ code: 'CONTACTS_OFF' });
+  });
+
+  it('are read once by the worker and only proposed: nothing is added to the case', async () => {
+    await saveKey();
+    const id = await caseOf('900100001');
+    expect((await read(id)).state).toBe('NEVER');
+    expect((await ask(id)).status).toBe(204);
+    await worker.run();
+    expect(await read(id)).toMatchObject({
+      state: 'READ',
+      emails: ['compta@societe-exemple.example', 'contact@societe-exemple.example'],
+      phones: ['0142000001'],
+    });
+    expect(await rows('SELECT 1 FROM case_contacts WHERE case_id = $1', [id])).toEqual([]);
+    expect((await ask(id)).body).toMatchObject({ code: 'CONTACTS_RECENT' });
+  });
+
+  it('are never asked for an individual, a sole trader nor a closed case', async () => {
+    await saveKey();
+    for (const id of [await caseOf(null, 'INDIVIDUAL'), await caseOf('900100009', 'SOLE_TRADER')]) {
+      expect((await read(id)).state).toBe('NOT_A_COMPANY');
+      expect((await ask(id)).body).toMatchObject({ code: 'CONTACTS_NOT_APPLICABLE' });
+    }
+    const closed = await caseOf('900100002');
+    await rows("UPDATE cases SET status = 'LOST', closed_on = current_date WHERE id = $1", [closed]);
+    expect((await ask(closed)).body).toMatchObject({ code: 'CASE_CLOSED' });
+  });
+
+  it('are unknown to an officer who does not hold the case', async () => {
+    const id = await caseOf('900100012');
+    expect((await ask(id, 'officerB')).status).toBe(404);
+  });
+
+  it('leave after thirty days, or with the last debtor of that company', async () => {
+    await caseOf('900100007');
+    await rows("INSERT INTO company_contacts (siren, checked_at, emails, phones) VALUES ('900100007', now(), '{}', '{}'), ('900100008', now(), '{}', '{}')");
+    await purgeCompanyContacts(worker.asWorker);
+    expect(await rows('SELECT siren FROM company_contacts')).toEqual([{ siren: '900100007' }]);
+    await rows("UPDATE company_contacts SET checked_at = now() - interval '31 days'");
+    await purgeCompanyContacts(worker.asWorker);
+    expect(await rows('SELECT 1 FROM company_contacts')).toEqual([]);
+  });
+});
+
+describe('the answer of Société Contacts', () => {
+  const body = (contacts: object | null, siren = '900100001') => ({ data: { fiche: { siren }, contacts } });
+  it('keeps the valid ones once, those no longer on the website last', () => {
+    expect(
+      publishedContacts(
+        body({
+          emails: ['Ancien@exemple.example', ' Contact@exemple.example ', 'contact@exemple.example', 'pas une adresse', 4],
+          phones: ['+33 1 42 00 00 01', '01.42.00.00.01', '12'],
+          notSeenOnSite: { emails: ['ancien@exemple.example'], phones: null },
+        }),
+        '900100001',
+      ),
+    ).toEqual({ emails: ['contact@exemple.example', 'ancien@exemple.example'], phones: ['0142000001'] });
+    expect(publishedContacts(body(null), '900100001')).toEqual({ emails: [], phones: [] });
+  });
+  it('refuses the answer of another company', () => {
+    expect(() => publishedContacts(body(null, '900100002'), '900100001')).toThrow('PROVIDER_FAILED');
+  });
+  it.each([
+    [401, 'PROVIDER_REFUSED'],
+    [429, 'PROVIDER_BUSY'],
+    [500, 'PROVIDER_FAILED'],
+  ])('says %i as %s, never with the key', async (status, code) => {
+    const http: ContactsFetch = () => Promise.resolve({ status, json: () => Promise.resolve({}) });
+    const failure = await new SocieteContactsClient(http, 0).contacts('900100001', 'cle-fictive').catch((error: unknown) => error as Error);
+    expect((failure as Error).message).toBe(code);
+    expect(String((failure as Error).stack)).not.toContain('cle-fictive');
+  });
+  it('knows nothing of a SIREN the provider does not have', async () => {
+    const http: ContactsFetch = () => Promise.resolve({ status: 404, json: () => Promise.resolve({}) });
+    expect(await new SocieteContactsClient(http, 0).contacts('900100001', 'k')).toBeNull();
+  });
+});

@@ -1,0 +1,375 @@
+import {
+  checkCoordinate,
+  contactSuggestions,
+  coordinateSource,
+  emailText,
+  formatDate,
+  formatPhone,
+  fullName,
+  guessContact,
+  phoneText,
+  SOURCE_LABELS,
+  TYPED_SOURCES,
+  type CaseDetail,
+  type KnownPerson,
+} from '@legarec/contracts';
+import {
+  Bouton,
+  Carte,
+  Case,
+  Champ,
+  ChampEmail,
+  ChampTelephone,
+  EtatListe,
+  FenetreModale,
+  Icone,
+  LienTelephone,
+  MenuActions,
+  Statut,
+  Tableau,
+  useToast,
+} from '@legarec/ui';
+import layout from '@legarec/ui/layout.module.css';
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { api, ApiError } from '../../app/api';
+import { useChange } from '../../app/data';
+import { EmailLink } from '../../app/EmailLink';
+import { checkEmail } from '../../app/emailCheck';
+import { ready } from '../../app/features';
+import css from './ContactsTab.module.css';
+
+type Contact = CaseDetail['contacts'][number];
+type Kind = Contact['kind'];
+const NO_CONTACT = 'Aucun interlocuteur';
+const LABELS = { PHONE: ['Mobile', 'Standard', 'Ligne directe', 'Comptabilité'], EMAIL: ['Comptabilité', 'Direction', 'Contact', 'Autre'] } as const;
+const shown = (kind: Kind, value: string) => (kind === 'PHONE' ? phoneText(value) : emailText(value));
+const codeOf = (error: unknown) => (error instanceof ApiError ? (error.body as { code?: string } | null)?.code : null);
+
+/** The main contact of the case, then the managers the register names: an address that fits one of them is theirs. */
+const peopleOf = (data: CaseDetail): KnownPerson[] => [
+  ...(data.mainContact.name && data.mainContact.name !== NO_CONTACT ? [{ name: data.mainContact.name, role: data.mainContact.title }] : []),
+  ...(data.company?.managers ?? []),
+];
+
+/** Who the address or the number seems to belong to: a name known, a name guessed (said so), a service, or the label typed. */
+function Who({ data, kind, value, label }: { data: CaseDetail; kind: Kind; value: string; label: string }) {
+  const guess = kind === 'EMAIL' ? guessContact(value, peopleOf(data)) : { name: null, role: null, known: false };
+  const role = guess.role ?? label;
+  return (
+    <span className={layout.text}>
+      <strong>{guess.name ? fullName(guess.name) : role}</strong>
+      {guess.name && <span className={layout.hint}>{guess.known ? role : `${label ? `${label} · ` : ''}nom supposé d’après l’adresse`}</span>}
+    </span>
+  );
+}
+
+/**
+ * The tab « Contacts » of a debtor (22/12/2026): every e-mail and phone of the case, with who it seems to belong to, and
+ * what Société Contacts publishes for the company, added by a click only.
+ */
+export function ContactsTab({ data, writeEmail, call }: { data: CaseDetail; writeEmail: (address: string) => void; call: (phone: string) => void }) {
+  const change = useChange();
+  const toast = useToast();
+  const [adding, setAdding] = useState<Kind | null>(null);
+  const path = `/cases/${data.id}/coordinates`;
+  const patch = async (contact: Contact, body: { status?: string; primary?: boolean }, message: string) => {
+    try {
+      await change(`${path}/${contact.id}`, { method: 'PUT', body });
+      toast({ message });
+    } catch {
+      toast({ tone: 'danger', message: 'Le contact n’a pas pu être modifié. Réessayez.' });
+    }
+  };
+  const actionsOf = (contact: Contact) => [
+    ...(contact.primary ? [] : [{ label: 'Définir par défaut', onPress: () => void patch(contact, { primary: true }, 'Contact par défaut modifié.') }]),
+    ...(contact.verified ? [] : [{ label: 'Marquer vérifié', onPress: () => void patch(contact, { status: 'VERIFIED' }, 'Contact vérifié.') }]),
+    {
+      label: 'Marquer invalide',
+      onPress: () => void patch(contact, { status: 'INVALID', primary: false }, 'Contact marqué invalide : il ne sert plus aux relances.'),
+    },
+  ];
+  return (
+    <div className={layout.stack}>
+      {data.canAct && data.status !== 'SETTLED' && data.status !== 'LOST' && <Suggestions data={data} />}
+      <Carte
+        title="Contacts"
+        padding="none"
+        actionLabel={data.canAct ? 'Ajouter un contact' : undefined}
+        onAction={data.canAct ? () => setAdding('EMAIL') : undefined}
+      >
+        {data.contacts.length === 0 ? (
+          <EtatListe kind="empty" title="Aucun contact" text="Aucune adresse e-mail ni aucun téléphone n’est enregistré pour ce débiteur." />
+        ) : (
+          <Tableau
+            caption="Contacts du débiteur"
+            hideCaption
+            bordered={false}
+            sticky={false}
+            narrowCards="medium"
+            tight="fit"
+            rows={data.contacts}
+            rowId={(row) => row.id}
+            columns={[
+              { key: 'who', label: 'Contact', render: (row) => <Who data={data} kind={row.kind} value={row.value} label={row.label} /> },
+              {
+                key: 'value',
+                label: 'E-mail ou téléphone',
+                render: (row) => (
+                  <span className={layout.text}>
+                    <span className={css.value}>
+                      <Icone icon={row.kind === 'PHONE' ? 'phone' : 'mail'} size={14} />
+                      {row.kind === 'PHONE' ? (
+                        <LienTelephone number={row.value} className={layout.link} />
+                      ) : (
+                        <EmailLink address={row.value} className={layout.link} />
+                      )}
+                    </span>
+                    <span className={layout.hint}>{SOURCE_LABELS[row.source]}</span>
+                  </span>
+                ),
+              },
+              {
+                key: 'state',
+                label: 'État',
+                render: (row) => (
+                  <span className={layout.inline}>
+                    <Statut label={row.verified ? 'Vérifié' : 'Non vérifié'} tone={row.verified ? 'success' : 'warning'} />
+                    {row.primary && <Statut label="Par défaut" tone="neutral" />}
+                  </span>
+                ),
+              },
+              ...(data.canAct
+                ? [
+                    {
+                      key: 'actions',
+                      label: 'Actions',
+                      align: 'right' as const,
+                      render: (row: Contact) => (
+                        <span className={css.actions}>
+                          {row.kind === 'PHONE' ? (
+                            <Bouton
+                              variant="secondary"
+                              size="sm"
+                              label="Appeler"
+                              ariaLabel={`Appeler ${phoneText(row.value)}`}
+                              onPress={() => call(row.value)}
+                            />
+                          ) : (
+                            ready('emails') && (
+                              <Bouton
+                                variant="secondary"
+                                size="sm"
+                                label="Écrire"
+                                ariaLabel={`Écrire à ${emailText(row.value)}`}
+                                onPress={() => writeEmail(row.value)}
+                              />
+                            )
+                          )}
+                          <MenuActions size="sm" label="Modifier" items={actionsOf(row)} />
+                        </span>
+                      ),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        )}
+      </Carte>
+      {adding && <AddContact data={data} onClose={() => setAdding(null)} />}
+    </div>
+  );
+}
+
+/** The screen stops waiting for Société Contacts beyond. */
+const WAIT_MS = 45_000;
+
+/** « Contacts proposés »: asked by the application when the tab opens, at most once in thirty days for a company. */
+function Suggestions({ data }: { data: CaseDetail }) {
+  const change = useChange();
+  const toast = useToast();
+  const path = `/cases/${data.id}/contact-suggestions`;
+  const sent = useRef(false);
+  const [late, setLate] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const { data: found } = useQuery({
+    queryKey: [path],
+    queryFn: () => api(contactSuggestions, path, { background: true }),
+    refetchInterval: (query) => (!late && query.state.data?.state === 'NEVER' ? 2_000 : false),
+  });
+  const state = found?.state;
+  useEffect(() => {
+    if (state !== 'NEVER') return undefined;
+    if (!sent.current) {
+      sent.current = true;
+      // Refused because somebody else has just asked: their answer comes all the same.
+      change(path).catch(() => undefined);
+    }
+    const timer = window.setTimeout(() => setLate(true), WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [state, change, path]);
+
+  if (!found || state === 'NOT_A_COMPANY') return null;
+  const add = async (kind: Kind, value: string) => {
+    setBusy(value);
+    try {
+      const guess = kind === 'EMAIL' ? guessContact(value, peopleOf(data)) : null;
+      await change(`/cases/${data.id}/coordinates`, {
+        body: {
+          kind,
+          label: (guess?.role ?? (kind === 'PHONE' ? 'Standard' : 'Contact')).slice(0, 40),
+          value,
+          // The first one of its kind becomes the default; otherwise the choice of the firm stays.
+          primary: !data.contacts.some((contact) => contact.kind === kind && contact.primary),
+          replaces: null,
+          source: 'DIRECTORY',
+        },
+      });
+      toast({ message: 'Contact ajouté au dossier, à vérifier.' });
+    } catch (error) {
+      toast({
+        tone: 'danger',
+        message: codeOf(error) === 'COORDINATE_EXISTS' ? 'Ce contact est déjà dans le dossier.' : 'Le contact n’a pas pu être ajouté. Réessayez.',
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+  const rows = [
+    ...found.emails.map((value, index) => ({ kind: 'EMAIL' as const, value, main: index === 0 })),
+    ...found.phones.map((value, index) => ({ kind: 'PHONE' as const, value, main: index === 0 })),
+  ];
+  const text =
+    state === 'OFF'
+      ? 'Aucune proposition : la clé « Société Contacts » n’est pas saisie dans Paramètres techniques › Secrets et clés.'
+      : state === 'NEVER'
+        ? late
+          ? 'Société Contacts n’a pas répondu. Rouvrez cet onglet dans quelques minutes.'
+          : 'Recherche des contacts publiés par l’entreprise…'
+        : rows.length === 0
+          ? 'Aucun nouveau contact publié pour cette entreprise.'
+          : null;
+  return (
+    <Carte title="Contacts proposés">
+      <div className={layout.stack}>
+        {text ? (
+          <p role="status" className={layout.muted}>
+            {text}
+          </p>
+        ) : (
+          <ul className={layout.list} aria-label="Contacts proposés">
+            {rows.map((row) => (
+              <li key={row.value} className={css.line}>
+                <div className={css.proposal}>
+                  <span className={layout.text}>
+                    <span className={layout.inline}>
+                      <Icone icon={row.kind === 'PHONE' ? 'phone' : 'mail'} size={14} />
+                      <strong>{shown(row.kind, row.value)}</strong>
+                      {row.main && <Statut label="Suggéré par défaut" tone="info" />}
+                    </span>
+                    {row.kind === 'EMAIL' && <Who data={data} kind="EMAIL" value={row.value} label="Contact" />}
+                  </span>
+                  <Bouton
+                    variant="secondary"
+                    size="sm"
+                    label="Ajouter"
+                    ariaLabel={`Ajouter ${shown(row.kind, row.value)}`}
+                    loading={busy === row.value}
+                    onPress={() => void add(row.kind, row.value)}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {found.checkedAt && (
+          <span className={layout.hint}>
+            Source : Société Contacts, lu le {formatDate(found.checkedAt.slice(0, 10))}. À vérifier avant tout échange sur le dossier.
+          </span>
+        )}
+      </div>
+    </Carte>
+  );
+}
+
+function AddContact({ data, onClose }: { data: CaseDetail; onClose: () => void }) {
+  const change = useChange();
+  const toast = useToast();
+  const [kind, setKind] = useState<Kind>('EMAIL');
+  const [value, setValue] = useState('');
+  const [label, setLabel] = useState<string>(LABELS.EMAIL[0]);
+  const [source, setSource] = useState<string>('CREDITOR');
+  const [primary, setPrimary] = useState(false);
+  const [tried, setTried] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const known = data.contacts.filter((contact) => contact.kind === kind).map((contact) => ({ ...contact, status: 'NEW' as const, note: '' }));
+  const error = checkCoordinate(kind, value, known, null);
+  const guess = kind === 'EMAIL' && !error ? guessContact(value, peopleOf(data)) : null;
+  const save = async () => {
+    setTried(true);
+    if (error) return;
+    setSaving(true);
+    try {
+      await change(`/cases/${data.id}/coordinates`, {
+        body: { kind, label, value: kind === 'PHONE' ? formatPhone(value).replace(/\s/gu, '') : value.trim(), primary, replaces: null, source },
+      });
+      toast({ message: 'Contact ajouté au dossier.' });
+      onClose();
+    } catch (failure) {
+      toast({
+        tone: 'danger',
+        message: codeOf(failure) === 'COORDINATE_EXISTS' ? 'Ce contact est déjà dans le dossier.' : 'Le contact n’a pas pu être ajouté. Réessayez.',
+      });
+      setSaving(false);
+    }
+  };
+  return (
+    <FenetreModale open size="form" title="Ajouter un contact" onClose={onClose}>
+      <div className={layout.stack}>
+        <div className={layout.form}>
+          <Champ
+            label="Moyen de contact"
+            type="select"
+            value={kind}
+            options={[
+              { value: 'EMAIL', label: 'E-mail' },
+              { value: 'PHONE', label: 'Téléphone' },
+            ]}
+            onChange={(next) => {
+              setKind(next as Kind);
+              setValue('');
+              setLabel(LABELS[next as Kind][0]);
+              setTried(false);
+            }}
+          />
+          {kind === 'PHONE' ? (
+            <ChampTelephone label="Numéro" countries={['fr']} value={value} error={tried && error ? error : undefined} onChange={setValue} />
+          ) : (
+            <ChampEmail
+              label="Adresse e-mail"
+              check={checkEmail}
+              value={value}
+              placeholder="nom@entreprise.fr"
+              error={tried && error ? error : undefined}
+              help={guess?.name ? `${guess.known ? 'Contact reconnu' : 'Nom supposé'} : ${guess.name}` : undefined}
+              onChange={setValue}
+            />
+          )}
+          <Champ label="Type" type="select" value={label} options={[...LABELS[kind]]} onChange={setLabel} />
+          <Champ
+            label="Origine"
+            type="select"
+            value={source}
+            options={TYPED_SOURCES.map((id) => ({ value: id, label: SOURCE_LABELS[id] }))}
+            onChange={(next) => setSource(coordinateSource.parse(next))}
+          />
+        </div>
+        <Case label="En faire le contact par défaut" checked={primary} onToggle={setPrimary} />
+        <div className={layout.end}>
+          <Bouton variant="secondary" label="Annuler" onPress={onClose} />
+          <Bouton label="Ajouter" ariaLabel="Ajouter le contact" loading={saving} onPress={() => void save()} />
+        </div>
+      </div>
+    </FenetreModale>
+  );
+}

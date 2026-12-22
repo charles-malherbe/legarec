@@ -1,4 +1,5 @@
 import {
+  companyName,
   creditorFileComments,
   DOCUMENT_CATEGORIES,
   DOCUMENT_SENDING_REFUSALS,
@@ -40,8 +41,6 @@ export function DocumentDetail({ item, onBack, ref, under }: Props) {
   const openWindow = useFenetre();
   // Why « Envoyer » was refused (question 210), for the document it was asked for: nothing has left.
   const [refusal, setRefusal] = useState<{ id: string; text: string } | null>(null);
-  // Enlarged across the page, to be read without being downloaded.
-  const [wide, setWide] = useState(false);
   const { scanned, shareable, sendable, why } = allowed(item);
   const fetchFile = async () => {
     try {
@@ -122,11 +121,11 @@ export function DocumentDetail({ item, onBack, ref, under }: Props) {
       },
     });
   return (
-    <aside ref={ref} aria-label="Aperçu du document" className={`${layout.card} ${css.aside}`} data-wide={wide || undefined} data-under={under || undefined}>
+    <aside ref={ref} aria-label="Aperçu du document" className={`${layout.card} ${css.aside}`} data-under={under || undefined}>
       <div className={css.back}>
         <Bouton variant="link" size="sm" icon="arrow-left" label="Retour à la liste" onPress={onBack} />
       </div>
-      <DocumentPreview item={item} wide={wide} />
+      <DocumentPreview item={item} wide={false} />
       <div className={`${layout.stack} ${css.details}`}>
         <div className={layout.text}>
           {/* Reached from the list when the detail is under it: the focus comes here. */}
@@ -136,6 +135,9 @@ export function DocumentDetail({ item, onBack, ref, under }: Props) {
           <span className={layout.hint}>
             {DOCUMENT_CATEGORIES[item.category]} · {item.kind} · {item.size}
           </span>
+          <span>
+            <Badge label={item.status} tone={item.tone} />
+          </span>
         </div>
         <dl className={css.facts}>
           <div>
@@ -143,7 +145,7 @@ export function DocumentDetail({ item, onBack, ref, under }: Props) {
             <dd>
               {item.caseId ? (
                 <Link to={`/debiteurs/${item.caseId}`} className={layout.link}>
-                  {item.debtor}
+                  {companyName(item.debtor)}
                 </Link>
               ) : (
                 'À classer : aucun dossier'
@@ -152,36 +154,8 @@ export function DocumentDetail({ item, onBack, ref, under }: Props) {
           </div>
           <div>
             <dt>Créancier</dt>
-            <dd>{item.creditor}</dd>
+            <dd>{companyName(item.creditor)}</dd>
           </div>
-          <div>
-            <dt>Créé par</dt>
-            <dd>{item.author}</dd>
-          </div>
-          <div>
-            <dt>Ajouté le</dt>
-            <dd>{formatDate(item.date)}</dd>
-          </div>
-          <div>
-            <dt>Statut</dt>
-            <dd>
-              <Badge label={item.status} tone={item.tone} />
-            </dd>
-          </div>
-          <div>
-            <dt>Antivirus</dt>
-            <dd>{item.state === 'SCANNING' ? 'Analyse en cours' : `${item.state === 'BLOCKED' ? 'Fichier bloqué' : 'Aucune menace'}${on(item.scannedOn)}`}</dd>
-          </div>
-          <div>
-            <dt>Partage</dt>
-            <dd>{[item.sharedOn && `Créancier${on(item.sharedOn)}`, item.visibleToDebtor && 'Débiteur'].filter(Boolean).join(', ') || 'Non partagé'}</dd>
-          </div>
-          {item.creditorFile && (
-            <div>
-              <dt>Commentaires</dt>
-              <dd>{creditorFileComments(item.creditorFile.comments)}</dd>
-            </div>
-          )}
           {/* The last sending of the document, once there is one. */}
           {item.tracking !== '—' && (
             <div>
@@ -191,9 +165,29 @@ export function DocumentDetail({ item, onBack, ref, under }: Props) {
               </dd>
             </div>
           )}
+          <div>
+            <dt>Partage</dt>
+            <dd>{[item.sharedOn && `Créancier${on(item.sharedOn)}`, item.visibleToDebtor && 'Débiteur'].filter(Boolean).join(', ') || 'Non partagé'}</dd>
+          </div>
+          <div>
+            <dt>Ajouté</dt>
+            <dd>
+              {formatDate(item.date)} · {item.author}
+            </dd>
+          </div>
+          <div>
+            <dt>Antivirus</dt>
+            <dd>{item.state === 'SCANNING' ? 'Analyse en cours' : `${item.state === 'BLOCKED' ? 'Fichier bloqué' : 'Aucune menace'}${on(item.scannedOn)}`}</dd>
+          </div>
+          {item.creditorFile && (
+            <div>
+              <dt>Commentaires</dt>
+              <dd>{creditorFileComments(item.creditorFile.comments)}</dd>
+            </div>
+          )}
         </dl>
         {why && <p className={css.why}>{why}</p>}
-        <div className={layout.inline}>
+        <div className={css.buttons}>
           {item.state !== 'BLOCKED' && <Bouton label="Télécharger" disabled={!scanned} onPress={() => void fetchFile()} />}
           {/* To file (06/12/2026): it joins a case; a file blocked by the antivirus joins none. Its key is not the one of the
               history, beside it: two children of the same key would leave one behind. */}
@@ -201,20 +195,6 @@ export function DocumentDetail({ item, onBack, ref, under }: Props) {
           {item.sealedOriginal && <Bouton variant="secondary" label="Original avec code" onPress={fetchOriginal} />}
           {shareable && <Bouton variant="secondary" label="Partager au créancier" onPress={share} />}
           {sendable && <Bouton variant="secondary" label="Envoyer" onPress={send} soon={soon('document-sending')} />}
-          {scanned && item.kind !== 'DOCX' && (
-            <span className={css.enlarge}>
-              <Bouton
-                variant="secondary"
-                icon={wide ? 'search-minus' : 'eye'}
-                label={wide ? 'Réduire l’aperçu' : 'Agrandir l’aperçu'}
-                onPress={({ currentTarget }) => {
-                  setWide((value) => !value);
-                  // It moves under the list, or back beside it: once there, it is brought into view.
-                  requestAnimationFrame(() => currentTarget.closest('aside')?.scrollIntoView({ block: 'start' }));
-                }}
-              />
-            </span>
-          )}
           {scanned && item.kind !== 'DOCX' && (
             <Bouton
               variant="secondary"

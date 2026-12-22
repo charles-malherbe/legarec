@@ -6,6 +6,7 @@ import {
   formatPhone,
   siretText,
   SOURCE_LABELS,
+  TYPED_SOURCES,
   type CallTarget,
   type Coordinate,
 } from '@legarec/contracts';
@@ -254,7 +255,7 @@ export function Coordinates({
                   label="Origine"
                   type="select"
                   value={source}
-                  options={coordinateSource.options.map((id) => ({ value: id, label: SOURCE_LABELS[id] }))}
+                  options={TYPED_SOURCES.map((id) => ({ value: id, label: SOURCE_LABELS[id] }))}
                   onChange={(next) => setSource(coordinateSource.parse(next))}
                 />
               </div>

@@ -1,6 +1,17 @@
-import { creditorFileComments, DOCUMENT_CATEGORIES, DOCUMENT_TRASH_DAYS, formatDate, type DocumentItem } from '@legarec/contracts';
+import {
+  companyName,
+  creditorFileComments,
+  DOCUMENT_CATEGORIES,
+  DOCUMENT_STATES,
+  DOCUMENT_TRASH_DAYS,
+  formatDate,
+  type DocumentItem,
+} from '@legarec/contracts';
 import { Badge, Bouton, Tableau, useConfirm, useToast, type EtatListeProps } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
+import { ApiError } from '../../app/api';
+import { useState } from 'react';
+import { Link } from 'react-router';
 import { useChange } from '../../app/data';
 import { counted, eachOf, isBigGroup, namesOf } from '../../shared/groupAction';
 import { TexteSuivi } from '../../shared/TexteSuivi';
@@ -18,6 +29,43 @@ interface Props {
   onPick: (id: string) => void;
   /** The Director's checkboxes (06/12/2026). */
   selection?: { selected: string[]; onChange: (ids: string[]) => void };
+}
+
+/** « Télécharger » on the line (22/12/2026): the file itself, once the antivirus has read it. */
+function DownloadButton({ item }: { item: DocumentItem }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const waiting = item.state === 'SCANNING' || item.state === 'BLOCKED';
+  const fetch = async () => {
+    setBusy(true);
+    try {
+      await saveDocument(item);
+    } catch (error) {
+      toast({
+        tone: 'danger',
+        message:
+          error instanceof ApiError && error.status === 409
+            ? 'Ce document n’est pas encore disponible : son analyse antivirus n’est pas terminée.'
+            : 'Le document n’a pas pu être téléchargé. Réessayez.',
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Bouton
+      variant="ghost"
+      size="sm"
+      icon="download"
+      iconOnly
+      label="Télécharger"
+      ariaLabel={`Télécharger ${item.name}`}
+      title={waiting ? DOCUMENT_STATES[item.state] : 'Télécharger'}
+      disabled={waiting}
+      loading={busy}
+      onPress={() => void fetch()}
+    />
+  );
 }
 
 /** The documents of the page, as a table or as tiles: picking one shows it in the detail. */
@@ -39,7 +87,7 @@ export function DocumentList({ items, view, state, current, onPick, selection, i
             </span>
             <strong>{item.name}</strong>
             <span className={layout.hint}>
-              {item.debtor} · {formatDate(item.date)}
+              {companyName(item.debtor)} · {formatDate(item.date)}
             </span>
           </button>
         ))}
@@ -50,7 +98,8 @@ export function DocumentList({ items, view, state, current, onPick, selection, i
       caption="Documents"
       opens="name"
       hideCaption
-      tight
+      tight="fit"
+      narrowCards="medium"
       bordered={false}
       rows={items}
       rowId={(row) => row.id}
@@ -62,6 +111,7 @@ export function DocumentList({ items, view, state, current, onPick, selection, i
         {
           key: 'name',
           label: 'Document',
+          width: '42%',
           render: (row) => (
             <button type="button" className={css.pick} data-document={row.id} aria-pressed={row.id === current?.id} onClick={() => onPick(row.id)}>
               <Badge label={row.kind} tone={CATEGORY_TONE[row.category]} />
@@ -75,10 +125,43 @@ export function DocumentList({ items, view, state, current, onPick, selection, i
           ),
         },
         inCase
-          ? { key: 'tracking', label: 'Suivi', render: (row) => <TexteSuivi text={row.tracking} /> }
-          : { key: 'debtor', label: 'Débiteur · créancier', value: (row) => ({ text: row.debtor, sub: row.creditor }) },
-        { key: 'status', label: 'Statut', render: (row) => <Badge label={row.status} tone={row.tone} /> },
+          ? { key: 'tracking', label: 'Suivi', render: (row: DocumentItem) => <TexteSuivi text={row.tracking} /> }
+          : {
+              key: 'debtor',
+              label: 'Débiteur · créancier',
+              // The debtor leads to its case, the rest of the line to the preview (22/12/2026).
+              render: (row: DocumentItem) => (
+                <span className={layout.text}>
+                  {row.caseId ? (
+                    <Link to={`/debiteurs/${row.caseId}`} className={layout.link}>
+                      {companyName(row.debtor)}
+                    </Link>
+                  ) : (
+                    <span>{row.debtor}</span>
+                  )}
+                  <span className={layout.hint}>{companyName(row.creditor)}</span>
+                </span>
+              ),
+            },
+        {
+          key: 'status',
+          label: 'Statut',
+          render: (row) => (
+            <span className={layout.text}>
+              <span>
+                <Badge label={row.status} tone={row.tone} />
+              </span>
+              {/* The last sending of a letter, where it was only in the preview. */}
+              {!inCase && row.tracking !== '—' && (
+                <span className={layout.hint}>
+                  <TexteSuivi text={row.tracking} />
+                </span>
+              )}
+            </span>
+          ),
+        },
         { key: 'date', label: 'Date', align: 'right', value: (row) => formatDate(row.date) },
+        { key: 'file', label: 'Fichier', align: 'right', render: (row) => <DownloadButton item={row} /> },
       ]}
     />
   );

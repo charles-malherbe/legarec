@@ -295,6 +295,8 @@ const codes = new Map<string, string>();
 const codeVersions = new Map<string, number>();
 export const resetCases = () => {
   codes.clear();
+  addedContacts.clear();
+  contactChanges.clear();
   invoiceStates.clear();
   codeVersions.clear();
   disputedByCall.clear();
@@ -772,17 +774,63 @@ const addressesOf = (item: Stored): Email[] =>
   opened[item.id]
     ? opened[item.id]!.body.contacts.flatMap((contact, index) => (contact.kind === 'EMAIL' ? [{ id: `n${index}`, value: contact.value, verified: false }] : []))
     : contactsOf(item.id).map((value, index) => ({ id: `e${index + 1}`, value, verified: index === 0 }));
+/** What a colleague added or changed in the tab « Contacts » (22/12/2026), by case. */
+const addedContacts = new Map<string, CaseDetail['contacts']>();
+const contactChanges = new Map<string, { status?: string; primary?: boolean }>();
+/** As the API: the main one of its kind first; one marked as wrong is no longer listed. */
+const contactsShown = (item: Stored, contacts: CaseDetail['contacts']): CaseDetail['contacts'] =>
+  [...contacts, ...(addedContacts.get(item.id) ?? [])].flatMap((contact) => {
+    const change = contactChanges.get(`${item.id}/${contact.id}`);
+    if (change?.status === 'INVALID') return [];
+    return [{ ...contact, verified: change?.status === 'VERIFIED' || contact.verified, primary: change?.primary ?? contact.primary }];
+  });
+const makePrimary = (item: Stored, session: Session, kind: string, id: string) => {
+  for (const contact of detailOf(item, session).contacts)
+    if (contact.kind === kind)
+      contactChanges.set(`${item.id}/${contact.id}`, { ...contactChanges.get(`${item.id}/${contact.id}`), primary: contact.id === id });
+};
 /** The addresses in service. */
 const emailContacts = (item: Stored): CaseDetail['contacts'] =>
   addressesOf(item)
     .filter((email) => !checkedEmails.has(`${item.id}/${email.id}`))
-    .map((email) => ({ ...email, kind: 'EMAIL' as const }));
+    .map((email, index) => ({
+      ...email,
+      kind: 'EMAIL' as const,
+      label: index === 0 ? 'Comptabilité' : 'Contact',
+      primary: index === 0,
+      source: 'CREDITOR' as const,
+    }));
 /** The others, as a bounce is shown: « vérification Hunter.io le 13/12 ». */
 const checkedAside = (item: Stored): CaseDetail['invalidEmails'] =>
   addressesOf(item).flatMap((email) => {
     const on = checkedEmails.get(`${item.id}/${email.id}`);
     return on ? [{ id: email.id, value: email.value, note: `vérification Hunter.io le ${on.slice(8, 10)}/${on.slice(5, 7)}`, cause: 'CHECK' as const }] : [];
   });
+/** A coordinate added from the page of a case: kept for its tab « Contacts ». */
+export const noteContact = (
+  caseId: string,
+  body: { kind: 'PHONE' | 'EMAIL'; label: string; value: string; primary: boolean; source: CaseDetail['contacts'][number]['source'] },
+  session: Session,
+): Response => {
+  const item = find(caseId);
+  if (!item || !canReadCase(session, ownership(item))) return notFound();
+  if (!canActOnCase(session, ownership(item))) return forbidden();
+  const added = addedContacts.get(item.id) ?? [];
+  const id = `a${added.length + 1}`;
+  addedContacts.set(item.id, [...added, { id, kind: body.kind, value: body.value, label: body.label, source: body.source, verified: false, primary: false }]);
+  if (body.primary) makePrimary(item, session, body.kind, id);
+  log(item.id, session, 'Coordonnée ajoutée', body.kind === 'PHONE' ? 'Téléphone' : 'E-mail');
+  return done();
+};
+export const changeContact = (caseId: string, contactId: string, body: { status?: string; primary?: boolean }, session: Session): Response | null => {
+  const item = find(caseId);
+  const contact = item && detailOf(item, session).contacts.find((entry) => entry.id === contactId);
+  if (!contact) return null;
+  if (!canActOnCase(session, ownership(item))) return forbidden();
+  contactChanges.set(`${item.id}/${contactId}`, { ...contactChanges.get(`${item.id}/${contactId}`), ...body });
+  if (body.primary) makePrimary(item, session, contact.kind, contactId);
+  return done();
+};
 /**
  * « Utiliser quand même » (13/12/2026), from the page of a case: an address Hunter.io had set aside, back in service. As
  * the API, through the change of a coordinate; null when the address is not one of those.
@@ -815,7 +863,19 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   company: null,
   contacts: [
     ...body.contacts.flatMap((contact, index) =>
-      contact.kind === 'PHONE' ? [{ id: `n${index}`, kind: contact.kind, value: contact.value, verified: false }] : [],
+      contact.kind === 'PHONE'
+        ? [
+            {
+              id: `n${index}`,
+              kind: contact.kind,
+              value: contact.value,
+              verified: false,
+              label: contact.label,
+              primary: index === 0,
+              source: 'CREDITOR' as const,
+            },
+          ]
+        : [],
     ),
     ...emailContacts(item),
   ],
@@ -956,11 +1016,11 @@ function detailOf(item: Stored, session: Session): CaseDetail {
     remindersSent: 2,
     remindersTotal: 4,
     risk: item.identifier === 'Particulier' ? null : { level: 'HIGH', label: 'Élevé', reason: '2 promesses non tenues' },
-    contacts: [
-      { id: 'p1', kind: 'PHONE', value: '04 72 18 45 90', verified: true },
-      { id: 'p2', kind: 'PHONE', value: '06 12 48 77 03', verified: false },
+    contacts: contactsShown(item, [
+      { id: 'p1', kind: 'PHONE', value: '04 72 18 45 90', verified: true, label: 'Standard', primary: true, source: 'CREDITOR' },
+      { id: 'p2', kind: 'PHONE', value: '06 12 48 77 03', verified: false, label: 'Mobile', primary: false, source: 'CALL' },
       ...emailContacts(item),
-    ],
+    ]),
     // Marked as wrong by the application after Resend (question 224): the address and the note of the mockup; then those
     // Hunter.io had set aside.
     invalidEmails: [
@@ -2036,6 +2096,25 @@ export const caseHandlers = [
       log(item.id, session, 'Demande au créancier', channel === 'EMAIL' ? `${topic} · par e-mail au contact principal du créancier` : topic, 'info');
       return done();
     }),
+  ),
+  // The tab « Contacts » (22/12/2026): what Société Contacts publishes for the company, read at once in the demonstration.
+  http.get(
+    '/api/cases/:id/contact-suggestions',
+    acting((item, session) => {
+      if (item.identifier === 'Particulier') return HttpResponse.json({ state: 'NOT_A_COMPANY', checkedAt: null, emails: [], phones: [] });
+      const known = detailOf(item, session).contacts.map((contact) => contact.value.replace(/\s/gu, '').toLowerCase());
+      const fresh = (values: string[]) => values.filter((value) => !known.includes(value));
+      return HttpResponse.json({
+        state: 'READ',
+        checkedAt: '2026-12-22T09:00:00.000Z',
+        emails: fresh(['paul.garnier@societe-exemple.example', 'contact@societe-exemple.example']),
+        phones: fresh(['0478000001']),
+      });
+    }),
+  ),
+  http.post(
+    '/api/cases/:id/contact-suggestions',
+    acting(() => HttpResponse.json({ code: 'CONTACTS_RECENT' }, { status: 409 })),
   ),
   // « Rédiger avec l’IA » (22/12/2026): nothing leaves, a draft of the demonstration at once.
   http.post(

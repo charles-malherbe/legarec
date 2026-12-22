@@ -449,6 +449,8 @@ describe('rights of the roles inside', () => {
       'debtor_announcements SELECT (accounts_closed_on, administrator, bodacc_id, changes, court, debtor_id, family, id, kind, nature, published_on, recorded_at, registered_on, seller, summary, url)',
       // What the register of companies says of the debtors and the creditors (19/12/2026).
       'company_records SELECT (active, activity, ceased_on, checked_at, city, created_on, found, legal_category, managers, name, postal_code, siren, siret, size, street, workforce)',
+      // What Société Contacts publishes for a company (22/12/2026).
+      'company_contacts SELECT (checked_at, emails, phones, siren)',
       'debtor_bodacc SELECT (announcements, checked_at, debtor_id, factors, level, score, siren)',
     ],
     legarec_worker: [
@@ -589,6 +591,10 @@ describe('rights of the roles inside', () => {
       'debtor_announcements INSERT (accounts_closed_on, administrator, bodacc_id, changes, court, debtor_id, family, kind, nature, published_on, registered_on, seller, summary, url)',
       'debtor_announcements SELECT (accounts_closed_on, administrator, bodacc_id, changes, court, debtor_id, family, id, kind, nature, published_on, recorded_at, registered_on, seller, summary, url)',
       // The register of companies, kept by the worker (19/12/2026).
+      'company_contacts DELETE (*)',
+      'company_contacts INSERT (checked_at, emails, phones, siren)',
+      'company_contacts SELECT (checked_at, emails, phones, siren)',
+      'company_contacts UPDATE (checked_at, emails, phones)',
       'company_records DELETE (*)',
       'company_records INSERT (active, activity, ceased_on, checked_at, city, created_on, found, legal_category, managers, name, postal_code, siren, siret, size, street, workforce)',
       'company_records SELECT (active, activity, ceased_on, checked_at, city, created_on, found, legal_category, managers, name, postal_code, siren, siret, size, street, workforce)',
@@ -1471,6 +1477,9 @@ describe('rights on the functions', () => {
     ['services_status', ['staff']],
     // The key of the enrichment service, encrypted (21/12/2026): the three portals check an address with it.
     ['enrichment_key', ['auth', 'debtor', 'partner', 'staff']],
+    // The key of Société Contacts, for the worker; whether there is one, for the team (22/12/2026).
+    ['societe_contacts_key', ['worker']],
+    ['societe_contacts_ready', ['staff']],
     ['settle_sending', ['staff']],
     ['note_ai_decision', []],
     ['note_ai_report_decision', []],
@@ -1625,6 +1634,8 @@ describe('rights on the functions', () => {
       'login_part free_login keep_login staff_account_of set_member_login',
       // The key of the enrichment service in Secrets et clés (19/12/2026).
       'enrichment_key',
+      // Société Contacts (22/12/2026).
+      'societe_contacts_key societe_contacts_ready',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
       "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' ORDER BY 1",

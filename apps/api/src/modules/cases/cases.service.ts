@@ -415,11 +415,14 @@ export class CasesService {
         amount: item.amount,
         insolvent: insolvency !== null,
       }),
-      contacts: found.contacts.map(({ id: contactId, kind, value, status }) => ({
+      contacts: found.contacts.map(({ id: contactId, kind, value, status, label, isPrimary, source }) => ({
         id: contactId,
         kind,
         value,
         verified: status === 'VERIFIED',
+        label,
+        primary: isPrimary,
+        source,
       })),
       invalidEmails: await invalidEmailsOf(tx, id),
       mainContact: {
@@ -753,7 +756,7 @@ export class CasesService {
       label: string;
       value: string;
       primary: boolean;
-      source: 'CALL' | 'IMPORT' | 'DOCUMENT' | 'CREDITOR';
+      source: 'CALL' | 'IMPORT' | 'DOCUMENT' | 'CREDITOR' | 'DIRECTORY';
       status: 'UNVERIFIED' | 'NEW';
     },
   ): Promise<string> {

@@ -21,7 +21,7 @@ export function CategoryNav({ value, counts, onChange, trash }: Props) {
     </button>
   );
   return (
-    <nav aria-label="Catégories de documents" className={layout.card} style={{ padding: 'var(--sp-2)' }}>
+    <nav aria-label="Catégories de documents" className={`${layout.card} ${css.nav}`}>
       {entry('all', 'Tous les documents', all)}
       {documentCategory.options.map((id) => entry(id, DOCUMENT_CATEGORIES[id], counts?.[id]))}
       {trash && (

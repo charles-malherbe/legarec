@@ -124,7 +124,7 @@ export function DocumentsPage() {
         ]}
       />
       <div className={css.grid3}>
-        <div className={layout.stack}>
+        <div className={`${layout.stack} ${css.side}`}>
           <CategoryNav
             value={category}
             counts={data?.counts}
