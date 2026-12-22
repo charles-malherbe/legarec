@@ -54,6 +54,8 @@ describe('Exporter, on each list', () => {
     const button = await screen.findByRole('button', { name: label }, { timeout: 5000 });
     expect(button).not.toHaveAttribute('data-soon');
     await userEvent.click(button);
+    // Débiteurs offers two files from its button (22/12/2026).
+    if (path === '/debiteurs') await userEvent.click(await screen.findByRole('menuitem', { name: 'Fichier Excel' }));
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(asked).toEqual([request]);
     expect(saved[0]!.name).toMatch(new RegExp(`^${name}-\\d{4}-\\d{2}-\\d{2}\\.xlsx$`, 'u'));
