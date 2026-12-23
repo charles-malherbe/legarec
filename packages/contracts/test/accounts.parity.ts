@@ -47,8 +47,6 @@ import {
   serviceAccountsData,
   servicesStatus,
   issuedServiceToken,
-  issuedPersonalToken,
-  personalTokensData,
   mailboxesData,
   mailboxData,
   smsData,
@@ -583,11 +581,6 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'director', request: 'POST /service-accounts', body: { name: 'parite3', scopes: ['TOUT'] }, status: 422, answer: refused('INVALID') },
   { as: 'director', request: `POST /service-accounts/${UNKNOWN}/renew`, status: 404, answer: code('NOT_FOUND') },
   { as: 'developer', request: `POST /service-accounts/${UNKNOWN}/revoke`, status: 404, answer: code('NOT_FOUND') },
-  // Claude by MCP (21/12/2026): each member, for their own tokens.
-  ...each(['director', 'manager', 'officer', 'developer'], () => ({ request: 'GET /personal-tokens', status: 200, answer: personalTokensData })),
-  { as: 'officer', request: 'POST /personal-tokens', body: { name: 'Claude parité' }, status: 200, answer: issuedPersonalToken },
-  { as: 'officer', request: 'POST /personal-tokens', body: { name: '' }, status: 422, answer: refused('INVALID') },
-  { as: 'officer', request: `DELETE /personal-tokens/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') },
   // OVH mailboxes (lot R).
   ...each(['director', 'developer'], () => ({ request: 'GET /mailboxes', status: 200, answer: mailboxesData })),
   ...each(['manager', 'officer'], () => ({ request: 'GET /mailboxes', status: 403, answer: code('FORBIDDEN') })),

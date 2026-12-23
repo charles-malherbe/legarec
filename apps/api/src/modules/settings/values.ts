@@ -33,14 +33,6 @@ export class SettingValues {
     );
   }
 
-  /** A switch, as it is now: its default of the catalogue until it is changed. */
-  checked(scope: Scope, section: string, field: string): boolean {
-    const found = this.section(scope, section)
-      ?.blocks.flatMap((block) => block.fields)
-      .find((item) => item.id === field);
-    return found?.kind === 'switch' ? Boolean(found.checked) : false;
-  }
-
   /** A value removed from a list since it was chosen is the one of the catalogue again: the strictest reading of what was written. */
   private filled(scope: Scope, item: SettingDefinition): SettingDefinition {
     return {

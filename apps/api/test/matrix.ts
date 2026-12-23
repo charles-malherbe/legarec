@@ -509,14 +509,6 @@ const serviceAccount = (then: string) => async (test: TestApp) => {
   return `/staff/service-accounts/${rows[0]!.id}/${then}`;
 };
 const hidden = { ...technical, liar: 404 };
-/** A live personal token of the claims officer A (21/12/2026): only its holder revokes it, the liar being that officer. */
-const personalToken = async (test: TestApp) => {
-  const { rows } = await test.database.admin.query<{ id: string }>(
-    "INSERT INTO personal_tokens (user_id, name, token_hash, expires_at) VALUES ($1, 'Claude', $2, now() + interval '30 days') RETURNING id",
-    [test.s.officerA, randomBytes(32)],
-  );
-  return `/staff/personal-tokens/${rows[0]!.id}`;
-};
 
 /** A function mailbox, done at OVH, with what a route needs on it. */
 const mailbox =
@@ -1077,24 +1069,6 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'POST /staff/service-accounts/:id/revoke': { path: serviceAccount('revoke'), expect: hidden },
   // n8n itself: its account, with the scope of the route; no cookie opens it.
   'GET /service/whoami': { expect: only({ service: 200 }) },
-  // Claude by MCP (21/12/2026): each member, for their own tokens; then the `/assistant` routes, read as that member.
-  'GET /staff/personal-tokens': { expect: staffOf(200) },
-  'POST /staff/personal-tokens': { body: () => ({ name: `Claude ${randomUUID().slice(0, 8)}` }), expect: staffOf(200) },
-  'DELETE /staff/personal-tokens/:id': {
-    path: personalToken,
-    expect: only({ director: 404, manager: 404, managerAlone: 404, developer: 404, officerA: 204, officerB: 404, liar: 204 }),
-  },
-  'GET /assistant/whoami': { expect: staffOf(200) },
-  'GET /assistant/search': { path: () => '/assistant/search?q=ALPHA', expect: staffOf(200) },
-  'GET /assistant/cases/:key': {
-    path: (test) => `/assistant/cases/${test.s.cases.ofA}`,
-    expect: { ...withCases(200, { developer: 200 }), officerB: 403 },
-  },
-  'GET /assistant/creditors/:key': {
-    path: (test) => `/assistant/creditors/${test.s.creditorA}`,
-    expect: only({ director: 200, manager: 200, managerAlone: 200, developer: 200, officerA: 200, officerB: 404, liar: 200 }),
-  },
-  'GET /assistant/dashboard': { expect: withCases(200) },
   'POST /staff/secrets/:id/rotate': { path: secret('rotate'), body: () => ({ value: 'valeur-fictive' }), expect: hidden },
   'POST /staff/secrets/:id/revoke': { path: secret('revoke'), expect: hidden },
   // OVH mailboxes (lot R): read by the Director and the Developer, changed by the Director or under the technical delegation.

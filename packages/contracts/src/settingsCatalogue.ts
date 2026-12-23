@@ -640,15 +640,6 @@ const technicalCatalogue = (): SettingGroup[] => [
           block('api', 'Accès API', 'Pour connecter le logiciel comptable d’un créancier ou un outil interne.', [
             value('hooks', 'Webhooks', 'Événements reçus des services connectés', '—'),
           ]),
-          // 21/12/2026: off until the Director opens it; each member then creates their token in Mon compte.
-          block('claude', 'Claude (MCP)', 'Chacun lit depuis Claude ce qu’il lit dans l’Espace, en lecture seule, avec un jeton créé dans Mon compte.', [
-            sw(
-              'claude',
-              'Accès de Claude (MCP)',
-              'Coupé : tous les jetons sont refusés. Ouvert : ce que Claude lit part chez Anthropic, le fournisseur de Claude, depuis le poste de chacun.',
-              false,
-            ),
-          ]),
         ],
         [
           table(

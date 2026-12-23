@@ -42,16 +42,6 @@ export default defineConfig({
         },
       },
       {
-        // The MCP server of Claude: a fake fetch stands for the API, nothing leaves the process.
-        test: {
-          name: 'mcp',
-          environment: 'node',
-          root: 'apps/mcp',
-          include: ['test/**/*.test.ts'],
-          testTimeout: 20_000,
-        },
-      },
-      {
         // The registers of the kit (DECISIONS.md, QUESTIONS.md), read as text from the root: no browser, no database.
         test: {
           name: 'docs',

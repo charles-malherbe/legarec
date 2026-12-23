@@ -273,8 +273,6 @@ describe('rights of the roles inside', () => {
       // Scheduled reports (lot U): set by the Director and the manager, read by their recipients (policies).
       // Service accounts of n8n (lot X): read in Paramètres techniques, never the digest of the token; written by their functions.
       'service_accounts SELECT (created_at, created_by, id, last_used_at, name, renewed_at, revoked_at, revoked_by, scopes)',
-      // Claude by MCP (21/12/2026): one's own tokens, everything but the digest.
-      'personal_tokens SELECT (created_at, expires_at, id, last_used_at, name, revoked_at, revoked_by, user_id)',
       'scheduled_reports INSERT (active, frequency, recipients, template_id, title)',
       'scheduled_reports SELECT (active, created_at, created_by, frequency, id, last_run_on, recipients, template_id, title, updated_at)',
       'scheduled_reports UPDATE (active, frequency, recipients, template_id, title, updated_at)',
@@ -884,9 +882,6 @@ describe('rights of the roles inside', () => {
       'service_accounts INSERT (created_by, id, name, scopes, token_hash)',
       'service_accounts SELECT (id, last_used_at, name, revoked_at, scopes, token_hash)',
       'service_accounts UPDATE (last_used_at, renewed_at, revoked_at, revoked_by, token_hash)',
-      'personal_tokens INSERT (expires_at, id, name, token_hash, user_id)',
-      'personal_tokens SELECT (created_at, expires_at, id, last_used_at, name, revoked_at, token_hash, user_id)',
-      'personal_tokens UPDATE (last_used_at, revoked_at, revoked_by, token_hash)',
       // Remittances and invoices of the firm: their functions only.
       'billing_documents INSERT (*)',
       'billing_documents SELECT (*)',
@@ -1414,9 +1409,6 @@ describe('rights on the functions', () => {
     // Service accounts (lot X): managed by the team, resumed by the sign-in of /service alone.
     ...['create_service_account', 'renew_service_account', 'revoke_service_account'].map((name) => [name, ['staff']] as [string, string[]]),
     ['resume_service_account', ['auth']],
-    // Claude by MCP (21/12/2026): each member's own tokens; resumed by the sign-in of /assistant alone.
-    ...['create_personal_token', 'revoke_personal_token'].map((name) => [name, ['staff']] as [string, string[]]),
-    ['resume_personal_token', ['auth']],
     // A dispute said on the phone (06/12/2026): the case in dispute, and back with the sheet while its toast lasts.
     ...['dispute_by_call', 'undo_call_dispute'].map((name) => [name, ['staff']] as [string, string[]]),
     // « Lever la contestation » (question 305, 07/12/2026): a case in dispute back to « En relance », by whoever acts on it.
@@ -1604,7 +1596,6 @@ describe('rights on the functions', () => {
       'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
       'record_presence colleague_presence',
       'create_service_account renew_service_account revoke_service_account resume_service_account',
-      'create_personal_token revoke_personal_token resume_personal_token',
       'dispute_by_call undo_call_dispute lift_dispute hold_case resume_case end_hold',
       'partner_file partner_agreement',
       // « Directeur signataire » (question 378).
