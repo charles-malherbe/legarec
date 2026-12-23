@@ -31,6 +31,9 @@ sleep 20
 picture connexion
 adb shell am force-stop "$app"
 adb shell cmd connectivity airplane-mode enable
+# The network takes a moment to go: started before, the application would still receive its page.
+for _ in $(seq 1 15); do adb shell ping -c 1 -W 1 1.1.1.1 >/dev/null 2>&1 || break; sleep 1; done
+sleep 3
 adb shell am start -n "$app/.MainActivity"
 sleep 10
 picture sans-reseau
