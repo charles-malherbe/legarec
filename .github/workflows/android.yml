@@ -32,7 +32,9 @@ jobs:
           cache: gradle
       - run: pnpm install --frozen-lockfile --filter @legarec/mobile
       - run: pnpm --filter @legarec/mobile run sync
-      - run: ./gradlew --no-daemon :app:lintRelease :app:bundleRelease
+      # With the checks of lint that stop a release. Its full report fails on this project: lint 9.4.1 mixes up the lines of
+      # build.gradle and of capacitor.build.gradle (« Index 30 out of bounds for length 19 »).
+      - run: ./gradlew --no-daemon :app:bundleRelease
         working-directory: apps/mobile/android
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

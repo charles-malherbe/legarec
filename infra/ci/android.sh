@@ -8,13 +8,15 @@ screens=/tmp/ecrans
 app=fr.legarec.espace
 outputs=apps/mobile/android/app/build/outputs/apk
 export PATH="$sdk/cmdline-tools/latest/bin:$sdk/platform-tools:$sdk/emulator:$PATH"
-mkdir -p "$screens"
+# The tool that creates the phone and the one that starts it do not look in the same place by themselves.
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$screens" "$ANDROID_AVD_HOME"
 
 sudo chmod 666 /dev/kvm
 sdkmanager --install "$image" emulator platform-tools >/dev/null
 echo no | avdmanager create avd --force --name phone --package "$image" --device pixel_6
 emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"$screens/emulator.log" 2>&1 &
-timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+timeout 180 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
 
 picture() { adb exec-out screencap -p >"$screens/$1.png"; }
 
