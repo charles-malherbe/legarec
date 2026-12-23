@@ -52,7 +52,7 @@ export function HelpPage() {
     <>
       <section aria-labelledby="aide-titre" className={css.hero}>
         <h1 id="aide-titre">Comment pouvons-nous vous aider ?</h1>
-        <p>Guides pas à pas, réponses aux questions fréquentes et contact du support.</p>
+        <p>Guides, questions fréquentes et support</p>
         <div className={css.search}>
           <Champ
             type="search"

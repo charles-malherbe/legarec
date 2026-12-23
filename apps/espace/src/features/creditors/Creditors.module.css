@@ -92,20 +92,3 @@
 .contact {
   overflow-wrap: anywhere;
 }
-/* Le nom et l’identité gardent leur largeur : les boutons passent à la ligne plutôt que de les écraser. */
-.identity {
-  flex: 1 1 420px;
-  min-width: 0;
-}
-/* The actions of the header fill their line on a phone, as on the other pages (23/12/2026). */
-@media (max-width: 767px) {
-  .identity {
-    flex-basis: 12rem;
-  }
-  .headActions {
-    width: 100%;
-  }
-  .headActions > :is(a, button) {
-    flex: 1 1 auto;
-  }
-}

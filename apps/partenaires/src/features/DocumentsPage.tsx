@@ -1,5 +1,5 @@
 import { formatDate, portalAgreement, portalDocuments, portalReports } from '@legarec/contracts';
-import { Badge, Bouton, EtatListe, usePages } from '@legarec/ui';
+import { Badge, Bouton, EtatListe, usePages, PageHeader } from '@legarec/ui';
 import css from '../app/Portal.module.css';
 import { useApi, useDownload, usePreparedPdf } from '../app/data';
 
@@ -97,12 +97,7 @@ export function DocumentsPage() {
   const pages = usePages(data?.items ?? [], 'documents', 'Pagination des documents partagés');
   return (
     <>
-      <div className={css.heading}>
-        <div>
-          <h1>Relevés et rapports</h1>
-          <p>Vos rapports mensuels, votre convention de mandat et les documents que le cabinet partage sur vos dossiers.</p>
-        </div>
-      </div>
+      <PageHeader title="Relevés et rapports" description="Rapports mensuels, mandat et documents" />
       <MonthlyReports />
       <section className={css.panel} data-flush aria-labelledby="documents-titre">
         <h2 id="documents-titre">Documents partagés</h2>

@@ -26,9 +26,8 @@ export const initialsOf = (name: string) =>
     .slice(0, 2)
     .toUpperCase();
 
-/** « SIRET 512 334 871 00088 » → SIRET, « 512 334 871 00088 »; « Particulier » → Type, « Particulier ». */
-const identifierFact = (identifier: string): [string, string] =>
-  identifier.startsWith('SIRET ') ? ['SIRET', identifier.slice(6)] : identifier === 'Particulier' ? ['Type', 'Particulier'] : ['SIRET', identifier];
+/** « SIRET 512 334 871 00088 », or « Particulier ». */
+const identifierText = (identifier: string): string => (identifier === 'Particulier' || identifier.startsWith('SIRET ') ? identifier : `SIRET ${identifier}`);
 
 interface CaseHeaderProps {
   data: CaseDetail;
@@ -57,7 +56,7 @@ const scenarioText = (steps: CaseDetail['scenario']) => {
 export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
   const debtorName = data.isIndividual ? fullName(data.name) : companyName(data.name);
   const officerName = data.officer && fullName(data.officer);
-  const [identifierLabel, identifierValue] = identifierFact(data.identifier);
+  const identifier = identifierText(data.identifier);
   // The labels of the validated header, in their order; « Modifier le débiteur » goes with them under 1680 px.
   const secondary = [
     // In a window over the debtor (21/12/2026), no longer the page Échéanciers.
@@ -68,18 +67,20 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
   const hold = canHold(data) ? [{ label: 'Suspendre à la demande du créancier', onPress: () => open('hold') }] : [];
   return (
     <section aria-label="Débiteur" className={layout.record}>
-      <div className={css.head}>
-        <div className={css.identity}>
-          <span aria-hidden className={layout.initials} data-size="lg">
-            {initialsOf(data.name)}
+      <div className={layout.recordHead}>
+        <span aria-hidden className={layout.initials} data-size="lg">
+          {initialsOf(data.name)}
+        </span>
+        <h1>{debtorName}</h1>
+        <p className={layout.recordSub}>
+          <Badge label={data.daysLate === null ? data.statusLabel : `${data.statusLabel} · ${data.daysLate} j`} tone={STATUS_TONE[data.status]} />
+          <span className={layout.piece}>{data.reference}</span>
+          <span className={layout.piece}>
+            <TexteIdentifiants text={identifier} />
           </span>
-          <div className={css.title}>
-            <h1 className={layout.ficheTitle}>{debtorName}</h1>
-            <Badge label={data.daysLate === null ? data.statusLabel : `${data.statusLabel} · ${data.daysLate} j`} tone={STATUS_TONE[data.status]} />
-          </div>
-        </div>
+        </p>
         {data.canAct && (
-          <div className={css.actions}>
+          <div className={layout.recordActions}>
             {/* Every action from 1680 px, in the validated order; under it, « Enregistrer un paiement » and « Appeler » stay, the
                 others go into « Plus d'actions » (each button once in the page, so that the keyboard meets it once). */}
             {data.correctable && (
@@ -111,8 +112,8 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
             </span>
           </div>
         )}
-        {/* Each fact under its label (17/12/2026): a SIRET or a name is never cut in two. */}
-        <dl className={css.facts}>
+        {/* Each fact under its label (17/12/2026); the number of the case and the SIRET are the subtitle (24/12/2026). */}
+        <dl className={layout.recordFacts}>
           <div>
             <dt>Créancier</dt>
             <dd>
@@ -120,16 +121,6 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
                 {companyName(data.creditor)}
               </Link>
             </dd>
-          </div>
-          <div>
-            <dt>{identifierLabel}</dt>
-            <dd>
-              <TexteIdentifiants text={identifierValue} />
-            </dd>
-          </div>
-          <div>
-            <dt>Dossier</dt>
-            <dd>{data.reference}</dd>
           </div>
           {data.creditorRef && data.creditorRef !== '—' && (
             <div>

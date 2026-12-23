@@ -126,7 +126,7 @@ export function TemplatePage() {
   if (!data)
     return (
       <>
-        <PageHeader title="Modèle" />
+        <PageHeader title="Modèle" description="Texte et réglages du modèle" />
         <div className={layout.card}>
           {error instanceof ApiError && error.status === 404 ? (
             <EtatListe kind="empty" title="Modèle introuvable" text="Ce modèle n’existe pas ou n’est plus utilisé." />

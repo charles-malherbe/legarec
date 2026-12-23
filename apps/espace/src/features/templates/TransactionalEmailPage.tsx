@@ -53,7 +53,11 @@ export function TransactionalEmailPage() {
   if (!data)
     return (
       <>
-        <PageHeader title="E-mail transactionnel" actions={[{ label: 'Retour aux e-mails transactionnels', href: LIST }]} />
+        <PageHeader
+          title="E-mail transactionnel"
+          description="Message envoyé automatiquement"
+          actions={[{ label: 'Retour aux e-mails transactionnels', href: LIST }]}
+        />
         <div className={layout.card}>
           {error instanceof ApiError && error.status === 404 ? (
             <EtatListe kind="empty" title="E-mail introuvable" text="Cet e-mail n’existe pas, ou c’est une relance : voyez l’onglet « Recouvrement »." />

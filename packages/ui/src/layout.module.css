@@ -204,7 +204,7 @@
 }
 /* In a LigneChiffres, which keeps them on one row whatever the width (22/12/2026). */
 .figures {
-  --chiffre-largeur: 9.375rem;
+  --chiffre-largeur: 7.5rem;
   margin: 0;
 }
 .figures > div {
@@ -248,6 +248,16 @@
 .framed > .figures > div {
   padding-inline: var(--sp-5);
 }
+@media (max-width: 1199px) {
+  .framed > .figures > div {
+    padding-inline: var(--sp-4);
+  }
+}
+@media (max-width: 767px) {
+  .framed > .figures > div {
+    padding-inline: var(--sp-3);
+  }
+}
 
 /* The head of a debtor or of a creditor, on the page itself since the redesign (20/12/2026): the name and the actions, the
    facts, the figures in their frame, the tabs. */
@@ -257,8 +267,102 @@
   gap: var(--sp-4);
   min-width: 0;
 }
-.record > .fiche {
-  padding: 0;
+/* As the head of every page (24/12/2026): the name and, at the right end of its line, the actions; under them the subtitle
+   (status, numbers), then the facts. The initials stand beside the two lines. */
+.recordHead {
+  display: grid;
+  grid-template-columns: auto minmax(min(7.5rem, 40%), 1fr) auto;
+  grid-template-areas:
+    'initials name actions'
+    'initials sub sub'
+    'facts facts facts';
+  grid-template-rows: minmax(var(--control-md), auto) auto;
+  align-items: center;
+  column-gap: var(--sp-4);
+}
+.recordHead > .initials {
+  grid-area: initials;
+  align-self: start;
+}
+.recordHead > h1 {
+  grid-area: name;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: break-word;
+  font-size: var(--fs-2xl);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.recordSub {
+  grid-area: sub;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.recordActions {
+  grid-area: actions;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--sp-2);
+}
+/* Each fact with its label above it, side by side, wrapping as whole pairs. */
+.recordFacts {
+  grid-area: facts;
+  margin: var(--sp-4) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-6);
+}
+.recordFacts > div {
+  min-width: 0;
+}
+.recordFacts dt {
+  font-size: var(--fs-2xs);
+  color: var(--text-3);
+}
+.recordFacts dd {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1199px) {
+  .recordHead > h1 {
+    font-size: var(--fs-xl);
+  }
+}
+@media (max-width: 767px) {
+  .recordHead {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'initials name'
+      'initials sub'
+      'actions actions'
+      'facts facts';
+    grid-template-rows: none;
+    column-gap: var(--sp-3);
+  }
+  .recordActions {
+    margin-top: var(--sp-4);
+  }
+  /* They fill their line, as on the other pages (23/12/2026). */
+  .recordActions > *,
+  .recordActions > span > * {
+    flex: 1 1 auto;
+  }
+  .recordFacts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-2) var(--sp-3);
+  }
 }
 .fiche {
   display: flex;
@@ -531,4 +635,12 @@
 }
 .details[open] > summary {
   margin-bottom: var(--sp-2);
+}
+/* What is written to the assistant, before its proposal (24/12/2026): the violet frame of its windows. */
+.assistant {
+  --ai-button: var(--surface);
+  padding: var(--sp-4);
+  background: var(--violet-bg);
+  border: 1px solid var(--violet-border);
+  border-radius: var(--r-lg);
 }

@@ -61,7 +61,7 @@ export function Space() {
           <div className={css.heading}>
             <h1>Bonjour {debtor.greeting}</h1>
             <p>
-              Dossier {data.reference} · {data.debtor} · créance de <strong>{companyName(data.creditor)}</strong>
+              Dossier {data.reference} · créance <strong>{companyName(data.creditor)}</strong>
             </p>
           </div>
           {debtor.cases.length > 1 && (

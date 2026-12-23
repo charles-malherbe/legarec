@@ -1,4 +1,7 @@
 /* One row, always (22/12/2026). In rem: the smallest column follows the text size. */
+.box {
+  min-width: 0;
+}
 .root {
   min-width: 0;
   overflow-x: auto;
@@ -18,5 +21,40 @@
 }
 /* :nth-child(n) only outweighs the `min-width: 0` of the figure itself. */
 .root > * > :nth-child(n) {
-  min-width: var(--chiffre-largeur, 8.5rem);
+  min-width: var(--chiffre-largeur, 7.5rem);
+}
+/* Only where the row slides by whole figures. */
+.dots {
+  display: none;
+}
+@media (max-width: 767px) {
+  .root {
+    container-type: inline-size;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .root > * > :nth-child(n) {
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+  /* Two whole figures at a time from four; a longer word or amount widens its column rather than break. */
+  .root > :has(> :nth-child(4)) {
+    width: max-content;
+    grid-auto-columns: minmax(min-content, 50cqw);
+  }
+  .dots {
+    display: flex;
+    justify-content: center;
+    gap: var(--sp-1h);
+    padding-top: var(--sp-2);
+  }
+  .dots > span {
+    width: var(--sp-1h);
+    height: var(--sp-1h);
+    border-radius: var(--r-full);
+    background: var(--border-strong, var(--bleu-200));
+  }
+  .dots > span[data-on] {
+    background: var(--marine);
+  }
 }

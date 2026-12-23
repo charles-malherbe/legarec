@@ -136,8 +136,9 @@ function AccessForm({ initial, unknownLink, next }: { initial?: { kind: DebtorId
         >
           <div className={css.text}>
             <h1 id="acces-titre">Accéder à mon dossier</h1>
+            <p>Avec l’identifiant et le code reçus</p>
           </div>
-          <p>Munissez-vous du courrier, de l’e-mail ou du SMS reçu : il porte votre identifiant et votre code d’accès à 4 lettres.</p>
+          <p>Vous les trouvez dans le courrier, l’e-mail ou le SMS reçu ; le code d’accès a 4 lettres.</p>
           {unknownLink && <Alerte tone="warning" text="Ce lien n’est plus valable. Saisissez votre identifiant." />}
           <fieldset className={css.who}>
             <legend>Vous êtes</legend>

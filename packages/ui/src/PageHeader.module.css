@@ -5,27 +5,37 @@
   color: var(--text);
 }
 .header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--sp-4);
-}
-.text {
-  flex: 1 1 320px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
+  display: grid;
+  /* The title keeps room for itself; the buttons keep theirs, always at the right end of its line (24/12/2026). */
+  grid-template-columns: minmax(min(7.5rem, 40%), 1fr) auto;
+  grid-template-areas:
+    'title actions'
+    'under under';
+  /* As tall as a button, with or without one: the title and the subtitle do not move from page to page. */
+  grid-template-rows: minmax(var(--control-md), auto) auto;
+  align-items: center;
+  column-gap: var(--sp-4);
 }
 .title {
+  grid-area: title;
+  min-width: 0;
   margin: 0;
+  overflow-wrap: break-word;
   font-size: var(--fs-2xl);
   line-height: 1.25;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
+.under {
+  grid-area: under;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-4);
+}
 .description {
+  flex: 1 1 0;
+  min-width: 0;
   margin: 0;
   /* One line whatever the width (22/12/2026): cut rather than wrapped, whole in its title. */
   overflow: hidden;
@@ -45,9 +55,12 @@
   }
 }
 .actions {
+  grid-area: actions;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--sp-2);
 }
 /* The key figures: one row whatever the width (LigneChiffres), the lines between them drawn by the gap. */
@@ -60,12 +73,30 @@
   gap: 1px;
   background: var(--border);
 }
+/* No keyboard hint where the room is short: the title stays on one line (24/12/2026). */
+@media (max-width: 1199px) {
+  .actions kbd {
+    display: none;
+  }
+}
 @media (max-width: 767px) {
+  .header {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'title' 'under' 'actions';
+    grid-template-rows: none;
+  }
   .title {
     font-size: var(--fs-xl);
   }
+  /* The subtitle has its line, the state of the service the next one. */
+  .under {
+    flex-wrap: wrap;
+  }
+  .under > .description {
+    flex-basis: 100%;
+  }
   .actions {
-    width: 100%;
+    margin-top: var(--sp-4);
   }
   .actions > :is(a, button) {
     flex: 1 1 auto;

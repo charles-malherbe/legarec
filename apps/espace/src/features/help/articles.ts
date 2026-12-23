@@ -3297,7 +3297,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Une suggestion est toujours marquée « Proposé par l’IA, à vérifier », avec « Appliquer », « Ignorer » ou « Annuler ». Elle s’affiche dans un encadré violet, à filet épais sur la gauche, sous une étincelle ; la mention ferme l’encadré, sous un trait.',
+              'Une suggestion est toujours marquée « Proposé par l’IA, à vérifier », avec « Appliquer », « Ignorer » ou « Annuler ». Elle s’affiche dans un encadré violet, sous une étincelle ; la mention ferme l’encadré, sous un trait. Les boutons qui font appel à l’IA sont violets eux aussi, partout dans l’espace, et aucun autre bouton ne prend cette couleur.',
               'Aucun envoi, échéancier, procédure ou enregistrement ne part sans le clic d’un collaborateur.',
               'Pas de décision automatique sur les débiteurs.',
               'IBAN, données bancaires, pièces d’identité et codes d’accès sont masqués avant envoi à l’IA.',
@@ -3312,7 +3312,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'repondre-aux-e-mails', 'sms-de-relance'],
-    updated: '17/12/2026',
+    updated: '24/12/2026',
   },
   // Espaces externes
   {

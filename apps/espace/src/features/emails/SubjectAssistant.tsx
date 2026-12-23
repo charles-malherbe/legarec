@@ -92,7 +92,7 @@ export function SubjectAssistant({
     <div className={layout.tightStack}>
       <span>
         <Bouton
-          variant="secondary"
+          variant="ai"
           size="sm"
           icon="sparkle"
           label={last ? 'Proposer un autre objet' : 'Proposer un objet avec l’IA'}

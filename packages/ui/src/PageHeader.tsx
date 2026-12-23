@@ -13,8 +13,8 @@ export type PageAction = Omit<BoutonProps, 'variant'> & {
 };
 export interface PageHeaderProps {
   title: string;
-  /** A few words, shown on one line whatever the width (22/12/2026): the page itself says the rest. */
-  description?: string;
+  /** A few words, on one line whatever the width (22/12/2026); every page has its own (24/12/2026): the page itself says the rest. */
+  description: string;
   stats?: Omit<IndicateurProps, 'variant'>[];
   actions?: PageAction[];
   status?: Pick<StatutProps, 'label' | 'tone'>;
@@ -22,6 +22,10 @@ export interface PageHeaderProps {
   loading?: boolean;
 }
 
+/**
+ * The head of a page, the same everywhere (24/12/2026): the title and, at the right end of its line, the buttons; under
+ * them, on the whole width, the subtitle and the state of a service. On a phone, one under the other.
+ */
 export function PageHeader({ title, description, stats = [], actions = [], status, statsLabel = 'Chiffres clés', loading }: PageHeaderProps) {
   useShortcut((event) => {
     if (!/^[a-z]$/i.test(event.key)) return;
@@ -34,17 +38,15 @@ export function PageHeader({ title, description, stats = [], actions = [], statu
   return (
     <div className={css.root}>
       <header className={css.header}>
-        <div className={css.text}>
-          <h1 className={css.title}>{title}</h1>
-          {description && (
-            <p className={css.description} title={description.trim() || undefined}>
-              {description}
-            </p>
-          )}
+        <h1 className={css.title}>{title}</h1>
+        <div className={css.under}>
+          <p className={css.description} title={description.trim() || undefined}>
+            {description || '\u00a0'}
+          </p>
+          {status && <Statut live {...status} />}
         </div>
-        {(status || actions.length > 0) && (
+        {actions.length > 0 && (
           <div className={css.actions}>
-            {status && <Statut live {...status} />}
             {actions.map(({ primary, items, ...action }) =>
               items ? (
                 <MenuActions key={action.label} label={action.label} items={items} loading={action.loading} />
