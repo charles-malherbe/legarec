@@ -102,7 +102,6 @@ p.soft {
 .facts dd {
   margin: var(--sp-0h) 0 0;
   font-weight: 600;
-  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .facts a {
@@ -111,7 +110,7 @@ p.soft {
 /* « Muet », « Attente », « Transférer », « Raccrocher »: two by two, or on one line, never three and a lonely one. */
 .controls {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8.5rem, 34%)), 1fr));
   gap: var(--sp-2);
 }
 @media (min-width: 1680px) {
@@ -395,6 +394,11 @@ p.soft {
 }
 .number {
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* Goes to the next line whole; cut only where it is wider than the line (large text on a small phone). */
+.together {
+  display: inline-block;
   font-variant-numeric: tabular-nums;
 }
 .timerNote {

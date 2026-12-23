@@ -526,7 +526,7 @@ function Workspace({
                     <>
                       {' '}
                       ·{' '}
-                      <span className={css.number}>
+                      <span className={css.together}>
                         SIRET <Identifiant value={siretText(current.siret)} />
                       </span>
                     </>
