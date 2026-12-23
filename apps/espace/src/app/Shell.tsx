@@ -195,6 +195,10 @@ const TRAILS: [string, { label: string; href?: string }[]][] = [
     ],
   ],
   ['/parametres/modeles/', [{ label: 'Paramètres', href: '/parametres' }, { label: 'Modèles de documents', href: '/parametres/modeles' }, { label: 'Modèle' }]],
+  [
+    '/parametres/champs-de-fusion',
+    [{ label: 'Paramètres', href: '/parametres' }, { label: 'Modèles de documents', href: '/parametres/modeles' }, { label: 'Champs de fusion' }],
+  ],
   ['/parametres/', [{ label: 'Paramètres', href: '/parametres' }, { label: 'Détail' }]],
   ['/parametres', [{ label: 'Paramètres' }]],
   ['/compte', [{ label: 'Compte' }, { label: 'Mon compte' }]],

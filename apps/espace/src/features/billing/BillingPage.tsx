@@ -414,6 +414,7 @@ export function BillingPage() {
           <Tableau
             caption="Documents"
             hideCaption
+            narrowCards
             tight
             bordered={false}
             rows={pages.shown}

@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ReactNode } from 'react';
-import { NavLink, useLocation } from 'react-router';
+import type { ReactNode } from 'react';
+import { NavLink } from 'react-router';
 import css from './EntetePublique.module.css';
 import { Marque } from './Marque';
 
@@ -16,14 +16,6 @@ export interface EntetePubliqueProps {
 
 /** Header of the creditors' and debtors' portals. */
 export function EntetePublique({ subtitle, homeHref = '/', after, children, maxWidth = '1320px', nav }: EntetePubliqueProps) {
-  const { pathname } = useLocation();
-  const strip = useRef<HTMLElement>(null);
-  // On a phone the tabs scroll sideways: the open one comes into view (20/12/2026). Only the strip moves, never the page.
-  useEffect(() => {
-    const box = strip.current;
-    const tab = box?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (box && tab) box.scrollLeft = tab.offsetLeft - (box.clientWidth - tab.offsetWidth) / 2;
-  }, [pathname]);
   return (
     <header className={css.root}>
       <div className={css.inner} style={{ maxWidth }}>
@@ -37,7 +29,7 @@ export function EntetePublique({ subtitle, homeHref = '/', after, children, maxW
           <div className={css.tools}>{children}</div>
         </div>
         {nav && (
-          <nav ref={strip} aria-label={nav.label} className={css.nav}>
+          <nav aria-label={nav.label} className={css.nav}>
             {nav.items.map((item) => (
               <NavLink key={item.href} to={item.href} end className={css.tab}>
                 {item.label}

@@ -35,15 +35,16 @@ export function MergeFieldsPage() {
           <Tableau
             caption={group}
             hideCaption
+            narrowCards
             bordered={false}
             rows={rows.filter((item) => item.group === group)}
             rowId={(row) => row.code}
             columns={[
-              { key: 'code', label: 'Champ', render: (row) => <code>{`{{${row.code}}}`}</code> },
-              { key: 'label', label: 'Description', render: (row) => row.label },
+              { key: 'code', label: 'Champ', width: '26%', render: (row) => <code>{`{{${row.code}}}`}</code> },
+              { key: 'label', label: 'Description', width: '34%', render: (row) => row.label },
               // An amount of the example as the firm writes it (« Séparateur des centimes », 14/12/2026).
-              { key: 'example', label: 'Exemple', render: (row) => withCentsMark(row.example) },
-              { key: 'scope', label: 'Utilisable dans', render: (row) => row.scope },
+              { key: 'example', label: 'Exemple', width: '20%', render: (row) => withCentsMark(row.example) },
+              { key: 'scope', label: 'Utilisable dans', width: '20%', render: (row) => row.scope },
             ]}
           />
         </Carte>

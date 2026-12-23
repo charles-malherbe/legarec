@@ -230,28 +230,30 @@ export function LitigationPage() {
                           {formatCents(item.amount, { decimals: 'never' })} · {item.hint}
                         </span>
                       </div>
-                      {cards.map((row) => (
-                        <button key={row.id} type="button" className={css.card} aria-pressed={row.id === current?.id} onClick={() => setSelected(row.id)}>
-                          <span className={layout.between}>
-                            <strong>{debtorName(row)}</strong>
-                            <strong className={layout.num}>{formatCents(row.amount, { decimals: 'never' })}</strong>
-                          </span>
-                          <span className={layout.hint}>{companyName(row.creditor)}</span>
-                          <span>depuis le {formatDate(row.stageSince)}</span>
-                          {row.consent === 'WAITING' && (
-                            <Badge label="Accord créancier attendu" tone="warning" icon="clock" layout={{ alignSelf: 'flex-start', whiteSpace: 'normal' }} />
-                          )}
-                        </button>
-                      ))}
-                      {stage < 0 && item.count > cards.length && !query && (
-                        <Bouton
-                          variant="link"
-                          size="sm"
-                          label={`+ ${item.count - cards.length} autres dossiers`}
-                          ariaLabel={`+ ${item.count - cards.length} autres dossiers : ${item.label}`}
-                          onPress={() => setStage(item.index)}
-                        />
-                      )}
+                      <div className={css.cards}>
+                        {cards.map((row) => (
+                          <button key={row.id} type="button" className={css.card} aria-pressed={row.id === current?.id} onClick={() => setSelected(row.id)}>
+                            <span className={layout.between}>
+                              <strong>{debtorName(row)}</strong>
+                              <strong className={layout.num}>{formatCents(row.amount, { decimals: 'never' })}</strong>
+                            </span>
+                            <span className={layout.hint}>{companyName(row.creditor)}</span>
+                            <span>depuis le {formatDate(row.stageSince)}</span>
+                            {row.consent === 'WAITING' && (
+                              <Badge label="Accord créancier attendu" tone="warning" icon="clock" layout={{ alignSelf: 'flex-start', whiteSpace: 'normal' }} />
+                            )}
+                          </button>
+                        ))}
+                        {stage < 0 && item.count > cards.length && !query && (
+                          <Bouton
+                            variant="link"
+                            size="sm"
+                            label={`+ ${item.count - cards.length} autres dossiers`}
+                            ariaLabel={`+ ${item.count - cards.length} autres dossiers : ${item.label}`}
+                            onPress={() => setStage(item.index)}
+                          />
+                        )}
+                      </div>
                     </div>
                   );
                 })}

@@ -168,7 +168,7 @@ export function CreditorPage() {
               )}
             </p>
           </div>
-          <div className={layout.inline}>
+          <div className={`${layout.inline} ${css.headActions}`}>
             {directs(user.role) && <Bouton variant="secondary" icon="upload" label="Importer" href={`/debiteurs/import?creancier=${data.id}`} />}
             {/* The monthly report of the last whole month, as the portal serves it (question 274): those who read the billing. */}
             {canAccessBilling(user) && (
@@ -325,6 +325,7 @@ export function CreditorPage() {
                   <Tableau
                     caption="Reversements"
                     hideCaption
+                    narrowCards
                     bordered={false}
                     rows={payouts.shown}
                     rowId={(row) => row.id}

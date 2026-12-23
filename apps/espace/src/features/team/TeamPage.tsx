@@ -102,7 +102,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
   const kept = data?.summary?.promisesKept ?? data?.promisesKept ?? null;
   const promisesStat = {
     label: 'Promesses obtenues',
-    value: data ? `${total('promises')} · ${formatCents(total('promisedAmount'), { decimals: 'never' })}` : '',
+    value: data ? `${total('promises')}\u00a0·\u00a0${formatCents(total('promisedAmount'), { decimals: 'never' })}` : '',
     sub: kept === null ? 'fiches d’appel et échéanciers' : `${kept} % tenues sur 30 jours`,
   };
   // The monthly goal of collections, typed in Paramètres: against the 30 days only.
@@ -119,7 +119,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
   const online = agents.filter((item) => item.presence !== 'AWAY').length;
   return (
     <ReportsFrame
-      description={`${span} · activité des gestionnaires et appels passés`}
+      description={span ?? ''}
       sections={sections}
       actions={[
         { label: 'Exporter le rapport', loading: exporting, onPress: () => void exportFile(`/team/export?period=${period}`) },
@@ -299,7 +299,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
                             key: 'reached',
                             label: 'Joints',
                             align: 'right' as const,
-                            value: (row: Agent) => (row.calls ? `${row.reached} · ${Math.round((row.reached / row.calls) * 100)}\u00a0%` : '—'),
+                            value: (row: Agent) => (row.calls ? `${row.reached}\u00a0·\u00a0${Math.round((row.reached / row.calls) * 100)}\u00a0%` : '—'),
                           },
                         ]),
                     ...(!promised
@@ -309,7 +309,8 @@ function Activity({ sections }: { sections?: ReactNode }) {
                             key: 'promises',
                             label: 'Promesses',
                             align: 'right' as const,
-                            value: (row: Agent) => (row.promises ? `${row.promises} · ${formatCents(row.promisedAmount, { decimals: 'never' })}` : '—'),
+                            value: (row: Agent) =>
+                              row.promises ? `${row.promises}\u00a0·\u00a0${formatCents(row.promisedAmount, { decimals: 'never' })}` : '—',
                           },
                         ]),
                     {

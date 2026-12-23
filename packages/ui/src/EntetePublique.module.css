@@ -28,9 +28,9 @@
   text-decoration: none;
 }
 .nav {
-  position: relative;
+  /* Every tab shows, whatever the width: they wrap, and nothing scrolls sideways (23/12/2026). */
   display: flex;
-  overflow-x: auto;
+  flex-wrap: wrap;
 }
 .tab {
   flex-shrink: 0;
@@ -72,8 +72,51 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-@media (max-width: 560px) {
+/* A phone: the logo and the display buttons on the first line, what is said of the visitor on the second, the tabs in
+   columns under them. */
+@media (max-width: 767px) {
   .inner {
     padding-inline: var(--sp-4);
+  }
+  .row {
+    justify-content: flex-start;
+    gap: var(--sp-2) var(--sp-3);
+  }
+  .group,
+  .tools {
+    display: contents;
+  }
+  .row :is(.group, .tools) > * {
+    order: 3;
+  }
+  .row .brand {
+    order: 1;
+  }
+  .row .tools > [role='group'] {
+    order: 1;
+    margin-left: auto;
+  }
+  .row::after {
+    content: '';
+    order: 2;
+    flex-basis: 100%;
+  }
+  .tools > :last-child:not([role='group']) {
+    margin-left: auto;
+  }
+  .nav {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+    margin-inline: calc(var(--sp-2) * -1);
+  }
+  .tab {
+    justify-content: center;
+    padding: var(--sp-1) var(--sp-1h);
+    font-size: var(--fs-sm);
+    line-height: 1.25;
+    text-align: center;
+  }
+  .tab + .tab {
+    margin-left: 0;
   }
 }

@@ -86,7 +86,7 @@ export function LibraryPage() {
     <>
       <PageHeader
         title="Bibliothèque de composants"
-        description="Composants de packages/ui, en développement seulement"
+        description="En développement seulement"
         status={{ label: 'À jour', tone: 'success' }}
         stats={[
           { label: 'Composants', value: '36' },

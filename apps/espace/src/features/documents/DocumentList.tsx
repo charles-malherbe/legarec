@@ -133,7 +133,7 @@ export function DocumentList({ items, view, state, current, onPick, selection, i
         {
           key: 'name',
           label: 'Document',
-          width: '42%',
+          width: '38%',
           render: (row) => (
             <button type="button" className={css.pick} data-document={row.id} aria-pressed={row.id === current?.id} onClick={() => onPick(row.id)}>
               <Badge label={row.kind} tone={CATEGORY_TONE[row.category]} />
@@ -151,6 +151,7 @@ export function DocumentList({ items, view, state, current, onPick, selection, i
           : {
               key: 'debtor',
               label: 'Débiteur · créancier',
+              width: '24%',
               // The debtor leads to its case, the rest of the line to the preview (22/12/2026).
               render: (row: DocumentItem) => (
                 <span className={layout.text}>

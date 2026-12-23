@@ -1,5 +1,5 @@
 import { UnstyledButton } from './shadcn/unstyled-button';
-import type { KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 import css from './Onglets.module.css';
 import type { LayoutProps } from './types';
 
@@ -18,6 +18,14 @@ export interface OngletsProps extends LayoutProps {
 }
 
 export function Onglets({ items, variant = 'segment', label = 'Filtrer', layout }: OngletsProps) {
+  const strip = useRef<HTMLDivElement>(null);
+  const opened = items.findIndex((item) => item.selected);
+  // On a phone the tabs scroll sideways: the open one comes into view (23/12/2026). Only the strip moves, never the page.
+  useEffect(() => {
+    const box = strip.current;
+    const tab = box?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (box && tab && box.scrollWidth > box.clientWidth) box.scrollLeft = tab.offsetLeft - (box.clientWidth - tab.offsetWidth) / 2;
+  }, [opened, items.length]);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const current = items.findIndex((item) => item.selected);
     const next = { ArrowRight: current + 1, ArrowLeft: current - 1, Home: 0, End: items.length - 1 }[event.key];
@@ -29,7 +37,7 @@ export function Onglets({ items, variant = 'segment', label = 'Filtrer', layout 
   };
   const none = !items.some((item) => item.selected);
   return (
-    <div role="tablist" aria-label={label} className={css.root} data-variant={variant} style={layout} onKeyDown={onKeyDown} tabIndex={-1}>
+    <div ref={strip} role="tablist" aria-label={label} className={css.root} data-variant={variant} style={layout} onKeyDown={onKeyDown} tabIndex={-1}>
       {items.map((item, index) => (
         <UnstyledButton
           key={item.label}

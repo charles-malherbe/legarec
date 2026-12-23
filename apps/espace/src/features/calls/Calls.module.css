@@ -87,9 +87,10 @@ p.soft {
 }
 .facts {
   margin: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
-  gap: var(--sp-3);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--sp-3) var(--sp-4);
   padding: var(--sp-3h) var(--sp-4);
   border-radius: var(--r-lg);
   background: var(--surface-dark-2);
@@ -101,10 +102,22 @@ p.soft {
 .facts dd {
   margin: var(--sp-0h) 0 0;
   font-weight: 600;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .facts a {
   color: var(--on-dark-accent) !important;
+}
+/* « Muet », « Attente », « Transférer », « Raccrocher »: two by two, or on one line, never three and a lonely one. */
+.controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+@media (min-width: 1680px) {
+  .controls {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .box {
   display: flex;

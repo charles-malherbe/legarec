@@ -8,6 +8,7 @@
   background: var(--surface);
 }
 .inner {
+  box-sizing: border-box;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -39,6 +40,12 @@
 .root a {
   color: var(--text-2);
   text-decoration: none;
+}
+/* A target of 24 px at least (WCAG 2.5.8). */
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
 }
 .root a:hover {
   text-decoration: underline;

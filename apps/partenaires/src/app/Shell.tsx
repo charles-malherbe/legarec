@@ -86,7 +86,10 @@ export function Shell() {
           ],
         }}
       >
-        <Bouton label="Déposer des créances" href="/depot" />
+        {/* On a phone, its tab just under is enough (23/12/2026). */}
+        <span className={css.deposit}>
+          <Bouton label="Déposer des créances" href="/depot" />
+        </span>
         <BoutonsAffichage value={shown} onChange={(next) => void saveDisplay(next)} />
         <span className={css.creditor}>
           <Avatar title={personName(user.firstName, user.lastName)} size={40} />

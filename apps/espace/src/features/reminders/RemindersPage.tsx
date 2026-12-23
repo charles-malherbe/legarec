@@ -209,7 +209,11 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
         description="Ce qui est prévu pour vos dossiers"
         statsLabel="Aujourd'hui"
         stats={[
-          { label: 'Aujourd’hui', value: capital(fr(today, { weekday: 'short', day: 'numeric', month: 'short' })), sub: 'semaine 47' },
+          {
+            label: 'Aujourd’hui',
+            value: capital(fr(today, { weekday: 'short', day: 'numeric', month: 'short' })).replaceAll(' ', '\u00a0'),
+            sub: 'semaine 47',
+          },
           {
             label: 'À faire',
             value: String(todays.filter((item) => !item.done && !item.automatic).length),

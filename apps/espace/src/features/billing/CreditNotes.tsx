@@ -638,6 +638,7 @@ export function CreditNotesList({
       <Tableau
         caption="Avoirs"
         hideCaption
+        narrowCards
         tight
         bordered={false}
         rows={pages.shown}

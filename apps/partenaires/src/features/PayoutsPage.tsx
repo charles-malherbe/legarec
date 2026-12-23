@@ -72,6 +72,7 @@ export function PayoutsPage() {
               <Tableau
                 caption="Historique des reversements"
                 hideCaption
+                narrowCards
                 bordered={false}
                 rows={payouts.shown}
                 rowId={(row) => row.id}
@@ -128,6 +129,7 @@ export function PayoutsPage() {
               <Tableau
                 caption="Factures et avoirs"
                 hideCaption
+                narrowCards
                 bordered={false}
                 rows={invoices.shown}
                 rowId={(row) => row.id}

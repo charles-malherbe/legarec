@@ -462,9 +462,12 @@ function Workspace({
                       <strong>{companyName(item.debtor)}</strong>
                       <strong className={layout.num}>{formatCents(item.amount, { decimals: 'never' })}</strong>
                     </span>
-                    <span className={layout.hint}>
-                      SIRET <Identifiant value={siretText(item.siret)} />
-                    </span>
+                    {/* A person has none. */}
+                    {item.siret && (
+                      <span className={layout.hint}>
+                        SIRET <Identifiant value={siretText(item.siret)} />
+                      </span>
+                    )}
                     <span className={layout.link}>{companyName(item.creditor)}</span>
                     <span className={layout.muted}>{item.reason}</span>
                     <span className={layout.between}>
@@ -518,7 +521,16 @@ function Workspace({
                   {fullName(current.contact)} · {phone ? phoneText(phone.value) : 'aucun numéro valide'}
                 </span>
                 <span className={css.soft}>
-                  Pour le compte de {companyName(current.creditor)} · SIRET <Identifiant value={siretText(current.siret)} />
+                  Pour le compte de {companyName(current.creditor)}
+                  {current.siret && (
+                    <>
+                      {' '}
+                      ·{' '}
+                      <span className={css.number}>
+                        SIRET <Identifiant value={siretText(current.siret)} />
+                      </span>
+                    </>
+                  )}
                 </span>
                 <span className={css.muted}>
                   {noKey ? (state.inCall ? 'Lancé dans l’application 3CX' : 'Par l’application 3CX') : 'Via 3CX'} · poste {data.extension ?? '—'} · présentation{' '}
@@ -623,7 +635,7 @@ function Workspace({
               </div>
             )}
             {!noKey && (
-              <div className={layout.inline}>
+              <div className={css.controls}>
                 <Bouton
                   variant="dark"
                   size="lg"
@@ -662,7 +674,6 @@ function Workspace({
                   title="Raccourci : H"
                   disabled={!state.inCall && (down || !phone)}
                   onPress={toggleCall}
-                  layout={{ marginLeft: 'auto' }}
                 />
               </div>
             )}

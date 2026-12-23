@@ -719,6 +719,10 @@
   .searchText {
     display: block;
   }
+  /* What fits on a phone, rather than a text cut in its middle. */
+  .searchMore {
+    display: none;
+  }
   .search {
     width: 100%;
     justify-content: flex-start;

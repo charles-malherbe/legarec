@@ -42,6 +42,11 @@
   cursor: pointer;
 }
 .pick > :first-child {
+  box-sizing: border-box;
+  /* PDF, DOCX: one width, the names start on one edge. */
+  min-width: 3.25rem;
+  justify-content: center;
+  text-align: center;
   flex-shrink: 0;
   white-space: nowrap;
 }

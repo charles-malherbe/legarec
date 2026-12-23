@@ -9,7 +9,8 @@ export function splitUnit(value: string): { figure: string; space: string; unit:
   if (!match) return null;
   const [, figure = '', space = '', unit = ''] = match;
   return {
-    figure,
+    // The thousands of an amount written with plain spaces never part at the end of a line (23/12/2026).
+    figure: figure.replace(/(\d) (?=\d)/gu, '$1\u202f'),
     // Never at the end of a line without its figure: a space that does not break, thin when there was none.
     space: space === '' ? '\u202f' : space.replace(/ /gu, '\u00a0'),
     unit: unit.replace(/[\s\u00a0\u202f]+/gu, '\u00a0'),

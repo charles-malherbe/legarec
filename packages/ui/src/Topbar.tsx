@@ -228,7 +228,9 @@ export function Topbar(props: TopbarProps) {
             onClick={() => openPalette()}
           >
             <Icone icon="search" size={18} />
-            <span className={css.searchText}>Débiteur, SIRET, SIREN, facture…</span>
+            <span className={css.searchText}>
+              Débiteur, SIRET<span className={css.searchMore}>, SIREN, facture…</span>
+            </span>
             <kbd aria-hidden className={css.searchKbd} />
           </button>
         </div>

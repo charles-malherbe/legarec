@@ -20,15 +20,23 @@ export interface LogoProps {
  */
 // The box of the emblem's ink, outline of the negative included, in the units of the kit's logos.
 const VIEW_BOX = '86 83 434 500';
+
+/** The emblem alone, drawn: shared with `Embleme`. */
+export function DessinEmbleme() {
+  return (
+    <svg data-logo className={css.emblem} viewBox={VIEW_BOX} aria-hidden focusable="false">
+      <path className={css.outline} d={OUTLINE} transform="translate(-15 -15)" />
+      <path className={css.shield} d={SHIELD} fillRule="evenodd" />
+      <path className={css.arrows} d={ARROWS} fillRule="evenodd" />
+    </svg>
+  );
+}
+
 export function Logo({ size = 'md', label = 'Legarec, cabinet de recouvrement', iconOnly = false }: LogoProps) {
   const a11y = label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true };
   return (
     <span className={css.root} data-size={size} {...a11y}>
-      <svg data-logo className={css.emblem} viewBox={VIEW_BOX} aria-hidden focusable="false">
-        <path className={css.outline} d={OUTLINE} transform="translate(-15 -15)" />
-        <path className={css.shield} d={SHIELD} fillRule="evenodd" />
-        <path className={css.arrows} d={ARROWS} fillRule="evenodd" />
-      </svg>
+      <DessinEmbleme />
       {!iconOnly && (
         <span className={css.name} aria-hidden>
           Legarec

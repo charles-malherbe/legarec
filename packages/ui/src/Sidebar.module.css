@@ -51,6 +51,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
+  /* The links share the height of the screen, so that the menu does not scroll (request of the user, 23/12/2026): 36 px
+     where there is room, never under 24 px (WCAG 2.5.8). `--frame`: the head, the creditor, the foot and the margins. */
+  --frame: 222px;
+  --link: clamp(24px, (100dvh - var(--frame)) / var(--rows), var(--control-sm));
   /* Folding and unfolding glide; « Animations réduites » stops it. */
   transition: width 0.2s ease;
 }
@@ -60,6 +64,39 @@
 /* From 150 % of text, the menu widens with it (DECISIONS.md, 04/12/2026). */
 :global(:root[data-text-size='150']) .nav:not([data-collapsed]) {
   width: 19.5rem;
+}
+.nav [data-slot='sidebar-menu-button'] {
+  height: var(--link);
+}
+.nav [data-slot='sidebar-group-label'] {
+  /* With the 2 px under it and the gap above, 24 px that no other target shares (WCAG 2.5.8). */
+  height: clamp(20px, var(--link) * 0.75, var(--control-xs));
+  min-height: 0;
+  margin-bottom: 2px;
+}
+.nav [data-slot='sidebar-content'] {
+  gap: clamp(4px, var(--link) * 0.25, var(--sp-2h));
+}
+.nav [data-slot='sidebar-footer'] [data-slot='sidebar-menu-button'] {
+  height: var(--control-sm);
+}
+.foot {
+  flex-direction: row;
+  gap: var(--sp-1);
+}
+.foot > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.foot .collapse {
+  flex: none;
+  width: var(--control-sm);
+}
+.nav[data-collapsed] .foot {
+  flex-direction: column;
+}
+.nav[data-collapsed] .foot .collapse {
+  width: 100%;
 }
 .head {
   display: flex;
@@ -297,6 +334,20 @@
 .nav[data-collapsed] .brand {
   flex: none;
 }
+/* A short screen (a laptop once the bars of the browser are taken off): the head takes less. */
+@media (max-height: 700px) {
+  .nav {
+    --frame: 198px;
+    gap: var(--sp-2);
+  }
+  .switch {
+    min-height: var(--control-md);
+    padding-block: 2px;
+  }
+  .nav .groups {
+    padding-block: var(--sp-1);
+  }
+}
 @media (min-width: 1024px) {
   .nav {
     position: sticky;
@@ -347,6 +398,8 @@
     min-height: 0;
     overflow-y: auto;
     z-index: 500;
+    /* Under the finger, up to 44 px where there is room, never under 28 px. */
+    --link: clamp(28px, (100dvh - var(--frame)) / var(--rows), 44px);
     box-shadow: var(--shadow-lg);
   }
   .backdrop {

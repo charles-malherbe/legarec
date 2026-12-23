@@ -304,7 +304,7 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
         submit();
       }}
     >
-      <PageHeader title="Nouveau débiteur" description="Ouvre un dossier : un débiteur, ses coordonnées et ses factures impayées" />
+      <PageHeader title="Nouveau débiteur" description="Coordonnées et factures impayées" />
       {failed && <Alerte tone="danger" title="L’enregistrement n’a pas abouti" text="Rien n’a été créé. Votre saisie est conservée à l’écran : réessayez." />}
       <Carte title="1. Créancier">
         <div className={layout.stack}>
