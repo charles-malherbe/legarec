@@ -11,6 +11,14 @@ import { wholeText } from '../../../../../packages/ui/src/testing';
 mockApi();
 beforeEach(resetCollection);
 const inDialog = async () => within(await screen.findByRole('alertdialog'));
+/** Opens the detail of a plan under its row (22/12/2026). */
+const openPlan = async (name: string) => userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${name}`, 'u') }));
+/** « Nouvel échéancier »: the debtor is chosen first, then the simulator opens on it. */
+const newPlanFor = async (name: string) => {
+  await userEvent.click(await screen.findByRole('button', { name: /Nouvel échéancier/ }));
+  await userEvent.click(await screen.findByRole('radio', { name: new RegExp(name, 'u') }));
+  await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+};
 
 it('splits plans without losing a cent and applies the approval chain', () => {
   for (const months of [2, 3, 7, 24]) expect(splitPlan(2960033, months).reduce((a, b) => a + b, 0)).toBe(2960033);
@@ -32,6 +40,7 @@ describe('payment plans', () => {
   });
   it('shows who signed a plan, and checks its signature again (question 449)', async () => {
     openAs('cl', '/echeanciers');
+    await openPlan('SCI Les Tilleuls');
     expect(await screen.findByText(/Signé le 28\/09\/2026 à 10:42:17 par Hélène Martin · code par SMS/)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Vérifier la signature' }));
     expect(await screen.findByText(/Signature vérifiée/)).toBeVisible();
@@ -49,8 +58,8 @@ describe('payment plans', () => {
   });
   it('asks for the creditor agreement above the threshold', async () => {
     openAs('cl', '/echeanciers');
-    await userEvent.click(await screen.findByRole('button', { name: /Nouvel échéancier/ }));
-    const plus = screen.getByRole('button', { name: 'Une mensualité de plus' });
+    await newPlanFor('Atelier Mistral');
+    const plus = await screen.findByRole('button', { name: 'Une mensualité de plus' });
     for (let i = 0; i < 3; i += 1) await userEvent.click(plus);
     expect(screen.getByText(/exige son accord/)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Demander l’accord du créancier' }));
@@ -58,6 +67,7 @@ describe('payment plans', () => {
   });
   it('reminds the next installment by e-mail, as it was shown (question 221)', async () => {
     openAs('cl', '/echeanciers');
+    await openPlan('SCI Les Tilleuls');
     await userEvent.click(await screen.findByRole('button', { name: 'Envoyer un rappel' }));
     const dialog = await inDialog();
     expect(dialog.getByText(/Un e-mail rappelle la prochaine échéance/)).toBeVisible();
@@ -86,12 +96,13 @@ describe('payment plans', () => {
     expect(screen.getByRole('button', { name: 'Proposer un échéancier à Fromagerie Durand' })).toBeVisible();
     expect((await call('dev', '/payment-plans/requests/q1', { decision: 'APPROVED', version: 1 }, 'PUT')).status).toBe(403);
     // The actions of a plan, as the manager has them.
+    await openPlan('SCI Les Tilleuls');
     expect(await screen.findByRole('button', { name: 'Modifier le plan' })).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer un rappel' }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Envoyer le rappel' }));
     expect(await screen.findByText(/Rappel de l’échéance envoyé à .+ par e-mail\./)).toBeVisible();
     // A plan proposed from the simulator, on a case of an officer.
-    await userEvent.click(screen.getByRole('button', { name: /Nouvel échéancier/ }));
+    await newPlanFor('Atelier Mistral');
     await userEvent.click(await screen.findByRole('button', { name: 'Proposer au débiteur' }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Envoyer au débiteur' }));
     expect(await screen.findByText(/Échéancier proposé à .+, en attente de signature\./)).toBeVisible();
@@ -133,6 +144,7 @@ describe('the follow-up of the plans (17/12/2026)', () => {
   });
   it('cancels a plan with a reason, after its summary', async () => {
     openAs('cl', '/echeanciers');
+    await openPlan('SCI Les Tilleuls');
     await userEvent.click(await screen.findByRole('button', { name: 'Annuler le plan' }));
     const dialog = await inDialog();
     expect(dialog.getByText('SCI Les Tilleuls')).toBeVisible();
@@ -188,10 +200,54 @@ describe('the follow-up of the plans (17/12/2026)', () => {
   it('leaves the Director without action on a plan of someone else, and lets him export the list', async () => {
     openAs('ad', '/echeanciers');
     expect(await screen.findByRole('button', { name: 'Exporter' })).toBeVisible();
+    await openPlan('SCI Les Tilleuls');
+    expect(await screen.findByRole('list', { name: 'Mensualités' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Annuler le plan' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Modifier le plan' })).toBeNull();
     expect((await call('ad', '/payment-plans/p1/cancellation', { reason: 'Erreur', version: 1 })).status).toBe(403);
     expect((await call('hb', '/payment-plans/p1/revision', { months: 3, method: 'CHEQUE', expected: 703_400, version: 1 })).status).toBe(404);
+  });
+});
+
+describe('the page rewritten (22/12/2026)', () => {
+  it('lists the plans in default first and the ended ones last, with how late each is', async () => {
+    openAs('cl', '/echeanciers');
+    const table = await screen.findByRole('table', { name: 'Plans de paiement' });
+    await within(table).findByText('Transports Lemaire');
+    const names = within(table)
+      .getAllByRole('button', { expanded: false })
+      .map((button) => button.textContent ?? '');
+    const at = (name: string) => names.findIndex((text) => text.startsWith(name));
+    expect([at('Transports Lemaire'), at('Nordis Logistique')].sort()).toEqual([0, 1]);
+    expect(at('Garage Valmont')).toBeGreaterThan(at('Groupe Hélio'));
+    expect(at('Imprimerie Castel')).toBe(names.length - 1);
+    const row = within(table).getByRole('row', { name: /^Transports Lemaire/u });
+    expect(row).toHaveTextContent(/\d+ j de retard/u);
+  });
+  it('opens one detail at a time under its row, and closes it', async () => {
+    openAs('cl', '/echeanciers');
+    expect(await screen.findByRole('button', { name: /^SCI Les Tilleuls/u })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('list', { name: 'Mensualités' })).toBeNull();
+    await openPlan('SCI Les Tilleuls');
+    const detail = await screen.findByRole('region', { name: 'Détail de l’échéancier de SCI Les Tilleuls' });
+    expect(within(detail).getByRole('link', { name: 'Voir le débiteur' })).toHaveAttribute('href', expect.stringMatching(/^\/debiteurs\//u));
+    await openPlan('Cabinet Orsay');
+    expect(screen.getAllByRole('list', { name: 'Mensualités' })).toHaveLength(1);
+    await openPlan('Cabinet Orsay');
+    expect(screen.queryByRole('list', { name: 'Mensualités' })).toBeNull();
+  });
+  it('asks which debtor a new plan is for, never one with a plan still open', async () => {
+    openAs('cl', '/echeanciers?onglet=clos');
+    await userEvent.click(await screen.findByRole('button', { name: /Nouvel échéancier/ }));
+    expect(await screen.findByRole('radio', { name: /Atelier Mistral/ })).not.toBeChecked();
+    expect(screen.queryByRole('radio', { name: /Bâtiplus SAS/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Continuer' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('radio', { name: /Atelier Mistral/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+    expect(await screen.findByLabelText(/Le débiteur peut payer, par mois/)).toBeVisible();
+    // Left without sending: the tab of the page stays.
+    await userEvent.keyboard('{Escape}');
+    expect(await screen.findByRole('tab', { name: /Clos/, selected: true })).toBeVisible();
   });
 });
 

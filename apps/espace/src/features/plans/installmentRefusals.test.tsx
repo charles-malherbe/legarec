@@ -31,12 +31,16 @@ const remindShown = async () => {
   await userEvent.click((await inDialog()).getByRole('button', { name: 'Envoyer le rappel' }));
 };
 
+/** The detail of a plan opens under its row (22/12/2026). */
+const openPlan = async () => userEvent.click(await screen.findByRole('button', { name: /^SCI Les Tilleuls/u }));
+
 describe('the reminder of one installment (question 221)', () => {
   it('says under the plan why the API refused it, and is not told as a failure', async () => {
     server.use(answers({ p1: 'CONTACT_CAP' }));
     openAs('cl', '/echeanciers');
+    await openPlan();
     await remindShown();
-    const detail = screen.getByRole('complementary', { name: 'Détail et simulation' });
+    const detail = screen.getByRole('region', { name: 'Détail de l’échéancier de SCI Les Tilleuls' });
     expect(await within(detail).findByText('Le rappel n’est pas parti : le plafond de contacts de ce débiteur est atteint.')).toBeVisible();
     await closed();
     expect(screen.queryByText(/L’action n’a pas abouti/u)).toBeNull();
@@ -46,6 +50,7 @@ describe('the reminder of one installment (question 221)', () => {
   it('keeps the reason with its plan until the next sending', async () => {
     server.use(answers({ p1: 'INSTALLMENT_CHANGED' }));
     openAs('cl', '/echeanciers');
+    await openPlan();
     await remindShown();
     const reason = 'Le rappel n’est pas parti : la prochaine échéance n’est plus celle qui a été confirmée.';
     expect(await screen.findByText(reason)).toBeVisible();
@@ -64,6 +69,7 @@ describe('the reminder of one installment (question 221)', () => {
   it('gives the refusal of the simulated API when the key of Resend is revoked', async () => {
     expect((await call('ad', '/secrets/k-resend/revoke', {})).status).toBe(204);
     openAs('cl', '/echeanciers');
+    await openPlan();
     await remindShown();
     expect(await screen.findByText('Le rappel n’est pas parti : le service d’envoi n’est pas encore configuré.')).toBeVisible();
   });
@@ -74,6 +80,7 @@ describe('the reminder of one installment (question 221)', () => {
   ])('keeps the confirmation open with the usual message after %s', async (_name, answer) => {
     server.use(answers({ p1: answer }));
     openAs('cl', '/echeanciers');
+    await openPlan();
     await remindShown();
     const dialog = await inDialog();
     expect(await dialog.findByText('L’action n’a pas abouti. Rien n’a été enregistré : réessayez.')).toBeVisible();

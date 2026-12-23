@@ -1,14 +1,43 @@
-/* « Plans de paiement » (05/12/2026): the table takes the whole width of the page unless there is room left for the detail
-   beside it (60rem, in rem so it follows the text size); otherwise the detail goes under it. */
-.plans {
-  flex: 999 1 60rem;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-6);
-}
 .count {
   white-space: nowrap;
+}
+/* A debtor of the list: its button opens the detail under the row, the arrow turned while it is open (22/12/2026). */
+.debtor {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.debtor > svg {
+  flex: none;
+  margin-top: var(--sp-0h);
+  color: var(--text-3);
+}
+.debtor[aria-expanded='true'] > svg {
+  transform: rotate(90deg);
+}
+.late {
+  color: var(--danger-fg);
+  font-weight: 500;
+}
+/* The detail of a plan under its row: where it stands beside its installments, one above the other when the room is short. */
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border);
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--sp-4) var(--sp-6);
+  align-items: start;
 }
 
 /* The simulator (20/12/2026): the number of months between its two buttons, the usual durations, every installment. */
@@ -109,7 +138,7 @@
   border-radius: var(--r-md);
   background: var(--surface-2);
 }
-.summary > :first-child {
+.summary > :not(dl):first-child {
   align-self: flex-start;
 }
 .sums {

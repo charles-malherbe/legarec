@@ -38,6 +38,9 @@ export const missed = (plan: PaymentPlan) => plan.installments.filter((item) => 
 export const next = (plan: PaymentPlan) => plan.installments.find((item) => item.state === 'UPCOMING');
 /** What the debtor has paid of the plan, in cents (20/12/2026). */
 export const paidAmount = (plan: PaymentPlan) => plan.installments.filter((item) => item.state === 'PAID').reduce((sum, item) => sum + item.amount, 0);
+/** The installments not paid whose date has passed, of a plan that runs: what the debtor should have paid already. */
+export const overdue = (plan: PaymentPlan, today: string) =>
+  plan.state === 'ON_TRACK' || plan.state === 'DEFAULT' ? plan.installments.filter((item) => item.state !== 'PAID' && item.date < today) : [];
 /** The state of an installment as its badge says it: one still to come whose date has passed is « En retard ». */
 export const installmentBadge = (item: PaymentPlan['installments'][number], today: string): { label: string; tone: Tone } =>
   item.state === 'PAID'
@@ -78,24 +81,32 @@ export function useDiscardPlan() {
     });
 }
 
-/**
- * One plan, where it stands and its installments (20/12/2026), with what can be done on it: in Échéanciers beside the list,
- * and in the tab « Échéancier » of the debtor (21/12/2026). « Modifier le plan » opens the window of the simulator.
- */
-export function PlanCard({
-  plan,
-  onRevise,
-  title,
-  refusal: kept,
-  onRefusal,
-}: {
+interface PlanProps {
   plan: PaymentPlan;
   onRevise: (plan: PaymentPlan) => void;
-  title?: string;
   /** Échéanciers keeps the reason of each plan while another one is shown. */
   refusal?: string | null;
   onRefusal?: (text: string | null) => void;
-}) {
+}
+
+/** One plan in a card of its own: in the tab « Échéancier » of the debtor (21/12/2026), and under the calendar. */
+export function PlanCard({ title, ...props }: PlanProps & { title?: string }) {
+  const { plan } = props;
+  return (
+    <Carte
+      title={title ?? debtorName(plan)}
+      description={`${companyName(plan.creditor)} · ${formatExact(plan.total)} en ${plan.installments.length} mensualités`}
+    >
+      <PlanDetail {...props} />
+    </Carte>
+  );
+}
+
+/**
+ * Where a plan stands and its installments (20/12/2026), with what can be done on it. « Modifier le plan » opens the window
+ * of the simulator. `inList`: under its row in Échéanciers (22/12/2026), which already says its state and its progress.
+ */
+export function PlanDetail({ plan, onRevise, refusal: kept, onRefusal, inList }: PlanProps & { inList?: boolean }) {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
@@ -151,82 +162,110 @@ export function PlanCard({
     });
 
   const discard = useDiscardPlan();
-  return (
-    <Carte
-      title={title ?? debtorName(plan)}
-      description={`${companyName(plan.creditor)} · ${formatExact(plan.total)} en ${plan.installments.length} mensualités`}
-    >
-      <div className={layout.stack}>
-        {/* Where the plan stands, before its installments (20/12/2026, « Améliorer page échéancier »). */}
-        <div className={css.summary}>
-          <Badge label={PLAN_STATE_LABELS[plan.state]} tone={PLAN_TONE[plan.state]} />
-          <dl className={css.sums}>
-            <div>
-              <dt>Payé</dt>
-              <dd className={layout.num}>{formatCents(paidAmount(plan), { decimals: 'never' })}</dd>
-            </div>
-            <div>
-              <dt>Reste</dt>
-              <dd className={layout.num}>{formatCents(plan.total - paidAmount(plan), { decimals: 'never' })}</dd>
-            </div>
-            <div>
-              <dt>Prochaine</dt>
-              <dd>{next(plan) ? formatDate(next(plan)!.date) : '—'}</dd>
-            </div>
-          </dl>
+  const left = plan.total - paidAmount(plan);
+  const sums = (
+    <dl className={css.sums}>
+      <div>
+        <dt>Payé</dt>
+        <dd className={layout.num}>{formatCents(paidAmount(plan), { decimals: 'never' })}</dd>
+      </div>
+      <div>
+        <dt>Reste</dt>
+        <dd className={layout.num}>{formatCents(left, { decimals: 'never' })}</dd>
+      </div>
+      {/* The row says it already, with how late it is. */}
+      {!inList && (
+        <div>
+          <dt>Prochaine</dt>
+          <dd>{next(plan) ? formatDate(next(plan)!.date) : '—'}</dd>
+        </div>
+      )}
+      <div>
+        <dt>Mode</dt>
+        <dd>{METHOD[plan.method]}</dd>
+      </div>
+    </dl>
+  );
+  const about = (
+    <div className={layout.stack}>
+      {/* Where the plan stands, before its installments (20/12/2026, « Améliorer page échéancier »). */}
+      <div className={css.summary}>
+        {!inList && <Badge label={PLAN_STATE_LABELS[plan.state]} tone={PLAN_TONE[plan.state]} />}
+        {sums}
+        {!inList && (
           <Progression
             value={(paidAmount(plan) / (plan.total || 1)) * 100}
             tone="marine"
             size="md"
             label={`${paid(plan)} mensualités payées sur ${plan.installments.length}`}
           />
-        </div>
-        <ol className={css.installments} aria-label="Mensualités">
-          {plan.installments.map((item) => {
-            const badge = installmentBadge(item, today);
-            return (
-              <li key={item.number} data-state={item.state}>
-                <span aria-hidden className={layout.step} data-state={item.state === 'PAID' ? 'DONE' : undefined}>
-                  {item.number}
-                </span>
-                <span className={layout.grow}>{formatDate(item.date)}</span>
-                <strong className={layout.num}>{formatExact(item.amount)}</strong>
-                <Badge label={badge.label} tone={badge.tone} />
-              </li>
-            );
-          })}
-        </ol>
-        <PlanFacts plan={plan} />
-        {plan.signature && <SignatureLine key={plan.id} planId={plan.id} signature={plan.signature} />}
-        {plan.canAct && isOpen(plan) && (
-          <div className={layout.inline}>
-            <Bouton variant="secondary" label="Modifier le plan" onPress={() => onRevise(plan)} />
-            <Bouton
-              variant="secondary"
-              label="Envoyer un rappel"
-              disabled={!remindable(plan)}
-              title={next(plan) ? undefined : 'Aucune échéance à venir'}
-              onPress={() => {
-                const due = next(plan);
-                if (due) remind(plan, due);
-              }}
-            />
-            {plan.canDelete ? (
-              <Bouton variant="danger-outline" label="Supprimer l’échéancier" onPress={() => discard(plan)} />
-            ) : (
-              <Bouton variant="danger-outline" label="Annuler le plan" onPress={() => cancel(plan)} />
-            )}
-          </div>
         )}
-        {/* Ended without ever being signed: nothing else to do with it. */}
-        {plan.canDelete && !isOpen(plan) && (
-          <div className={layout.inline}>
-            <Bouton variant="danger-outline" label="Supprimer l’échéancier" onPress={() => discard(plan)} />
-          </div>
-        )}
-        {refusal && <Alerte tone="danger" compact text={`Le rappel n’est pas parti : ${refusal}.`} />}
       </div>
-    </Carte>
+      <PlanFacts plan={plan} />
+      {plan.signature && <SignatureLine key={plan.id} planId={plan.id} signature={plan.signature} />}
+    </div>
+  );
+  const installments = (
+    <ol className={css.installments} aria-label="Mensualités">
+      {plan.installments.map((item) => {
+        const badge = installmentBadge(item, today);
+        return (
+          <li key={item.number} data-state={item.state}>
+            <span aria-hidden className={layout.step} data-state={item.state === 'PAID' ? 'DONE' : undefined}>
+              {item.number}
+            </span>
+            <span className={layout.grow}>{formatDate(item.date)}</span>
+            <strong className={layout.num}>{formatExact(item.amount)}</strong>
+            <Badge label={badge.label} tone={badge.tone} />
+          </li>
+        );
+      })}
+    </ol>
+  );
+  const actions = (
+    <>
+      {plan.canAct && isOpen(plan) && (
+        <>
+          <Bouton
+            variant="secondary"
+            label="Envoyer un rappel"
+            disabled={!remindable(plan)}
+            title={next(plan) ? undefined : 'Aucune échéance à venir'}
+            onPress={() => {
+              const due = next(plan);
+              if (due) remind(plan, due);
+            }}
+          />
+          <Bouton variant="secondary" label="Modifier le plan" onPress={() => onRevise(plan)} />
+          {!plan.canDelete && <Bouton variant="danger-outline" label="Annuler le plan" onPress={() => cancel(plan)} />}
+        </>
+      )}
+      {/* Never signed, open or ended. */}
+      {plan.canDelete && <Bouton variant="danger-outline" label="Supprimer l’échéancier" onPress={() => discard(plan)} />}
+    </>
+  );
+  const refused = refusal && <Alerte tone="danger" compact text={`Le rappel n’est pas parti : ${refusal}.`} />;
+  if (inList)
+    return (
+      <section id={`plan-${plan.id}`} aria-label={`Détail de l’échéancier de ${debtorName(plan)}`} className={css.detail}>
+        <div className={css.columns}>
+          {about}
+          {installments}
+        </div>
+        <div className={layout.inline}>
+          {actions}
+          <Bouton variant="ghost" label="Voir le débiteur" href={`/debiteurs/${plan.caseId}`} />
+        </div>
+        {refused}
+      </section>
+    );
+  return (
+    <div className={layout.stack}>
+      {about}
+      {installments}
+      {(plan.canDelete || (plan.canAct && isOpen(plan))) && <div className={layout.inline}>{actions}</div>}
+      {refused}
+    </div>
   );
 }
 

@@ -1,3 +1,4 @@
+import { startCall } from '@legarec/platform';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -11,6 +12,7 @@ import { call, mockApi, openAs, pick } from '../../testing';
 vi.mock('@legarec/platform', async (original) => ({ ...(await original<object>()), startCall: vi.fn(), openExternal: vi.fn() }));
 const server = mockApi();
 beforeEach(() => {
+  vi.mocked(startCall).mockClear();
   resetCalls();
   resetCases();
 });
@@ -139,6 +141,33 @@ describe('no call left (22/12/2026)', () => {
     expect(await screen.findByRole('button', { name: 'Appeler la campagne Retards 60 j +' })).toBeVisible();
     expect(asked[0]).toBeNull();
     expect(asked.some((id) => id !== null)).toBe(true);
+  });
+
+  it('dials a number on the keys or from the keyboard while the queue is empty', async () => {
+    server.use(http.get('/api/calls', () => HttpResponse.json(emptyQueue(null))));
+    openAs('cl', '/appels');
+    const field = await screen.findByRole('textbox', { name: 'Numéro à appeler' });
+    const keys = within(screen.getByRole('group', { name: 'Clavier téléphonique' }));
+    for (const key of ['0', '6', '1', '2']) await userEvent.click(keys.getByRole('button', { name: key }));
+    // Not a number yet: said, and nothing is called.
+    await userEvent.click(screen.getByRole('button', { name: 'Appeler' }));
+    expect(screen.getByText('Saisissez un numéro complet, par exemple 06 12 34 56 78.')).toBeVisible();
+    expect(startCall).not.toHaveBeenCalled();
+    await userEvent.click(keys.getByRole('button', { name: 'Effacer le dernier chiffre' }));
+    expect(field).toHaveValue('061');
+    // Typed from anywhere on the page: the field takes the focus, and Enter calls.
+    (document.activeElement as HTMLElement).blur();
+    await userEvent.keyboard('2345678{Enter}');
+    expect(field).toHaveFocus();
+    expect(vi.mocked(startCall).mock.calls.map(([number]) => number.replace(/\D/gu, ''))).toEqual(['0612345678']);
+  });
+
+  it('calls nothing from the keys while 3CX is out of reach', async () => {
+    server.use(http.get('/api/calls', () => HttpResponse.json({ ...emptyQueue(null), tcx: 'DOWN' })));
+    openAs('cl', '/appels');
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Numéro à appeler' }), '0612345678{Enter}');
+    expect(screen.getByRole('button', { name: 'Appeler' })).toBeDisabled();
+    expect(startCall).not.toHaveBeenCalled();
   });
 
   it('leads back to the whole queue from a filter without any call', async () => {

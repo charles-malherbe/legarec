@@ -1349,7 +1349,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
-            text: 'Le Développeur propose, modifie et rappelle les échéanciers de tous les dossiers, ceux d’un Directeur compris. Il agit en son nom (19/12/2026) : l’historique du dossier et le journal d’audit gardent son nom. Au-delà de la durée maximale, son plan part en validation chez le Responsable du recouvrement, seul à le valider. Le détail d’un plan s’ouvre sur son état, ce qui est payé, ce qui reste et la date de la prochaine échéance, avec une barre d’avancement ; chaque mensualité porte un badge : Payée, Impayée, En retard (date passée, paiement non reçu) ou À venir. Dans la liste, la colonne « Avancement » montre aussi le montant déjà payé.',
+            text: 'Le Développeur propose, modifie et rappelle les échéanciers de tous les dossiers, ceux d’un Directeur compris. Il agit en son nom (19/12/2026) : l’historique du dossier et le journal d’audit gardent son nom. Au-delà de la durée maximale, son plan part en validation chez le Responsable du recouvrement, seul à le valider. Le détail d’un plan s’ouvre sur son état, ce qui est payé, ce qui reste et la date de la prochaine échéance, avec une barre d’avancement ; chaque mensualité porte un badge : Payée, Impayée, En retard (date passée, paiement non reçu) ou À venir. Dans la liste, la colonne « Avancement » compte les mensualités payées.',
           },
         ],
       },
@@ -1370,7 +1370,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
-            text: 'Dans la liste « Plans de paiement », cliquez sur un débiteur pour voir ses échéances. La liste prend toute la largeur ; le détail s’affiche à côté sur un grand écran, sinon dessous.',
+            text: 'Depuis [Échéanciers](/echeanciers), « Nouvel échéancier » demande d’abord à quel débiteur le proposer : les dossiers les plus en retard s’affichent, la recherche trouve les autres. Un débiteur qui a déjà un plan en cours n’y figure pas : passez par « Modifier le plan ».',
           },
           {
             kind: 'note',
@@ -1424,6 +1424,10 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: 'Les « Demandes à valider » sont en haut de la page, au-dessus des filtres ; celles auxquelles vous pouvez répondre viennent en premier. Dans la liste « Plans de paiement », les plans en défaut sont en tête, puis les échéances les plus proches, et les plans clos à la fin. « Échéance attendue » montre la plus ancienne échéance non payée, le montant dû et le nombre de jours de retard ; « Reste à percevoir », ce qui n’est pas encore payé. Cliquez sur une ligne pour ouvrir le détail juste dessous : mensualités, mode de paiement, signature et actions ; un second clic le referme. En vue « Calendrier », le détail s’affiche sous le calendrier.',
+          },
+          {
+            kind: 'p',
             text: 'En tête de la page : « À percevoir » le mois prochain (son nom s’affiche, par exemple « À percevoir en janvier »), « Échéances honorées » (part des échéances échues des plans en cours qui sont payées), « Plans en défaut » et « À valider ».',
           },
           {
@@ -1472,7 +1476,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['enregistrer-un-paiement', 'espace-debiteur', 'roles-et-permissions'],
-    updated: '21/12/2026',
+    updated: '22/12/2026',
   },
   {
     slug: 'enregistrer-un-paiement',
@@ -1925,7 +1929,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Quand il ne reste aucun appel, la page dit « File d’appels terminée », avec les chiffres de votre journée, et propose la suite : « Lancer une campagne » (« Appeler » fait entrer ses dossiers dans votre file), « Prochains appels » (ceux de l’agenda après aujourd’hui) et « À faire en attendant » (vos autres priorités du jour, sans appel). Avec une campagne choisie, « Revenir aux appels du jour » la quitte. Dans la file, un filtre sans appel propose « Voir toute la file ».',
+            text: 'Quand il ne reste aucun appel, la page dit « File d’appels terminée », avec les chiffres de votre journée, et propose la suite : « Lancer une campagne » (« Appeler » fait entrer ses dossiers dans votre file), « Prochains appels » (ceux de l’agenda après aujourd’hui) et « À faire en attendant » (vos autres priorités du jour, sans appel). Avec une campagne choisie, « Revenir aux appels du jour » la quitte. « Composer un numéro » appelle n’importe quel numéro : cliquez sur les touches ou tapez-le au clavier, puis « Appeler » ou Entrée. L’appel part de votre application 3CX et n’est noté dans aucun dossier. Dans la file, un filtre sans appel propose « Voir toute la file ».',
           },
           {
             kind: 'p',
@@ -2015,7 +2019,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['recherche-et-raccourcis', 'agenda-des-relances'],
-    updated: '19/12/2026',
+    updated: '22/12/2026',
   },
   {
     slug: 'repondre-aux-e-mails',
