@@ -1,0 +1,52 @@
+name: android
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/android.yml'
+      - 'apps/mobile/**'
+      - 'infra/ci/android.sh'
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # No secret: the bundle for Google Play leaves here unsigned, and is signed elsewhere (docs/application-mobile.md).
+    # Actions are named by their digest, as in verifier.yml.
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - run: pnpm install --frozen-lockfile --filter @legarec/mobile
+      - run: pnpm --filter @legarec/mobile run sync
+      - name: Build
+        working-directory: apps/mobile/android
+        run: ./gradlew --no-daemon --warning-mode=summary :app:assembleDebug :app:assembleDebugAndroidTest :app:lintRelease :app:bundleRelease
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: legarec-android
+          path: |
+            apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+            apps/mobile/android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14
+      - name: Emulator
+        run: infra/ci/android.sh
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-screens
+          path: /tmp/ecrans/
+          retention-days: 14

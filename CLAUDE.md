@@ -26,6 +26,7 @@ TypeScript strict · pnpm + Turborepo · React 19.2 + Vite + **shadcn/ui** (Radi
 apps/espace        → espace.legarec.fr       (collaborateurs)
 apps/partenaires   → partenaires.legarec.fr  (créanciers)
 apps/paiement      → paiement.legarec.fr     (débiteurs)
+apps/mobile        → application Android de l'espace (Capacitor, docs/application-mobile.md)
 apps/api           → api.legarec.fr          (NestJS, seule porte d'accès aux données)
 packages/tokens    → tokens.css + thème Tailwind, polices locales
 packages/ui        → composants Legarec (noms français, props en anglais)

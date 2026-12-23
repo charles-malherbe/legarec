@@ -1,11 +1,24 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { openExternal, toTelHref } from './index';
+import { openExternal, saveFile, toTelHref } from './index';
 
 it('builds international tel links', () => {
   expect(toTelHref('01 87 88 02 98')).toBe('tel:+33187880298');
 });
 it('refuses non-https links', () => {
   expect(() => openExternal('javascript:alert(1)')).toThrow();
+});
+it('hands a file to the application for phones, which cannot download (24/12/2026)', async () => {
+  const share = vi.fn<(file: unknown) => Promise<void>>().mockResolvedValue();
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockReturnValue();
+  vi.stubGlobal('Capacitor', { Plugins: { Files: { share } } });
+  try {
+    saveFile(new Blob(['a;b'], { type: 'text/csv;charset=utf-8' }), 'export.csv');
+    await vi.waitFor(() => expect(share).toHaveBeenCalledWith({ name: 'export.csv', type: 'text/csv', data: btoa('a;b') }));
+    expect(click).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+    click.mockRestore();
+  }
 });
 it('compares the address typed on a case with the one the register gives (lot 8)', async () => {
   const { sameAddress } = await import('./publicData');

@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Legarec</string>
+    <string name="title_activity_main">Legarec</string>
+    <string name="package_name">fr.legarec.espace</string>
+    <string name="custom_url_scheme">fr.legarec.espace</string>
+    <string name="file_failed">Ce fichier n’a pas pu être ouvert. Réessayez.</string>
+</resources>
