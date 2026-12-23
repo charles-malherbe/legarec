@@ -20,6 +20,14 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    lint {
+        // The HTML report of lint 9.4.1 fails on this project (« Index 22 out of bounds »); an error still stops the build.
+        htmlReport false
+        xmlReport false
+        textReport true
+        // Versions follow the template of Capacitor, not the latest of each library.
+        disable 'GradleDependency', 'NewerVersionAvailable', 'AndroidGradlePluginVersion'
+    }
     buildTypes {
         release {
             minifyEnabled true

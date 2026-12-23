@@ -13,11 +13,11 @@
 
 ## Ce qu'elle ne fait pas encore
 - Notifications (il faut un projet Firebase), déverrouillage par empreinte ou visage, liens des e-mails ouverts dans l'application.
-- **Clé de sécurité** : pas proposée à la connexion dans l'application ; prendre le code de l'application d'authentification ou un code de secours.
+- **Clé de sécurité** : elle ne marche pas encore dans l’application ; à la connexion, prendre le code de l'application d'authentification ou un code de secours.
 - Consultation hors ligne : voulue ainsi, aucune donnée de débiteur ne reste sur le téléphone.
 
 ## Construire
-GitHub Actions (`.github/workflows/android.yml`) construit l'application sur chaque pull request qui la touche, puis l'essaie sur un émulateur (`infra/ci/android.sh`), avec la page de connexion publique seulement. Artefact `legarec-android` : `app-debug.apk` (à installer pour un essai) et `app-release.aab` (pour Google Play, **non signé**).
+GitHub Actions (`.github/workflows/android.yml`) construit l'application sur chaque pull request qui la touche, puis l'essaie sur un émulateur (`infra/ci/android.sh`), avec la page de connexion publique seulement. Artefacts : `legarec-essai` (`app-debug.apk`, à installer pour un essai) et `legarec-google-play` (`app-release.aab`, **non signé**).
 
 Sur un poste avec Android Studio 2026.1.4 ou plus récent :
 
