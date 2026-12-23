@@ -134,7 +134,7 @@ export const contactSuggestions = z.object({
   state: z.enum(['OFF', 'NOT_A_COMPANY', 'NEVER', 'READ']),
   checkedAt: z.iso.datetime().nullable(),
   /**
-   * « Chercher le numéro par SIRET » (22/12/2026), counted in the subscription of the firm: NONE, not possible (no key, no
+   * The search by SIRET (22/12/2026), started when the tab opens (23/12/2026) and counted in the subscription of the firm: NONE, not possible (no key, no
    * SIRET, not a company, case closed). READY: may be asked. RUNNING, then READ or FAILED; asked again only after a failure
    * or thirty days.
    */

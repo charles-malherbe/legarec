@@ -549,6 +549,27 @@ describe('the messages of a collaborator', () => {
     expect(await audits()).toEqual([{ entity_type: 'case', entity_id: test.s.cases.ofA, params: {} }]);
   });
 
+  it('are read at once on « Actualiser », one reading for all in fifteen seconds (23/12/2026)', async () => {
+    const queued = () => rows("SELECT 1 FROM outbox WHERE queue = 'imap' AND name = 'imap-read-now'").then((found) => found.length);
+    // Two slots may follow each other between two calls: at most one reading each.
+    const before = await queued();
+    const first = await call('officerA', 'POST', '/refresh');
+    expect(first).toMatchObject({ status: 202, body: { queued: true } });
+    const others = [await call('manager', 'POST', '/refresh'), await call('officerA', 'POST', '/refresh')];
+    expect(others.map((item) => item.status)).toEqual([202, 202]);
+    expect((await queued()) - before).toBeLessThanOrEqual(2);
+    expect([401, 403]).toContain((await call('partnerA', 'POST', '/refresh')).status);
+    // The time of the reading says it is done.
+    const last = (await inbox()).syncedAt;
+    await arrive('alba@legarec.fr', DEBTOR, { subject: 'Relève demandée' });
+    await worker.run();
+    // Done, not left to be published again.
+    expect(await rows("SELECT 1 FROM outbox WHERE name = 'imap-read-now' AND (done_at IS NULL OR failure IS NOT NULL)")).toEqual([]);
+    const after = await inbox();
+    expect(after.syncedAt).not.toBe(last);
+    expect(after.threads.some((thread) => thread.subject === 'Relève demandée')).toBe(true);
+  });
+
   it('count in the header what its labels say: to handle by category, automatic e-mails of the week (12/12/2026)', async () => {
     // Never read: said as such, never « 0 min ».
     expect((await inbox('officerB')).syncedMinutesAgo).toBeNull();

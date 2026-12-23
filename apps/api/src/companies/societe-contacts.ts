@@ -12,6 +12,8 @@ const SEARCHES = 'https://api.societe-contacts.com/api/v2/scraping';
 const TIMEOUT_MS = 10_000;
 /** The provider allows a reading every two seconds. */
 const GAP_MS = 2_000;
+/** And a search every ten seconds: they start by themselves since 23/12/2026, so they may come close together. */
+const SEARCH_GAP_MS = 10_000;
 export const CONTACTS_KEPT = 5;
 
 export interface PublishedContacts {
@@ -93,10 +95,12 @@ export type ContactsFetch = (
 
 export class SocieteContactsClient implements ContactDirectory {
   private next = 0;
+  private nextSearch = 0;
 
   constructor(
     private readonly http: ContactsFetch,
     private readonly gapMs = GAP_MS,
+    private readonly searchGapMs = SEARCH_GAP_MS,
   ) {}
 
   async contacts(siren: string, key: string): Promise<PublishedContacts | null> {
@@ -107,6 +111,10 @@ export class SocieteContactsClient implements ContactDirectory {
 
   async search(siret: string, key: string): Promise<number> {
     if (!/^\d{14}$/u.test(siret)) throw new Error('INVALID_SIRET');
+    const now = Date.now();
+    const at = Math.max(now, this.nextSearch);
+    this.nextSearch = at + this.searchGapMs;
+    if (at > now) await new Promise((resolve) => setTimeout(resolve, at - now));
     const read = started.safeParse(await this.ask(SEARCHES, key, { siren: siret }));
     if (!read.success) throw new Error('PROVIDER_FAILED');
     return read.data.data.id;

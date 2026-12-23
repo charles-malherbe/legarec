@@ -172,6 +172,7 @@ export function EmailsPage() {
         statsLabel="Indicateurs e-mails"
         stats={headStats(data, !!error)}
         actions={[
+          { label: 'Actualiser', icon: 'refresh', loading: mailbox.refreshing, onPress: () => void mailbox.refresh() },
           { label: 'Modèles', href: '/parametres/modeles' },
           {
             label: 'Rédiger',

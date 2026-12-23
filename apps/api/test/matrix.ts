@@ -1132,6 +1132,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ to: 'prospect@exemple.test', subject: 'Bonjour', paragraphs: ['Bonjour.'], caseId: null, statement: false }),
     expect: withCases(409),
   },
+  'POST /staff/emails/refresh': { expect: withCases(202) },
   'POST /staff/emails/recipients': { body: () => ({ query: 'test' }), expect: withCases(200) },
   // A case nobody knows, a subject nobody asked.
   'POST /staff/emails/ai-subject': { body: () => ({ caseId: randomUUID(), text: 'Bonjour, voici votre proposition.' }), expect: withCases(404) },

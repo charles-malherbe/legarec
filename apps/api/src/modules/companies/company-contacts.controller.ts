@@ -60,13 +60,14 @@ export class CompanyContactsController {
     if (state === 'READ') throw conflict('CONTACTS_RECENT');
     // A reading counts in the subscription of the firm.
     await this.limits.take({ name: 'company-contacts', max: 1, seconds: 600 }, debtorId);
-    await this.limits.take({ name: 'company-contacts-user', max: 60, seconds: 3600 }, (currentActor() as StaffActor).userId);
+    await this.limits.take({ name: 'company-contacts-user', max: 120, seconds: 3600 }, (currentActor() as StaffActor).userId);
     await this.outbox.add({ queue: 'checks', name: 'company-contacts', payload: { debtor: debtorId } });
   }
 
   /**
-   * « Chercher le numéro par SIRET » (22/12/2026): asked by a click only, as each search counts in the subscription of the
-   * firm. 409 as above; CONTACTS_RECENT while one runs, and for thirty days once it has answered.
+   * The search of the e-mails and phones by SIRET (22/12/2026): asked when the tab opens (23/12/2026), then by a click after
+   * a failure. Each one counts in the subscription of the firm: 409 as above, CONTACTS_RECENT while one runs, and for thirty
+   * days once it has answered.
    */
   @Post('search')
   @ActsOnCases()
@@ -81,7 +82,7 @@ export class CompanyContactsController {
     if (state === 'OFF') throw conflict('CONTACTS_OFF');
     if (search !== 'READY' && search !== 'FAILED') throw conflict('CONTACTS_RECENT');
     await this.limits.take({ name: 'company-contacts-search', max: 1, seconds: 120 }, siret);
-    await this.limits.take({ name: 'company-contacts-user', max: 60, seconds: 3600 }, (currentActor() as StaffActor).userId);
+    await this.limits.take({ name: 'company-contacts-user', max: 120, seconds: 3600 }, (currentActor() as StaffActor).userId);
     await this.outbox.add({ queue: 'checks', name: 'company-contacts-search', payload: { case: id } });
   }
 

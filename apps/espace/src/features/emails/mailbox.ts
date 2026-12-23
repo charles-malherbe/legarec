@@ -56,6 +56,9 @@ export const AUTO_STATUS: Record<AutomaticEmail['status'], readonly [string, Ton
 
 /** After this long without a draft, the screen stops reading again: the worker may be stopped. */
 export const DRAFT_WAIT_MS = 90_000;
+/** How long « Actualiser » waits for the worker, then for the other mailboxes once this one is read (23/12/2026). */
+export const SYNC_WAIT_MS = 45_000;
+export const SYNC_LAST_MS = 2_000;
 /** Beyond this, the last reading of the mailbox is said late. */
 export const SYNC_LATE_MINUTES = 15;
 /** The answers left this hour from the mailbox, at or below which the screen warns, as the new message does. */

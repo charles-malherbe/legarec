@@ -168,7 +168,7 @@ it('filters the documents by the active creditor of the menu alone (04/12/2026)'
 it('says why « Envoyer » was refused, under the document (question 210)', async () => {
   openAs('cl', '/documents');
   server.use(http.post('/api/documents/:id/send', () => HttpResponse.json({ code: 'CONTACT_CAP' }, { status: 409 })));
-  await userEvent.click(await screen.findByRole('button', { name: /^(?!Télécharger ).*Relance n°2 – Bâtiplus SAS/ }));
+  await userEvent.click(await screen.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS/ }));
   await userEvent.click(screen.getByRole('button', { name: 'Envoyer' }));
   await userEvent.click((await inDialog()).getByRole('button', { name: 'Envoyer' }));
   expect(await screen.findByText(/^Le document n’est pas parti : /)).toBeVisible();
@@ -193,7 +193,7 @@ it('offers no group action to the manager (06/12/2026)', async () => {
 it('opens the original of a letter with the access code for the Director alone, after a confirmation (question 118)', async () => {
   openAs('ad', '/documents');
   // The latest documents come first (06/12/2026): the formal notice is picked in the list.
-  await userEvent.click(await screen.findByRole('button', { name: /^(?!Télécharger ).*Mise en demeure – Charpentes Bellet/ }));
+  await userEvent.click(await screen.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Mise en demeure – Charpentes Bellet/ }));
   await userEvent.click(await screen.findByRole('button', { name: 'Original avec code' }));
   const dialog = await screen.findByRole('alertdialog', { name: 'Télécharger l’original avec le code d’accès ?' });
   expect(within(dialog).getByText('Mise en demeure – Charpentes Bellet.pdf')).toBeVisible();
@@ -244,10 +244,12 @@ it('filters by « Statut », counts each category under it, and says when nothin
 it('sorts by name and shows the document picked while it is in the list, else the first one (06/12/2026)', async () => {
   openAs('cl', '/documents');
   const list = await listed();
-  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger ).*Relance n°2 – Bâtiplus SAS/ }));
+  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS/ }));
   expect(await detail('Relance n°2 – Bâtiplus SAS.pdf')).toBeVisible();
   await userEvent.selectOptions(list.getByRole('combobox', { name: 'Trier par' }), 'name');
-  await waitFor(() => expect(list.getAllByRole('button', { name: /^(?!Télécharger ).*\.(pdf|docx)/ })[0]).toHaveAccessibleName(/Avis de virement 20-11-2026/));
+  await waitFor(() =>
+    expect(list.getAllByRole('button', { name: /^(?!Télécharger |Supprimer ).*\.(pdf|docx)/ })[0]).toHaveAccessibleName(/Avis de virement 20-11-2026/),
+  );
   expect(await detail('Relance n°2 – Bâtiplus SAS.pdf')).toBeVisible();
   await userEvent.selectOptions(list.getByRole('combobox', { name: 'Statut' }), 'TO_FILE');
   expect(await detail('Échéancier 4 mois – SCI Les Tilleuls.pdf')).toBeVisible();
@@ -255,9 +257,9 @@ it('sorts by name and shows the document picked while it is in the list, else th
 it('goes back from the detail to the document in the list (06/12/2026)', async () => {
   openAs('cl', '/documents');
   const list = await listed();
-  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger ).*Relance n°2 – Bâtiplus SAS/ }));
+  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS/ }));
   await userEvent.click(screen.getByRole('button', { name: 'Retour à la liste' }));
-  expect(list.getByRole('button', { name: /^(?!Télécharger ).*Relance n°2 – Bâtiplus SAS/ })).toHaveFocus();
+  expect(list.getByRole('button', { name: /^(?!Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS/ })).toHaveFocus();
 });
 it('answers one page at a time, and the last one for a page beyond it (06/12/2026)', async () => {
   const page = async (filters: string) =>
@@ -271,17 +273,17 @@ it('answers one page at a time, and the last one for a page beyond it (06/12/202
 it('says the last sending of a document under « Suivi », and nothing before one (06/12/2026)', async () => {
   openAs('cl', '/documents');
   const list = await listed();
-  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger ).*Quittance 12 500 €/ }));
+  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Quittance 12 500 €/ }));
   // On its row, and in the detail.
   expect(await screen.findAllByText('Courrier simple · envoyé le 20/11/2026')).toHaveLength(2);
-  await userEvent.click(list.getByRole('button', { name: /^(?!Télécharger ).*F-2026-0712/ }));
+  await userEvent.click(list.getByRole('button', { name: /^(?!Télécharger |Supprimer ).*F-2026-0712/ }));
   await detail('F-2026-0712.pdf');
   expect(screen.queryByText('Suivi')).toBeNull();
 });
 it('has no axe violation, with its filters and the detail of a document (06/12/2026)', async () => {
   const { container } = openAs('ad', '/documents');
   const list = await listed();
-  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger ).*Mise en demeure – Charpentes Bellet/ }));
+  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Mise en demeure – Charpentes Bellet/ }));
   await userEvent.click(screen.getByRole('button', { name: /^Historique/ }));
   await screen.findByRole('list', { name: 'Historique du document' });
   expect(await axeViolations(container)).toEqual([]);
@@ -295,30 +297,30 @@ it('offers no action the API would refuse, and says why (11/12/2026)', async () 
       .queryAllByRole('button', { name: /^(Partager au créancier|Envoyer)$/ })
       .map((button) => button.textContent);
   // Of a case one acts on: both.
-  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger ).*Relance n°2 – Bâtiplus SAS/ }));
+  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS/ }));
   await detail('Relance n°2 – Bâtiplus SAS.pdf');
   expect(actions()).toEqual(['Partager au créancier', 'Envoyer']);
   expect(screen.getByText('Non partagé')).toBeVisible();
   // To be filed: neither.
-  await userEvent.click(list.getByRole('button', { name: /^(?!Télécharger ).*Mise en demeure – Charpentes Bellet/ }));
+  await userEvent.click(list.getByRole('button', { name: /^(?!Télécharger |Supprimer ).*Mise en demeure – Charpentes Bellet/ }));
   expect(await screen.findByText('Rattachez ce document à un dossier pour le partager ou l’envoyer.')).toBeVisible();
   expect(actions()).toEqual([]);
   // A Word file is shared, never posted; one under analysis waits; one already shared is not shared again.
-  await userEvent.click(list.getByRole('button', { name: /^(?!Télécharger ).*Proposition d’échéancier – Bâtiplus SAS/ }));
+  await userEvent.click(list.getByRole('button', { name: /^(?!Télécharger |Supprimer ).*Proposition d’échéancier – Bâtiplus SAS/ }));
   expect(await screen.findByText('Seul un PDF part par courrier.')).toBeVisible();
   expect(actions()).toEqual(['Partager au créancier']);
-  await userEvent.click(list.getByRole('button', { name: /^(?!Télécharger ).*Avis de virement 20-11-2026/ }));
+  await userEvent.click(list.getByRole('button', { name: /^(?!Télécharger |Supprimer ).*Avis de virement 20-11-2026/ }));
   expect(await screen.findByText('Le téléchargement, le partage et l’envoi attendent la fin de l’analyse antivirus.')).toBeVisible();
   expect(actions()).toEqual([]);
   expect(screen.getByRole('button', { name: 'Télécharger' })).toBeDisabled();
-  await userEvent.click(list.getByRole('button', { name: /^(?!Télécharger ).*Quittance 12 500 €/ }));
+  await userEvent.click(list.getByRole('button', { name: /^(?!Télécharger |Supprimer ).*Quittance 12 500 €/ }));
   expect(await screen.findByText('Créancier · le 20/11/2026, Débiteur')).toBeVisible();
   expect(actions()).toEqual(['Envoyer']);
 });
 it('offers the Director no action on the document of a case he only reads (11/12/2026)', async () => {
   openAs('ad', '/documents');
   const list = await listed();
-  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger ).*BL-2026-10-02/ }));
+  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*BL-2026-10-02/ }));
   expect(await screen.findByText('Lecture seule : ce dossier est suivi par un autre collaborateur.')).toBeVisible();
   const aside = within(screen.getByRole('complementary', { name: 'Aperçu du document' }));
   expect(aside.queryByRole('button', { name: 'Partager au créancier' })).toBeNull();
@@ -328,7 +330,7 @@ it('offers the Director no action on the document of a case he only reads (11/12
 it('opens the history on a line of its own, never squeezed beside the buttons (11/12/2026)', async () => {
   openAs('cl', '/documents');
   const list = await listed();
-  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger ).*Relance n°2 – Bâtiplus SAS/ }));
+  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS/ }));
   await userEvent.click(await screen.findByRole('button', { name: /^Historique/ }));
   const panel = (await screen.findByRole('list', { name: 'Historique du document' })).parentElement!;
   // jsdom lays nothing out: the class that gives it the whole line.
@@ -345,7 +347,7 @@ it('reads a long history page by page, 10 events at a time (14/12/2026)', async 
   );
   openAs('cl', '/documents');
   const list = await listed();
-  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger ).*Relance n°2 – Bâtiplus SAS/ }));
+  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS/ }));
   await userEvent.click(await screen.findByRole('button', { name: 'Historique (30)' }));
   const history = await screen.findByRole('list', { name: 'Historique du document' });
   expect(within(history).getAllByRole('listitem')).toHaveLength(10);
@@ -363,7 +365,7 @@ it('reads a long history page by page, 10 events at a time (14/12/2026)', async 
 it('shows the document shared as soon as it is (11/12/2026)', async () => {
   openAs('cl', '/documents');
   const list = await listed();
-  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger ).*Relance n°2 – Bâtiplus SAS/ }));
+  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS/ }));
   await userEvent.click(await screen.findByRole('button', { name: 'Partager au créancier' }));
   await userEvent.click((await inDialog()).getByRole('button', { name: 'Partager' }));
   const aside = within(screen.getByRole('complementary', { name: 'Aperçu du document' }));
@@ -375,7 +377,7 @@ it('reads a PDF in the viewer, from its file alone (06/12/2026, 11/12/2026)', as
   drawing();
   openAs('cl', '/documents');
   const list = await listed();
-  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger ).*Relance n°2 – Bâtiplus SAS/ }));
+  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS/ }));
   expect(await screen.findByRole('region', { name: 'Relance n°2 – Bâtiplus SAS.pdf' })).toBeVisible();
   expect(new TextDecoder().decode(viewer.opened.at(-1)).startsWith('%PDF-1.4')).toBe(true);
 });
@@ -383,7 +385,7 @@ it('opens two documents in windows, to compare them (11/12/2026)', async () => {
   drawing();
   openAs('cl', '/documents');
   const list = await listed();
-  for (const name of [/^(?!Télécharger ).*Relance n°2 – Bâtiplus SAS/, /^(?!Télécharger ).*F-2026-0712/]) {
+  for (const name of [/^(?!Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS/, /^(?!Télécharger |Supprimer ).*F-2026-0712/]) {
     await userEvent.click(await list.findByRole('button', { name }));
     await userEvent.click(await screen.findByRole('button', { name: 'Ouvrir dans une fenêtre' }));
   }
@@ -402,7 +404,7 @@ it('opens on demand the preview of a document outside one’s cases, noted in th
     openAs('cl', '/documents');
     const list = await listed();
     // To be filed, on no case.
-    await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger ).*Mise en demeure – Charpentes Bellet/ }));
+    await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Mise en demeure – Charpentes Bellet/ }));
     expect(await screen.findByText(/l’ouverture de son aperçu est inscrite au journal d’audit, comme un téléchargement/)).toBeVisible();
     expect(files).toEqual([]);
     await userEvent.click(screen.getByRole('button', { name: 'Afficher l’aperçu' }));
@@ -415,12 +417,12 @@ it('opens on demand the preview of a document outside one’s cases, noted in th
 it('says why a Word file, a file under analysis or a browser that draws nothing shows no preview (06/12/2026)', async () => {
   openAs('cl', '/documents');
   const list = await listed();
-  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger ).*Proposition d’échéancier – Bâtiplus SAS/ }));
+  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Proposition d’échéancier – Bâtiplus SAS/ }));
   expect(await screen.findByText('Un fichier Word ne s’affiche pas ici : téléchargez-le pour l’ouvrir.')).toBeVisible();
-  await userEvent.click(list.getByRole('button', { name: /^(?!Télécharger ).*Avis de virement 20-11-2026/ }));
+  await userEvent.click(list.getByRole('button', { name: /^(?!Télécharger |Supprimer ).*Avis de virement 20-11-2026/ }));
   expect(await screen.findByText('Aperçu disponible après l’analyse')).toBeVisible();
   // jsdom, as a browser without canvas.
-  await userEvent.click(list.getByRole('button', { name: /^(?!Télécharger ).*Relance n°2 – Bâtiplus SAS/ }));
+  await userEvent.click(list.getByRole('button', { name: /^(?!Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS/ }));
   expect(await screen.findByText('Ce navigateur ne dessine pas les aperçus : téléchargez le document.')).toBeVisible();
 });
 it('gives the file once analysed, and says whose reading the audit notes (06/12/2026)', async () => {
@@ -440,10 +442,10 @@ it('files a document « À classer » in an open case one acts on, after a confi
   const { container } = openAs('cl', '/documents');
   const list = await listed();
   // A document of a case joins no other.
-  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger ).*Relance n°2 – Bâtiplus SAS/ }));
+  await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS/ }));
   await detail('Relance n°2 – Bâtiplus SAS.pdf');
   expect(screen.queryByRole('button', { name: 'Rattacher à un dossier' })).toBeNull();
-  await userEvent.click(list.getByRole('button', { name: /^(?!Télécharger ).*PV saisie-attribution – Transports Lemaire/ }));
+  await userEvent.click(list.getByRole('button', { name: /^(?!Télécharger |Supprimer ).*PV saisie-attribution – Transports Lemaire/ }));
   await userEvent.click(await screen.findByRole('button', { name: 'Rattacher à un dossier' }));
   await userEvent.type(screen.getByRole('searchbox', { name: 'Dossier' }), 'Bâtiplus');
   const offered = await screen.findByRole('list', { name: 'Dossiers proposés' });
@@ -478,17 +480,19 @@ it('puts a document in the trash, gives it back, and keeps a proof (17/12/2026)'
   openAs('cl', '/documents');
   const list = await screen.findByRole('region', { name: 'Liste des documents' });
   // A letter sent by registered post is a proof: no button, the reason instead.
-  await userEvent.click(await within(list).findByRole('button', { name: /^(?!Télécharger ).*Relance n°2 – Bâtiplus SAS\.pdf/ }));
+  await userEvent.click(await within(list).findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS\.pdf/ }));
   const aside = within(screen.getByRole('complementary', { name: 'Aperçu du document' }));
-  expect(aside.queryByRole('button', { name: 'Mettre à la corbeille' })).toBeNull();
-  expect(aside.getByText(/Ne peut pas aller à la corbeille : le document sert de preuve/)).toBeVisible();
-  await userEvent.click(within(list).getByRole('button', { name: /^(?!Télécharger ).*Échéancier 4 mois – SCI Les Tilleuls\.pdf/ }));
-  await userEvent.click(aside.getByRole('button', { name: 'Mettre à la corbeille' }));
+  expect(aside.queryByRole('button', { name: 'Supprimer' })).toBeNull();
+  expect(aside.getByText(/Ne peut pas être supprimé : le document sert de preuve/)).toBeVisible();
+  await userEvent.click(within(list).getByRole('button', { name: /^(?!Télécharger |Supprimer ).*Échéancier 4 mois – SCI Les Tilleuls\.pdf/ }));
+  await userEvent.click(aside.getByRole('button', { name: 'Supprimer' }));
   const dialog = await inDialog();
   expect(dialog.getByText(/pendant 30 jours/)).toBeVisible();
-  await userEvent.click(dialog.getByRole('button', { name: 'Mettre à la corbeille' }));
-  expect(await screen.findByText('Document mis à la corbeille.')).toBeVisible();
-  await waitFor(() => expect(within(list).queryByRole('button', { name: /^(?!Télécharger ).*Échéancier 4 mois – SCI Les Tilleuls\.pdf/ })).toBeNull());
+  await userEvent.click(dialog.getByRole('button', { name: 'Supprimer' }));
+  expect(await screen.findByText('Document supprimé, gardé dans la corbeille.')).toBeVisible();
+  await waitFor(() =>
+    expect(within(list).queryByRole('button', { name: /^(?!Télécharger |Supprimer ).*Échéancier 4 mois – SCI Les Tilleuls\.pdf/ })).toBeNull(),
+  );
   // « Corbeille »: the document, who put it there, the day it is erased; « Restaurer » puts it back.
   await userEvent.click(screen.getByRole('button', { name: 'Corbeille' }));
   const trash = within(await screen.findByRole('table', { name: 'Documents dans la corbeille' }));
@@ -497,14 +501,29 @@ it('puts a document in the trash, gives it back, and keeps a proof (17/12/2026)'
   await userEvent.click(trash.getByRole('button', { name: 'Restaurer « Échéancier 4 mois – SCI Les Tilleuls.pdf »' }));
   expect(await screen.findByText('La corbeille est vide')).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: /^Tous les documents/ }));
-  expect(await screen.findByRole('button', { name: /^(?!Télécharger ).*Échéancier 4 mois – SCI Les Tilleuls\.pdf/ })).toBeVisible();
+  expect(await screen.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Échéancier 4 mois – SCI Les Tilleuls\.pdf/ })).toBeVisible();
   expect(await axeViolations(document.body)).toEqual([]);
+});
+it('deletes from the line, once confirmed; a proof says why it stays (23/12/2026)', async () => {
+  openAs('cl', '/documents');
+  const list = within(await screen.findByRole('region', { name: 'Liste des documents' }));
+  const proof = (await list.findAllByRole('button', { name: /^Supprimer .*Relance n°2 – Bâtiplus SAS\.pdf/ }))[0]!;
+  expect(proof).toBeDisabled();
+  await userEvent.click(list.getByRole('button', { name: 'Supprimer Échéancier 4 mois – SCI Les Tilleuls.pdf' }));
+  const dialog = await inDialog();
+  expect(dialog.getByText('Échéancier 4 mois – SCI Les Tilleuls.pdf')).toBeVisible();
+  await userEvent.click(dialog.getByRole('button', { name: 'Supprimer' }));
+  expect(await screen.findByText('Document supprimé, gardé dans la corbeille.')).toBeVisible();
+  await waitFor(() => expect(list.queryByRole('button', { name: 'Supprimer Échéancier 4 mois – SCI Les Tilleuls.pdf' })).toBeNull());
+  // « Annuler » puts it back at once.
+  await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+  expect(await list.findByRole('button', { name: 'Supprimer Échéancier 4 mois – SCI Les Tilleuls.pdf' })).toBeEnabled();
 });
 it('never shows the trash to a claims officer', async () => {
   openAs('hb', '/documents');
   await screen.findByRole('region', { name: 'Liste des documents' });
   expect(screen.queryByRole('button', { name: 'Corbeille' })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Mettre à la corbeille' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Supprimer/ })).toBeNull();
 });
 it('downloads from the line and opens the case from the debtor (22/12/2026)', async () => {
   openAs('cl', '/documents');

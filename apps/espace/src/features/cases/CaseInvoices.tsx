@@ -13,6 +13,7 @@ import {
   Bouton,
   Carte,
   ChoixPastille,
+  FenetreModale,
   FiltrePastilles,
   Identifiant,
   Pastille,
@@ -61,8 +62,14 @@ export const ticketLines = (figures: InvoiceFigures, { whole = false } = {}): Li
     : []),
 ];
 
-/** What one invoice says, opened under its row (22/12/2026): its dates, what is already paid, and the sum of its amounts. */
-function InvoiceDetail({ invoice }: { invoice: Invoice }) {
+/**
+ * What one invoice says, in a window (23/12/2026; under its row before): its status, its dates, what is already paid and the
+ * sum of its amounts; the others of the list, one after the other, without closing it.
+ */
+function InvoiceDetail({ rows, id, onPick, onClose }: { rows: Invoice[]; id: string; onPick: (id: string) => void; onClose: () => void }) {
+  const index = rows.findIndex((row) => row.id === id);
+  const invoice = rows[index];
+  if (!invoice) return null;
   const { total, paid, left } = invoice.figures;
   const share = total > 0 ? Math.floor((paid / total) * 100) : 0;
   const late = left > 0 && invoice.daysLate > 0;
@@ -72,9 +79,22 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
     ['Retard', late ? `${invoice.daysLate} jour${invoice.daysLate > 1 ? 's' : ''}` : left > 0 ? 'Aucun' : '—'],
     ...(invoice.waived > 0 ? [['Principal retiré', euros(invoice.waived)] as [string, string]] : []),
   ];
+  const go = (step: number) => {
+    const next = rows[index + step];
+    if (next) onPick(next.id);
+  };
   return (
-    <section id={`facture-${invoice.id}`} aria-label={`Détail de la facture ${invoice.number}`} className={css.detail}>
+    <FenetreModale
+      open
+      size="form"
+      title={`Facture ${invoice.number}`}
+      description={`Réf. facture ${invoiceReferenceText(invoice.reference)}`}
+      onClose={onClose}
+    >
       <div className={layout.stack}>
+        <span>
+          <Pastille label={INVOICE_STATE_LABELS[invoice.state]} tone={INVOICE_STATE_TONES[invoice.state]} />
+        </span>
         <dl className={layout.facts}>
           {facts.map(([label, value]) => (
             <div key={label}>
@@ -92,15 +112,24 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
             <Progression value={share} tone="success" size="md" label={`Part payée de la facture ${invoice.number}`} />
           </div>
         )}
+        <TicketMontants caption={`Montants de la facture ${invoice.number}`} hideCaption lines={ticketLines(invoice.figures)} />
+        {rows.length > 1 && (
+          <div className={css.others}>
+            <Bouton variant="secondary" size="sm" icon="chevron-left" label="Précédente" disabled={index === 0} onPress={() => go(-1)} />
+            <span role="status" className={layout.muted}>
+              Facture {index + 1} sur {rows.length}
+            </span>
+            <Bouton variant="secondary" size="sm" iconRight="chevron-right" label="Suivante" disabled={index === rows.length - 1} onPress={() => go(1)} />
+          </div>
+        )}
       </div>
-      <TicketMontants caption={`Montants de la facture ${invoice.number}`} list lines={ticketLines(invoice.figures)} />
-    </section>
+    </FenetreModale>
   );
 }
 
 /**
- * The invoices of the case (17/12/2026): their number and their Legarec reference, what is left to pay, their status, set
- * from the line by whoever acts on the case (« Annuler » in the toast); each opens its detail under its row.
+ * The invoices of the case (17/12/2026): their number and their Legarec reference, their principal and their total, their status, set
+ * from the line by whoever acts on the case (« Annuler » in the toast); each opens its detail in a window.
  */
 export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: (invoice: CaseDetail['invoices'][number]) => ReactNode }) {
   const change = useChange();
@@ -170,11 +199,9 @@ export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: 
         tight="fit"
         rows={rows}
         rowId={(row) => row.id}
-        activeRowId={detail ?? undefined}
         emptyTitle="Aucune facture avec ce statut"
-        // A click anywhere on the row opens its detail, right under it (22/12/2026).
+        // A click anywhere on the row opens its detail (22/12/2026), in a window (23/12/2026).
         opens="detail"
-        detail={(row) => detail === row.id && <InvoiceDetail invoice={row} />}
         columns={[
           // The number of the creditor, its Legarec reference under it (17/12/2026), then its comments once it has some: their
           // count opens the tab, filtered on the invoice (under the number since 20/12/2026, so that the row fits).
@@ -186,7 +213,7 @@ export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: 
                 <strong>
                   <Identifiant value={row.number} />
                 </strong>
-                <span className={layout.hint}>Réf. facture {invoiceReferenceText(row.reference)}</span>
+                <span className={`${layout.hint} ${css.reference}`}>Réf. facture {invoiceReferenceText(row.reference)}</span>
                 {comments && <span>{comments(row)}</span>}
               </span>
             ),
@@ -198,18 +225,19 @@ export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: 
             value: (row) => ({ text: formatDate(row.due), sub: row.figures.left > 0 && row.daysLate > 0 ? `${row.daysLate} j de retard` : undefined }),
           },
           {
+            key: 'principal',
+            label: 'Montant principal',
+            align: 'right',
+            sortValue: (row) => row.figures.principal,
+            value: (row) => ({ text: euros(row.figures.principal), sub: row.waived > 0 ? `${euros(row.waived)} retirés` : undefined }),
+          },
+          // The same total as in the sum under the list (23/12/2026); what is left of it once something was paid.
+          {
             key: 'total',
             label: 'Total à payer',
             align: 'right',
             sortValue: (row) => row.figures.total,
-            value: (row) => ({ text: euros(row.figures.total), sub: row.waived > 0 ? `${euros(row.waived)} retirés` : undefined }),
-          },
-          {
-            key: 'left',
-            label: 'Reste à payer',
-            align: 'right',
-            sortValue: (row) => row.figures.left,
-            value: (row) => ({ text: euros(row.figures.left), strong: true, sub: row.figures.paid > 0 ? `${euros(row.figures.paid)} payés` : undefined }),
+            value: (row) => ({ text: euros(row.figures.total), strong: true, sub: row.figures.paid > 0 ? `reste\u00a0${euros(row.figures.left)}` : undefined }),
           },
           {
             key: 'state',
@@ -230,19 +258,12 @@ export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: 
             key: 'detail',
             label: 'Détail',
             render: (row) => (
-              <Bouton
-                variant="link"
-                size="sm"
-                label={detail === row.id ? 'Masquer' : 'Détail'}
-                ariaLabel={`${detail === row.id ? 'Masquer' : 'Voir'} le détail de la facture ${row.number}`}
-                expanded={detail === row.id}
-                controls={`facture-${row.id}`}
-                onPress={() => setDetail(detail === row.id ? null : row.id)}
-              />
+              <Bouton variant="secondary" size="sm" label="Détail" ariaLabel={`Voir le détail de la facture ${row.number}`} onPress={() => setDetail(row.id)} />
             ),
           },
         ]}
       />
+      {detail && <InvoiceDetail rows={rows} id={detail} onPick={setDetail} onClose={() => setDetail(null)} />}
       <div className={css.tickets}>
         <TicketMontants
           caption={`Total des ${data.invoices.length > 1 ? `${data.invoices.length} factures` : 'factures'} du dossier`}

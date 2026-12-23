@@ -222,6 +222,22 @@ export async function readMailboxes(asWorker: Run, parts: Omit<EmailParts, 'rend
   return read;
 }
 
+/**
+ * « Actualiser » (23/12/2026): the mailboxes read at once, by the same code as the clock. A task has its own name: one that
+ * bore the name of the schedule would never be marked as done. Repeatable: each message is written once.
+ */
+export const mailboxReadingJobs = (read: () => Promise<unknown>): Record<string, JobDefinition> => ({
+  'imap-read-now': {
+    from: ['STAFF'],
+    repeatable: true,
+    run: async ({ authorize }) => {
+      // Whoever asked still has an account in service.
+      await authorize(() => Promise.resolve(true));
+      await read();
+    },
+  },
+});
+
 async function record(tx: Transaction, vault: Vault, box: BoxToRead, mail: IncomingMail) {
   if (!mail.from || mail.from.length < 3) return;
   const messageId = mail.messageId ?? `<uid-${String(box.imap_uidvalidity ?? 0)}-${mail.uid}@${DOMAIN}>`;

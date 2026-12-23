@@ -418,7 +418,12 @@ const mayGiveCapReason = (session: Session, reason: string | undefined) => reaso
  * `failNext`: the next answer is refused by OVH once queued (shown « non envoyée » on the thread, as the API says it later).
  * `refuseNext`: the next message, answer or forward is refused by the API with this code (`NO_MAILBOX`, `NOT_A_CONTACT`…).
  */
-export const mailState: { failNext: boolean; sentThisHour: number; refuseNext: string | null } = { failNext: false, sentThisHour: 12, refuseNext: null };
+export const mailState: { failNext: boolean; sentThisHour: number; refuseNext: string | null; syncedAt: string } = {
+  failNext: false,
+  sentThisHour: 12,
+  refuseNext: null,
+  syncedAt: new Date(Date.now() - 60_000).toISOString(),
+};
 /** The status of each code the API refuses a message with. */
 const REFUSAL_STATUS: Record<string, number> = { NO_MAILBOX: 409, QUOTA: 429, CONTACT_CAP: 409 };
 /** The refusal asked by a test, once. */
@@ -600,7 +605,8 @@ export const messageHandlers = [
           sentThisHour: mailState.sentThisHour,
           hourlyQuota: 180,
         },
-        syncedMinutesAgo: 1,
+        syncedMinutesAgo: Math.floor((Date.now() - Date.parse(mailState.syncedAt)) / 60_000),
+        syncedAt: mailState.syncedAt,
         threads: visible.map((item) => ({ ...item, canAct: mayAnswer(session, item.caseId) })),
         total: session.role === 'CLAIMS_OFFICER' ? visible.length : 128,
         drafts: draftsOf(session).map((item) => {
@@ -616,6 +622,14 @@ export const messageHandlers = [
         folders: { inbox: 12, drafts: draftsOf(session).length, automatic: session.role === 'CLAIMS_OFFICER' ? 2 : 48 },
         stats: { unread: 12, todo: 4, delay: '3 h 20', automatic: 34 },
       });
+    }),
+  ),
+  // « Actualiser »: read at once in the demonstration.
+  http.post(
+    '/api/emails/refresh',
+    guarded(readsCases, () => {
+      mailState.syncedAt = new Date().toISOString();
+      return HttpResponse.json({ queued: true }, { status: 202 });
     }),
   ),
   http.post(

@@ -58,7 +58,7 @@ import { SettingValues } from '../src/modules/settings/values';
 import { Vault } from '../src/modules/vault/vault';
 import { mailboxJobs } from '../src/modules/mailboxes/mailboxes.jobs';
 import { SimulatedMailApi, type JsonClient } from '../src/modules/mailboxes/ovh';
-import { staffEmailJobs } from '../src/modules/emails/emails.jobs';
+import { mailboxReadingJobs, readMailboxes, staffEmailJobs } from '../src/modules/emails/emails.jobs';
 import { SimulatedMailServer } from '../src/modules/emails/mail-server';
 import { SimulatedSmsApi } from '../src/modules/sms/sms-api';
 import { smsJobs } from '../src/modules/sms/sms.jobs';
@@ -396,6 +396,16 @@ export function startMailWorker(
       }),
     },
     documents: documentJobs(storageFor(test.config), new SimulatedScanner()),
+    // « Actualiser » in E-mails (23/12/2026): the simulated mailboxes, read as the clock does.
+    imap: mailboxReadingJobs(() =>
+      readMailboxes((work) => database.run({ kind: 'worker', job: 'imap-read' }, work), {
+        vault,
+        real: () => false,
+        simulated: mailServer,
+        server: mailServer,
+        logger,
+      }),
+    ),
     checks: {
       // The register of companies (19/12/2026): made up.
       ...companyRecordJobs({ directory: new SimulatedCompanies(), logger }),

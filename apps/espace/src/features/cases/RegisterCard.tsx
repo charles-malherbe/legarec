@@ -176,7 +176,7 @@ export function RegisterCard({ data, onCorrect }: RegisterCardProps) {
   const otherName = plain(shown.name) !== plain(data.name);
   const known = postalCodeOf(data.mainContact.address);
   const otherPlace = !!place && !!known && place.postalCode !== '' && place.postalCode !== known;
-  // An address already written in « Contact principal » is not written twice (14/12/2026, demande de l'utilisateur).
+  // An address already written in « Contacts » is not written twice (14/12/2026, demande de l'utilisateur).
   const elsewhere = place && place.siret !== shown.siret && !sameAddress(data.mainContact.address, place) ? place : undefined;
   return (
     <Carte title={title} badge={shown.active ? 'Active' : 'Cessée'} badgeTone={shown.active ? 'success' : 'danger'}>

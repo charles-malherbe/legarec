@@ -1,4 +1,4 @@
-import { addressParts, caseDetail, companyName, formatDate, fullName, softCapitals, type CaseDetail, type PaymentPlan } from '@legarec/contracts';
+import { caseDetail, companyName, formatDate, fullName, type CaseDetail, type PaymentPlan } from '@legarec/contracts';
 import { startCall } from '@legarec/platform';
 import { Alerte, Bouton, Carte, EtatListe, Onglets, Pagination, SuggestionIA, TexteIdentifiants, useToast } from '@legarec/ui';
 import { useState } from 'react';
@@ -13,6 +13,7 @@ import { AccessDenied } from '../error/ErrorPage';
 import { AccessCodeCard } from './AccessCodeCard';
 import { BodaccCard } from './BodaccCard';
 import { euros } from './amounts';
+import { ContactAddress, ContactPerson } from './MainContact';
 import { ContactsTab } from './ContactsTab';
 import { CaseDocumentsTab } from './CaseDocumentsTab';
 import { CaseHeader, DebtorContacts, initialsOf } from './CaseHeader';
@@ -37,7 +38,6 @@ import { PlanDialog } from '../plans/PlanDialog';
 // No tab « Commentaires » since 20/12/2026 (« Supprimer sous page commentaires »): an old address opens the overview.
 type Tab = 'overview' | 'invoices' | 'plan' | 'history' | 'exchanges' | 'documents' | 'contacts' | 'bodacc';
 /** The name the API gives when no contact person is known. */
-const NO_CONTACT = 'Aucun interlocuteur';
 /** The sections in the address: `/debiteurs/<SIRET>?onglet=factures`. */
 /** Actions shown on the overview; the tab « Historique » lists them all, page by page. */
 const OVERVIEW_HISTORY = 5;
@@ -93,9 +93,6 @@ function CaseView({ data }: { data: CaseDetail }) {
   const [noting, setNoting] = useState(false);
   const creditorName = companyName(data.creditor);
   const officerName = data.officer && fullName(data.officer);
-  // No contact person known: the card says nothing rather than « Aucun INTERLOCUTEUR » (11/12/2026).
-  const contactName = data.mainContact.name === NO_CONTACT ? '' : fullName(data.mainContact.name);
-  const address = addressParts(data.mainContact.address);
   const tabs: [Tab, string, number?][] = [
     ['overview', 'Vue d’ensemble'],
     ['invoices', 'Factures', data.invoices.length],
@@ -269,40 +266,16 @@ function CaseView({ data }: { data: CaseDetail }) {
             {tab === 'bodacc' && data.bodacc.status !== 'INDIVIDUAL' && <BodaccCard data={data} />}
           </div>
           <aside className={`${layout.aside} ${css.about}`} aria-label="Informations du dossier">
-            <Carte title="Contact principal">
-              <div className={layout.stack}>
-                {/* The person to speak to, behind their initials (20/12/2026). */}
-                <div className={layout.inline}>
-                  {contactName && (
-                    <span aria-hidden className={layout.initials}>
-                      {initialsOf(contactName)}
-                    </span>
-                  )}
-                  <div className={layout.text}>
-                    {contactName && <strong>{contactName}</strong>}
-                    {/* Nobody named: said in words, never « Aucun INTERLOCUTEUR » (11/12/2026). */}
-                    {(data.mainContact.title || !contactName) && (
-                      <span className={layout.muted}>
-                        {[data.mainContact.title, contactName ? '' : 'Contact principal non renseigné'].filter(Boolean).join(', ')}
-                      </span>
-                    )}
-                  </div>
+            {/* One module (23/12/2026): the tab « Contacts » shows it whole, with the person and the address, so not beside it too. */}
+            {tab !== 'contacts' && (
+              <Carte title="Contacts">
+                <div className={layout.stack}>
+                  <ContactPerson data={data} />
+                  <DebtorContacts data={data} writeEmail={writeEmail} />
+                  <ContactAddress data={data} />
                 </div>
-                {/* The tab « Contacts » lists them already. */}
-                {tab !== 'contacts' && <DebtorContacts data={data} writeEmail={writeEmail} />}
-                <dl className={layout.stacked}>
-                  <div>
-                    <dt>Adresse</dt>
-                    {/* The street, then the postal code and the town, never all in capitals (11/12/2026). */}
-                    <dd className={layout.text}>
-                      {address.address ? <span>{softCapitals(address.address)}</span> : null}
-                      {address.postalCode || address.city ? <span>{[address.postalCode, softCapitals(address.city)].filter(Boolean).join(' ')}</span> : null}
-                      {!address.address && !address.city ? '—' : null}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-            </Carte>
+              </Carte>
+            )}
             {/* Its page opens from the header, which names the creditor on every tab: no second link here (22/12/2026). */}
             <Carte title="Mandat">
               <div className={layout.stack}>

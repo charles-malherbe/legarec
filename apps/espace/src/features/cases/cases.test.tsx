@@ -624,7 +624,7 @@ describe('case file', () => {
   it('lists the documents of the case by category, and opens one under the list (11/12/2026)', async () => {
     openAs('cl', '/debiteurs/demo');
     await userEvent.click(await screen.findByRole('tab', { name: /^Documents/ }));
-    const row = await screen.findByRole('button', { name: /^(?!Télécharger ).*Relance n°2 – Bâtiplus SAS\.pdf/ });
+    const row = await screen.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS\.pdf/ });
     // Those of another case are not there.
     expect(screen.queryByText('BL-2026-10-02 (contestation).pdf')).toBeNull();
     expect(screen.queryByRole('complementary', { name: 'Aperçu du document' })).toBeNull();
@@ -700,8 +700,8 @@ describe('case file', () => {
   it('lists the exchanges to the Developer (question 410, in his own name since 19/12/2026)', async () => {
     expect((await call('dev', '/cases/exchanges?period=all', { query: '' })).status).toBe(200);
   });
-  /** The card « Contact principal », found by its title. */
-  const contactCard = async () => within((await screen.findByRole('heading', { name: 'Contact principal' })).closest('section')!);
+  /** The card « Contacts », found by its title. */
+  const contactCard = async () => within((await screen.findByRole('heading', { name: 'Contacts' })).closest('section')!);
   it('writes the address of the main contact on two lines, never all in capitals (11/12/2026)', async () => {
     changedDetails.demo = {
       siret: '51233487100088',
@@ -1172,7 +1172,7 @@ describe('company of the debtor (Sirene register, 06/12/2026)', () => {
     const detail = (await (await call('cl', '/cases/demo')).json()) as Record<string, unknown>;
     server.use(http.get('/api/cases/demo', () => HttpResponse.json({ ...detail, register: null })));
     openAs('cl', '/debiteurs/demo');
-    expect(await screen.findByRole('heading', { name: 'Contact principal' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Contacts' })).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Identité de l’entreprise' })).toBeNull();
   });
 
@@ -1323,7 +1323,7 @@ it('proposes a plan in a window over the debtor, then shows it in the tab « Éc
 it('lists the contacts of the debtor, guesses who an address belongs to, and adds one proposed by a click (22/12/2026)', async () => {
   openAs('cl', '/debiteurs/demo?onglet=contacts');
   const table = within(await screen.findByRole('table', { name: /Contacts/ }));
-  expect(table.getByText('Julien FERRAND')).toBeVisible();
+  expect(table.getAllByText('Julien FERRAND')[0]).toBeVisible();
   const list = within(await screen.findByRole('list', { name: 'Contacts proposés' }));
   // The name comes from the address, without a word on where it comes from; the first address is the one suggested by default.
   expect(list.getByText('Paul GARNIER')).toBeVisible();
@@ -1332,13 +1332,45 @@ it('lists the contacts of the debtor, guesses who an address belongs to, and add
   expect(await screen.findByText('Contact ajouté au dossier, à vérifier.')).toBeVisible();
   await waitFor(() => expect(screen.getByRole('table', { name: /Contacts/ })).toHaveTextContent('paul.garnier@societe-exemple.example'));
 });
-it('searches the number of a company by SIRET on a click, and says nothing of where a contact comes from (22/12/2026)', async () => {
+it('searches the e-mails and phones of a company by SIRET as the tab opens, and says nothing of where a contact comes from (23/12/2026)', async () => {
   openAs('cl', '/debiteurs/demo?onglet=contacts');
-  await userEvent.click(await screen.findByRole('button', { name: 'Chercher le numéro par SIRET' }));
   const list = within(await screen.findByRole('list', { name: 'Contacts proposés' }));
   expect(await list.findByText('04 78 00 00 02')).toBeVisible();
-  expect(screen.queryByRole('button', { name: 'Chercher le numéro par SIRET' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Relancer la recherche' })).toBeNull();
   expect(document.body.textContent).not.toMatch(/nom supposé|Fournie par le créancier/u);
-  // Listed once: neither the card « Contact principal » nor the row repeats them as links.
+  // Once for this SIRET: the API refuses another one.
+  expect((await call('cl', '/cases/demo/contact-suggestions/search', {})).status).toBe(409);
+});
+it('starts a failed search again by a click only: each one counts in the subscription (23/12/2026)', async () => {
+  let asked = 0;
+  let search = 'FAILED';
+  server.use(
+    http.get('/api/cases/demo/contact-suggestions', () =>
+      HttpResponse.json({ state: 'READ', checkedAt: null, search, searchedAt: `2026-12-23T09:00:0${asked}.000Z`, emails: [], phones: [] }),
+    ),
+    http.post('/api/cases/demo/contact-suggestions/search', () => {
+      asked += 1;
+      search = 'READ';
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  openAs('cl', '/debiteurs/demo?onglet=contacts');
+  const again = await screen.findByRole('button', { name: 'Relancer la recherche' });
+  expect(asked).toBe(0);
+  await userEvent.click(again);
+  expect(await screen.findByText('Aucun nouvel e-mail ni téléphone trouvé pour ce SIRET.')).toBeVisible();
+  expect(asked).toBe(1);
+});
+it('is one module with the main contact: beside the other tabs, whole in « Contacts », never twice (23/12/2026)', async () => {
+  openAs('cl', '/debiteurs/demo?onglet=contacts');
+  const card = within((await screen.findByRole('heading', { name: 'Contacts' })).closest('section')!);
+  expect(card.getAllByText('Julien FERRAND')[0]).toBeVisible();
+  expect(card.getByText('69007 Lyon')).toBeVisible();
+  // An address set aside is there too, never to be written to.
+  expect(card.getByText('Adresse invalide')).toBeVisible();
+  expect(card.queryByRole('button', { name: 'Écrire à j.ferrand@batiplus.fr' })).toBeNull();
   expect(screen.queryByText('Coordonnées synchronisées avec 3CX')).toBeNull();
+  await userEvent.click(screen.getByRole('tab', { name: /Vue d’ensemble/ }));
+  expect(await screen.findByText('Coordonnées synchronisées avec 3CX')).toBeVisible();
+  expect(screen.getAllByRole('heading', { name: 'Contacts' })).toHaveLength(1);
 });

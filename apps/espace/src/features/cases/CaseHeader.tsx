@@ -42,7 +42,7 @@ interface CaseHeaderProps {
  * The header of the case page (17/12/2026, « Améliorer entête page débiteur »): the name and its status, the actions
  * (« Appeler » first, « Enregistrer un paiement » beside it, the others in « Plus d'actions » under 1680 px), the facts
  * of the case in labelled pairs, then its figures. Since the redesign (20/12/2026) it lies on the page itself, with no card
- * around it: the amounts are in the tab « Factures » since the card « Montants du dossier » was removed (20/12/2026), the contacts are in « Contact principal »
+ * around it: the amounts are in the tab « Factures » since the card « Montants du dossier » was removed (20/12/2026), the contacts are in « Contacts »
  * (`DebtorContacts`).
  */
 /** « Scénario : 2 étapes sur 4 · prochaine : Relance n°3 », or why there is none. */
@@ -184,7 +184,7 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
 }
 
 /**
- * Every phone and address of the debtor with its check, in the card « Contact principal »: phones, then e-mails, each
+ * Every phone and address of the debtor with its check, in the card « Contacts »: phones, then e-mails, each
  * behind its icon (20/12/2026, « Améliorer aspect interlocuteurs contact »); the addresses set aside under them.
  */
 export function DebtorContacts({ data, writeEmail }: { data: CaseDetail; writeEmail: (address: string | null) => void }) {

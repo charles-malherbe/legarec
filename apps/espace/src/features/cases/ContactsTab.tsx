@@ -38,9 +38,13 @@ import { useChange } from '../../app/data';
 import { EmailLink } from '../../app/EmailLink';
 import { checkEmail } from '../../app/emailCheck';
 import { ready } from '../../app/features';
+import { ContactAddress, ContactPerson } from './MainContact';
+import { UseAnyway } from './UseAnyway';
 import css from './ContactsTab.module.css';
 
 type Contact = CaseDetail['contacts'][number];
+/** A line of the list: an address set aside comes last, with why. */
+type Row = Omit<Contact, 'source'> & { invalid?: CaseDetail['invalidEmails'][number] };
 type Kind = Contact['kind'];
 const NO_CONTACT = 'Aucun interlocuteur';
 const LABELS = { PHONE: ['Mobile', 'Standard', 'Ligne directe', 'Comptabilité'], EMAIL: ['Comptabilité', 'Direction', 'Contact', 'Autre'] } as const;
@@ -67,15 +71,16 @@ function Who({ data, kind, value, label }: { data: CaseDetail; kind: Kind; value
 }
 
 /**
- * The tab « Contacts » of a debtor (22/12/2026): every e-mail and phone of the case, with who it seems to belong to, and
- * what Société Contacts publishes for the company, added by a click only.
+ * The tab « Contacts » of a debtor (22/12/2026): the person to speak to and the postal address, then every e-mail and phone
+ * of the case, with who it seems to belong to (one module with « Contact principal » since 23/12/2026); and what Société
+ * Contacts finds for the company, added by a click only.
  */
 export function ContactsTab({ data, writeEmail, call }: { data: CaseDetail; writeEmail: (address: string) => void; call: (phone: string) => void }) {
   const change = useChange();
   const toast = useToast();
   const [adding, setAdding] = useState<Kind | null>(null);
   const path = `/cases/${data.id}/coordinates`;
-  const patch = async (contact: Contact, body: { status?: string; primary?: boolean }, message: string) => {
+  const patch = async (contact: Row, body: { status?: string; primary?: boolean }, message: string) => {
     try {
       await change(`${path}/${contact.id}`, { method: 'PUT', body });
       toast({ message });
@@ -83,7 +88,7 @@ export function ContactsTab({ data, writeEmail, call }: { data: CaseDetail; writ
       toast({ tone: 'danger', message: 'Le contact n’a pas pu être modifié. Réessayez.' });
     }
   };
-  const actionsOf = (contact: Contact) => [
+  const actionsOf = (contact: Row) => [
     ...(contact.primary ? [] : [{ label: 'Définir par défaut', onPress: () => void patch(contact, { primary: true }, 'Contact par défaut modifié.') }]),
     ...(contact.verified ? [] : [{ label: 'Marquer vérifié', onPress: () => void patch(contact, { status: 'VERIFIED' }, 'Contact vérifié.') }]),
     {
@@ -91,16 +96,31 @@ export function ContactsTab({ data, writeEmail, call }: { data: CaseDetail; writ
       onPress: () => void patch(contact, { status: 'INVALID', primary: false }, 'Contact marqué invalide : il ne sert plus aux relances.'),
     },
   ];
+  const rows: Row[] = [
+    ...data.contacts,
+    ...data.invalidEmails.map((item) => ({
+      id: item.id,
+      kind: 'EMAIL' as const,
+      value: item.value,
+      verified: false,
+      label: '',
+      primary: false,
+      invalid: item,
+    })),
+  ];
   return (
     <div className={layout.stack}>
-      {data.canAct && data.status !== 'SETTLED' && data.status !== 'LOST' && <Suggestions data={data} />}
       <Carte
         title="Contacts"
         padding="none"
         actionLabel={data.canAct ? 'Ajouter un contact' : undefined}
         onAction={data.canAct ? () => setAdding('EMAIL') : undefined}
       >
-        {data.contacts.length === 0 ? (
+        <div className={css.main}>
+          <ContactPerson data={data} />
+          <ContactAddress data={data} />
+        </div>
+        {rows.length === 0 ? (
           <EtatListe kind="empty" title="Aucun contact" text="Aucune adresse e-mail ni aucun téléphone n’est enregistré pour ce débiteur." />
         ) : (
           <Tableau
@@ -110,7 +130,7 @@ export function ContactsTab({ data, writeEmail, call }: { data: CaseDetail; writ
             sticky={false}
             narrowCards="medium"
             tight="fit"
-            rows={data.contacts}
+            rows={rows}
             rowId={(row) => row.id}
             columns={[
               { key: 'who', label: 'Contact', render: (row) => <Who data={data} kind={row.kind} value={row.value} label={row.label} /> },
@@ -120,8 +140,10 @@ export function ContactsTab({ data, writeEmail, call }: { data: CaseDetail; writ
                 render: (row) => (
                   <span className={css.value}>
                     <Icone icon={row.kind === 'PHONE' ? 'phone' : 'mail'} size={14} />
-                    {/* « Appeler » and « Écrire » are at the end of the row; read only, the address itself is the link. */}
-                    {data.canAct && (row.kind === 'PHONE' || ready('emails')) ? (
+                    {/* Wrong: never written to nor a link. « Appeler » and « Écrire » are at the end of the row; read only, the address itself is the link. */}
+                    {row.invalid ? (
+                      <span className={css.struck}>{shown(row.kind, row.value)}</span>
+                    ) : data.canAct && (row.kind === 'PHONE' || ready('emails')) ? (
                       <span>{shown(row.kind, row.value)}</span>
                     ) : row.kind === 'PHONE' ? (
                       <LienTelephone number={row.value} className={layout.link} />
@@ -134,12 +156,18 @@ export function ContactsTab({ data, writeEmail, call }: { data: CaseDetail; writ
               {
                 key: 'state',
                 label: 'État',
-                render: (row) => (
-                  <span className={layout.inline}>
-                    <Statut label={row.verified ? 'Vérifié' : 'Non vérifié'} tone={row.verified ? 'success' : 'warning'} />
-                    {row.primary && <Statut label="Par défaut" tone="neutral" />}
-                  </span>
-                ),
+                render: (row) =>
+                  row.invalid ? (
+                    <span className={layout.text}>
+                      <Statut label="Adresse invalide" tone="danger" />
+                      <span className={layout.hint}>{row.invalid.note}</span>
+                    </span>
+                  ) : (
+                    <span className={layout.inline}>
+                      <Statut label={row.verified ? 'Vérifié' : 'Non vérifié'} tone={row.verified ? 'success' : 'warning'} />
+                      {row.primary && <Statut label="Par défaut" tone="neutral" />}
+                    </span>
+                  ),
               },
               ...(data.canAct
                 ? [
@@ -147,30 +175,35 @@ export function ContactsTab({ data, writeEmail, call }: { data: CaseDetail; writ
                       key: 'actions',
                       label: 'Actions',
                       align: 'right' as const,
-                      render: (row: Contact) => (
-                        <span className={css.actions}>
-                          {row.kind === 'PHONE' ? (
-                            <Bouton
-                              variant="secondary"
-                              size="sm"
-                              label="Appeler"
-                              ariaLabel={`Appeler ${phoneText(row.value)}`}
-                              onPress={() => call(row.value)}
-                            />
-                          ) : (
-                            ready('emails') && (
+                      render: (row: Row) =>
+                        row.invalid ? (
+                          row.invalid.cause === 'CHECK' ? (
+                            <UseAnyway caseId={data.id} address={row.invalid} />
+                          ) : null
+                        ) : (
+                          <span className={css.actions}>
+                            {row.kind === 'PHONE' ? (
                               <Bouton
                                 variant="secondary"
                                 size="sm"
-                                label="Écrire"
-                                ariaLabel={`Écrire à ${emailText(row.value)}`}
-                                onPress={() => writeEmail(row.value)}
+                                label="Appeler"
+                                ariaLabel={`Appeler ${phoneText(row.value)}`}
+                                onPress={() => call(row.value)}
                               />
-                            )
-                          )}
-                          <MenuActions size="sm" label="Modifier" items={actionsOf(row)} />
-                        </span>
-                      ),
+                            ) : (
+                              ready('emails') && (
+                                <Bouton
+                                  variant="secondary"
+                                  size="sm"
+                                  label="Écrire"
+                                  ariaLabel={`Écrire à ${emailText(row.value)}`}
+                                  onPress={() => writeEmail(row.value)}
+                                />
+                              )
+                            )}
+                            <MenuActions size="sm" label="Modifier" items={actionsOf(row)} />
+                          </span>
+                        ),
                     },
                   ]
                 : []),
@@ -178,6 +211,7 @@ export function ContactsTab({ data, writeEmail, call }: { data: CaseDetail; writ
           />
         )}
       </Carte>
+      {data.canAct && data.status !== 'SETTLED' && data.status !== 'LOST' && <Suggestions data={data} />}
       {adding && <AddContact data={data} onClose={() => setAdding(null)} />}
     </div>
   );
@@ -187,12 +221,17 @@ export function ContactsTab({ data, writeEmail, call }: { data: CaseDetail; writ
 const WAIT_MS = 45_000;
 const SEARCH_WAIT_MS = 300_000;
 
-/** « Contacts proposés »: asked by the application when the tab opens, at most once in thirty days for a company. */
+/**
+ * « Contacts proposés »: asked by the application when the tab opens, at most once in thirty days for a company. The search
+ * of its e-mails and phones by SIRET starts by itself too (23/12/2026, asked by the user): counted in the subscription, once
+ * per SIRET in thirty days; one that failed is started again by a click only.
+ */
 function Suggestions({ data }: { data: CaseDetail }) {
   const change = useChange();
   const toast = useToast();
   const path = `/cases/${data.id}/contact-suggestions`;
   const sent = useRef(false);
+  const searched = useRef(false);
   const [late, setLate] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   // Asked here, until the worker takes it: the search shown when the button was clicked, that a new one replaces.
@@ -226,9 +265,20 @@ function Suggestions({ data }: { data: CaseDetail }) {
     return () => window.clearTimeout(timer);
   }, [state, change, path]);
 
+  const before = found?.searchedAt ?? null;
+  useEffect(() => {
+    if (search !== 'READY' || searched.current) return;
+    searched.current = true;
+    setAsked({ before });
+    change(`${path}/search`).catch((error: unknown) => {
+      // Somebody else has just asked: their answer comes all the same. Otherwise the button is offered.
+      if (!(error instanceof ApiError && (error.status === 409 || error.status === 429))) setAsked(null);
+    });
+  }, [search, before, change, path]);
+
   if (!found || state === 'NOT_A_COMPANY') return null;
   const lookFor = async () => {
-    setAsked({ before: found.searchedAt });
+    setAsked({ before });
     setTooLong(false);
     try {
       await change(`${path}/search`);
@@ -272,24 +322,21 @@ function Suggestions({ data }: { data: CaseDetail }) {
     ...found.emails.map((value, index) => ({ kind: 'EMAIL' as const, value, main: index === 0 })),
     ...found.phones.map((value, index) => ({ kind: 'PHONE' as const, value, main: index === 0 })),
   ];
+  const searching = running || (state === 'NEVER' && !late);
   const text =
     state === 'OFF'
       ? 'Aucune proposition : la clé « Société Contacts » n’est pas saisie dans Paramètres techniques › Secrets et clés.'
-      : state === 'NEVER'
-        ? late
-          ? 'Société Contacts n’a pas répondu. Rouvrez cet onglet dans quelques minutes.'
-          : 'Recherche des contacts publiés par l’entreprise…'
-        : rows.length === 0
-          ? 'Aucun nouveau contact publié pour cette entreprise.'
-          : null;
+      : searching
+        ? 'Recherche des e-mails et téléphones par SIRET en cours. Elle peut prendre quelques minutes : vous pouvez quitter cette page.'
+        : search === 'RUNNING' || state === 'NEVER'
+          ? 'Société Contacts n’a pas encore répondu. Rouvrez cet onglet plus tard.'
+          : rows.length === 0
+            ? 'Aucun nouvel e-mail ni téléphone trouvé pour ce SIRET.'
+            : null;
   return (
     <Carte title="Contacts proposés">
       <div className={layout.stack}>
-        {text ? (
-          <p role="status" className={layout.muted}>
-            {text}
-          </p>
-        ) : (
+        {rows.length > 0 && (
           <ul className={layout.list} aria-label="Contacts proposés">
             {rows.map((row) => (
               <li key={row.value} className={css.line}>
@@ -315,22 +362,17 @@ function Suggestions({ data }: { data: CaseDetail }) {
             ))}
           </ul>
         )}
-        {running ? (
+        {text && (
           <p role="status" className={layout.muted}>
-            Recherche du numéro par SIRET en cours. Elle peut prendre quelques minutes : vous pouvez quitter cette page.
+            {text}
           </p>
-        ) : search === 'READY' || search === 'FAILED' ? (
+        )}
+        {!searching && (search === 'READY' || search === 'FAILED') && (
           <div className={css.proposal}>
-            <span className={layout.hint}>
-              {search === 'FAILED' ? 'La dernière recherche n’a pas abouti. ' : ''}Chaque recherche est décomptée de votre abonnement Société Contacts.
-            </span>
-            <Bouton variant="secondary" size="sm" icon="search" label="Chercher le numéro par SIRET" onPress={() => void lookFor()} />
+            <span className={layout.hint}>La recherche par SIRET n’a pas abouti. Chaque recherche est décomptée de votre abonnement Société Contacts.</span>
+            <Bouton variant="secondary" size="sm" icon="refresh" label="Relancer la recherche" onPress={() => void lookFor()} />
           </div>
-        ) : search === 'RUNNING' ? (
-          <p className={layout.muted}>La recherche du numéro prend plus de temps que prévu. Rouvrez cet onglet plus tard.</p>
-        ) : search === 'READ' && found.phones.length === 0 ? (
-          <p className={layout.muted}>Aucun nouveau numéro trouvé pour ce SIRET.</p>
-        ) : null}
+        )}
         {found.checkedAt && (
           <span className={layout.hint}>
             Source : Société Contacts, lu le {formatDate(found.checkedAt.slice(0, 10))}. À vérifier avant tout échange sur le dossier.

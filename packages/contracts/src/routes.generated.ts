@@ -2672,6 +2672,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/emails/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EmailsController_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/emails/drafts": {
         parameters: {
             query?: never;
@@ -11548,6 +11564,8 @@ export interface operations {
                             hourlyQuota: number;
                         };
                         syncedMinutesAgo: number | null;
+                        /** Format: date-time */
+                        syncedAt: string | null;
                         threads: {
                             id: string;
                             /** @enum {string} */
@@ -11604,6 +11622,27 @@ export interface operations {
                             delay: string;
                             automatic: number;
                         };
+                    };
+                };
+            };
+        };
+    };
+    EmailsController_refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        queued: boolean;
                     };
                 };
             };

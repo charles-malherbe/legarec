@@ -2122,7 +2122,7 @@ export const caseHandlers = [
     '/api/cases/:id/contact-suggestions',
     acting(() => HttpResponse.json({ code: 'CONTACTS_RECENT' }, { status: 409 })),
   ),
-  // « Chercher le numéro par SIRET » (22/12/2026): found at once in the demonstration.
+  // The search by SIRET (22/12/2026): found at once in the demonstration.
   http.post(
     '/api/cases/:id/contact-suggestions/search',
     acting((item) => {

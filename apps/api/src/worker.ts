@@ -61,7 +61,7 @@ import { storageKeys } from './modules/vault/storage-keys';
 import { Vault } from './modules/vault/vault';
 import { censusMailboxes, mailboxJobs, resealMailboxPasswords, type MailboxParts } from './modules/mailboxes/mailboxes.jobs';
 import { SimulatedMailApi } from './modules/mailboxes/ovh';
-import { readMailboxes, staffEmailJobs } from './modules/emails/emails.jobs';
+import { mailboxReadingJobs, readMailboxes, staffEmailJobs } from './modules/emails/emails.jobs';
 import { OvhMailServer, SimulatedMailServer } from './modules/emails/mail-server';
 import { SimulatedSmsApi } from './modules/sms/sms-api';
 import { readSms, readSmsReports, smsJobs, type SmsParts } from './modules/sms/sms.jobs';
@@ -219,6 +219,7 @@ const accounting: AccountingParts = {
   asWorker: (work) => database.run({ kind: 'worker', job: 'accounting' }, work),
   logger,
 };
+const readAllMailboxes = () => readMailboxes((work) => database.run({ kind: 'worker', job: 'imap-read' }, work), { ...mail, logger });
 const handlers: JobHandlers = {
   // « Importer depuis MySendingBox » (13/12/2026): the letters sent outside Legarec, read in the name of who asked, with the
   // `live_` key in production whatever the mode of the letters (reading sends nothing); made up otherwise. Once each: a
@@ -228,6 +229,8 @@ const handlers: JobHandlers = {
   sms: smsJobs(sms),
   // The messages of the collaborators, from their own mailbox: never through Resend, never twice.
   'staff-email': staffEmailJobs(mail),
+  // « Actualiser » in E-mails: the mailboxes read at once.
+  imap: mailboxReadingJobs(() => readAllMailboxes()),
   documents: documentJobs(storage, scanner),
   pdf: {
     ...receiptJobs(storage, pdf, pdfTemplates),
@@ -495,7 +498,7 @@ async function main() {
     },
     // What arrived in the mailboxes, every few minutes.
     imap: {
-      'imap-read': async () => void (await readMailboxes((work) => database.run({ kind: 'worker', job: 'imap-read' }, work), { ...mail, logger })),
+      'imap-read': async () => void (await readAllMailboxes()),
     },
     // The answers SMS Partner posted, every minute.
     sms: {

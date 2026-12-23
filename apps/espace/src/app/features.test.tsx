@@ -248,7 +248,7 @@ describe('without the API of these parts', () => {
     const seen = requests();
     const documents = openAs('cl', '/documents');
     // A PDF of a case: the first document of the list is a Word file, which is never posted.
-    await userEvent.click(await screen.findByRole('button', { name: /^(?!Télécharger ).*Relance n°2 – Bâtiplus SAS/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS/ }));
     expect(await screen.findByRole('button', { name: 'Télécharger' })).toBeVisible();
     const send = screen.getByRole('button', { name: 'Envoyer' });
     expect(send).toHaveAccessibleDescription(says('document-sending'));
@@ -366,7 +366,7 @@ describe('with the API of these parts, or in development', () => {
     simulated();
     const documents = openAs('cl', '/documents');
     // A PDF of a case: the first document of the list is a Word file, which is never posted.
-    await userEvent.click(await screen.findByRole('button', { name: /^(?!Télécharger ).*Relance n°2 – Bâtiplus SAS/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS/ }));
     expect(await screen.findByRole('button', { name: 'Envoyer' })).not.toHaveAttribute('data-soon');
     expect(screen.getByText('Nouveau courrier').closest('a')).not.toHaveAttribute('data-soon');
     documents.unmount();
