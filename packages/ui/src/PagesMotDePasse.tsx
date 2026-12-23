@@ -25,7 +25,7 @@ import { OFFLINE, TOO_MANY } from './FormulaireConnexion';
 import { PageConnexion, PortailContext } from './PageConnexion';
 import css from './PageConnexion.module.css';
 
-const back = <Bouton variant="ghost" size="sm" label="← Retour à la connexion" href="/connexion" layout={{ alignSelf: 'flex-start' }} />;
+const back = <Bouton variant="link" size="sm" icon="arrow-left" label="Retour à la connexion" href="/connexion" layout={{ alignSelf: 'flex-start' }} />;
 
 export function ForgotPasswordPage() {
   // The espace takes « Identifiant », prénom.nom or the address (19/12/2026); the link always goes to the account's address.

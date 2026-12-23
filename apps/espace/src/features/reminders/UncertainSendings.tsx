@@ -55,9 +55,9 @@ export function UncertainSendings() {
       title={`${data.items.length} envoi${data.items.length > 1 ? 's' : ''} incertain${data.items.length > 1 ? 's' : ''}`}
       description={`Remis à Resend ou à MySendingBox sans réponse claire, et sans nouvelle depuis 48 heures. Vérifiez chez le prestataire, puis notez ce qui s’est passé. Sans décision, un e-mail est noté parti ${UNCERTAIN_SETTLE_DAYS} jours après la demande.`}
     >
-      <ul className={layout.stack}>
+      <ul className={layout.list}>
         {data.items.map((item) => (
-          <li key={item.id} className={layout.inline}>
+          <li key={item.id}>
             <span className={layout.grow}>
               <Link to={`/debiteurs/${item.caseId}`}>{companyName(item.debtor)}</Link> · {item.reference} · {stepOf(item)} · demandé le{' '}
               {formatDate(item.askedAt.slice(0, 10))}

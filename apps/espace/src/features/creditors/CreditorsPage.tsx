@@ -116,12 +116,12 @@ export function CreditorsPage() {
                 <span aria-hidden className={layout.initials} data-dark>
                   {item.initials}
                 </span>
-                <span className={`${layout.text} ${layout.grow}`}>
+                <span className={`${layout.text} ${css.who}`}>
                   <Link to={`/creanciers/${item.id}`} className={layout.strong} data-opens>
                     {companyName(item.name)}
                   </Link>
                   {/* Under the name, the SIREN in place of the sector (03/12/2026); no SIRET since 05/12/2026. */}
-                  <span className={`${layout.muted} ${layout.num}`}>
+                  <span className={`${layout.muted} ${layout.num} ${css.siren}`}>
                     SIREN <Identifiant value={sirenText(item.siren)} />
                   </span>
                 </span>

@@ -124,7 +124,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Paramètres se trouve en bas du menu. Une page que votre rôle n’ouvre pas n’est pas proposée : un Gestionnaire de créances ne voit pas la rubrique Finances. Pour écrire un courrier, « Créer › Courrier » en haut de l’écran. Un nombre sur fond or attend une action du cabinet : les relances du jour et les accords de créancier en attente au contentieux ; les autres nombres (appels en file, e-mails et SMS non lus, gestionnaires en ligne) informent seulement. Le menu peut être réduit à ses icônes, avec « Réduire le menu » ou d’un clic sur son bord droit (le nom de chaque page s’affiche alors au survol), et chaque rubrique se replie : ces choix sont gardés dans votre profil. Sous 1024 px de large, le menu s’ouvre en tiroir.',
+            text: 'Paramètres se trouve en bas du menu ; l’icône à côté réduit le menu aux seules icônes, ou l’agrandit. Les liens se resserrent sur un petit écran pour que tout le menu reste visible. Une page que votre rôle n’ouvre pas n’est pas proposée : un Gestionnaire de créances ne voit pas la rubrique Finances. Pour écrire un courrier, « Créer › Courrier » en haut de l’écran. Un nombre sur fond or attend une action du cabinet : les relances du jour et les accords de créancier en attente au contentieux ; les autres nombres (appels en file, e-mails et SMS non lus, gestionnaires en ligne) informent seulement. Le menu peut être réduit à ses icônes, avec « Réduire le menu » ou d’un clic sur son bord droit (le nom de chaque page s’affiche alors au survol), et chaque rubrique se replie : ces choix sont gardés dans votre profil. Sous 1024 px de large, le menu s’ouvre en tiroir.',
           },
           { kind: 'note', text: SOON },
         ],
@@ -280,7 +280,7 @@ export const ARTICLES: Article[] = [
     ],
     related: ['recherche-et-raccourcis', 'regler-l-affichage', 'roles-et-permissions'],
     // « État des services » (13/12/2026), then its summary and its families (13/12/2026).
-    updated: '20/12/2026',
+    updated: '23/12/2026',
   },
   {
     slug: 'recherche-et-raccourcis',

@@ -354,6 +354,7 @@ export function CasesPage() {
           caption="Dossiers"
           opens="name"
           hideCaption
+          narrowCards
           tight
           bordered={false}
           rows={rows}

@@ -122,6 +122,7 @@ export function Toolbar({
             )}
           </select>
         ))}
+        {note && <span className={css.note}>{note}</span>}
         {views.length > 0 && (
           <div role="group" aria-label="Affichage" className={css.views}>
             {views.map((view) => (
@@ -131,7 +132,6 @@ export function Toolbar({
             ))}
           </div>
         )}
-        {note && <span className={css.note}>{note}</span>}
       </div>
     </div>
   );

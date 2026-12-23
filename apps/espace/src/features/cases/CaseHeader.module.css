@@ -97,6 +97,8 @@
 }
 .contactValue {
   min-width: 0;
+  /* As high as its icon: both on one line. */
+  min-height: 24px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -139,5 +141,10 @@
   .actions {
     flex-basis: 100%;
     justify-content: flex-start;
+  }
+  /* They fill their line, as on the other pages (23/12/2026). */
+  .actions > *,
+  .actions > .narrow > * {
+    flex: 1 1 auto;
   }
 }

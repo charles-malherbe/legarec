@@ -260,7 +260,7 @@ describe('second factor of the sign-in', () => {
     await typeCode('000000');
     expect(await screen.findByText(/Code incorrect ou expiré/)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Utiliser un code de secours' }));
-    await userEvent.click(screen.getByRole('button', { name: '← Retour' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Retour' }));
     expect(await screen.findByLabelText('Identifiant')).toHaveValue('support@legarec.fr');
     await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
     expect(await screen.findByRole('heading', { name: 'Vérification en deux étapes' })).toBeVisible();

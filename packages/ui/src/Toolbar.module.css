@@ -154,8 +154,10 @@
   .right {
     width: 100%;
   }
+  /* As wide as its longest choice: it goes to the next line rather than write it on two. */
   .select {
-    flex: 1 1 140px;
+    flex: 1 1 max-content;
+    max-width: 100%;
   }
   .kbd {
     display: none;

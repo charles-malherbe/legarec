@@ -415,7 +415,7 @@ const technicalCatalogue = (): SettingGroup[] => [
         'telephonie',
         // No provider in the list (19/12/2026): the provider is named inside the page.
         'Téléphonie',
-        'Standard : postes, files, codes de qualification et options d’appel',
+        'Postes, files et options d’appel',
         'phone',
         '',
         'neutral',

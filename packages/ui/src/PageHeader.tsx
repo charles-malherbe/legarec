@@ -42,16 +42,18 @@ export function PageHeader({ title, description, stats = [], actions = [], statu
             </p>
           )}
         </div>
-        <div className={css.actions}>
-          {status && <Statut live {...status} />}
-          {actions.map(({ primary, items, ...action }) =>
-            items ? (
-              <MenuActions key={action.label} label={action.label} items={items} loading={action.loading} />
-            ) : (
-              <Bouton key={action.label} {...action} variant={primary ? 'primary' : 'secondary'} />
-            ),
-          )}
-        </div>
+        {(status || actions.length > 0) && (
+          <div className={css.actions}>
+            {status && <Statut live {...status} />}
+            {actions.map(({ primary, items, ...action }) =>
+              items ? (
+                <MenuActions key={action.label} label={action.label} items={items} loading={action.loading} />
+              ) : (
+                <Bouton key={action.label} {...action} variant={primary ? 'primary' : 'secondary'} />
+              ),
+            )}
+          </div>
+        )}
       </header>
       {stats.length > 0 && <ChiffresCles label={statsLabel} stats={stats} loading={loading} />}
     </div>

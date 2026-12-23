@@ -1,5 +1,5 @@
 import { companyName, sirenText } from '@legarec/contracts';
-import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { useFocusTrap } from './hooks';
 import { Logo } from './Logo';
@@ -163,6 +163,9 @@ export function Sidebar({
   };
 
   const current = creditors.find((creditor) => creditor.id === creditorId) ?? creditors[0];
+  // What the menu holds, in rows of a link (a title and the gap above it take one): its styles share the height of the screen between
+  // them, so that nothing scrolls. A closed group counts too: opening one moves nothing else.
+  const rows = groups.reduce((sum, group) => sum + group.items.length + (group.label ? 1 : 0), 0);
   return (
     <SidebarProvider open={!collapsed} onOpenChange={toggleCollapsed} openMobile={drawer} onOpenMobileChange={setDrawer}>
       <div ref={root} className={css.root}>
@@ -176,7 +179,7 @@ export function Sidebar({
           <span className={css.mobileScope}>{companyName(current?.name)}</span>
         </section>
         {drawer && <div className={css.backdrop} onClick={() => setDrawer(false)} aria-hidden />}
-        <SidebarPanel ref={trap} aria-label="Navigation principale" className={css.nav}>
+        <SidebarPanel ref={trap} aria-label="Navigation principale" className={css.nav} style={{ '--rows': rows } as CSSProperties}>
           <SidebarHeader>
             <div className={css.head}>
               <Link to="/" className={css.brand} aria-label={expanded ? undefined : 'Legarec, retour au tableau de bord'}>
@@ -226,18 +229,19 @@ export function Sidebar({
               );
             })}
           </SidebarContent>
+          {/* One row: « Paramètres », then the button that folds the menu (23/12/2026); one above the other once folded. */}
           <SidebarFooter>
-            <SidebarMenu>
+            <SidebarMenu className={css.foot}>
               {footer.map(item)}
               <SidebarMenuItem className={css.collapse}>
                 <SidebarMenuButton
                   type="button"
                   tooltip="Agrandir le menu"
                   aria-label={collapsed ? 'Agrandir le menu' : 'Réduire le menu'}
+                  title={collapsed ? undefined : 'Réduire le menu'}
                   onClick={toggleCollapsed}
                 >
                   <Icone icon={collapsed ? 'sidebar-expand' : 'sidebar-collapse'} />
-                  {expanded && <span>Réduire le menu</span>}
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>

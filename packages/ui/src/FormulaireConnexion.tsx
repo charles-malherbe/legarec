@@ -132,7 +132,7 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
       setOpened({ codes: backupCodes, session });
     }, 'Code incorrect ou expiré.');
 
-  const goBack = <Bouton variant="ghost" size="sm" label="← Retour" onPress={() => restart()} layout={{ alignSelf: 'flex-start' }} />;
+  const goBack = <Bouton variant="link" size="sm" icon="arrow-left" label="Retour" onPress={() => restart()} layout={{ alignSelf: 'flex-start' }} />;
   if (opened)
     return (
       <PageConnexion>

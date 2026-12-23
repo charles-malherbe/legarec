@@ -12,8 +12,16 @@
 }
 .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--sp-3);
+}
+/* The name and its SIREN keep their line: a long state goes under them rather than squeeze them. */
+.who {
+  flex: 1 1 10rem;
+}
+.siren {
+  white-space: nowrap;
 }
 .figures {
   margin: 0;
@@ -88,4 +96,16 @@
 .identity {
   flex: 1 1 420px;
   min-width: 0;
+}
+/* The actions of the header fill their line on a phone, as on the other pages (23/12/2026). */
+@media (max-width: 767px) {
+  .identity {
+    flex-basis: 12rem;
+  }
+  .headActions {
+    width: 100%;
+  }
+  .headActions > :is(a, button) {
+    flex: 1 1 auto;
+  }
 }

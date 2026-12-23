@@ -70,6 +70,11 @@
   font-size: var(--fs-xs);
   cursor: pointer;
 }
+@media (max-width: 767px) {
+  .deposit {
+    display: none;
+  }
+}
 .heading {
   display: flex;
   flex-wrap: wrap;
@@ -171,6 +176,15 @@
   margin-left: auto;
   font-size: var(--fs-sm);
   color: var(--text-3);
+}
+/* « PDF » and « CSV » apart from each other, on the line of their document (23/12/2026). */
+.activity .when {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+.activity li > .lines {
+  flex: 1 1 9rem;
 }
 .round {
   width: 8px;

@@ -48,7 +48,7 @@ select.selection.selection:disabled {
     height: var(--sp-2);
     margin-left: auto;
     border: solid var(--text-2);
-    border-width: 0 2px 2px 0;
+    border-width: 0 1.5px 1.5px 0;
     transform: translateY(-25%) rotate(45deg);
   }
   select.selection.selection::picker(select) {

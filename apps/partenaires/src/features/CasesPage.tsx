@@ -172,6 +172,7 @@ export function CasesPage() {
                   caption="Liste des dossiers"
                   opens="debtor"
                   hideCaption
+                  narrowCards
                   bordered={false}
                   rows={pages.shown}
                   rowId={(row) => row.id}

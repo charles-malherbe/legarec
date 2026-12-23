@@ -8,6 +8,7 @@
   background: var(--surface);
 }
 .inner {
+  box-sizing: border-box;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -40,6 +41,12 @@
   color: var(--text-2);
   text-decoration: none;
 }
+/* A target of 24 px at least (WCAG 2.5.8). */
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
 .root a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -48,5 +55,11 @@
   .row {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+/* The margins of the page above it on a phone. */
+@media (max-width: 767px) {
+  .root[data-variant='barre'] .inner {
+    padding-inline: var(--sp-4);
   }
 }

@@ -316,3 +316,9 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+/* A long title of an article keeps the size of the other pages on a phone (23/12/2026). */
+@media (max-width: 767px) {
+  .content h1 {
+    font-size: var(--fs-2xl);
+  }
+}

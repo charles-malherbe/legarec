@@ -4,15 +4,22 @@
 }
 .board {
   display: grid;
-  grid-template-columns: repeat(5, minmax(196px, 1fr));
-  gap: var(--sp-3);
-  min-width: 1028px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(196px, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: var(--sp-2h) var(--sp-3);
 }
 .board[data-single] {
-  grid-template-columns: minmax(0, 420px);
+  grid-auto-columns: minmax(0, 420px);
+}
+/* The heads of the columns are of one height: their cards start on the same line. */
+.column {
+  grid-row: 1 / -1;
+  display: grid;
+  grid-template-rows: subgrid;
   min-width: 0;
 }
-.column {
+.cards {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2h);
