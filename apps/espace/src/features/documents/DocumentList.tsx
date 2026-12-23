@@ -4,6 +4,7 @@ import {
   DOCUMENT_CATEGORIES,
   DOCUMENT_STATES,
   DOCUMENT_TRASH_DAYS,
+  DOCUMENT_TRASH_REFUSALS,
   formatDate,
   type DocumentItem,
 } from '@legarec/contracts';
@@ -17,6 +18,7 @@ import { counted, eachOf, isBigGroup, namesOf } from '../../shared/groupAction';
 import { TexteSuivi } from '../../shared/TexteSuivi';
 import { CATEGORY_TONE, saveDocument } from './documentFiles';
 import css from './Documents.module.css';
+import { useTrash } from './useTrash';
 
 interface Props {
   /** The documents of one case (11/12/2026): neither its debtor nor its creditor on each line. */
@@ -64,6 +66,26 @@ function DownloadButton({ item }: { item: DocumentItem }) {
       disabled={waiting}
       loading={busy}
       onPress={() => void fetch()}
+    />
+  );
+}
+
+/** « Supprimer » on the line (23/12/2026), for whoever may; a proof or a document communicated stays, and says why. */
+function TrashButton({ item }: { item: DocumentItem }) {
+  const trash = useTrash();
+  if (!item.trash) return null;
+  const kept = item.trash === 'ALLOWED' ? null : DOCUMENT_TRASH_REFUSALS[item.trash];
+  return (
+    <Bouton
+      variant="ghost"
+      size="sm"
+      icon="trash"
+      iconOnly
+      label="Supprimer"
+      ariaLabel={`Supprimer ${item.name}`}
+      title={kept ? `Ne peut pas être supprimé : ${kept}` : 'Supprimer'}
+      disabled={!!kept}
+      onPress={() => trash(item)}
     />
   );
 }
@@ -161,7 +183,17 @@ export function DocumentList({ items, view, state, current, onPick, selection, i
           ),
         },
         { key: 'date', label: 'Date', align: 'right', value: (row) => formatDate(row.date) },
-        { key: 'file', label: 'Fichier', align: 'right', render: (row) => <DownloadButton item={row} /> },
+        {
+          key: 'file',
+          label: 'Fichier',
+          align: 'right',
+          render: (row) => (
+            <span className={css.rowActions}>
+              <DownloadButton item={row} />
+              <TrashButton item={row} />
+            </span>
+          ),
+        },
       ]}
     />
   );
@@ -220,14 +252,14 @@ export function GroupActions({ picked, onChosen }: { picked: DocumentItem[]; onC
       },
     });
   };
-  // « Mettre à la corbeille » (17/12/2026): those that may go; a proof or a document communicated stays, and says so.
+  // « Supprimer » (17/12/2026): those that may go; a proof or a document communicated stays, and says so.
   const trashMany = () => {
     const items = picked.filter((item) => item.trash === 'ALLOWED');
     const kept = picked.length - items.length;
     confirm({
-      title: `Mettre ${counted(items.length, 'document')} à la corbeille ?`,
+      title: `Supprimer ${counted(items.length, 'document')} ?`,
       body: `Ils disparaissent des listes et des dossiers. Vous pouvez les restaurer depuis « Corbeille » pendant ${DOCUMENT_TRASH_DAYS} jours ; ils sont ensuite effacés définitivement.${kept ? ` ${counted(kept, 'document')} sélectionné${kept > 1 ? 's restent' : ' reste'} : preuve, document communiqué ou en cours d’analyse.` : ''}`,
-      confirmLabel: 'Mettre à la corbeille',
+      confirmLabel: 'Supprimer',
       tone: 'danger',
       details: [{ k: 'Documents', v: namesOf(items.map((item) => item.name)) }],
       onConfirm: async () => {
@@ -235,8 +267,8 @@ export function GroupActions({ picked, onChosen }: { picked: DocumentItem[]; onC
         onChosen(failed.map((item) => item.id));
         toast({
           message: failed.length
-            ? `${counted(done.length, 'document')} mis à la corbeille ; ${counted(failed.length, 'document')} n’a pas pu l’être et reste sélectionné.`
-            : `${counted(done.length, 'document')} mis à la corbeille.`,
+            ? `${counted(done.length, 'document')} supprimé${done.length > 1 ? 's' : ''} ; ${counted(failed.length, 'document')} n’a pas pu l’être et reste sélectionné.`
+            : `${counted(done.length, 'document')} supprimé${done.length > 1 ? 's' : ''}, gardé${done.length > 1 ? 's' : ''} dans la corbeille.`,
           tone: failed.length ? 'danger' : undefined,
           undo: done.length ? () => void eachOf(done, (item) => change(`/documents/${item.id}/restore`)) : undefined,
         });
@@ -251,7 +283,7 @@ export function GroupActions({ picked, onChosen }: { picked: DocumentItem[]; onC
       </span>
       <Bouton variant="dark" size="sm" label="Télécharger" onPress={fetchMany} />
       <Bouton variant="dark" size="sm" label="Partager au créancier" onPress={shareMany} />
-      {picked.some((item) => item.trash === 'ALLOWED') && <Bouton variant="dark" size="sm" icon="trash" label="Mettre à la corbeille" onPress={trashMany} />}
+      {picked.some((item) => item.trash === 'ALLOWED') && <Bouton variant="dark" size="sm" icon="trash" label="Supprimer" onPress={trashMany} />}
       <Bouton variant="dark" size="sm" label="Tout désélectionner" onPress={() => onChosen([])} />
     </div>
   );

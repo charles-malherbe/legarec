@@ -63,7 +63,7 @@ export const companyContactJobs = ({ directory, vault, logger, pauseMs = 5_000 }
     },
   },
   /**
-   * « Chercher le numéro par SIRET » (22/12/2026): the SIRET alone leaves, once. The number of the search is kept before
+   * The search by SIRET (22/12/2026): the SIRET alone leaves, once. The number of the search is kept before
    * anything is read, so that another run reads the same one instead of asking, and paying, for a second.
    */
   'company-contacts-search': {

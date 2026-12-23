@@ -319,6 +319,9 @@ export const automaticEmail = z.object({
 /** The colleagues a message may be forwarded to: those who may read its case (or all the team, for one without a case). */
 export const forwardRecipients = z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), address: z.string() })) });
 
+/** « Actualiser » (23/12/2026): false when a reading was already asked within the last seconds. */
+export const mailboxRefreshed = z.object({ queued: z.boolean() });
+
 export const messageTemplate = z.object({
   id: z.string(),
   use: z.enum(['NEW', 'REPLY', 'BOTH']),
@@ -347,6 +350,8 @@ export const mailboxData = z.object({
   }),
   /** Null while the mailbox has never been read. */
   syncedMinutesAgo: z.number().int().nullable(),
+  /** The same, to the second: « Actualiser » waits until it changes (23/12/2026). */
+  syncedAt: z.iso.datetime().nullable(),
   threads: z.array(emailThread),
   total: z.number().int(),
   folders: z.object({ inbox: z.number().int(), drafts: z.number().int(), automatic: z.number().int() }),

@@ -3,6 +3,7 @@ import {
   creditorRequestSuggestion,
   forwardRecipients,
   mailboxData,
+  mailboxRefreshed,
   recipientSuggestions,
   REQUEST_BODIES,
   ROLE_LABELS,
@@ -10,7 +11,8 @@ import {
   type Role,
 } from '@legarec/contracts';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
-import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiAcceptedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { aiSettings } from '../../ai/ai.jobs';
 import { EMAIL_DRAFT_SETTING } from '../../ai/email.jobs';
@@ -355,6 +357,7 @@ export class EmailsController {
       },
       // Never read yet: said as such, never « 0 min ».
       syncedMinutesAgo: box?.synced_at ? Math.max(0, Math.floor((now.getTime() - box.synced_at.getTime()) / 60_000)) : null,
+      syncedAt: box?.synced_at?.toISOString() ?? null,
       threads: listed,
       total: (counts?.total ?? 0) + (portalCounts?.total ?? 0) + unverified.length,
       drafts: drafts.map((draft) => {
@@ -400,6 +403,23 @@ export class EmailsController {
         automatic: sentThisWeek,
       },
     };
+  }
+
+  /**
+   * « Actualiser » (23/12/2026): the worker reads the mailboxes at once, without waiting for its five minutes. Never in the
+   * request: OVH is called by the worker alone. One reading for all in fifteen seconds, whoever asks.
+   */
+  @Post('refresh')
+  @Commits()
+  @HttpCode(202)
+  @ApiAcceptedResponse({ standardSchema: mailboxRefreshed })
+  async refresh(): Promise<z.infer<typeof mailboxRefreshed>> {
+    await this.limits.take({ name: 'emails-refresh', max: 60, seconds: 3600 }, me().userId);
+    const slot = createHash('sha256')
+      .update(`imap-read:${Math.floor(Date.now() / 15_000)}`)
+      .digest('hex');
+    const key = `imap-read-now:${slot.slice(0, 8)}-${slot.slice(8, 12)}-${slot.slice(12, 16)}-${slot.slice(16, 20)}-${slot.slice(20, 32)}`;
+    return { queued: await this.outbox.add({ queue: 'imap', name: 'imap-read-now', payload: {}, dedupeKey: key }) };
   }
 
   @Post('drafts')

@@ -26,3 +26,15 @@
   gap: var(--sp-2);
   white-space: nowrap;
 }
+/* The person to speak to and the postal address, above the list (23/12/2026). */
+.main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--sp-3) var(--sp-8);
+  padding: 0 var(--sp-5) var(--sp-4);
+}
+.struck {
+  color: var(--text-3);
+  text-decoration: line-through;
+}

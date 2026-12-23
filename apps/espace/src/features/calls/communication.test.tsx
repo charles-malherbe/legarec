@@ -151,6 +151,16 @@ describe('e-mails', () => {
     expect(await screen.findByText('Échec de l’envoi par OVH')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Nouvelle tentative' })).toBeVisible();
   });
+  it('reads the mailboxes at once on « Actualiser », without waiting for the five minutes (23/12/2026)', async () => {
+    const before = mailState.syncedAt;
+    openAs('cl', '/e-mails');
+    const button = await screen.findByRole('button', { name: 'Actualiser' });
+    await userEvent.click(button);
+    expect(await screen.findByText('E-mails relevés.', undefined, { timeout: 8_000 })).toBeVisible();
+    expect(mailState.syncedAt).not.toBe(before);
+    expect(screen.getByText('Synchronisée il y a 0 min')).toBeVisible();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Actualiser' })).toBeEnabled());
+  });
   it('blocks sending when the hourly quota is reached', async () => {
     mailState.sentThisHour = 200;
     openAs('cl', '/e-mails');

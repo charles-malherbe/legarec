@@ -583,3 +583,10 @@
     border-radius: var(--r-sm);
   }
 }
+/* « Télécharger » then « Supprimer », beside each other at the end of the line. */
+.rowActions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  white-space: nowrap;
+}

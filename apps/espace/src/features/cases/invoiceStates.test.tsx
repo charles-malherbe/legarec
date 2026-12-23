@@ -1,5 +1,5 @@
 import { caseDetail, formatCents, formatDate, invoiceReferenceText, setCentsSeparator } from '@legarec/contracts';
-import { screen, within } from '@testing-library/react';
+import { screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetCases } from '../../mocks/routes/cases';
@@ -71,6 +71,23 @@ describe('the statuses of the invoices (17/12/2026)', () => {
     expect((await detailOf('cl')).totals).toEqual(before.totals);
   });
 
+  it('lists the principal, then the total to pay as the sum under the list, with what is left once something was paid (23/12/2026)', async () => {
+    openAs('cl', '/debiteurs/demo?onglet=factures');
+    const table = await screen.findByRole('table', { name: 'Factures du dossier' });
+    expect(within(table).getByRole('columnheader', { name: /Montant principal/u })).toBeVisible();
+    expect(within(table).getByRole('columnheader', { name: /Total à payer/u })).toBeVisible();
+    expect(within(table).queryByRole('columnheader', { name: /Reste à payer/u })).toBeNull();
+    const { invoices } = await detailOf('cl');
+    const text = (value: string) => value.replace(/\s/gu, ' ');
+    for (const { number, figures } of invoices) {
+      const row = text(within(table).getByText(number).closest('tr')!.textContent);
+      expect(row).toContain(text(euros(figures.principal)));
+      expect(row).toContain(text(euros(figures.total)));
+      expect(row.includes('reste ')).toBe(figures.paid > 0);
+      if (figures.paid > 0) expect(row).toContain(text(`reste ${euros(figures.left)}`));
+    }
+  });
+
   it('filters the invoices by status', async () => {
     openAs('cl', '/debiteurs/demo?onglet=factures');
     const table = await screen.findByRole('table', { name: 'Factures du dossier' });
@@ -122,21 +139,30 @@ describe('the amounts of the debtor page (17/12/2026)', () => {
     expect(figures).not.toHaveTextContent('Montant dû');
   });
 
-  it('opens the detail of an invoice under its row, one at a time (22/12/2026)', async () => {
+  it('opens the detail of an invoice in a window, then goes from one to the next (23/12/2026)', async () => {
     openAs('cl', '/debiteurs/demo?onglet=factures');
     const { invoices } = await detailOf('cl');
     const [first, second] = invoices;
     // A click anywhere on the row does the same as « Détail ».
     const table = await screen.findByRole('table', { name: 'Factures du dossier' });
     await userEvent.click(within(table).getByText(formatDate(first!.due)));
-    const detail = await screen.findByRole('region', { name: `Détail de la facture ${first!.number}` });
-    expect(detail).toHaveTextContent(`Date d’émission${formatDate(first!.issued)}`);
-    expect(detail.closest('tr')!.previousElementSibling).toHaveTextContent(first!.number);
-    if (first!.figures.paid > 0) expect(within(detail).getByRole('progressbar')).toBeVisible();
-    await userEvent.click(within(table).getByRole('button', { name: `Voir le détail de la facture ${second!.number}` }));
-    expect(screen.queryByRole('region', { name: `Détail de la facture ${first!.number}` })).toBeNull();
-    await userEvent.click(within(table).getByRole('button', { name: `Masquer le détail de la facture ${second!.number}` }));
-    expect(screen.queryByRole('region', { name: `Détail de la facture ${second!.number}` })).toBeNull();
+    const detail = within(await screen.findByRole('dialog', { name: `Facture ${first!.number}` }));
+    expect(detail.getByText('Date d’émission').nextElementSibling).toHaveTextContent(formatDate(first!.issued));
+    expect(detail.getByText(`Réf. facture ${invoiceReferenceText(first!.reference)}`)).toBeVisible();
+    expect(detail.getByText('Promesse de paiement')).toBeVisible();
+    if (first!.figures.paid > 0) expect(detail.getByRole('progressbar')).toBeVisible();
+    expect(detail.getByRole('button', { name: 'Précédente' })).toBeDisabled();
+    await userEvent.click(detail.getByRole('button', { name: 'Suivante' }));
+    const next = within(await screen.findByRole('dialog', { name: `Facture ${second!.number}` }));
+    expect(next.getByText(`Facture 2 sur ${invoices.length}`)).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // From the keyboard: the button opens it, and has the focus again once it is closed.
+    const button = within(table).getByRole('button', { name: `Voir le détail de la facture ${second!.number}` });
+    button.focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Fermer' }));
+    await waitFor(() => expect(button).toHaveFocus());
   });
 
   it('opens the ticket of an invoice, its amounts aligned, under the separator of the firm', async () => {
@@ -145,8 +171,8 @@ describe('the amounts of the debtor page (17/12/2026)', () => {
     const { invoices } = await detailOf('cl');
     const first = invoices[0]!;
     await userEvent.click(await screen.findByRole('button', { name: `Voir le détail de la facture ${first.number}` }));
-    const ticket = screen.getByRole('region', { name: `Détail de la facture ${first.number}` });
-    const value = (label: string) => within(ticket).getByText(label).parentElement!.querySelector('dd')!.lastElementChild!.textContent;
+    const ticket = await screen.findByRole('dialog', { name: `Facture ${first.number}` });
+    const value = (label: string) => within(ticket).getByRole('rowheader', { name: label }).parentElement!.lastElementChild!.textContent;
     expect(value('Montant principal')).toBe(formatCents(first.figures.principal, { decimals: 'always', separator: 'comma' }));
     expect(value('Intérêts')).toBe(formatCents(first.figures.interest, { decimals: 'always', separator: 'comma' }));
     expect(value('Frais')).toBe(formatCents(first.figures.fees, { decimals: 'always', separator: 'comma' }));
