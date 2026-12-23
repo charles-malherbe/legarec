@@ -13088,6 +13088,7 @@ export interface operations {
                             /** @enum {string|null} */
                             bodaccLevel: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | null;
                             companyCeased: boolean;
+                            missing: ("SIRET" | "ADDRESS" | "EMAIL" | "PHONE")[];
                         }[];
                         total: number;
                         counts: {
@@ -13410,6 +13411,7 @@ export interface operations {
                         /** @enum {string|null} */
                         bodaccLevel: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | null;
                         companyCeased: boolean;
+                        missing: ("SIRET" | "ADDRESS" | "EMAIL" | "PHONE")[];
                         path: string;
                         creditorRef: string;
                         isIndividual: boolean;

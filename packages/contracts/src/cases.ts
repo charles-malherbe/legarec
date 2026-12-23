@@ -12,6 +12,10 @@ import { caseInsolvency } from './insolvency';
 import { atMost, ID_MAX } from './limits';
 import { cents, enteredAmount } from './money';
 
+/** What an open case still lacks to be followed up (23/12/2026): never the SIRET of an individual. */
+export const caseGap = z.enum(['SIRET', 'ADDRESS', 'EMAIL', 'PHONE']);
+export type CaseGap = z.infer<typeof caseGap>;
+export const CASE_GAP_LABELS: Record<CaseGap, string> = { SIRET: 'SIRET', ADDRESS: 'adresse', EMAIL: 'e-mail', PHONE: 'téléphone' };
 export const caseListItem = z.object({
   id: z.string(),
   reference: z.string(),
@@ -34,6 +38,8 @@ export const caseListItem = z.object({
   bodaccLevel: bodaccLevel.nullable(),
   /** The company debtor has ceased, says the register of companies at its last reading (19/12/2026). */
   companyCeased: z.boolean(),
+  /** Empty for a closed case. */
+  missing: z.array(caseGap),
 });
 export type CaseListItem = z.infer<typeof caseListItem>;
 export const caseFilter = z.enum(['all', 'overdue', 'reminder', 'promise', 'dispute', 'settled', 'unassigned']);
@@ -444,6 +450,11 @@ export const caseSearchQuery = z.object({
   age: z.enum(['', '0-30', '31-60', '61-90', '90+']).catch('').default(''),
   /** « Score BODACC » (17/12/2026): a level, or NONE for the debtors without a score. */
   score: bodaccFilter.catch('').default(''),
+  /** « Fiche » (23/12/2026): the open cases that lack something, whatever it is (ANY) or one thing. */
+  missing: z
+    .enum(['', 'ANY', ...caseGap.options])
+    .catch('')
+    .default(''),
 });
 export const debtorKind = z.enum(['COMPANY', 'SOLE_TRADER', 'INDIVIDUAL']);
 export const DEBTOR_KIND_LABELS: Record<z.infer<typeof debtorKind>, string> = {

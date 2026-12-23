@@ -58,6 +58,8 @@ export const AUDIT_ACTIONS = {
   // Creditors
   CREDITOR_CREATED: 'Créancier créé',
   CREDITOR_CHANGED: 'Fiche d’un créancier modifiée',
+  // By the worker, from the register of companies (23/12/2026): blank fields only.
+  CREDITOR_COMPLETED: 'Fiche d’un créancier complétée depuis le registre des entreprises',
   MANDATE_AMENDED: 'Avenant enregistré',
   CREDITOR_ACCOUNT_CHANGED: 'Compte de reversement enregistré',
   CREDITOR_ACCOUNT_CONFIRMED: 'Compte de reversement confirmé par téléphone',

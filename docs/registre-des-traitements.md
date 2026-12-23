@@ -13,7 +13,7 @@ Le registre du cabinet est tenu hors de ce dépôt, par le Directeur et le DPO. 
 | Personnes concernées | Représentants des sociétés débitrices ayant un dossier ouvert ; entrepreneurs individuels parmi les créanciers (leur nom est celui de l'entreprise). Jamais les débiteurs particuliers ou entrepreneurs individuels, ni les commissaires aux comptes |
 | Données personnelles | Nom et qualité des représentants (dix au plus) ; aucune date de naissance, aucune coordonnée personnelle |
 | Autres données | Dénomination, SIREN, SIRET et adresse du siège, état et date de cessation, date de création, forme juridique, activité, effectif, taille, jour de la lecture |
-| Source | Données publiques des registres des entreprises (Sirene et RNE), par l'API Recherche d'entreprises de l'État. Seul le SIREN est envoyé |
+| Source | Données publiques des registres des entreprises (Sirene et RNE), par l'API Recherche d'entreprises de l'État. Seul le SIREN est envoyé. Le SIRET et l'adresse du siège remplissent ceux, vides, d'une société débitrice ou d'un créancier (23/12/2026), jamais ce qui a été saisi |
 | Destinataires | Collaborateurs du cabinet qui ont accès au débiteur ou au créancier. Ni le créancier ni le débiteur ne les voient dans leur espace |
 | Durée | Représentants : tant qu'un débiteur porte ce SIREN, donc jusqu'à l'anonymisation de ses dossiers (5 ans après leur clôture). Le reste : tant qu'un débiteur ou un créancier porte ce SIREN. Relecture tous les 30 jours quand un dossier est ouvert |
 | Sécurité | Droits par rôle appliqués dans la base de données, écriture réservée au service de lecture, sauvegarde avant chaque mise à jour |

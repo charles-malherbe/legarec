@@ -744,8 +744,10 @@ describe('rights of the roles inside', () => {
       'claim_deposits UPDATE (*)',
       'call_transcripts SELECT (call_id, case_id, id, text_cipher)',
       'creditor_reports SELECT (creditor_id, id, month, sent_at, sent_by, status)',
-      'creditors SELECT (address, city, id, legal_name, name, portal_enabled, postal_code, report_notice_month, siren, status, vat_number)',
-      'creditors UPDATE (report_notice_month)',
+      // complete_from_register (23/12/2026): blank fields only, from the readings of the register.
+      'company_records SELECT (active, city, found, name, postal_code, siren, siret, street)',
+      'creditors SELECT (address, city, id, legal_name, name, portal_enabled, postal_code, report_notice_month, siren, siret, status, vat_number, version)',
+      'creditors UPDATE (address, city, postal_code, report_notice_month, siret, updated_at, version)',
       // ask_creditor, cancel_creditor_request and answer_creditor_request (07/12/2026).
       'creditor_request_attachments INSERT (*)',
       'creditor_request_attachments SELECT (*)',
@@ -1461,6 +1463,9 @@ describe('rights on the functions', () => {
     ['lift_sms_stop', ['staff']],
     ['queue_scheduled_reports', ['worker']],
     ['queue_report_notices', ['worker']],
+    // The blanks of the records, from the register (23/12/2026).
+    ['complete_from_register', ['worker']],
+    ['same_company', []],
     ['forget_case_messages', []],
     ['tell_sending_failed', ['worker']],
     ['tell_email_trouble', ['worker']],
@@ -1578,6 +1583,8 @@ describe('rights on the functions', () => {
       'queue_scheduled_reports',
       // « Votre rapport mensuel est disponible » (proposition 13): the clock notes the month told.
       'queue_report_notices',
+      // The blanks of the records, from the register (23/12/2026).
+      'complete_from_register same_company',
       'purge_remittances purge_invoices purge_payments purge_accounting_documents forget_remittances forget_lone_invoices forget_bounced_payments forget_accounting_documents',
       'purge_waiting_files forget_waiting_files purge_old_history forget_case_story forget_old_history',
       'forget_payments forget_invoices invoice_batches accounting_cutoff',

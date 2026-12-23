@@ -57,6 +57,20 @@ describe('the score BODACC', () => {
     expect(await screen.findByText('Lecture du BODACC demandée : le score se met à jour dans une minute ou deux.')).toBeVisible();
   });
 
+  it('stands beside the filter « Fiche », which finds the cases to complete and says what they lack (23/12/2026)', async () => {
+    openAs('cl', '/debiteurs');
+    const list = within(await screen.findByRole('table', { name: 'Dossiers' }));
+    await list.findByRole('link', { name: 'Garage Valmont' });
+    expect(list.queryByText(/^À compléter :/u)).toBeNull();
+    const answer = (await (await call('cl', '/cases/search?creditor=all&status=all&officer=all&missing=ADDRESS', { query: '' })).json()) as {
+      items: { id: string; missing: string[] }[];
+    };
+    expect(answer.items.map((item) => [item.id, item.missing])).toEqual([['valmont', ['ADDRESS', 'EMAIL']]]);
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Fiche' }), 'Sans adresse');
+    expect(await list.findByText('À compléter : adresse, e-mail')).toBeVisible();
+    expect(list.queryByRole('link', { name: 'Bâtiplus SAS' })).toBeNull();
+  });
+
   it('is a column and a filter of Débiteurs', async () => {
     openAs('cl', '/debiteurs');
     expect(await screen.findByRole('columnheader', { name: /Score de risque/u })).toBeVisible();

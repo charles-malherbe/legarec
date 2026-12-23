@@ -18580,6 +18580,18 @@
                           },
                           "companyCeased": {
                             "type": "boolean"
+                          },
+                          "missing": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "SIRET",
+                                "ADDRESS",
+                                "EMAIL",
+                                "PHONE"
+                              ]
+                            }
                           }
                         },
                         "required": [
@@ -18601,7 +18613,8 @@
                           "canAct",
                           "bodaccScore",
                           "bodaccLevel",
-                          "companyCeased"
+                          "companyCeased",
+                          "missing"
                         ],
                         "additionalProperties": false
                       }
@@ -19579,6 +19592,18 @@
                     },
                     "companyCeased": {
                       "type": "boolean"
+                    },
+                    "missing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "SIRET",
+                          "ADDRESS",
+                          "EMAIL",
+                          "PHONE"
+                        ]
+                      }
                     },
                     "path": {
                       "type": "string"
@@ -21040,6 +21065,7 @@
                     "bodaccScore",
                     "bodaccLevel",
                     "companyCeased",
+                    "missing",
                     "path",
                     "creditorRef",
                     "isIndividual",
