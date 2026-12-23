@@ -36,14 +36,15 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      # The simulated server of the demonstration is the one of the web portal.
+      - run: pnpm install --frozen-lockfile --filter '@legarec/mobile...' --filter '@legarec/espace...'
+      - run: pnpm --filter @legarec/mobile run prebuild
+      # After the project is written: its cache is named after the Gradle files.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
           cache: gradle
-      # The simulated server of the demonstration is the one of the web portal.
-      - run: pnpm install --frozen-lockfile --filter '@legarec/mobile...' --filter '@legarec/espace...'
-      - run: pnpm --filter @legarec/mobile run prebuild
       # The phones (arm64) and the emulator (x86_64).
       - run: ./gradlew --no-daemon :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
         working-directory: apps/mobile/android
