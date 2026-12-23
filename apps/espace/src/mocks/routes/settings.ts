@@ -28,10 +28,6 @@ import {
   maintenanceState,
   technicalGroups,
   directs,
-  newPersonalToken,
-  PERSONAL_TOKEN_DAYS,
-  PERSONAL_TOKENS_MAX,
-  type PersonalTokenItem,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit, auditEntries, resetAudit } from '../audit';
@@ -184,19 +180,6 @@ const seedServiceAccounts = (): ServiceAccountItem[] => [
   { id: 'sa-n8n', name: 'n8n', scopes: ['STATUS'], createdBy: 'Thomas Giraud', created: '2 déc. 2026', renewed: 'Hier à 09:12', used: 'il y a 3 min' },
 ];
 let serviceAccounts = seedServiceAccounts();
-/** Claude by MCP (21/12/2026): the live tokens of each member, by their account; the token itself is never kept. */
-let personalTokens = new Map<string, PersonalTokenItem[]>();
-const claudeOpen = () =>
-  groups.technical
-    .flatMap((group) => group.items)
-    .find((item) => item.id === 'integrations')
-    ?.blocks.flatMap((block) => block.fields)
-    .some((field) => field.id === 'claude' && field.kind === 'switch' && field.checked) ?? false;
-const drawPersonalToken = () =>
-  `lgp_${[...crypto.getRandomValues(new Uint8Array(32))]
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('')
-    .slice(0, 43)}`;
 const drawServiceToken = () =>
   `lgs_${[...crypto.getRandomValues(new Uint8Array(32))]
     .map((byte) => byte.toString(16).padStart(2, '0'))
@@ -304,7 +287,6 @@ export const resetSettings = () => {
   groups = seedGroups();
   secrets = seedSecrets();
   serviceAccounts = seedServiceAccounts();
-  personalTokens = new Map();
   boxes = seedBoxes();
   boxHistory = [];
   registry = seedRegistry();
@@ -578,39 +560,6 @@ export const settingsHandlers = [
         `Secret ${item.name} : ${{ rotate: 'renouvelé', revoke: director ? 'révoqué' : 'révocation demandée', keep: 'révocation refusée' }[String(params.action)]}`,
         'TECHNICAL',
       );
-      return done();
-    }),
-  ),
-  http.get(
-    '/api/personal-tokens',
-    guarded(staff, (_info, session) => HttpResponse.json({ enabled: claudeOpen(), items: personalTokens.get(session.userId) ?? [] })),
-  ),
-  http.post(
-    '/api/personal-tokens',
-    guarded<Info>(staff, async ({ request }, session) => {
-      const parsed = newPersonalToken.safeParse(await request.json());
-      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
-      const mine = personalTokens.get(session.userId) ?? [];
-      if (mine.length >= PERSONAL_TOKENS_MAX) return HttpResponse.json({ code: 'CONFLICT' }, { status: 409 });
-      const expires = new Date(Date.now() + PERSONAL_TOKEN_DAYS * 86_400_000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-      personalTokens.set(session.userId, [
-        ...mine,
-        { id: `pt${Date.now()}${mine.length}`, name: parsed.data.name, created: 'Aujourd’hui', expires, used: 'jamais' },
-      ]);
-      audit(session, 'Jeton de Claude (MCP) créé');
-      return HttpResponse.json({ token: drawPersonalToken(), expires });
-    }),
-  ),
-  http.delete(
-    '/api/personal-tokens/:id',
-    guarded<Info>(staff, ({ params }, session) => {
-      const mine = personalTokens.get(session.userId) ?? [];
-      if (!mine.some((entry) => entry.id === params.id)) return notFound();
-      personalTokens.set(
-        session.userId,
-        mine.filter((entry) => entry.id !== params.id),
-      );
-      audit(session, 'Jeton de Claude (MCP) révoqué');
       return done();
     }),
   ),

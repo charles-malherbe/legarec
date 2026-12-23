@@ -15,8 +15,6 @@ export class AuthKeys {
   private readonly lookups: Buffer;
   /** Tokens of the service accounts: from the master key, so that renewing the signing key does not cut n8n off. */
   private readonly services: Buffer[];
-  /** Personal tokens of Claude (21/12/2026): from the master key too, as those of the service accounts. */
-  private readonly personal: Buffer[];
   /** Key of the counters of the debtors, whatever their identifier (the sign-in of a debtor hashes their id with it). */
   readonly debtorCounters: Buffer;
   /** Secrets of the authentication applications. */
@@ -32,7 +30,6 @@ export class AuthKeys {
     this.lookups = deriveKey(master, 'lookup');
     this.debtorCounters = deriveKey(master, 'debtor-counter');
     this.services = [master, ...older].map((key) => deriveKey(key, 'service-account'));
-    this.personal = [master, ...older].map((key) => deriveKey(key, 'personal-token'));
     this.vault = new Keyring(
       deriveKey(master, 'second-factor'),
       older.map((key) => deriveKey(key, 'second-factor')),
@@ -46,8 +43,6 @@ export class AuthKeys {
   deviceHash = (token: string): Buffer => digest(this.devices, token);
   serviceHash = (token: string): Buffer => digest(this.services[0]!, token);
   serviceHashes = (token: string): string[] => this.services.map((key) => digest(key, token).toString('hex'));
-  personalHash = (token: string): Buffer => digest(this.personal[0]!, token);
-  personalHashes = (token: string): string[] => this.personal.map((key) => digest(key, token).toString('hex'));
   /** A link of a letter or a text message to the space of the debtor: from the master key, so that renewing the signing key keeps it. */
   debtorLink = (token: string): Buffer => digest(this.lookups, `debtor-link:${token}`);
   /** Keyed fingerprint of an access code: what the sign-in of a debtor compares, without the code being opened. */

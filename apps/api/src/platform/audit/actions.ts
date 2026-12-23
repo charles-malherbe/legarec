@@ -201,7 +201,7 @@ export const AUDIT_ACTIONS = {
   SERVICE_ACCOUNT_CREATED: 'Compte de service créé : {count} portées',
   SERVICE_ACCOUNT_RENEWED: 'Jeton d’un compte de service renouvelé',
   SERVICE_ACCOUNT_REVOKED: 'Compte de service révoqué',
-  // Claude by MCP (21/12/2026): the name of a token is read from it, never written here; the case or the creditor by its link.
+  // Claude by MCP, from 21 to 23/12/2026: nothing writes these lines any more, the journal still shows those it holds.
   PERSONAL_TOKEN_CREATED: 'Jeton de Claude (MCP) créé',
   PERSONAL_TOKEN_REVOKED: 'Jeton de Claude (MCP) révoqué',
   ASSISTANT_CASE_READ: 'Dossier lu par Claude (MCP)',

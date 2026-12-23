@@ -55,4 +55,3 @@ export * from './transferQr';
 export * from './textTemplate';
 export * from './accounting';
 export * from './enrichment';
-export * from './assistant';

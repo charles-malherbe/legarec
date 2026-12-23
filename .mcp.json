@@ -1,12 +1,3 @@
 {
-  "mcpServers": {
-    "legarec-dev": {
-      "command": "node",
-      "args": ["apps/mcp/dist/server.js"],
-      "env": {
-        "LEGAREC_API_URL": "http://localhost:3000",
-        "LEGAREC_TOKEN_FILE": "~/.config/legarec/jeton-dev"
-      }
-    }
-  }
+  "mcpServers": {}
 }

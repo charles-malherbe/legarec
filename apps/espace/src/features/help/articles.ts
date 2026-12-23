@@ -2704,28 +2704,6 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
-        id: 'claude',
-        title: 'Claude (MCP)',
-        blocks: [
-          {
-            kind: 'p',
-            text: 'Dans le même onglet, la carte « Claude (MCP) » permet à Claude, l’assistant d’Anthropic installé sur votre ordinateur (Claude Desktop), de lire ce que vous lisez dans l’Espace : chercher un débiteur, un créancier ou une facture, résumer un dossier (montants, factures, dernières étapes), lire un créancier et ses principaux débiteurs, ou vos chiffres du tableau de bord. En lecture seule : Claude ne modifie, n’envoie et ne supprime rien, et ne voit jamais un code d’accès, un IBAN, un numéro de téléphone, une adresse e-mail ni une note.',
-          },
-          {
-            kind: 'steps',
-            items: [
-              'Le Directeur ouvre une fois pour tout le cabinet « Accès de Claude (MCP) » dans Paramètres techniques › Intégrations et API. Tant qu’il est coupé, la carte le dit et tous les jetons sont refusés.',
-              '« Créer un jeton » : donnez-lui le nom du poste (par exemple « Claude sur mon ordinateur »), confirmez, puis prouvez votre identité. Le jeton s’affiche une seule fois : « Copier le jeton ».',
-              'Installez l’extension Legarec dans Claude Desktop (fichier legarec.mcpb, remis par le Développeur) et collez le jeton dans « Jeton personnel ».',
-            ],
-          },
-          {
-            kind: 'note',
-            text: 'Un jeton vaut 90 jours ; cinq au plus à la fois. « Révoquer » l’arrête immédiatement, par exemple pour un ordinateur perdu. Chaque dossier et chaque créancier lu par Claude est noté au journal d’audit. Ce que Claude lit part chez Anthropic, son fournisseur : gardez le jeton comme un mot de passe, et ne le collez jamais dans une conversation.',
-          },
-        ],
-      },
-      {
         id: 'verrouillage',
         title: 'Code de verrouillage',
         blocks: [
@@ -2756,7 +2734,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['mon-compte', 'roles-et-permissions'],
-    updated: '21/12/2026',
+    updated: '23/12/2026',
   },
   {
     slug: 'mon-compte',
@@ -3243,10 +3221,6 @@ export const ARTICLES: Article[] = [
             text: 'Comptes de service : l’accès de n8n (automatisations du cabinet) à l’API, dans Intégrations et API, carte « Comptes de service ». « Créer un compte de service » demande un nom et ses portées, choisies dans une liste fermée (pour l’instant « Contrôle de la connexion » seulement). Le jeton d’accès s’affiche une seule fois, à copier dans les identifiants de n8n ; l’application n’en garde qu’une empreinte et ne peut plus le montrer. « Renouveler » tire un nouveau jeton et arrête l’ancien aussitôt ; « Révoquer » arrête le compte aussitôt et le retire de la liste. Chaque action demande une confirmation, puis s’inscrit au journal d’audit. Directeur, ou Développeur.',
           },
           {
-            kind: 'note',
-            text: 'Claude (MCP) : « Accès de Claude (MCP) », dans Intégrations et API, est coupé par défaut. Ouvert, chaque membre de l’équipe peut créer dans Mon compte › Sécurité et connexion un jeton avec lequel Claude, sur son ordinateur, lit en lecture seule ce que ce membre lit dans l’Espace ; les données lues partent chez Anthropic. Le couper refuse aussitôt tous les jetons.',
-          },
-          {
             kind: 'p',
             text: 'Chaque nuit, la taille et la place occupée des boîtes sont relues chez OVH. Une boîte créée directement chez OVH apparaît dans Boîtes e-mail avec « Mot de passe à mettre à jour » ; une boîte en « Connexion impossible » qui existe déjà chez OVH aussi. Donnez-lui un mot de passe pour la relier à l’espace ; si elle porte l’adresse d’un collaborateur invité, son invitation part à ce moment. En haut de la page, « État du service » reprend l’état de « Messagerie (OVH) » de la page Aide et dit quoi faire : mode des boîtes, clés de l’API OVH, lecture des messages. Puis la synthèse compte les boîtes, celles qui sont connectées et ce qui reste à traiter; chaque boîte de la liste montre son état et son bouton « Gérer ». La barre d’espace passe à l’orange à 80 %, au rouge à 95 %. L’historique montre les 10 dernières actions, « Afficher tout l’historique » les autres.',
           },
@@ -3270,7 +3244,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'roles-et-permissions'],
-    updated: '21/12/2026',
+    updated: '23/12/2026',
   },
   {
     slug: 'assistant-ia',
