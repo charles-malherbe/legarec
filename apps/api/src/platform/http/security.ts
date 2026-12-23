@@ -1,4 +1,5 @@
 import type { RequestHandler } from 'express';
+import { isOutdatedApp } from '@legarec/contracts';
 import type { Config } from '../config/config';
 import { acceptsOrigin, originOfPortal, portalOf } from './origin';
 
@@ -48,6 +49,12 @@ export function portalsOnly(config: Config): RequestHandler {
     next();
   };
 }
+
+/** A phone application too old to read the answers is told to update, rather than left to misread them (24/12/2026). */
+export const currentAppOnly: RequestHandler = (request, response, next) => {
+  if (!isOutdatedApp(request.headers['user-agent'] ?? '')) return next();
+  response.status(426).json({ code: 'UPDATE_REQUIRED' });
+};
 
 /** A body is JSON, except where a file is expected. A form of another site cannot send JSON without asking first. */
 export function jsonOnly(uploads: readonly RegExp[] = []): RequestHandler {

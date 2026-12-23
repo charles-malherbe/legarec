@@ -1,0 +1,31 @@
+import { companyName, formatCents, fullName, type CaseStatus } from '@legarec/contracts';
+import type { Tone } from '../ui/theme';
+
+/** The same tones as the web portal (STATUS_TONE of DashboardPage). */
+export const STATUS_TONE: Record<CaseStatus, Tone> = {
+  OVERDUE: 'danger',
+  PROMISE: 'warning',
+  REMINDER: 'info',
+  DISPUTE: 'violet',
+  SETTLED: 'success',
+  PLAN: 'warning',
+  FORMAL_NOTICE: 'danger',
+  LITIGATION: 'danger',
+  NEW: 'neutral',
+  LOST: 'neutral',
+  INSOLVENCY: 'danger',
+  UNREACHABLE: 'warning',
+  ON_HOLD: 'violet',
+};
+export const debtorName = ({ name, identifier }: { name: string; identifier: string }) => (identifier === 'Particulier' ? fullName(name) : companyName(name));
+/** To the nearest euro in the lists and the figures; the cents are read in the file. */
+export const euros = (cents: number) => formatCents(cents, { decimals: 'never' });
+export const late = (days: number | null) => (days === null || days <= 0 ? null : `${days} j de retard`);
+export const count = (value: number) => value.toLocaleString('fr-FR');
+
+/** Where a link of the server leads in the application; null for a page that only the web portal has. */
+export function routeOf(href: string): string | null {
+  const [path = ''] = href.split(/[?#]/u);
+  if (/^\/(?:debiteurs|creanciers)\/(?!nouveau$|import$)[\w-]+$/u.test(path)) return path;
+  return ['/', '/debiteurs', '/creanciers', '/notifications'].includes(path) ? path : null;
+}

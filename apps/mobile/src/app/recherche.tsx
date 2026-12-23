@@ -1,0 +1,71 @@
+import { searchHit, shellData, type SearchResult } from '@legarec/contracts';
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { ScrollView, View } from 'react-native';
+import { z } from 'zod';
+import { api } from '../lib/api';
+import { useApi } from '../lib/data';
+import { open } from '../lib/open';
+import { useDebounced } from '../lib/useDebounced';
+import { Card, css, Empty, Failure, Icon, Loading, Row, SearchField, Txt } from '../ui/kit';
+import type { IconName } from '../ui/icons';
+
+const KINDS: Record<SearchResult['kind'], { title: string; icon: IconName }> = {
+  DEBTOR: { title: 'Débiteurs', icon: 'users' },
+  CREDITOR: { title: 'Créanciers', icon: 'building' },
+  INVOICE: { title: 'Factures', icon: 'file' },
+};
+const hits = z.array(searchHit);
+export default function Search() {
+  const [typed, setTyped] = useState('');
+  const query = useDebounced(typed.trim());
+  const asked = query.length >= 2;
+  // In the body: a name or a SIRET stays out of the address.
+  const { data, isFetching, error, refetch } = useQuery({
+    queryKey: ['/search', query],
+    queryFn: ({ signal }) => api(hits, '/search', { method: 'POST', body: { query }, signal }),
+    enabled: asked,
+  });
+  const recent = useApi(shellData, '/shell').data?.recentCases ?? [];
+  return (
+    <ScrollView contentContainerStyle={css.page} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+      <SearchField autoFocus value={typed} onChange={setTyped} placeholder="Débiteur, SIRET, n° de facture…" />
+      {!asked ? (
+        recent.length > 0 ? (
+          <Hits title="Derniers dossiers ouverts" items={recent} />
+        ) : (
+          <Empty icon="search" title="Que cherchez-vous ?" text="Un nom, un SIRET, un SIREN, une référence de dossier ou un numéro de facture." />
+        )
+      ) : error ? (
+        <Failure error={error} onRetry={() => void refetch()} />
+      ) : !data ? (
+        isFetching && <Loading />
+      ) : data.length === 0 ? (
+        <Empty title="Aucun résultat" text="Vérifiez l’orthographe, ou cherchez par SIRET ou numéro de facture." />
+      ) : (
+        (Object.keys(KINDS) as SearchResult['kind'][]).map((kind) => {
+          const items = data.filter((hit) => hit.kind === kind);
+          return items.length > 0 && <Hits key={kind} title={KINDS[kind].title} items={items} />;
+        })
+      )}
+    </ScrollView>
+  );
+}
+
+const Hits = ({ title, items }: { title: string; items: SearchResult[] }) => (
+  <Card title={title}>
+    <View>
+      {items.map((hit, index) => (
+        <Row key={hit.id} last={index === items.length - 1} onPress={() => open(hit.href)} label={`${hit.title}. ${hit.sub}`}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Icon name={KINDS[hit.kind].icon} />
+            <View style={css.grow}>
+              <Txt kind="strong">{hit.title}</Txt>
+              <Txt kind="small">{hit.sub}</Txt>
+            </View>
+          </View>
+        </Row>
+      ))}
+    </View>
+  </Card>
+);

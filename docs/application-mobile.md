@@ -1,46 +1,45 @@
 # Application pour téléphone
 
-`apps/mobile` : l'espace des collaborateurs dans une application Android (`fr.legarec.espace`), faite avec Capacitor 9. L'application Apple partira du même dossier (voir plus bas).
+`apps/mobile` : l'espace des collaborateurs dans une application Android (`fr.legarec.espace`), puis iPhone, faite avec React Native et Expo (SDK 58). Elle a ses propres écrans et parle directement à l'API.
 
-## Ce qu'elle fait
-- Elle **affiche `https://espace.legarec.fr`** : mêmes écrans, mêmes droits, même connexion, même API. Une mise en ligne de l'espace vaut aussitôt pour l'application, sans passer par Google. Les écrans ne sont pas copiés dans l'application : l'API et l'espace changent ensemble, une copie ancienne ne la comprendrait plus.
-- Elle ajoute ce qu'une page ne sait pas faire sur un téléphone :
-  - **fichiers** : un PDF ou un export s'ouvre, se garde ou s'envoie par la feuille de partage (`FilesPlugin`, appelé par `saveFile` de `packages/platform`) ; un seul fichier gardé à la fois, effacé au suivant ou au démarrage ;
-  - **liens** : un site extérieur s'ouvre dans le navigateur, un numéro dans l'application de téléphone ;
-  - **retour** : la page précédente, puis l'écran d'accueil ;
-  - **sans réseau** : « Connexion impossible », avec « Réessayer » ; la page de maintenance du serveur reste affichée telle quelle.
-- Elle protège les données : ni sauvegarde ni transfert vers un autre téléphone, connexion chiffrée seulement, aucune image dans les applications récentes (Android 13 et plus), session fermée avec l'application sans « Rester connecté ». Les fonctions de Capacitor sur les cookies et le réseau sont coupées (`capacitor.config.json`).
+## Lien avec le serveur
+- Une seule adresse : `https://api.legarec.fr/staff` (`src/lib/api.ts`), jamais PostgreSQL. L'API décide des droits et tient le journal, comme pour le site.
+- **Session** : le cookie HttpOnly de l'API, gardé par Android dans l'espace privé de l'application. Aucune ligne de l'application ne le lit. Mêmes durées que sur le site : 30 minutes sans activité, 12 heures au plus, puis code à 4 chiffres ou connexion. Sans « Rester connecté », c'est cette durée qui ferme la session, pas la fermeture de l'application.
+- Chaque requête porte l'origine de l'espace, sans laquelle l'API refuse toute modification, et `LegarecApp/<version>` : la session s'appelle « Application Legarec · Android » dans Mon compte.
+- **Réponses** : lues avec les schémas de `packages/contracts`. Une réponse inconnue affiche « Application à mettre à jour ».
+- **Version minimale** : `MOBILE_MINIMUM` (`packages/contracts/src/mobile.ts`). L'augmenter quand un changement de l'API rend illisible une version déjà installée : l'API lui répond alors 426. L'augmenter **après** la mise à disposition de la nouvelle version, jamais avant.
 
-## Ce qu'elle ne fait pas encore
-- Notifications (il faut un projet Firebase), déverrouillage par empreinte ou visage, liens des e-mails ouverts dans l'application.
-- **Clé de sécurité** : elle ne marche pas encore dans l’application ; à la connexion, prendre le code de l'application d'authentification ou un code de secours.
-- Consultation hors ligne : voulue ainsi, aucune donnée de débiteur ne reste sur le téléphone.
+## Données
+- En mémoire seulement : effacées à la déconnexion, au verrouillage et à la fermeture. Rien hors ligne, ni sauvegarde Android, ni image dans les applications récentes (Android 13 et plus).
+- Une recherche part dans le corps de la requête, jamais dans l'adresse.
+
+## Écrans
+Routes dans `src/app` (Expo Router), éléments communs dans `src/ui/kit.tsx`, couleurs reprises de `tokens.css` (un test les compare), icônes Tabler par `src/ui/icons.ts`. Une page que l'application n'a pas encore s'ouvre dans le navigateur (`routeOf` dans `src/lib/cases.ts` : y ajouter chaque nouvelle page). Lots : `PLAN.md`, « Application Android de l'espace ».
+
+La clé de sécurité n'est pas lue par l'application : à la connexion, prendre le code de l'application d'authentification ou un code de secours.
+
+## Démonstration
+`EXPO_PUBLIC_DEMO=1` construit « Legarec démo » (`fr.legarec.espace.demo`), qui s'installe à côté de la vraie : le serveur simulé de l'espace (`apps/espace/src/mocks`) tourne dans l'application, avec des dossiers inventés, sans réseau. Il est absent de la vraie application (`metro.config.cjs`). Code de verrouillage : 2580.
 
 ## Construire
-GitHub Actions (`.github/workflows/android.yml`) construit l'application sur chaque pull request qui la touche, puis l'essaie sur un émulateur (`infra/ci/android.sh`), avec la page de connexion publique seulement. Artefacts : `legarec-essai` (`app-debug.apk`, à installer pour un essai) et `legarec-google-play` (`app-release.aab`, **non signé**).
+`android/` est écrit par Expo à partir de `app.config.ts` : jamais modifié à la main, jamais dans Git.
 
-Sur un poste avec Android Studio 2026.1.4 ou plus récent :
+GitHub Actions (`.github/workflows/android.yml`) construit les deux applications sur chaque pull request qui touche `apps/mobile`, puis les parcourt sur un téléphone simulé (`infra/ci/android-parcours.mjs`). Artefacts : `legarec-real` et `legarec-demo` (à installer), `ecrans-…` (images). La vraie application n'y lit que la page de connexion : personne ne s'y connecte.
+
+Sur un poste avec Android Studio :
 
 ```bash
-pnpm --filter @legarec/mobile run sync
+pnpm --filter @legarec/mobile run prebuild
 ```
 
-puis ouvrir `apps/mobile/android`. Icône et écran de démarrage : `node scripts/icones-android.mjs`.
+puis `./gradlew :app:assembleRelease` dans `apps/mobile/android`. Icône : `node scripts/icones-android.mjs`.
 
-## Publier sur Google Play
-1. **Compte développeur** au nom du cabinet, de type organisation : il demande un numéro D-U-N-S (gratuit) et des frais d'inscription uniques. Un compte personnel récent devrait d'abord faire tester l'application par 12 personnes pendant 14 jours.
-2. **Clé de signature** (clé d'importation), créée une fois, gardée hors de Git et de GitHub Actions, avec une copie en lieu sûr :
-   ```bash
-   keytool -genkeypair -v -keystore legarec-importation.jks -alias legarec -keyalg RSA -keysize 4096 -validity 10000
-   ```
-3. **Signer** le fichier de l'artefact :
-   ```bash
-   jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore legarec-importation.jks app-release.aab legarec
-   ```
-4. **Test interne** dans la Play Console : importer le fichier, donner les adresses des collaborateurs, leur envoyer le lien. Rien n'est public (question 531).
-5. Chaque nouvel envoi augmente `versionCode` (`apps/mobile/android/app/build.gradle`). Il n'en faut un que si `apps/mobile` change.
+## Publier sur Google Play (lot 8)
+1. **Compte développeur** au nom du cabinet, de type organisation : numéro D-U-N-S (gratuit) et frais d'inscription uniques.
+2. **Clé d'importation**, créée une fois, gardée hors de Git et de GitHub Actions, avec une copie en lieu sûr. Les fichiers de GitHub Actions portent la clé publique des essais : Google Play les refuse.
+3. **Test interne** dans la Play Console, pour les collaborateurs seulement (question 531). `versionCode` augmente à chaque envoi.
 
 L'identifiant `fr.legarec.espace` ne change plus après le premier envoi (question 530).
 
-## Apple, ensuite
-Il faut un Mac avec Xcode 27, un compte Apple Developer, `@capacitor/ios` et l'équivalent de `FilesPlugin` en Swift, sous le même nom `Files` : l'espace n'a rien à changer. Risque connu : Apple peut refuser une application qui montre surtout un site ; les notifications et Face ID sont à ajouter avant de la présenter.
+## iPhone, ensuite
+Le même code. Il faut un Mac avec Xcode, un compte Apple Developer, et l'équivalent iPhone de l'image masquée dans les applications récentes.

@@ -1,0 +1,212 @@
+// Walks through the application on the emulator, as a finger would: what is on the screen is read from Android itself
+// (uiautomator), and a picture is kept of each step. Usage: node infra/ci/android-parcours.mjs demo|real <directory>
+import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+
+const [, , kind, screens] = process.argv;
+const app = kind === 'demo' ? 'fr.legarec.espace.demo' : 'fr.legarec.espace';
+const adb = (...args) => execFileSync('adb', args, { maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+const shell = (...args) => adb('shell', ...args).toString();
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const decode = (text) =>
+  text
+    .replace(/&#(\d+);/gu, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&quot;/gu, '"')
+    .replace(/&apos;/gu, "'")
+    .replace(/&lt;/gu, '<')
+    .replace(/&gt;/gu, '>')
+    .replace(/&amp;/gu, '&');
+
+/** Everything written on the screen, or said by a screen reader, with its place. */
+function look() {
+  let xml;
+  try {
+    xml = adb('exec-out', 'uiautomator', 'dump', '/dev/tty').toString();
+  } catch {
+    return [];
+  }
+  return [...xml.matchAll(/<node [^>]*>/gu)].flatMap(([node]) => {
+    const of = (name) => decode(new RegExp(` ${name}="([^"]*)"`, 'u').exec(node)?.[1] ?? '');
+    const text = [of('text'), of('content-desc')].filter(Boolean).join(' | ');
+    const [x1, y1, x2, y2] = (of('bounds').match(/\d+/gu) ?? []).map(Number);
+    return text ? [{ text, x: (x1 + x2) / 2, y: (y1 + y2) / 2 }] : [];
+  });
+}
+async function see(wanted, seconds = 25) {
+  const end = Date.now() + seconds * 1000;
+  let seen = [];
+  while (Date.now() < end) {
+    seen = look();
+    const found = seen.find(({ text }) => text.includes(wanted));
+    if (found) return found;
+    await wait(700);
+  }
+  throw new Error(
+    `« ${wanted} » is not on the screen. Seen: ${seen
+      .map(({ text }) => text)
+      .join(' / ')
+      .slice(0, 1500)}`,
+  );
+}
+const tap = async (wanted) => {
+  const { x, y } = await see(wanted);
+  shell('input', 'tap', String(Math.round(x)), String(Math.round(y)));
+  await wait(600);
+};
+const type = (text) => shell('input', 'text', text);
+const back = () => shell('input', 'keyevent', '4');
+const picture = (name) => writeFileSync(`${screens}/${kind}-${name}.png`, adb('exec-out', 'screencap', '-p'));
+const start = () => shell('am', 'start', '-W', '-n', `${app}/${kind === 'demo' ? 'fr.legarec.espace.demo' : 'fr.legarec.espace'}.MainActivity`);
+
+const STEPS = {
+  demo: [
+    [
+      'connexion',
+      async () => {
+        start();
+        await see('Démonstration', 60);
+      },
+    ],
+    [
+      'accueil',
+      async () => {
+        await tap('Directeur');
+        await see('Bonjour Marie');
+        await see('Encours');
+      },
+    ],
+    [
+      'recherche',
+      async () => {
+        await tap('Rechercher un débiteur');
+        await see('Que cherchez-vous');
+        type('batiplus');
+        await see('SIRET 512');
+      },
+    ],
+    [
+      'fiche',
+      async () => {
+        await tap('SIRET 512');
+        await see('Reste à payer');
+        await see('Appeler le');
+      },
+    ],
+    [
+      'factures',
+      async () => {
+        await tap('Factures ·');
+        await see('Émise le');
+      },
+    ],
+    [
+      'echanges',
+      async () => {
+        await tap('Échanges ·');
+        await see('E-mail');
+      },
+    ],
+    [
+      'debiteurs',
+      async () => {
+        back();
+        await see('SIRET 512');
+        back();
+        await see('Bonjour Marie');
+        await tap('Débiteurs');
+        await see('encours du portefeuille');
+      },
+    ],
+    [
+      'creanciers',
+      async () => {
+        await tap('Créanciers');
+        await see('Matériaux Delta');
+      },
+    ],
+    [
+      'creancier',
+      async () => {
+        await tap('Matériaux Delta');
+        await see('Prochain reversement');
+      },
+    ],
+    [
+      'verrou',
+      async () => {
+        back();
+        await tap('Menu');
+        await tap('Verrouiller');
+        await see('Votre session est verrouillée');
+      },
+    ],
+    [
+      'deverrouille',
+      async () => {
+        type('2580');
+        await see('Bonjour Marie');
+        await see('Encours');
+      },
+    ],
+    [
+      'sortie',
+      async () => {
+        await tap('Menu');
+        shell('input', 'swipe', '500', '1700', '500', '300');
+        await tap('Se déconnecter');
+        await see('Démonstration');
+      },
+    ],
+  ],
+  real: [
+    // Only the public page is read: nobody signs in, nothing is sent but « who is there? ».
+    [
+      'connexion',
+      async () => {
+        start();
+        await see('Mot de passe oublié', 60);
+      },
+    ],
+    [
+      'champs-vides',
+      async () => {
+        await tap('Se connecter');
+        await see('Saisissez votre mot de passe');
+      },
+    ],
+    [
+      'sans-reseau',
+      async () => {
+        shell('am', 'force-stop', app);
+        shell('cmd', 'connectivity', 'airplane-mode', 'enable');
+        await wait(5000);
+        start();
+        await see('Connexion impossible', 60);
+      },
+    ],
+    [
+      'reseau-revenu',
+      async () => {
+        shell('cmd', 'connectivity', 'airplane-mode', 'disable');
+        await wait(8000);
+        await tap('Réessayer');
+        await see('Mot de passe oublié', 40);
+      },
+    ],
+  ],
+};
+let failed = false;
+for (const [name, step] of STEPS[kind]) {
+  try {
+    await step();
+    console.log(`ok      ${name}`);
+  } catch (error) {
+    failed = true;
+    console.log(`failed  ${name}: ${error.message}`);
+  }
+  await wait(500);
+  picture(name);
+  // What follows starts from here.
+  if (failed) break;
+}
+process.exit(failed ? 1 : 0);

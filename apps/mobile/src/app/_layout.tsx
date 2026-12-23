@@ -1,0 +1,85 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { LockScreen } from '../features/LockScreen';
+import { SignIn } from '../features/SignIn';
+import { isLocked, queryClient, SessionProvider, useSession } from '../lib/session';
+import { css, Failure } from '../ui/kit';
+import { ThemeProvider, useColors } from '../ui/theme';
+
+void SplashScreen.preventAutoHideAsync();
+
+export default function Root() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <SafeAreaProvider>
+        <Gate />
+      </SafeAreaProvider>
+    </QueryClientProvider>
+  );
+}
+
+/** No page exists without a session: signed out or locked, none of them is even mounted. */
+function Gate() {
+  const { data, error, isPending, refetch } = useSession();
+  useEffect(() => {
+    if (!isPending) void SplashScreen.hideAsync();
+  }, [isPending]);
+  if (isPending) return null;
+  const locked = isLocked(data) ? data : null;
+  const session = data && !isLocked(data) ? data : null;
+  return (
+    <ThemeProvider choice={session?.preferences.theme}>
+      <StatusBar style="light" />
+      {session ? (
+        <SessionProvider session={session}>
+          <Pages key={session.userId} />
+        </SessionProvider>
+      ) : locked ? (
+        <LockScreen locked={locked} />
+      ) : data === null ? (
+        <SignIn />
+      ) : (
+        <Unreachable error={error} retry={() => void refetch()} />
+      )}
+    </ThemeProvider>
+  );
+}
+
+function Unreachable({ error, retry }: { error: unknown; retry: () => void }) {
+  const colors = useColors();
+  return (
+    <View style={[css.grow, { backgroundColor: colors.nuit }]}>
+      <SafeAreaView style={[css.grow, { justifyContent: 'center', padding: 16 }]}>
+        <View style={{ backgroundColor: colors.surface, borderRadius: 12 }}>
+          <Failure error={error} onRetry={retry} />
+        </View>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+function Pages() {
+  const colors = useColors();
+  return (
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.nuit },
+        headerTintColor: '#FFFFFF',
+        headerTitleStyle: { fontWeight: '700' },
+        headerBackButtonDisplayMode: 'minimal',
+        contentStyle: { backgroundColor: colors['surface-2'] },
+      }}
+    >
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="recherche" options={{ title: 'Rechercher' }} />
+      <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+      <Stack.Screen name="debiteurs/[id]" options={{ title: 'Débiteur' }} />
+      <Stack.Screen name="creanciers/[id]" options={{ title: 'Créancier' }} />
+    </Stack>
+  );
+}

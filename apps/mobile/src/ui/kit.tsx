@@ -1,0 +1,361 @@
+import { useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type StyleProp,
+  type TextInputProps,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
+import { troubleOf } from '../lib/client';
+import type { Color } from './colors';
+import { ICONS, type IconName } from './icons';
+import { toneColors, useColors, type Tone } from './theme';
+
+/** The smallest thing a finger presses, on both systems. */
+const TARGET = 48;
+
+export function Icon({ name, size = 22, color = 'text-2' }: { name: IconName; size?: number; color?: Color }) {
+  const colors = useColors();
+  const Drawing = ICONS[name];
+  return <Drawing size={size} color={colors[color]} strokeWidth={1.8} />;
+}
+
+const KINDS = {
+  title: { fontSize: 24, lineHeight: 30, fontWeight: '700' },
+  heading: { fontSize: 17, lineHeight: 23, fontWeight: '700' },
+  strong: { fontSize: 15, lineHeight: 21, fontWeight: '600' },
+  body: { fontSize: 15, lineHeight: 21, fontWeight: '400' },
+  small: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
+  label: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
+  figure: { fontSize: 22, lineHeight: 28, fontWeight: '700', fontVariant: ['tabular-nums'] },
+} satisfies Record<string, TextStyle>;
+interface TxtProps {
+  kind?: keyof typeof KINDS;
+  color?: Color;
+  lines?: number;
+  heading?: boolean;
+  selectable?: boolean;
+  style?: StyleProp<TextStyle>;
+  children: ReactNode;
+}
+export function Txt({ kind = 'body', color = kind === 'small' ? 'text-3' : 'text', lines, heading, selectable, style, children }: TxtProps) {
+  const colors = useColors();
+  return (
+    <Text
+      numberOfLines={lines}
+      selectable={selectable}
+      accessibilityRole={(heading ?? (kind === 'title' || kind === 'heading')) ? 'header' : undefined}
+      style={[KINDS[kind], { color: colors[color] }, style]}
+    >
+      {children}
+    </Text>
+  );
+}
+
+export function Card({ title, action, children, style }: { title?: string; action?: ReactNode; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const colors = useColors();
+  return (
+    <View style={[css.card, { backgroundColor: colors.surface, borderColor: colors.border }, style]}>
+      {title !== undefined && (
+        <View style={css.between}>
+          <Txt kind="heading" style={css.grow}>
+            {title}
+          </Txt>
+          {action}
+        </View>
+      )}
+      {children}
+    </View>
+  );
+}
+
+export function Badge({ label, tone }: { label: string; tone: Tone }) {
+  const colors = useColors();
+  const { bg, fg } = toneColors(tone);
+  return (
+    <View style={[css.badge, { backgroundColor: colors[bg] }]}>
+      <Txt kind="label" color={fg} lines={1}>
+        {label}
+      </Txt>
+    </View>
+  );
+}
+
+type Look = 'primary' | 'secondary' | 'link' | 'dark';
+export function Button(props: { label: string; onPress: () => void; icon?: IconName; look?: Look; busy?: boolean; style?: StyleProp<ViewStyle> }) {
+  const { label, onPress, icon, look = 'primary', busy = false, style } = props;
+  const colors = useColors();
+  const LOOKS = {
+    primary: { bg: colors.marine, border: colors.marine, fg: 'on-primary' },
+    secondary: { bg: colors.surface, border: colors['border-strong'], fg: 'marine-text' },
+    link: { bg: 'transparent', border: 'transparent', fg: 'marine-text' },
+    dark: { bg: 'transparent', border: colors['border-strong'], fg: 'on-primary' },
+  } satisfies Record<Look, { bg: string; border: string; fg: Color }>;
+  const { bg, border, fg } = LOOKS[look];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ busy, disabled: busy }}
+      disabled={busy}
+      onPress={onPress}
+      android_ripple={{ color: 'rgba(125,141,161,0.25)' }}
+      style={({ pressed }) => [css.button, { backgroundColor: bg, borderColor: border, opacity: busy || (pressed && Platform.OS === 'ios') ? 0.7 : 1 }, style]}
+    >
+      {busy ? <ActivityIndicator size="small" color={colors[fg]} /> : icon && <Icon name={icon} size={20} color={fg} />}
+      <Txt kind="strong" color={fg}>
+        {label}
+      </Txt>
+    </Pressable>
+  );
+}
+
+/** One line that opens something: the whole width is pressed, and read as one. */
+export function Row(props: { children: ReactNode; onPress?: () => void; label?: string; hint?: string; last?: boolean; chevron?: boolean }) {
+  const { children, onPress, label, hint, last = false, chevron = onPress !== undefined } = props;
+  const colors = useColors();
+  const look = [css.row, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }];
+  if (!onPress) return <View style={look}>{children}</View>;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      onPress={onPress}
+      android_ripple={{ color: colors['surface-3'] }}
+      style={({ pressed }) => [look, pressed && Platform.OS === 'ios' && { backgroundColor: colors['surface-3'] }]}
+    >
+      <View style={css.grow}>{children}</View>
+      {chevron && <Icon name="next" size={18} color="text-3" />}
+    </Pressable>
+  );
+}
+
+export function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: Tone }) {
+  const colors = useColors();
+  return (
+    <View accessible style={[css.stat, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Txt kind="small">{label}</Txt>
+      <Txt kind="figure" color={tone ? toneColors(tone).fg : 'text'} lines={1} style={css.fit}>
+        {value}
+      </Txt>
+      {!!sub && <Txt kind="small">{sub}</Txt>}
+    </View>
+  );
+}
+
+/** « Montant » on the left, its value on the right; under each other when the text is enlarged. */
+export function Fact({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <View accessible style={css.fact}>
+      <Txt kind={strong ? 'strong' : 'body'} color={strong ? 'text' : 'text-2'}>
+        {label}
+      </Txt>
+      <Txt kind={strong ? 'strong' : 'body'} selectable style={css.value}>
+        {value}
+      </Txt>
+    </View>
+  );
+}
+
+export interface Choice<T extends string> {
+  value: T;
+  label: string;
+  count?: number;
+}
+export function Chips<T extends string>({ label, value, choices, onChange }: { label: string; value: T; choices: Choice<T>[]; onChange: (value: T) => void }) {
+  const colors = useColors();
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={label} style={css.chipsBox} contentContainerStyle={css.chips}>
+      {choices.map((choice) => {
+        const selected = choice.value === value;
+        return (
+          <Pressable
+            key={choice.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            onPress={() => onChange(choice.value)}
+            hitSlop={{ top: 4, bottom: 4 }}
+            style={[css.chip, { backgroundColor: selected ? colors.marine : colors.surface, borderColor: selected ? colors.marine : colors.border }]}
+          >
+            <Txt kind="label" color={selected ? 'on-primary' : 'text-2'}>
+              {choice.count === undefined ? choice.label : `${choice.label} · ${choice.count}`}
+            </Txt>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+export function Field(props: TextInputProps & { label: string; error?: string; secret?: boolean; ref?: Ref<ComponentRef<typeof TextInput>> }) {
+  const { label, error, secret = false, style, ref, ...input } = props;
+  const colors = useColors();
+  const [shown, setShown] = useState(false);
+  return (
+    <View style={css.field}>
+      <Txt kind="label" color="text-2">
+        {label}
+      </Txt>
+      <View style={[css.input, { backgroundColor: colors.surface, borderColor: error ? colors['danger-fg'] : colors['border-strong'] }]}>
+        <TextInput
+          ref={ref}
+          accessibilityLabel={label}
+          placeholderTextColor={colors['text-3']}
+          selectionColor={colors['marine-text']}
+          secureTextEntry={secret && !shown}
+          {...input}
+          style={[css.typed, { color: colors.text }, style]}
+        />
+        {secret && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={shown ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+            onPress={() => setShown(!shown)}
+            style={css.eye}
+          >
+            <Icon name={shown ? 'eyeOff' : 'eye'} color="text-3" />
+          </Pressable>
+        )}
+      </View>
+      {!!error && <Problem text={error} />}
+    </View>
+  );
+}
+/** Said aloud as soon as it is shown. */
+export const Problem = ({ text }: { text: string }) => (
+  <View accessibilityLiveRegion="polite">
+    <Txt kind="label" color="danger-fg">
+      {text}
+    </Txt>
+  </View>
+);
+
+export function SearchField({
+  value,
+  onChange,
+  placeholder,
+  autoFocus,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  autoFocus?: boolean;
+}) {
+  const colors = useColors();
+  return (
+    <View style={[css.input, css.search, { backgroundColor: colors.surface, borderColor: colors['border-strong'] }]}>
+      <Icon name="search" size={20} color="text-3" />
+      <TextInput
+        accessibilityLabel={placeholder}
+        placeholder={placeholder}
+        placeholderTextColor={colors['text-3']}
+        value={value}
+        onChangeText={onChange}
+        autoFocus={autoFocus}
+        autoCorrect={false}
+        autoComplete="off"
+        returnKeyType="search"
+        style={[css.typed, { color: colors.text }]}
+      />
+      {!!value && (
+        <Pressable accessibilityRole="button" accessibilityLabel="Effacer la recherche" onPress={() => onChange('')} style={css.eye}>
+          <Icon name="close" size={20} color="text-3" />
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+export function Notice({ tone, title, text }: { tone: Tone; title?: string; text: string }) {
+  const colors = useColors();
+  const { bg, fg } = toneColors(tone);
+  return (
+    <View accessible style={[css.notice, { backgroundColor: colors[bg] }]}>
+      <Icon name="alert" size={20} color={fg} />
+      <View style={css.grow}>
+        {!!title && (
+          <Txt kind="strong" color={fg}>
+            {title}
+          </Txt>
+        )}
+        <Txt color={fg}>{text}</Txt>
+      </View>
+    </View>
+  );
+}
+
+export function Loading() {
+  const colors = useColors();
+  return (
+    <View style={css.state} accessibilityLabel="Chargement" accessibilityRole="progressbar">
+      <ActivityIndicator size="large" color={colors['marine-text']} />
+    </View>
+  );
+}
+export function Empty({ title, text, icon = 'inbox', children }: { title: string; text?: string; icon?: IconName; children?: ReactNode }) {
+  return (
+    <View style={css.state}>
+      <Icon name={icon} size={36} color="text-3" />
+      <Txt kind="heading" style={css.center}>
+        {title}
+      </Txt>
+      {!!text && (
+        <Txt color="text-2" style={css.center}>
+          {text}
+        </Txt>
+      )}
+      {children}
+    </View>
+  );
+}
+export function Failure({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const { title, text, retry } = troubleOf(error);
+  return (
+    <Empty title={title} text={text} icon={title === 'Connexion impossible' ? 'offline' : 'alert'}>
+      {retry && <Button label="Réessayer" look="secondary" onPress={onRetry} />}
+    </Empty>
+  );
+}
+
+export const css = StyleSheet.create({
+  page: { padding: 16, gap: 16 },
+  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 16, gap: 12, overflow: 'hidden' },
+  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  grow: { flex: 1 },
+  center: { textAlign: 'center' },
+  badge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 },
+  button: {
+    minHeight: TARGET,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  row: { minHeight: TARGET, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  stat: { flexGrow: 1, flexBasis: '45%', borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 14, gap: 2 },
+  fit: { flexShrink: 1 },
+  fact: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 16 },
+  value: { flexShrink: 1, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  chipsBox: { flexGrow: 0 },
+  chips: { gap: 8, paddingHorizontal: 16, paddingVertical: 4 },
+  chip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, borderWidth: 1 },
+  field: { gap: 6 },
+  input: { minHeight: TARGET, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 8 },
+  search: { paddingLeft: 12 },
+  typed: { flex: 1, minHeight: TARGET, paddingHorizontal: 12, fontSize: 16 },
+  eye: { width: TARGET, height: TARGET, alignItems: 'center', justifyContent: 'center' },
+  notice: { flexDirection: 'row', gap: 10, padding: 14, borderRadius: 12 },
+  state: { alignItems: 'center', justifyContent: 'center', gap: 12, paddingVertical: 48, paddingHorizontal: 24 },
+});

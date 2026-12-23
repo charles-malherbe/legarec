@@ -21,32 +21,10 @@ export async function notify(title: string, body: string): Promise<boolean> {
   return true;
 }
 
-/** The application for phones (apps/mobile, 24/12/2026): what its native side adds to the page, absent from a browser. */
-interface NativeFiles {
-  share: (file: { name: string; type: string; data: string }) => Promise<unknown>;
-}
-const nativeFiles = (): NativeFiles | undefined => (window as { Capacitor?: { Plugins?: { Files?: NativeFiles } } }).Capacitor?.Plugins?.Files;
-
-async function shareFile(files: NativeFiles, blob: Blob, fileName: string): Promise<void> {
-  const url = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(new Error('Unreadable file'));
-    reader.readAsDataURL(blob);
-  });
-  await files.share({ name: fileName, type: blob.type.split(';')[0] || 'application/octet-stream', data: url.slice(url.indexOf(',') + 1) });
-}
-
 /** How long a browser has to start saving a file. */
 const SAVED_MS = 60_000;
 /** File names must be generated identifiers: no personal data, no access code. */
 export function saveFile(blob: Blob, fileName: string): void {
-  const files = nativeFiles();
-  if (files) {
-    // The application cannot download: the phone offers to open, keep or send the file, and says itself when it cannot.
-    void shareFile(files, blob, fileName).catch(() => undefined);
-    return;
-  }
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
