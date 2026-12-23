@@ -70,6 +70,8 @@ export const creditNoteDraft = z.object({
   lines: z.array(draftLine),
   reason: z.string(),
   followUp: creditNoteFollowUp.nullable(),
+  /** The template of the firm it prints with (24/12/2026); null: that of the invoice it corrects. */
+  templateId: z.string().nullable(),
   updatedAt: z.string(),
 });
 export type CreditNoteDraft = z.infer<typeof creditNoteDraft>;
@@ -94,6 +96,8 @@ export const creditNoteDraftBody = z.object({
   lines: z.array(draftLine).max(CREDIT_NOTE_LINES_MAX),
   reason: z.string().trim().max(CREDIT_NOTE_REASON_MAX, { error: 'Le motif ne peut pas dépasser 1 000 caractères.' }),
   followUp: creditNoteFollowUp.nullable(),
+  /** A template of the firm for credit notes; none: that of the invoice it corrects. */
+  templateId: z.string().min(1).max(ID_MAX).nullable().optional(),
 });
 export const creditNoteIssue = creditNoteDraftBody.extend({
   reason: z

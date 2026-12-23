@@ -1,4 +1,4 @@
-import { sirenText, vatText, withCentsMark } from '@legarec/contracts';
+import { isOwnTemplate, sirenText, vatText, withCentsMark } from '@legarec/contracts';
 import type { Zones } from '@legarec/contracts';
 import {
   BILLING_SAMPLE_LINES,
@@ -23,8 +23,8 @@ export interface PinnedTemplate {
   format: 'hbs' | 'text';
 }
 
-/** The page of Facturation a template prints in. */
-export const familyOf = (code: string): BillingFamily => (code === 'dev-amiable' ? 'QUOTE' : code === 'con-convention' ? 'CONTRACT' : 'INVOICE');
+/** The page of Facturation a document prints in: its own kind, whatever its template. */
+export const familyOf = (read: { print: unknown } | { offer: Pick<CommercialPrint, 'kind'> }): BillingFamily => ('offer' in read ? read.offer.kind : 'INVOICE');
 
 /**
  * The zones a document prints with: the version it kept at its issuance, else the catalogue's (a document issued while the
@@ -124,7 +124,10 @@ const isoDay = (text: string | undefined) =>
  * covers a period, an invoice typed by hand has its due day, a quote its lines, a contract its terms. Printed by the same
  * path as a real one, so that the preview shows what leaves; nothing of a real client.
  */
-export function samplePrint(item: Pick<StoredTemplate, 'id' | 'kind' | 'quote'>, index: number): { print: BillingPrint } | { offer: CommercialPrint } {
+export function samplePrint(
+  item: Pick<StoredTemplate, 'id' | 'name' | 'kind' | 'quote' | 'credit'>,
+  index: number,
+): { print: BillingPrint } | { offer: CommercialPrint } {
   // The amounts of the example written as the firm writes them (« Séparateur des centimes », 14/12/2026).
   const values: Record<string, string> = Object.fromEntries(
     Object.entries(TEMPLATE_SAMPLES[index]?.values ?? {}).map(([code, value]) => [code, withCentsMark(value)]),
@@ -156,6 +159,7 @@ export function samplePrint(item: Pick<StoredTemplate, 'id' | 'kind' | 'quote'>,
         id: 'apercu',
         kind: item.quote ? 'QUOTE' : 'CONTRACT',
         templateId: item.quote ? 'amiable' : 'convention',
+        topic: isOwnTemplate(item.id) ? item.name : null,
         number: item.quote ? 'DE-2026-0043' : 'CT-2026-0007',
         issuedOn,
         validUntil: item.quote ? isoDay(values['document.echeance']) : null,
@@ -185,18 +189,18 @@ export function samplePrint(item: Pick<StoredTemplate, 'id' | 'kind' | 'quote'>,
   return {
     print: {
       id: 'apercu',
-      kind: 'INVOICE',
-      number: values['document.numero'] ?? '',
+      kind: item.credit ? 'CREDIT_NOTE' : 'INVOICE',
+      number: item.credit ? 'AV-2026-0012' : (values['document.numero'] ?? ''),
       issuedOn,
-      dueOn: commission ? null : isoDay(values['document.echeance']),
+      dueOn: commission || item.credit ? null : isoDay(values['document.echeance']),
       net,
       vat,
       gross: net + vat,
-      reason: null,
-      followUp: null,
+      reason: item.credit ? 'Frais facturés deux fois' : null,
+      followUp: item.credit ? 'DEDUCTED' : null,
       snapshot: null,
       client,
-      corrected: null,
+      corrected: item.credit ? { number: values['document.numero'] ?? '', issuedOn } : null,
       settledOn: null,
       settledBy: null,
       coversUntil: commission ? isoDay(values['document.periode']) : null,

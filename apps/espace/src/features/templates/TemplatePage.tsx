@@ -90,6 +90,12 @@ const MANDATORY = {
     'Date d’échéance et conditions d’escompte',
     'Taux des pénalités de retard et indemnité forfaitaire de 40 €',
   ],
+  credit: [
+    'Numéro unique et date d’émission',
+    'Numéro et date de la facture corrigée, et motif',
+    'Identité, SIREN et numéro de TVA du cabinet et du client',
+    'Désignation, montants HT, taux et montant de TVA, total TTC',
+  ],
   contract: [
     'Identité, SIREN et représentant légal des deux parties',
     'Date et signature des deux parties',
@@ -102,7 +108,15 @@ const MANDATORY = {
   ],
 };
 const family = (item: TemplateDetail) =>
-  item.kind === 'SMS' ? 'sms' : item.kind === 'CONTRACT' ? 'contract' : item.category === 'COLLECTION' ? 'collection' : ('billing' as const);
+  item.kind === 'SMS'
+    ? 'sms'
+    : item.kind === 'CONTRACT'
+      ? 'contract'
+      : item.credit
+        ? 'credit'
+        : item.category === 'COLLECTION'
+          ? 'collection'
+          : ('billing' as const);
 /** What the API answers to a file it cannot read as a template. */
 const FILE_REFUSALS: Partial<Record<string, string>> = {
   NOT_A_TEMPLATE_FILE: 'Ce fichier ne contient aucune section « ## … » : téléchargez le fichier du modèle et gardez ses titres de section.',
@@ -164,7 +178,8 @@ function Template({ item }: { item: TemplateDetail }) {
   const used = [...new Set(Object.values(current).flatMap((text) => fieldsOf(text)))];
   const warnings = item.pending?.checks.filter((check) => check.level === 'WARNING') ?? [];
   const errors = item.pending?.checks.filter((check) => check.level === 'ERROR') ?? [];
-  const status = STATUS[item.status](item.version);
+  // One of the firm never published: used nowhere yet (24/12/2026).
+  const status = !item.ready && item.status === 'PUBLISHED' ? { label: 'Pas encore publié', tone: 'warning' as const } : STATUS[item.status](item.version);
   const download = () => saveFile(new Blob([item.source], { type: TEMPLATE_TEXT_FILE_TYPE }), item.fileName);
   const editable = item.canImport && item.status !== 'WAITING';
   /** From the file waiting when there is one (a refused one to correct), else from the version in service. */
@@ -230,7 +245,7 @@ function Template({ item }: { item: TemplateDetail }) {
   const submit = () =>
     confirm({
       title: `Soumettre « ${item.name} » pour validation ?`,
-      body: `Le Directeur reçoit une notification, ainsi que le Responsable par délégation. Tant que la nouvelle version n’est pas validée, la version ${item.version} reste utilisée par les scénarios et les envois.`,
+      body: `Le Directeur reçoit une notification, ainsi que le Responsable par délégation. ${item.ready ? `Tant que la nouvelle version n’est pas validée, la version ${item.version} reste utilisée${item.billing ? '' : ' par les scénarios et les envois'}.` : 'Le modèle n’est pas utilisé avant sa validation.'}`,
       details: [
         { k: 'Modèle', v: `${item.name} (${item.channel})` },
         { k: 'Nouvelle version', v: `v${item.version + 1}` },
@@ -248,7 +263,13 @@ function Template({ item }: { item: TemplateDetail }) {
     confirm({
       tone: approved ? 'primary' : 'danger',
       title: approved ? `Publier la version ${item.version + 1} ?` : 'Refuser cette version ?',
-      body: approved ? 'Elle est utilisée dès maintenant par les scénarios et les envois.' : `La version ${item.version} reste en service.`,
+      body: approved
+        ? item.billing
+          ? 'Les documents émis à partir de maintenant l’utilisent ; ceux déjà émis ne changent pas.'
+          : 'Elle est utilisée dès maintenant par les scénarios et les envois.'
+        : item.ready
+          ? `La version ${item.version} reste en service.`
+          : 'Le modèle reste non publié.',
       details: [
         { k: 'Modèle', v: `${item.name} (${item.channel})` },
         { k: 'Utilisé par', v: item.usedBy },
@@ -323,11 +344,22 @@ function Template({ item }: { item: TemplateDetail }) {
           { label: 'Télécharger le fichier texte', primary: true, onPress: download },
         ]}
       />
+      {!item.ready && item.status === 'PUBLISHED' && !editing && (
+        <Alerte
+          tone="info"
+          title="Modèle pas encore publié"
+          text={
+            item.billing
+              ? 'Adaptez son texte, ou gardez-le tel quel, puis soumettez-le : une fois validé, il est proposé dans Facturation.'
+              : 'Écrivez son texte, puis soumettez-le : il ne sert à rien tant qu’il n’est pas validé.'
+          }
+        />
+      )}
       {item.status === 'WAITING' && (
         <Alerte
           tone="info"
           title="En attente de validation"
-          text={`${item.validator} : notification envoyée. La version ${item.version} reste utilisée jusqu’à la validation.`}
+          text={`${item.validator} : notification envoyée. ${item.ready ? `La version ${item.version} reste utilisée jusqu’à la validation.` : 'Le modèle n’est pas utilisé avant la validation.'}`}
         >
           {item.canValidate && (
             <div className={layout.inline}>
@@ -356,6 +388,8 @@ function Template({ item }: { item: TemplateDetail }) {
           }
           previewTools={previewTools}
           start={editing.start}
+          // Complete from the start: it may be published as it is.
+          asIs={!item.ready && item.billing !== null && !item.pending}
           onSave={saveEdited}
           onClose={() => setEditing(null)}
         />
@@ -377,7 +411,7 @@ function Template({ item }: { item: TemplateDetail }) {
                   {[
                     ['Type', item.channel],
                     ['Catégorie', item.category === 'COLLECTION' ? 'Recouvrement' : 'Facturation'],
-                    ['Version en service', `v${item.version} du ${item.date}`],
+                    item.ready ? ['Version en service', `v${item.version} du ${item.date}`] : ['Version', 'texte de départ'],
                     ['Validation', item.validator],
                   ].map(([label, value]) => (
                     <Badge key={label} label={`${label} : ${value}`} tone="neutral" />
@@ -490,10 +524,14 @@ function Template({ item }: { item: TemplateDetail }) {
                   <li key={version.number}>
                     <span className={layout.strong}>v{version.number}</span>
                     <span className={`${layout.text} ${layout.grow}`}>
-                      <span>{version.what}</span>
-                      <span className={layout.hint}>{version.who}</span>
+                      <span>{item.ready ? version.what : 'Texte de départ'}</span>
+                      <span className={layout.hint}>{item.ready ? version.who : 'Pas encore validé'}</span>
                     </span>
-                    <Badge label={version.state === 'PUBLISHED' ? 'Publiée' : 'Archivée'} tone={version.state === 'PUBLISHED' ? 'success' : 'neutral'} />
+                    {item.ready ? (
+                      <Badge label={version.state === 'PUBLISHED' ? 'Publiée' : 'Archivée'} tone={version.state === 'PUBLISHED' ? 'success' : 'neutral'} />
+                    ) : (
+                      <Badge label="Non publiée" tone="neutral" />
+                    )}
                     {version.state === 'ARCHIVED' && item.canImport && item.status === 'PUBLISHED' && (
                       <Bouton
                         variant="ghost"

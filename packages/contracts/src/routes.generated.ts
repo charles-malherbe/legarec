@@ -9078,6 +9078,7 @@ export interface operations {
                             reason: string;
                             /** @enum {string|null} */
                             followUp: "NEXT_REMITTANCE" | "TRANSFER" | "DEDUCTED" | null;
+                            templateId: string | null;
                             updatedAt: string;
                         }[];
                         nextNumber: string;
@@ -15468,6 +15469,9 @@ export interface operations {
                             custom: boolean;
                             hidden: boolean;
                             whileHidden: string | null;
+                            /** @enum {string|null} */
+                            billing: "INVOICE" | "QUOTE" | "CONTRACT" | "CREDIT_NOTE" | null;
+                            ready: boolean;
                         }[];
                     };
                 };
@@ -15565,10 +15569,14 @@ export interface operations {
                         custom: boolean;
                         hidden: boolean;
                         whileHidden: string | null;
+                        /** @enum {string|null} */
+                        billing: "INVOICE" | "QUOTE" | "CONTRACT" | "CREDIT_NOTE" | null;
+                        ready: boolean;
                         /** @enum {string} */
                         kind: "LETTER" | "EMAIL" | "SMS" | "INVOICE" | "CONTRACT";
                         registered: boolean;
                         quote: boolean;
+                        credit: boolean;
                         version: number;
                         author: string;
                         usedBy: string;

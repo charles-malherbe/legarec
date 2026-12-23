@@ -910,7 +910,7 @@ describe('rights of the roles inside', () => {
       'credit_note_drafts DELETE (*)',
       'credit_note_drafts INSERT (*)',
       'credit_note_drafts SELECT (*)',
-      'credit_note_drafts UPDATE (follow_up, lines, reason, scope, updated_at)',
+      'credit_note_drafts UPDATE (follow_up, lines, reason, scope, template_id, updated_at)',
       'credit_note_refunds INSERT (*)',
       'credit_note_refunds SELECT (*)',
       'credit_note_refunds UPDATE (remittance_id)',
@@ -1398,7 +1398,9 @@ describe('rights on the functions', () => {
     ['archived_template_codes', ['staff']],
     ...['template_converter', 'text_template_source'].map((name) => [name, []] as [string, string[]]),
     // The version of its template a document keeps at its issuance (13/12/2026): by the triggers and the functions of the billing.
-    ...['pin_billing_template', 'pin_commercial_template', 'template_in_service', 'kept_template'].map((name) => [name, []] as [string, string[]]),
+    ...['pin_billing_template', 'pin_commercial_template', 'template_in_service', 'kept_template', 'own_billing_template'].map(
+      (name) => [name, []] as [string, string[]],
+    ),
     ...['invoice_lines', 'invoice_lines_left', 'invoice_left', 'invoice_settled_on', 'check_credit_lines'].map((name) => [name, []] as [string, string[]]),
     ['planned_contacts', ['staff']],
     ['sent_contacts', ['staff']],
@@ -1610,7 +1612,7 @@ describe('rights on the functions', () => {
       'remittance_draft_lines partner_document partner_billing remittance_recipients remittance_mail remittance_clawback_list',
       'invoice_lines save_invoice_draft delete_invoice_draft issue_invoice settle_invoice',
       'check_commercial save_commercial_draft delete_billing_draft issue_commercial decide_commercial commercial_overview keep_commercial_issued commercial_print',
-      'pin_billing_template pin_commercial_template template_in_service kept_template',
+      'pin_billing_template pin_commercial_template template_in_service kept_template own_billing_template',
       // The end of Handlebars (15/12/2026).
       'text_template_source template_converter legacy_template_versions convert_template_version archive_template_version tell_templates_archived archived_template_codes',
       'billing_to_freeze frozen_billing_pdf freeze_billing_pdf',

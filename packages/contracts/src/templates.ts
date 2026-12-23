@@ -16,6 +16,9 @@ export const checkZone = (check: { label: string }): string | null => /« ([^»]
 /** The file imported and waiting, its checks, and its text (14/12/2026): corrected in the editor of the espace, compared with the version in service. */
 export const templateImport = z.object({ fileName: z.string(), accepted: z.boolean(), checks: z.array(templateCheck), source: z.string() });
 export type TemplateImport = z.infer<typeof templateImport>;
+/** The documents of Facturation a template writes (24/12/2026). */
+export const billingModelKind = z.enum(['INVOICE', 'QUOTE', 'CONTRACT', 'CREDIT_NOTE']);
+export type BillingModelKind = z.infer<typeof billingModelKind>;
 export const templateSummary = z.object({
   id: z.string(),
   name: z.string(),
@@ -29,6 +32,10 @@ export const templateSummary = z.object({
   hidden: z.boolean(),
   /** What still uses it once hidden (the automatic reminders, the remittances), as said beside it; null when nothing does. */
   whileHidden: z.string().nullable(),
+  /** The document of Facturation it writes; null for a letter, an e-mail or an SMS. */
+  billing: billingModelKind.nullable(),
+  /** Used as it is: one of the catalogue, or one of the firm with a version published. */
+  ready: z.boolean(),
 });
 export const templatesData = z.object({ items: z.array(templateSummary) });
 
@@ -74,6 +81,8 @@ export const templateDetail = templateSummary.extend({
   kind: templateKind,
   registered: z.boolean(),
   quote: z.boolean(),
+  /** A credit note: an invoice that corrects another. */
+  credit: z.boolean(),
   version: z.number().int(),
   author: z.string(),
   usedBy: z.string(),
@@ -97,9 +106,21 @@ export const templateDetail = templateSummary.extend({
 });
 export type TemplateDetail = z.infer<typeof templateDetail>;
 
-/** What the firm may add: a letter, an e-mail or an SMS of recovery; invoices and contracts stay those of the catalogue. */
-export const CUSTOM_TEMPLATE_KINDS = ['LETTER', 'EMAIL', 'SMS'] as const;
-export const CUSTOM_TEMPLATE_CHANNELS: Record<(typeof CUSTOM_TEMPLATE_KINDS)[number], string> = { LETTER: 'Courrier', EMAIL: 'E-mail', SMS: 'SMS' };
+/** What the firm may add: a letter, simple or registered, an e-mail or an SMS of recovery; since 24/12/2026, the documents of Facturation. */
+export const CUSTOM_TEMPLATE_KINDS = ['LETTER', 'REGISTERED_LETTER', 'EMAIL', 'SMS', 'INVOICE', 'QUOTE', 'CONTRACT', 'CREDIT_NOTE'] as const;
+export type CustomTemplateKind = (typeof CUSTOM_TEMPLATE_KINDS)[number];
+export const CUSTOM_TEMPLATE_CHANNELS: Record<CustomTemplateKind, string> = {
+  LETTER: 'Courrier',
+  REGISTERED_LETTER: 'LRAR',
+  EMAIL: 'E-mail',
+  SMS: 'SMS',
+  INVOICE: 'Facture',
+  QUOTE: 'Devis',
+  CONTRACT: 'Contrat',
+  CREDIT_NOTE: 'Avoir',
+};
+/** The code of a template of the firm, never one of the catalogue: as PostgreSQL draws it. */
+export const isOwnTemplate = (code: string) => /^perso-[0-9a-f]{12}$/u.test(code);
 export const templateCreated = z.object({ id: z.string() });
 /** A PDF preview asked: written by the worker, then read at `GET /templates/previews/:id/file`. */
 export const templatePreviewAsked = z.object({ id: z.string() });

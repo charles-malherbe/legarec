@@ -1,3 +1,4 @@
+import type { CustomTemplateKind } from '@legarec/contracts';
 import { customTemplate, storedSource } from '@legarec/contracts/templateCatalogue';
 import type { Run } from '../../platform/queue/jobs';
 import { catalogueItem, convertLegacy } from './zones';
@@ -34,7 +35,7 @@ export async function convertLegacyTemplates(asWorker: Run): Promise<{ converted
         const item =
           catalogueItem(row.template_code) ??
           (row.custom_kind
-            ? customTemplate({ code: row.template_code, name: row.custom_name ?? '', kind: row.custom_kind as 'LETTER' | 'EMAIL' | 'SMS', date: '' })
+            ? customTemplate({ code: row.template_code, name: row.custom_name ?? '', kind: row.custom_kind as CustomTemplateKind, date: '' })
             : undefined);
         const zones = item ? convertLegacy(item, row.source) : null;
         if (zones) {

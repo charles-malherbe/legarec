@@ -8,6 +8,7 @@ import {
   billingStatisticsQuery,
   billingTotals,
   COMMERCIAL_SUBJECTS,
+  isOwnTemplate,
   commercialStatus,
   type CommercialRead,
   formatCents,
@@ -82,6 +83,8 @@ interface Commercial {
   documents: (CommercialRead & {
     id: string;
     templateId: string;
+    /** The name of the template of the firm it was written from; null for one of the catalogue. */
+    topic: string | null;
     number: string;
     creditorId: string | null;
     client: { name: string; siren: string | null; prospect?: boolean };
@@ -215,7 +218,7 @@ export class BillingController {
               number: offer.number,
               client: offer.client.name,
               idLine: prospect ? ['Prospect', siren].filter(Boolean).join(' · ') : siren || 'SIREN à renseigner',
-              subject: COMMERCIAL_SUBJECTS[offer.templateId] ?? '',
+              subject: offer.topic ?? COMMERCIAL_SUBJECTS[offer.templateId] ?? '',
               date: offer.issuedOn,
               amount: offer.kind === 'QUOTE' ? offer.gross : null,
               duration,
@@ -311,7 +314,9 @@ export class BillingController {
     if (!allowed) throw forbidden();
     if (body.type !== 'INVOICE') return this.createOffer(body);
     if (!body.clientId) throw invalid();
-    if (!(MANUAL_INVOICE_TEMPLATES as readonly string[]).includes(body.templateId)) throw conflict('COMMISSION_BY_REMITTANCE');
+    // One of the firm (24/12/2026): PostgreSQL checks that it writes invoices and that a version is in service.
+    if (!(MANUAL_INVOICE_TEMPLATES as readonly string[]).includes(body.templateId) && !isOwnTemplate(body.templateId))
+      throw conflict('COMMISSION_BY_REMITTANCE');
     const draftId = body.draftId ?? null;
     if (body.draft) {
       const [{ id }] = (await tx.$queryRaw<{ id: string }[]>`
