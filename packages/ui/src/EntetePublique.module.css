@@ -104,6 +104,11 @@
   .tools > :last-child:not([role='group']) {
     margin-left: auto;
   }
+  /* « Quitter »: beside the display buttons, not alone on a line of its own. */
+  .row .tools > :is(a, button):last-child {
+    order: 1;
+    margin-left: 0;
+  }
   .nav {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));

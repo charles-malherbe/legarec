@@ -57,3 +57,9 @@
     align-items: flex-start;
   }
 }
+/* The margins of the page above it on a phone. */
+@media (max-width: 767px) {
+  .root[data-variant='barre'] .inner {
+    padding-inline: var(--sp-4);
+  }
+}
