@@ -95,7 +95,7 @@ export function ReportComment({ creditor, period }: { creditor: string; period: 
         )}
         <span>
           <Bouton
-            variant="secondary"
+            variant="ai"
             size="sm"
             icon="sparkle"
             label={last ? 'Proposer un autre commentaire' : 'Proposer un commentaire'}

@@ -48,7 +48,7 @@ export function AiAnalysis({ mail, ai, canAct }: { mail: EmailThread; ai: NonNul
         <span className={layout.hint}>Actions proposées</span>
         {ai.actions.map((action) =>
           canAct ? (
-            <Bouton key={action} variant="secondary" size="sm" label={action} href={actionHref(action, mail.caseId)} />
+            <Bouton key={action} variant="ai" size="sm" label={action} href={actionHref(action, mail.caseId)} />
           ) : (
             <Badge key={action} label={action} tone="marine" size="md" />
           ),

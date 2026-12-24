@@ -1,7 +1,7 @@
 import { MERGE_FIELDS } from './mergeFields';
 import { formatCents, parseCents, withCentsMark } from './money';
 import { fieldsOf, readTemplateFile, SMS_TEXT_MAX, writeTemplateFile, type TextTemplateSpec, type ZoneSpec, type Zones } from './textTemplate';
-import type { TemplateDetail } from './templates';
+import { CUSTOM_TEMPLATE_CHANNELS, isOwnTemplate, type BillingModelKind, type CustomTemplateKind, type TemplateDetail } from './templates';
 
 /**
  * The templates of the firm, with the texts validated in the mock-up: the first version of each, which the API serves until
@@ -35,6 +35,8 @@ export type StoredTemplate = Omit<
   | 'custom'
   | 'hidden'
   | 'whileHidden'
+  | 'billing'
+  | 'ready'
   | 'zones'
   | 'fields'
 > & {
@@ -83,6 +85,7 @@ const t = (
   body,
   registered: false,
   quote: false,
+  credit: false,
   isReminder: false,
   ...more,
   zones: more.zones ?? textZones(kind, subject, body, more.isReminder ?? false),
@@ -168,7 +171,10 @@ const money = (cents: number) => formatCents(cents, { decimals: 'always' });
  * The lines and values of the example of an invoice, a quote or a contract, as the simulation fills them: a commission covers
  * a period, an invoice typed by hand has its due day, none corrects another.
  */
-export function billingSample(item: Pick<StoredTemplate, 'id' | 'kind' | 'quote'>): { lignes: Record<string, string>[]; values: Record<string, string> } {
+export function billingSample(item: Pick<StoredTemplate, 'id' | 'kind' | 'quote' | 'credit'> & { name?: string }): {
+  lignes: Record<string, string>[];
+  values: Record<string, string>;
+} {
   const lines = item.kind === 'CONTRACT' ? [] : item.quote ? BILLING_SAMPLE_LINES.quote : BILLING_SAMPLE_LINES.invoice;
   const net = lines.reduce((sum, line) => sum + line.net, 0);
   const vat = lines.reduce((sum, line) => sum + line.vat, 0);
@@ -181,33 +187,74 @@ export function billingSample(item: Pick<StoredTemplate, 'id' | 'kind' | 'quote'
       montant_ttc: money(line.net + line.vat),
     })),
     values: {
-      'document.facture_corrigee': '',
+      'document.facture_corrigee': item.credit ? 'FA-2026-0117 du 05/12/2026' : '',
       'document.periode': item.id === 'fac-com' ? (example['document.periode'] ?? '') : '',
-      'document.echeance': item.id === 'fac-com' ? '' : (example['document.echeance'] ?? ''),
+      'document.echeance': item.id === 'fac-com' || item.credit ? '' : (example['document.echeance'] ?? ''),
+      ...(item.credit ? { 'document.numero': 'AV-2026-0012' } : {}),
       ...(item.quote
         ? { 'document.numero': 'DE-2026-0043', 'document.total_ht': money(net), 'document.tva': money(vat), 'document.total_ttc': money(net + vat) }
         : {}),
       ...(item.kind === 'CONTRACT' ? { 'document.numero': 'CT-2026-0007', 'document.objet': 'Convention de recouvrement amiable' } : {}),
+      // A template of the firm gives its name to the subject of its quotes and contracts.
+      ...(item.name && isOwnTemplate(item.id) && (item.quote || item.kind === 'CONTRACT') ? { 'document.objet': item.name } : {}),
     },
   };
 }
-/** What a template added by the firm says until a file replaces it: a value in brackets, so that nothing leaves with it. */
+/** The document of Facturation a template writes, or null for one of the recovery. */
+export const billingKindOf = (item: Pick<StoredTemplate, 'kind' | 'quote' | 'credit'>): BillingModelKind | null =>
+  item.kind === 'CONTRACT' ? 'CONTRACT' : item.kind !== 'INVOICE' ? null : item.quote ? 'QUOTE' : item.credit ? 'CREDIT_NOTE' : 'INVOICE';
+/** What a template of recovery added by the firm says until it is written: a value in brackets, so that nothing leaves with it. */
 const STARTER = '[TEXTE DU MODÈLE À IMPORTER]';
-/** A template added by the firm, as the catalogue's are: its first version is a starter text. */
-export const customTemplate = ({ code, name, kind, date: created }: { code: string; name: string; kind: 'LETTER' | 'EMAIL' | 'SMS'; date: string }) =>
-  t(
-    code,
-    name,
-    kind === 'LETTER' ? 'Courrier' : kind === 'EMAIL' ? 'E-mail' : 'SMS',
-    kind,
-    1,
-    created,
-    'Legarec',
-    0,
-    'Modèle ajouté par le cabinet',
-    kind === 'SMS' ? null : `${name} – dossier {{dossier.reference}}`,
-    kind === 'SMS' ? STARTER : `Madame, Monsieur,\n\n${STARTER}`,
-  );
+const CONTACT = 'contactez {{cabinet.nom}} au {{cabinet.telephone}}.';
+const INTRODUCTION = (name: string, label: string, text: string): CatalogueZone => ({ name, label, max: 2_000, text });
+const CLOSING = (name: string, label: string, text: string): CatalogueZone => ({ name, label, max: 1_000, text });
+/**
+ * The words of a document of Facturation added by the firm (24/12/2026): complete from the start, to adapt or publish as they
+ * are. Two parts more than the catalogue's: a text before the lines and one after the mentions. Those of a credit note have
+ * names of their own: a credit note may print with the template of the invoice it corrects, and must not repeat its words.
+ */
+const OWN_BILLING_ZONES: Record<BillingModelKind, CatalogueZone[]> = {
+  INVOICE: [
+    INTRODUCTION('introduction', 'Texte d’introduction', 'Vous trouverez ci-dessous le détail de nos prestations.'),
+    DETAIL_ZONE('Détail'),
+    CLOSING('mention', 'Mention de fin', `Pour toute question sur cette facture, ${CONTACT}`),
+  ],
+  QUOTE: [
+    { name: 'objet', label: 'Objet du devis', max: 500, text: '{{document.objet}}' },
+    INTRODUCTION('introduction', 'Texte d’introduction', 'Suite à votre demande, nous vous proposons les prestations ci-dessous.'),
+    DETAIL_ZONE('Détail de la prestation'),
+    CLOSING('mention', 'Mention de fin', `Pour toute question sur ce devis, ${CONTACT}`),
+  ],
+  CONTRACT: CONTRACT_ZONES,
+  CREDIT_NOTE: [
+    INTRODUCTION('introduction_avoir', 'Texte d’introduction', 'Cet avoir corrige la facture n° {{document.facture_corrigee}}.'),
+    DETAIL_ZONE('Détail de l’avoir'),
+    CLOSING('mention_avoir', 'Mention de fin', `Pour toute question sur cet avoir, ${CONTACT}`),
+  ],
+};
+/** A template added by the firm, as the catalogue's are: a starter text for the recovery, complete words for Facturation. */
+export const customTemplate = ({ code, name, kind, date: created }: { code: string; name: string; kind: CustomTemplateKind; date: string }): StoredTemplate => {
+  const own = (stored: StoredTemplate['kind'], subject: string | null, body: string, more: Partial<StoredTemplate> = {}) =>
+    t(code, name, CUSTOM_TEMPLATE_CHANNELS[kind], stored, 1, created, 'Legarec', 0, 'Modèle ajouté par le cabinet', subject, body, more);
+  switch (kind) {
+    case 'INVOICE':
+    case 'QUOTE':
+    case 'CONTRACT':
+    case 'CREDIT_NOTE':
+      return own(kind === 'CONTRACT' ? 'CONTRACT' : 'INVOICE', null, '', {
+        quote: kind === 'QUOTE',
+        credit: kind === 'CREDIT_NOTE',
+        usedBy: kind === 'CREDIT_NOTE' ? 'Facturation, pour un avoir' : 'Facturation › Créer depuis un modèle',
+        zones: OWN_BILLING_ZONES[kind],
+      });
+    case 'SMS':
+      return own('SMS', null, STARTER);
+    default:
+      return own(kind === 'EMAIL' ? 'EMAIL' : 'LETTER', `${name} – dossier {{dossier.reference}}`, `Madame, Monsieur,\n\n${STARTER}`, {
+        registered: kind === 'REGISTERED_LETTER',
+      });
+  }
+};
 export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
   t(
     'amiable',

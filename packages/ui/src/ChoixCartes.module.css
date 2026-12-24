@@ -16,8 +16,8 @@
 .group[data-layout='grid'] {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
 }
-/* Four choices: two by two rather than three and a lonely one (23/12/2026). */
-.group[data-layout='grid']:has(> :nth-child(4):last-child) {
+/* Four choices, or eight: two by two rather than three and a lonely one (23/12 and 24/12/2026). */
+.group[data-pairs] {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9.5rem, 34%)), 1fr));
 }
 .card {

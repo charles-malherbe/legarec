@@ -20,7 +20,7 @@ export function SoonPage({ feature }: { feature: keyof typeof TITLES }) {
   const text = SOON[feature];
   return (
     <>
-      <PageHeader title={TITLES[feature]} />
+      <PageHeader title={TITLES[feature]} description="Page en préparation" />
       <section className={layout.card}>
         <EtatListe
           kind="empty"

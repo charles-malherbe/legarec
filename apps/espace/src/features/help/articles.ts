@@ -569,7 +569,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un clic n’importe où sur la ligne d’un débiteur ouvre son dossier, comme un clic sur son nom (Ctrl + clic : dans un nouvel onglet) ; la case à cocher et les factures gardent leur propre clic. Il en va de même dans les autres listes : créanciers, relances du jour, courriers, appels passés. En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté, Score de risque (Faible, Moyen, Élevé, Critique, ou « Non applicable ou non lu ») et Gestionnaire affinent la liste ; la colonne « Score de risque » donne en pastille le niveau du score BODACC du débiteur, « Non applicable » pour un particulier ; la note sur 100 est sur sa fiche. La prochaine action ne figure pas dans la liste : elle est sur la fiche du débiteur. « Exporter » télécharge la liste filtrée : choisissez « Fichier Excel » (.xlsx), ou « Fichier CSV » pour un autre logiciel.',
+            text: 'Un clic n’importe où sur la ligne d’un débiteur ouvre son dossier, comme un clic sur son nom (Ctrl + clic : dans un nouvel onglet) ; la case à cocher et les factures gardent leur propre clic. Il en va de même dans les autres listes : créanciers, relances du jour, courriers, appels passés. En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté, Score de risque (Faible, Moyen, Élevé, Critique, ou « Non applicable ou non lu »), Fiche et Gestionnaire affinent la liste. « Fiche » trouve les dossiers ouverts à compléter (« À compléter », « Sans SIRET », « Sans adresse », « Sans e-mail », « Sans téléphone ») et écrit sous chaque nom ce qui manque. Le SIRET et l’adresse vides d’une société se remplissent seuls, en quelques minutes, avec ceux de son siège au registre des entreprises, si le nom est le même et si la société n’a pas cessé ; ce que vous avez saisi n’est jamais remplacé, et l’historique du dossier le note. Dans la liste, la colonne « Score de risque » donne en pastille le niveau du score BODACC du débiteur, « Non applicable » pour un particulier ; la note sur 100 est sur sa fiche. La prochaine action ne figure pas dans la liste : elle est sur la fiche du débiteur. « Exporter » télécharge la liste filtrée : choisissez « Fichier Excel » (.xlsx), ou « Fichier CSV » pour un autre logiciel.',
           },
         ],
       },
@@ -749,7 +749,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['creer-un-dossier', 'envoyer-une-relance', 'enregistrer-un-paiement'],
-    updated: '22/12/2026',
+    updated: '23/12/2026',
   },
   // Créanciers
   {
@@ -1637,6 +1637,7 @@ export const ARTICLES: Article[] = [
               'Facture : modèles « Refacturation de frais de procédure » et « Facture forfaitaire ». La « Facture de commission mensuelle » est émise par le reversement, à la validation du lot : elle n’est pas émise d’ici.',
               'Devis : modèles « Devis recouvrement amiable », « Devis recouvrement judiciaire » et « Devis audit de portefeuille », pour un créancier ou pour un prospect (« Nouveau prospect… » dans la liste des clients : raison sociale, adresse, SIREN si vous le connaissez, signataire).',
               'Contrat : modèles « Convention de recouvrement amiable », « Avenant tarifaire » et « Mandat de recouvrement judiciaire », pour un créancier seulement. Un prospect qui signe est d’abord créé dans [Créanciers](/creanciers).',
+              'Les modèles ajoutés par le cabinet suivent ceux de Legarec, avec la mention « Modèle ajouté par le cabinet », une fois validés. Pour un avoir, « 7. Modèle » en propose un si le cabinet en a publié ; sinon l’avoir s’imprime comme la facture qu’il corrige. Voir [Modifier un modèle de document](/aide/modeles-de-documents).',
             ],
           },
         ],
@@ -1691,7 +1692,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['valider-les-reversements'],
-    updated: '13/12/2026',
+    updated: '24/12/2026',
   },
   {
     slug: 'valider-les-reversements',
@@ -2366,7 +2367,7 @@ export const ARTICLES: Article[] = [
     category: 'documents',
     title: 'Modifier un modèle de document',
     summary:
-      'Courriers, e-mails, SMS, factures et contrats : afficher, modifier, faire valider ou masquer ; supprimer un modèle ajouté par le cabinet. Les e-mails transactionnels se modifient de la même façon, sauf ceux de sécurité.',
+      'Courriers, e-mails, SMS, factures, devis, contrats et avoirs : ajouter, afficher, modifier, faire valider ou masquer ; supprimer un modèle ajouté par le cabinet. Les e-mails transactionnels se modifient de la même façon, sauf ceux de sécurité.',
     audience: 'Tous pour afficher ; Directeur et Responsable pour importer ; Directeur (ou délégation administrative) pour valider, masquer et supprimer',
     screens: [
       { label: 'Modèles de documents', href: '/parametres/modeles' },
@@ -2400,6 +2401,25 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'L’« Historique des versions » permet de « Restaurer » une ancienne version, qui doit être soumise de nouveau. « M’envoyer un test » envoie un essai d’un modèle d’e-mail à votre adresse, avec les données de démonstration ; s’il ne peut pas partir (valeurs encore entre crochets dans le modèle ou dans Paramètres › Cabinet, service d’envoi pas encore configuré, trop de tests dans l’heure), le motif s’affiche. Pour un modèle de SMS, l’essai part à votre mobile personnel, renseigné dans [Mon compte](/compte), précédé de « Test : » ; sans ce numéro, le motif vous invite à le renseigner.',
+          },
+        ],
+      },
+      {
+        id: 'ajouter',
+        title: 'Ajouter un modèle du cabinet',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Dans [Paramètres › Modèles de documents](/parametres/modeles), « Ajouter un modèle » ouvre une fenêtre. Choisissez ce qu’il écrit : Courrier, LRAR, E-mail, SMS, Facture, Devis, Contrat ou Avoir.',
+              'Donnez-lui un nom, puis « Ajouter le modèle ». Le nom d’un modèle de devis ou de contrat est imprimé comme objet du document.',
+              'Sur sa page, « Modifier dans l’espace ». Un modèle de recouvrement commence par un texte entre crochets, à remplacer par le vôtre. Un modèle de facture, de devis, de contrat ou d’avoir commence par un texte complet : adaptez-le, ou gardez-le tel quel.',
+              '« Enregistrer et contrôler », puis « Soumettre pour validation ». Le Directeur, ou un délégué, le relit et le publie.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Avant sa validation, le modèle est marqué « Pas encore publié » et n’est proposé nulle part. Ensuite, un modèle de facture, de devis ou de contrat apparaît dans [Facturation](/facturation) › « Créer depuis un modèle », sous ceux de Legarec, et un modèle d’avoir dans le champ « 7. Modèle » de l’avoir. Legarec ajoute toujours seul le numéro, les parties, les lignes, les montants, la TVA, les signatures d’un contrat et les mentions obligatoires.',
           },
         ],
       },
@@ -2440,7 +2460,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les factures, avoirs, devis et contrats sont imprimés depuis les modèles de l’onglet « Facturation » : « Facture de commission mensuelle » pour les reversements, « Refacturation de frais de procédure » et « Facture forfaitaire » pour les factures saisies à la main, « Devis recouvrement amiable » pour tous les devis, « Convention de recouvrement amiable » pour tous les contrats ; un avoir s’imprime avec le modèle de la facture qu’il corrige. Le cabinet en écrit les phrases : la phrase de la commission et le titre du détail d’une facture, l’objet et le titre du détail d’un devis, l’objet, le texte de chaque article et la clause du mandat d’un contrat. L’en-tête (logo, numéro et dates, émetteur et client), le tableau des lignes, les totaux, le règlement (échéance, escompte, pénalités de retard et indemnité forfaitaire de 40 € entre professionnels seulement ; motif d’un avoir ; conditions d’un devis), les titres des articles et les cadres de signature sont imprimés par Legarec. Un champ du recouvrement est refusé dans ces modèles. L’aperçu montre le document tel qu’il s’imprime, avec le dossier d’exemple choisi.',
+            text: 'Les factures, avoirs, devis et contrats sont imprimés depuis les modèles de l’onglet « Facturation » : « Facture de commission mensuelle » pour les reversements, « Refacturation de frais de procédure » et « Facture forfaitaire » pour les factures saisies à la main, « Devis recouvrement amiable » pour tous les devis, « Convention de recouvrement amiable » pour tous les contrats ; un avoir s’imprime avec le modèle de la facture qu’il corrige. Les modèles ajoutés par le cabinet s’utilisent de la même façon. Le cabinet en écrit les phrases : la phrase de la commission et le titre du détail d’une facture, l’objet et le titre du détail d’un devis, l’objet, le texte de chaque article et la clause du mandat d’un contrat. L’en-tête (logo, numéro et dates, émetteur et client), le tableau des lignes, les totaux, le règlement (échéance, escompte, pénalités de retard et indemnité forfaitaire de 40 € entre professionnels seulement ; motif d’un avoir ; conditions d’un devis), les titres des articles et les cadres de signature sont imprimés par Legarec. Un champ du recouvrement est refusé dans ces modèles. L’aperçu montre le document tel qu’il s’imprime, avec le dossier d’exemple choisi.',
           },
           {
             kind: 'p',
@@ -2485,7 +2505,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'roles-et-permissions'],
-    updated: '22/12/2026',
+    updated: '24/12/2026',
   },
   // Rapports
   {
@@ -3297,7 +3317,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Une suggestion est toujours marquée « Proposé par l’IA, à vérifier », avec « Appliquer », « Ignorer » ou « Annuler ». Elle s’affiche dans un encadré violet, à filet épais sur la gauche, sous une étincelle ; la mention ferme l’encadré, sous un trait.',
+              'Une suggestion est toujours marquée « Proposé par l’IA, à vérifier », avec « Appliquer », « Ignorer » ou « Annuler ». Elle s’affiche dans un encadré violet, sous une étincelle ; la mention ferme l’encadré, sous un trait. Les boutons qui font appel à l’IA sont violets eux aussi, partout dans l’espace, et aucun autre bouton ne prend cette couleur.',
               'Aucun envoi, échéancier, procédure ou enregistrement ne part sans le clic d’un collaborateur.',
               'Pas de décision automatique sur les débiteurs.',
               'IBAN, données bancaires, pièces d’identité et codes d’accès sont masqués avant envoi à l’IA.',
@@ -3312,7 +3332,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'repondre-aux-e-mails', 'sms-de-relance'],
-    updated: '17/12/2026',
+    updated: '24/12/2026',
   },
   // Espaces externes
   {

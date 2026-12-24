@@ -1,6 +1,7 @@
 /* As the mockup (Dossier, Telephonie après l'appel): a violet frame and surface, which set a suggestion of the AI
    apart from the cards around it at a glance (13/12/2026; no thicker left edge since the redesign, 20/12/2026). */
 .root {
+  --ai-button: var(--surface);
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);

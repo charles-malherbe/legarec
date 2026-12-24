@@ -184,7 +184,7 @@ function CaseView({ data }: { data: CaseDetail }) {
                 headerExtra={
                   data.canAct && (
                     <span className={layout.inline}>
-                      <Bouton variant="ghost" size="sm" icon="refresh" label="Régénérer" onPress={() => void regenerate()} />
+                      <Bouton variant="ai" size="sm" icon="refresh" label="Régénérer" onPress={() => void regenerate()} />
                       <Bouton variant="ghost" size="sm" label="Signaler une erreur" onPress={() => void report()} />
                     </span>
                   )

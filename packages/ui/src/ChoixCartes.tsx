@@ -31,7 +31,15 @@ export function ChoixCartes({ label, value, options, layout = 'list', onChange }
       <span id={id} className={css.legend}>
         {label}
       </span>
-      <RadioGroup.Root aria-labelledby={id} value={value} onValueChange={onChange} className={css.group} data-layout={layout}>
+      <RadioGroup.Root
+        aria-labelledby={id}
+        value={value}
+        onValueChange={onChange}
+        className={css.group}
+        data-layout={layout}
+        // Counted here: in a form, each card has a hidden field beside it.
+        data-pairs={layout === 'grid' && (options.length === 4 || options.length === 8) ? '' : undefined}
+      >
         {options.map((option) => (
           <RadioGroup.Item key={option.value} value={option.value} className={css.card}>
             {option.icon ? (

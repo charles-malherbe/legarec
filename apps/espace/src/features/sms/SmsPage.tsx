@@ -392,7 +392,7 @@ export function SmsPage() {
                     current.ai && (
                       <span className={layout.inline}>
                         <Bouton
-                          variant="secondary"
+                          variant="ai"
                           size="sm"
                           icon="sparkle"
                           label={

@@ -101,6 +101,18 @@
 .value[data-mono] {
   font-family: var(--font-mono);
 }
+/* A number, a reference or an account is read in one piece (24/12/2026): « FA-2026-0117 » never on three lines. */
+.table code,
+.value[data-mono] {
+  white-space: nowrap;
+}
+/* Except in a card too narrow for it, on a very small screen with a larger text: on two lines rather than cut. */
+@container tableau (max-width: 16rem) {
+  .table code,
+  .value[data-mono] {
+    white-space: normal;
+  }
+}
 .sub {
   font-size: var(--fs-xs);
   color: var(--text-3);
@@ -341,7 +353,7 @@
 @container tableau (min-width: 30rem) and (max-width: 40rem) {
   .root[data-narrow-cards] .table tbody tr {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
     gap: var(--sp-3) var(--sp-4);
     padding: var(--sp-4) var(--tableau-gutter, var(--sp-5));
   }
@@ -356,7 +368,7 @@
 @container tableau (min-width: 30rem) and (max-width: 56rem) {
   .root[data-narrow-cards='wide'] .table tbody tr {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
     gap: var(--sp-3) var(--sp-4);
     padding: var(--sp-4) var(--tableau-gutter, var(--sp-5));
   }
@@ -371,7 +383,7 @@
 @container tableau (min-width: 30rem) and (max-width: 44rem) {
   .root[data-narrow-cards='medium'] .table tbody tr {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
     gap: var(--sp-3) var(--sp-4);
     padding: var(--sp-4) var(--tableau-gutter, var(--sp-5));
   }
@@ -381,6 +393,13 @@
     align-items: flex-start;
     gap: var(--sp-1);
     padding: 0;
+  }
+}
+
+/* Beside its checkbox, what the row is about takes the room of two pairs (24/12/2026). */
+@container tableau (min-width: 30rem) and (max-width: 44rem) {
+  .root[data-narrow-cards] .table td.check + td {
+    grid-column: span 2;
   }
 }
 

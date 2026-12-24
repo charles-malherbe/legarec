@@ -172,6 +172,8 @@ model CreditNoteDraft {
   lines        Json
   reason       String
   followUp     CreditNoteFollowUp? @map("follow_up")
+  // The template of the firm it prints with (24/12/2026); null: that of the invoice it corrects.
+  templateId   String?             @map("template_id")
   createdBy    String              @map("created_by") @db.Uuid
   onBehalfOfId String?             @map("on_behalf_of_id") @db.Uuid
   updatedAt    DateTime            @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz(3)

@@ -46,6 +46,7 @@ import { useCurrentUser } from '../../app/session';
 import { listState, matches } from '../../shared/listState';
 import { useBillingPdf, useSendDocument } from './billingPdf';
 import css from './Billing.module.css';
+import type { Template } from './templates';
 
 const PLACEHOLDER = /\[[A-ZÀ-ÖØ-Þ][^[\]]{2,}\]/gu;
 const money = (value: number) => formatCents(value, { decimals: 'always' });
@@ -100,6 +101,7 @@ export function CreditNoteCreator({
   reason,
   commission,
   draft,
+  templates,
   onClose,
   onIssued,
 }: {
@@ -110,6 +112,8 @@ export function CreditNoteCreator({
   /** Prepared from a reprise: the commission to credit, before tax. */
   commission?: number;
   draft?: CreditNoteDraft;
+  /** The templates of credit note the firm added (24/12/2026): without any, it prints as the invoice it corrects. */
+  templates: Template[];
   onClose: () => void;
   onIssued: () => void;
 }) {
@@ -172,6 +176,7 @@ export function CreditNoteCreator({
       typePicker={typePicker}
       initialId={initial}
       draft={asked && !picked ? draft : undefined}
+      templates={templates}
       reason={draft ? undefined : reason}
       commission={draft || picked ? undefined : commission}
       onClose={onClose}
@@ -186,6 +191,7 @@ function Form({
   typePicker,
   initialId,
   draft,
+  templates,
   reason: initialReason,
   commission,
   onClose,
@@ -196,6 +202,7 @@ function Form({
   typePicker: ReactNode;
   initialId: string;
   draft?: CreditNoteDraft;
+  templates: Template[];
   reason?: string;
   commission?: number;
   onClose: () => void;
@@ -217,6 +224,9 @@ function Form({
     return line && commission ? { [line.id]: typed(commission) } : {};
   });
   const [reason, setReason] = useState(draft?.reason ?? initialReason ?? '');
+  const [wanted, setWanted] = useState(draft?.templateId ?? '');
+  // Hidden or removed since the draft: that of the invoice again.
+  const templateId = templates.some((item) => item.id === wanted) ? wanted : null;
   const [chosen, setChosen] = useState<CreditNoteFollowUp | null>(draft?.followUp ?? null);
   // A draft belongs to its invoice: another invoice chosen, and it is a new draft.
   const [saved, setSaved] = useState(draft ? { id: draft.id, invoiceId: draft.invoiceId } : null);
@@ -256,6 +266,7 @@ function Form({
     scope,
     lines: scope === 'TOTAL' ? [] : lines.filter((item) => item.net > 0).map((item) => ({ lineId: item.line.id, net: item.net })),
     reason: reason.trim(),
+    templateId,
   });
   const sequel =
     followUp === 'NEXT_REMITTANCE'
@@ -434,6 +445,16 @@ function Form({
               </span>
             )}
           </fieldset>
+          {templates.length > 0 && (
+            <Champ
+              label="7. Modèle"
+              type="select"
+              value={templateId ?? ''}
+              options={[{ value: '', label: 'Celui de la facture corrigée' }, ...templates.map((item) => ({ value: item.id, label: item.label }))]}
+              help="Ses textes s’ajoutent au PDF de l’avoir."
+              onChange={setWanted}
+            />
+          )}
           <dl className={layout.facts}>
             <div>
               <dt>Total HT</dt>
