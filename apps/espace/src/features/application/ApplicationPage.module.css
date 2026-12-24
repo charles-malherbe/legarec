@@ -34,20 +34,39 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+/* A real screen of the demonstration of the application, with invented figures. */
+.screen {
+  display: block;
+  height: auto;
+  border: 6px solid var(--veil-18);
+  border-radius: 28px;
+}
 /* One card per device: Android, Apple, the computer. */
-.app {
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.card {
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
-  padding: var(--sp-3) var(--sp-4);
+  padding: var(--sp-4);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-sm);
 }
-.app p {
+.card[data-mine] {
+  border-color: var(--marine-text);
+}
+.card p {
   margin: 0;
   font-size: var(--fs-sm);
   color: var(--text-3);
+}
+.card a:not([data-variant]) {
+  color: var(--marine-text);
+  font-weight: 500;
 }
 .row {
   display: flex;
@@ -78,12 +97,27 @@
   margin: 0;
   font-size: var(--fs-md);
 }
+.about .mine {
+  font-weight: 600;
+  color: var(--marine-text);
+}
 .qr {
   flex: none;
-  width: 96px;
-  height: 96px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--text-3);
 }
-.qr img {
+.qr > span:first-child {
+  max-width: 11ch;
+  text-align: right;
+}
+.code {
+  width: 112px;
+  height: 112px;
+}
+.code img {
   display: block;
   border-radius: var(--r-sm);
 }
@@ -94,8 +128,7 @@
 }
 /* On the phone itself there is nothing to scan: the button is under the thumb. */
 @media (max-width: 599px) {
-  .qr,
-  .scan {
+  .qr {
     display: none;
   }
 }

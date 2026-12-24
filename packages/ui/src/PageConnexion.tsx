@@ -51,6 +51,10 @@ export interface PagePresentationProps {
   features: Feature[];
   /** The first one has the padlock. */
   pills?: string[];
+  /** A picture beside the features, on a wide screen only. */
+  visual?: ReactNode;
+  /** Cards rather than a form: a wider column. */
+  wide?: boolean;
   /** Beside the display buttons, at the top right. */
   tools?: ReactNode;
   footer: ReactNode;
@@ -77,14 +81,14 @@ export function PageConnexion({ children, help = true }: { children: ReactNode; 
   );
 }
 /** The two sides of the public screens: what Legarec offers on the left, what to do on the right (sign-in, Android application). */
-export function PagePresentation({ children, kicker, headline, features, pills = PILLS, tools, footer }: PagePresentationProps) {
+export function PagePresentation({ children, kicker, headline, features, pills = PILLS, visual, wide, tools, footer }: PagePresentationProps) {
   // Display choices are remembered on the device before login (no session yet), then kept in the profile.
   const [shown, show] = useAffichageAppareil();
   return (
     <div data-brand className={css.root}>
       <section aria-label="Présentation" className={css.intro} data-dark>
         <Marque size="lg" />
-        <div className={css.pitch}>
+        <div className={css.pitch} data-visual={visual ? true : undefined}>
           <div className={css.headline}>
             <span className={css.kicker}>{kicker}</span>
             {/* The title of the page is the one of the form (h1); this line presents the portal. */}
@@ -103,6 +107,7 @@ export function PagePresentation({ children, kicker, headline, features, pills =
               </li>
             ))}
           </ul>
+          {visual && <div className={css.visual}>{visual}</div>}
         </div>
         <div className={css.pills}>
           {pills.map((pill, index) => (
@@ -120,7 +125,9 @@ export function PagePresentation({ children, kicker, headline, features, pills =
           {tools}
         </div>
         <div className={css.center}>
-          <div className={css.form}>{children}</div>
+          <div className={css.form} data-wide={wide || undefined}>
+            {children}
+          </div>
         </div>
         {footer}
       </main>
