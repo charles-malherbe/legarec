@@ -53,11 +53,20 @@ const tap = async (wanted) => {
   shell('input', 'tap', String(Math.round(x)), String(Math.round(y)));
   await wait(600);
 };
-/** An entry of the menu, wherever it was scrolled: from the top, then down a little at a time. */
+const shows = (...wanted) => {
+  const seen = look();
+  return wanted.every((words) => seen.some(({ text }) => text.includes(words)));
+};
+/** An entry of the menu, from whatever page is open: back to the menu, to its top, then down a little at a time. */
 const choose = async (wanted) => {
+  for (let tries = 0; tries < 5 && !shows('Débiteurs', 'Créanciers', 'Menu'); tries += 1) {
+    back();
+    await wait(800);
+  }
+  await tap('Menu');
   shell('input', 'swipe', '500', '600', '500', '1900');
   await see('Recouvrement');
-  for (let tries = 0; tries < 6 && !look().some(({ text }) => text.includes(wanted)); tries += 1) {
+  for (let tries = 0; tries < 8 && !shows(wanted); tries += 1) {
     shell('input', 'swipe', '500', '1500', '500', '1000', '400');
     await wait(800);
   }
@@ -203,62 +212,48 @@ const STEPS = {
     [
       'appels',
       async () => {
-        back();
-        await see('Recouvrement');
-        await tap('Appels');
+        await choose('Appels');
         await see('Objectif du jour');
       },
     ],
     [
       'contentieux',
       async () => {
-        back();
-        await see('Recouvrement');
-        await tap('Contentieux');
+        await choose('Contentieux');
         await see('Montant en contentieux');
       },
     ],
     [
       'e-mails',
       async () => {
-        back();
-        await see('Recouvrement');
-        await tap('E-mails');
+        await choose('E-mails');
         await see('Relever');
       },
     ],
     [
       'sms',
       async () => {
-        back();
-        await see('Recouvrement');
-        await tap('Conversations SMS');
+        await choose('Conversations SMS');
         await see('Taux de réponse');
       },
     ],
     [
       'documents',
       async () => {
-        back();
-        await see('Recouvrement');
-        await tap('Tous les documents');
+        await choose('Tous les documents');
         await see('Filtres');
       },
     ],
     [
       'courrier',
       async () => {
-        back();
-        await see('Recouvrement');
-        shell('input', 'swipe', '500', '1700', '500', '500');
-        await tap('Courrier');
+        await choose('Courrier');
         await see('Destinataire');
       },
     ],
     [
       'rapports',
       async () => {
-        back();
         await choose('Rapports');
         await see('Performances');
       },
@@ -273,7 +268,6 @@ const STEPS = {
     [
       'facturation',
       async () => {
-        back();
         // Seen by the manager of the demonstration, who holds the delegation of the Director.
         await choose('Facturation');
         await see('Pour le compte du Directeur');
@@ -283,7 +277,6 @@ const STEPS = {
     [
       'tresorerie',
       async () => {
-        back();
         await choose('Trésorerie');
         await see('À verser aux créanciers');
       },
@@ -298,9 +291,7 @@ const STEPS = {
     [
       'compte',
       async () => {
-        back();
-        shell('input', 'swipe', '500', '500', '500', '1700');
-        await tap('Mon compte');
+        await choose('Mon compte');
         await see('Activité');
         await tap('Sécurité et connexion');
         await see('Mot de passe');
@@ -309,9 +300,7 @@ const STEPS = {
     [
       'aide',
       async () => {
-        back();
-        shell('input', 'swipe', '500', '1700', '500', '500');
-        await tap('Aide');
+        await choose('Aide');
         await see('Comment pouvons-nous vous aider');
         await tap('Mise en demeure');
         await see('Mise en demeure');
@@ -320,8 +309,7 @@ const STEPS = {
     [
       'parametres',
       async () => {
-        back();
-        await tap('Paramètres');
+        await choose('Paramètres');
         await see('Choisissez un réglage à modifier');
       },
     ],
@@ -348,11 +336,7 @@ const STEPS = {
     [
       'verrou',
       async () => {
-        back();
-        await see('Choisissez un réglage à modifier');
-        back();
-        await see('Verrouiller', 3).catch(() => shell('input', 'swipe', '500', '1700', '500', '300'));
-        await tap('Verrouiller');
+        await choose('Verrouiller');
         await see('Votre session est verrouillée');
       },
     ],
@@ -377,9 +361,7 @@ const STEPS = {
     [
       'sortie',
       async () => {
-        await tap('Menu');
-        shell('input', 'swipe', '500', '1700', '500', '300');
-        await tap('Se déconnecter');
+        await choose('Se déconnecter');
         await see('Démonstration');
       },
     ],
@@ -420,18 +402,19 @@ const STEPS = {
     ],
   ],
 };
-let failed = false;
+let failures = 0;
 for (const [name, step] of STEPS[kind]) {
   try {
     await step();
     console.log(`ok      ${name}`);
   } catch (error) {
-    failed = true;
+    failures += 1;
     console.log(`failed  ${name}: ${error.message}`);
   }
   await wait(500);
   picture(name);
-  // What follows starts from here.
-  if (failed) break;
+  // The pages of the menu are opened from anywhere: one that fails does not hide the others. Without the first screen, or
+  // when nothing goes well, there is no point.
+  if (failures > 0 && (kind === 'real' || name === 'connexion' || failures === 5)) break;
 }
-process.exit(failed ? 1 : 0);
+process.exit(failures > 0 ? 1 : 0);
