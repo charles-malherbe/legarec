@@ -13,6 +13,9 @@ describe('links of the server', () => {
     ['/creanciers/modifier', null],
     ['/creanciers/md/modifier', null],
     ['/relances', '/relances'],
+    ['/tresorerie', '/tresorerie'],
+    ['/comptabilite?onglet=banque', '/tresorerie?onglet=banque'],
+    ['/comptabilite', '/tresorerie?onglet=commission'],
     ['/echeanciers?onglet=clos', '/echeanciers'],
     ['/appels', '/appels'],
     ['/e-mails', '/e-mails'],
@@ -29,7 +32,8 @@ describe('links of the server', () => {
     ['/parametres/modeles?onglet=masques', '/parametres/modeles?onglet=masques'],
     ['/parametres/modeles/amiable', '/parametres/modeles/amiable'],
     ['/parametres/modeles/e-mails/password-reset', '/parametres/modeles/e-mails/password-reset'],
-    ['/rapports', null],
+    ['/rapports?onglet=equipe', '/rapports'],
+    ['/inconnu', null],
     ['https://ailleurs.example/debiteurs/demo', null],
   ])('%s opens %s', (href, route) => expect(routeOf(href)).toBe(route));
 });

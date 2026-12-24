@@ -15,6 +15,7 @@ import {
   sendingOutcome,
   skippedText,
   todayInParis,
+  CASE_GAP_LABELS,
   type CaseFilter,
   type CaseListItem,
   type ReminderPreview,
@@ -89,6 +90,15 @@ const SCORES = [
   ['CRITICAL', 'Critique'],
   ['NONE', 'Non applicable ou non lu'],
 ].map(([value, label]) => ({ value: value ?? '', label: label ?? '' }));
+/** « Fiche » (23/12/2026): the open cases that still lack something. */
+const GAPS = [
+  ['', 'Toute fiche'],
+  ['ANY', 'À compléter'],
+  ['SIRET', 'Sans SIRET'],
+  ['ADDRESS', 'Sans adresse'],
+  ['EMAIL', 'Sans e-mail'],
+  ['PHONE', 'Sans téléphone'],
+].map(([value, label]) => ({ value: value ?? '', label: label ?? '' }));
 /** A person « Marie DUBREUIL », a company never all in capitals. */
 const debtorName = (row: Pick<CaseListItem, 'name' | 'identifier'>) => (row.identifier === 'Particulier' ? fullName(row.name) : companyName(row.name));
 
@@ -119,6 +129,7 @@ export function CasesPage() {
   const colleaguesOptions = officerOptions(user, choices.data?.officers ?? []);
   const [age, setAge] = useState('all');
   const [score, setScore] = useState('');
+  const [missing, setMissing] = useState('');
   // The colleague is in the address (`?gestionnaire=`, an identifier), so that « Performance des gestionnaires » of Rapports
   // opens their cases. While the colleagues load, or for an account closed since, the filter
   // has no such option: one is added, rather than a filter unseen.
@@ -149,8 +160,8 @@ export function CasesPage() {
   }
   // The search may hold a name or a SIRET: it is sent in the body, never in the URL.
   const status = tab === 'deposits' ? 'all' : tab;
-  // The BODACC score filter is sent only once chosen.
-  const filters = { creditor: scope.id, status, age, officer, ...(score ? { score } : {}) };
+  // The filters of the risk score and of the blanks are sent only once chosen.
+  const filters = { creditor: scope.id, status, age, officer, ...(score ? { score } : {}), ...(missing ? { missing } : {}) };
   const params = new URLSearchParams({ ...filters, page: String(page), size: String(size) });
   const { data, isPending, error, refetch } = useApiSearch(`/cases/search?${params}`, search);
   const { exporting, exportFile } = useExport();
@@ -345,6 +356,7 @@ export function CasesPage() {
         filters={[
           { label: 'Ancienneté', value: age, options: AGES, onChange: narrow(setAge) },
           { label: 'Score de risque', value: score, options: SCORES, onChange: narrow(setScore) },
+          { label: 'Fiche', value: missing, options: GAPS, onChange: narrow(setMissing) },
           ...(validates ? [{ label: 'Gestionnaire', value: officer, options: officers, onChange: narrow(setOfficer) }] : []),
         ]}
       />
@@ -355,6 +367,7 @@ export function CasesPage() {
           opens="name"
           hideCaption
           narrowCards
+          striped
           tight
           bordered={false}
           rows={rows}
@@ -384,6 +397,10 @@ export function CasesPage() {
                   <span className={layout.hint}>
                     <TexteIdentifiants text={row.identifier} />
                   </span>
+                  {/* Said only when the blanks are looked for (23/12/2026): the list stays as light as it was. */}
+                  {missing && row.missing.length > 0 && (
+                    <span className={layout.hint}>À compléter : {row.missing.map((gap) => CASE_GAP_LABELS[gap]).join(', ')}</span>
+                  )}
                 </span>
               ),
             },

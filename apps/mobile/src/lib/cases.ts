@@ -45,6 +45,11 @@ const PAGES = new Set([
   '/aide',
   '/compte',
   '/parametres/champs-de-fusion',
+  '/enrichissement',
+  '/facturation',
+  '/equipe',
+  '/rapports',
+  '/tresorerie',
 ]);
 /** Their address says which part to show: kept, the anchor under the name `ancre`. */
 const WITH_PARTS = /^\/(?:compte|aide(?:\/[\w-]+)?|parametres\/modeles)$/u;
@@ -55,6 +60,8 @@ const TEMPLATE = /^\/parametres\/modeles\/(?:e-mails\/)?[\w-]+$/u;
 export function routeOf(href: string): string | null {
   const [path = ''] = href.split(/[?#]/u);
   if (WITH_PARTS.test(path)) return partsOf(href);
+  // The bank and the commission of the treasury, under the former address the notifications still give.
+  if (path === '/comptabilite') return `/tresorerie?onglet=${href.includes('onglet=banque') ? 'banque' : 'commission'}`;
   if (/^\/(?:debiteurs|creanciers)\/(?!nouveau$|import$|modifier$)[\w-]+$/u.test(path)) return path;
   return PAGES.has(path) || SETTINGS.test(path) || TEMPLATE.test(path) ? path : null;
 }

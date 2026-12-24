@@ -48,7 +48,9 @@ export function InvoicesBubble({ caseId, name, label, creditorRefs = {} }: Invoi
             {data.invoices.map((invoice) => (
               <li key={invoice.id}>
                 <span className={layout.text}>
-                  <strong>{invoice.number}</strong>
+                  <strong>
+                    <Identifiant value={invoice.number} />
+                  </strong>
                   <span className={layout.hint}>Réf. {invoiceReferenceText(invoice.reference)}</span>
                   {creditorRefs[invoice.number] && (
                     <span className={layout.hint}>

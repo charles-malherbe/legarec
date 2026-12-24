@@ -1,5 +1,5 @@
 import { formatCents, formatExact, formatDate, portalBilling, portalPayouts, statementPeriod, todayInParis } from '@legarec/contracts';
-import { LigneChiffres, Bouton, Chiffre, EtatListe, Identifiant, Tableau, usePages } from '@legarec/ui';
+import { LigneChiffres, Bouton, Chiffre, EtatListe, Identifiant, Tableau, usePages, PageHeader } from '@legarec/ui';
 import css from '../app/Portal.module.css';
 import { useApi, useDownload, usePreparedPdf } from '../app/data';
 
@@ -25,12 +25,8 @@ export function PayoutsPage() {
   };
   return (
     <>
-      <div className={css.heading}>
-        <div>
-          <h1>Reversements</h1>
-          <p>{data?.rateLabel ?? 'Sommes encaissées pour votre compte'}</p>
-        </div>
-      </div>
+      <PageHeader title="Reversements" description="Ce que le cabinet vous verse" />
+      {data?.rateLabel && <p className={css.hint}>{data.rateLabel}</p>}
       {!data ? (
         <div className={css.panel}>
           <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />

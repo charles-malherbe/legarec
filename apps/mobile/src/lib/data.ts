@@ -30,11 +30,11 @@ export function useChange() {
   return useCallback(
     async <T extends z.ZodType = z.ZodUndefined>(
       path: string,
-      options: { method?: 'POST' | 'PUT' | 'DELETE'; body?: unknown; schema?: T } = {},
+      options: { method?: 'POST' | 'PUT' | 'DELETE'; body?: unknown; file?: { bytes: Uint8Array; type: string }; schema?: T } = {},
     ): Promise<z.infer<T>> => {
       let changed = true;
       try {
-        return await api((options.schema ?? z.undefined()) as T, path, { method: options.method ?? 'POST', body: options.body });
+        return await api((options.schema ?? z.undefined()) as T, path, { method: options.method ?? 'POST', body: options.body, file: options.file });
       } catch (error) {
         // Refused because something has changed: what is shown is out of date. Any other failure leaves it alone.
         if (!(error instanceof ApiError) || error.status !== 409) changed = false;

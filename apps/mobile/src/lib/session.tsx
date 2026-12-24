@@ -4,6 +4,7 @@ import { createContext, use, useEffect, useMemo, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { z } from 'zod';
 import { api, onCentsSeparator, onSessionLocked, onSessionLost } from './api';
+import { forget } from './biometrics';
 import { ApiError, OfflineError } from './client';
 import { forgetFiles } from './files';
 
@@ -54,6 +55,11 @@ export function useSession() {
     client.removeQueries(everythingElse);
     forgetFiles();
   }, [client, closed]);
+  // The code kept for the finger goes with the session it opened.
+  const signedOut = query.data === null;
+  useEffect(() => {
+    if (signedOut) void forget();
+  }, [signedOut]);
   return query;
 }
 
@@ -82,8 +88,10 @@ export function useAuth() {
         api(loginResponse, '/auth/login', { method: 'POST', body: { identifier, password, portal: 'espace', remember } }),
       secondFactor: (method: 'TOTP' | 'BACKUP_CODE', code: string) => api(loginResponse, '/auth/two-factor', { method: 'POST', body: { method, code } }),
       opened,
-      unlock: async (code: string) => {
+      /** `accepted`: what is done with a code the API has accepted, before the pages open. */
+      unlock: async (code: string, accepted?: () => Promise<void>) => {
         await api(nothing, '/auth/unlock', { method: 'POST', body: { code } });
+        await accepted?.();
         await client.invalidateQueries({ queryKey: SESSION });
       },
       lock: async () => {

@@ -23,6 +23,7 @@ import {
   creditorDetail,
   creditorFile,
   creditorListItem,
+  creditorReport,
   dashboard,
   delegationsData,
   depositsData,
@@ -30,6 +31,8 @@ import {
   documentList,
   documentTrash,
   firmSignature,
+  enrichmentJobs,
+  enrichmentStarted,
   forwardRecipients,
   gdprErasure,
   gdprRegistry,
@@ -50,6 +53,11 @@ import {
   planSignatureProof,
   planSimulation,
   recipientSuggestions,
+  reportComment,
+  reportTemplateAsked,
+  reportTemplateSuggestion,
+  reportTemplatesData,
+  reportsData,
   reminderPlanned,
   reminderScenarioCreated,
   reminderScenarios,
@@ -75,21 +83,48 @@ import {
   transactionalEmailDetail,
   transactionalEmailPreview,
   transactionalEmailsData,
+  statementPdfAsked,
   uncertainSendings,
+  teamData,
+  handedInvitation,
+  todayInParis,
+  billingData,
+  billingPdfAsked,
+  billingRecipients,
+  billingSaved,
+  billingStatistics,
+  creditNotesData,
+  bankImported,
+  bankMatched,
+  bankProposals,
+  bankSynced,
+  commissionData,
+  commissionIssued,
+  remittanceBatch,
+  remittanceBatches,
+  remittanceClawbacks,
+  remittanceDraft,
+  remittanceLines,
+  statementPeriod,
 } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { asMandate, EMPTY_MANDATE } from '../features/creditors/mandate';
+import { batchTotals, dayOfBatch, lineTotals, operationsOf, proposedCredits, withRetained } from '../features/accounting/treasury';
 import { standing } from '../features/documents/importStanding';
 import { letterText } from '../features/documents/letter';
 import { newDraft, sheetOf } from '../features/calls/sheet';
 import { composed } from '../features/sms/threads';
+import { openingPeriod } from '../features/reports/figures';
 import { nextStage, outcomeOf } from '../features/litigation/procedure';
 import { attempt } from '../features/settings/mailboxes';
 import { checkedScenario, draftOf, stepOf } from '../features/settings/scenarios';
 import { nextFileName, wordsOf, zonesOf } from '../features/templates/text';
+import { answersTo, creditedLines, readLines } from '../features/billing/billing';
+import { TYPES } from '../features/billing/templates';
 import { client } from '../lib/client';
+import { setFirmText } from '../../../espace/src/mocks/routes/settings';
 import { DEMO_ACCOUNTS, demoFetch } from './server';
 
 // As metro.config.cjs does for the phone.
@@ -400,6 +435,214 @@ describe('demonstration', () => {
       expect(moved).toMatchObject({ stage: file.stage + 1, court: 'Tribunal de commerce de Lyon', partnerName: '' });
       await post(`/litigation/${file.id}/stage`, { stage: 'CLOSED', expectedOutcome: outcomeOf(moved), version: moved.version });
       expect(await read(file.id)).toMatchObject({ canAct: false, stage: 3 });
+    });
+    it('completes a file of companies, gives it back and erases it', async () => {
+      const file = { bytes: new TextEncoder().encode('Société;Ville\r\nMatériaux Delta;Lyon\r\n'), type: 'text/csv' };
+      const sent = await api(enrichmentStarted, '/enrichment/jobs', { method: 'POST', file });
+      expect(sent).toMatchObject({ total: 1, columns: { company: 'Société' } });
+      const jobs = async () => (await api(enrichmentJobs, '/enrichment/jobs')).jobs;
+      await jobs();
+      expect((await jobs()).find((job) => job.id === sent.id)?.status).toBe('FINISHED');
+      expect((await download(`/enrichment/jobs/${sent.id}/file`)).name).toBe('enrichissement.csv');
+      await api(nothing, `/enrichment/jobs/${sent.id}`, { method: 'DELETE' });
+      expect((await jobs()).some((job) => job.id === sent.id)).toBe(false);
+      const unread = { bytes: new TextEncoder().encode('a;b\r\n1;2\r\n'), type: 'text/csv' };
+      await expect(api(enrichmentStarted, '/enrichment/jobs', { method: 'POST', file: unread })).rejects.toMatchObject({ code: 'CSV_COLUMNS' });
+    });
+    it('gives the reports, their comment, their templates and what leaves by e-mail', async () => {
+      const read = () => api(reportsData, '/reports?creditor=all');
+      const reports = await read();
+      expect(reports.periods[openingPeriod(reports)].bars.length).toBeGreaterThan(0);
+      const path = '/reports/ai-comment?creditor=all&period=month';
+      await post('/reports/ai-comment', { creditor: 'all', period: 'month' });
+      const comment = await api(reportComment, path);
+      await put(`/reports/ai-comment/${comment.last!.id}`, { decision: 'ACCEPTED' });
+      expect((await api(reportComment, path)).last?.decision).toBe('ACCEPTED');
+      const asked = await api(reportTemplateAsked, '/report-templates/ai', { method: 'POST', body: { request: 'Rapport mensuel avec la balance âgée' } });
+      const { last } = await api(reportTemplateSuggestion, `/report-templates/ai/${asked.id}`);
+      const { id } = await api(reportTemplateAsked, '/report-templates', { method: 'POST', body: last!.template });
+      expect((await api(reportTemplatesData, '/report-templates')).templates.find((item) => item.id === id)?.editable).toBe(true);
+      const pdf = await api(statementPdfAsked, '/reports/pdf', { method: 'POST', body: { creditor: 'all', period: 'month', template: id } });
+      expect((await download(`/reports/pdfs/${pdf.id}/file`)).type).toContain('pdf');
+      expect((await download(`/reports/export?creditor=all&period=month&template=${id}`)).bytes.length).toBeGreaterThan(0);
+      const body = { title: 'Point du lundi', frequency: 'WEEKLY', recipients: [reports.scheduledRecipients![0]!.id], template: id };
+      const made = await api(reportTemplateAsked, '/reports/scheduled', { method: 'POST', body });
+      await put(`/reports/scheduled/${made.id}/settings`, { ...body, title: 'Point du mois', frequency: 'MONTHLY' });
+      await put(`/reports/scheduled/${made.id}`, { active: false });
+      expect((await read()).scheduled.find((item) => item.id === made.id)).toMatchObject({ title: 'Point du mois', frequency: 'MONTHLY', active: false });
+      await expect(api(nothing, `/report-templates/${id}`, { method: 'DELETE' })).rejects.toMatchObject({ code: 'IN_USE' });
+    });
+    it('writes the report of a month to a creditor, then sends it once', async () => {
+      await signIn('Directeur');
+      const month = { creditor: 'md', month: '2026-11' };
+      const read = () => api(creditorReport, '/creditor-reports?creditor=md&month=2026-11');
+      await put('/creditor-reports', { ...month, synthesis: 'Bon mois.', actions: '', attention: '', recommendations: '' });
+      const { version } = await read();
+      await expect(post('/creditor-reports/send', { ...month, version: version + 1 })).rejects.toMatchObject({ code: 'CHANGED' });
+      await post('/creditor-reports/send', { ...month, version });
+      expect(await read()).toMatchObject({ status: 'SENT', parts: { synthesis: 'Bon mois.' } });
+      await signIn('Responsable du recouvrement');
+    });
+    it('gives the team and its export, and changes the accounts of the firm', async () => {
+      const team = await api(teamData, '/team?period=week');
+      expect(team.agents.length).toBeGreaterThan(0);
+      expect((await download('/team/export?period=week')).name).toContain('equipe');
+      // Under the administrative delegation of the demonstration, everything but the extensions of 3CX.
+      expect(await api(membersData, '/members')).toMatchObject({ canInvite: true, canDisable: true, canEditExtension: false });
+      await signIn('Directeur');
+      const members = async () => (await api(membersData, '/members')).members;
+      const named = async (email: string) => (await members()).find((item) => item.email === email)!;
+      await post('/members', { firstName: 'Zoé', lastName: 'Martin', email: 'zm@legarec.fr', role: 'CLAIMS_OFFICER' });
+      const invited = await named('zm@legarec.fr');
+      expect(invited.status).toBe('INVITED');
+      expect((await api(handedInvitation, `/members/${invited.id}/invitation-link`, { method: 'POST' })).url).toContain('/activation/');
+      await api(nothing, `/members/${invited.id}`, { method: 'DELETE' });
+      expect(await named('zm@legarec.fr')).toBeUndefined();
+      const twice = { firstName: 'Zoé', lastName: 'Martin', email: 'zm@legarec.fr', role: 'COLLECTION_MANAGER' };
+      await expect(post('/members', twice)).rejects.toMatchObject({ status: 409, body: { holder: expect.any(String) } });
+      const officer = (await members()).find((item) => item.role === 'CLAIMS_OFFICER' && item.status === 'ACTIVE')!;
+      expect((await api(memberActivity, `/members/${officer.id}/activity`)).days.length).toBeGreaterThan(0);
+      await put(`/members/${officer.id}/extension`, { extension: '199' });
+      await put(`/members/${officer.id}`, { firstName: officer.firstName, lastName: 'Petit', email: officer.email });
+      expect(await named(officer.email)).toMatchObject({ extension: '199', lastName: 'Petit' });
+      await expect(post(`/members/${officer.id}/disable`, { reason: 'Départ', cases: officer.cases + 1 })).rejects.toMatchObject({ code: 'CHANGED' });
+      await post(`/members/${officer.id}/disable`, { reason: 'Départ', cases: officer.cases });
+      expect(await named(officer.email)).toMatchObject({ status: 'DISABLED', cases: 0 });
+      await post(`/members/${officer.id}/enable`);
+      await signIn('Responsable du recouvrement');
+    });
+    it('issues an invoice from a draft, notes what became of the others, and sends one', async () => {
+      const read = () => api(billingData, '/billing');
+      const named = async (id: string) => (await read()).documents.find((item) => item.id === id);
+      expect((await api(billingStatistics, '/billing/statistics?period=year&back=0')).months).toHaveLength(12);
+      const { clients } = await read();
+      const { lines, totals } = readLines(TYPES.INVOICE.templates[0]!.lines);
+      const invoice = { type: 'INVOICE', templateId: 'frais', clientId: clients[0]!.id, lines, terms: [], draftId: null };
+      const draft = await api(billingSaved, '/billing', { method: 'POST', body: { ...invoice, draft: true } });
+      expect((await read()).drafts).toMatchObject([{ id: draft.id, amount: totals.gross }]);
+      const body = { ...invoice, draftId: draft.id, draft: false, expectedGross: totals.gross };
+      // The identity of the firm still holds values between brackets: nothing is numbered.
+      await expect(post('/billing', body)).rejects.toMatchObject({ code: 'FIRM_INCOMPLETE' });
+      for (const [field, value] of [
+        ['address', '10 rue de la Paix, 75002 Paris'],
+        ['siren', '732829007'],
+        ['vat', 'FR44732829007'],
+        ['rcs', 'SAS au capital de 10 000 €, RCS Paris 732 829 007'],
+        ['lateRate', '10 %'],
+        ['legalForm', 'SAS au capital de 10 000 €'],
+      ] as const)
+        setFirmText(field, value);
+      const issued = await api(billingSaved, '/billing', { method: 'POST', body });
+      expect((await read()).drafts).toEqual([]);
+      const pdf = await api(billingPdfAsked, `/billing/${issued.id}/pdf`, { method: 'POST' });
+      expect((await download(`/billing/pdfs/${pdf.id}/file`)).name).toBe(`facture-${issued.number}.pdf`);
+      await post(`/billing/${issued.id}/settlement`, { paidOn: todayInParis(), method: 'TRANSFER', expectedLeft: totals.gross });
+      expect(await named(issued.id)).toMatchObject({ status: 'Réglée' });
+      const contract = (await read()).documents.find((item) => answersTo(item).includes('SIGNED'))!;
+      await post(`/billing/${contract.id}/decision`, { decision: 'SIGNED', decidedOn: todayInParis() });
+      expect(answersTo((await named(contract.id))!)).toEqual([]);
+      const { contacts, number } = await api(billingRecipients, `/billing/${issued.id}/recipients`);
+      const message = { to: contacts[0]!.email, subject: `Facture ${number}`, paragraphs: ['Bonjour'], caseId: null, creditorId: null, statement: false };
+      await post('/emails/messages', { ...message, documentId: issued.id });
+    });
+    it('corrects an invoice by a credit note, once', async () => {
+      const read = () => api(creditNotesData, '/credit-notes');
+      const { invoices } = await read();
+      const invoice = invoices.find((item) => item.settledOn !== null)!;
+      const { lines, gross } = creditedLines(invoice, 'PARTIAL', { [invoice.lines[0]!.id]: '10' });
+      const typed = {
+        invoiceId: invoice.id,
+        scope: 'PARTIAL',
+        lines: lines.filter((item) => item.net > 0).map((item) => ({ lineId: item.line.id, net: item.net })),
+        reason: 'Erreur de taux',
+        followUp: 'NEXT_REMITTANCE',
+      };
+      const draft = await api(billingPdfAsked, '/credit-notes/drafts', { method: 'POST', body: typed });
+      await put(`/credit-notes/drafts/${draft.id}`, { ...typed, reason: 'Erreur de taux sur octobre' });
+      expect((await read()).drafts.find((item) => item.id === draft.id)?.reason).toBe('Erreur de taux sur octobre');
+      const body = { ...typed, expectedLeft: invoice.left, draftId: draft.id };
+      await api(billingPdfAsked, '/credit-notes', { method: 'POST', body });
+      const after = await read();
+      expect(after.items[0]).toMatchObject({ invoice: invoice.number, gross });
+      expect(after.invoices.find((item) => item.id === invoice.id)?.left).toBe(invoice.left - gross);
+      await expect(post('/credit-notes', { ...body, draftId: null })).rejects.toMatchObject({ code: 'CHANGED' });
+    });
+    it('validates a batch of remittances without the creditor kept out, then marks it paid', async () => {
+      const draft = await api(remittanceDraft, '/remittances/draft');
+      const kept = { creditorId: 'mt', reason: 'Compte à vérifier' };
+      const { ready, toPay } = batchTotals(withRetained(draft.rows, [kept]));
+      const { lines } = await api(remittanceLines, `/remittances/draft/${ready[0]!.creditorId}/lines`);
+      expect(lineTotals(lines)).toEqual({ count: ready[0]!.payments, amount: ready[0]!.collected });
+      expect((await api(remittanceClawbacks, '/remittances/clawbacks')).items[0]).toMatchObject({ takenOn: null, invoice: 'FA-2026-0116' });
+      const expected = ready.map((row) => ({ creditorId: row.creditorId, toPay: row.toPay, accountId: row.accountId }));
+      await expect(post('/remittances', { until: draft.until, expected, retained: [] })).rejects.toMatchObject({ code: 'CHANGED' });
+      const body = { until: draft.until, expected, retained: [kept] };
+      const { id } = await api(z.object({ id: z.string() }), '/remittances', { method: 'POST', body });
+      const batch = await api(remittanceBatch, `/remittances/${id}`);
+      expect(batch).toMatchObject({ status: 'VALIDATED', total: toPay, transfers: ready.length });
+      expect(batch.rows.find((row) => row.creditorId === 'mt')).toMatchObject({ state: 'RETAINED', reason: 'Compte à vérifier' });
+      await post(`/remittances/${id}/paid`, { paidOn: todayInParis(), expectedTotal: batch.total });
+      const { items } = await api(remittanceBatches, '/remittances');
+      const index = items.findIndex((item) => item.id === id);
+      expect(items[index]?.paidOn).toBe(todayInParis());
+      const creditorId = ready[0]!.creditorId;
+      expect((await api(remittanceLines, `/remittances/${id}/lines/${creditorId}`)).lines[0]?.feeVat).not.toBeNull();
+      const period = statementPeriod(
+        items.map((item) => ({ on: dayOfBatch(item) })),
+        index,
+      );
+      const asked = await api(statementPdfAsked, '/remittances/statements', { method: 'POST', body: { creditorId, ...period, batchId: id } });
+      expect((await download(`/remittances/statements/${asked.id}/file`)).type).toContain('pdf');
+    });
+    it('issues the commission of a month with the totals shown', async () => {
+      const [draft] = (await api(commissionData, '/accounting/commissions')).drafts;
+      const path = `/accounting/commissions/${draft!.id}/issue`;
+      await expect(post(path, { expectedGross: draft!.gross + 1, expectedLines: draft!.count })).rejects.toMatchObject({ code: 'CHANGED' });
+      const body = { expectedGross: draft!.gross, expectedLines: draft!.count };
+      const { number } = await api(commissionIssued, path, { method: 'POST', body });
+      expect(await api(commissionData, '/accounting/commissions')).toMatchObject({ drafts: [], issued: [{ number }] });
+    });
+    it('points the credits of the bank, and takes back what was pointed', async () => {
+      const read = async (id: string) => (await api(bankData, '/accounting/bank')).transactions.find((item) => item.id === id)!;
+      const credits = async () => proposedCredits((await api(bankProposals, '/accounting/bank/proposals')).credits);
+      const [first, second] = await credits();
+      const proposal = first!.proposals[0]!;
+      const at = `/accounting/bank/transactions/${first!.id}`;
+      await api(bankMatched, `${at}/proposals/accept`, {
+        method: 'POST',
+        body: {
+          caseId: proposal.caseId,
+          invoiceIds: proposal.invoices.map((invoice) => invoice.id),
+          rule: proposal.rule,
+          mode: proposal.mode,
+          expectedAmount: first!.amount,
+          version: first!.version,
+        },
+      });
+      expect(await read(first!.id)).toMatchObject({ status: 'PENDING', version: first!.version + 1 });
+      await post(`${at}/undo`, { version: first!.version + 1 });
+      expect((await read(first!.id)).status).toBe('TO_MATCH');
+      const rejected = second!.proposals[0]!.caseId;
+      await post(`/accounting/bank/transactions/${second!.id}/proposals/reject`, { caseId: rejected, version: second!.version });
+      expect((await credits()).find((item) => item.id === second!.id)?.proposals.some((item) => item.caseId === rejected) ?? false).toBe(false);
+      const { transactions } = await api(bankData, '/accounting/bank');
+      const credit = operationsOf(transactions, 'TO_MATCH', await credits()).find((item) => item.amount > 0)!;
+      const path = `/accounting/bank/transactions/${credit.id}`;
+      await post(`${path}/out-of-scope`, { version: credit.version });
+      await post(`${path}/restore`, { version: credit.version + 1 });
+      const body = { caseId: 'demo', mode: 'RECORD', expectedAmount: credit.amount, version: credit.version + 2 };
+      await api(bankMatched, `${path}/match`, { method: 'POST', body });
+      expect((await read(credit.id)).match).toMatchObject({ caseId: 'demo', kind: 'MANUAL' });
+    });
+    it('reads the bank again, takes a statement, exports the pointing and disconnects', async () => {
+      expect(await api(bankSynced, '/accounting/bank/sync', { method: 'POST', body: {} })).toEqual({ queued: true });
+      const file = { bytes: new TextEncoder().encode('<Document/>'), type: 'text/xml' };
+      expect((await api(bankImported, '/accounting/bank/imports', { method: 'POST', file })).added).toBe(0);
+      expect((await download('/accounting/bank/export?from=2026-12-01&to=2026-12-24')).name).toMatch(/^rapprochement-.*\.csv$/u);
+      const { connection } = await api(bankData, '/accounting/bank');
+      await post('/accounting/bank/disconnection', { connectionId: connection!.id });
+      await post('/accounting/bank/connection', { institution: 'LCL_CRLYFRPP' });
+      expect((await api(bankData, '/accounting/bank')).connection).toMatchObject({ status: 'PENDING', institution: 'LCL_CRLYFRPP' });
     });
   });
   describe('account', () => {

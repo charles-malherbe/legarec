@@ -1,5 +1,7 @@
-import { directs } from '@legarec/contracts';
 import {
+  directs,
+  isOwnTemplate,
+  type CustomTemplateKind,
   administersOffice,
   checkTextTemplate,
   TEMPLATE_MAX_BYTES,
@@ -17,6 +19,7 @@ import { smsSegments, withoutMarks } from '@legarec/contracts/templateRender';
 import {
   ACCESS_CODE_FIELD,
   catalogueZones,
+  billingKindOf,
   customTemplate,
   previewable,
   slug,
@@ -49,6 +52,8 @@ const date = (value: Date) => new Intl.DateTimeFormat('fr-FR', { day: '2-digit',
 const size = (text: string) => `${(Buffer.byteLength(text) / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Ko`;
 const fullName = (person: { firstName: string; lastName: string } | undefined) => (person ? `${person.firstName} ${person.lastName}` : '');
 const MODES: Record<'LETTER' | 'EMAIL', string> = { LETTER: 'Courrier simple', EMAIL: 'E-mail' };
+/** As a registered letter says it leaves (`letters.jobs.ts`). */
+const REGISTERED = 'Lettre recommandée avec accusé de réception';
 /** A text of the firm or a value still between brackets: nothing would leave with it. */
 const incompleteZones = (zones: Zones) => Object.values(zones).some((text) => PLACEHOLDER.test(text));
 
@@ -94,7 +99,7 @@ export class TemplatesService {
   /** The templates added by the firm and not removed, oldest first, as the catalogue shows them. */
   private async added(): Promise<StoredTemplate[]> {
     const rows = await this.database.tx.customTemplate.findMany({ where: { removedAt: null }, orderBy: { createdAt: 'asc' } });
-    return rows.map((row) => customTemplate({ code: row.code, name: row.name, kind: row.kind as 'LETTER' | 'EMAIL' | 'SMS', date: date(row.createdAt) }));
+    return rows.map((row) => customTemplate({ code: row.code, name: row.name, kind: row.kind as CustomTemplateKind, date: date(row.createdAt) }));
   }
 
   /** The catalogue, then the firm's own. */
@@ -124,7 +129,8 @@ export class TemplatesService {
     const published = await this.database.tx.templateVersion.findMany({ where: { state: 'PUBLISHED' }, select: { templateCode: true, publishedAt: true } });
     const hidden = await this.hiddenCodes();
     return {
-      items: (await this.all()).map(({ id, name, channel, category, date: created }) => {
+      items: (await this.all()).map((item) => {
+        const { id, name, channel, category, date: created } = item;
         const current = published.find((row) => row.templateCode === id);
         const actions = TemplatesService.actions(id, hidden);
         return {
@@ -135,13 +141,15 @@ export class TemplatesService {
           date: current?.publishedAt ? date(current.publishedAt) : actions.custom ? created : '—',
           uses: 0,
           ...actions,
+          billing: billingKindOf(item),
+          ready: !actions.custom || current !== undefined,
         };
       }),
     };
   }
 
   /** Added by the Director or the manager (PostgreSQL checks it again, and that no template in service has the name). */
-  async create(name: string, kind: 'LETTER' | 'EMAIL' | 'SMS'): Promise<{ id: string }> {
+  async create(name: string, kind: CustomTemplateKind): Promise<{ id: string }> {
     if (TEMPLATE_CATALOGUE.some((entry) => entry.name.toLowerCase() === name.trim().toLowerCase())) throw new ApiError(409, 'CONFLICT');
     const [row] = await this.database.tx.$queryRaw<{ code: string }[]>`SELECT app.add_template(${name.trim()}, ${kind}) AS code`;
     return { id: row!.code };
@@ -190,6 +198,8 @@ export class TemplatesService {
     return {
       ...shown,
       ...TemplatesService.actions(id, await this.hiddenCodes()),
+      billing: billingKindOf(item),
+      ready: !isOwnTemplate(id) || current !== undefined,
       subject: zones.objet ?? null,
       body: zones.corps ?? zones.texte ?? '',
       version,
@@ -279,7 +289,7 @@ export class TemplatesService {
   private async renderZones(item: StoredTemplate, zones: Zones, index: number, highlight: boolean): Promise<TemplateRender> {
     const settings = await SettingValues.read(this.database.tx);
     if (item.kind === 'INVOICE' || item.kind === 'CONTRACT') {
-      const html = billingPage(this.engine, samplePrint(item, index), firmOf(settings), { code: item.id, zones, highlight });
+      const html = billingPage(this.engine, samplePrint(item, index), firmOf(settings), { zones, highlight });
       return { subject: '', html, segments: [], incomplete: PLACEHOLDER.test(withoutMarks(html)) };
     }
     const { values, invoices } = exampleFacts(index, (field) => settings.text('firm', 'cabinet', field));
@@ -294,7 +304,7 @@ export class TemplatesService {
         kind: item.kind,
         zones,
         values,
-        mode: MODES[item.kind],
+        mode: item.registered ? REGISTERED : MODES[item.kind],
         address: (values['debiteur.adresse'] ?? '').split('\n'),
         invoices,
         reference: values['dossier.reference'] ?? '',

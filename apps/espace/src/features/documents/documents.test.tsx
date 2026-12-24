@@ -74,7 +74,7 @@ it('never sends a clearance certificate for an unpaid case', async () => {
 });
 it('confirms a registered letter and recalls the first letter', async () => {
   openAs('cl', '/documents/rediger');
-  expect(await screen.findByText('LR-2026-0142')).toBeVisible();
+  expect((await screen.findAllByText('LR-2026-0142'))[0]).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Générer et envoyer' }));
   const dialog = await inDialog();
   expect(dialog.getByText(/ne peut plus être annulée/)).toBeVisible();
@@ -102,7 +102,7 @@ it('compares the address with the Sirene register in the confirmation of a regis
     }),
   );
   openAs('cl', '/documents/rediger');
-  await screen.findByText('LR-2026-0142');
+  await screen.findAllByText('LR-2026-0142');
   await userEvent.click(screen.getByRole('button', { name: 'Générer et envoyer' }));
   const dialog = await inDialog();
   expect(dialog.getByText('Répertoire Sirene').parentElement?.textContent).toMatch(
@@ -142,7 +142,7 @@ it('shows where the letter goes and sums it up before sending', async () => {
 });
 it('keeps the access code and bank details as placeholders', async () => {
   openAs('cl', '/documents/rediger');
-  await screen.findByText('LR-2026-0142');
+  await screen.findAllByText('LR-2026-0142');
   expect(document.body.textContent).toContain('[IBAN DU COMPTE DÉDIÉ]');
   expect(document.body.textContent).not.toMatch(/KXPM|FR76/);
 });
@@ -218,7 +218,7 @@ it('searches by invoice number on the API, the words in the body and never in th
     // The three documents of the case of this invoice, the latest first.
     expect(await detail('Proposition d’échéancier – Bâtiplus SAS.docx')).toBeVisible();
     await waitFor(() => expect(list.queryAllByText('Mise en demeure – Charpentes Bellet.pdf')).toEqual([]));
-    expect(list.getAllByText('F-2026-0712.pdf')).not.toEqual([]);
+    expect(list.getAllByText(wholeText('F-2026-0712.pdf'))).not.toEqual([]);
     expect(addresses.filter((address) => address.includes('/documents/search'))).not.toEqual([]);
     expect(addresses.filter((address) => address.includes('0745'))).toEqual([]);
   } finally {

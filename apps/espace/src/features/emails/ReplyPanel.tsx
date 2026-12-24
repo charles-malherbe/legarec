@@ -189,7 +189,7 @@ export function ReplyPanel({ mail, sender, templates, drafting, onDraftAsked }: 
             </h3>
             {mail.ai && (
               <Bouton
-                variant="secondary"
+                variant="ai"
                 size="sm"
                 icon="sparkle"
                 label={draftLabel(mail.ai, drafted, drafting)}

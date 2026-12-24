@@ -9,7 +9,7 @@ import {
   type PlanApproval,
   type PortalStatus,
 } from '@legarec/contracts';
-import { LigneChiffres, Alerte, Bouton, Chiffre, EtatListe, HistogrammeMensuel, Jauge, Repartition, useConfirm, useToast } from '@legarec/ui';
+import { LigneChiffres, Alerte, Bouton, Chiffre, EtatListe, HistogrammeMensuel, Jauge, Repartition, useConfirm, useToast, PageHeader } from '@legarec/ui';
 import css from '../app/Portal.module.css';
 import { useApi, useChange, usePartner } from '../app/data';
 
@@ -29,15 +29,7 @@ export function DashboardPage() {
   const total = data?.statuses.reduce((sum, item) => sum + item.count, 0) ?? 0;
   return (
     <>
-      <div className={css.heading}>
-        <div>
-          <h1>Bonjour {firstNameCase(user.firstName)}</h1>
-          <p>Suivi de vos créances confiées à Legarec · année 2026</p>
-        </div>
-        <span className={css.hint}>
-          Votre gestionnaire : <strong>{fullName(user.officer)}</strong>
-        </span>
-      </div>
+      <PageHeader title={`Bonjour ${firstNameCase(user.firstName)}`} description={`Votre gestionnaire : ${fullName(user.officer)}`} />
       {!data ? (
         <div className={css.panel}>
           <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />

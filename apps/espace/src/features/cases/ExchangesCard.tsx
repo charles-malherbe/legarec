@@ -1,5 +1,5 @@
 import { companyName, DELIVERY_LABELS, fullName, IMPORTED_LETTER_LABEL, PROVIDER_LABELS, type CaseDetail } from '@legarec/contracts';
-import { Badge, Bouton, Carte, Champ, Icone, Onglets, useConfirm, useToast, type IconName } from '@legarec/ui';
+import { Badge, Bouton, Carte, Champ, Icone, Onglets, useConfirm, useToast, type IconName, TexteIdentifiants } from '@legarec/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useChange } from '../../app/data';
@@ -95,7 +95,9 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
                 <Badge label={CHANNEL[item.channel].label} tone={CHANNEL[item.channel].tone} />
                 <span className={layout.hint}>{item.when}</span>
               </span>
-              <strong className={layout.strong}>{item.title}</strong>
+              <strong className={layout.strong}>
+                <TexteIdentifiants text={item.title} />
+              </strong>
               <span className={layout.muted}>
                 <TexteSuivi text={item.text} />
               </span>

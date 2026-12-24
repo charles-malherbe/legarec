@@ -135,17 +135,17 @@ export function billingPage(
   engine: Pick<TemplateEngine, 'billing'>,
   read: { print: BillingPrint } | { offer: CommercialPrint },
   firm: Firm,
-  /** The preview of Paramètres › Modèles: the zones asked and their template, each value marked with its field if wanted. */
-  preview: { code?: string; zones?: Zones; highlight?: boolean } = {},
+  /** The preview of Paramètres › Modèles: the zones asked, each value marked with its field if wanted. */
+  preview: { zones?: Zones; highlight?: boolean } = {},
 ): string {
   const offer = 'offer' in read;
   const kept = offer
     ? printedZones(read.offer.template, read.offer.kind === 'QUOTE' ? 'dev-amiable' : 'con-convention')
     : // The three invoices of the catalogue share one page: one issued while the catalogue was in service kept none.
       printedZones(read.print.template, 'fac-com');
-  const { code, zones } = preview.zones && preview.code ? { code: preview.code, zones: preview.zones } : kept;
+  const zones = preview.zones ?? kept.zones;
   const fields = billingFields(offer ? commercialView(read.offer, firm) : billingView(read.print, firm));
-  return engine.billing({ family: familyOf(code), zones, ...fields }, preview.highlight).html;
+  return engine.billing({ family: familyOf(read), zones, ...fields }, preview.highlight).html;
 }
 
 /** The values of Paramètres › Cabinet an invoice prints. */

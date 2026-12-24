@@ -26,6 +26,7 @@ import IconExternalLink from '@tabler/icons-react-native/IconExternalLink';
 import IconEye from '@tabler/icons-react-native/IconEye';
 import IconEyeOff from '@tabler/icons-react-native/IconEyeOff';
 import IconFileText from '@tabler/icons-react-native/IconFileText';
+import IconFingerprint from '@tabler/icons-react-native/IconFingerprint';
 import IconFolder from '@tabler/icons-react-native/IconFolder';
 import IconGavel from '@tabler/icons-react-native/IconGavel';
 import IconHelpCircle from '@tabler/icons-react-native/IconHelpCircle';
@@ -84,6 +85,7 @@ export const ICONS = {
   eye: IconEye,
   eyeOff: IconEyeOff,
   file: IconFileText,
+  finger: IconFingerprint,
   folder: IconFolder,
   help: IconHelpCircle,
   home: IconLayoutDashboard,

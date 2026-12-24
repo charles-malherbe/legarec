@@ -50,6 +50,7 @@ import {
   type CaseDetail,
   type CaseInsolvency,
   type CaseFilter,
+  type CaseGap,
   type CaseListItem,
   type GdprRequest,
   type Payment,
@@ -78,7 +79,7 @@ export const OFFICERS: Record<string, { name: string; role: Role }> = {
   sm: { name: 'Sarah Morel', role: 'CLAIMS_OFFICER' },
   ad: { name: 'Marie Dubreuil', role: 'DIRECTOR' },
 };
-type Stored = Omit<CaseListItem, 'canAct' | 'officer' | 'bodaccScore' | 'bodaccLevel' | 'companyCeased'> & { group: CaseFilter };
+type Stored = Omit<CaseListItem, 'canAct' | 'officer' | 'bodaccScore' | 'bodaccLevel' | 'companyCeased' | 'missing'> & { group: CaseFilter };
 const row = (
   id: string,
   reference: string,
@@ -570,6 +571,9 @@ const bodaccOfItem = (item: Stored, session: Session) =>
     canAct: canActOnCase(session, ownership(item)),
     today: TODAY,
   });
+/** What some open cases lack (23/12/2026), as the API says it. */
+const GAPS: Record<string, CaseGap[]> = { helio: ['PHONE'], valmont: ['ADDRESS', 'EMAIL'] };
+const gapsOf = (item: Stored): CaseGap[] => (closed(item) ? [] : (GAPS[item.id] ?? []));
 const toItem = (item: Stored, session: Session): CaseListItem => {
   const { group: _group, ...rest } = item;
   const bodacc = bodaccOfItem(item, session);
@@ -583,6 +587,7 @@ const toItem = (item: Stored, session: Session): CaseListItem => {
     bodaccScore: bodacc.score,
     bodaccLevel: bodacc.level,
     companyCeased: debtorCompanyDemo(item.id, '')?.active === false,
+    missing: gapsOf(item),
   };
 };
 const find = (id: unknown) => cases.find((item) => item.id === id);
@@ -1400,6 +1405,8 @@ const found = (session: Session, params: URLSearchParams, query: string) => {
       // « Score BODACC » (17/12/2026), as the API: a level, or the debtors without a score.
       (!params.get('score') ||
         (params.get('score') === 'NONE' ? bodaccOfItem(item, session).level === null : bodaccOfItem(item, session).level === params.get('score'))) &&
+      // « Fiche » (23/12/2026), as the API: whatever is missing, or one thing.
+      (!params.get('missing') || (params.get('missing') === 'ANY' ? gapsOf(item).length > 0 : gapsOf(item).includes(params.get('missing') as CaseGap))) &&
       (!q ||
         q.split(/\s+/u).every((word) => normalize(`${item.name} ${item.reference} ${item.identifier} ${item.creditor}`).includes(word)) ||
         (q.replace(/\s/g, '').length >= 3 && normalize(item.identifier).replace(/\s/g, '').includes(q.replace(/\s/g, '')))),
@@ -1516,7 +1523,7 @@ export const caseHandlers = [
         (Object.keys(FIRM) as CaseFilter[]).map((group) => [group, whole && group !== 'unassigned' ? FIRM[group] : count(group)]),
       );
       if (session.role !== 'COLLECTION_MANAGER') counts.unassigned = 0;
-      const filtered = !!q || params.get('officer') !== 'all' || !!age;
+      const filtered = !!q || params.get('officer') !== 'all' || !!age || !!params.get('missing');
       return HttpResponse.json({
         items: list.map((item) => toItem(item, session)),
         total: filtered ? list.length : counts[status],

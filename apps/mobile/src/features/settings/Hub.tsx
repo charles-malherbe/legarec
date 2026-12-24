@@ -10,7 +10,7 @@ import { FormPage } from '../../ui/FormPage';
 import { ICONS, type IconName } from '../../ui/icons';
 import { Badge, Button, Card, css, Empty, Failure, Loading, Notice, Row, SearchField, Txt } from '../../ui/kit';
 import { Disc } from '../../ui/tiles';
-import { ForDirector } from '../ForDirector';
+import { ForDirector } from '../Page';
 import { toneOf } from './Fields';
 import type { Scope } from './form';
 import { Section } from './Section';

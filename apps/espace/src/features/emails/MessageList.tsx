@@ -81,7 +81,7 @@ function MessageRow({ item, current, onOpen }: { item: EmailThread; current: boo
         </span>
         {/* Whole: a subject often carries an amount or a reference, never cut. Only the excerpt is. */}
         <span className={css.itemSubject} data-unread={unread}>
-          {item.subject}
+          <TexteIdentifiants text={item.subject} />
         </span>
         <span className={`${layout.muted} ${layout.ellipsis}`} data-excerpt>
           <TexteIdentifiants text={item.body.replace(/\s+/g, ' ')} />

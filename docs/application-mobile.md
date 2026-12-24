@@ -39,6 +39,14 @@ Travail du jour (Relances, Échéanciers, Appels, E-mails, SMS, Contentieux) :
 
 Y restent sur le site : IA, grille et glisser-déposer du calendrier, exports, relances groupées des échéanciers, journal des enregistrements, commandes de 3CX, mise en forme et tableau récapitulatif d'un e-mail.
 
+Pilotage (Rapports, Équipe, Facturation, Trésorerie, Enrichissement) :
+- `Allowed` et `canOpen()` (`src/lib/access.ts`) ferment une page au rôle qui n'y a pas droit, comme le site ; `Page` avec `director` affiche « Pour le compte du Directeur ».
+- Enrichissement et Équipe ne sont dans aucun menu, comme sur le site : la recherche les ouvre par leur nom.
+- « Préparer l'avoir » passe la facture et le motif en mémoire (`handOver()`), jamais dans une adresse.
+- Les graphiques sont des barres simples (`src/ui/charts.tsx`), avec les chiffres écrits.
+
+Restent sur le site pour le pilotage : calendrier d'activité d'un collaborateur (l'application donne six mois, mois par mois), écoute des enregistrements d'appels, contrôle de l'adresse e-mail d'un invité, objectifs de l'équipe, journal d'audit, délégations (Paramètres), aperçu d'un document de facturation pendant la saisie, virements d'exemple à pointer quand la banque est en mode « Simulé ».
+
 Réglages (Mon compte, Aide, Paramètres, Paramètres techniques, modèles) :
 - **Aucun secret** sur le téléphone. Secrets et clés, comptes de service et mots de passe des boîtes n'y montrent que leur état, avec un lien vers le site. La clé de la double authentification et les codes de secours sont affichés à leur création seulement, gardés en mémoire et perdus dès que l'écran se ferme.
 - Les articles d'aide et la liste des champs de fusion sont ceux du site (`apps/espace/src/features/help/articles.ts`, `templates/mergeFieldsText.ts`), importés tels quels. Les autres textes de Paramètres sont recopiés dans `src/features/settings` : un texte changé sur le site se change aussi là.
@@ -50,6 +58,12 @@ Y restent sur le site :
 - **Aide** : raccourcis clavier.
 - **Paramètres techniques** : saisir, renouveler ou révoquer une clé, comptes de service, créer une boîte, changer son mot de passe, étapes du départ d'un collaborateur.
 - **Modèles** : importer un fichier, modifier un e-mail transactionnel (Handlebars), aperçu fidèle d'un e-mail.
+
+## Fonctions du téléphone
+- **Empreinte ou visage** (`src/lib/biometrics.ts`) : proposé sur l'écran de verrouillage, jamais imposé. Le code à 4 chiffres, une fois accepté par l'API, est gardé chiffré dans le coffre d'Android (Keystore) et rendu seulement à l'empreinte ou au visage de la personne. L'API vérifie toujours le code. Il est effacé à la déconnexion, à la fin de la session, si le code a changé, ou depuis Menu › Session. Ajouter une empreinte au téléphone le rend illisible : le code est redemandé.
+- **Liens des e-mails** (`app.config.ts`, `src/app/+native-intent.ts`) : seulement vers les pages que l'application possède, sans leurs paramètres ; jamais l'activation d'un compte ni un nouveau mot de passe. Android ne les confie à l'application qu'une fois `https://espace.legarec.fr/.well-known/assetlinks.json` en ligne, avec l'empreinte de la clé de Google Play (lot 8) ; d'ici là, ils s'ouvrent dans le navigateur.
+- **Tablette et téléphone couché** (`src/ui/gutter.ts`) : le contenu reste au milieu, sur 760 points au plus.
+- **Notifications** : pas encore. Il faut un projet Firebase au nom du cabinet.
 
 ## Démonstration
 `EXPO_PUBLIC_DEMO=1` construit « Legarec démo » (`fr.legarec.espace.demo`), qui s'installe à côté de la vraie : le serveur simulé de l'espace (`apps/espace/src/mocks`) tourne dans l'application, avec des dossiers inventés, sans réseau. Les e-mails transactionnels n'y sont pas. Il est absent de la vraie application (`metro.config.cjs`). Code de verrouillage : 2580.
@@ -68,11 +82,38 @@ pnpm --filter @legarec/mobile run prebuild
 puis `./gradlew :app:assembleRelease` dans `apps/mobile/android`. Icône : `node scripts/icones-android.mjs`.
 
 ## Publier sur Google Play (lot 8)
-1. **Compte développeur** au nom du cabinet, de type organisation : numéro D-U-N-S (gratuit) et frais d'inscription uniques.
-2. **Clé d'importation**, créée une fois, gardée hors de Git et de GitHub Actions, avec une copie en lieu sûr. Les fichiers de GitHub Actions portent la clé publique des essais : Google Play les refuse.
-3. **Test interne** dans la Play Console, pour les collaborateurs seulement (question 531). `versionCode` augmente à chaque envoi.
+Rien n'est envoyé à Google sans l'accord du cabinet. L'application vise Android 16 (niveau 36), exigé par Google Play depuis le 31/08/2026.
 
-L'identifiant `fr.legarec.espace` ne change plus après le premier envoi (question 530).
+### Ce que fait le cabinet, une seule fois
+1. **Compte développeur** au nom du cabinet, de type organisation, sur `play.google.com/console` : numéro D-U-N-S et frais d'inscription.
+2. **Clé d'importation**, sur l'ordinateur d'un Directeur ou du Développeur, avec une copie en lieu sûr. Jamais dans Git, GitHub Actions ni sur le serveur :
+
+```bash
+keytool -genkeypair -keystore legarec-importation.jks -alias legarec -keyalg RSA -keysize 4096 -validity 10000
+```
+
+3. Dans la Play Console : créer l'application « Legarec », accepter la signature par Google Play, puis inviter les collaborateurs au **test interne** (100 personnes au plus, question 531).
+
+### À chaque version
+1. Augmenter `versionCode` (et `version`) dans `apps/mobile/app.config.ts`.
+2. GitHub › Actions › `android-play` › Run workflow, puis télécharger `legarec-play`.
+3. Le signer sur l'ordinateur qui a la clé (`scripts/signer-android.sh legarec-play.aab legarec-importation.jks`, JDK 17 ou plus).
+4. Déposer `legarec-play-signe.aab` dans le test interne.
+
+### Liens des e-mails
+La Play Console donne l'empreinte SHA-256 de la clé de signature (Intégrité de l'application). Elle va dans `apps/espace/public/.well-known/assetlinks.json`, à créer à ce moment-là : l'adresse existe seulement une fois le fichier en ligne.
+
+### Fiche
+| Champ | Texte |
+|---|---|
+| Nom | Legarec |
+| Description courte | L'espace du cabinet Legarec sur téléphone, réservé à ses collaborateurs. |
+| Description complète | Legarec est un cabinet de recouvrement amiable. Cette application est réservée à ses collaborateurs : elle ouvre leurs dossiers, relances, appels, messages et rapports, avec les mêmes droits que l'espace en ligne. Un compte ouvert par le cabinet est nécessaire. |
+| Catégorie | Professionnel |
+| Règles de confidentialité | `https://espace.legarec.fr/confidentialite` |
+| Publicité, achats intégrés | Aucun |
+
+La « Sécurité des données » n'est pas demandée pour un test interne. Pour une fiche publique, il faudra la remplir et donner à Google un compte de démonstration, sans données réelles.
 
 ## iPhone, ensuite
 Le même code. Il faut un Mac avec Xcode, un compte Apple Developer, et l'équivalent iPhone de l'image masquée dans les applications récentes.

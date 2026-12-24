@@ -42,7 +42,7 @@ export function menuOf(user: Actor, counts?: ShellData['counts']): MenuGroup[] {
       title: 'Communication',
       items: [
         item('E-mails', '/e-mails', 'mail', { count: counts?.unreadEmails, countLabel: 'e-mails non lus' }),
-        item('SMS', '/sms', 'message', { count: counts?.unreadSms, countLabel: 'SMS non lus' }),
+        item('Conversations SMS', '/sms', 'message', { count: counts?.unreadSms, countLabel: 'SMS non lus' }),
         item('Suivi des courriers', '/documents/courriers', 'send'),
         item('Tous les documents', '/documents', 'file'),
       ],

@@ -7,7 +7,7 @@ import { SOON, type Feature } from '../../app/features';
 const TITLES = {
   calls: 'Appels',
   emails: 'E-mails',
-  sms: 'SMS',
+  sms: 'Conversations SMS',
   letters: 'Rédiger un courrier',
 } as const satisfies Partial<Record<Feature, string>>;
 
@@ -20,7 +20,7 @@ export function SoonPage({ feature }: { feature: keyof typeof TITLES }) {
   const text = SOON[feature];
   return (
     <>
-      <PageHeader title={TITLES[feature]} />
+      <PageHeader title={TITLES[feature]} description="Page en préparation" />
       <section className={layout.card}>
         <EtatListe
           kind="empty"

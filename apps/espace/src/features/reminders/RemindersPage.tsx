@@ -72,7 +72,7 @@ export function RemindersPage() {
   if (isPending)
     return (
       <>
-        <PageHeader title="Relances" description=" " loading />
+        <PageHeader title="Relances" description="Ce qui est prévu pour vos dossiers" loading />
         <div className={layout.card}>
           <EtatListe kind="loading" count={8} />
         </div>
@@ -81,7 +81,7 @@ export function RemindersPage() {
   if (error || !data)
     return (
       <>
-        <PageHeader title="Relances" />
+        <PageHeader title="Relances" description="Ce qui est prévu pour vos dossiers" />
         <div className={layout.card}>
           <EtatListe kind="error" title="Impossible de charger l’agenda" onAction={() => void refetch()} />
         </div>

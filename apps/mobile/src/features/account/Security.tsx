@@ -17,6 +17,7 @@ import { useInFront } from '../../lib/useInFront';
 import { Sheet, useConfirm, useToast } from '../../ui/feedback';
 import { Badge, Button, Card, css, Field, Icon, Notice, Problem, Row, Txt } from '../../ui/kit';
 import { issuesOf } from '../cases/shared';
+import { forget } from '../../lib/biometrics';
 import { LOCKED, notProved, OFFLINE, passwordErrors, rulesOf } from './password';
 
 export function Security({ data }: { data: AccountData }) {
@@ -234,6 +235,8 @@ function UnlockCode({ data: { unlockCode } }: { data: AccountData }) {
       confirmLabel: 'Retirer le code',
       onConfirm: async () => {
         await change('/account/unlock-code', { method: 'DELETE' });
+        // The former code, kept for the finger, no longer opens anything.
+        await forget();
         toast({ message: 'Code de verrouillage retiré.' });
         await auth.refresh();
       },
@@ -266,6 +269,8 @@ function UnlockCodeSheet({ known, onClose }: { known: boolean; onClose: () => vo
     setBusy(true);
     try {
       await change('/account/unlock-code', { method: 'PUT', body: { code: form.code } });
+      // The former code, kept for the finger, no longer opens anything.
+      await forget();
       toast({ message: known ? 'Code de verrouillage modifié.' : 'Code de verrouillage enregistré.' });
       onClose();
       await auth.refresh();

@@ -102,6 +102,14 @@
   --chiffre-largeur: 11rem;
   gap: var(--sp-4);
 }
+/* Two whole cards at a time on a phone (24/12/2026), as every row of figures. */
+@media (max-width: 767px) {
+  .kpis.kpis {
+    gap: var(--sp-3);
+    width: max-content;
+    grid-auto-columns: minmax(min-content, calc(50cqw - var(--sp-1h)));
+  }
+}
 .kpi,
 .panel {
   box-sizing: border-box;

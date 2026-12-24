@@ -1,6 +1,20 @@
 import { formatCents, importDone, importReport, newClaim, parseCents, uploadedFile, type ImportReport } from '@legarec/contracts';
 import { saveFile, upload } from '@legarec/platform';
-import { Alerte, Badge, Bouton, Champ, ChampEmail, ChampNombre, ChampTelephone, DepotFichiers, Onglets, emailChecker, useConfirm, useToast } from '@legarec/ui';
+import {
+  Alerte,
+  Badge,
+  Bouton,
+  Champ,
+  ChampEmail,
+  ChampNombre,
+  ChampTelephone,
+  DepotFichiers,
+  Onglets,
+  emailChecker,
+  useConfirm,
+  useToast,
+  PageHeader,
+} from '@legarec/ui';
 import { useState } from 'react';
 import css from '../app/Portal.module.css';
 import { useChange } from '../app/data';
@@ -11,12 +25,8 @@ export function DepositPage() {
   const [mode, setMode] = useState<'one' | 'batch'>('one');
   return (
     <>
-      <div className={css.heading}>
-        <div>
-          <h1>Déposer des créances</h1>
-          <p>Joignez les factures : elles sont transmises au gestionnaire et visibles par le débiteur dans son espace de paiement.</p>
-        </div>
-      </div>
+      <PageHeader title="Déposer des créances" description="Une créance ou un fichier, factures jointes" />
+      <p className={css.hint}>Les factures sont transmises au gestionnaire et visibles par le débiteur dans son espace de paiement.</p>
       <Onglets
         label="Mode de dépôt"
         items={[

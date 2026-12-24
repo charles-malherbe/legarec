@@ -59,11 +59,7 @@ export function ForgotPasswordPage() {
         {back}
         <div className={css.heading}>
           <h1>Mot de passe oublié</h1>
-          <p>
-            {staff
-              ? 'Nous envoyons un lien de réinitialisation, valable 1 heure, à l’adresse e-mail de votre compte.'
-              : 'Nous vous envoyons un lien de réinitialisation, valable 1 heure.'}
-          </p>
+          <p>Recevez par e-mail un lien valable 1 heure</p>
         </div>
         {staff ? (
           <Champ
@@ -208,7 +204,7 @@ export function ResetPasswordPage() {
           <h1>Nouveau mot de passe</h1>
           {data && (
             <p>
-              Pour <LienEmail address={data.email} /> · lien valable 1 heure.
+              Pour <LienEmail address={data.email} /> · lien valable 1 heure
             </p>
           )}
         </div>
@@ -269,11 +265,7 @@ export function ActivationPage() {
     });
   };
   const titles = [`Bienvenue, ${firstNameCase(data?.firstName ?? '')}`, 'Double authentification', 'Codes de secours'];
-  const texts = [
-    `Invitation de ${fullName(data?.invitedBy)} · rôle ${data?.role ? ROLE_LABELS[data.role] : ''} · lien valable 72 h. Choisissez votre mot de passe.`,
-    'Ajoutez une seconde vérification à la connexion. Obligatoire pour le rôle Développeur.',
-    'Ils vous permettent de vous connecter si vous perdez votre téléphone.',
-  ];
+  const texts = ['Choisissez votre mot de passe', 'Une seconde vérification à la connexion', 'Pour vous connecter sans votre téléphone'];
   return (
     <PageConnexion>
       <div className={css.step}>
@@ -288,6 +280,13 @@ export function ActivationPage() {
               <h1>{titles[step - 1]}</h1>
               <p>{texts[step - 1]}</p>
             </div>
+            {/* What the subtitle leaves out: who invites and for which role, whom the second factor binds. */}
+            {step === 1 && (
+              <p className={css.note}>
+                Invitation de {fullName(data.invitedBy)} · rôle {data.role ? ROLE_LABELS[data.role] : ''} · lien valable 72 h
+              </p>
+            )}
+            {step === 2 && <p className={css.note}>Obligatoire pour le rôle Développeur.</p>}
             {step === 1 && (
               <>
                 <PasswordFields

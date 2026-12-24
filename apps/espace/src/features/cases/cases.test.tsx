@@ -9,7 +9,7 @@ import { addressChecks, assistant, changedDetails, checkedEmails, resetCases } f
 import { creditorFacts } from '../../mocks/routes/creditorFacts';
 import { resetSettings } from '../../mocks/routes/settings';
 import { ALL_DELEGATIONS, state } from '../../mocks/state';
-import { clickToCallNumbers, linkedIdentifiers } from '../../../../../packages/ui/src/testing';
+import { clickToCallNumbers, linkedIdentifiers, wholeText } from '../../../../../packages/ui/src/testing';
 import { call, openAs, mockApi } from '../../testing';
 
 const server = mockApi();
@@ -100,7 +100,7 @@ describe('the payments of the Developer, in his own name (19/12/2026)', () => {
     expect(entry).toHaveTextContent('Nora PETIT');
     expect(entry).not.toHaveTextContent('pour le compte de');
     await userEvent.click(screen.getByRole('tab', { name: /Factures/ }));
-    const row = (await screen.findByText('7654321 · Banque test')).closest('tr')!;
+    const row = (await screen.findByText(wholeText('7654321 · Banque test'))).closest('tr')!;
     await userEvent.click(within(row).getByRole('button', { name: 'Encaissé' }));
     await confirmWith('Confirmer');
     expect(await screen.findByText('Paiement définitif, quittance générée.')).toBeVisible();
@@ -359,12 +359,12 @@ describe('case file', () => {
     expect(dialog).toHaveTextContent(/1\s500\.50\s€/);
     await confirmWith('Enregistrer le paiement');
     await userEvent.click(await screen.findByRole('tab', { name: /Factures/ }));
-    const row = (await screen.findByText('1234567 · Banque test')).closest('tr')!;
+    const row = (await screen.findByText(wholeText('1234567 · Banque test'))).closest('tr')!;
     await userEvent.click(within(row).getByRole('button', { name: 'Impayé' }));
     const bounce = await screen.findByRole('alertdialog', { name: 'Déclarer ce chèque impayé ?' });
     await userEvent.type(within(bounce).getByLabelText('Motif du rejet'), 'Provision insuffisante');
     await confirmWith('Déclarer impayé');
-    await waitFor(() => expect(within(screen.getByText('1234567 · Banque test').closest('tr')!).getByText('Impayé')).toBeVisible());
+    await waitFor(() => expect(within(screen.getByText(wholeText('1234567 · Banque test')).closest('tr')!).getByText('Impayé')).toBeVisible());
   });
   it('sends a reminder after a confirmation with its summary, as codes, and says why one is refused', async () => {
     openAs('cl', '/debiteurs/demo');
@@ -635,7 +635,7 @@ describe('case file', () => {
     expect(screen.queryByRole('complementary', { name: 'Aperçu du document' })).toBeNull();
     await userEvent.click(screen.getByRole('tab', { name: /Factures du créancier/ }));
     await waitFor(() => expect(screen.queryByText('Relance n°2 – Bâtiplus SAS.pdf')).toBeNull());
-    expect(screen.getByText('F-2026-0712.pdf')).toBeVisible();
+    expect(screen.getByText(wholeText('F-2026-0712.pdf'))).toBeVisible();
   });
   it('marks an address that Resend rejected, and says where each e-mail reminder stands (question 226)', async () => {
     openAs('cl', '/debiteurs/demo');

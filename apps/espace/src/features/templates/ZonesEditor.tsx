@@ -49,6 +49,7 @@ export function ZonesEditor<D extends DraftAnswer>({
   preview,
   previewTools,
   start,
+  asIs = false,
   onSave,
   onClose,
 }: {
@@ -65,6 +66,8 @@ export function ZonesEditor<D extends DraftAnswer>({
   preview: (answer: D | undefined) => ReactNode;
   previewTools?: ReactNode;
   start?: ZoneStart | null;
+  /** The text may be saved unchanged: the first words of a template never published. */
+  asIs?: boolean;
   onSave: (zones: Zones) => Promise<void>;
   onClose: () => void;
 }) {
@@ -152,7 +155,7 @@ export function ZonesEditor<D extends DraftAnswer>({
           />
           <div className={layout.inline}>
             <Bouton variant="secondary" size="sm" label="Annuler" onPress={close} />
-            <Bouton size="sm" label="Enregistrer et contrôler" loading={saving} disabled={!dirty} onPress={() => void save()} />
+            <Bouton size="sm" label="Enregistrer et contrôler" loading={saving} disabled={!dirty && !asIs} onPress={() => void save()} />
           </div>
         </div>
         {saveError && <Alerte tone="danger" text={saveError} />}

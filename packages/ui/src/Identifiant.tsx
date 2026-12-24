@@ -34,8 +34,15 @@ const IDENTIFIERS = /(?<![\p{L}\p{N}])(?<!\d[ \u00a0\u202f])(?:FR ?[\dA-Z]{2} ?)
  */
 export const INVOICE_REFERENCES = /(?<![\p{L}\p{N}-])(?:(?!LGR-)\p{Lu}{1,5}-\d+(?:-\d+)*|\d{4}-\d{3,}(?:-\d+)*)(?![\p{L}\p{N}]|-\d)/u;
 
+/**
+ * The digits alone that a text names itself (24/12/2026): « Facture 4821097 », « factures n° 4821097, 4821098 et 4821099 »,
+ * « Chèque 0004512 ». Never an amount (`12500.00`, `12 500 €`), nor a phone number, written in pairs.
+ */
+const NAMED_DIGITS =
+  /(?<=(?<!\p{L})(?:[Ff]actures?|[Aa]voirs?|[Dd]evis|[Cc]ontrats?|[Cc]hèques?)(?: impayés?)?\s(?:[Nn]°\s?)?(?:\d{5,15}(?:, | et ))*)\d{5,15}(?![\p{L}\p{N}]|[.,]\d|\s?[€%])/u;
+
 /** The SIREN, SIRET and VAT numbers first, then the invoice references: what `TexteIdentifiants` keeps apart. */
-const IDENTIFIERS_AND_REFERENCES = new RegExp(`${IDENTIFIERS.source}|${INVOICE_REFERENCES.source}`, 'gu');
+const IDENTIFIERS_AND_REFERENCES = new RegExp(`${IDENTIFIERS.source}|${INVOICE_REFERENCES.source}|${NAMED_DIGITS.source}`, 'gu');
 /** A letter or a digit: a known number is found only as a whole word. */
 const WORD_EDGE = /^[\p{L}\p{N}]$/u;
 

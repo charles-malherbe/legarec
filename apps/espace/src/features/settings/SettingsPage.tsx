@@ -33,7 +33,7 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
   if (denied)
     return (
       <>
-        <PageHeader title={header.title} />
+        <PageHeader title={header.title} description={header.hub} />
         <section role="alert" className={layout.card}>
           <EtatListe
             kind="error"
@@ -60,7 +60,7 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
       )}
       <PageHeader
         title={section ? (current?.title ?? header.title) : header.title}
-        description={section ? (current?.description ?? '') : header.hub}
+        description={section ? (current?.description ?? (data ? header.hub : ' ')) : header.hub}
         actions={
           scope === 'techniques'
             ? [{ label: 'Paramètres du cabinet', icon: 'building', size: 'sm', href: '/parametres' }]

@@ -42,6 +42,26 @@ const withConnections: ConfigPlugin = (config) =>
     return application;
   });
 
+/**
+ * The links of the e-mails to these pages open in the application (`assetlinks.json` on the web portal says it may, once
+ * Google Play has signed it: lot 8). Never the ones that carry a token: activation, new password.
+ */
+const LINKED = [
+  '/debiteurs',
+  '/creanciers',
+  '/relances',
+  '/echeanciers',
+  '/appels',
+  '/e-mails',
+  '/sms',
+  '/contentieux',
+  '/documents',
+  '/notifications',
+  '/rapports',
+  '/facturation',
+  '/tresorerie',
+];
+
 const config: ExpoConfig = {
   name: demo ? 'Legarec démo' : 'Legarec',
   slug: 'legarec',
@@ -56,6 +76,16 @@ const config: ExpoConfig = {
     package: demo ? 'fr.legarec.espace.demo' : 'fr.legarec.espace',
     versionCode: 1,
     allowBackup: false,
+    intentFilters: demo
+      ? []
+      : [
+          {
+            action: 'VIEW',
+            autoVerify: true,
+            data: LINKED.map((pathPrefix) => ({ scheme: 'https', host: 'espace.legarec.fr', pathPrefix })),
+            category: ['BROWSABLE', 'DEFAULT'],
+          },
+        ],
     adaptiveIcon: { foregroundImage: './assets/foreground.png', backgroundColor: NIGHT },
     permissions: ['android.permission.INTERNET'],
     blockedPermissions: [
@@ -68,6 +98,8 @@ const config: ExpoConfig = {
   ios: { bundleIdentifier: 'fr.legarec.espace', supportsTablet: true },
   plugins: [
     'expo-router',
+    // No backup at all (`allowBackup`): nothing to exclude from it.
+    ['expo-secure-store', { configureAndroidBackup: false, faceIDPermission: 'Pour déverrouiller Legarec avec votre visage.' }],
     ['expo-splash-screen', { image: './assets/foreground.png', imageWidth: 200, backgroundColor: NIGHT }],
     ['expo-build-properties', { android: { minSdkVersion: 26, enableMinifyInReleaseBuilds: true, enableShrinkResourcesInReleaseBuilds: true } }],
   ],

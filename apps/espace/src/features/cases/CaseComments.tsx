@@ -9,7 +9,7 @@ import {
   type CaseCommentItem,
   type CaseComments as Comments,
 } from '@legarec/contracts';
-import { Bouton, Carte, Champ, EtatListe, useToast } from '@legarec/ui';
+import { Bouton, Carte, Champ, EtatListe, useToast, TexteIdentifiants } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { ApiError } from '../../app/api';
@@ -201,7 +201,9 @@ function Comment({ caseId, item }: { caseId: string; item: CaseCommentItem }) {
   return (
     <li className={layout.tightStack}>
       <span className={layout.text}>
-        <strong className={layout.strong}>{targetOf(item)}</strong>
+        <strong className={layout.strong}>
+          <TexteIdentifiants text={targetOf(item)} />
+        </strong>
         <span className={layout.hint}>
           {fullName(item.author)} · {written}
           {item.onBehalfOf && ` · pour le compte du Directeur ${fullName(item.onBehalfOf)}`}

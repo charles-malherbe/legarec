@@ -55,6 +55,7 @@ const offer: CommercialPrint = {
   id: 'y',
   kind: 'QUOTE',
   templateId: 'amiable',
+  topic: null,
   number: 'DE-2026-0004',
   issuedOn: '2026-12-01',
   validUntil: '2026-12-31',
@@ -249,7 +250,7 @@ describe('the templates of Facturation in Paramètres › Modèles (texts since 
     ] as const) {
       const legacy = legacyBillingPage(legacyCatalogueSource(code), billingFields(commercialView(read, FIRM)), engine.assets);
       const zones = { ...catalogueZones(TEMPLATE_CATALOGUE.find((item) => item.id === code)!), ...(code === 'con-convention' ? before : {}) };
-      expect(withoutCharte(text(billingPage(engine, { offer: read }, FIRM, { code, zones }))), code).toBe(withoutFoot(text(legacy)));
+      expect(withoutCharte(text(billingPage(engine, { offer: read }, FIRM, { zones }))), code).toBe(withoutFoot(text(legacy)));
     }
   });
 

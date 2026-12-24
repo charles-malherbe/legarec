@@ -1,8 +1,11 @@
 import {
+  administersOffice,
   checkTextTemplate,
   PLACEHOLDER,
   TEMPLATE_MAX_BYTES,
   whileHidden,
+  type BillingModelKind,
+  type CustomTemplateKind,
   type Session,
   type TemplateDetail,
   type TemplateRender,
@@ -11,6 +14,7 @@ import {
 } from '@legarec/contracts';
 import {
   ACCESS_CODE_FIELD,
+  billingKindOf,
   billingSample,
   catalogueZones,
   customTemplate,
@@ -32,7 +36,6 @@ import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { personalMobileOf } from './account';
 import { done, forbidden, guarded, notFound } from '../http';
-import { administersTeam } from './steering';
 
 type Info = { request: Request; params: Record<string, unknown> };
 type Progress = { status: TemplateDetail['status']; pending: TemplateDetail['pending']; by: string; bump: number };
@@ -55,11 +58,21 @@ export const resetTemplates = () => {
 const all = () => [...TEMPLATES, ...added];
 const isCustom = (id: string) => added.some((item) => item.id === id);
 /** As the API: every template may be hidden (question 290); those the firm added alone may be removed (13/12/2026). */
-const actions = (id: string) => ({ custom: isCustom(id), hidden: hidden.has(id), whileHidden: whileHidden(id) });
+const ready = (id: string) => !isCustom(id) || sources[id]?.published !== undefined;
+const actions = (item: Stored) => ({
+  custom: isCustom(item.id),
+  hidden: hidden.has(item.id),
+  whileHidden: whileHidden(item.id),
+  billing: billingKindOf(item),
+  ready: ready(item.id),
+});
+/** A template of the firm Facturation may use (24/12/2026), as `app.own_billing_template`: its name, or nothing. */
+export const ownBillingTemplate = (code: string, kind: BillingModelKind) =>
+  added.find((item) => item.id === code && billingKindOf(item) === kind && ready(code) && !hidden.has(code))?.name;
 /** Offered to send and to generate: not hidden (05/12/2026). */
 export const offeredTemplate = (code: string) => !hidden.has(code);
 /** Hiding and removing take the rights of the validation of templates (05/12/2026). */
-const validates = (session: Session) => administersTeam(session);
+const validates = (session: Session) => administersOffice(session);
 const today = () => new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' }).format(new Date());
 const staff = (session: Session) => session.role !== 'CREDITOR';
 const imports = (session: Session) => directs(session.role) || session.role === 'COLLECTION_MANAGER';
@@ -70,7 +83,7 @@ const detail = (item: Stored, session: Session): TemplateDetail => {
   const zones = sources[item.id]?.published ?? catalogueZones(item);
   return {
     ...shown,
-    ...actions(item.id),
+    ...actions(item),
     subject: zones.objet ?? null,
     body: zones.corps ?? zones.texte ?? '',
     version,
@@ -83,7 +96,7 @@ const detail = (item: Stored, session: Session): TemplateDetail => {
     // The access code is offered in a letter alone (question 112).
     fields: specOf(item).fields.filter((code) => code !== ACCESS_CODE_FIELD || item.kind === 'LETTER'),
     canImport: imports(session),
-    canValidate: administersTeam(session),
+    canValidate: administersOffice(session),
     validator: session.activeDelegations.includes('ADMINISTRATIVE') ? 'Directeur, ou Responsable par délégation' : 'Directeur',
     samples: SAMPLES,
     versions: [
@@ -106,16 +119,16 @@ const blocOf = (item: Stored, values: Record<string, string>): BillingBlocks => 
   const quote = Boolean(item.quote);
   const contract = item.kind === 'CONTRACT';
   return {
-    titre: contract ? 'Contrat' : quote ? 'Devis' : 'Facture',
+    titre: contract ? 'Contrat' : quote ? 'Devis' : item.credit ? 'Avoir' : 'Facture',
     numero: values['document.numero'] ?? '',
-    libelle_numero: contract ? 'N° de contrat' : quote ? 'N° de devis' : 'N° de facture',
+    libelle_numero: contract ? 'N° de contrat' : quote ? 'N° de devis' : item.credit ? 'N° d’avoir' : 'N° de facture',
     emetteur: contract ? 'Cabinet' : 'Émetteur',
     destinataire: contract ? 'Créancier' : 'Client',
     adresse: [values['client.adresse'] ?? ''],
-    facture: !quote && !contract,
-    avoir: false,
+    facture: !quote && !contract && !item.credit,
+    avoir: item.credit,
     devis: quote,
-    notes: [],
+    notes: item.credit ? ['Motif : Frais facturés deux fois'] : [],
     conditions: quote ? 'Devis valable 30 jours. Bon pour accord : retour du devis daté et signé.' : 'Paiement à 30 jours, par virement ou par chèque.',
     decisions: [],
     identite: values['cabinet.nom'] ?? '',
@@ -148,7 +161,7 @@ const rendered = (item: Stored, zones: Zones, index: number, highlight: boolean)
       kind: item.kind,
       zones,
       values,
-      mode: item.kind === 'EMAIL' ? 'E-mail' : 'Courrier simple',
+      mode: item.kind === 'EMAIL' ? 'E-mail' : item.registered ? 'Lettre recommandée avec accusé de réception' : 'Courrier simple',
       address: (values['debiteur.adresse'] ?? '').split('\n'),
       invoices,
       reference: values['dossier.reference'] ?? '',
@@ -171,22 +184,17 @@ export const templateHandlers = [
     '/api/templates',
     guarded(staff, () =>
       HttpResponse.json({
-        items: all().map(({ id, name, channel, category, date, uses }) => ({
-          id,
-          name,
-          channel,
-          category,
-          date,
-          uses,
-          ...actions(id),
-        })),
+        items: all().map((item) => {
+          const { id, name, channel, category, date, uses } = item;
+          return { id, name, channel, category, date, uses, ...actions(item) };
+        }),
       }),
     ),
   ),
   http.post(
     '/api/templates',
     guarded(imports, async ({ request }, session) => {
-      const { name, kind } = (await request.json()) as { name: string; kind: 'LETTER' | 'EMAIL' | 'SMS' };
+      const { name, kind } = (await request.json()) as { name: string; kind: CustomTemplateKind };
       const wanted = name.trim();
       if (all().some((item) => item.name.toLowerCase() === wanted.toLowerCase())) return HttpResponse.json({ code: 'CONFLICT' }, { status: 409 });
       const id = `perso-${(++drawn).toString(16).padStart(12, '0')}`;
@@ -283,7 +291,7 @@ export const templateHandlers = [
   ),
   http.post(
     '/api/templates/:id/review',
-    onTemplate(administersTeam, async (item, session, { request }) => {
+    onTemplate(administersOffice, async (item, session, { request }) => {
       const state = progress[item.id];
       const { approved } = (await request.json()) as { approved: boolean };
       if (state?.status !== 'WAITING') return forbidden();

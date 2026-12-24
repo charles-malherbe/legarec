@@ -155,7 +155,15 @@ export function Row(props: { children: ReactNode; onPress?: () => void; label?: 
   );
 }
 
-export function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: Tone }) {
+export interface Figure {
+  label: string;
+  value: string;
+  sub?: string;
+  tone?: Tone;
+  /** Against the period before. */
+  trend?: { text: string; tone: Tone };
+}
+export function Stat({ label, value, sub, tone, trend }: Figure) {
   const colors = useColors();
   return (
     <View accessible style={[css.stat, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -164,9 +172,22 @@ export function Stat({ label, value, sub, tone }: { label: string; value: string
         {value}
       </Txt>
       {!!sub && <Txt kind="small">{sub}</Txt>}
+      {trend && (
+        <Txt kind="label" color={toneColors(trend.tone).fg}>
+          {trend.text}
+        </Txt>
+      )}
     </View>
   );
 }
+/** Two to a row, one when the text is enlarged. */
+export const Stats = ({ items }: { items: Figure[] }) => (
+  <View style={[css.wrap, { alignItems: 'stretch' }]}>
+    {items.map((item) => (
+      <Stat key={item.label} {...item} />
+    ))}
+  </View>
+);
 
 /** « Montant » on the left, its value on the right; under each other when the text is enlarged. */
 export function Fact({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
@@ -366,7 +387,7 @@ export const css = StyleSheet.create({
   stat: { flexGrow: 1, flexBasis: '45%', borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 14, gap: 2 },
   fit: { flexShrink: 1 },
   fact: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 16 },
-  value: { flexShrink: 1, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  value: { flexShrink: 1, fontVariant: ['tabular-nums'] },
   chipsBox: { flexGrow: 0 },
   chips: { gap: 8, paddingHorizontal: 16, paddingVertical: 4 },
   chip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, borderWidth: 1 },

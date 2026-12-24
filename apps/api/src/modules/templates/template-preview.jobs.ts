@@ -47,7 +47,7 @@ export const templatePreviewJobs = (pdf: PdfRenderer, engine: TemplateEngine, st
           // An invoice, a quote or a contract (13/12/2026): the example as an issued document, printed as one.
           let page: string;
           try {
-            page = billingPage(engine, samplePrint(served.item, row.sample), firmOf(settings), { code: served.item.id, zones: served.zones });
+            page = billingPage(engine, samplePrint(served.item, row.sample), firmOf(settings), { zones: served.zones });
           } catch {
             await done({ status: 'FAILED', failure: 'UNREADABLE_MESSAGE' });
             return;
@@ -69,7 +69,7 @@ export const templatePreviewJobs = (pdf: PdfRenderer, engine: TemplateEngine, st
           kind: email ? 'EMAIL' : 'LETTER',
           zones: served.zones,
           values,
-          mode: email ? 'E-mail' : 'Courrier simple',
+          mode: email ? 'E-mail' : served.item.registered ? 'Lettre recommandée avec accusé de réception' : 'Courrier simple',
           address: (values['debiteur.adresse'] ?? '').split('\n'),
           invoices,
           reference: values['dossier.reference'] ?? '',

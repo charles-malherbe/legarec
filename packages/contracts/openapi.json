@@ -7908,6 +7908,10 @@
                               "DEDUCTED"
                             ]
                           },
+                          "templateId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
                           "updatedAt": {
                             "type": "string"
                           }
@@ -7921,6 +7925,7 @@
                           "lines",
                           "reason",
                           "followUp",
+                          "templateId",
                           "updatedAt"
                         ],
                         "additionalProperties": false
@@ -18580,6 +18585,18 @@
                           },
                           "companyCeased": {
                             "type": "boolean"
+                          },
+                          "missing": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "SIRET",
+                                "ADDRESS",
+                                "EMAIL",
+                                "PHONE"
+                              ]
+                            }
                           }
                         },
                         "required": [
@@ -18601,7 +18618,8 @@
                           "canAct",
                           "bodaccScore",
                           "bodaccLevel",
-                          "companyCeased"
+                          "companyCeased",
+                          "missing"
                         ],
                         "additionalProperties": false
                       }
@@ -19579,6 +19597,18 @@
                     },
                     "companyCeased": {
                       "type": "boolean"
+                    },
+                    "missing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "SIRET",
+                          "ADDRESS",
+                          "EMAIL",
+                          "PHONE"
+                        ]
+                      }
                     },
                     "path": {
                       "type": "string"
@@ -21040,6 +21070,7 @@
                     "bodaccScore",
                     "bodaccLevel",
                     "companyCeased",
+                    "missing",
                     "path",
                     "creditorRef",
                     "isIndividual",
@@ -24905,6 +24936,19 @@
                           "whileHidden": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "billing": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "INVOICE",
+                              "QUOTE",
+                              "CONTRACT",
+                              "CREDIT_NOTE"
+                            ]
+                          },
+                          "ready": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -24916,7 +24960,9 @@
                           "uses",
                           "custom",
                           "hidden",
-                          "whileHidden"
+                          "whileHidden",
+                          "billing",
+                          "ready"
                         ],
                         "additionalProperties": false
                       }
@@ -25099,6 +25145,19 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "billing": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": [
+                        "INVOICE",
+                        "QUOTE",
+                        "CONTRACT",
+                        "CREDIT_NOTE"
+                      ]
+                    },
+                    "ready": {
+                      "type": "boolean"
+                    },
                     "kind": {
                       "type": "string",
                       "enum": [
@@ -25113,6 +25172,9 @@
                       "type": "boolean"
                     },
                     "quote": {
+                      "type": "boolean"
+                    },
+                    "credit": {
                       "type": "boolean"
                     },
                     "version": {
@@ -25322,9 +25384,12 @@
                     "custom",
                     "hidden",
                     "whileHidden",
+                    "billing",
+                    "ready",
                     "kind",
                     "registered",
                     "quote",
+                    "credit",
                     "version",
                     "author",
                     "usedBy",

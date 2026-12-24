@@ -99,7 +99,7 @@ export class CreditNotesController {
     const [made] = await tx.$queryRaw<{ id: string; number: string }[]>`
       SELECT credit_note AS id, credit_number AS number FROM app.issue_credit_note(${body.invoiceId}::uuid, ${body.scope}::credit_note_scope,
         ${linesOf(body.lines)}::jsonb, ${body.reason}, ${body.followUp}::credit_note_follow_up, ${body.expectedLeft}::bigint, ${body.draftId}::uuid,
-        ${JSON.stringify(firm)}::jsonb)`;
+        ${JSON.stringify(firm)}::jsonb, ${body.templateId ?? null})`;
     return made!;
   }
 
@@ -128,11 +128,18 @@ export class CreditNotesController {
 
   private async save(
     id: string | null,
-    body: { invoiceId: string; scope: CreditNoteScope; lines: { lineId: string; net: number }[]; reason: string; followUp: CreditNoteFollowUp | null },
+    body: {
+      invoiceId: string;
+      scope: CreditNoteScope;
+      lines: { lineId: string; net: number }[];
+      reason: string;
+      followUp: CreditNoteFollowUp | null;
+      templateId?: string | null | undefined;
+    },
   ) {
     const [saved] = await this.database.tx.$queryRaw<{ id: string }[]>`
       SELECT app.save_credit_note_draft(${id}::uuid, ${body.invoiceId}::uuid, ${body.scope}::credit_note_scope, ${linesOf(body.lines)}::jsonb, ${body.reason},
-        ${body.followUp}::credit_note_follow_up) AS id`;
+        ${body.followUp}::credit_note_follow_up, ${body.templateId ?? null}) AS id`;
     return saved!.id;
   }
 }

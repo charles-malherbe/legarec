@@ -9,7 +9,7 @@ import { RefusedError } from '../../lib/refusals';
 import { failureText, useConfirm, useToast } from '../../ui/feedback';
 import { FormPage } from '../../ui/FormPage';
 import { Badge, Button, Card, Empty, Failure, Loading, Notice, Txt } from '../../ui/kit';
-import { ForDirector } from '../ForDirector';
+import { ForDirector } from '../Page';
 import { TemplatesCard } from '../templates/TemplatesCard';
 import { useKeepTyped } from '../useKeepTyped';
 import { AiJournalCard } from './AiJournalCard';

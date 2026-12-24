@@ -135,7 +135,7 @@ describe('without the API of these parts', () => {
   it.each([
     ['cl', '/appels', 'Appels'],
     ['cl', '/e-mails', 'E-mails'],
-    ['cl', '/sms', 'SMS'],
+    ['cl', '/sms', 'Conversations SMS'],
     ['cl', '/documents/rediger?dossier=demo', 'Rédiger un courrier'],
     ['dev', '/parametres/techniques/boites', /Boîtes e-mail/],
   ])('opens for %s %s on « Bientôt disponible », never on a screen in error', async (account, path, title) => {
@@ -154,7 +154,7 @@ describe('without the API of these parts', () => {
     for (const [key, page] of [
       ['a', 'Appels'],
       ['m', 'E-mails'],
-      ['s', 'SMS'],
+      ['s', 'Conversations SMS'],
     ]) {
       await userEvent.keyboard(`g${key}`);
       // Asked again as a whole: the page of the calls draws its title anew once its data has come.
@@ -165,7 +165,7 @@ describe('without the API of these parts', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Raccourcis clavier' });
     const goTo = within(dialog).getByRole('heading', { name: 'Aller à' }).closest('section');
     expect(goTo).toHaveTextContent('Débiteurs');
-    expect(goTo).toHaveTextContent(/Appels \(bientôt\).*E-mails \(bientôt\).*SMS \(bientôt\)/);
+    expect(goTo).toHaveTextContent(/Appels \(bientôt\).*E-mails \(bientôt\).*Conversations SMS \(bientôt\)/);
     expect(within(dialog).queryByRole('heading', { name: 'Téléphone' })).toBeNull();
   });
   it('offers their pages in the search, and the letter in « Créer », marked as to come', async () => {
@@ -184,7 +184,7 @@ describe('without the API of these parts', () => {
     for (const [query, page] of [
       ['appels', /^Appels/],
       ['e-mail', /^E-mails/],
-      ['sms', /^SMS/],
+      ['sms', /^Conversations SMS/],
       ['courrier', /^Rédiger un courrier/],
     ] as const) {
       await userEvent.clear(input);
@@ -328,7 +328,7 @@ describe('with the API of these parts, or in development', () => {
     for (const [key, page] of [
       ['a', 'Appels'],
       ['m', 'E-mails'],
-      ['s', 'SMS'],
+      ['s', 'Conversations SMS'],
     ]) {
       await userEvent.keyboard(`g${key}`);
       // Asked again as a whole: the page of the calls draws its title anew once its data has come.

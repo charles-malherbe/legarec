@@ -1,4 +1,14 @@
-import { companyName, emailText, fullName, outgoingMessage, phoneText, recipientSuggestions, type EmailDraft, type MessageTemplate } from '@legarec/contracts';
+import {
+  companyName,
+  emailText,
+  fullName,
+  outgoingMessage,
+  phoneText,
+  recipientSuggestions,
+  type BillingRecipients,
+  type EmailDraft,
+  type MessageTemplate,
+} from '@legarec/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
@@ -15,6 +25,12 @@ import { useAct } from '../useAct';
 import { useKeepTyped } from '../useKeepTyped';
 import { paragraphsOf, quotaOf, senderText, sent, type Sender } from './mailbox';
 
+/** A document of the billing joined in PDF: to a contact of its creditor only. */
+export interface DocumentToSend extends BillingRecipients {
+  id: string;
+  /** « Facture », « Avoir », « Devis » or « Contrat »: names it in the subject. */
+  word: string;
+}
 /** A known address: the message is filed with its case, or with its creditor. */
 type Known = z.infer<typeof recipientSuggestions>['items'][number];
 const ADDRESS = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/iu;
@@ -26,12 +42,18 @@ const knownOf = (draft?: EmailDraft): Known | null =>
     : null;
 
 /** Text only, sent from the mailbox of the author with their signature; confirmed with its summary, or kept as a draft. */
-export function NewMessage({ sender, templates, draft }: { sender: Sender; templates: MessageTemplate[]; draft?: EmailDraft }) {
+export function NewMessage(props: { sender: Sender; templates: MessageTemplate[]; draft?: EmailDraft; attachment?: DocumentToSend }) {
+  const { sender, templates, draft, attachment } = props;
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
   const { act, busy } = useAct();
-  const [form, setForm] = useState({ to: draft?.to ?? '', subject: draft?.subject ?? '', text: draft?.text ?? '' });
+  const [form, setForm] = useState({
+    to: draft?.to ?? attachment?.contacts[0]?.email ?? '',
+    subject: draft?.subject ?? (attachment ? `${attachment.word} ${attachment.number}` : ''),
+    text: draft?.text ?? '',
+  });
+  const [opened] = useState(form);
   const [known, setKnown] = useState(() => knownOf(draft));
   const [template, setTemplate] = useState('');
   const [statement, setStatement] = useState(false);
@@ -44,14 +66,14 @@ export function NewMessage({ sender, templates, draft }: { sender: Sender; templ
     setCapped(false);
   };
   const { to, subject, text } = form;
-  const changed = to !== (draft?.to ?? '') || subject !== (draft?.subject ?? '') || text !== (draft?.text ?? '');
+  const changed = to !== opened.to || subject !== opened.subject || text !== opened.text;
   const leave = useKeepTyped(changed && !!(to + subject + text).trim());
   const recipient = draft?.caseId ? draft.recipient : null;
   const caseId = draft?.caseId ?? (known?.kind === 'DEBTOR' ? known.caseId : null);
   const creditorId = known?.kind === 'CREDITOR' ? known.creditorId : null;
   // To a creditor once one is picked, else to a debtor; an address typed freely may be either.
   const audience = creditorId ? 'CREDITOR' : caseId ? 'DEBTOR' : null;
-  const offered = templates.filter((item) => item.use !== 'REPLY' && (audience === null || item.audience === audience));
+  const offered = attachment ? [] : templates.filter((item) => item.use !== 'REPLY' && (audience === null || item.audience === audience));
   const quota = quotaOf(sender);
   const details = [
     { k: 'De', v: senderText(sender) },
@@ -60,6 +82,7 @@ export function NewMessage({ sender, templates, draft }: { sender: Sender; templ
     ...(recipient ? [{ k: 'Dossier', v: `${companyName(recipient.name)} · ${recipient.reference}` }] : []),
     ...(known ? [{ k: known.kind === 'DEBTOR' ? 'Dossier' : 'Créancier', v: filedWith(known) }] : []),
     ...(caseId && statement ? [{ k: 'Pièce jointe', v: 'Relevé de compte' }] : []),
+    ...(attachment ? [{ k: 'Pièce jointe', v: attachment.fileName }] : []),
   ];
 
   const post = async (body: z.infer<typeof outgoingMessage>) => {
@@ -89,6 +112,7 @@ export function NewMessage({ sender, templates, draft }: { sender: Sender; templ
       caseId,
       creditorId,
       statement: !!caseId && statement,
+      ...(attachment ? { documentId: attachment.id } : {}),
       capOverride,
     });
     if (read.success) return read.data;
@@ -107,7 +131,7 @@ export function NewMessage({ sender, templates, draft }: { sender: Sender; templ
     if (!body) return;
     confirm({
       title: 'Envoyer ce message ?',
-      body: `Il part de votre boîte OVH, avec votre signature. Une copie est placée dans vos éléments envoyés${caseId ? ' et dans l’historique du dossier' : ''}.`,
+      body: `Il part de votre boîte OVH, avec votre signature${attachment ? ' et le PDF joint' : ''}. Une copie est placée dans vos éléments envoyés${caseId ? ' et dans l’historique du dossier' : ''}.`,
       confirmLabel: 'Envoyer',
       details,
       onConfirm: () => post(body),
@@ -139,30 +163,40 @@ export function NewMessage({ sender, templates, draft }: { sender: Sender; templ
       <ScrollView contentContainerStyle={css.page} keyboardShouldPersistTaps="handled">
         <Card>
           <Txt kind="small">Envoyé depuis {emailText(sender.address)}, votre adresse</Txt>
-          <Field
-            label="Destinataire"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            placeholder="nom@entreprise.fr"
-            maxLength={254}
-            editable={!recipient}
-            help={
-              recipient
-                ? `Contact du dossier ${companyName(recipient.name)} · ${recipient.reference}.`
-                : known
-                  ? `Rattaché au ${known.kind === 'DEBTOR' ? 'dossier' : 'créancier'} ${filedWith(known)}.`
-                  : 'Cherchez un débiteur, un créancier ou une référence de dossier, ou saisissez une adresse.'
-            }
-            value={to}
-            error={errors.to}
-            onChangeText={(value) => {
-              // Another address: no longer the one picked, nor its case or its creditor.
-              setKnown(null);
-              set({ to: value });
-            }}
-          />
-          {!draft?.caseId && !known && (
+          {attachment ? (
+            <Select
+              label="Destinataire"
+              value={to}
+              help={`Contacts du créancier. Pièce jointe : ${attachment.fileName}.`}
+              options={attachment.contacts.map((item) => ({ value: item.email, label: `${fullName(item.name)} <${emailText(item.email)}>` }))}
+              onChange={(value) => set({ to: value })}
+            />
+          ) : (
+            <Field
+              label="Destinataire"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              placeholder="nom@entreprise.fr"
+              maxLength={254}
+              editable={!recipient}
+              help={
+                recipient
+                  ? `Contact du dossier ${companyName(recipient.name)} · ${recipient.reference}.`
+                  : known
+                    ? `Rattaché au ${known.kind === 'DEBTOR' ? 'dossier' : 'créancier'} ${filedWith(known)}.`
+                    : 'Cherchez un débiteur, un créancier ou une référence de dossier, ou saisissez une adresse.'
+              }
+              value={to}
+              error={errors.to}
+              onChangeText={(value) => {
+                // Another address: no longer the one picked, nor its case or its creditor.
+                setKnown(null);
+                set({ to: value });
+              }}
+            />
+          )}
+          {!attachment && !draft?.caseId && !known && (
             <Suggestions
               typed={to}
               onPick={(item) => {
@@ -204,7 +238,10 @@ export function NewMessage({ sender, templates, draft }: { sender: Sender; templ
           />
         )}
         <Button icon="send" label="Envoyer" disabled={quota.left <= 0} onPress={send} />
-        <Button look="secondary" label="Enregistrer le brouillon" busy={busy} disabled={!text.trim() && !subject.trim()} onPress={() => void save()} />
+        {/* A draft keeps no attachment: the document is sent at once, or again from Facturation. */}
+        {!attachment && (
+          <Button look="secondary" label="Enregistrer le brouillon" busy={busy} disabled={!text.trim() && !subject.trim()} onPress={() => void save()} />
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );

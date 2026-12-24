@@ -409,7 +409,7 @@ Demande de l'utilisateur : une application Android reliée au serveur, puis iPho
 - [x] Lot 2, agir sur un dossier (`lot/mobile-dossiers`) : note, commentaires, relance, paiement reçu, contestation, suspension, échéancier du dossier, lien de paiement, documents (lecture et partage des PDF), demande au créancier, preuve d'identité redemandée
 - [x] Lot 3, travail du jour (`lot/mobile-travail`) : Relances, Échéanciers, Appels (file, téléphone de l'appareil, résultat, campagnes), E-mails, SMS, Contentieux
 - [x] Lot 4, portefeuille (`lot/mobile-portefeuille`) : filtres et actions groupées des débiteurs, nouveau débiteur, import, dépôts à valider, créer et modifier un créancier, convention, Documents, Rédiger, Courriers
-- [ ] Lot 5, pilotage : Rapports, Équipe, Facturation, Trésorerie, Enrichissement
+- [x] Lot 5, pilotage (`lot/mobile-pilotage`) : Rapports (sections, rapport créancier, modèles, commentaire), Équipe (activité, comptes, invitations), Facturation (statistiques, documents, avoirs, envoi), Trésorerie (reversements, banque, pointage, commission), Enrichissement
 - [x] Lot 6, réglages (`lot/mobile-reglages`) : Mon compte, Aide, Paramètres du cabinet, Paramètres techniques (sans les clés ni les mots de passe), modèles, e-mails transactionnels, champs de fusion
-- [ ] Lot 7, téléphone : notifications (projet Firebase), empreinte ou visage, liens des e-mails, tablette
-- [ ] Lot 8, Google Play : signature, test interne, fiche (questions 530 et 531), puis iPhone
+- [ ] Lot 7, téléphone (`lot/mobile-telephone`) : empreinte ou visage, liens des e-mails (côté application) et tablette faits ; restent les notifications (projet Firebase du cabinet)
+- [ ] Lot 8, Google Play (`lot/mobile-play`) : fichier `.aab`, signature hors de GitHub et textes de la fiche préparés ; restent le compte Google Play et la clé du cabinet (questions 530 et 531), le test interne, `assetlinks.json`, puis l'iPhone
