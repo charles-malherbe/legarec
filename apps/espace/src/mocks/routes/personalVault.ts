@@ -1,0 +1,99 @@
+import { VAULT_ENTRIES_MAX, vaultEntryBody, type Session, type VaultEntryBody } from '@legarec/contracts';
+import { http, HttpResponse } from 'msw';
+import { audit } from '../audit';
+import { done, guarded, notFound } from '../http';
+
+type Info = { request: Request; params: Record<string, unknown> };
+type Kept = VaultEntryBody & { id: string; updatedOn: string };
+const staff = (session: Session) => session.role !== 'CREDITOR';
+/** Invented sites and values: never those of a real account. */
+const seed = (): Kept[] => [
+  {
+    id: 'v1',
+    name: 'Annonces légales',
+    site: 'https://annonces.exemple.fr',
+    login: 'cabinet-legarec',
+    password: 'exemple-fictif-1',
+    note: '',
+    updatedOn: '2026-11-12T09:00:00.000Z',
+  },
+  {
+    id: 'v2',
+    name: 'Registre des sociétés',
+    site: 'https://registre.exemple.fr/connexion',
+    login: '7788990011',
+    password: 'exemple-fictif-2',
+    note: 'Compte du cabinet, facturé au trimestre.',
+    updatedOn: '2026-12-03T09:00:00.000Z',
+  },
+];
+const vaults = new Map<string, Kept[]>();
+let next = 3;
+export const resetPersonalVaults = () => vaults.clear();
+/** Each one their own, as the policies of the table say. */
+const own = (session: Session) => {
+  const items = vaults.get(session.userId) ?? seed();
+  vaults.set(session.userId, items);
+  return items;
+};
+const find = (session: Session, { params }: Info) => own(session).find((item) => item.id === params.id);
+const invalid = (fields: string[]) => HttpResponse.json({ code: 'INVALID', fields }, { status: 422 });
+const read = async (request: Request) => vaultEntryBody.safeParse(await request.json());
+
+export const personalVaultHandlers = [
+  http.get(
+    '/api/account/vault',
+    guarded(staff, (_info, session) =>
+      HttpResponse.json({
+        items: own(session)
+          .map(({ id, name, site, login, updatedOn }) => ({ id, name, site, login, updatedOn }))
+          .sort((one, other) => one.name.localeCompare(other.name, 'fr')),
+      }),
+    ),
+  ),
+  http.post(
+    '/api/account/vault',
+    guarded<Info>(staff, async ({ request }, session) => {
+      const parsed = await read(request);
+      if (!parsed.success) return invalid(parsed.error.issues.map((issue) => String(issue.path[0])));
+      if (own(session).length >= VAULT_ENTRIES_MAX) return HttpResponse.json({ code: 'VAULT_FULL' }, { status: 409 });
+      own(session).push({ ...parsed.data, id: `v${next++}`, updatedOn: new Date().toISOString() });
+      audit(session, 'Accès ajouté à son coffre personnel');
+      return done();
+    }),
+  ),
+  http.put(
+    '/api/account/vault/:id',
+    guarded<Info>(staff, async (info, session) => {
+      const parsed = await read(info.request);
+      if (!parsed.success) return invalid(parsed.error.issues.map((issue) => String(issue.path[0])));
+      const item = find(session, info);
+      if (!item) return notFound();
+      Object.assign(item, parsed.data, { updatedOn: new Date().toISOString() });
+      audit(session, 'Accès modifié dans son coffre personnel');
+      return done();
+    }),
+  ),
+  http.post(
+    '/api/account/vault/:id/reveal',
+    guarded<Info>(staff, (info, session) => {
+      const item = find(session, info);
+      if (!item) return notFound();
+      audit(session, 'Mot de passe ouvert dans son coffre personnel');
+      return HttpResponse.json({ password: item.password, note: item.note });
+    }),
+  ),
+  http.delete(
+    '/api/account/vault/:id',
+    guarded<Info>(staff, (info, session) => {
+      const item = find(session, info);
+      if (!item) return notFound();
+      vaults.set(
+        session.userId,
+        own(session).filter((kept) => kept !== item),
+      );
+      audit(session, 'Accès supprimé de son coffre personnel');
+      return done();
+    }),
+  ),
+];

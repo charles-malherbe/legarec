@@ -51,16 +51,25 @@ import { useTabParam } from '../../app/tabs';
 import layout from '@legarec/ui/layout.module.css';
 import { MemberActivity } from '../team/MemberActivity';
 import css from './Account.module.css';
+import { PersonalVault } from './PersonalVault';
 
 const TABS = [
   ['profil', 'Profil'],
   ['activite', 'Activité'],
   ['securite', 'Sécurité et connexion'],
+  ['coffre', 'Coffre'],
   ['notifications', 'Notifications'],
   ['preferences', 'Préférences'],
 ] as const;
 /** In the address, each section goes by its id: `/compte?onglet=securite`. */
-const SLUGS = { profil: 'profil', activite: 'activite', securite: 'securite', notifications: 'notifications', preferences: 'preferences' } as const;
+const SLUGS = {
+  profil: 'profil',
+  activite: 'activite',
+  securite: 'securite',
+  coffre: 'coffre',
+  notifications: 'notifications',
+  preferences: 'preferences',
+} as const;
 const issues = (schema: ZodType, value: unknown) => {
   const parsed = schema.safeParse(value);
   return parsed.success ? null : Object.fromEntries(parsed.error.issues.map((issue) => [String(issue.path[0]), issue.message]));
@@ -104,6 +113,7 @@ export function AccountPage() {
           {tab === 'profil' && <Profile data={data} />}
           {tab === 'activite' && <MemberActivity path="/account/activity" />}
           {tab === 'securite' && <Security data={data} />}
+          {tab === 'coffre' && <PersonalVault />}
           {tab === 'notifications' && <Notifications data={data} />}
           {tab === 'preferences' && <Preferences />}
         </>

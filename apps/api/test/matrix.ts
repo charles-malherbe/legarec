@@ -499,6 +499,7 @@ const CASE = {
   expected: { principal: 100, invoices: 1 },
 };
 let settingTurn = 0;
+const VAULT_ENTRY = { name: 'Impôts', site: '', login: '', password: 'valeur-fictive', note: '' };
 const technical = only({ director: 204, developer: 204 });
 /** A live service account, held by nobody's token. */
 const serviceAccount = (then: string) => async (test: TestApp) => {
@@ -689,6 +690,12 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'DELETE /staff/account/sessions': { expect: staffOf(204) },
   'PUT /staff/account/unlock-code': { body: () => ({ code: '2580' }), expect: staffOf(204) },
   'DELETE /staff/account/unlock-code': { expect: staffOf(204) },
+  // One's own vault (24/12/2026): what someone else keeps is unknown, whatever the role (personal-vault.test.ts).
+  'GET /staff/account/vault': { expect: staffOf(200) },
+  'POST /staff/account/vault': { body: () => VAULT_ENTRY, expect: staffOf(204) },
+  'PUT /staff/account/vault/:id': { path: () => `/staff/account/vault/${randomUUID()}`, body: () => VAULT_ENTRY, expect: staffOf(404) },
+  'POST /staff/account/vault/:id/reveal': { path: () => `/staff/account/vault/${randomUUID()}/reveal`, expect: staffOf(404) },
+  'DELETE /staff/account/vault/:id': { path: () => `/staff/account/vault/${randomUUID()}`, expect: staffOf(404) },
   // « Changer mon rôle » (17/12/2026): the Director alone; here they would leave the firm without a Director, or take the role of the manager.
   'PUT /staff/account/role': { body: () => ({ role: 'COLLECTION_MANAGER' }), expect: staffOf(403, { director: 409 }) },
 
