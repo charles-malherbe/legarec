@@ -7,6 +7,8 @@ import {
   creditorListItem,
   dashboard,
   loginResponse,
+  plansData,
+  planSignatureProof,
   reminderPlanned,
   reminderTargets,
   searchHit,
@@ -31,6 +33,7 @@ const signIn = async (role: string) => {
   const answer = await api(loginResponse, '/auth/login', { method: 'POST', body: { identifier, password, portal: 'espace', remember: false } });
   expect(answer.status).toBe('OK');
 };
+const post = (path: string, body: object = {}) => api(nothing, path, { method: 'POST', body });
 const put = (path: string, body: object) => api(nothing, path, { method: 'PUT', body });
 
 describe('demonstration', () => {
@@ -50,6 +53,7 @@ describe('demonstration', () => {
       ['/reminders', agenda],
       ['/reminders/targets', reminderTargets],
       ['/sendings/uncertain', uncertainSendings],
+      ['/payment-plans', plansData],
     ])('answers every screen: %s', async (path, schema) => expect(await api(schema as z.ZodType, path)).toBeTruthy());
     it('finds a debtor from the list and from the search', async () => {
       const list = await api(caseList, '/cases/search?creditor=all&status=all&age=all&officer=all&page=1&size=25', {
@@ -84,6 +88,23 @@ describe('demonstration', () => {
       expect(sendings.items.length).toBeGreaterThan(0);
       await put(`/sendings/${sendings.items[0]!.id}/settlement`, { outcome: 'SENT' });
       expect((await api(uncertainSendings, '/sendings/uncertain')).items).toHaveLength(sendings.items.length - 1);
+    });
+    it('recalls an installment, cancels a plan, deletes another and validates a request', async () => {
+      const read = () => api(plansData, '/payment-plans');
+      const { plans, requests, canValidate } = await read();
+      expect(canValidate).toBe(true);
+      const signed = plans.find((plan) => plan.signature)!;
+      expect(await api(planSignatureProof, `/payment-plans/${signed.id}/signature`)).toMatchObject({ signer: signed.signature?.signer });
+      const due = signed.installments.find((item) => item.state === 'UPCOMING')!;
+      await expect(post(`/payment-plans/${signed.id}/reminder`, { number: due.number, amount: due.amount + 1 })).rejects.toMatchObject({ status: 409 });
+      await post(`/payment-plans/${signed.id}/cancellation`, { reason: 'Accord rompu par le débiteur', version: signed.version });
+      expect((await read()).plans.find((plan) => plan.id === signed.id)).toMatchObject({ state: 'CANCELLED', cancelReason: 'Accord rompu par le débiteur' });
+      const never = plans.find((plan) => plan.canDelete)!;
+      await post(`/payment-plans/${never.id}/deletion`, { version: never.version });
+      expect((await read()).plans.some((plan) => plan.id === never.id)).toBe(false);
+      const request = requests.find((item) => item.kind === 'MANAGER')!;
+      await put(`/payment-plans/requests/${request.id}`, { decision: 'APPROVED', reason: '', version: request.version });
+      expect((await read()).requests.find((item) => item.id === request.id)?.decision).toBe('APPROVED');
     });
   });
 });
