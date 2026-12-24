@@ -55,6 +55,10 @@ import {
   staffSessionAnswer,
   statementPdfAsked,
   uncertainSendings,
+  teamData,
+  membersData,
+  memberActivity,
+  handedInvitation,
 } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -423,6 +427,34 @@ describe('demonstration', () => {
       await expect(post('/creditor-reports/send', { ...month, version: version + 1 })).rejects.toMatchObject({ code: 'CHANGED' });
       await post('/creditor-reports/send', { ...month, version });
       expect(await read()).toMatchObject({ status: 'SENT', parts: { synthesis: 'Bon mois.' } });
+      await signIn('Responsable du recouvrement');
+    });
+    it('gives the team and its export, and changes the accounts of the firm', async () => {
+      const team = await api(teamData, '/team?period=week');
+      expect(team.agents.length).toBeGreaterThan(0);
+      expect((await download('/team/export?period=week')).name).toContain('equipe');
+      // Under the administrative delegation of the demonstration, everything but the extensions of 3CX.
+      expect(await api(membersData, '/members')).toMatchObject({ canInvite: true, canDisable: true, canEditExtension: false });
+      await signIn('Directeur');
+      const members = async () => (await api(membersData, '/members')).members;
+      const named = async (email: string) => (await members()).find((item) => item.email === email)!;
+      await post('/members', { firstName: 'Zoé', lastName: 'Martin', email: 'zm@legarec.fr', role: 'CLAIMS_OFFICER' });
+      const invited = await named('zm@legarec.fr');
+      expect(invited.status).toBe('INVITED');
+      expect((await api(handedInvitation, `/members/${invited.id}/invitation-link`, { method: 'POST' })).url).toContain('/activation/');
+      await api(nothing, `/members/${invited.id}`, { method: 'DELETE' });
+      expect(await named('zm@legarec.fr')).toBeUndefined();
+      const twice = { firstName: 'Zoé', lastName: 'Martin', email: 'zm@legarec.fr', role: 'COLLECTION_MANAGER' };
+      await expect(post('/members', twice)).rejects.toMatchObject({ status: 409, body: { holder: expect.any(String) } });
+      const officer = (await members()).find((item) => item.role === 'CLAIMS_OFFICER' && item.status === 'ACTIVE')!;
+      expect((await api(memberActivity, `/members/${officer.id}/activity`)).days.length).toBeGreaterThan(0);
+      await put(`/members/${officer.id}/extension`, { extension: '199' });
+      await put(`/members/${officer.id}`, { firstName: officer.firstName, lastName: 'Petit', email: officer.email });
+      expect(await named(officer.email)).toMatchObject({ extension: '199', lastName: 'Petit' });
+      await expect(post(`/members/${officer.id}/disable`, { reason: 'Départ', cases: officer.cases + 1 })).rejects.toMatchObject({ code: 'CHANGED' });
+      await post(`/members/${officer.id}/disable`, { reason: 'Départ', cases: officer.cases });
+      expect(await named(officer.email)).toMatchObject({ status: 'DISABLED', cases: 0 });
+      await post(`/members/${officer.id}/enable`);
       await signIn('Responsable du recouvrement');
     });
   });

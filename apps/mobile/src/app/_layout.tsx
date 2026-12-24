@@ -108,6 +108,9 @@ function Pages() {
       <Stack.Screen name="contentieux/index" options={{ title: 'Contentieux' }} />
       <Stack.Screen name="contentieux/[id]" options={{ title: 'Procédure' }} />
       <Stack.Screen name="enrichissement" options={{ title: 'Enrichissement' }} />
+      <Stack.Screen name="equipe/index" options={{ title: 'Équipe' }} />
+      <Stack.Screen name="equipe/[id]" options={{ title: 'Compte' }} />
+      <Stack.Screen name="equipe/nouveau" options={{ title: 'Créer un compte' }} />
       <Stack.Screen name="rapports" options={{ title: 'Rapports' }} />
     </Stack>
   );

@@ -43,6 +43,7 @@ const PAGES = new Set([
   '/sms',
   '/contentieux',
   '/enrichissement',
+  '/equipe',
   '/rapports',
 ]);
 /** Where a link of the server leads in the application; null for a page that only the web portal has. */
