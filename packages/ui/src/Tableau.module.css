@@ -106,6 +106,13 @@
 .value[data-mono] {
   white-space: nowrap;
 }
+/* Except in a card too narrow for it, on a very small screen with a larger text: on two lines rather than cut. */
+@container tableau (max-width: 16rem) {
+  .table code,
+  .value[data-mono] {
+    white-space: normal;
+  }
+}
 .sub {
   font-size: var(--fs-xs);
   color: var(--text-3);
