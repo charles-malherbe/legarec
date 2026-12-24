@@ -24,6 +24,19 @@ fn entry(app: &AppHandle, id: &str, text: &str) -> tauri::Result<MenuItem<tauri:
     MenuItemBuilder::with_id(id, text).build(app)
 }
 
+/// Windows: the picture of the application drawn for the very size of the notification area, never a shrunk one.
+#[cfg(windows)]
+fn tray_picture() -> tauri::Result<tauri::image::Image<'static>> {
+    use windows_api::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXSMICON};
+    // SAFETY: reads one number of the system.
+    let side = u32::try_from(unsafe { GetSystemMetrics(SM_CXSMICON) }).ok().filter(|side| *side > 0).unwrap_or(16);
+    tauri::image::Image::from_icon_resource(tauri::utils::platform::WINDOWS_APP_ICON_RESOURCE_ID, side, side)
+}
+#[cfg(not(windows))]
+fn tray_picture() -> tauri::Result<tauri::image::Image<'static>> {
+    tauri::image::Image::from_bytes(include_bytes!("../icons/barre.png"))
+}
+
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let quiet = CheckMenuItemBuilder::with_id("quiet", "Ne pas déranger").checked(lock(&app.state::<App>().preferences).do_not_disturb).build(app)?;
     let startup = CheckMenuItemBuilder::with_id("startup", "Lancer au démarrage").checked(app.autolaunch().is_enabled().unwrap_or(false)).build(app)?;
@@ -35,7 +48,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
         .item(&entry(app, "quit", "Quitter Legarec")?)
         .build()?;
     TrayIconBuilder::with_id(TRAY)
-        .icon(tauri::image::Image::from_bytes(include_bytes!("../icons/barre.png"))?)
+        .icon(tray_picture()?)
         .tooltip("Legarec")
         .menu(&menu)
         .show_menu_on_left_click(cfg!(target_os = "macos"))
