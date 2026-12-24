@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { letterSchedule } from './documents';
 import { daysLater, monthText } from './format';
 import { monthlyReportName } from './portal';
 
@@ -17,14 +16,5 @@ describe('the months and days of the screens', () => {
     expect(daysLater('2026-12-06', 7)).toBe('2026-12-13');
     expect(daysLater('2026-12-28', 7)).toBe('2027-01-04');
     expect(daysLater('2026-03-01', -1)).toBe('2026-02-28');
-  });
-
-  it('dates the installments of a plan letter from the month after today, as the API opens a plan', () => {
-    expect(letterSchedule(100_000, 3, '2026-12-06')).toEqual([
-      { date: '2027-01-15', amount: 33_400 },
-      { date: '2027-02-15', amount: 33_400 },
-      { date: '2027-03-15', amount: 33_200 },
-    ]);
-    expect(letterSchedule(100_000, 1, '2026-11-23')[0]!.date).toBe('2026-12-15');
   });
 });

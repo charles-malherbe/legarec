@@ -51,7 +51,7 @@ import { LaPosteClient } from './letters/laposte';
 import { BodaccClient, BodaccRecords, SimulatedBodacc } from './insolvency/bodacc';
 import { SIMULATED_DEBTORS } from './insolvency/bodacc.debtors.sample';
 import { SimulatedContacts, SocieteContactsClient } from './companies/societe-contacts';
-import { companyContactJobs, purgeCompanyContacts } from './modules/companies/company-contacts.jobs';
+import { companyContactJobs, followContactSearches, purgeCompanyContacts } from './modules/companies/company-contacts.jobs';
 import { companyRecordJobs, completeFromRegister, sweepCompanyRecords } from './modules/companies/company-records.jobs';
 import { bodaccDebtorJobs, sweepBodaccDebtors, type BodaccDebtorParts } from './modules/insolvency/bodacc-debtors.jobs';
 import { bodaccJobs, queueBodaccRead } from './modules/insolvency/bodacc.jobs';
@@ -542,6 +542,11 @@ async function main() {
         const completed = await completeFromRegister((work) => database.run({ kind: 'worker', job: 'company-records-sweep' }, work));
         if (completed) logger.info({ count: completed }, 'records completed from the register');
       },
+      // The searches of contacts under way at Société Contacts, until they end (24/12/2026).
+      'contact-searches-follow': async () => {
+        const ended = await followContactSearches(companyContacts, (work) => database.run({ kind: 'worker', job: 'contact-searches-follow' }, work));
+        if (ended) logger.info({ count: ended }, 'searches of contacts ended');
+      },
     },
     ai: {
       // The summaries of the cases where something has happened, and the sorting of the e-mails received (docs/ia.md).
@@ -619,6 +624,9 @@ async function main() {
       forgetRepeated(connection, { queue: 'checks', name: 'email-checks-sweep' }).catch(() => logger.warn('former schedule not forgotten')),
       scheduleRepeated(connection, { queue: 'checks', name: 'company-records-sweep', pattern: '2-59/5 * * * *', attempts: 1 }).catch(() =>
         logger.warn('readings of the companies not scheduled'),
+      ),
+      scheduleRepeated(connection, { queue: 'checks', name: 'contact-searches-follow', pattern: '1-59/2 * * * *', attempts: 1 }).catch(() =>
+        logger.warn('searches of contacts not scheduled'),
       ),
       scheduleRepeated(connection, { queue: 'checks', name: 'bodacc-debtors-sweep', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
         logger.warn('readings of the bodacc for the debtors not scheduled'),

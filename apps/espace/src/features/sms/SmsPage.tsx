@@ -255,14 +255,17 @@ export function SmsPage() {
           onReset: scope.id === 'all' ? undefined : () => scope.setId('all'),
         }}
       />
-      <div className={css.shell}>
+      {/* Without a conversation to show, the frame is as tall as its message (24/12/2026). */}
+      <div className={css.shell} data-empty={(state && state.kind !== 'loading') || undefined}>
         <section aria-label="Conversations" className={css.list}>
-          <div className={css.head}>
-            <strong>Conversations</strong>
-            <span className={layout.hint}>
-              {rows.length} affichée{rows.length > 1 ? 's' : ''}
-            </span>
-          </div>
+          {rows.length > 0 && (
+            <div className={css.head}>
+              <strong>Conversations</strong>
+              <span className={layout.hint}>
+                {rows.length} affichée{rows.length > 1 ? 's' : ''}
+              </span>
+            </div>
+          )}
           {state ? (
             <EtatListe {...state} />
           ) : (

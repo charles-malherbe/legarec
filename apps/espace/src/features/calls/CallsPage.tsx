@@ -11,6 +11,7 @@ import {
   Onglets,
   PageHeader,
   Progression,
+  TexteIdentifiants,
   Toolbar,
   useToast,
   type PageAction,
@@ -783,7 +784,9 @@ function Workspace({
                     {current.history.map((item) => (
                       <li key={item.text} style={{ paddingInline: 0 }}>
                         <Badge label={item.channel} />
-                        <span className={layout.grow}>{item.text}</span>
+                        <span className={layout.grow}>
+                          <TexteIdentifiants text={item.text} />
+                        </span>
                         <span className={layout.hint}>{item.when}</span>
                       </li>
                     ))}

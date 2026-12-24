@@ -1,4 +1,4 @@
-import { letterAmount, letterTotals, letterSchedule, type LetterRecipient } from '@legarec/contracts';
+import { letterAmount, letterTotals, type LetterRecipient } from '@legarec/contracts';
 import { PUBLIC_DATA } from '@legarec/platform';
 import { http, HttpResponse } from 'msw';
 import { screen, waitFor, within } from '@testing-library/react';
@@ -33,7 +33,6 @@ it('never adds the 40 € indemnity for an individual', () => {
   const recipient = { isIndividual: false, interest: 100, invoices: [{ amount: 1000 }, { amount: 2000 }] } as LetterRecipient;
   expect(letterTotals(recipient, true)).toEqual({ principal: 3000, interest: 100, indemnity: 8000, total: 11100 });
   expect(letterTotals({ ...recipient, isIndividual: true }, true).indemnity).toBe(0);
-  expect(letterSchedule(100033, 4, '2026-12-06').reduce((sum, item) => sum + item.amount, 0)).toBe(100033);
 });
 it('confirms the very amount of the letter', async () => {
   const recipient = { isIndividual: false, interest: 100, invoices: [{ amount: 1000 }] } as LetterRecipient;
@@ -41,7 +40,10 @@ it('confirms the very amount of the letter', async () => {
   expect(letterAmount('FIRM', recipient, true)).toBe(5000);
   for (const template of ['FRIENDLY', 'PAYMENT_PLAN', 'CLEARANCE'] as const) expect(letterAmount(template, recipient, true)).toBe(1000);
   openAs('cl', '/documents/rediger');
-  await userEvent.click(await screen.findByRole('radio', { name: /Relance amiable/ }));
+  await screen.findByRole('radio', { name: /Relance amiable/ });
+  // A plan is proposed, and its debtor told of it, from the plan (24/12/2026).
+  expect(screen.queryByRole('radio', { name: /échéancier|espace paiement/i })).toBeNull();
+  await userEvent.click(screen.getByRole('radio', { name: /Relance amiable/ }));
   await userEvent.click(screen.getByRole('button', { name: 'Générer et envoyer' }));
   expect((await inDialog()).getByText(/^48.200.€$/)).toBeVisible();
 });

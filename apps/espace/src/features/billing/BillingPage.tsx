@@ -12,7 +12,6 @@ import {
   formatDate,
   formatLongDate,
   fullName,
-  monthText,
   parseCents,
   sirenText,
   softCapitals,
@@ -22,16 +21,15 @@ import {
   type BillingLine,
   billingSaved,
   isOwnTemplate,
-  MANUAL_INVOICE_TEMPLATES,
   readContractTerms,
   todayInParis,
   type BillingType,
   type CreditNoteDraft,
   creditNotesData,
+  templateDetail,
   templatesData,
 } from '@legarec/contracts';
 import {
-  Alerte,
   Badge,
   Bouton,
   Carte,
@@ -57,12 +55,13 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import type { z } from 'zod';
 import { api, ApiError } from '../../app/api';
+import { saveFile } from '@legarec/platform';
 import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
 import { listState, matches } from '../../shared/listState';
 import { ContractTermField } from './BillingFields';
 import css from './Billing.module.css';
-import { CONTRACT_TERMS, ownTemplates, TYPES, type Template } from './templates';
+import { CONTRACT_TERMS, modelLabel, ownTemplates, TYPES, type Template } from './templates';
 import { type Focus, inFocus, invoiceFigures } from './billingFigures';
 import { PeriodBar } from './PeriodBar';
 import { useBillingPdf, useSendDocument } from './billingPdf';
@@ -124,7 +123,6 @@ function refusalOf(problem: unknown, type: BillingType = 'INVOICE'): string | nu
 const money = (value: number) => formatCents(value, { decimals: 'always' });
 /** Day `days` after an ISO day, as an ISO day. */
 const daysAfter = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
-const issuable = (templateId: string) => (MANUAL_INVOICE_TEMPLATES as readonly string[]).includes(templateId) || isOwnTemplate(templateId);
 /** The client chosen in the select when the quote is for someone who is not a creditor yet. */
 const PROSPECT = 'prospect';
 const EMPTY_PROSPECT = { name: '', address: '', siren: '', signer: '' };
@@ -239,7 +237,7 @@ export function BillingPage() {
       number: 'Brouillon',
       client: draft.client,
       idLine: 'sans numéro, visible de vous seul',
-      subject: TYPES[type].templates.find((item) => item.id === draft.templateId)?.label ?? listed?.find((item) => item.id === draft.templateId)?.name ?? '',
+      subject: modelLabel(draft.templateId) ?? listed?.find((item) => item.id === draft.templateId)?.name ?? '',
       date: draft.updatedAt.slice(0, 10),
       amount: draft.amount,
       duration: null,
@@ -261,6 +259,22 @@ export function BillingPage() {
         toast({ message: 'Brouillon supprimé.' });
       },
     });
+  // The template in service as a Word file (24/12/2026): written here, the library loaded at the first click only.
+  const [writing, setWriting] = useState(false);
+  const takeWord = async (kind: Kind) => {
+    if (writing || !data) return;
+    setWriting(true);
+    try {
+      const { WORD_MODELS, wordModel } = await import('./word');
+      const model = WORD_MODELS[kind];
+      saveFile(await wordModel(kind, await api(templateDetail, `/templates/${model.template}`), data.firm), model.file);
+      toast({ message: 'Modèle Word téléchargé. Un document rempli dans Word n’est ni numéroté ni enregistré dans Legarec.' });
+    } catch {
+      toast({ message: 'Le modèle Word n’a pas pu être préparé. Réessayez.', tone: 'danger' });
+    } finally {
+      setWriting(false);
+    }
+  };
   const open = (next: Omit<Seed, 'key'>) => {
     setSeed({ ...next, key: seed.key + 1 });
     setCreating(true);
@@ -295,7 +309,15 @@ export function BillingPage() {
         // Four figures at most (13/12/2026): the quotes and the contracts are counted on their tabs, below.
         stats={statistics.data && !statistics.error ? invoiceFigures(statistics.data, focus, (next) => showList({ tab: 'INVOICE', focus: next })) : []}
         actions={[
-          { label: 'Modèles', href: '/parametres/modeles' },
+          { label: 'Modèles', href: '/parametres/modeles?onglet=facturation' },
+          {
+            label: 'Modèles Word',
+            loading: writing,
+            items: (['INVOICE', 'QUOTE', 'CREDIT_NOTE', 'CONTRACT'] as const).map((kind) => ({
+              label: kind === 'CREDIT_NOTE' ? 'Avoir' : TYPES[kind].label,
+              onPress: () => void takeWord(kind),
+            })),
+          },
           {
             label: creating ? 'Fermer la création' : 'Créer depuis un modèle',
             primary: !creating,
@@ -553,9 +575,19 @@ function Creator({
   onClose: () => void;
   onIssued: () => void;
 }) {
-  const [type, setType] = useState<Kind>(seed.type);
+  // A type whose only template is hidden is not offered, but for a draft or a copy of it (24/12/2026).
+  const choices = CHOICES.filter(
+    ({ value }) =>
+      value === 'CREDIT_NOTE' ||
+      ((value === 'INVOICE' || value === 'QUOTE' || value === 'CONTRACT') &&
+        ((value === seed.type && Boolean(seed.copy ?? seed.resume)) ||
+          TYPES[value].templates.some((item) => !hiddenModels.has(`${value}:${item.id}`)) ||
+          ownTemplates(templates, value).length > 0)),
+  );
+  const [wanted, setType] = useState<Kind>(seed.type);
+  const type = choices.some(({ value }) => value === wanted) ? wanted : (choices.map(({ value }) => value).find(isKind) ?? 'CREDIT_NOTE');
   // The radio group of shadcn/ui (20/12/2026): one type, each with its icon, the arrows to move.
-  const picker = <ChoixCartes label="1. Type de document" layout="grid" value={type} options={CHOICES} onChange={(next) => isKind(next) && setType(next)} />;
+  const picker = <ChoixCartes label="1. Type de document" layout="grid" value={type} options={choices} onChange={(next) => isKind(next) && setType(next)} />;
   if (type === 'CREDIT_NOTE')
     return (
       <CreditNoteCreator
@@ -608,13 +640,16 @@ function DocumentCreator({
   const confirm = useConfirm();
   const toast = useToast();
   const definition = TYPES[type];
-  // A model hidden in Paramètres › Modèles is not offered; each type keeps at least one (the commission invoice is never hidden).
-  // Those of the firm come after the catalogue's (24/12/2026).
-  const models = [...definition.templates.filter((item) => !hiddenModels.has(`${type}:${item.id}`)), ...own];
-  // An invoice typed by hand starts from a template that may be issued here: the commission comes from the remittances.
-  const [templateId, setTemplateId] = useState(
-    resume?.templateId ?? (type === 'INVOICE' ? (models.find((item) => issuable(item.id)) ?? models[0]!).id : models[0]!.id),
-  );
+  // One model for each type (24/12/2026), so nothing to choose, unless the firm shows one of its own again. A draft goes on
+  // with the one it was written from, even a former one.
+  const offered = [...definition.templates.filter((item) => !hiddenModels.has(`${type}:${item.id}`)), ...own];
+  const former = resume && !isOwnTemplate(resume.templateId) && !offered.some((item) => item.id === resume.templateId) && modelLabel(resume.templateId);
+  const models: Template[] = [
+    ...(former ? [{ id: resume.templateId, label: former, hint: 'Modèle de ce brouillon', lines: [] }] : []),
+    ...(offered.length > 0 || former ? offered : definition.templates),
+  ];
+  const [templateId, setTemplateId] = useState(resume?.templateId ?? models[0]!.id);
+  const step = models.length > 1 ? 3 : 2;
   const quote = type === 'QUOTE';
   // A quote may go to someone who is not a creditor yet (question 299): typed here, kept with it.
   const [clientId, setClientId] = useState(
@@ -624,12 +659,8 @@ function DocumentCreator({
   const toProspect = quote && clientId === PROSPECT;
   const prospectSiren = prospect.siren.replace(/\s/gu, '');
   const prospectWrong = toProspect && prospectSiren !== '' && !/^\d{9}$/u.test(prospectSiren) ? 'Le SIREN compte 9 chiffres.' : undefined;
-  const template =
-    models.find((item) => item.id === templateId) ??
-    TYPES[type].templates.find((item) => item.id === templateId) ??
-    // A draft whose template was hidden or removed since: the first one that may be issued.
-    models.find((item) => type !== 'INVOICE' || issuable(item.id)) ??
-    models[0]!;
+  // A draft whose template was hidden or removed since: the first one.
+  const template = models.find((item) => item.id === templateId) ?? models[0]!;
   const [lines, setLines] = useState<BillingLine[]>(
     resume
       ? resume.lines.map((line) => ({ label: line.label, quantity: String(line.quantity).replace('.', ','), unitPrice: typedAmount(line.unitPrice) }))
@@ -639,8 +670,6 @@ function DocumentCreator({
         : firmLines(template.lines),
   );
   const [draftId, setDraftId] = useState<string | null>(resume?.id ?? null);
-  // The commission invoice is the remittance's (R1): shown as a model, never issued from here.
-  const byRemittance = type === 'INVOICE' && !issuable(template.id);
   const dueOn = daysAfter(todayInParis(), 30);
   const [terms, setTerms] = useState(resume?.terms?.length ? resume.terms : CONTRACT_TERMS);
   const client = toProspect
@@ -660,7 +689,10 @@ function DocumentCreator({
   const term = (id: string) => terms.find((item) => item.id === id)?.value ?? '';
   const subject = contract
     ? `${template.label} entre Legarec et ${softCapitals(client.legal)}`
-    : `${template.label}${template.id === 'commission' ? ` · ${monthText(todayInParis(), -1)}` : ''}`;
+    : type === 'INVOICE'
+      ? // What it is about: its lines, as the list says it once issued.
+        [...new Set(lines.map((line) => line.label.trim()).filter(Boolean))].join(' · ')
+      : template.label;
   const dates = contract ? readContractTerms(terms) : null;
   const validUntil = daysAfter(todayInParis(), 30);
   const idLine = client.siren ? `SIREN ${sirenText(client.siren)} · TVA ${vatNumber(client.siren)}` : 'SIREN à renseigner (9 chiffres)';
@@ -734,27 +766,29 @@ function DocumentCreator({
   return (
     <Carte
       title="Créer depuis un modèle"
-      description="Choisissez le type, le modèle et le client : l'aperçu se met à jour au fur et à mesure."
+      description="Choisissez le type et le client : l’aperçu se met à jour au fur et à mesure."
       actionLabel="Fermer"
       onAction={onClose}
     >
       <div className={css.creator}>
         <div className={layout.stack}>
           {picker}
-          <ChoixCartes
-            label="2. Modèle"
-            value={template.id}
-            options={models.map((item) => ({ value: item.id, label: item.label, hint: item.hint }))}
-            onChange={(id) => {
-              const item = models.find((entry) => entry.id === id);
-              if (!item) return;
-              setTemplateId(item.id);
-              setLines(firmLines(item.lines));
-            }}
-          />
+          {models.length > 1 && (
+            <ChoixCartes
+              label="2. Modèle"
+              value={template.id}
+              options={models.map((item) => ({ value: item.id, label: item.label, hint: item.hint }))}
+              onChange={(id) => {
+                const item = models.find((entry) => entry.id === id);
+                if (!item) return;
+                setTemplateId(item.id);
+                if (item.lines.length > 0) setLines(firmLines(item.lines));
+              }}
+            />
+          )}
           {/* A list to search (20/12/2026): the firm may have many creditors. */}
           <ChampChoix
-            label="3. Client"
+            label={`${step}. Client`}
             value={clientId}
             options={[
               ...data.clients.map((item) => ({ value: item.id, label: companyName(item.name, item.legal) })),
@@ -787,7 +821,7 @@ function DocumentCreator({
           )}
           {contract ? (
             <fieldset className={css.fieldset}>
-              <legend>4. Conditions</legend>
+              <legend>{step + 1}. Conditions</legend>
               {terms.map((item) => (
                 <ContractTermField
                   key={item.id}
@@ -800,7 +834,7 @@ function DocumentCreator({
             </fieldset>
           ) : (
             <fieldset className={css.fieldset}>
-              <legend>4. Lignes</legend>
+              <legend>{step + 1}. Lignes</legend>
               {lines.length > 0 && (
                 <div aria-hidden className={`${css.line} ${css.lineHead}`}>
                   <span>Désignation</span>
@@ -892,20 +926,12 @@ function DocumentCreator({
               </dl>
             </fieldset>
           )}
-          {byRemittance && (
-            <Alerte
-              tone="info"
-              title="Émise par le reversement"
-              text="La facture de commission est émise à la validation du lot de reversements, et déduite des sommes reversées : choisissez un autre modèle pour une facture saisie à la main."
-              actionLabel="Ouvrir les reversements"
-              actionHref="/tresorerie"
-            />
-          )}
+          {type === 'INVOICE' && <span className={layout.hint}>La commission de chaque mois n’est pas à saisir ici : le reversement émet sa facture.</span>}
           <div className={css.bar}>
             <Bouton
               variant="secondary"
               label="Enregistrer le brouillon"
-              disabled={byRemittance || (toProspect && (!prospect.name.trim() || Boolean(prospectWrong)))}
+              disabled={toProspect && (!prospect.name.trim() || Boolean(prospectWrong))}
               onPress={() =>
                 void save(true).then(
                   () =>
@@ -919,7 +945,6 @@ function DocumentCreator({
             <Bouton
               label={definition.issue}
               disabled={
-                byRemittance ||
                 (!contract && (lines.length === 0 || totals.net <= 0)) ||
                 (contract && (!clientId || !dates)) ||
                 (toProspect && (!prospect.name.trim() || Boolean(prospectWrong)))

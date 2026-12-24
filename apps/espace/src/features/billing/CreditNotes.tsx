@@ -450,7 +450,7 @@ function Form({
               label="7. Modèle"
               type="select"
               value={templateId ?? ''}
-              options={[{ value: '', label: 'Celui de la facture corrigée' }, ...templates.map((item) => ({ value: item.id, label: item.label }))]}
+              options={[{ value: '', label: 'Avoir' }, ...templates.map((item) => ({ value: item.id, label: item.label }))]}
               help="Ses textes s’ajoutent au PDF de l’avoir."
               onChange={setWanted}
             />

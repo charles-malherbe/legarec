@@ -1,4 +1,4 @@
-import { formatCents } from '@legarec/contracts';
+import { formatCents, type CaseDetail } from '@legarec/contracts';
 import { PUBLIC_DATA } from '@legarec/platform';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -1346,7 +1346,15 @@ it('starts a failed search again by a click only: each one counts in the subscri
   let search = 'FAILED';
   server.use(
     http.get('/api/cases/demo/contact-suggestions', () =>
-      HttpResponse.json({ state: 'READ', checkedAt: null, search, searchedAt: `2026-12-23T09:00:0${asked}.000Z`, emails: [], phones: [] }),
+      HttpResponse.json({
+        state: 'READ',
+        checkedAt: null,
+        search,
+        searchedAt: `2026-12-23T09:00:0${asked}.000Z`,
+        failure: search === 'FAILED' ? 'QUOTA' : null,
+        emails: [],
+        phones: [],
+      }),
     ),
     http.post('/api/cases/demo/contact-suggestions/search', () => {
       asked += 1;
@@ -1356,10 +1364,38 @@ it('starts a failed search again by a click only: each one counts in the subscri
   );
   openAs('cl', '/debiteurs/demo?onglet=contacts');
   const again = await screen.findByRole('button', { name: 'Relancer la recherche' });
+  // Why it failed, in words the firm can act on (24/12/2026), and never « nothing found ».
+  expect(screen.getByText(/Le quota de votre abonnement Société Contacts est atteint/u)).toBeVisible();
+  expect(screen.queryByText(/Aucun nouvel e-mail/u)).toBeNull();
   expect(asked).toBe(0);
   await userEvent.click(again);
   expect(await screen.findByText('Aucun nouvel e-mail ni téléphone trouvé pour ce SIRET.')).toBeVisible();
   expect(asked).toBe(1);
+});
+it('says how to have the contacts of a company whose SIRET is unknown (24/12/2026)', async () => {
+  server.use(
+    http.get('/api/cases/demo/contact-suggestions', () =>
+      HttpResponse.json({ state: 'NOT_A_COMPANY', checkedAt: null, search: 'NONE', searchedAt: null, failure: null, emails: [], phones: [] }),
+    ),
+  );
+  openAs('cl', '/debiteurs/demo?onglet=contacts');
+  expect(await screen.findByText(/La recherche ne concerne que les sociétés dont le SIRET est connu/u)).toBeVisible();
+});
+it('never lets 3CX take an invoice number of the history for a phone number (24/12/2026)', async () => {
+  const demo = (await (await call('cl', '/cases/demo')).json()) as CaseDetail;
+  const first = demo.invoices[0]!;
+  server.use(
+    http.get('/api/cases/demo', () =>
+      HttpResponse.json({
+        ...demo,
+        invoices: [{ ...first, number: '4821097' }, ...demo.invoices.slice(1)],
+        history: [{ ...demo.history[0]!, title: 'Relance envoyée pour 4821097', detail: 'Reste dû sur 4821097 après paiement' }],
+      }),
+    ),
+  );
+  openAs('cl', '/debiteurs/demo?onglet=historique');
+  const title = await screen.findByText(wholeText('Relance envoyée pour 4821097'));
+  expect(clickToCallNumbers(title.closest('li') ?? title)).toEqual([]);
 });
 it('is one module with the main contact: beside the other tabs, whole in « Contacts », never twice (23/12/2026)', async () => {
   openAs('cl', '/debiteurs/demo?onglet=contacts');

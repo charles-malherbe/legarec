@@ -22,7 +22,7 @@ describe('quotes and contracts, the answer noted by hand (question 299)', () => 
   it('saves a quote to a prospect as a draft, issues it, then notes its acceptance once', async () => {
     openAs('ad', '/facturation');
     await userEvent.click(await screen.findByRole('radio', { name: /^Devis/u }));
-    await pick(screen.getByLabelText(/^3\. Client/u), 'Nouveau prospect');
+    await pick(screen.getByLabelText(/^2\. Client/u), 'Nouveau prospect');
     await userEvent.type(screen.getByLabelText(/^Raison sociale/u), 'Fromageries Vidal');
     await userEvent.type(screen.getByLabelText(/^SIREN/u), '51238');
     expect(screen.getByText('Le SIREN compte 9 chiffres.')).toBeVisible();

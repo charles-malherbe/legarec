@@ -9,7 +9,7 @@ import { Commits } from '../../platform/http/transaction.interceptor';
 import { RateLimits } from '../../platform/limits/rate-limits';
 import { Outbox } from '../../platform/queue/outbox';
 import { CasesService, normalized, type StaffActor } from '../cases/cases.service';
-import { CONTACTS_DAYS, SEARCH_MINUTES } from './company-contacts.jobs';
+import { CONTACTS_DAYS } from './company-contacts.jobs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 
@@ -35,6 +35,7 @@ export class CompanyContactsController {
       state,
       checkedAt: (read?.checkedAt ?? (search === 'READ' ? searched?.askedAt : undefined))?.toISOString() ?? null,
       search,
+      failure: search === 'FAILED' ? ((searched?.failure as ContactSuggestions['failure']) ?? 'PROVIDER') : null,
       searchedAt: searched?.askedAt.toISOString() ?? null,
       // The establishment of the case first, then the company as a whole.
       emails: fresh('EMAIL', [...(searched?.emails ?? []), ...(read?.emails ?? [])]),
@@ -115,10 +116,11 @@ export class CompanyContactsController {
     const searched = siret
       ? await tx.companyContactSearch.findFirst({
           where: { siret, askedAt: { gt: new Date(Date.now() - CONTACTS_DAYS * 86_400_000) } },
-          select: { askedAt: true, outcome: true, emails: true, phones: true },
+          select: { askedAt: true, outcome: true, failure: true, emails: true, phones: true },
         })
       : null;
-    const ended = searched?.outcome ?? (searched && searched.askedAt.getTime() < Date.now() - SEARCH_MINUTES * 60_000 ? 'FAILED' : 'RUNNING');
+    // Under way until the worker says otherwise: it reads them every two minutes, and gives up after a day.
+    const ended = searched?.outcome;
     const search: ContactSuggestions['search'] =
       !siret || base.closed ? 'NONE' : !searched ? 'READY' : ended === 'READ' ? 'READ' : ended === 'FAILED' ? 'FAILED' : 'RUNNING';
     return { ...base, state: read ? ('READ' as const) : ('NEVER' as const), read, searched, search };

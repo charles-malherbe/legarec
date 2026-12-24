@@ -1,6 +1,5 @@
 import {
   billingSaved,
-  BILLING_MODEL_OF,
   centsMark,
   companyName,
   formatDate,
@@ -8,7 +7,6 @@ import {
   readContractTerms,
   sirenText,
   softCapitals,
-  templatesData,
   todayInParis,
   vatNumber,
   type BillingData,
@@ -18,7 +16,7 @@ import {
 } from '@legarec/contracts';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { useApi, useChange } from '../../lib/data';
+import { useChange } from '../../lib/data';
 import { RefusedError } from '../../lib/refusals';
 import { useConfirm, useToast } from '../../ui/feedback';
 import { FormPage } from '../../ui/FormPage';
@@ -28,7 +26,7 @@ import { ForDirector } from '../Page';
 import { useKeepTyped } from '../useKeepTyped';
 import { billingRefusal, dueIn30Days, draftOf, money, readLines, signerText, typedMoney, type BillingDocument, type Kind } from './billing';
 import { TermField } from './TermField';
-import { COMMISSION_LABEL, CONTRACT_TERMS, firmLines, TYPES } from './templates';
+import { CONTRACT_TERMS, firmLines, modelLabel, TYPES } from './templates';
 
 /** The client chosen when the quote is for someone who is not a creditor yet. */
 const PROSPECT = 'prospect';
@@ -60,14 +58,10 @@ export function DocumentForm(props: { data: BillingData; type: BillingType; copy
   const { label: named, templates, issue: issueLabel } = TYPES[type];
   const quote = type === 'QUOTE';
   const contract = type === 'CONTRACT';
-  // A model hidden or removed in Paramètres › Modèles is not offered; each type keeps at least one.
-  const listed = useApi(templatesData, '/templates').data?.items;
-  const hidden = new Set(
-    listed ? Object.entries(BILLING_MODEL_OF).flatMap(([id, model]) => (listed.some((item) => item.id === id && !item.hidden) ? [] : [model])) : [],
-  );
-  const offered = templates.filter((item) => !hidden.has(`${type}:${item.id}`));
-  const [picked, setPicked] = useState(resume?.templateId ?? '');
-  const template = templates.find((item) => item.id === picked) ?? offered[0] ?? templates[0]!;
+  // One model for each type (24/12/2026); a draft goes on with the one it was written from.
+  const template =
+    templates.find((item) => item.id === resume?.templateId) ??
+    (resume ? { id: resume.templateId, label: modelLabel(resume.templateId), hint: '', lines: [] } : templates[0]!);
   const [clientId, setClientId] = useState(
     resume ? (resume.clientId ?? PROSPECT) : ((data.clients.find((item) => item.name === copy?.client) ?? data.clients[0])?.id ?? (quote ? PROSPECT : '')),
   );
@@ -204,21 +198,7 @@ export function DocumentForm(props: { data: BillingData; type: BillingType; copy
         {/* A draft or a copy keeps its type. */}
         {resume || copy ? <Fact label="Type de document" value={named} /> : <KindSelect value={type} onChange={onKind} />}
         <Select
-          label="2. Modèle"
-          value={template.id}
-          options={(offered.includes(template) ? offered : [template, ...offered]).map((item) => ({ value: item.id, label: item.label, hint: item.hint }))}
-          help={
-            type === 'INVOICE'
-              ? `« ${COMMISSION_LABEL} » n’est pas proposée : elle est émise à la validation du lot de reversements, et déduite des sommes reversées.`
-              : undefined
-          }
-          onChange={(id) => {
-            setPicked(id);
-            setLines(null);
-          }}
-        />
-        <Select
-          label="3. Client"
+          label="2. Client"
           value={clientId}
           options={[
             ...data.clients.map((item) => ({ value: item.id, label: companyName(item.name, item.legal) })),
@@ -251,7 +231,7 @@ export function DocumentForm(props: { data: BillingData; type: BillingType; copy
         </Card>
       )}
       {contract ? (
-        <Card title="4. Conditions">
+        <Card title="3. Conditions">
           {terms.map((item) => (
             <TermField
               key={item.id}
@@ -261,7 +241,7 @@ export function DocumentForm(props: { data: BillingData; type: BillingType; copy
           ))}
         </Card>
       ) : (
-        <Card title="4. Lignes">
+        <Card title="3. Lignes">
           {lines.map((line, index) => (
             <View key={index} style={{ gap: 12 }}>
               <Field

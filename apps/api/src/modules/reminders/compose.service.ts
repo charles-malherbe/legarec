@@ -228,7 +228,8 @@ export class ComposeService {
 
   async compose(body: Compose): Promise<SendingOutcome> {
     if (!TEMPLATES.has(body.template)) throw conflict('NOT_AVAILABLE');
-    await this.offered(body.template);
+    // The e-mail that tells of a plan prints nothing of its template: hidden, it does not stop it (24/12/2026).
+    if (!(body.template === 'PAYMENT_PLAN' && body.channel === 'EMAIL_SIGNATURE')) await this.offered(body.template);
     if (!LETTER_DELAYS.includes(body.delay)) throw invalid({ field: 'delay' });
     if (!body.caseIds) {
       const filters = composeFilters(body.filters);

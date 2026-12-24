@@ -272,7 +272,11 @@ function HistoryButton({ id }: { id: string }) {
                       <strong className={layout.strong}>
                         <TexteIdentifiants text={item.title} />
                       </strong>
-                      {item.detail && <span>{item.detail}</span>}
+                      {item.detail && (
+                        <span>
+                          <TexteIdentifiants text={item.detail} />
+                        </span>
+                      )}
                       <span className={layout.hint}>
                         {formatDateTime(item.at)}
                         {item.who ? ` · ${item.who}` : ''}

@@ -46,6 +46,8 @@ export interface TableauColumn<Row> {
   render?: (row: Row) => ReactNode;
   /** Enables sorting on that column. */
   sortValue?: (row: Row) => string | number;
+  /** Its place on a compact card: the first line, or the end of a line (the buttons). */
+  card?: 'title' | 'end';
 }
 export interface TableauProps<Row> extends LayoutProps {
   columns: TableauColumn<Row>[];
@@ -65,8 +67,10 @@ export interface TableauProps<Row> extends LayoutProps {
    * of text: for the short tables of a card (settings, registers), whose actions would otherwise be scrolled out of sight.
    * « wide »: from under 56rem, for a table with many columns or buttons.
    * « medium »: from under 44rem, for a table inside a list that turns into cards about that width.
+   * « compact » (24/12/2026): from under 44rem, two or three lines without labels, for values that speak for themselves (a
+   * name, a badge, a date); each column says its place (`card`).
    */
-  narrowCards?: boolean | 'wide' | 'medium';
+  narrowCards?: boolean | 'wide' | 'medium' | 'compact';
   state?: Pick<EtatListeProps, 'kind' | 'title' | 'text' | 'actionLabel' | 'onAction'>;
   emptyTitle?: string;
   activeRowId?: string;
@@ -140,6 +144,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
   const shown = virtual
     ? drawn.flatMap((item) => (body[item.index] ? [{ row: body[item.index]!, index: item.index }] : []))
     : body.map((row, index) => ({ row, index }));
+  const compact = props.narrowCards === 'compact' && !virtual;
   const span = columns.length + (selection ? 1 : 0);
 
   return (
@@ -154,9 +159,10 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
       data-dense={props.dense || undefined}
       data-striped={props.striped || undefined}
       data-tight={props.tight === 'fit' ? 'fit' : props.tight || undefined}
-      data-narrow-cards={props.narrowCards && !virtual ? (props.narrowCards === true ? '' : props.narrowCards) : undefined}
+      data-narrow-cards={props.narrowCards && !compact && !virtual ? (props.narrowCards === true ? '' : props.narrowCards) : undefined}
+      data-compact-cards={compact || undefined}
       // From 150 % of text, a table of a few rows becomes one card per row (styles below); a long one keeps scrolling.
-      data-cards={virtual ? undefined : ''}
+      data-cards={virtual || compact ? undefined : ''}
       style={props.layout}
     >
       <table className={css.table} aria-rowcount={virtual ? body.length + 1 : undefined}>
@@ -230,7 +236,13 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
                       </td>
                     )}
                     {columns.map((column) => (
-                      <td key={column.key} data-align={column.align} data-label={column.label} data-opens={column.key === props.opens ? '' : undefined}>
+                      <td
+                        key={column.key}
+                        data-align={column.align}
+                        data-label={column.label}
+                        data-opens={column.key === props.opens ? '' : undefined}
+                        data-card={column.card}
+                      >
                         {column.render ? column.render(row.original) : <Cell value={column.value?.(row.original) ?? '—'} type={column.type} />}
                       </td>
                     ))}

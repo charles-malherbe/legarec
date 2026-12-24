@@ -166,7 +166,7 @@ describe('printed from the templates of Paramètres › Modèles (13/12/2026)', 
     expect(await rows('SELECT template_version_id FROM billing_documents WHERE id = $1', [former])).toEqual([{ template_version_id: null }]);
     expect(await printed(former)).toContain('<h2>Détail</h2>');
 
-    const second = await publish('fac-forfait', 'Détail de la prestation forfaitaire');
+    const second = await publish('fac-com', 'Détail de la prestation forfaitaire');
     const issued = await test.call('POST', '/staff/billing', {
       as: 'director',
       body: {
@@ -189,21 +189,24 @@ describe('printed from the templates of Paramètres › Modèles (13/12/2026)', 
     expect(first).not.toContain('{{');
 
     // A new version is published: the invoice issued before keeps its own, the next one takes the new one.
-    const third = await publish('fac-forfait', 'Détail, version 3');
+    const third = await publish('fac-com', 'Détail, version 3');
     expect(await printed(invoice)).toBe(first);
     expect(await printed(former)).toContain('<h2>Détail</h2>');
     expect(await rows('SELECT state::text FROM template_versions WHERE id = $1', [second])).toEqual([{ state: 'ARCHIVED' }]);
 
-    // A credit note prints with the version of the invoice it corrects; a commission, with the version of fac-com in service.
+    // A credit note has a template of its own since 24/12/2026, whatever the invoice was printed with.
     const credit = randomUUID();
     await rows(
       `INSERT INTO billing_documents (id, kind, number, creditor_id, issued_on, net_cents, vat_cents, gross_cents, corrected_id, reason, scope, follow_up, created_by)
        VALUES ($1, 'CREDIT_NOTE', $2, $3, '2026-12-14', 1000, 200, 1200, $4, 'Erreur', 'PARTIAL', 'TRANSFER', $5)`,
       [credit, `AV-2026-${(number += 1)}`, creditor, invoice, test.s.director],
     );
-    expect(await rows('SELECT template_version_id FROM billing_documents WHERE id = $1', [credit])).toEqual([{ template_version_id: second }]);
+    expect(await rows("SELECT template_version_id, snapshot ->> 'template' AS template FROM billing_documents WHERE id = $1", [credit])).toEqual([
+      { template_version_id: null, template: 'avoir' },
+    ]);
     const page = await printed(credit);
-    expect(page).toContain('<h2>Détail de la prestation forfaitaire</h2>');
+    expect(page).toContain('Cet avoir corrige la facture n°');
+    expect(page).not.toContain('<h2>Détail, version 3</h2>');
     expect(page).toContain('Total de l’avoir TTC');
     expect(third).not.toBe(second);
   });

@@ -51,6 +51,7 @@ import { useTabParam } from '../../app/tabs';
 import layout from '@legarec/ui/layout.module.css';
 import { MemberActivity } from '../team/MemberActivity';
 import css from './Account.module.css';
+import { MediaKit } from './MediaKit';
 import { PersonalVault } from './PersonalVault';
 
 const TABS = [
@@ -60,6 +61,7 @@ const TABS = [
   ['coffre', 'Coffre'],
   ['notifications', 'Notifications'],
   ['preferences', 'Préférences'],
+  ['kit', 'Kit média'],
 ] as const;
 /** In the address, each section goes by its id: `/compte?onglet=securite`. */
 const SLUGS = {
@@ -69,6 +71,7 @@ const SLUGS = {
   coffre: 'coffre',
   notifications: 'notifications',
   preferences: 'preferences',
+  kit: 'kit-media',
 } as const;
 const issues = (schema: ZodType, value: unknown) => {
   const parsed = schema.safeParse(value);
@@ -116,6 +119,7 @@ export function AccountPage() {
           {tab === 'coffre' && <PersonalVault />}
           {tab === 'notifications' && <Notifications data={data} />}
           {tab === 'preferences' && <Preferences />}
+          {tab === 'kit' && <MediaKit />}
         </>
       )}
     </>

@@ -165,12 +165,12 @@ describe('the templates of Facturation in Paramètres › Modèles (texts since 
   const pinned = (id: string, zones: Record<string, string>) => ({ code: id, source: storedSource(zones), format: 'text' as const });
 
   it('are words of the firm with the fields of Facturation, their header, lines and mentions fixed, and accepted as an import', () => {
-    for (const id of ['fac-com', 'fac-frais', 'fac-forfait', 'dev-amiable', 'con-convention']) {
+    for (const id of ['fac-com', 'dev-amiable', 'con-convention', 'avoir']) {
       const item = catalogue(id);
       expect(checkTextTemplate(specOf(item), catalogueZones(item)), id).toMatchObject({ accepted: true });
     }
     expect(Object.keys(catalogueZones(catalogue('fac-com')))).toEqual(['commission', 'detail']);
-    expect(Object.keys(catalogueZones(catalogue('fac-frais')))).toEqual(['detail']);
+    expect(Object.keys(catalogueZones(catalogue('avoir'))).slice(0, 2)).toEqual(['introduction_avoir', 'detail']);
     expect(Object.keys(catalogueZones(catalogue('dev-amiable')))).toEqual(['objet', 'detail']);
     expect(Object.keys(catalogueZones(catalogue('con-convention')))).toEqual([
       'objet',

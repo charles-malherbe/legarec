@@ -139,6 +139,11 @@ export const contactSuggestions = z.object({
    * or thirty days.
    */
   search: z.enum(['NONE', 'READY', 'RUNNING', 'READ', 'FAILED']),
+  /**
+   * Why the last search failed (24/12/2026): the key refused, the subscription ended, its quota reached, the provider, or
+   * no answer after a day. Null otherwise.
+   */
+  failure: z.enum(['KEY', 'SUBSCRIPTION', 'QUOTA', 'PROVIDER', 'SLOW']).nullable(),
   /** When the last search was asked: a new one changes it. */
   searchedAt: z.iso.datetime().nullable(),
   /** The first of each is the one proposed by default; what the search by SIRET found comes first. */

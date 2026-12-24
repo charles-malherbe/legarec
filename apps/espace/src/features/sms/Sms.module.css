@@ -9,6 +9,9 @@
   background: var(--border);
   box-shadow: var(--shadow-sm);
 }
+.shell[data-empty] {
+  min-height: 0;
+}
 .shell > * {
   min-width: 0;
   display: flex;

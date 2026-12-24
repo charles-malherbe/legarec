@@ -434,3 +434,77 @@
   box-sizing: border-box;
   width: 100%;
 }
+/* « compact » (24/12/2026): the name and its buttons, then the other values on one line under them, without their labels. */
+.root[data-compact-cards] {
+  container: tableau / inline-size;
+}
+@container tableau (max-width: 44rem) {
+  .root[data-compact-cards] .table {
+    display: block;
+    min-width: 0;
+  }
+  .root[data-compact-cards] .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .root[data-compact-cards] .table tbody {
+    display: block;
+  }
+  .root[data-compact-cards] .table tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-4);
+    padding: var(--sp-3) var(--tableau-gutter, var(--sp-5));
+    border-bottom: 1px solid var(--border);
+  }
+  .root[data-compact-cards] .table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .root[data-compact-cards] .table td:is(*, :not(:first-child):not(:last-child)) {
+    display: block;
+    order: 2;
+    width: auto;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  /* Read aloud, no longer shown. */
+  .root[data-compact-cards] .table td[data-label]::before {
+    content: attr(data-label) ' : ';
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .root[data-compact-cards] .table td.check:is(*, :not(:first-child):not(:last-child)) {
+    order: 0;
+  }
+  .root[data-compact-cards] .table td[data-card='title']:is(*, :not(:first-child):not(:last-child)) {
+    order: 1;
+    flex: 1 1 calc(100% - 9rem);
+    min-width: 0;
+  }
+  .root[data-compact-cards] .table td[data-card='end']:is(*, :not(:first-child):not(:last-child)) {
+    order: 1;
+    margin-left: auto;
+  }
+}
+/* On a phone, the name keeps the whole line and the buttons end the next one. */
+@container tableau (max-width: 30rem) {
+  .root[data-compact-cards] .table td[data-card='title']:is(*, :not(:first-child):not(:last-child)) {
+    flex-basis: calc(100% - 3rem);
+  }
+  /* The box to tick stays on the line of the name. */
+  .root[data-compact-cards] .table td.check + td[data-card='title']:is(*, :not(:first-child):not(:last-child)) {
+    flex-basis: calc(100% - 5rem);
+  }
+  .root[data-compact-cards] .table td[data-card='end']:is(*, :not(:first-child):not(:last-child)) {
+    order: 3;
+  }
+}

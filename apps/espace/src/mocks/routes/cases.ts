@@ -2112,7 +2112,7 @@ export const caseHandlers = [
     '/api/cases/:id/contact-suggestions',
     acting((item, session) => {
       if (item.identifier === 'Particulier')
-        return HttpResponse.json({ state: 'NOT_A_COMPANY', checkedAt: null, search: 'NONE', searchedAt: null, emails: [], phones: [] });
+        return HttpResponse.json({ state: 'NOT_A_COMPANY', checkedAt: null, search: 'NONE', searchedAt: null, failure: null, emails: [], phones: [] });
       const known = detailOf(item, session).contacts.map((contact) => contact.value.replace(/\s/gu, '').toLowerCase());
       const fresh = (values: string[]) => values.filter((value) => !known.includes(value));
       return HttpResponse.json({
@@ -2120,6 +2120,7 @@ export const caseHandlers = [
         checkedAt: '2026-12-22T09:00:00.000Z',
         search: closed(item) ? 'NONE' : contactSearches.has(item.id) ? 'READ' : 'READY',
         searchedAt: contactSearches.has(item.id) ? '2026-12-22T09:00:00.000Z' : null,
+        failure: null,
         emails: fresh(['paul.garnier@societe-exemple.example', 'contact@societe-exemple.example']),
         phones: fresh([...(contactSearches.has(item.id) ? ['0478000002'] : []), '0478000001']),
       });

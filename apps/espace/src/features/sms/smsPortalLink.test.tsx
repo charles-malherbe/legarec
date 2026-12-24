@@ -38,3 +38,16 @@ describe('a new SMS', () => {
     expect((await call('cl', `/sms/${thread.id}/messages`, { text: 'Votre espace : paiement.legarec.fr' })).status).toBe(204);
   });
 });
+
+describe('no conversation to show (24/12/2026)', () => {
+  it('keeps the frame as tall as its message, without an empty heading', async () => {
+    openAs('cl', '/sms');
+    const list = await screen.findByRole('region', { name: 'Conversations' });
+    expect(await within(list).findByText(/affichées?$/u)).toBeVisible();
+    expect(list.parentElement).not.toHaveAttribute('data-empty');
+    await userEvent.type(screen.getByRole('searchbox'), 'zzzz');
+    expect(await screen.findByText(/Vérifiez l’orthographe/u)).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Conversations' }).parentElement).toHaveAttribute('data-empty');
+    expect(screen.queryByText(/affichées?$/u)).toBeNull();
+  });
+});
