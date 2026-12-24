@@ -101,7 +101,7 @@ export default function Home() {
         {today.length > 0 && (
           <View style={{ paddingHorizontal: 16, gap: 10 }}>
             <Txt kind="heading">À traiter</Txt>
-            <Tiles items={today} />
+            <Tiles compact items={today} />
           </View>
         )}
         {home.isPending ? (

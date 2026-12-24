@@ -51,16 +51,17 @@ export function Initials({ name, size = 52, bg = 'marine' }: { name: string; siz
 }
 
 /** Two to a row, one when the text is enlarged. */
-export const Tiles = ({ items }: { items: MenuItem[] }) => (
+export const Tiles = ({ items, compact = false }: { items: MenuItem[]; compact?: boolean }) => (
   <View style={local.tiles}>
     {items.map((item) => (
-      <Tile key={item.path} item={item} />
+      <Tile key={item.path} item={item} compact={compact} />
     ))}
   </View>
 );
 
-function Tile({ item }: { item: MenuItem }) {
+function Tile({ item, compact }: { item: MenuItem; compact: boolean }) {
   const colors = useColors();
+  const mark = item.count ? <Counter value={item.count} action={item.action} /> : item.outside && <Icon name="external" size={16} color="text-3" />;
   return (
     <View style={[local.tile, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Pressable
@@ -68,13 +69,25 @@ function Tile({ item }: { item: MenuItem }) {
         accessibilityLabel={spoken(item)}
         onPress={() => open(item.path)}
         android_ripple={{ color: colors['surface-3'] }}
-        style={local.press}
+        style={compact ? local.line : local.press}
       >
-        <View style={css.between}>
-          <Disc icon={item.icon} />
-          {item.count ? <Counter value={item.count} action={item.action} /> : item.outside && <Icon name="external" size={16} color="text-3" />}
-        </View>
-        <Txt kind="strong">{item.label}</Txt>
+        {compact ? (
+          <>
+            <Disc icon={item.icon} size={32} />
+            <Txt kind="strong" style={css.grow}>
+              {item.label}
+            </Txt>
+            {mark}
+          </>
+        ) : (
+          <>
+            <View style={css.between}>
+              <Disc icon={item.icon} />
+              {mark}
+            </View>
+            <Txt kind="strong">{item.label}</Txt>
+          </>
+        )}
       </Pressable>
     </View>
   );
@@ -85,5 +98,6 @@ const local = StyleSheet.create({
   counter: { minWidth: 26, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, alignItems: 'center' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tile: { flexGrow: 1, flexBasis: '45%', borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, overflow: 'hidden' },
+  line: { flexGrow: 1, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10 },
   press: { flexGrow: 1, minHeight: 96, justifyContent: 'space-between', gap: 10, padding: 14 },
 });

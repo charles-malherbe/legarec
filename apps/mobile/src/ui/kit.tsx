@@ -366,7 +366,7 @@ export const css = StyleSheet.create({
   stat: { flexGrow: 1, flexBasis: '45%', borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 14, gap: 2 },
   fit: { flexShrink: 1 },
   fact: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 16 },
-  value: { flexShrink: 1, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  value: { flexShrink: 1, fontVariant: ['tabular-nums'] },
   chipsBox: { flexGrow: 0 },
   chips: { gap: 8, paddingHorizontal: 16, paddingVertical: 4 },
   chip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, borderWidth: 1 },

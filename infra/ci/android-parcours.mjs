@@ -288,9 +288,8 @@ const STEPS = {
       'reseau-revenu',
       async () => {
         shell('cmd', 'connectivity', 'airplane-mode', 'disable');
-        await wait(8000);
-        await tap('Réessayer');
-        await see('Mot de passe oublié', 40);
+        // By itself: nobody presses « Réessayer ».
+        await see('Mot de passe oublié', 60);
       },
     ],
   ],
