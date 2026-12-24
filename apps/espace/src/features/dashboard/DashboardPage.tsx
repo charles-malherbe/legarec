@@ -33,6 +33,7 @@ import {
   type AvatarProps,
   type IconName,
   type Tone,
+  TexteIdentifiants,
 } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type CSSProperties } from 'react';
@@ -170,8 +171,12 @@ export function DashboardPage() {
                     <li key={item.id} className={css.priority} data-done={item.done || undefined}>
                       <Case hideLabel label={`Marquer « ${item.title} » comme fait`} checked={item.done} onToggle={(next) => void toggle(item.id, next)} />
                       <div className={css.text}>
-                        <span className={css.title}>{item.title}</span>
-                        <span className={css.meta}>{item.meta}</span>
+                        <span className={css.title}>
+                          <TexteIdentifiants text={item.title} />
+                        </span>
+                        <span className={css.meta}>
+                          <TexteIdentifiants text={item.meta} />
+                        </span>
                       </div>
                       <span className={css.tag}>
                         <Badge label={item.tag} tone={STATUS_TONE[item.tone]} />

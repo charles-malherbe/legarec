@@ -41,6 +41,7 @@ import {
   LienTelephone,
   Onglets,
   PageHeader,
+  TexteIdentifiants,
   useConfirm,
   useToast,
   type IconName,
@@ -480,7 +481,11 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                     </div>
                     <div>
                       <dt>Premier courrier</dt>
-                      <dd>{recipient.firstLetter ? `${recipient.firstLetter.reference} du ${formatDate(recipient.firstLetter.date)}` : 'Aucun enregistré'}</dd>
+                      <dd>
+                        <TexteIdentifiants
+                          text={recipient.firstLetter ? `${recipient.firstLetter.reference} du ${formatDate(recipient.firstLetter.date)}` : 'Aucun enregistré'}
+                        />
+                      </dd>
                     </div>
                     <div>
                       <dt>Dernière relance</dt>

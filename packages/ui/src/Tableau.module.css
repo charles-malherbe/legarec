@@ -64,7 +64,17 @@
 .table tr[data-clickable] {
   cursor: pointer;
 }
-.table tr[data-active] {
+/* The lightest grey: the pastel badges stay in sight on it. The row under the pointer turns blue, as neither of the two. */
+.table tr[data-striped] {
+  background: var(--surface-2);
+}
+@media (hover: hover) {
+  .root[data-striped] .table tbody tr[data-clickable]:hover,
+  .root[data-striped] .table tbody tr[data-row-opens][data-row-opens]:not([data-active]):hover {
+    background: var(--bleu-pale);
+  }
+}
+.table tr[data-active][data-active] {
   background: var(--bleu-pale);
 }
 .check {

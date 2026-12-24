@@ -367,6 +367,7 @@ export function CasesPage() {
           opens="name"
           hideCaption
           narrowCards
+          striped
           tight
           bordered={false}
           rows={rows}

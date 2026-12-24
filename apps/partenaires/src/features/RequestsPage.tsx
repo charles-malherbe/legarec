@@ -8,7 +8,7 @@ import {
   type PortalRequest,
 } from '@legarec/contracts';
 import { ApiError, upload } from '@legarec/platform';
-import { Alerte, Bouton, Champ, DepotFichiers, EtatListe, useConfirm, useToast, usePages, PageHeader } from '@legarec/ui';
+import { Alerte, Bouton, Champ, DepotFichiers, EtatListe, useConfirm, useToast, usePages, PageHeader, TexteIdentifiants } from '@legarec/ui';
 import { useState } from 'react';
 import css from '../app/Portal.module.css';
 import { useApi, useChange } from '../app/data';
@@ -67,7 +67,9 @@ export function RequestsPage() {
                     {item.answer && (
                       <div className={css.quote} data-answer>
                         <strong>Votre réponse du {formatDate(item.answer.on)}</strong>
-                        <p>{item.answer.text}</p>
+                        <p>
+                          <TexteIdentifiants text={item.answer.text} />
+                        </p>
                         {item.answer.files > 0 && <small className={css.hint}>{filesText(item.answer.files)}</small>}
                       </div>
                     )}
@@ -91,7 +93,9 @@ function Asked({ item }: { item: PortalRequest }) {
       <p className={css.hint}>
         {item.debtor} · Dossier {item.reference} · demandée le {formatDate(item.askedOn)}
       </p>
-      <p className={css.quote}>{item.text}</p>
+      <p className={css.quote}>
+        <TexteIdentifiants text={item.text} />
+      </p>
     </>
   );
 }

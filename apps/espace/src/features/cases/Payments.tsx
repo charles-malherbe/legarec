@@ -141,7 +141,7 @@ export function PaymentsCard({ data }: { data: CaseDetail }) {
       details: [
         { k: 'Dossier', v: data.isIndividual ? fullName(data.name) : companyName(data.name) },
         { k: 'Montant', v: euros(payment.amount) },
-        ...(payment.chequeNumber ? [{ k: 'Chèque', v: payment.chequeNumber }] : []),
+        ...(payment.chequeNumber ? [{ k: 'Chèque', v: payment.chequeNumber, identifiers: [payment.chequeNumber] }] : []),
       ],
       onConfirm: async (reason) => {
         await change(`/cases/${data.id}/payments/${payment.id}`, { method: 'PUT', body: { status, reason, version: payment.version } });
@@ -168,7 +168,9 @@ export function PaymentsCard({ data }: { data: CaseDetail }) {
             key: 'method',
             label: 'Moyen',
             value: (row) =>
-              row.method === 'CHEQUE' ? { text: 'Chèque', sub: `${row.chequeNumber} · ${row.bank}` } : { text: 'Virement', sub: row.label ?? undefined },
+              row.method === 'CHEQUE'
+                ? { text: 'Chèque', sub: `${row.chequeNumber} · ${row.bank}`, subIdentifiers: [row.chequeNumber ?? ''] }
+                : { text: 'Virement', sub: row.label ?? undefined },
           },
           {
             key: 'amount',

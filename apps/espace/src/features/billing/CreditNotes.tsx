@@ -526,7 +526,9 @@ function Form({
               </span>
               <span className={`${layout.text} ${css.right}`}>
                 <strong className={css.kind}>Avoir</strong>
-                <span>{data.nextNumber} (provisoire)</span>
+                <span>
+                  <Identifiant value={data.nextNumber} /> (provisoire)
+                </span>
                 <span>Paris, le {formatLongDate(new Date())}</span>
               </span>
             </header>
