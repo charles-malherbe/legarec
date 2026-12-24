@@ -5,7 +5,7 @@ import { Logo, Sidebar, Topbar, useToast } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { native, onNative } from '../native/bridge';
+import { appWindow, native, onNative } from '../native/bridge';
 import { caseOf } from '../native/feel';
 import { onSaved } from '../native/host';
 import { AboutContext } from './about';
@@ -44,6 +44,30 @@ function useRefresh(): () => void {
     return () => document.removeEventListener('keydown', onKey);
   }, []);
   return () => run.current();
+}
+
+/** The keys of a software on Windows; on a Mac, the menu bar has them. */
+function useKeys(mac: boolean): void {
+  const navigate = useNavigate();
+  const run = useRef<(event: KeyboardEvent) => boolean>(() => false);
+  useEffect(() => {
+    run.current = (event) => {
+      const { key, altKey, ctrlKey, shiftKey } = event;
+      if (altKey && !ctrlKey && !shiftKey && (key === 'ArrowLeft' || key === 'ArrowRight')) void navigate(key === 'ArrowLeft' ? -1 : 1);
+      else if (ctrlKey && !altKey && !shiftKey && key.toLowerCase() === 'w') void appWindow().close();
+      else if (ctrlKey && !altKey && !shiftKey && key === ',') native.openPage('/compte?onglet=preferences');
+      else return false;
+      return true;
+    };
+  });
+  useEffect(() => {
+    if (mac) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (run.current(event)) event.preventDefault();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [mac]);
 }
 
 function useSavedFiles(): void {
@@ -85,6 +109,7 @@ function useMenus(refresh: () => void): void {
       const key = caseOf(pathname);
       if (action === 'search') void navigate(pathname + search, { state: { search: true } });
       else if (action === 'back') void navigate(-1);
+      else if (action === 'forward') void navigate(1);
       else if (action === 'reload') refresh();
       else if (action === 'keys') document.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true }));
       else if (action === 'window' && key) native.openCase(key);
@@ -100,6 +125,7 @@ export function DesktopFrame({ sidebar, topbar, density, children }: FrameProps)
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useFrame(44);
   useMenus(useRefresh());
+  useKeys(mac);
   useSavedFiles();
   const lead = (
     <span data-dark data-tauri-drag-region="deep" className={css.brand} data-mac={mac || undefined}>
@@ -134,6 +160,7 @@ export function CaseFrame({ density, children }: FrameProps) {
   const { data } = useApi(caseDetail, `/cases/${key}`, { enabled: !!key });
   useFrame(36);
   useRefresh();
+  useKeys(mac);
   useSavedFiles();
   // Another page belongs to the main window; the case stays in this one.
   useEffect(() => {

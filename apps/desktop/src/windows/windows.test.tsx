@@ -2,13 +2,15 @@ import { App } from '@legarec/espace/src/app/App';
 import { HostContext } from '@legarec/espace/src/app/host';
 import { setAccount } from '@legarec/espace/src/mocks/state';
 import { mockApi } from '@legarec/espace/src/testing';
+import { setNativeHost } from '@legarec/platform';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CasePane } from '../frame/CasePane';
 import { DesktopFrame } from '../frame/DesktopFrame';
-import { answers, asked, forgetNative, say } from '../testing/native';
+import { installHost } from '../native/host';
+import { answerOf, answers, asked, forgetNative, say } from '../testing/native';
 import { CallWindow } from './CallWindow';
 import { QuickSearch } from './QuickSearch';
 import { UpdateWindow } from './UpdateWindow';
@@ -22,7 +24,10 @@ vi.mock('@tauri-apps/api/webviewWindow', async () => {
 mockApi();
 const commands = (command: string) => asked.filter((item) => item.command === command).map((item) => item.args);
 beforeEach(() => setAccount('cl'));
-afterEach(forgetNative);
+afterEach(() => {
+  forgetNative();
+  setNativeHost(null);
+});
 
 const openApplication = (path: string) =>
   render(
@@ -60,6 +65,37 @@ describe('the main window', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Créanciers' })).toBeVisible();
     act(() => say('do', 'search'));
     expect(await screen.findByRole('dialog')).toBeVisible();
+  });
+});
+
+describe('the keys of a software, on Windows', () => {
+  it('go back and forth, open the preferences and close the window', async () => {
+    openApplication('/debiteurs');
+    await screen.findByRole('heading', { level: 1, name: 'Débiteurs' });
+    act(() => say('go', '/creanciers'));
+    await screen.findByRole('heading', { level: 1, name: 'Créanciers' });
+    await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Débiteurs' })).toBeVisible();
+    await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Créanciers' })).toBeVisible();
+    await userEvent.keyboard('{Control>},{/Control}');
+    expect(commands('open_page')).toEqual([{ page: '/compte?onglet=preferences' }]);
+    await userEvent.keyboard('{Control>}w{/Control}');
+    expect(commands('close')).toHaveLength(1);
+  });
+});
+
+describe('the sign-in', () => {
+  it('has nothing of a site: no presentation, no other portal, no legal foot', async () => {
+    setAccount('none');
+    installHost();
+    answers.request = () => answerOf(401, { code: 'UNAUTHENTICATED' });
+    openApplication('/');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Connexion à l’espace Legarec' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Aide à la connexion' })).toBeVisible();
+    expect(screen.queryByText(/partenaires\.legarec\.fr/u)).toBeNull();
+    expect(screen.queryByText('Appels, relances et dossiers, au même endroit.')).toBeNull();
+    expect(screen.queryByText('Mentions légales')).toBeNull();
   });
 });
 

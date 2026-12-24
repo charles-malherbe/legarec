@@ -66,6 +66,20 @@ pub fn about(app: AppHandle) -> About {
     About { version: app.package_info().version.to_string(), mac: cfg!(target_os = "macos"), preferences: preferences::shown(&app) }
 }
 
+/// The first screen of this window is drawn.
+#[tauri::command]
+pub fn ready(window: WebviewWindow) {
+    windows::ready(&window);
+}
+
+/// The colour of the page, seen for an instant while a window grows: that of the theme, never white.
+#[tauri::command]
+pub fn paint(window: WebviewWindow, red: u8, green: u8, blue: u8) {
+    if !matches!(window.label(), windows::SEARCH | windows::CALL) {
+        let _ = window.set_background_color(Some(tauri::webview::Color(red, green, blue, 255)));
+    }
+}
+
 /// Writes a file of the API in « Téléchargements », never over another one. The name it took.
 #[tauri::command]
 pub async fn save_file(app: AppHandle, request: Request<'_>) -> Result<String, &'static str> {

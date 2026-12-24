@@ -5,8 +5,9 @@ use crate::{
     state::{App, lock},
 };
 use legarec_core::addresses::{is_case_key, is_page};
+use std::{sync::atomic::Ordering, time::Duration};
 use tauri::{
-    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, Url, UserAttentionType, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
     webview::{NewWindowResponse, PageLoadEvent},
 };
 
@@ -16,6 +17,7 @@ pub const CALL: &str = "appel";
 const CASE: &str = "dossier-";
 /// Between a small window and the edge of the screen.
 const MARGIN: f64 = 16.0;
+const LATE: Duration = Duration::from_secs(5);
 
 type Builder<'a> = WebviewWindowBuilder<'a, tauri::Wry, AppHandle>;
 
@@ -31,6 +33,12 @@ fn window<'a>(app: &'a AppHandle, label: &str, page: &str) -> Builder<'a> {
         .visible(false)
         // No reload, search nor print of a browser: the screens have their own keys. Ctrl + C and the like stay.
         .browser_accelerator_keys(false)
+        // Edge would keep the names typed in a form, and offer them again.
+        .general_autofill_enabled(false)
+        // « Débiteurs · Legarec »: the name of the page in the taskbar, in Alt + Tab and in Mission Control.
+        .on_document_title_changed(|window, title| {
+            let _ = window.set_title(&title);
+        })
         .disable_drag_drop_handler()
         .on_navigation(move |url| {
             let ours = is_ours(url);
@@ -55,7 +63,11 @@ fn window<'a>(app: &'a AppHandle, label: &str, page: &str) -> Builder<'a> {
 /// The title bar is drawn by the screens; macOS keeps its three buttons over it, Windows gives its own to the page.
 fn framed(builder: Builder<'_>) -> Builder<'_> {
     #[cfg(target_os = "macos")]
-    let builder = builder.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true).traffic_light_position(tauri::LogicalPosition::new(16.0, 22.0));
+    let builder = builder
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true)
+        .traffic_light_position(tauri::LogicalPosition::new(16.0, 22.0))
+        .allow_link_preview(false);
     #[cfg(not(target_os = "macos"))]
     let builder = builder.decorations(false).shadow(true);
     builder
@@ -74,36 +86,82 @@ fn floating(builder: Builder<'_>, width: f64, height: f64) -> Builder<'_> {
         .skip_taskbar(true)
 }
 
+/// Only the main window at first: each window is an engine of its own, and the start waits for none of the others.
 pub fn build(app: &AppHandle, discreet: bool) -> tauri::Result<()> {
+    // Started with the computer, it waits in the notification area.
+    app.state::<App>().main_awaited.store(!discreet, Ordering::Relaxed);
     let main = framed(window(app, MAIN, "/"))
         .inner_size(1280.0, 800.0)
         .min_inner_size(1040.0, 640.0)
         .center()
-        .on_page_load(move |window, load| {
-            // Shown once drawn: never a white window first. Started with the computer, it waits in the notification area.
-            if !discreet && load.event() == PageLoadEvent::Finished && !window.is_visible().unwrap_or(false) {
-                let _ = window.show();
+        .on_page_load(|window, load| {
+            if load.event() != PageLoadEvent::Finished {
+                return;
             }
+            // Should its first screen never come, a window that says nothing is still better than none.
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(LATE).await;
+                ready(&window);
+            });
         })
         .build()?;
-    let app_ = app.clone();
+    let app = app.clone();
     main.on_window_event(move |event| {
         if let WindowEvent::CloseRequested { api, .. } = event {
             api.prevent_close();
-            hide(&app_, MAIN);
-            still_active(&app_);
+            hide(&app, MAIN);
+            still_active(&app);
         }
     });
-    let search = floating(window(app, SEARCH, "/"), 620.0, 440.0).center().build()?;
-    let app_ = app.clone();
+    Ok(())
+}
+
+fn build_search(app: &AppHandle) {
+    let Ok(search) = floating(window(app, SEARCH, "/"), 620.0, 440.0).center().build() else { return };
+    let app = app.clone();
     search.on_window_event(move |event| {
         if matches!(event, WindowEvent::Focused(false)) {
-            hide(&app_, SEARCH);
+            hide(&app, SEARCH);
         }
     });
-    // It does not take the keyboard from what is being typed elsewhere.
-    floating(window(app, CALL, "/"), 380.0, 340.0).focused(false).build()?;
-    Ok(())
+}
+
+/// The first screen of a window is drawn: it is shown now, never white first. A page read again changes nothing.
+pub fn ready(window: &WebviewWindow) {
+    let app = window.app_handle();
+    let state = app.state::<App>();
+    match window.label() {
+        MAIN => {
+            if state.main_awaited.swap(false, Ordering::Relaxed) {
+                bring(window);
+            }
+            // The quick search answers at once: made ready once the main window no longer needs the computer.
+            if app.get_webview_window(SEARCH).is_none() {
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    tokio::time::sleep(LATE).await;
+                    if app.get_webview_window(SEARCH).is_none() {
+                        build_search(&app);
+                    }
+                });
+            }
+        }
+        SEARCH => {
+            if state.search_awaited.swap(false, Ordering::Relaxed) && lock(&state.session).open {
+                bring(window);
+            }
+        }
+        CALL => {
+            if lock(&state.signals).call.is_some() {
+                ring(window);
+            }
+        }
+        _ => {
+            if !window.is_visible().unwrap_or(false) {
+                bring(window);
+            }
+        }
+    }
 }
 
 pub fn hide(app: &AppHandle, label: &str) {
@@ -150,13 +208,7 @@ pub fn open_case(app: &AppHandle, key: &str) {
         Some(at) => builder.position(at.x + 60.0 + shift, at.y + 50.0 + shift),
         None => builder.center(),
     };
-    let _ = builder
-        .on_page_load(|window, load| {
-            if load.event() == PageLoadEvent::Finished {
-                bring(&window);
-            }
-        })
-        .build();
+    let _ = builder.build();
 }
 
 pub fn close_cases(app: &AppHandle) {
@@ -168,14 +220,21 @@ pub fn close_cases(app: &AppHandle) {
 }
 
 pub fn toggle_search(app: &AppHandle) {
-    let Some(window) = app.get_webview_window(SEARCH) else { return };
-    if window.is_visible().unwrap_or(false) {
+    let search = app.get_webview_window(SEARCH);
+    if search.as_ref().is_some_and(|window| window.is_visible().unwrap_or(false)) {
         return hide(app, SEARCH);
     }
     // Nobody is signed in, or the screen is locked: the main window says so.
     if !lock(&app.state::<App>().session).open {
         return show_main(app);
     }
+    let Some(window) = search else {
+        app.state::<App>().search_awaited.store(true, Ordering::Relaxed);
+        let app = app.clone();
+        // From another thread: on Windows, a window built on the one of the events would wait for itself.
+        tauri::async_runtime::spawn(async move { build_search(&app) });
+        return;
+    };
     let _ = window.center();
     let _ = app.emit_to(SEARCH, "shown", ());
     bring(&window);
@@ -193,11 +252,25 @@ fn corner(window: &WebviewWindow) {
         window.set_position(PhysicalPosition::new(right(area.position.x, area.size.width, size.width), right(area.position.y, area.size.height, size.height)));
 }
 
+fn ring(window: &WebviewWindow) {
+    corner(window);
+    let _ = window.show();
+}
+
+/// Made at the first call: most of the extensions never ring here.
 pub fn show_call(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window(CALL) {
-        corner(&window);
-        let _ = window.show();
+    if let Some(main) = app.get_webview_window(MAIN) {
+        // The taskbar, or the Dock, calls too.
+        let _ = main.request_user_attention(Some(UserAttentionType::Informational));
     }
+    if let Some(window) = app.get_webview_window(CALL) {
+        return ring(&window);
+    }
+    // It does not take the keyboard from what is being typed elsewhere.
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let _ = floating(window(&app, CALL, "/"), 380.0, 340.0).focused(false).build();
+    });
 }
 
 /// A small window takes the height of what it says: nothing invisible stays over the desktop.

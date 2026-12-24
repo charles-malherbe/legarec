@@ -338,6 +338,7 @@ export const ARTICLES: Article[] = [
               'Dans [Débiteurs](/debiteurs), un clic sur une ligne montre le dossier à droite ; un double-clic l’ouvre. Le bouton en haut du volet, ou le clic droit sur la ligne, l’ouvre dans sa propre fenêtre.',
               'Ctrl + Alt + L (⌥ ⌘ L sur Mac) ouvre la recherche rapide depuis n’importe quelle application.',
               'F5 relit les données de la page. Un fichier exporté va dans votre dossier Téléchargements.',
+              'Sur Windows : Alt + ← et Alt + → pour la page précédente ou suivante, Ctrl + W pour fermer la fenêtre, Ctrl + , pour vos préférences. Sur Mac, ces commandes sont dans la barre des menus.',
             ],
           },
         ],

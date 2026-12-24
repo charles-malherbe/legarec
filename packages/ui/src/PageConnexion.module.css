@@ -21,6 +21,35 @@
   justify-content: space-between;
   gap: var(--sp-10);
 }
+/* The sign-in of the desktop application: one card on the navy of the firm. */
+.application {
+  box-sizing: border-box;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-6);
+  padding: var(--sp-10) var(--sp-6) var(--sp-6);
+  background: radial-gradient(120% 70% at 0% 0%, var(--encre-glow) 0%, transparent 65%), var(--encre);
+  color: var(--text);
+}
+.sheet {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 428px;
+  padding: var(--sp-6);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+.sheet[data-wide] {
+  max-width: 720px;
+}
+.application .tools,
+.application .tools a {
+  color: var(--on-dark-2);
+}
 .pitch {
   display: flex;
   flex-direction: column;
@@ -216,7 +245,7 @@
   gap: var(--sp-1h);
   align-items: flex-start;
 }
-.root .heading h1 {
+:is(.root, .application) .heading h1 {
   margin: 0;
   font-size: var(--fs-2xl);
   letter-spacing: -0.02em;

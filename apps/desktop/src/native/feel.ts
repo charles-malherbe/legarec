@@ -15,6 +15,22 @@ export function menuFor(target: Element, selection: string): ['text' | 'edit' | 
   return key ? ['case', key] : null;
 }
 
+/** « rgb(17, 24, 39) », as the engine writes the colour of an element; none when it is not a plain one. */
+export function colourOf(text: string): [number, number, number] | null {
+  const parts = /^rgb\((\d+), (\d+), (\d+)\)$/u.exec(text);
+  return parts && [Number(parts[1]), Number(parts[2]), Number(parts[3])];
+}
+
+/** The window itself takes the colour of the theme: seen for an instant at its edges while it grows. */
+export function paintTheWindow(): void {
+  const paint = () => {
+    const colour = colourOf(getComputedStyle(document.body).backgroundColor);
+    if (colour) native.paint(colour);
+  };
+  paint();
+  new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+}
+
 /**
  * What gives a web page away (24/12/2026, request of the user): the menu of a right click, a link or a picture that can be
  * dragged, a zoom at the wheel, a file dropped beside its place that replaces the screen, a link opened inside the window.

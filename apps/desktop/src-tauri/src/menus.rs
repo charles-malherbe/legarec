@@ -169,6 +169,7 @@ fn bar(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         ])
         .separator()
         .item(&keyed("do:back", "Page précédente", "Cmd+[")?)
+        .item(&keyed("do:forward", "Page suivante", "Cmd+]")?)
         .item(&keyed("do:reload", "Actualiser", "Cmd+R")?)
         .fullscreen_with_text("Plein écran")
         .build()?;
