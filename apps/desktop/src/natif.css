@@ -1,0 +1,32 @@
+/* What makes the screens those of an application (24/12/2026, request of the user): nothing to select in what is pressed,
+   the arrow of the system, thin scroll bars, and no page that bounces. The amounts, names and texts stay selectable. */
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body {
+  cursor: default;
+}
+:is(nav, header, footer, thead, label, button, summary, h1, h2, h3, [role='tab'], [role='tablist'], [role='menu'], [role='listbox'], [role='search']) {
+  user-select: none;
+  -webkit-user-select: none;
+}
+:is(button, summary, select, label, [role='button'], [role='tab'], [role='menuitem'], [role='option'], nav a, tr a):not(:disabled) {
+  cursor: default;
+}
+a,
+img {
+  -webkit-user-drag: none;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+/* The small windows draw their own edges: the system shows nothing around them. */
+html[data-window='small'],
+html[data-window='small'] body {
+  background: transparent !important;
+}

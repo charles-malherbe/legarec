@@ -1,0 +1,49 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Legarec",
+  "version": "1.0.0",
+  "identifier": "fr.legarec.bureau",
+  "build": {
+    "beforeBuildCommand": "pnpm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "macOSPrivateApi": true,
+    "windows": [],
+    "security": {
+      "capabilities": ["windows"],
+      "dangerousDisableAssetCspModification": ["style-src"],
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' data: blob: https://media.legarec.fr",
+        "media-src": "blob:",
+        "font-src": "'self'",
+        "worker-src": "'self' blob:",
+        "connect-src": "'self' ipc: http://ipc.localhost https://data.geopf.fr https://geo.api.gouv.fr https://recherche-entreprises.api.gouv.fr https://data-api.ecb.europa.eu https://calendrier.api.gouv.fr",
+        "frame-src": "'self' blob:",
+        "object-src": "'none'",
+        "base-uri": "'none'",
+        "form-action": "'none'"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "app", "dmg"],
+    "publisher": "Legarec",
+    "category": "Business",
+    "copyright": "Legarec",
+    "shortDescription": "Legarec, application de bureau",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": { "installMode": "currentUser", "languages": ["French"], "displayLanguageSelector": false }
+    },
+    "macOS": { "minimumSystemVersion": "12.0", "signingIdentity": "-", "hardenedRuntime": true }
+  },
+  "plugins": {
+    "updater": { "pubkey": "", "endpoints": [] }
+  }
+}

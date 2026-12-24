@@ -1,0 +1,75 @@
+.root {
+  --target: 34px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  height: 58px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--border);
+}
+.head input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: 400 var(--fs-lg) var(--font-text);
+}
+.head input::placeholder {
+  color: var(--text-3);
+}
+.hits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hits:not(:empty) {
+  padding: var(--sp-2);
+}
+.hit {
+  display: flex;
+  flex-direction: column;
+  padding: 9px var(--sp-3);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-base);
+}
+.hit[aria-selected='true'] {
+  background: var(--bleu-pale);
+}
+.hit strong {
+  font-weight: 600;
+}
+.sub {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.none {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-base);
+}
+.none:not(:empty) {
+  padding: var(--sp-5);
+}
+.foot {
+  margin: 0;
+  padding: 9px var(--sp-5);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+/* Narrow without being a phone: the sizes of touch screens (tokens.css, under 768 px) are not for the mouse. */
+.root :is(button, input) {
+  min-height: 0;
+}

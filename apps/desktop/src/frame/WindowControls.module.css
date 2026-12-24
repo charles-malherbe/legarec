@@ -1,0 +1,43 @@
+.strip {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 12px;
+}
+.buttons {
+  position: fixed;
+  top: 0;
+  right: 0;
+  /* Above the windows of the screens (their overlay stops below the title bar all the same). */
+  z-index: 2000;
+  display: flex;
+}
+.buttons button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: var(--title-bar, 32px);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+}
+.buttons button:hover {
+  background: var(--surface-3);
+  filter: none;
+}
+.buttons button[data-close]:hover {
+  background: var(--solid-danger);
+  color: var(--on-primary);
+}
+:global(html[data-frame]) .strip {
+  display: none;
+}
+:global(html[data-frame]) .buttons button {
+  color: var(--on-dark-2);
+}
+:global(html[data-frame]) .buttons button:not([data-close]):hover {
+  background: var(--veil-18);
+}

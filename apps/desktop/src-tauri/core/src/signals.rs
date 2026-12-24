@@ -1,0 +1,124 @@
+//! What the API says while nobody looks: the counters of the icon, the notifications just received and the ringing call.
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+
+#[derive(Debug, Deserialize)]
+pub struct Shell {
+    pub counts: Counts,
+    #[serde(default)]
+    pub notifications: Vec<Notice>,
+}
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Counts {
+    #[serde(default)]
+    pub reminders_today: Option<u32>,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+pub struct Notice {
+    pub id: String,
+    pub text: String,
+    #[serde(default)]
+    pub meta: String,
+    pub href: String,
+    #[serde(default)]
+    pub unread: bool,
+}
+
+/// Beyond these, one notification says how many there are, as in the portal.
+const SAID: usize = 3;
+
+/// The notifications already there when the session opens say nothing; the next ones are said once each.
+#[derive(Debug, Default)]
+pub struct Seen(Option<BTreeSet<String>>);
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum News {
+    Each(Vec<Notice>),
+    Many(usize),
+}
+
+impl Seen {
+    pub fn fresh(&mut self, notices: &[Notice]) -> Option<News> {
+        let known = self.0.replace(self.0.iter().flatten().cloned().chain(notices.iter().map(|notice| notice.id.clone())).collect())?;
+        let fresh: Vec<Notice> = notices.iter().filter(|notice| notice.unread && !known.contains(&notice.id)).cloned().collect();
+        match fresh.len() {
+            0 => None,
+            count if count > SAID => Some(News::Many(count)),
+            _ => Some(News::Each(fresh)),
+        }
+    }
+
+    /// Another person, or nobody: what is there next was already there.
+    pub fn forget(&mut self) {
+        self.0 = None;
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Incoming {
+    pub call: Option<Call>,
+}
+/// A ringing call, as `GET /staff/calls/incoming` gives it.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Call {
+    pub case_id: String,
+    pub name: String,
+    pub company: String,
+    pub phone: String,
+    pub reference: String,
+    pub creditor: String,
+    pub last: String,
+}
+
+/// « 7 », « 99+ »: what the icon says of the reminders of the day; nothing at zero.
+pub fn badge(count: u32) -> Option<String> {
+    match count {
+        0 => None,
+        1..=99 => Some(count.to_string()),
+        _ => Some("99+".to_owned()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn notice(id: &str, unread: bool) -> Notice {
+        Notice { id: id.into(), text: id.into(), meta: String::new(), href: "/".into(), unread }
+    }
+
+    #[test]
+    fn says_each_notification_once() {
+        let mut seen = Seen::default();
+        assert_eq!(seen.fresh(&[notice("a", true)]), None);
+        assert_eq!(seen.fresh(&[notice("a", true)]), None);
+        assert_eq!(seen.fresh(&[notice("b", true), notice("c", false), notice("a", true)]), Some(News::Each(vec![notice("b", true)])));
+        assert_eq!(seen.fresh(&[notice("b", true)]), None);
+        let many: Vec<Notice> = (0..5).map(|id| notice(&id.to_string(), true)).collect();
+        assert_eq!(seen.fresh(&many), Some(News::Many(5)));
+        seen.forget();
+        assert_eq!(seen.fresh(&[notice("z", true)]), None);
+    }
+
+    #[test]
+    fn reads_the_answers_of_the_api() {
+        let shell: Shell = serde_json::from_str(
+            r#"{"creditors":[],"counts":{"remindersToday":7,"callQueue":24},"notifications":[{"id":"n","kind":"PAYMENT","text":"t","meta":"m","href":"/debiteurs/1","unread":true}],"recentCases":[]}"#,
+        )
+        .expect("the shell");
+        assert_eq!(shell.counts.reminders_today, Some(7));
+        assert_eq!(shell.notifications.len(), 1);
+        assert!(serde_json::from_str::<Incoming>(r#"{"call":null}"#).expect("no call").call.is_none());
+        let ringing = r#"{"call":{"caseId":"1","name":"n","company":"c","phone":"p","reference":"r","creditor":"k","last":"l"}}"#;
+        assert_eq!(serde_json::from_str::<Incoming>(ringing).expect("a call").call.map(|call| call.case_id), Some("1".into()));
+    }
+
+    #[test]
+    fn counts_on_the_icon() {
+        assert_eq!(badge(0), None);
+        assert_eq!(badge(7).as_deref(), Some("7"));
+        assert_eq!(badge(120).as_deref(), Some("99+"));
+    }
+}

@@ -1,0 +1,158 @@
+import { caseDetail } from '@legarec/contracts';
+import { useApi } from '@legarec/espace/src/app/data';
+import type { FrameProps } from '@legarec/espace/src/app/host';
+import { Logo, Sidebar, Topbar, useToast } from '@legarec/ui';
+import { useQueryClient } from '@tanstack/react-query';
+import { use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router';
+import { native, onNative } from '../native/bridge';
+import { caseOf } from '../native/feel';
+import { onSaved } from '../native/host';
+import { AboutContext } from './about';
+import css from './Frame.module.css';
+import { PaneSlot } from './pane';
+import { StatusBar } from './StatusBar';
+
+/** The title bar is navy: the buttons of the window are white on it. */
+function useFrame(height: number): void {
+  useLayoutEffect(() => {
+    const { dataset, style } = document.documentElement;
+    dataset.frame = '';
+    style.setProperty('--title-bar', `${height}px`);
+    return () => {
+      delete dataset.frame;
+      style.removeProperty('--title-bar');
+    };
+  }, [height]);
+}
+
+/** « Actualiser » reads the data again, never the page: what is being typed stays. */
+function useRefresh(): () => void {
+  const client = useQueryClient();
+  const refresh = () => void client.invalidateQueries();
+  const run = useRef(refresh);
+  useEffect(() => {
+    run.current = refresh;
+  });
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'F5' && !((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'r')) return;
+      event.preventDefault();
+      run.current();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+  return () => run.current();
+}
+
+function useSavedFiles(): void {
+  const toast = useToast();
+  useEffect(
+    () =>
+      onSaved((name) =>
+        toast(
+          name
+            ? { message: 'Fichier enregistré dans Téléchargements.', action: { label: 'Ouvrir', run: () => native.openFile(name) } }
+            : { message: 'Le fichier n’a pas pu être enregistré. Vérifiez l’espace libre du disque.', tone: 'danger' },
+        ),
+      ),
+    [toast],
+  );
+}
+
+/** The page is the only part that scrolls; another page starts at its top. */
+function Page({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (box.current) box.current.scrollTop = 0;
+  }, [pathname]);
+  return (
+    <div ref={box} data-scroll-root className={css.scroll}>
+      {children}
+    </div>
+  );
+}
+
+/** What the menus of the system and the notifications ask of the main window. */
+function useMenus(refresh: () => void): void {
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  const act = useRef<(action: string) => void>(() => undefined);
+  useEffect(() => {
+    act.current = (action) => {
+      const key = caseOf(pathname);
+      if (action === 'search') void navigate(pathname + search, { state: { search: true } });
+      else if (action === 'back') void navigate(-1);
+      else if (action === 'reload') refresh();
+      else if (action === 'keys') document.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true }));
+      else if (action === 'window' && key) native.openCase(key);
+    };
+  });
+  useEffect(() => onNative<string>('do', (action) => act.current(action)), []);
+  useEffect(() => onNative<string>('go', (page) => void navigate(page)), [navigate]);
+}
+
+/** The window of the mock-up: the title bar with the search, the menu, the page, what is chosen beside it, the status bar. */
+export function DesktopFrame({ sidebar, topbar, density, children }: FrameProps) {
+  const { mac } = use(AboutContext);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useFrame(44);
+  useMenus(useRefresh());
+  useSavedFiles();
+  const lead = (
+    <span data-dark data-tauri-drag-region="deep" className={css.brand} data-mac={mac || undefined}>
+      <Logo size="sm" />
+    </span>
+  );
+  return (
+    <div className={css.root} data-density={density} data-mac={mac || undefined}>
+      <a href="#contenu" className={css.skip}>
+        Aller au contenu
+      </a>
+      <Topbar {...topbar} desktop={{ lead, searchKeys: mac ? '⌘ K' : 'Ctrl K' }} />
+      <div className={css.body}>
+        <Sidebar {...sidebar} desktop />
+        <PaneSlot value={slot}>
+          <Page>{children}</Page>
+        </PaneSlot>
+        <div ref={setSlot} className={css.slot} />
+      </div>
+      <StatusBar extension={topbar.account.extension} presence={topbar.presence.value} />
+    </div>
+  );
+}
+
+/** A case in its own window: its name and reference in the title bar, and nothing around the page. */
+export function CaseFrame({ density, children }: FrameProps) {
+  const { mac } = use(AboutContext);
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const key = caseOf(pathname);
+  const shown = useRef(pathname);
+  const { data } = useApi(caseDetail, `/cases/${key}`, { enabled: !!key });
+  useFrame(36);
+  useRefresh();
+  useSavedFiles();
+  // Another page belongs to the main window; the case stays in this one.
+  useEffect(() => {
+    if (key) {
+      shown.current = pathname;
+      return;
+    }
+    native.openPage(pathname + search);
+    void navigate(shown.current, { replace: true });
+  }, [key, pathname, search, navigate]);
+  return (
+    <div className={css.root} data-density={density}>
+      <header data-dark data-tauri-drag-region="deep" className={css.caseBar} data-mac={mac || undefined}>
+        <Logo size="sm" iconOnly label="" />
+        <span className={css.caseName}>{data ? `${data.name} · ${data.reference}` : 'Dossier'}</span>
+      </header>
+      <div className={css.body}>
+        <Page>{children}</Page>
+      </div>
+    </div>
+  );
+}
