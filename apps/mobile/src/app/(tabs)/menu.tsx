@@ -12,12 +12,12 @@ import type { IconName } from '../../ui/icons';
 const HERE: [label: string, path: Href, icon: IconName][] = [
   ['Relances', '/relances', 'calendar'],
   ['Échéanciers', '/echeanciers', 'euro'],
+  ['Appels', '/appels', 'phone'],
   ['Rechercher', '/recherche', 'search'],
   ['Notifications', '/notifications', 'bell'],
 ];
 /** Pages of the web portal that the application does not have yet (docs/application-mobile.md, « Écrans »). */
 const WEB: [label: string, path: string, icon: IconName][] = [
-  ['Appels', '/appels', 'phone'],
   ['E-mails', '/e-mails', 'mail'],
   ['SMS', '/sms', 'message'],
   ['Documents', '/documents', 'file'],

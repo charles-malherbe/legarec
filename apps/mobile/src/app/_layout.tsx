@@ -88,6 +88,8 @@ function Pages() {
       <Stack.Screen name="relances" options={{ title: 'Relances' }} />
       <Stack.Screen name="echeanciers/index" options={{ title: 'Échéanciers' }} />
       <Stack.Screen name="echeanciers/[id]" options={{ title: 'Échéancier' }} />
+      <Stack.Screen name="appels/index" options={{ title: 'Appels' }} />
+      <Stack.Screen name="appels/[id]" options={{ title: 'Appel' }} />
     </Stack>
   );
 }

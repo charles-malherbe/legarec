@@ -1,6 +1,8 @@
 import {
   accessCodeResponse,
   agenda,
+  callCampaigns,
+  callsData,
   caseChoices,
   caseCommentCreated,
   caseComments,
@@ -25,6 +27,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import { newDraft, sheetOf } from '../features/calls/sheet';
 import { client } from '../lib/client';
 import { DEMO_ACCOUNTS, demoFetch } from './server';
 
@@ -61,6 +64,8 @@ describe('demonstration', () => {
       ['/sendings/uncertain', uncertainSendings],
       ['/cases/demo/comments', caseComments],
       ['/payment-plans', plansData],
+      ['/calls', callsData],
+      ['/calls/campaigns', callCampaigns],
     ])('answers every screen: %s', async (path, schema) => expect(await api(schema as z.ZodType, path)).toBeTruthy());
     it('finds a debtor from the list and from the search', async () => {
       const list = await api(caseList, '/cases/search?creditor=all&status=all&age=all&officer=all&page=1&size=25', {
@@ -149,6 +154,24 @@ describe('demonstration', () => {
       const request = requests.find((item) => item.kind === 'MANAGER')!;
       await put(`/payment-plans/requests/${request.id}`, { decision: 'APPROVED', reason: '', version: request.version });
       expect((await read()).requests.find((item) => item.id === request.id)?.decision).toBe('APPROVED');
+    });
+    it('records the result of a call, takes it back, and calls a campaign', async () => {
+      const { targets } = await api(callsData, '/calls');
+      const [target] = targets;
+      const { sheet } = sheetOf({ ...newDraft(target!, '2026-12-24'), outcome: 'PROMISE_TO_PAY' }, target!, 'PROMISE_TO_PAY');
+      const outcome = async () => (await api(callsData, '/calls')).targets.find((item) => item.caseId === target!.caseId)?.doneOutcome;
+      await post(`/calls/${target!.caseId}/qualification`, sheet);
+      expect(await outcome()).toBe('PROMISE_TO_PAY');
+      await api(nothing, `/calls/${target!.caseId}/qualification`, { method: 'DELETE' });
+      expect(await outcome()).toBeNull();
+      const phone = target!.coordinates.find((item) => item.kind === 'PHONE')!;
+      await put(`/cases/${target!.caseId}/coordinates/${phone.id}`, { status: 'VERIFIED' });
+      const body = { name: 'Retards 90 j', minDaysLate: 90, minAmount: null, creditorId: null };
+      const { id } = await api(z.object({ id: z.string() }), '/calls/campaigns', { method: 'POST', body });
+      expect(await api(callsData, `/calls?campaign=${id}`)).toMatchObject({ campaign: 'Retards 90 j', campaignId: id });
+      await expect(post('/calls/campaigns', body)).rejects.toMatchObject({ status: 409 });
+      await put(`/calls/campaigns/${id}`, { archived: true });
+      expect((await api(callCampaigns, '/calls/campaigns')).campaigns.some((item) => item.id === id)).toBe(false);
     });
   });
 });

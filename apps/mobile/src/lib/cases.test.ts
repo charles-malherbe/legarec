@@ -13,6 +13,7 @@ describe('links of the server', () => {
     ['/creanciers/md/modifier', null],
     ['/relances', '/relances'],
     ['/echeanciers?onglet=clos', '/echeanciers'],
+    ['/appels', '/appels'],
     ['/documents', null],
     ['https://ailleurs.example/debiteurs/demo', null],
   ])('%s opens %s', (href, route) => expect(routeOf(href)).toBe(route));
