@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { answerOf, answers, asked, forgetNative, say } from '../testing/native';
 import { WindowChannel } from './channel';
-import { caseOf, menuFor } from './feel';
+import { caseOf, colourOf, menuFor } from './feel';
 import { installHost, onSaved } from './host';
 import { linkNow, send } from './transport';
 
@@ -96,5 +96,12 @@ describe('a right click', () => {
     expect(caseOf('/debiteurs/51233487100088')).toBe('51233487100088');
     expect(caseOf('/debiteurs')).toBeUndefined();
     expect(caseOf('/debiteurs/import')).toBeUndefined();
+  });
+});
+
+describe('the colour of the window', () => {
+  it('is the one of the page, when it is a plain one', () => {
+    expect(colourOf('rgb(17, 24, 39)')).toEqual([17, 24, 39]);
+    expect(colourOf('rgba(0, 0, 0, 0)')).toBeNull();
   });
 });

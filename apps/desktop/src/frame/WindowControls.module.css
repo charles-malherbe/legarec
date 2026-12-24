@@ -41,3 +41,10 @@
 :global(html[data-frame]) .buttons button:not([data-close]):hover {
   background: var(--veil-18);
 }
+/* The sign-in screens are navy to the top of the window. */
+:global(html:has([data-application])) .buttons button {
+  color: var(--on-dark-2);
+}
+:global(html:has([data-application])) .buttons button:not([data-close]):hover {
+  background: var(--veil-18);
+}

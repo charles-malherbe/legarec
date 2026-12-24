@@ -26,6 +26,8 @@ const tell = (command: string, args?: Record<string, unknown>) => void invoke(co
 
 export const native = {
   about: () => invoke<About>('about'),
+  ready: () => tell('ready'),
+  paint: ([red, green, blue]: [number, number, number]) => tell('paint', { red, green, blue }),
   saveFile: (name: string, content: Uint8Array) => invoke<string>('save_file', content, { headers: { 'x-name': encodeURIComponent(name) } }),
   openFile: (name: string) => tell('open_file', { name }),
   openExternal: (url: string) => tell('open_external', { url }),

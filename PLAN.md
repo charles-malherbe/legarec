@@ -417,5 +417,6 @@ Demande de l'utilisateur : une application Android reliée au serveur, puis iPho
 ## Application de bureau Windows et Mac (24/12/2026)
 Demande de l'utilisateur, d'après la maquette Tauri. Détail et règles : `docs/application-bureau.md`.
 - [x] Lot 1 (`lot/application-bureau`) : application complète, notifications du système, construction et essai d'ouverture sur GitHub
+- [x] Lot 1 bis (`lot/bureau-natif`) : connexion, ouverture, titres et touches d'une application
 - [ ] Lot 2 : essai par le cabinet sur un vrai poste Windows et un vrai Mac, puis première version publiée et boutons de `/app` activés
 - [ ] Lot 3 : certificats (question 532), clé des mises à jour automatiques créée par le cabinet

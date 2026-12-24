@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::{
     collections::HashMap,
     path::PathBuf,
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard, PoisonError, atomic::AtomicBool},
     time::{Instant, SystemTime, UNIX_EPOCH},
 };
 use tauri_plugin_updater::Update;
@@ -48,6 +48,9 @@ pub struct App {
     pub files: Mutex<HashMap<String, PathBuf>>,
     pub update: Mutex<Option<(Update, Option<Vec<u8>>)>>,
     pub told_still_active: Mutex<bool>,
+    /// The main window, then the quick search, asked for before their first screen was drawn: shown as soon as it is.
+    pub main_awaited: AtomicBool,
+    pub search_awaited: AtomicBool,
 }
 
 impl App {
@@ -60,6 +63,8 @@ impl App {
             files: Mutex::default(),
             update: Mutex::default(),
             told_still_active: Mutex::default(),
+            main_awaited: AtomicBool::default(),
+            search_awaited: AtomicBool::default(),
         }
     }
 }

@@ -17,6 +17,11 @@
 - Pastille du nombre de notifications sur l'icône de la barre des tâches ou du Dock.
 - Fermer la fenêtre laisse Legarec dans la zone de notification ; « Quitter Legarec » arrête l'application.
 - Ni menu du navigateur au clic droit, ni zoom, ni rechargement de page, ni adresse au survol, ni sélection des menus et des boutons. Clic droit : menu du système (Copier, Coller, ou « Ouvrir le dossier » sur une ligne). F5 ou Ctrl+R relit les données.
+- **Ouverture** : une fenêtre reste cachée jusqu'à son premier écran dessiné (`ready`), et prend la couleur du thème (`paint`). Seule la fenêtre principale est créée au démarrage ; la recherche rapide est préparée cinq secondes après, la fenêtre d'appel au premier appel.
+- **Connexion** : une carte sur fond marine, sans la présentation, l'autre portail ni le pied de page du site (`PagePresentation`, quand un hôte natif est là).
+- La barre des tâches et Alt + Tab portent le nom de la page ; l'icône signale un appel et l'avancée d'une mise à jour.
+- Touches sur Windows : Alt + ← et → (page précédente, suivante), Ctrl + W (fermer la fenêtre), Ctrl + , (préférences). Sur Mac, elles sont dans la barre des menus.
+- Edge ne garde ni ne propose ce qui est tapé dans un formulaire.
 - Un fichier est écrit dans Téléchargements, sans remplacer un fichier du même nom. Un lien extérieur s'ouvre dans le navigateur.
 - Tout ce que la page demande au système passe par `apps/desktop/src/native/bridge.ts` : c'est la seule liste des commandes natives.
 

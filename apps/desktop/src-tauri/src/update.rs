@@ -1,8 +1,14 @@
 //! The updates: published on GitHub, signed by the firm, checked here before anything is installed. The private key is on
 //! the computer of the firm only; without its public half (`update-key.pub`), nothing is looked for.
-use crate::state::{App, lock};
+use crate::{
+    state::{App, lock},
+    windows,
+};
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{
+    AppHandle, Emitter, Manager,
+    window::{ProgressBarState, ProgressBarStatus},
+};
 use tauri_plugin_updater::UpdaterExt;
 
 const KEY: &str = include_str!("../update-key.pub");
@@ -45,13 +51,23 @@ pub async fn download_update(app: AppHandle) -> Outcome<()> {
             move |chunk, total| {
                 received += chunk;
                 let _ = told.emit("update", Progress { received, total });
+                on_the_icon(&told, total.and_then(|total| (received as u64 * 100).checked_div(total)));
             },
             || {},
         )
-        .await
-        .map_err(|_| "FAILED")?;
+        .await;
+    on_the_icon(&app, None);
+    let file = file.map_err(|_| "FAILED")?;
     *lock(&app.state::<App>().update) = Some((update, Some(file)));
     Ok(())
+}
+
+/// How far the download is, on the icon of the taskbar or of the Dock.
+fn on_the_icon(app: &AppHandle, percent: Option<u64>) {
+    if let Some(main) = app.get_webview_window(windows::MAIN) {
+        let status = if percent.is_some() { ProgressBarStatus::Normal } else { ProgressBarStatus::None };
+        let _ = main.set_progress_bar(ProgressBarState { status: Some(status), progress: percent });
+    }
 }
 
 /// Windows closes the application itself to install it; macOS replaces it, then starts it again.

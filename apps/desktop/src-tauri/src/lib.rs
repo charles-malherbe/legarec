@@ -51,6 +51,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::request,
             commands::about,
+            commands::ready,
+            commands::paint,
             commands::save_file,
             commands::open_file,
             commands::open_external,

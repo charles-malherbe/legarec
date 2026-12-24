@@ -1,3 +1,4 @@
+import { nativeHost } from '@legarec/platform';
 import { createContext, useContext, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useAffichageAppareil } from './affichage';
@@ -84,6 +85,23 @@ export function PageConnexion({ children, help = true }: { children: ReactNode; 
 export function PagePresentation({ children, kicker, headline, features, pills = PILLS, visual, wide, tools, footer }: PagePresentationProps) {
   // Display choices are remembered on the device before login (no session yet), then kept in the profile.
   const [shown, show] = useAffichageAppareil();
+  // The desktop application (24/12/2026): what is asked, in a window, without the presentation nor the foot of a site.
+  if (nativeHost())
+    return (
+      <div data-brand data-application className={css.application}>
+        <AnnonceDePage section={kicker} />
+        <div data-dark className={css.name}>
+          <Marque size="lg" />
+        </div>
+        <main className={css.sheet} data-wide={wide || undefined}>
+          {children}
+        </main>
+        <div data-dark className={css.tools}>
+          <BoutonsAffichage value={shown} onChange={show} />
+          {tools}
+        </div>
+      </div>
+    );
   return (
     <div data-brand className={css.root}>
       <section aria-label="Présentation" className={css.intro} data-dark>
