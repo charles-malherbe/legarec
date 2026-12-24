@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../lib/client';
 import { levelOf, weeksOf } from './activity';
+import { checkedEntry, EMPTY, foundIn, GONE, hostOf, opened, vaultFailure } from './entries';
 import { passwordErrors, rulesOf } from './password';
 
 describe('password', () => {
@@ -33,5 +34,35 @@ describe('activity', () => {
   it('is the darkest on the busiest day', () => {
     expect([0, 1, 5, 6, 20].map((value) => levelOf(value, 20))).toEqual([0, 1, 1, 2, 4]);
     expect(levelOf(0, 0)).toBe(0);
+  });
+});
+
+describe('vault', () => {
+  const entry = { id: 'v1', name: 'Impôts', site: 'https://www.impots.gouv.fr/accueil', login: 'cabinet', updatedOn: '2026-12-24T09:00:00.000Z' };
+  it('finds an entry by its name, its address or its login, without the accents', () => {
+    for (const query of ['', 'impots', ' IMPÔTS ', 'gouv', 'Cabinet']) expect(foundIn([entry], query)).toEqual([entry]);
+    expect(foundIn([entry], 'infogreffe')).toEqual([]);
+    expect([hostOf(entry.site), hostOf('')]).toEqual(['impots.gouv.fr', '']);
+  });
+  it('completes the address, and says what to correct', () => {
+    expect(checkedEntry({ ...EMPTY, name: ' Impôts ', site: 'www.impots.gouv.fr', password: ' secret ' }).body).toMatchObject({
+      name: 'Impôts',
+      site: 'https://www.impots.gouv.fr',
+      password: ' secret ',
+    });
+    expect(Object.keys(checkedEntry({ ...EMPTY, site: 'https://a:b@exemple.fr' }).errors ?? {}).sort()).toEqual(['name', 'password', 'site']);
+  });
+  it('asks once more for a password whose answer was lost, and only then', async () => {
+    const lost = vi.fn().mockRejectedValueOnce(new ApiError(409, null)).mockResolvedValue('secret');
+    await expect(opened(lost)).resolves.toBe('secret');
+    expect(lost).toHaveBeenCalledTimes(2);
+    const refused = vi.fn().mockRejectedValue(new ApiError(403, { code: 'PROOF_REQUIRED' }));
+    await expect(opened(refused)).rejects.toMatchObject({ status: 403 });
+    expect(refused).toHaveBeenCalledTimes(1);
+  });
+  it('says why nothing was kept', () => {
+    expect(vaultFailure(new ApiError(409, { code: 'VAULT_FULL' }))).toContain('300 accès au plus');
+    expect(vaultFailure(new ApiError(404, null))).toBe(GONE);
+    expect(vaultFailure(new Error('network'))).toContain('ne répond pas');
   });
 });

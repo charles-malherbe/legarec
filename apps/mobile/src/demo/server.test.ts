@@ -85,6 +85,8 @@ import {
   transactionalEmailsData,
   statementPdfAsked,
   uncertainSendings,
+  vaultEntries,
+  vaultSecret,
   teamData,
   handedInvitation,
   todayInParis,
@@ -843,6 +845,19 @@ describe('demonstration', () => {
       await post(`${path}/restore`, {});
       expect((await api(transactionalEmailDetail, path)).status).toBe('RESTORED');
       await api(nothing, `${path}/import`, { method: 'DELETE' });
+    });
+    it('keeps a sign-in in the vault: the list never holds its password', async () => {
+      const list = async () => (await api(vaultEntries, '/account/vault')).items;
+      const before = await list();
+      const body = { name: 'Essai', site: 'https://essai.exemple.fr', login: 'moi', password: 'exemple-fictif', note: 'Une note' };
+      await post('/account/vault', body);
+      const { id } = (await list()).find((item) => item.name === 'Essai')!;
+      expect(JSON.stringify(await list())).not.toContain(body.password);
+      expect(await api(vaultSecret, `/account/vault/${id}/reveal`, { method: 'POST' })).toEqual({ password: body.password, note: body.note });
+      await put(`/account/vault/${id}`, { ...body, login: 'autre' });
+      expect((await list()).find((item) => item.id === id)?.login).toBe('autre');
+      await api(nothing, `/account/vault/${id}`, { method: 'DELETE' });
+      expect(await list()).toEqual(before);
     });
   });
 });
