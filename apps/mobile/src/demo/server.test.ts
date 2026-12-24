@@ -23,6 +23,8 @@ import {
   documentHistory,
   documentList,
   documentTrash,
+  enrichmentJobs,
+  enrichmentStarted,
   forwardRecipients,
   importReport,
   importedDocument,
@@ -367,6 +369,19 @@ describe('demonstration', () => {
       expect(moved).toMatchObject({ stage: file.stage + 1, court: 'Tribunal de commerce de Lyon', partnerName: '' });
       await post(`/litigation/${file.id}/stage`, { stage: 'CLOSED', expectedOutcome: outcomeOf(moved), version: moved.version });
       expect(await read(file.id)).toMatchObject({ canAct: false, stage: 3 });
+    });
+    it('completes a file of companies, gives it back and erases it', async () => {
+      const file = { bytes: new TextEncoder().encode('Société;Ville\r\nMatériaux Delta;Lyon\r\n'), type: 'text/csv' };
+      const sent = await api(enrichmentStarted, '/enrichment/jobs', { method: 'POST', file });
+      expect(sent).toMatchObject({ total: 1, columns: { company: 'Société' } });
+      const jobs = async () => (await api(enrichmentJobs, '/enrichment/jobs')).jobs;
+      await jobs();
+      expect((await jobs()).find((job) => job.id === sent.id)?.status).toBe('FINISHED');
+      expect((await download(`/enrichment/jobs/${sent.id}/file`)).name).toBe('enrichissement.csv');
+      await api(nothing, `/enrichment/jobs/${sent.id}`, { method: 'DELETE' });
+      expect((await jobs()).some((job) => job.id === sent.id)).toBe(false);
+      const unread = { bytes: new TextEncoder().encode('a;b\r\n1;2\r\n'), type: 'text/csv' };
+      await expect(api(enrichmentStarted, '/enrichment/jobs', { method: 'POST', file: unread })).rejects.toMatchObject({ code: 'CSV_COLUMNS' });
     });
   });
 });

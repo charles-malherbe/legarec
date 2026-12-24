@@ -3,9 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { z } from 'zod';
+import { screensFor } from '../lib/access';
 import { api } from '../lib/api';
 import { useApi } from '../lib/data';
 import { open } from '../lib/open';
+import { useUser } from '../lib/session';
 import { useDebounced } from '../lib/useDebounced';
 import { Card, css, Empty, Failure, Icon, Loading, Row, SearchField, Txt } from '../ui/kit';
 import type { IconName } from '../ui/icons';
@@ -26,10 +28,22 @@ export default function Search() {
     queryFn: ({ signal }) => api(hits, '/search', { method: 'POST', body: { query }, signal }),
     enabled: asked,
   });
+  const screens = screensFor(useUser(), query);
   const recent = useApi(shellData, '/shell').data?.recentCases ?? [];
   return (
     <ScrollView contentContainerStyle={css.page} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
       <SearchField autoFocus value={typed} onChange={setTyped} placeholder="Débiteur, SIRET, n° de facture…" />
+      {screens.length > 0 && (
+        <Card title="Pages">
+          <View>
+            {screens.map(({ path, label }, index) => (
+              <Row key={path} last={index === screens.length - 1} onPress={() => open(path)}>
+                <Txt kind="strong">{label}</Txt>
+              </Row>
+            ))}
+          </View>
+        </Card>
+      )}
       {!asked ? (
         recent.length > 0 ? (
           <Hits title="Derniers dossiers ouverts" items={recent} />
@@ -41,7 +55,7 @@ export default function Search() {
       ) : !data ? (
         isFetching && <Loading />
       ) : data.length === 0 ? (
-        <Empty title="Aucun résultat" text="Vérifiez l’orthographe, ou cherchez par SIRET ou numéro de facture." />
+        screens.length === 0 && <Empty title="Aucun résultat" text="Vérifiez l’orthographe, ou cherchez par SIRET ou numéro de facture." />
       ) : (
         (Object.keys(KINDS) as SearchResult['kind'][]).map((kind) => {
           const items = data.filter((hit) => hit.kind === kind);

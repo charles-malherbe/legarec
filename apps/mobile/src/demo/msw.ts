@@ -47,7 +47,7 @@ class DemoRequest {
   ) {
     this.headers = new Names(init.headers);
   }
-  text = async () => (typeof this.init.body === 'string' ? this.init.body : '');
+  text = async () => (typeof this.init.body === 'object' ? new TextDecoder().decode(this.init.body) : (this.init.body ?? ''));
   json = async (): Promise<unknown> => JSON.parse((await this.text()) || 'null');
   arrayBuffer = async () => (typeof this.init.body === 'object' ? this.init.body.slice().buffer : new ArrayBuffer(0));
   clone = () => this;
