@@ -110,14 +110,14 @@ describe('ChampTelephone', () => {
     renderUi(<Telephone />);
     const input = screen.getByRole('textbox', { name: 'Téléphone' });
     expect(input).toHaveAccessibleDescription('Mobile de préférence');
-    expect(screen.getByRole('button', { name: 'France, FR, +33' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'France, +33' })).toBeInTheDocument();
     await user.type(input, '0612345678');
     expect(screen.getByTestId('value')).toHaveTextContent('06 12 34 56 78');
     // An indicative typed whole picks its country; one left alone empties the field.
     await user.clear(input);
     await user.type(input, '+35312345678');
     expect(screen.getByTestId('value')).toHaveTextContent('+353 1 234 5678');
-    expect(screen.getByRole('button', { name: 'Irlande, IE, +353' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Irlande, +353' })).toBeInTheDocument();
     await user.clear(input);
     await user.type(input, '+3');
     await user.tab();
@@ -127,17 +127,38 @@ describe('ChampTelephone', () => {
   it('picks another country in a list searched in French', async () => {
     const user = userEvent.setup();
     renderUi(<Telephone />);
-    await user.click(screen.getByRole('button', { name: 'France, FR, +33' }));
+    await user.click(screen.getByRole('button', { name: 'France, +33' }));
     await user.type(screen.getByPlaceholderText('Rechercher un pays'), 'Belg');
     await user.click(await screen.findByRole('option', { name: /Belgique/u }));
-    expect(screen.getByRole('button', { name: 'Belgique, BE, +32' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Belgique, +32' })).toBeInTheDocument();
     await user.type(screen.getByRole('textbox', { name: 'Téléphone' }), '21234567');
     await waitFor(() => expect(screen.getByTestId('value')).toHaveTextContent('+32 2 123 45 67'));
   });
 
+  it('shows the flag, the indicative, then the number as it is said at home (24/12/2026)', async () => {
+    const user = userEvent.setup();
+    const { container } = renderUi(<Telephone initial="06 12 34 56 78" />);
+    const input = screen.getByRole('textbox', { name: 'Téléphone' });
+    expect(input).toHaveValue('06 12 34 56 78');
+    expect(screen.getByRole('button', { name: 'France, +33' })).toHaveTextContent('+33');
+    expect(container.querySelector('img')?.getAttribute('src')).toMatch(/^data:image\/svg\+xml/u);
+    // A number pasted with its indicative finds its country, and is shown without it.
+    await user.clear(input);
+    await user.click(input);
+    await user.paste('+32 2 123 45 67');
+    expect(screen.getByRole('button', { name: 'Belgique, +32' })).toBeInTheDocument();
+    expect(input).toHaveValue('02 123 45 67');
+    expect(screen.getByTestId('value')).toHaveTextContent('+32 2 123 45 67');
+    // Another country: the digits typed follow it.
+    await user.click(screen.getByRole('button', { name: 'Belgique, +32' }));
+    await user.type(screen.getByPlaceholderText('Rechercher un pays'), 'France');
+    await user.click(await screen.findByRole('option', { name: /^France\b/u }));
+    expect(screen.getByTestId('value').textContent).toMatch(/^\+33|^0/u);
+  });
+
   it('shows a number of abroad with its country and has no axe violation', async () => {
     const { container } = renderUi(<Telephone initial="+32 2 123 45 67" />);
-    expect(screen.getByRole('button', { name: 'Belgique, BE, +32' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Belgique, +32' })).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
   });
 });

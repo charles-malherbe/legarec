@@ -1,6 +1,5 @@
 import { monthText, todayInParis } from '@legarec/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { figureText } from '../../../../packages/ui/src/testing';
 import { mockApi, openAs } from '../testing';
@@ -39,14 +38,6 @@ describe('the figures say the period the API counts', () => {
     openAs('ad', '/');
     expect(await screen.findByRole('tab', { name: today.slice(0, 4) })).toBeVisible();
     await waitFor(() => expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toContain('Recouvré'));
-  });
-
-  it('Facturation: the commission model names the month before', async () => {
-    openAs('ad', '/facturation');
-    await userEvent.click(await screen.findByRole('radio', { name: /^Facture de commission mensuelle/u }));
-    const month = monthText(today, -1);
-    expect(screen.getByText(`Objet : Facture de commission mensuelle · ${month}`)).toBeVisible();
-    expect(screen.getByDisplayValue(new RegExp(`encaissés en ${month}$`, 'u'))).toBeVisible();
   });
 });
 

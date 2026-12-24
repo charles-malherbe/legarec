@@ -24,7 +24,7 @@ const factsOf = (plan: PaymentPlan) =>
 export default function Plan() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, error, isPending, isRefetching, refetch } = useApi(plansData, '/payment-plans');
-  const { remind, cancel, discard } = usePlanActions();
+  const { remind, notify, cancel, discard } = usePlanActions();
   const [revising, setRevising] = useState(false);
   if (isPending) return <Loading />;
   if (!data) return <Failure error={error} onRetry={() => void refetch()} />;
@@ -73,7 +73,8 @@ export default function Plan() {
           })}
         </View>
       </Card>
-      {acts && (
+      {acts && plan.state === 'WAITING_DEBTOR' && <Button icon="send" label="Prévenir le débiteur" onPress={() => notify(plan)} />}
+      {acts && plan.state !== 'WAITING_DEBTOR' && (
         <Button
           icon="send"
           label="Envoyer un rappel"

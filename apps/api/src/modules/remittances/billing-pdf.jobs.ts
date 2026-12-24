@@ -34,7 +34,8 @@ export interface BillingPrint {
   gross: number;
   reason: string | null;
   followUp: 'NEXT_REMITTANCE' | 'TRANSFER' | 'DEDUCTED' | null;
-  snapshot: { firm?: Record<string, string>; client?: Party } | null;
+  /** `template`: « avoir », a credit note issued since 24/12/2026 while the catalogue's template was in service. */
+  snapshot: { firm?: Record<string, string>; client?: Party; template?: string } | null;
   client: Party;
   corrected: { number: string; issuedOn: string } | null;
   settledOn: string | null;
@@ -127,7 +128,7 @@ export function billingView(print: BillingPrint, current: Firm) {
 
 /**
  * The page of an invoice, a credit note, a quote or a contract (13/12/2026; React since 15/12/2026): the zones of the version
- * of the template of Paramètres › Modèles it kept at its issuance (`fac-com`, `fac-frais`, `fac-forfait`, `dev-amiable`,
+ * of the template of Paramètres › Modèles it kept at its issuance (`fac-com`, `avoir`, `dev-amiable`,
  * `con-convention`), or the catalogue's for one issued while the catalogue was in service, filled by `billingFields`. A
  * document issued before 15/12/2026 never comes here: its PDF is frozen (`billing-freeze.ts`).
  */
@@ -141,8 +142,8 @@ export function billingPage(
   const offer = 'offer' in read;
   const kept = offer
     ? printedZones(read.offer.template, read.offer.kind === 'QUOTE' ? 'dev-amiable' : 'con-convention')
-    : // The three invoices of the catalogue share one page: one issued while the catalogue was in service kept none.
-      printedZones(read.print.template, 'fac-com');
+    : // Issued while the catalogue was in service, it kept no version. A credit note of before 24/12/2026 prints as the invoice.
+      printedZones(read.print.template, read.print.snapshot?.template === 'avoir' ? 'avoir' : 'fac-com');
   const zones = preview.zones ?? kept.zones;
   const fields = billingFields(offer ? commercialView(read.offer, firm) : billingView(read.print, firm));
   return engine.billing({ family: familyOf(read), zones, ...fields }, preview.highlight).html;

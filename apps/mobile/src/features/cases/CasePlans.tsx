@@ -33,7 +33,7 @@ export function CasePlans({ data, onPropose }: { data: CaseDetail; onPropose: ()
 }
 
 function Plan({ plan, onRevise }: { plan: PaymentPlan; onRevise: () => void }) {
-  const { remind, cancel, discard } = usePlanActions();
+  const { remind, notify, cancel, discard } = usePlanActions();
   const today = todayInParis();
   return (
     <Card
@@ -65,6 +65,7 @@ function Plan({ plan, onRevise }: { plan: PaymentPlan; onRevise: () => void }) {
       </View>
       {plan.canAct && isOpen(plan) && (
         <>
+          {plan.state === 'WAITING_DEBTOR' && <Button look="secondary" label="Prévenir le débiteur" onPress={() => notify(plan)} />}
           {remindable(plan) && <Button look="secondary" label="Envoyer un rappel" onPress={() => remind(plan)} />}
           <Button look="secondary" icon="edit" label="Modifier le plan" onPress={onRevise} />
           {!plan.canDelete && <Button look="danger" label="Annuler le plan" onPress={() => cancel(plan)} />}

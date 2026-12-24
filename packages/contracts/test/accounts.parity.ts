@@ -1287,7 +1287,7 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'officer', request: 'POST /templates/amiable/review', body: { approved: true }, status: 403, answer: code('FORBIDDEN') },
   { as: 'officer', request: 'POST /templates', body: { name: 'Relance après appel', kind: 'LETTER' }, status: 403, answer: code('FORBIDDEN') },
   { as: 'director', request: 'POST /templates', body: { name: 'Relance amiable', kind: 'LETTER' }, status: 409, answer: code('CONFLICT') },
-  { as: 'officer', request: 'POST /templates/fac-forfait/hide', status: 403, answer: code('FORBIDDEN') },
+  { as: 'officer', request: 'POST /templates/dev-amiable/hide', status: 403, answer: code('FORBIDDEN') },
   { as: 'director', request: 'POST /templates/amiable/show', status: 409, answer: code('CHANGED') },
   // « Supprimer » (13/12/2026): a template the firm added, by whoever validates templates; one of the catalogue is hidden only.
   { as: 'officer', request: 'DELETE /templates/amiable', status: 403, answer: code('FORBIDDEN') },

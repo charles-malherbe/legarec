@@ -8,16 +8,17 @@ import {
   formatDate,
   LETTER_TEMPLATES,
   letterAmount,
-  letterTemplate,
+  composedChannel,
+  composedTemplate,
   letterTotals,
   needsFirstLetter,
   sendingOutcome,
   skippedText,
   templatesData,
-  todayInParis,
   type ComposeChannel,
   type LetterRecipient,
-  type LetterTemplate,
+  type ComposedChannel,
+  type ComposedTemplate,
   type SendingOutcome,
 } from '@legarec/contracts';
 import { router } from 'expo-router';
@@ -34,9 +35,8 @@ import { Select, Toggle } from '../../ui/forms';
 import { Button, Card, Chips, Empty, Fact, Failure, Loading, Notice, Row, SearchField, Txt, css } from '../../ui/kit';
 
 type Data = z.infer<typeof composeData>;
-const HINTS: Record<ComposeChannel, string> = {
+const HINTS: Record<ComposedChannel, string> = {
   EMAIL_PDF: 'Part tout de suite, le PDF en pièce jointe',
-  EMAIL_SIGNATURE: 'Le débiteur signe en ligne par un code',
   REGISTERED_LETTER: 'Preuve d’envoi et de réception, ne s’annule plus',
   LETTER: 'Imprimé et posté le jour ouvré suivant',
   DOWNLOAD: 'Rien ne part : le PDF est seulement généré',
@@ -47,7 +47,6 @@ const AGES = [
   { value: '60+', label: '+ 60 jours' },
 ];
 const SHOWN = 6;
-const LAST_MONTHS = Array.from({ length: 11 }, (_, index) => ({ value: String(index + 2), label: `${index + 2} mensualités` }));
 /** What a sending left out, after what it did: « 2 non envoyés : … ». */
 const withSkipped = (outcome: SendingOutcome, done: string) => [done, skippedText(outcome) && `${skippedText(outcome)}.`].filter(Boolean).join(' ');
 
@@ -78,18 +77,17 @@ function Editor(props: {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
-  const [template, setTemplate] = useState<LetterTemplate>('FORMAL_NOTICE');
+  const [template, setTemplate] = useState<ComposedTemplate>('FORMAL_NOTICE');
   // A template hidden in Paramètres › Modèles is no longer offered (05/12/2026); the formal notice always is.
   const list = useApi(templatesData, '/templates').data?.items;
-  const offered = letterTemplate.options.filter(
+  const offered = composedTemplate.options.filter(
     (id) => id === 'FORMAL_NOTICE' || !list || list.some((item) => item.id === LETTER_TEMPLATES[id].slug && !item.hidden),
   );
   const [mode, setMode] = useState<'single' | 'batch'>('single');
   const [chosen, setChosen] = useState<string | null>(null);
   const [query, setQuery] = useState('');
-  const [channel, setChannel] = useState<ComposeChannel>('REGISTERED_LETTER');
+  const [channel, setChannel] = useState<ComposedChannel>('REGISTERED_LETTER');
   const [delay, setDelay] = useState('8');
-  const [months, setMonths] = useState(4);
   const [table, setTable] = useState(true);
   const [pay, setPay] = useState(true);
   const [indemnity, setIndemnity] = useState(true);
@@ -124,9 +122,9 @@ function Editor(props: {
     ...(reminder ? [{ k: 'Délai', v: `${delay} jours` }] : []),
     ...(allowsIndemnity ? [{ k: 'Indemnité de 40 €', v: indemnity ? (batch ? 'Oui, professionnels seulement' : 'Oui') : 'Non' }] : []),
   ];
-  const pick = (next: LetterTemplate) => {
+  const pick = (next: ComposedTemplate) => {
     setTemplate(next);
-    setChannel(composeChannelOf(LETTER_TEMPLATES[next].channel));
+    setChannel(composedChannel.parse(composeChannelOf(LETTER_TEMPLATES[next].channel)));
     setDone(null);
   };
   const compose = async (target: ComposeChannel) => {
@@ -172,7 +170,6 @@ function Editor(props: {
             expected: several,
             channel: target,
             delay: Number(delay),
-            months,
             options: { table, pay, indemnity: withIndemnity },
           },
         });
@@ -279,17 +276,14 @@ function Editor(props: {
         <Select
           label="Envoi"
           value={channel}
-          options={(Object.keys(COMPOSE_CHANNELS) as ComposeChannel[]).map((id) => ({
+          options={composedChannel.options.map((id) => ({
             value: id,
             label: `${COMPOSE_CHANNELS[id]}${COMPOSE_CHANNELS[id] === definition.channel ? ' · conseillé' : ''}`,
             hint: HINTS[id],
           }))}
           onChange={setChannel}
         />
-        {template === 'PAYMENT_PLAN' && (
-          <Select label="Nombre de mensualités" value={String(months)} options={LAST_MONTHS} onChange={(value) => setMonths(Number(value))} />
-        )}
-        <Toggle label={template === 'PAYMENT_PLAN' ? 'Joindre le calendrier' : 'Joindre le détail des factures'} value={table} onChange={setTable} />
+        <Toggle label="Joindre le détail des factures" value={table} onChange={setTable} />
         <Toggle label="Ajouter les moyens de paiement" value={pay} onChange={setPay} />
         {allowsIndemnity && <Toggle label="Ajouter l’indemnité forfaitaire (40 € / facture)" value={indemnity} onChange={setIndemnity} />}
         {!batch && recipient.isIndividual && reminder && <Txt kind="small">Particulier : pas d’indemnité forfaitaire de 40 €.</Txt>}
@@ -343,7 +337,7 @@ function Editor(props: {
       {previewing && (
         <Preview
           recipient={recipient}
-          choices={{ template, delay: Number(delay), months, indemnity: withIndemnity && fixedIndemnity(recipient) > 0, today: todayInParis() }}
+          choices={{ template, delay: Number(delay), indemnity: withIndemnity && fixedIndemnity(recipient) > 0 }}
           table={table}
           onClose={() => setPreviewing(false)}
         />

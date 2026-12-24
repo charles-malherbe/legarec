@@ -29,6 +29,8 @@ export interface ToolbarProps {
   /** Scope set by the « Créancier actif » switch of the sidebar. */
   scope?: { name: string; onReset?: () => void };
   children?: ReactNode;
+  /** Laid out on the room it has, not on the screen (24/12/2026): beside a wide menu, the search takes its own line. */
+  fluid?: boolean;
 }
 
 export function Toolbar({
@@ -46,6 +48,7 @@ export function Toolbar({
   onQuery,
   scope,
   children,
+  fluid,
 }: ToolbarProps) {
   const input = useRef<HTMLInputElement>(null);
   useShortcut((event) => {
@@ -61,7 +64,7 @@ export function Toolbar({
       tab.pick();
     }
   });
-  return (
+  const bar = (
     <div role="toolbar" aria-label={label} className={css.root}>
       {period && (
         <div className={css.group}>
@@ -135,4 +138,5 @@ export function Toolbar({
       </div>
     </div>
   );
+  return fluid ? <div className={css.fluid}>{bar}</div> : bar;
 }

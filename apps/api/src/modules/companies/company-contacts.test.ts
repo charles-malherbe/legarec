@@ -3,9 +3,19 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
-import { publishedContacts, searchedContacts, SocieteContactsClient, type ContactsFetch } from '../../companies/societe-contacts';
+import {
+  publishedContacts,
+  searchedContacts,
+  SocieteContactsClient,
+  type ContactDirectory,
+  type ContactsFetch,
+  type PublishedContacts,
+} from '../../companies/societe-contacts';
+import { ProviderRefused } from '../../emails/resend';
+import type { AppLogger } from '../../platform/logging/logger';
+import type { JobDefinition } from '../../platform/queue/jobs';
 import { Vault } from '../vault/vault';
-import { purgeCompanyContacts } from './company-contacts.jobs';
+import { companyContactJobs, followContactSearches, purgeCompanyContacts } from './company-contacts.jobs';
 
 /** The contacts a company publishes (22/12/2026), made up: nothing reaches Société Contacts. */
 let test: TestApp;
@@ -52,7 +62,7 @@ afterAll(async () => {
 describe('the contacts a company publishes', () => {
   it('asks nothing without the key of the firm', async () => {
     const id = await caseOf('900100010');
-    expect(await read(id)).toEqual({ state: 'OFF', checkedAt: null, search: 'NONE', searchedAt: null, emails: [], phones: [] });
+    expect(await read(id)).toEqual({ state: 'OFF', checkedAt: null, search: 'NONE', failure: null, searchedAt: null, emails: [], phones: [] });
     expect((await ask(id)).body).toMatchObject({ code: 'CONTACTS_OFF' });
   });
 
@@ -81,7 +91,8 @@ describe('the contacts a company publishes', () => {
     expect((await search(id)).body).toMatchObject({ code: 'CONTACTS_OFF' });
     await saveKey();
     expect((await read(id)).search).toBe('READY');
-    expect((await search(id)).status).toBe(204);
+    const asked = await search(id);
+    expect(asked.status, JSON.stringify(asked.body)).toBe(204);
     await worker.run();
     expect(await read(id)).toMatchObject({ search: 'READ', phones: ['0142000002'] });
     expect((await search(id)).body).toMatchObject({ code: 'CONTACTS_RECENT' });
@@ -90,10 +101,59 @@ describe('the contacts a company publishes', () => {
     await rows("UPDATE company_contact_searches SET outcome = NULL, phones = '{}'");
     expect((await read(id)).search).toBe('RUNNING');
     await rows("UPDATE company_contact_searches SET asked_at = now() - interval '2 hours'");
-    expect((await read(id)).search).toBe('FAILED');
+    expect((await read(id)).search).toBe('RUNNING');
     await rows("UPDATE company_contact_searches SET asked_at = now() - interval '31 days'");
     await purgeCompanyContacts(worker.asWorker);
     expect(await rows('SELECT 1 FROM company_contact_searches')).toEqual([]);
+  });
+
+  it('are followed until the search ends, however long it takes, without asking for another one', async () => {
+    const siret = '90010003000015';
+    await saveKey();
+    const id = await caseOf('900100030');
+    await rows('UPDATE cases SET debtor_siret = $2 WHERE id = $1', [id, siret]);
+    let answer: PublishedContacts | Error | null = null;
+    let searches = 0;
+    const directory: ContactDirectory = {
+      contacts: () => Promise.resolve({ emails: ['siege@autre-exemple.example'], phones: [] }),
+      search: () => Promise.resolve((searches += 1)),
+      found: () => (answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer)),
+    };
+    const quiet = { warn: () => undefined } as unknown as AppLogger;
+    const parts = { directory, vault: new Vault(test.config), logger: quiet, pauseMs: 0 };
+    const follow = () => followContactSearches(parts, worker.asWorker);
+    // Taken by the provider and still at work: the task ends there, the sweep goes on, a restart or an hour later.
+    await companyContactJobs(parts)['company-contacts-search']!.run({
+      taskId: `${Date.now()
+        .toString(16)
+        .padStart(12, '0')
+        .replace(/^(.{8})/u, '$1-')}-7000-8000-000000000000`,
+      payload: { case: id },
+      authorize: () => Promise.resolve(worker.asWorker),
+    } as unknown as Parameters<JobDefinition['run']>[0]);
+    await rows("UPDATE company_contact_searches SET asked_at = now() - interval '3 hours'");
+    expect(await follow()).toBe(0);
+    answer = new Error('PROVIDER_UNREACHABLE');
+    expect(await follow()).toBe(0);
+    expect(await read(id)).toMatchObject({ search: 'RUNNING', failure: null });
+    // It ends with nothing of its own: the page of the company, that it completed, is read.
+    answer = { emails: [], phones: [] };
+    expect(await follow()).toBe(1);
+    expect(await read(id)).toMatchObject({ search: 'READ', emails: ['siege@autre-exemple.example'] });
+    expect(searches).toBe(1);
+    // Refused for good, or too long: said with its reason.
+    await rows('UPDATE company_contact_searches SET outcome = NULL');
+    answer = new ProviderRefused('PROVIDER_KEY_REFUSED');
+    expect(await follow()).toBe(1);
+    expect(await read(id)).toMatchObject({ search: 'FAILED', failure: 'KEY' });
+    await rows("UPDATE company_contact_searches SET outcome = NULL, failure = NULL, asked_at = now() - interval '25 hours'");
+    answer = null;
+    await follow();
+    expect(await read(id)).toMatchObject({ search: 'FAILED', failure: 'SLOW' });
+    // Never taken by the provider: possible again.
+    await rows("UPDATE company_contact_searches SET outcome = NULL, failure = NULL, request = NULL, asked_at = now() - interval '20 minutes'");
+    await follow();
+    expect(await read(id)).toMatchObject({ search: 'FAILED', failure: 'PROVIDER' });
   });
 
   it('are never asked for an individual, a sole trader nor a closed case', async () => {
@@ -150,6 +210,18 @@ describe('the answer of Société Contacts', () => {
     expect(searchedContacts(answer('completed'), siret)).toEqual({ emails: [], phones: [] });
     // The SIRET sent back whole is the same company.
     expect(searchedContacts(answer('completed', null, siret), siret)).toEqual({ emails: [], phones: [] });
+    // A word, a number, objects: whatever the shape, the e-mails and the phones are found.
+    expect(
+      searchedContacts(
+        answer('completed', {
+          phone: { value: '+33 (0)1 42 00 00 01' },
+          phones: [33142000003],
+          emails: [{ email: 'Contact@exemple.example', source: 'site' }],
+        }),
+        siret,
+      ),
+    ).toEqual({ emails: ['contact@exemple.example'], phones: ['0142000001', '0142000003'] });
+    expect(searchedContacts(answer('queued'), siret)).toBeNull();
     expect(() => searchedContacts(answer('error'), siret)).toThrow('PROVIDER_SEARCH_FAILED');
     expect(() => searchedContacts(answer('completed', null, '900100002'), siret)).toThrow('PROVIDER_FAILED');
   });
@@ -166,7 +238,9 @@ describe('the answer of Société Contacts', () => {
     expect(() => publishedContacts(body(null, '900100002'), '900100001')).toThrow('PROVIDER_FAILED');
   });
   it.each([
-    [401, 'PROVIDER_REFUSED'],
+    [400, 'PROVIDER_REFUSED'],
+    [401, 'PROVIDER_KEY_REFUSED'],
+    [403, 'PROVIDER_SUBSCRIPTION_ENDED'],
     [429, 'PROVIDER_BUSY'],
     [500, 'PROVIDER_FAILED'],
   ])('says %i as %s, never with the key', async (status, code) => {
@@ -174,6 +248,16 @@ describe('the answer of Société Contacts', () => {
     const failure = await new SocieteContactsClient(http, 0).contacts('900100001', 'cle-fictive').catch((error: unknown) => error as Error);
     expect((failure as Error).message).toBe(code);
     expect(String((failure as Error).stack)).not.toContain('cle-fictive');
+  });
+  it('tells a quota reached from another refusal, and takes any answer that says yes', async () => {
+    const http =
+      (status: number, body: object): ContactsFetch =>
+      () =>
+        Promise.resolve({ status, json: () => Promise.resolve(body) });
+    await expect(new SocieteContactsClient(http(400, { result: 'error', message: 'Quota exceeded' }), 0).search('90010000100017', 'k')).rejects.toThrow(
+      'PROVIDER_QUOTA_REACHED',
+    );
+    expect(await new SocieteContactsClient(http(201, { data: { id: '43' } }), 0).search('90010000100017', 'k')).toBe(43);
   });
   it('knows nothing of a SIREN the provider does not have', async () => {
     const http: ContactsFetch = () => Promise.resolve({ status: 404, json: () => Promise.resolve({}) });

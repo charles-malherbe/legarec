@@ -25,7 +25,7 @@ import { ApiError } from '../../lib/client';
 import { counted } from '../../lib/groups';
 import type { Figure } from '../../ui/kit';
 import type { Tone } from '../../ui/theme';
-import { TYPES } from './templates';
+import { TYPES, modelLabel } from './templates';
 
 /** An amount in a detail or a confirmation: always with its cents. */
 export const money = (value: number) => formatCents(value, { decimals: 'always' });
@@ -128,7 +128,7 @@ export const documentRows = (data?: Pick<BillingData, 'documents' | 'drafts'>): 
       number: 'Brouillon',
       client: draft.client,
       idLine: 'sans numéro, visible de vous seul',
-      subject: TYPES[kind].templates.find((item) => item.id === draft.templateId)?.label ?? '',
+      subject: modelLabel(draft.templateId),
       date: draft.updatedAt.slice(0, 10),
       amount: draft.amount === null ? '—' : euros(draft.amount),
       status: 'Brouillon',

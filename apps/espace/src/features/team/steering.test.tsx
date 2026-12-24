@@ -429,6 +429,8 @@ describe('billing', () => {
     setFirmText('rcs', 'SAS au capital de 10 000 €, RCS Paris 732 829 007');
     openAs('cl', '/facturation');
     expect(await screen.findByText('Pour le compte du Directeur')).toBeVisible();
+    // No amount is given as an example (24/12/2026): it is typed first.
+    await userEvent.type(await screen.findByLabelText('Prix unitaire HT, ligne 1'), '450');
     await userEvent.click(await screen.findByRole('button', { name: 'Émettre la facture' }));
     const dialog = await inDialog();
     expect(dialog.getByText(/avoir/)).toBeVisible();
@@ -444,12 +446,23 @@ describe('billing', () => {
     expect((await call('dev', '/billing')).status).toBe(200);
   });
   it('says so when the API refuses, and stands without any creditor', async () => {
-    const firm = { name: 'LEGAREC', address: '[ADRESSE DU CABINET]', phone: '01 87 88 02 98', siren: '[SIREN]', vat: '[N° TVA]', signer: '' };
+    const firm = {
+      name: 'LEGAREC',
+      address: '[ADRESSE DU CABINET]',
+      phone: '01 87 88 02 98',
+      siren: '[SIREN]',
+      vat: '[N° TVA]',
+      signer: '',
+      legalForm: '',
+      rcs: '',
+      lateRate: '',
+    };
     server.use(
       http.get('/api/billing', () => HttpResponse.json({ firm, clients: [], documents: [], nextNumbers: { INVOICE: 'FA-2026-0001' }, stats: [] })),
       http.post('/api/billing', () => HttpResponse.json({ code: 'CHANGED' }, { status: 409 })),
     );
     openAs('ad', '/facturation');
+    await userEvent.type(await screen.findByLabelText('Prix unitaire HT, ligne 1'), '450');
     await userEvent.click(await screen.findByRole('button', { name: 'Émettre la facture' }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Émettre la facture' }));
     expect(await screen.findByText(/La facture a changé depuis l’affichage : rien n’a été fait/)).toBeVisible();

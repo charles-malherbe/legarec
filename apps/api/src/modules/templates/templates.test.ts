@@ -173,7 +173,7 @@ describe('templates', () => {
     });
     // Removed by whoever validates templates; one of the catalogue never (question 290), it is hidden.
     expect((await call('director', 'DELETE', '/amiable')).status).toBe(409);
-    expect((await call('director', 'DELETE', '/fac-forfait')).body).toEqual({ code: 'TEMPLATE_BUILT_IN' });
+    expect((await call('director', 'DELETE', '/dev-amiable')).body).toEqual({ code: 'TEMPLATE_BUILT_IN' });
     expect((await call('director', 'DELETE', '/inconnu')).status).toBe(404);
     expect((await call('officerA', 'DELETE', `/${id}`)).status).toBe(403);
     expect((await call('managerAlone', 'DELETE', `/${id}`)).status).toBe(403);
@@ -198,26 +198,26 @@ describe('templates', () => {
   });
   it('hides any template, those a mandatory sending needs too, and shows it again (question 290)', async () => {
     const item = async (id: string) => templatesData.parse((await call('officerA', 'GET', '')).body).items.find((entry) => entry.id === id);
-    expect(await item('fac-forfait')).toMatchObject({ category: 'BILLING', hidden: false, whileHidden: null });
+    expect(await item('dev-amiable')).toMatchObject({ category: 'BILLING', hidden: false, whileHidden: null });
     expect((await item('fac-com'))?.whileHidden).toContain('reversements');
     expect((await item('demeure'))?.whileHidden).toContain('Rédiger un courrier');
     expect((await item('amiable'))?.whileHidden).toContain('relances automatiques');
     // Whoever validates templates.
-    expect((await call('officerA', 'POST', '/fac-forfait/hide')).status).toBe(403);
+    expect((await call('officerA', 'POST', '/dev-amiable/hide')).status).toBe(403);
     expect((await call('director', 'POST', '/inconnu/hide')).status).toBe(404);
-    expect((await call('manager', 'POST', '/fac-forfait/hide')).status).toBe(204);
-    expect((await call('manager', 'POST', '/fac-forfait/hide')).status).toBe(409);
+    expect((await call('manager', 'POST', '/dev-amiable/hide')).status).toBe(204);
+    expect((await call('manager', 'POST', '/dev-amiable/hide')).status).toBe(409);
     expect((await call('director', 'POST', '/amiable/hide')).status).toBe(204);
     expect((await call('director', 'POST', '/fac-com/hide')).status).toBe(204);
     expect((await call('director', 'POST', '/demeure/hide')).status).toBe(204);
-    expect(await item('fac-forfait')).toMatchObject({ hidden: true });
+    expect(await item('dev-amiable')).toMatchObject({ hidden: true });
     expect(await item('fac-com')).toMatchObject({ hidden: true });
-    expect((await detail('officerA', 'fac-forfait')).hidden).toBe(true);
+    expect((await detail('officerA', 'dev-amiable')).hidden).toBe(true);
     // Shown again: as it was, and said in the audit log.
-    expect((await call('director', 'POST', '/fac-forfait/show')).status).toBe(204);
-    expect((await call('director', 'POST', '/fac-forfait/show')).status).toBe(409);
+    expect((await call('director', 'POST', '/dev-amiable/show')).status).toBe(204);
+    expect((await call('director', 'POST', '/dev-amiable/show')).status).toBe(409);
     for (const code of ['amiable', 'fac-com', 'demeure']) expect((await call('director', 'POST', `/${code}/show`)).status).toBe(204);
-    expect(await item('fac-forfait')).toMatchObject({ hidden: false });
+    expect(await item('dev-amiable')).toMatchObject({ hidden: false });
     expect(await rows("SELECT action FROM audit_log WHERE action IN ('TEMPLATE_HIDDEN', 'TEMPLATE_SHOWN') ORDER BY occurred_at")).toEqual([
       // The template of the firm, hidden then removed in the test above.
       { action: 'TEMPLATE_HIDDEN' },
@@ -286,10 +286,10 @@ describe('templates', () => {
       expect(invoice.body?.html).toContain('<mark class="champ" title="{{client.nom}}">Matériaux Delta</mark>');
       expect(invoice.body?.html).toContain('Commission sur les sommes encaissées pour votre compte');
       expect(invoice.body?.html).not.toContain('{{#');
-      const typed = await render('officerA', 'fac-frais', '?sample=gh');
-      expect(typed.body?.html).toContain('Médiatel');
-      expect(typed.body?.html).not.toContain('Commission sur les sommes encaissées');
-      expect(typed.body?.html).toContain('Paiement à 30 jours, par virement ou par chèque.');
+      const credit = await render('officerA', 'avoir', '?sample=gh');
+      expect(credit.body?.html).toContain('Médiatel');
+      expect(credit.body?.html).toContain('Cet avoir corrige la facture n°');
+      expect(credit.body?.html).toContain('Total de l’avoir TTC');
       const quote = await render('officerA', 'dev-amiable');
       expect(quote.body?.html).toContain('Bon pour accord, pour le client');
       expect(quote.body?.html).toContain('Valable jusqu’au');
@@ -299,21 +299,21 @@ describe('templates', () => {
     });
 
     it('checks the words of an invoice at its import, its lines and mentions printed by Legarec, then previews the file waiting', async () => {
-      const zones = catalogueZones(item('fac-forfait'));
+      const zones = catalogueZones(item('dev-amiable'));
       // A field of a line is printed by the table, never written in a zone.
       expect(
-        (await call('director', 'POST', '/fac-forfait/import', { zones: { ...zones, detail: 'Détail : {{designation}}' }, fileName: 'f.txt' })).status,
+        (await call('director', 'POST', '/dev-amiable/import', { zones: { ...zones, detail: 'Détail : {{designation}}' }, fileName: 'f.txt' })).status,
       ).toBe(204);
-      expect((await detail('director', 'fac-forfait')).pending).toMatchObject({
+      expect((await detail('director', 'dev-amiable')).pending).toMatchObject({
         accepted: false,
         checks: expect.arrayContaining([expect.objectContaining({ label: 'Champ inconnu dans « Titre du détail », ligne 1' })]),
       });
       expect(
-        (await call('director', 'POST', '/fac-forfait/import', { zones: { ...zones, detail: 'Détail de la prestation' }, fileName: 'f.txt' })).status,
+        (await call('director', 'POST', '/dev-amiable/import', { zones: { ...zones, detail: 'Détail de notre proposition' }, fileName: 'f.txt' })).status,
       ).toBe(204);
-      expect((await render('officerA', 'fac-forfait', '?version=pending')).body?.html).toContain('<h2>Détail de la prestation</h2>');
-      expect((await render('officerA', 'fac-forfait')).body?.html).not.toContain('<h2>Détail de la prestation</h2>');
-      expect((await call('director', 'DELETE', '/fac-forfait/import')).status).toBe(204);
+      expect((await render('officerA', 'dev-amiable', '?version=pending')).body?.html).toContain('<h2>Détail de notre proposition</h2>');
+      expect((await render('officerA', 'dev-amiable')).body?.html).not.toContain('<h2>Détail de notre proposition</h2>');
+      expect((await call('director', 'DELETE', '/dev-amiable/import')).status).toBe(204);
     });
 
     it('refuses what it cannot preview: an unknown example, version or template', async () => {

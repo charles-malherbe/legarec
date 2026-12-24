@@ -123,82 +123,85 @@ export function DocumentsPage() {
           { label: 'Nouveau courrier', primary: true, kbd: 'N', href: '/documents/rediger', soon: soonAt('/documents/rediger') },
         ]}
       />
-      <div className={css.grid3}>
-        <div className={`${layout.stack} ${css.side}`}>
-          <CategoryNav
-            value={category}
-            counts={data?.counts}
-            onChange={(value) => {
-              setTrashOpen(false);
-              setCategory(value);
-            }}
-            trash={trashes ? { open: trashOpen, onOpen: () => setTrashOpen(true) } : undefined}
-          />
-          <ImportPanel onImported={() => client.invalidateQueries()} />
-        </div>
-        {trashOpen ? (
-          <TrashList />
-        ) : (
-          <>
-            <section ref={list} aria-label="Liste des documents" className={layout.card}>
-              <div style={{ padding: 'var(--sp-3) var(--sp-4)' }}>
-                <Toolbar
-                  label="Filtrer les documents"
-                  placeholder="Nom, débiteur, n° de facture…"
-                  query={query}
-                  onQuery={setQuery}
-                  scope={{
-                    name: shell?.creditors.find((item) => item.id === scope.id)?.name ?? 'Tous les créanciers',
-                    onReset: scope.id === 'all' ? undefined : () => scope.setId('all'),
-                  }}
-                  filters={[
-                    { label: 'Statut', value: status, options: STATES, onChange: (value) => setStatus(value === 'all' ? 'all' : documentState.parse(value)) },
-                    { label: 'Trier par', value: sort, options: SORTS, onChange: (value) => setSort(documentSort.parse(value)) },
-                  ]}
-                  views={[
-                    { label: 'Liste', selected: view === 'list', pick: () => setView('list') },
-                    { label: 'Vignettes', selected: view === 'grid', pick: () => setView('grid') },
-                  ]}
+      <div className={css.library}>
+        <div className={css.grid3}>
+          <div className={`${layout.stack} ${css.side}`}>
+            <CategoryNav
+              value={category}
+              counts={data?.counts}
+              onChange={(value) => {
+                setTrashOpen(false);
+                setCategory(value);
+              }}
+              trash={trashes ? { open: trashOpen, onOpen: () => setTrashOpen(true) } : undefined}
+            />
+            <ImportPanel onImported={() => client.invalidateQueries()} />
+          </div>
+          {trashOpen ? (
+            <TrashList />
+          ) : (
+            <>
+              <section ref={list} aria-label="Liste des documents" className={layout.card}>
+                <div style={{ padding: 'var(--sp-3) var(--sp-4)' }}>
+                  <Toolbar
+                    fluid
+                    label="Filtrer les documents"
+                    placeholder="Nom, débiteur, n° de facture…"
+                    query={query}
+                    onQuery={setQuery}
+                    scope={{
+                      name: shell?.creditors.find((item) => item.id === scope.id)?.name ?? 'Tous les créanciers',
+                      onReset: scope.id === 'all' ? undefined : () => scope.setId('all'),
+                    }}
+                    filters={[
+                      { label: 'Statut', value: status, options: STATES, onChange: (value) => setStatus(value === 'all' ? 'all' : documentState.parse(value)) },
+                      { label: 'Trier par', value: sort, options: SORTS, onChange: (value) => setSort(documentSort.parse(value)) },
+                    ]}
+                    views={[
+                      { label: 'Liste', selected: view === 'list', pick: () => setView('list') },
+                      { label: 'Vignettes', selected: view === 'grid', pick: () => setView('grid') },
+                    ]}
+                  />
+                </div>
+                <DocumentList
+                  items={items}
+                  view={view}
+                  state={state}
+                  current={current}
+                  onPick={pick}
+                  selection={groups ? { selected: chosen, onChange: setChosen } : undefined}
                 />
-              </div>
-              <DocumentList
-                items={items}
-                view={view}
-                state={state}
-                current={current}
-                onPick={pick}
-                selection={groups ? { selected: chosen, onChange: setChosen } : undefined}
-              />
-              <GroupActions picked={picked} onChosen={setChosen} />
-              {!state && data && (
-                <Pagination
-                  total={data.found}
-                  page={data.page}
-                  size={size}
-                  unit="documents"
-                  label="Pagination des documents"
-                  onPage={(value) => {
-                    setPage(value);
-                    setChosen([]);
-                  }}
-                  onSize={setSize}
-                />
+                <GroupActions picked={picked} onChosen={setChosen} />
+                {!state && data && (
+                  <Pagination
+                    total={data.found}
+                    page={data.page}
+                    size={size}
+                    unit="documents"
+                    label="Pagination des documents"
+                    onPage={(value) => {
+                      setPage(value);
+                      setChosen([]);
+                    }}
+                    onSize={setSize}
+                  />
+                )}
+              </section>
+              {current ? (
+                <DocumentDetail ref={detail} item={current} onBack={back} />
+              ) : (
+                <div className={layout.card}>
+                  <EtatListe
+                    kind={isPending ? 'loading' : 'empty'}
+                    title="Aucun document sélectionné"
+                    text="Choisissez un document pour voir son aperçu."
+                    compact
+                  />
+                </div>
               )}
-            </section>
-            {current ? (
-              <DocumentDetail ref={detail} item={current} onBack={back} />
-            ) : (
-              <div className={layout.card}>
-                <EtatListe
-                  kind={isPending ? 'loading' : 'empty'}
-                  title="Aucun document sélectionné"
-                  text="Choisissez un document pour voir son aperçu."
-                  compact
-                />
-              </div>
-            )}
-          </>
-        )}
+            </>
+          )}
+        </div>
       </div>
     </>
   );

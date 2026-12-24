@@ -115,7 +115,8 @@ export function TemplatesCard() {
       title="Modèles de documents"
       description="Courriers, LRAR, e-mails et SMS de recouvrement, factures, devis, contrats et avoirs du cabinet. Chaque modification est validée par le Directeur avant d’être utilisée."
       padding="none"
-      actionLabel={edits && !transactional ? 'Ajouter un modèle' : undefined}
+      // Facturation has one template for each of its documents (24/12/2026): none is added there.
+      actionLabel={edits && !transactional && tab !== 'BILLING' ? 'Ajouter un modèle' : undefined}
       onAction={() => setAdding(true)}
     >
       <FenetreModale
@@ -125,7 +126,7 @@ export function TemplatesCard() {
         description="Choisissez ce que le modèle écrit, puis donnez-lui un nom."
         onClose={() => setAdding(false)}
       >
-        <AddTemplateForm initial={tab === 'BILLING' ? 'INVOICE' : 'LETTER'} onDone={() => setAdding(false)} />
+        <AddTemplateForm onDone={() => setAdding(false)} />
       </FenetreModale>
       <div className={css.pad}>
         <Onglets label="Catégorie de modèles" items={TABS.map(([id, label]) => ({ label, selected: id === tab, pick: () => setTab(id) }))} />

@@ -1,0 +1,11 @@
+/* Three by two, with a hairline: the white of France or Japan would melt into the field. */
+.flag {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: calc(var(--sp-4) + var(--sp-1));
+  aspect-ratio: 3 / 2;
+  border: 1px solid var(--border);
+  border-radius: var(--sp-0h);
+  object-fit: cover;
+}

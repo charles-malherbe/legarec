@@ -6,7 +6,8 @@ import { billingPage, readBillingPrint, type Firm } from '../remittances/billing
 import { readCommercialPrint } from '../remittances/commercial-pdf';
 import { PDF_TEMPLATES_DIR, TemplateEngine } from './engine';
 
-// The templates of invoice, quote, contract and credit note the firm adds (24/12/2026).
+// The templates of invoice, quote, contract and credit note the firm added before it kept one of each (24/12/2026): none is
+// added any more, those that exist still write and print what they did.
 let test: TestApp;
 const engine = new TemplateEngine(PDF_TEMPLATES_DIR);
 const rows = async <T extends object = Record<string, unknown>>(sql: string, values: unknown[] = []) => (await test.database.admin.query<T>(sql, values)).rows;
@@ -14,7 +15,13 @@ const call = (as: string, method: string, path: string, body?: unknown) =>
   test.call(method, `/staff${path}`, { as, body, headers: method === 'GET' ? {} : { 'idempotency-key': randomUUID() } });
 const detail = async (id: string) => templateDetail.parse((await call('manager', 'GET', `/templates/${id}`)).body);
 const listed = async (id: string) => templatesData.parse((await call('officerA', 'GET', '/templates')).body).items.find((item) => item.id === id);
+const BILLING_KINDS: readonly string[] = ['INVOICE', 'QUOTE', 'CONTRACT', 'CREDIT_NOTE'];
 const add = async (name: string, kind: CustomTemplateKind) => {
+  if (BILLING_KINDS.includes(kind)) {
+    const code = `perso-${randomUUID().replaceAll('-', '').slice(0, 12)}`;
+    await rows('INSERT INTO custom_templates (code, name, kind, created_by) VALUES ($1, $2, $3, $4)', [code, name, kind, test.s.manager]);
+    return code;
+  }
   const answer = await call('manager', 'POST', '/templates', { name, kind });
   expect(answer.status, JSON.stringify(answer.body)).toBe(200);
   return templateCreated.parse(answer.body).id;
@@ -76,6 +83,17 @@ beforeAll(async () => {
 afterAll(() => test.stop());
 
 describe('templates of Facturation added by the firm', () => {
+  it('are no longer added: one template of each kind, those of Legarec', async () => {
+    for (const kind of BILLING_KINDS) expect((await call('director', 'POST', '/templates', { name: `Essai ${kind}`, kind })).status, kind).toBe(422);
+    const { items } = templatesData.parse((await call('officerA', 'GET', '/templates')).body);
+    expect(items.filter((item) => item.category === 'BILLING').map((item) => [item.id, item.billing])).toEqual([
+      ['fac-com', 'INVOICE'],
+      ['dev-amiable', 'QUOTE'],
+      ['con-convention', 'CONTRACT'],
+      ['avoir', 'CREDIT_NOTE'],
+    ]);
+  });
+
   it('start from complete words, are drawn as what they write, and are not offered before a version is published', async () => {
     for (const [kind, channel, billing, title] of [
       ['INVOICE', 'Facture', 'INVOICE', 'Facture'],
@@ -102,7 +120,7 @@ describe('templates of Facturation added by the firm', () => {
     expect(templateRender.parse((await call('officerA', 'GET', `/templates/${registered}/render`)).body).html).toContain(
       'Lettre recommandée avec accusé de réception',
     );
-    expect(await listed('fac-forfait')).toMatchObject({ billing: 'INVOICE', ready: true });
+    expect(await listed('fac-com')).toMatchObject({ billing: 'INVOICE', ready: true });
     expect(await listed('amiable')).toMatchObject({ billing: null, ready: true });
   });
 

@@ -2,6 +2,8 @@ import {
   companyName,
   COMPOSE_CHANNELS,
   composeChannelOf,
+  composedChannel,
+  composedTemplate,
   composeData,
   fixedIndemnity,
   formatCents,
@@ -12,8 +14,6 @@ import {
   L111_8,
   LETTER_TEMPLATES,
   letterAmount,
-  letterSchedule,
-  letterTemplate,
   letterTotals,
   needsFirstLetter,
   personName,
@@ -22,10 +22,9 @@ import {
   templatesData,
   sendingOutcome,
   skippedText,
-  todayInParis,
   type SendingOutcome,
   type LetterRecipient,
-  type LetterTemplate,
+  type ComposedTemplate,
 } from '@legarec/contracts';
 import {
   Alerte,
@@ -74,21 +73,19 @@ const searchWords = (text: string) =>
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
 /** The labels of the list « Envoi », in the order of the mock-up; the API reads their codes. */
-const CHANNELS = Object.values(COMPOSE_CHANNELS);
+const CHANNELS = composedChannel.options.map((id) => COMPOSE_CHANNELS[id]);
 /** Each sending channel, with its icon and the line that tells it apart. */
 const CHANNEL_CHOICES: { label: string; icon: IconName; hint: string }[] = [
   { label: COMPOSE_CHANNELS.EMAIL_PDF, icon: 'mail', hint: 'Part tout de suite, le PDF en pièce jointe' },
-  { label: COMPOSE_CHANNELS.EMAIL_SIGNATURE, icon: 'send', hint: 'Le débiteur signe en ligne par un code' },
   { label: COMPOSE_CHANNELS.REGISTERED_LETTER, icon: 'lrar', hint: 'Preuve d’envoi et de réception, ne s’annule plus' },
   { label: COMPOSE_CHANNELS.LETTER, icon: 'file', hint: 'Imprimé et posté le jour ouvré suivant' },
   { label: COMPOSE_CHANNELS.DOWNLOAD, icon: 'download', hint: 'Rien ne part : le PDF est seulement généré' },
 ];
 /** The icon of each model, in the cards of step 1. */
-const TEMPLATE_ICONS: Record<LetterTemplate, IconName> = {
+const TEMPLATE_ICONS: Record<ComposedTemplate, IconName> = {
   FRIENDLY: 'mail',
   FIRM: 'alert',
   FORMAL_NOTICE: 'gavel',
-  PAYMENT_PLAN: 'calendar',
   CLEARANCE: 'check-circle',
 };
 /** Arrow keys move the choice within a radio group, as a native one does. */
@@ -176,17 +173,16 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
   const queryClient = useQueryClient();
   const [comparing, setComparing] = useState(false);
   const toast = useToast();
-  const [template, setTemplate] = useState<LetterTemplate>('FORMAL_NOTICE');
+  const [template, setTemplate] = useState<ComposedTemplate>('FORMAL_NOTICE');
   // A template hidden or removed in Paramètres › Modèles is no longer offered (05/12/2026); the formal notice always is.
   const list = useApi(templatesData, '/templates').data?.items;
-  const offered = letterTemplate.options.filter(
+  const offered = composedTemplate.options.filter(
     (id) => id === 'FORMAL_NOTICE' || !list || list.some((item) => item.id === LETTER_TEMPLATES[id].slug && !item.hidden),
   );
   const [mode, setMode] = useState<'single' | 'batch'>('single');
   const [index, setIndex] = useState(0);
   const [channel, setChannel] = useState(LETTER_TEMPLATES.FORMAL_NOTICE.channel);
   const [delay, setDelay] = useState(8);
-  const [months, setMonths] = useState(4);
   const [table, setTable] = useState(true);
   const [pay, setPay] = useState(true);
   const [indemnity, setIndemnity] = useState(true);
@@ -226,7 +222,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
   const excludedFor = (target: string) => (batch && waits(target) ? batch.withoutFirstLetter : 0);
   const excluded = excludedFor(channel);
   const fileExcluded = excludedFor(COMPOSE_CHANNELS.DOWNLOAD);
-  const pick = (next: LetterTemplate) => {
+  const pick = (next: ComposedTemplate) => {
     setTemplate(next);
     setChannel(LETTER_TEMPLATES[next].channel);
     setDone(null);
@@ -257,7 +253,6 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
     expected: batch ? batch.debtors - excludedFor(target) : 1,
     channel: composeChannelOf(target),
     delay,
-    months,
     options: { table, pay, indemnity: indemnity && allowsIndemnity },
   });
   /**
@@ -533,37 +528,9 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                   </span>
                 </div>
               )}
-              {template === 'PAYMENT_PLAN' && (
-                <div className={layout.between}>
-                  <span className={layout.muted}>Nombre de mensualités</span>
-                  <span className={layout.inline}>
-                    <Bouton
-                      variant="secondary"
-                      icon="minus"
-                      iconOnly
-                      label="Une mensualité de moins"
-                      disabled={months <= 2}
-                      onPress={() => setMonths(months - 1)}
-                    />
-                    <strong aria-live="polite">{months}</strong>
-                    <Bouton
-                      variant="secondary"
-                      icon="plus"
-                      iconOnly
-                      label="Une mensualité de plus"
-                      disabled={months >= 12}
-                      onPress={() => setMonths(months + 1)}
-                    />
-                  </span>
-                </div>
-              )}
               <div className={layout.between}>
-                <span className={layout.muted}>{template === 'PAYMENT_PLAN' ? 'Joindre le calendrier' : 'Joindre le détail des factures'}</span>
-                <Interrupteur
-                  label={template === 'PAYMENT_PLAN' ? 'Joindre le calendrier' : 'Joindre le détail des factures'}
-                  checked={table}
-                  onToggle={setTable}
-                />
+                <span className={layout.muted}>Joindre le détail des factures</span>
+                <Interrupteur label="Joindre le détail des factures" checked={table} onToggle={setTable} />
               </div>
               <div className={layout.between}>
                 <span className={layout.muted}>Ajouter les moyens de paiement</span>
@@ -692,7 +659,6 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                 recipient={recipient}
                 template={template}
                 delay={delay}
-                months={months}
                 table={table}
                 pay={pay && template !== 'CLEARANCE'}
                 indemnity={indemnity && allowsIndemnity && fixedIndemnity(recipient) > 0}
@@ -710,9 +676,8 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
 interface LetterProps {
   firm: Data['firm'];
   recipient: LetterRecipient;
-  template: LetterTemplate;
+  template: ComposedTemplate;
   delay: number;
-  months: number;
   table: boolean;
   pay: boolean;
   indemnity: boolean;
@@ -720,10 +685,9 @@ interface LetterProps {
   registered: boolean;
 }
 
-function Letter({ firm, recipient, template, delay, months, table, pay, indemnity, marked, registered }: LetterProps) {
+function Letter({ firm, recipient, template, delay, table, pay, indemnity, marked, registered }: LetterProps) {
   const totals = letterTotals(recipient, indemnity);
   const money = (value: number) => <mark>{formatCents(value)}</mark>;
-  const schedule = template === 'PAYMENT_PLAN' ? letterSchedule(totals.principal, months, todayInParis()) : [];
   const body = {
     FRIENDLY: (
       <>
@@ -767,18 +731,6 @@ function Letter({ firm, recipient, template, delay, months, table, pay, indemnit
           à votre encontre une procédure judiciaire, sans autre avis.
         </p>
         <p>La présente vaut mise en demeure au sens de l’article 1344 du Code civil.</p>
-      </>
-    ),
-    PAYMENT_PLAN: (
-      <>
-        <p>
-          Suite à notre échange, et avec l’accord de notre client <mark>{companyName(recipient.creditor)}</mark>, nous vous proposons de régler la somme de{' '}
-          {money(totals.principal)} en <mark>{months} mensualités</mark> selon le calendrier ci-dessous.
-        </p>
-        <p>
-          Pour le signer, cliquez sur « Signer l’échéancier » dans votre espace de paiement. Tout incident de paiement rendra le solde restant immédiatement
-          exigible.
-        </p>
       </>
     ),
     CLEARANCE: (
@@ -836,31 +788,21 @@ function Letter({ firm, recipient, template, delay, months, table, pay, indemnit
         <table className={css.table}>
           <thead>
             <tr>
-              <th scope="col">{schedule.length > 0 ? 'Échéance' : 'Facture'}</th>
-              <th scope="col">{schedule.length > 0 ? 'Date' : 'Échéance'}</th>
+              <th scope="col">Facture</th>
+              <th scope="col">Échéance</th>
               <th scope="col">Montant</th>
             </tr>
           </thead>
           <tbody>
-            {schedule.length > 0
-              ? schedule.map((item, position) => (
-                  <tr key={item.date} className={css.filled}>
-                    <td>
-                      Mensualité {position + 1}/{months}
-                    </td>
-                    <td>{formatDate(item.date)}</td>
-                    <td>{formatExact(item.amount)}</td>
-                  </tr>
-                ))
-              : recipient.invoices.map((item) => (
-                  <tr key={item.number} className={css.filled}>
-                    <td>
-                      <Identifiant value={item.number} />
-                    </td>
-                    <td>{formatDate(item.due)}</td>
-                    <td>{formatExact(item.amount)}</td>
-                  </tr>
-                ))}
+            {recipient.invoices.map((item) => (
+              <tr key={item.number} className={css.filled}>
+                <td>
+                  <Identifiant value={item.number} />
+                </td>
+                <td>{formatDate(item.due)}</td>
+                <td>{formatExact(item.amount)}</td>
+              </tr>
+            ))}
             <tr>
               <td colSpan={2}>
                 <strong>{template === 'CLEARANCE' ? 'Total réglé' : `Total dû${parts.length > 0 ? ` (dont ${parts.join(', ')})` : ''}`}</strong>

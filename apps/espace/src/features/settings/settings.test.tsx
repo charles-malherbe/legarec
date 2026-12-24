@@ -306,11 +306,21 @@ describe('settings', () => {
 });
 
 describe('media kit', () => {
+  it('is a page of Mon compte, no longer of Paramètres; its former address leads there (24/12/2026)', async () => {
+    openAs('cl', '/parametres/kit');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mon compte' })).toBeVisible();
+    expect(await screen.findByRole('tab', { name: 'Kit média', selected: true })).toBeVisible();
+    cleanup();
+    openAs('cl', '/parametres');
+    expect(await screen.findByRole('heading', { level: 1, name: /Paramètres/u })).toBeVisible();
+    expect(within(screen.getByRole('main')).queryByText('Kit média')).toBeNull();
+  });
+
   it('offers the files of the kit of the firm, each one kept with Caddy for media.legarec.fr', async () => {
     const opened = vi.spyOn(window, 'open').mockReturnValue(null);
-    openAs('cl', '/parametres/kit');
+    openAs('cl', '/compte?onglet=kit-media');
     const previews = await screen.findAllByRole('img', { name: /, (couleur|négatif)$/ });
-    for (const button of screen.getAllByRole('button', { name: /^PNG / })) await userEvent.click(button);
+    for (const button of screen.getAllByRole('button', { name: /^PNG [^:]/ })) await userEvent.click(button);
     await userEvent.click(screen.getByRole('button', { name: 'Télécharger le kit (.zip)' }));
     // The folder of the copy, listed without loading it.
     const kept = Object.keys(import.meta.glob('../../../../../infra/media/marque/*')).map((path) => `https://media.legarec.fr/marque/${path.split('/').pop()}`);
@@ -328,9 +338,9 @@ describe('media kit', () => {
 
   it('offers the adaptive icon alone, as the portals serve it at their root (12/12/2026)', async () => {
     const opened = vi.spyOn(window, 'open').mockReturnValue(null);
-    openAs('cl', '/parametres/kit');
+    openAs('cl', '/compte?onglet=kit-media');
     const card = (await screen.findByRole('heading', { name: 'Icône adaptative' })).closest('section') ?? document.body;
-    const buttons = within(card as HTMLElement).getAllByRole('button', { name: /^Télécharger : / });
+    const buttons = within(card as HTMLElement).getAllByRole('button', { name: /^PNG : / });
     expect(buttons).toHaveLength(1);
     await userEvent.click(buttons[0]!);
     // The file of packages/ui/src/marque that vite-icons.ts serves, listed without loading it.
@@ -389,7 +399,7 @@ describe('firm identity', () => {
     await userEvent.click(await screen.findByRole('option', { name: /OVH/ }));
     expect(screen.getByLabelText('Hébergeur')).toHaveValue('OVH');
     expect(screen.getAllByLabelText('Numéro et voie').map((input) => (input as HTMLInputElement).value)).toContain('2 Rue Kellermann');
-    // A phone field with its country (17/12/2026): France first, the number written with its indicative.
+    // A phone field with its country (17/12/2026): France first, the number beside its flag and its indicative (24/12/2026).
     const phone = screen.getByRole('textbox', { name: 'Téléphone de l’hébergeur' });
     expect(phone).toHaveAccessibleDescription('Pour un numéro à l’étranger, choisissez d’abord son pays.');
     await userEvent.type(phone, '1007');
@@ -398,13 +408,13 @@ describe('firm identity', () => {
     expect(await screen.findByText(/Numéro inconnu du plan de numérotation/)).toBeVisible();
     await userEvent.clear(phone);
     await userEvent.type(phone, '0972101007');
-    expect(phone).toHaveValue('+33 9 72 10 10 07');
+    expect(phone).toHaveValue('09 72 10 10 07');
     expect(screen.getByText('Numéro vérifié · France')).toBeVisible();
     await userEvent.clear(phone);
     await userEvent.type(phone, '+35312345678');
-    // Shown in the groups of its country as it is typed, and kept as the firm writes it: « +353 1 234 5678 ».
-    expect(phone).toHaveValue('+353 1 234 5678');
-    expect(screen.getByRole('button', { name: 'Irlande, IE, +353' })).toBeVisible();
+    // Shown as it is said in its country, and kept as the firm writes it: « +353 1 234 5678 ».
+    expect(phone).toHaveValue('(01) 234 5678');
+    expect(screen.getByRole('button', { name: 'Irlande, +353' })).toBeVisible();
     expect(screen.getByText('Numéro vérifié · Irlande')).toBeVisible();
   });
   it('is typed with fields of its own: register, address, IBAN as a RIB, hours (03/12/2026)', async () => {
@@ -970,28 +980,29 @@ describe('templates', () => {
   });
   it('hides any template, the mandatory ones too, lists it under « Masqués », and no longer offers it (question 290)', async () => {
     openAs('ad', '/parametres/modeles');
-    await userEvent.click(await screen.findByRole('button', { name: 'Masquer : Facture forfaitaire' }));
-    expect(await screen.findByText('« Facture forfaitaire » est masqué : il n’est plus proposé à l’envoi ni à la génération.')).toBeVisible();
-    expect(await screen.findByRole('button', { name: 'Réafficher : Facture forfaitaire' })).toBeVisible();
+    await userEvent.click(await screen.findByRole('button', { name: 'Masquer : Devis recouvrement amiable' }));
+    expect(await screen.findByText('« Devis recouvrement amiable » est masqué : il n’est plus proposé à l’envoi ni à la génération.')).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Réafficher : Devis recouvrement amiable' })).toBeVisible();
     expect(screen.getByText('Masqué')).toBeVisible();
     // What sends it on its own keeps using it, as said.
-    await userEvent.click(screen.getByRole('button', { name: 'Masquer : Facture de commission mensuelle' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Masquer : Facture' }));
     expect(await screen.findByText(/reste utilisé par les reversements pour la facture de commission de chaque mois/)).toBeVisible();
-    await screen.findByRole('button', { name: 'Réafficher : Facture de commission mensuelle' });
+    await screen.findByRole('button', { name: 'Réafficher : Facture' });
     await userEvent.click(screen.getByRole('button', { name: 'Masquer : Attestation de solde' }));
     await screen.findByRole('button', { name: 'Réafficher : Attestation de solde' });
     await userEvent.click(screen.getByRole('tab', { name: 'Masqués' }));
     expect(screen.getByRole('link', { name: 'Modifier : Attestation de solde' })).toBeVisible();
     expect(screen.queryByRole('link', { name: 'Modifier : Mise en demeure' })).toBeNull();
     openAs('ad', '/facturation');
-    expect(await screen.findByRole('radio', { name: /Refacturation de frais de procédure/ })).toBeVisible();
-    expect(screen.queryByRole('radio', { name: /Facture forfaitaire/ })).toBeNull();
+    // Its type has no other template: it is no longer offered; that of the invoice, hidden above, neither.
+    expect(await screen.findByRole('radio', { name: /^Contrat/u })).toBeVisible();
+    expect(screen.queryByRole('radio', { name: /^(?:Devis|Facture)/u })).toBeNull();
     openAs('ad', '/parametres/modeles');
-    await userEvent.click(await screen.findByRole('button', { name: 'Réafficher : Facture forfaitaire' }));
-    const told = await screen.findByText('« Facture forfaitaire » est de nouveau proposé à l’envoi et à la génération.');
+    await userEvent.click(await screen.findByRole('button', { name: 'Réafficher : Devis recouvrement amiable' }));
+    const told = await screen.findByText('« Devis recouvrement amiable » est de nouveau proposé à l’envoi et à la génération.');
     await userEvent.click(within(told.closest<HTMLElement>('[role="status"]')!).getByRole('button', { name: 'Annuler' }));
-    expect(await screen.findByRole('button', { name: 'Réafficher : Facture forfaitaire' })).toBeVisible();
-    expect((await call('hb', '/templates/fac-forfait/show', {})).status).toBe(403);
+    expect(await screen.findByRole('button', { name: 'Réafficher : Devis recouvrement amiable' })).toBeVisible();
+    expect((await call('hb', '/templates/dev-amiable/show', {})).status).toBe(403);
     expect((await call('ad', '/templates/fac-com/hide', {})).status).toBe(409);
     expect((await call('ad', '/templates/fac-com/show', {})).status).toBe(204);
   });

@@ -1,4 +1,4 @@
-import { centsMark, MANUAL_INVOICE_TEMPLATES, withCentsMark, type BillingLine, type BillingType } from '@legarec/contracts';
+import { BILLING_MODEL_LABELS, centsMark, withCentsMark, type BillingLine, type BillingType } from '@legarec/contracts';
 
 interface Template {
   id: string;
@@ -12,24 +12,11 @@ const line = (label: string, quantity: string, unitPrice: string): BillingLine =
 export const TYPES: Record<BillingType, { label: string; hint: string; issue: string; templates: Template[] }> = {
   INVOICE: {
     label: 'Facture',
-    hint: 'Commission, frais refacturés',
+    hint: 'Frais, forfait, prestation',
     issue: 'Émettre la facture',
     templates: [
-      {
-        id: 'frais',
-        label: 'Refacturation de frais de procédure',
-        hint: 'Frais de commissaire de justice et de greffe avancés',
-        lines: [
-          line('Frais de commissaire de justice · signification (Charpentes Bellet)', '1', '89.67'),
-          line('Frais de greffe · requête en injonction de payer', '1', '35.21'),
-        ],
-      },
-      {
-        id: 'forfait',
-        label: 'Facture forfaitaire',
-        hint: 'Mise en place ou traitement spécifique',
-        lines: [line('Mise en place du portefeuille et import des factures depuis l’ERP', '1', '450.00')],
-      },
+      // One line to fill in: an amount given as an example could be issued by mistake.
+      { id: 'forfait', label: 'Facture', hint: 'Frais, forfait ou prestation', lines: [line('Prestation', '1', '0')] },
     ],
   },
   QUOTE: {
@@ -43,34 +30,17 @@ export const TYPES: Record<BillingType, { label: string; hint: string; issue: st
         hint: 'Commission et frais de dossier',
         lines: [line('Frais d’ouverture de dossier', '40', '15.00'), line('Commission de 8 % sur encaissements (estimation sur 120 000 €)', '1', '9600.00')],
       },
-      {
-        id: 'judiciaire',
-        label: 'Devis recouvrement judiciaire',
-        hint: 'Honoraires et frais de procédure estimés',
-        lines: [line('Honoraires · procédure d’injonction de payer', '1', '350.00'), line('Frais de commissaire de justice (estimation)', '1', '180.00')],
-      },
-      {
-        id: 'audit',
-        label: 'Devis audit de portefeuille',
-        hint: 'Analyse des créances avant mandat',
-        lines: [line('Audit de portefeuille · jusqu’à 500 factures', '1', '1200.00')],
-      },
     ],
   },
   CONTRACT: {
     label: 'Contrat',
-    hint: 'Convention, avenant, mandat',
+    hint: 'Convention de recouvrement',
     issue: 'Émettre le contrat',
-    templates: [
-      { id: 'convention', label: 'Convention de recouvrement amiable', hint: 'Contrat cadre avec un créancier', lines: [] },
-      { id: 'avenant', label: 'Avenant tarifaire', hint: 'Modifie le taux ou les frais d’une convention', lines: [] },
-      { id: 'mandat', label: 'Mandat de recouvrement judiciaire', hint: 'Autorise les procédures pour un dossier', lines: [] },
-    ],
+    templates: [{ id: 'convention', label: 'Convention de recouvrement amiable', hint: 'Contrat cadre avec un créancier', lines: [] }],
   },
 };
-/** The invoice of the commission is issued by the remittance: it is named in the list, never offered here. */
-export const COMMISSION_LABEL = 'Facture de commission mensuelle';
-export const isIssuable = (templateId: string) => (MANUAL_INVOICE_TEMPLATES as readonly string[]).includes(templateId);
+/** The name of the model of a draft, a former one included. */
+export const modelLabel = (id: string) => BILLING_MODEL_LABELS[id] ?? '';
 
 export interface Term {
   id: string;

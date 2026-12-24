@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { cents } from './money';
-import { planDates, splitPlan } from './collection';
 import { ID_MAX } from './limits';
 
 export const documentCategory = z.enum(['REMINDER_LETTER', 'FORMAL_NOTICE', 'PAYMENT_PLAN', 'INVOICE', 'EVIDENCE', 'COURT', 'REMITTANCE', 'RECEIPT']);
@@ -131,6 +130,14 @@ export type LetterTemplate = z.infer<typeof letterTemplate>;
 /** How a letter leaves, with the label of the screen « Rédiger un courrier ». */
 export const composeChannel = z.enum(['EMAIL_PDF', 'EMAIL_SIGNATURE', 'REGISTERED_LETTER', 'LETTER', 'DOWNLOAD']);
 export type ComposeChannel = z.infer<typeof composeChannel>;
+/**
+ * What « Rédiger un courrier » offers (24/12/2026): the proposal of a plan is no longer written there. Its debtor is told of
+ * it from the plan itself (« Prévenir le débiteur »), by the e-mail that opens the debtor space.
+ */
+export const composedTemplate = letterTemplate.exclude(['PAYMENT_PLAN']);
+export type ComposedTemplate = z.infer<typeof composedTemplate>;
+export const composedChannel = composeChannel.exclude(['EMAIL_SIGNATURE']);
+export type ComposedChannel = z.infer<typeof composedChannel>;
 export const COMPOSE_CHANNELS: Record<ComposeChannel, string> = {
   EMAIL_PDF: 'E-mail avec PDF joint',
   // The debtor space, where the proposal of a plan is signed by a one-time code (« Signer l’échéancier », question 449).
@@ -434,11 +441,16 @@ export function letterAmount(template: LetterTemplate, recipient: LetterRecipien
  */
 export const reminderAmount = (level: number, owed: { principal: number; fees: number; interest: number }) =>
   owed.principal + (level >= 2 ? owed.fees : 0) + (level >= 3 ? owed.interest : 0);
-/** The installments a payment plan letter shows: on the 15th of each month from the next one, as the plan the API opens. */
-export const letterSchedule = (total: number, months: number, today: string) => {
-  const dates = planDates(months, today);
-  return splitPlan(total, months).map((amount, index) => ({ date: dates[index]!, amount }));
-};
+/** « Prévenir le débiteur » of a plan that waits for its signature: the body `POST /documents/compose` expects. */
+export const planNotice = (caseId: string) => ({
+  template: 'PAYMENT_PLAN' as const,
+  caseIds: [caseId],
+  filters: null,
+  expected: 1,
+  channel: 'EMAIL_SIGNATURE' as const,
+  delay: 8,
+  options: { table: false, pay: false, indemnity: false },
+});
 
 /** « Corbeille » of Documents (17/12/2026): a document stays there 30 days, then is erased for good. */
 export const DOCUMENT_TRASH_DAYS = 30;

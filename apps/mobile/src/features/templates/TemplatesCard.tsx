@@ -1,7 +1,7 @@
 import {
   administersOffice,
   CUSTOM_TEMPLATE_CHANNELS,
-  CUSTOM_TEMPLATE_KINDS,
+  ADDABLE_TEMPLATE_KINDS,
   directs,
   templateCreated,
   templatesData,
@@ -121,7 +121,7 @@ function AddTemplate({ onClose }: { onClose: () => void }) {
   const change = useChange();
   const toast = useToast();
   const [name, setName] = useState('');
-  const [kind, setKind] = useState<(typeof CUSTOM_TEMPLATE_KINDS)[number]>('LETTER');
+  const [kind, setKind] = useState<(typeof ADDABLE_TEMPLATE_KINDS)[number]>('LETTER');
   const [taken, setTaken] = useState(false);
   const [busy, setBusy] = useState(false);
   const valid = name.trim().length >= 2 && name.trim().length <= 80;
@@ -161,7 +161,7 @@ function AddTemplate({ onClose }: { onClose: () => void }) {
       <Select
         label="Canal"
         value={kind}
-        options={CUSTOM_TEMPLATE_KINDS.map((value) => ({ value, label: CUSTOM_TEMPLATE_CHANNELS[value] }))}
+        options={ADDABLE_TEMPLATE_KINDS.map((value) => ({ value, label: CUSTOM_TEMPLATE_CHANNELS[value] }))}
         onChange={setKind}
       />
       <Notice
