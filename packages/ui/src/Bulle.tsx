@@ -1,5 +1,6 @@
 import { Popover } from 'radix-ui';
 import type { ReactNode } from 'react';
+import { TexteIdentifiants } from './Identifiant';
 import css from './Bulle.module.css';
 import { Icone } from './Icone';
 
@@ -27,7 +28,9 @@ export function Bulle({ label, ariaLabel, title, children, onOpenChange }: Bulle
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content className={css.content} align="start" sideOffset={6} collisionPadding={12} aria-label={title}>
-          <strong className={css.title}>{title}</strong>
+          <strong className={css.title}>
+            <TexteIdentifiants text={title} />
+          </strong>
           {children}
         </Popover.Content>
       </Popover.Portal>

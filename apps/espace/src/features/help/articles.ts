@@ -118,7 +118,7 @@ export const ARTICLES: Article[] = [
             rows: [
               ['Portefeuille', 'Débiteurs, Créanciers'],
               ['Recouvrement', 'Relances, Appels, Échéanciers, Contentieux'],
-              ['Communication', 'E-mails, SMS, Suivi des courriers, Tous les documents'],
+              ['Communication', 'E-mails, Conversations SMS, Suivi des courriers, Tous les documents'],
               ['Finances', 'Facturation, Trésorerie (reversements, banque, commission)'],
             ],
           },
@@ -1188,7 +1188,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez le dossier et cliquez sur « Envoyer une relance ».',
-              'Choisissez le canal : E-mail, Courrier recommandé ou SMS. Par SMS, la relance part vers un mobile du dossier avec le texte du modèle « Relance SMS J+21 » en service dans [Paramètres › Modèles](/parametres/modeles), suivi de « STOP : répondez STOP » ; une mise en demeure ne part pas par SMS, ni vers un numéro qui a répondu STOP. Elle rejoint la conversation du numéro dans [SMS](/sms).',
+              'Choisissez le canal : E-mail, Courrier recommandé ou SMS. Par SMS, la relance part vers un mobile du dossier avec le texte du modèle « Relance SMS J+21 » en service dans [Paramètres › Modèles](/parametres/modeles), suivi de « STOP : répondez STOP » ; une mise en demeure ne part pas par SMS, ni vers un numéro qui a répondu STOP. Elle rejoint la conversation du numéro dans [Conversations SMS](/sms).',
               'Choisissez le modèle : Rappel amiable, Relance ferme (niveau 3) ou Mise en demeure.',
               'Vérifiez le destinataire : un e-mail ne part qu’à une adresse du dossier.',
               'Cliquez sur « Envoyer la relance » et confirmez le récapitulatif (débiteur, canal, modèle, destinataire, montant, premier courrier).',
@@ -1560,7 +1560,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'L’e-mail part de votre boîte OVH ; le SMS part immédiatement et rejoint la conversation du numéro dans [SMS](/sms). L’envoi est ajouté à l’historique du dossier.',
+            text: 'L’e-mail part de votre boîte OVH ; le SMS part immédiatement et rejoint la conversation du numéro dans [Conversations SMS](/sms). L’envoi est ajouté à l’historique du dossier.',
           },
         ],
       },
@@ -2124,7 +2124,7 @@ export const ARTICLES: Article[] = [
     title: 'Envoyer un SMS de relance avec lien de paiement',
     summary: 'Conversations SMS avec les débiteurs, envoi groupé et désinscription STOP.',
     audience: 'Gestionnaires et Responsable',
-    screens: [{ label: 'SMS', href: '/sms' }],
+    screens: [{ label: 'Conversations SMS', href: '/sms' }],
     sections: [
       {
         id: 'envoyer',
@@ -2133,7 +2133,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [SMS](/sms), choisissez une conversation ou « Nouveau SMS ».',
+              'Ouvrez [Conversations SMS](/sms), choisissez une conversation ou « Nouveau SMS ».',
               'Rédigez « Votre SMS », ou partez d’une réponse rapide. « Ajouter le lien de l’espace paiement » ajoute à la fin l’adresse du portail de paiement (paiement.legarec.fr), où le débiteur s’identifie avec son code. Une valeur entre crochets, comme [DATE], doit être remplacée : le SMS part tel qu’il est écrit, et « Envoyer » reste grisé tant qu’elle y est.',
               '« Envoyer », ou « Programmer » pour plus tard. « Envoi groupé » vise plusieurs débiteurs.',
             ],
@@ -2180,7 +2180,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Un débiteur qui répond STOP ne reçoit plus aucun SMS, automatique ou de l’équipe. Le nombre de désinscriptions des 30 derniers jours s’affiche en tête de la page SMS.',
+            text: 'Un débiteur qui répond STOP ne reçoit plus aucun SMS, automatique ou de l’équipe. Le nombre de désinscriptions des 30 derniers jours s’affiche en tête de la page Conversations SMS.',
           },
           {
             kind: 'steps',
@@ -2198,7 +2198,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['repondre-aux-e-mails', 'parametrer-un-scenario', 'assistant-ia'],
-    updated: '19/12/2026',
+    updated: '24/12/2026',
   },
   // Contentieux
   {
@@ -3297,7 +3297,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Transcription et résumé des appels, seulement si l’enregistrement a été annoncé : après l’appel, jamais pendant, une fiche d’appel proposée dans [Appels](/appels) (voir [Passer et qualifier un appel](/aide/qualifier-un-appel)).',
               'Tri et analyse des e-mails reçus sur un dossier, jamais d’un e-mail sans dossier (voir [Traiter les e-mails des débiteurs](/aide/repondre-aux-e-mails)).',
-              'Brouillons de réponse (e-mails, SMS), à relire avant envoi : dans [E-mails](/e-mails) et dans [SMS](/sms), demandés par « Brouillon IA » (voir [Envoyer un SMS de relance](/aide/sms-de-relance)). Jamais de code d’accès dans un brouillon de SMS.',
+              'Brouillons de réponse (e-mails, SMS), à relire avant envoi : dans [E-mails](/e-mails) et dans [Conversations SMS](/sms), demandés par « Brouillon IA » (voir [Envoyer un SMS de relance](/aide/sms-de-relance)). Jamais de code d’accès dans un brouillon de SMS.',
               'Synthèse des dossiers en tête de la fiche débiteur ; avec « Synthèse refaite automatiquement », chaque nouvel événement envoie le dossier au fournisseur sans qu’un collaborateur l’ait ouvert.',
               'Colonnes des fichiers importés : une correspondance proposée quand un fichier de factures n’a pas les colonnes du modèle ; seuls les noms des colonnes et la forme des valeurs sont envoyés.',
               'Lecture des factures importées, et recherche en langage courant.',

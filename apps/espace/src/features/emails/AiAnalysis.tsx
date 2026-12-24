@@ -1,5 +1,5 @@
 import { EMAIL_CATEGORIES, emailCategory, type EmailThread } from '@legarec/contracts';
-import { Badge, Bouton, Champ, SuggestionIA, useToast } from '@legarec/ui';
+import { Badge, Bouton, Champ, SuggestionIA, useToast, TexteIdentifiants } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useChange } from '../../app/data';
 import css from './Emails.module.css';
@@ -43,7 +43,9 @@ export function AiAnalysis({ mail, ai, canAct }: { mail: EmailThread; ai: NonNul
         />
       }
     >
-      <p className={layout.body}>{ai.summary}</p>
+      <p className={layout.body}>
+        <TexteIdentifiants text={ai.summary} />
+      </p>
       <div className={css.aiActions}>
         <span className={layout.hint}>Actions proposées</span>
         {ai.actions.map((action) =>

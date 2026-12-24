@@ -1,6 +1,6 @@
 import { caseDetail, companyName, formatDate, fullName, type CaseDetail, type PaymentPlan } from '@legarec/contracts';
 import { startCall } from '@legarec/platform';
-import { Alerte, Bouton, Carte, EtatListe, Onglets, Pagination, SuggestionIA, TexteIdentifiants, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Carte, EtatListe, Onglets, Pagination, SuggestionIA, Identifiant, TexteIdentifiants, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { useKnownAddress } from '../../app/address';
@@ -343,7 +343,7 @@ function CaseView({ data }: { data: CaseDetail }) {
               {data.scenario.length === 0 && <p className={layout.hint}>Aucune étape de relance pour ce dossier.</p>}
               {data.firstLetter ? (
                 <p className={layout.hint}>
-                  Premier courrier : {data.firstLetter.reference} du {formatDate(data.firstLetter.date)}, rappelé dans chaque relance.
+                  Premier courrier : <Identifiant value={data.firstLetter.reference} /> du {formatDate(data.firstLetter.date)}, rappelé dans chaque relance.
                 </p>
               ) : (
                 data.scenario.length > 0 && (

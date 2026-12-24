@@ -1,6 +1,6 @@
 import { companyName, emailText, fullName, type CaseDetail } from '@legarec/contracts';
 import { startCall } from '@legarec/platform';
-import { LigneChiffres, Badge, Bouton, Icone, LienTelephone, MenuActions, Statut, TexteIdentifiants } from '@legarec/ui';
+import { LigneChiffres, Badge, Bouton, Icone, LienTelephone, MenuActions, Statut, Identifiant, TexteIdentifiants } from '@legarec/ui';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ready } from '../../app/features';
@@ -125,7 +125,9 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
           {data.creditorRef && data.creditorRef !== '—' && (
             <div>
               <dt>Réf. créancier</dt>
-              <dd>{data.creditorRef}</dd>
+              <dd>
+                <Identifiant value={data.creditorRef} />
+              </dd>
             </div>
           )}
           <div>

@@ -14,6 +14,7 @@ import {
   useConfirm,
   useToast,
   type Tone,
+  TexteIdentifiants,
 } from '@legarec/ui';
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../app/api';
@@ -209,9 +210,9 @@ export function SmsPage() {
   return (
     <>
       <PageHeader
-        title="SMS"
+        title="Conversations SMS"
         loading={isPending}
-        description="Conversations avec les débiteurs"
+        description="Échanges avec les débiteurs"
         statsLabel="Indicateurs SMS"
         stats={
           s === null
@@ -338,7 +339,9 @@ export function SmsPage() {
                 {current.messages.map((message) => (
                   <li key={message.id} data-out={message.direction === 'OUT' || undefined}>
                     {message.automatic && <span className={layout.hint}>{message.automatic}</span>}
-                    <div>{message.text}</div>
+                    <div>
+                      <TexteIdentifiants text={message.text} />
+                    </div>
                     <span className={message.failed ? layout.danger : layout.hint}>{message.meta}</span>
                   </li>
                 ))}

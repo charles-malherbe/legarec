@@ -3,15 +3,18 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { Alerte } from './Alerte';
 import { Bouton } from './Bouton';
+import { Bulle } from './Bulle';
 import { Carte } from './Carte';
 import { Case } from './Case';
 import { Champ } from './Champ';
 import { ChampChoix } from './ChampChoix';
 import { useConfirm } from './Confirm';
+import { FenetreModale } from './FenetreModale';
 import { Identifiant, TexteIdentifiants } from './Identifiant';
 import { Sidebar } from './Sidebar';
 import { SuggestionIA } from './SuggestionIA';
 import { Tableau } from './Tableau';
+import { TicketMontants } from './TicketMontants';
 import { axeViolations, clickToCallNumbers, renderUi } from './testing';
 
 const noop = () => {};
@@ -85,7 +88,8 @@ describe('TexteIdentifiants', () => {
     'Encours de 1\u202f248\u202f200\u202f000,00\u00a0€',
     'IBAN FR76 3000 6000 0112 3456 7890 189',
     'LGR-2026-00142',
-    'Chèque 0004512',
+    'Facture 12500.00 €',
+    'Factures 01 87 88 02 98',
     'Échéance 2/4 payée le 05/11',
     'Du 2026-12-14 au 2026-12-31',
     'Rappeler au 01-87-88-02-98',
@@ -107,6 +111,10 @@ describe('TexteIdentifiants', () => {
     ['2026-1184 (1 240,00 €, échue le 12/11/2026), MA-1077', ['2026-1184', 'MA-1077']],
     ['Devis Q-2026-00012 · contrat CT-2026-0002', ['Q-2026-00012', 'CT-2026-0002']],
     ['F-2026-0712.pdf', ['F-2026-0712']],
+    // Digits alone after the word that names them (24/12/2026).
+    ['Facture 4821097', ['4821097']],
+    ['Relance : factures n° 4821097, 4821098 et 4821099', ['4821097', '4821098', '4821099']],
+    ['Chèque 0004512', ['0004512']],
     ['LGR-2026-00142 · F-2026-0712 · SIRET 512 334 871 00088', ['F-2026-0712', '512 334 871 00088']],
   ])('keeps the invoice numbers of « %s » from the extension', (text, numbers) => {
     const { container } = renderUi(
@@ -259,6 +267,37 @@ describe('the texts of the library', () => {
     expect(button).toHaveTextContent('SIREN 401 228 975');
     await userEvent.click(within(button).getByText('401 228 975'));
     expect(await screen.findByRole('listbox', { name: 'Créanciers' })).toBeVisible();
+    expect(clickToCallNumbers(document.body)).toEqual([]);
+  });
+});
+
+describe('the windows, bubbles and tickets about an invoice (24/12/2026)', () => {
+  it('leaves the number of an invoice as plain text, digits alone included', async () => {
+    renderUi(
+      <FenetreModale open title="Facture 4821097" description="Facture n° 4821098" onClose={noop}>
+        <TicketMontants caption="Montants de la facture 4821097" lines={[{ label: 'Principal', value: '100.00 €' }]} />
+      </FenetreModale>,
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Facture 4821097' });
+    expect(dialog).toHaveTextContent('Facture n° 4821098');
+    expect(clickToCallNumbers(document.body)).toEqual([]);
+  });
+
+  it('does the same in a bubble and under the text of a cell', async () => {
+    renderUi(
+      <>
+        <Bulle label="1 facture" title="Facture 4821097">
+          Montant
+        </Bulle>
+        <Tableau
+          columns={[{ key: 'way', label: 'Moyen', value: () => ({ text: 'Chèque', sub: '4581207 · Banque', subIdentifiers: ['4581207'] }) }]}
+          rows={[{ id: 'a' }]}
+          rowId={(row) => row.id}
+        />
+      </>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: '1 facture' }));
+    expect(await screen.findByText('4821097')).toBeVisible();
     expect(clickToCallNumbers(document.body)).toEqual([]);
   });
 });
