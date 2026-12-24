@@ -22,5 +22,5 @@ for scale in window_animation_scale transition_animation_scale animator_duration
 adb install "$apk"
 status=0
 node infra/ci/android-parcours.mjs "$kind" "$screens" | tee "$screens/$kind-parcours.txt" || status=1
-adb logcat -d -s AndroidRuntime:E ReactNativeJS:V >"$screens/$kind-journal.txt"
+adb logcat -d -s AndroidRuntime:E ReactNativeJS:V System.err:W >"$screens/$kind-journal.txt"
 exit "$status"

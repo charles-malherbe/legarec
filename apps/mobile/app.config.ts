@@ -122,6 +122,23 @@ const withShortcuts: ConfigPlugin = (config) => {
     return mod;
   });
 };
+/**
+ * The optimised build drops the resources nobody names in the code. expo-sharing looks its own up by name (the scheme it
+ * calls the application with): without it, a file shared while the application is on the screen would arrive unannounced.
+ */
+const withKeptScheme: ConfigPlugin = (config) =>
+  withDangerousMod(config, [
+    'android',
+    (mod) => {
+      const to = join(mod.modRequest.platformProjectRoot, 'app/src/main/res/raw');
+      mkdirSync(to, { recursive: true });
+      writeFileSync(
+        join(to, 'legarec_keep.xml'),
+        '<?xml version="1.0" encoding="utf-8"?>\n<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@string/share_into_scheme"/>\n',
+      );
+      return mod;
+    },
+  ]);
 /** What another application may hand over (« Partager », then Legarec): the files a case accepts. */
 const HANDED = ['application/pdf', 'image/jpeg', 'image/png'];
 
@@ -193,4 +210,4 @@ const config: ExpoConfig = {
   ],
 };
 
-export default withShortcuts(withConnections(withPrivateRecents(config)));
+export default withKeptScheme(withShortcuts(withConnections(withPrivateRecents(config))));

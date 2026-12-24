@@ -89,6 +89,15 @@ const gone = async () => {
   throw new Error('No other application came in front.');
 };
 
+/** Hands over the last picture of the gallery. What Android answers is written down: it says why when nothing arrives. */
+const share = () => {
+  const row = shell('content', 'query', '--uri', 'content://media/external/images/media', '--projection', '_id:_display_name');
+  const id = /_id=(\d+), _display_name=courrier-recu\.png/u.exec(row)?.[1];
+  if (!id) throw new Error(`The picture is not in the gallery: ${row.slice(0, 300)}`);
+  const file = ['--eu', 'android.intent.extra.STREAM', `content://media/external/images/media/${id}`, '--grant-read-uri-permission'];
+  console.log(shell('am', 'start', '-W', '-a', 'android.intent.action.SEND', '-t', 'image/png', ...file, app).trim());
+};
+
 const STEPS = {
   demo: [
     [
@@ -441,29 +450,15 @@ const STEPS = {
       },
     ],
     [
-      // A picture handed over by the gallery, as « Partager » does.
+      // A picture handed over by another application, as « Partager » does in the gallery.
       'partage',
       async () => {
         shell('mkdir', '-p', '/sdcard/Pictures');
         shell('screencap', '-p', '/sdcard/Pictures/courrier-recu.png');
         shell('content', 'call', '--uri', 'content://media', '--method', 'scan_volume', '--arg', 'external_primary');
-        const row = shell('content', 'query', '--uri', 'content://media/external/images/media', '--projection', '_id:_display_name');
-        const id = /_id=(\d+), _display_name=courrier-recu\.png/u.exec(row)?.[1];
-        if (!id) throw new Error(`The picture is not in the gallery: ${row.slice(0, 300)}`);
-        const uri = `content://media/external/images/media/${id}`;
-        shell(
-          'am',
-          'start',
-          '-a',
-          'android.intent.action.SEND',
-          '-t',
-          'image/png',
-          '--eu',
-          'android.intent.extra.STREAM',
-          uri,
-          '--grant-read-uri-permission',
-          app,
-        );
+        shell('input', 'keyevent', '3');
+        await gone();
+        share();
         await see('Documents (1)');
         await see('courrier-recu.png');
       },
@@ -497,6 +492,14 @@ const STEPS = {
         await tap('Done');
         await see('Documents (2)');
         await see('Photo de');
+      },
+    ],
+    [
+      // Two applications side by side: this one is already on the screen, and is told all the same.
+      'partage-ouverte',
+      async () => {
+        share();
+        await see('Documents (3)');
       },
     ],
     [
