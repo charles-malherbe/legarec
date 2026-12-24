@@ -59,6 +59,13 @@ import {
   membersData,
   memberActivity,
   handedInvitation,
+  todayInParis,
+  billingData,
+  billingPdfAsked,
+  billingRecipients,
+  billingSaved,
+  billingStatistics,
+  creditNotesData,
 } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -70,7 +77,10 @@ import { newDraft, sheetOf } from '../features/calls/sheet';
 import { composed } from '../features/sms/threads';
 import { openingPeriod } from '../features/reports/figures';
 import { nextStage, outcomeOf } from '../features/litigation/procedure';
+import { answersTo, creditedLines, readLines } from '../features/billing/billing';
+import { TYPES } from '../features/billing/templates';
 import { client } from '../lib/client';
+import { setFirmText } from '../../../espace/src/mocks/routes/settings';
 import { DEMO_ACCOUNTS, demoFetch } from './server';
 
 // As metro.config.cjs does for the phone.
@@ -456,6 +466,62 @@ describe('demonstration', () => {
       expect(await named(officer.email)).toMatchObject({ status: 'DISABLED', cases: 0 });
       await post(`/members/${officer.id}/enable`);
       await signIn('Responsable du recouvrement');
+    });
+    it('issues an invoice from a draft, notes what became of the others, and sends one', async () => {
+      const read = () => api(billingData, '/billing');
+      const named = async (id: string) => (await read()).documents.find((item) => item.id === id);
+      expect((await api(billingStatistics, '/billing/statistics?period=year&back=0')).months).toHaveLength(12);
+      const { clients } = await read();
+      const { lines, totals } = readLines(TYPES.INVOICE.templates[0]!.lines);
+      const invoice = { type: 'INVOICE', templateId: 'frais', clientId: clients[0]!.id, lines, terms: [], draftId: null };
+      const draft = await api(billingSaved, '/billing', { method: 'POST', body: { ...invoice, draft: true } });
+      expect((await read()).drafts).toMatchObject([{ id: draft.id, amount: totals.gross }]);
+      const body = { ...invoice, draftId: draft.id, draft: false, expectedGross: totals.gross };
+      // The identity of the firm still holds values between brackets: nothing is numbered.
+      await expect(post('/billing', body)).rejects.toMatchObject({ code: 'FIRM_INCOMPLETE' });
+      for (const [field, value] of [
+        ['address', '10 rue de la Paix, 75002 Paris'],
+        ['siren', '732829007'],
+        ['vat', 'FR44732829007'],
+        ['rcs', 'SAS au capital de 10 000 €, RCS Paris 732 829 007'],
+        ['lateRate', '10 %'],
+        ['legalForm', 'SAS au capital de 10 000 €'],
+      ] as const)
+        setFirmText(field, value);
+      const issued = await api(billingSaved, '/billing', { method: 'POST', body });
+      expect((await read()).drafts).toEqual([]);
+      const pdf = await api(billingPdfAsked, `/billing/${issued.id}/pdf`, { method: 'POST' });
+      expect((await download(`/billing/pdfs/${pdf.id}/file`)).name).toBe(`facture-${issued.number}.pdf`);
+      await post(`/billing/${issued.id}/settlement`, { paidOn: todayInParis(), method: 'TRANSFER', expectedLeft: totals.gross });
+      expect(await named(issued.id)).toMatchObject({ status: 'Réglée' });
+      const contract = (await read()).documents.find((item) => answersTo(item).includes('SIGNED'))!;
+      await post(`/billing/${contract.id}/decision`, { decision: 'SIGNED', decidedOn: todayInParis() });
+      expect(answersTo((await named(contract.id))!)).toEqual([]);
+      const { contacts, number } = await api(billingRecipients, `/billing/${issued.id}/recipients`);
+      const message = { to: contacts[0]!.email, subject: `Facture ${number}`, paragraphs: ['Bonjour'], caseId: null, creditorId: null, statement: false };
+      await post('/emails/messages', { ...message, documentId: issued.id });
+    });
+    it('corrects an invoice by a credit note, once', async () => {
+      const read = () => api(creditNotesData, '/credit-notes');
+      const { invoices } = await read();
+      const invoice = invoices.find((item) => item.settledOn !== null)!;
+      const { lines, gross } = creditedLines(invoice, 'PARTIAL', { [invoice.lines[0]!.id]: '10' });
+      const typed = {
+        invoiceId: invoice.id,
+        scope: 'PARTIAL',
+        lines: lines.filter((item) => item.net > 0).map((item) => ({ lineId: item.line.id, net: item.net })),
+        reason: 'Erreur de taux',
+        followUp: 'NEXT_REMITTANCE',
+      };
+      const draft = await api(billingPdfAsked, '/credit-notes/drafts', { method: 'POST', body: typed });
+      await put(`/credit-notes/drafts/${draft.id}`, { ...typed, reason: 'Erreur de taux sur octobre' });
+      expect((await read()).drafts.find((item) => item.id === draft.id)?.reason).toBe('Erreur de taux sur octobre');
+      const body = { ...typed, expectedLeft: invoice.left, draftId: draft.id };
+      await api(billingPdfAsked, '/credit-notes', { method: 'POST', body });
+      const after = await read();
+      expect(after.items[0]).toMatchObject({ invoice: invoice.number, gross });
+      expect(after.invoices.find((item) => item.id === invoice.id)?.left).toBe(invoice.left - gross);
+      await expect(post('/credit-notes', { ...body, draftId: null })).rejects.toMatchObject({ code: 'CHANGED' });
     });
   });
 });

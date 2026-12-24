@@ -43,6 +43,7 @@ const PAGES = new Set([
   '/sms',
   '/contentieux',
   '/enrichissement',
+  '/facturation',
   '/equipe',
   '/rapports',
 ]);
