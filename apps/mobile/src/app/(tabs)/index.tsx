@@ -1,10 +1,10 @@
-import { dashboard, formatDate, shellData, type Dashboard } from '@legarec/contracts';
+import { dashboard, formatDate, type Dashboard } from '@legarec/contracts';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { count, euros, late, STATUS_TONE, together } from '../../lib/cases';
-import { useApi } from '../../lib/data';
+import { useApi, useShell } from '../../lib/data';
 import { menuOf } from '../../lib/menu';
 import { open } from '../../lib/open';
 import { useUser } from '../../lib/session';
@@ -38,7 +38,7 @@ export default function Home() {
   const gutter = useGutter();
   const [period, setPeriod] = useState<Period>('month');
   const home = useApi(dashboard, '/dashboard');
-  const shell = useApi(shellData, '/shell');
+  const shell = useShell();
   const unread = shell.data?.notifications.filter((item) => item.unread).length ?? 0;
   const data = home.data;
   const again = () => void Promise.all([home.refetch(), shell.refetch()]);

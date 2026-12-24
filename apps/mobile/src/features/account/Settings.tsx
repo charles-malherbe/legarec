@@ -6,6 +6,7 @@ import { Select, Toggle } from '../../ui/forms';
 import { Button, Card, Empty, Fact, Txt } from '../../ui/kit';
 import { open } from '../../lib/open';
 import { useAct } from '../useAct';
+import { PhoneNotices } from './PhoneNotices';
 
 export function Notifications({ data }: { data: AccountData }) {
   const change = useChange();
@@ -21,6 +22,7 @@ export function Notifications({ data }: { data: AccountData }) {
     save({ notifications: data.notifications.map((item) => (item.id === id ? { ...item, [key]: !item[key] } : item)) }, { notifications: data.notifications });
   return (
     <>
+      <PhoneNotices />
       <Txt color="text-2">Choisissez comment être prévenu pour chaque événement. Seuls vos créanciers sont concernés.</Txt>
       {data.notifications.length === 0 ? (
         <Card>

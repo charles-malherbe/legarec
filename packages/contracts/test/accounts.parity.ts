@@ -238,6 +238,9 @@ export const ACCOUNT_PARITY: Parity[] = [
     answer: refused('INVALID'),
   },
   { as: 'officer', request: 'PUT /account/notifications', body: { quietHours: false }, status: 204 },
+  { as: 'officer', request: 'PUT /account/push', body: { token: 'telephone-de-test:APA91b_valeur-fictive' }, status: 204 },
+  { as: 'officer', request: 'PUT /account/push', body: { token: 'trop court' }, status: 422, answer: refused('INVALID') },
+  { as: 'officer', request: 'DELETE /account/push', status: 204 },
   {
     as: 'officer',
     request: 'PUT /account/password',

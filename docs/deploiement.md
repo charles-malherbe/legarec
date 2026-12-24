@@ -541,6 +541,8 @@ Service de `apps/enrichment` (son README dit ce qu'il fait). **Éteint tant que 
 
 7. Contacts publiés des sociétés (onglet « Contacts » d'un débiteur, 22/12/2026) : facultatif, un compte du cabinet chez Société Contacts. Saisir sa clé dans Paramètres techniques › Secrets et clés, ligne « Société Contacts (contacts des entreprises) » (`SOCIETE_CONTACTS_API_KEY`). Sans elle, rien n'est demandé et l'onglet le dit.
 
+8. Notifications sur les téléphones de l'équipe (24/12/2026) : facultatif, un projet Firebase au nom du cabinet. Marche à suivre dans `docs/application-mobile.md`, « Firebase ». La clé se colle dans Paramètres techniques › Secrets et clés, ligne « Firebase (notifications des téléphones) » (`FCM_SERVICE_ACCOUNT`), et sert dans la minute, sans redémarrage. Le serveur doit pouvoir joindre `oauth2.googleapis.com` et `fcm.googleapis.com`.
+
 ### Contrôles après chaque déploiement
 
 Depuis un poste du cabinet (la clé demandée est facultative) :

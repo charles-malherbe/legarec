@@ -1,6 +1,7 @@
 import type { Provider, Type } from '@nestjs/common';
 import { AccountController } from './account/account.controller';
 import { PersonalVaultController } from './personal-vault/personal-vault.controller';
+import { PushController } from './push/push.controller';
 import { AccountService } from './account/account.service';
 import { Accounts } from './auth/accounts';
 import { authController, LockController, PartnerPreferencesController, PreferencesController, ProofController } from './auth/auth.controller';
@@ -123,6 +124,7 @@ export const controllers: Type[] = [
   LockController,
   AccountController,
   PersonalVaultController,
+  PushController,
   MembersController,
   DelegationsController,
   SupportController,

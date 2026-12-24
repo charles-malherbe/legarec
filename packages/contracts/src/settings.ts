@@ -78,6 +78,8 @@ export const SERVICE_SECRETS = {
   ENRICHMENT_API_KEY: 'Enrichissement (service de la machine)',
   /** The e-mails and phones a company publishes, proposed in the tab « Contacts » of a debtor (22/12/2026). */
   SOCIETE_CONTACTS_API_KEY: 'Société Contacts (contacts des entreprises)',
+  /** The key of the service account of the Firebase project of the firm, in JSON: notifications on the phones (24/12/2026). */
+  FCM_SERVICE_ACCOUNT: 'Firebase (notifications des téléphones)',
 } as const;
 export type ServiceSecret = keyof typeof SERVICE_SECRETS;
 /** Drawn by the API: renewed, never typed nor revoked (question 108). */
@@ -109,17 +111,36 @@ export type SecretItem = z.infer<typeof secretItem>;
 export const secretsData = z.object({ items: z.array(secretItem) });
 /** The signing secret of a webhook (Svix): `whsec_` then the key in base64, without a space nor a line break. */
 const WEBHOOK_SECRET = /^whsec_(?:[A-Za-z0-9+/]{4}){3,}(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$/u;
+/** The three values read in the file that Google gives. Its addresses are ignored: the API only ever calls Google's own. */
+const firebaseAccount = z.object({
+  type: z.literal('service_account'),
+  project_id: z.string().regex(/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/u),
+  client_email: z.string().regex(/^[a-z0-9-]+@[a-z0-9.-]+\.gserviceaccount\.com$/u),
+  private_key: z.string().regex(/^-----BEGIN PRIVATE KEY-----\n[A-Za-z0-9+/=\n]+\n-----END PRIVATE KEY-----\n?$/u),
+});
+export type FirebaseAccount = z.infer<typeof firebaseAccount>;
+export function firebaseAccountOf(value: string): FirebaseAccount | null {
+  try {
+    return firebaseAccount.safeParse(JSON.parse(value)).data ?? null;
+  } catch {
+    return null;
+  }
+}
 /** Values whose shape is known: a value pasted wrong is refused at once, instead of making the service fail silently. */
-const SECRET_FORMATS: Partial<Record<ServiceSecret, { pattern: RegExp; message: string }>> = {
+const SECRET_FORMATS: Partial<Record<ServiceSecret, { fits: (value: string) => boolean; message: string }>> = {
   RESEND_WEBHOOK_SECRET: {
-    pattern: WEBHOOK_SECRET,
+    fits: (value) => WEBHOOK_SECRET.test(value),
     message: 'Collez le secret de signature du webhook Resend en entier, sans espace : il commence par « whsec_ ».',
+  },
+  FCM_SERVICE_ACCOUNT: {
+    fits: (value) => firebaseAccountOf(value) !== null,
+    message: 'Collez tout le contenu du fichier JSON de la clé du compte de service Firebase, accolades comprises.',
   },
 };
 /** Why a value cannot be the secret it is given for, or null when nothing is known against it. */
 export function secretValueIssue(name: string, value: string): string | null {
   const format = SECRET_FORMATS[name as ServiceSecret];
-  return format && !format.pattern.test(value) ? format.message : null;
+  return format && !format.fits(value) ? format.message : null;
 }
 export const newSecret = z
   .object({

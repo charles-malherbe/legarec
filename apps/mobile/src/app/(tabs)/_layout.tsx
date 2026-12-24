@@ -1,8 +1,7 @@
-import { shellData } from '@legarec/contracts';
 import { Tabs } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useApi } from '../../lib/data';
+import { useShell } from '../../lib/data';
 import { hasActions, menuOf } from '../../lib/menu';
 import { useUser } from '../../lib/session';
 import type { IconName } from '../../ui/icons';
@@ -22,7 +21,7 @@ export default function TabsLayout() {
   const gutter = useGutter();
   const { bottom } = useSafeAreaInsets();
   const user = useUser();
-  const waiting = hasActions(menuOf(user, useApi(shellData, '/shell').data?.counts));
+  const waiting = hasActions(menuOf(user, useShell({ live: true }).data?.counts));
   return (
     <Tabs
       // The pages keep to the middle of a large screen, never the blue bar above them. The home page sees to it by itself.

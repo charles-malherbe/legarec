@@ -679,6 +679,9 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'PUT /staff/account/profile': { body: () => ({ personalMobile: '' }), expect: staffOf(204) },
   'PUT /staff/account/absence': { body: () => ({ substituteId: '', from: '', to: '', autoReply: false }), expect: staffOf(204) },
   'PUT /staff/account/notifications': { body: () => ({ dailySummary: false }), expect: staffOf(204) },
+  // The phone of a session (24/12/2026): these requests have none (push.test.ts).
+  'PUT /staff/account/push': { body: () => ({ token: 'telephone-de-test:APA91b_valeur-fictive' }), expect: staffOf(403) },
+  'DELETE /staff/account/push': { expect: staffOf(403) },
   'PUT /staff/account/password': { body: () => ({ current: 'inconnu', next: 'un-mot-de-passe-2026!' }), expect: staffOf(422) },
   'POST /staff/account/two-factor/totp': { expect: staffOf(200) },
   'POST /staff/account/two-factor/totp/verify': { body: () => ({ code: 'xxxxxx' }), expect: staffOf(422) },

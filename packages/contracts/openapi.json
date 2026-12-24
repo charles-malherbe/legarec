@@ -3555,6 +3555,38 @@
         }
       }
     },
+    "/staff/account/push": {
+      "put": {
+        "operationId": "PushController_add",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "account"
+        ],
+        "x-access": {
+          "portal": "staff"
+        }
+      },
+      "delete": {
+        "operationId": "PushController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "account"
+        ],
+        "x-access": {
+          "portal": "staff"
+        }
+      }
+    },
     "/staff/members": {
       "get": {
         "operationId": "MembersController_list",
@@ -12654,6 +12686,7 @@
                               "GOCARDLESS_SECRET_KEY",
                               "ENRICHMENT_API_KEY",
                               "SOCIETE_CONTACTS_API_KEY",
+                              "FCM_SERVICE_ACCOUNT",
                               "MAILBOX_SECRETS_KEY",
                               "ACCESS_CODE_KEY",
                               "LOOKUP_KEY",

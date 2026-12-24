@@ -7,6 +7,7 @@ import { api, onCentsSeparator, onSessionLocked, onSessionLost } from './api';
 import { forget } from './biometrics';
 import { ApiError, OfflineError } from './client';
 import { forgetFiles } from './files';
+import { clear } from './push';
 
 const SESSION = ['session'];
 type Known = Session | LockedSession | null;
@@ -58,7 +59,9 @@ export function useSession() {
   // The code kept for the finger goes with the session it opened.
   const signedOut = query.data === null;
   useEffect(() => {
-    if (signedOut) void forget();
+    if (!signedOut) return;
+    void forget();
+    void clear();
   }, [signedOut]);
   return query;
 }

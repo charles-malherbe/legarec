@@ -1,17 +1,23 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useEffectEvent } from 'react';
 import { AppState, Linking } from 'react-native';
-import { takeAsked } from '../lib/asked';
+import { ask, takeAsked } from '../lib/asked';
 import { takeHanded } from '../lib/files';
 import { pile } from '../lib/handed';
+import { listen, renew } from '../lib/push';
+import { useUser } from '../lib/session';
 import { useToast } from '../ui/feedback';
 
 /**
  * What came from outside, once the session is open: the page asked while the application was locked, then the files that
- * another application hands over, which wait for the choice of a case. Nothing is sent from here.
+ * another application hands over, which wait for the choice of a case, and the notifications of the phone. Nothing is sent from
+ * here.
  */
 export function Arrivals() {
   const toast = useToast();
+  const client = useQueryClient();
+  const { userId } = useUser();
   const look = useEffectEvent(async () => {
     try {
       const handed = await takeHanded();
@@ -38,5 +44,17 @@ export function Arrivals() {
       link.remove();
     };
   }, []);
+  useEffect(() => {
+    void renew(userId);
+    return listen({
+      opened: () => {
+        // The session may have been locked meanwhile: the page then waits for it to open.
+        ask('/notifications');
+        router.navigate('/notifications');
+      },
+      received: () => void client.invalidateQueries({ queryKey: ['/shell'] }),
+      moved: () => void renew(userId),
+    });
+  }, [client, userId]);
   return null;
 }

@@ -1,8 +1,8 @@
-import { companyName, reportsData, reportTemplatesData, shellData, statementPdfAsked, writesCreditorReports } from '@legarec/contracts';
+import { companyName, reportsData, reportTemplatesData, statementPdfAsked, writesCreditorReports } from '@legarec/contracts';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { euros } from '../../lib/cases';
-import { useApi } from '../../lib/data';
+import { useApi, useShell } from '../../lib/data';
 import { useUser } from '../../lib/session';
 import { useExport } from '../../lib/useExport';
 import { usePreparedPdf } from '../../lib/usePreparedPdf';
@@ -50,7 +50,7 @@ export function Recovery(props: {
   const { sections, performance, onTeam, chosen, onChoose } = props;
   const { creditor, template: templateId } = chosen;
   const user = useUser();
-  const shell = useApi(shellData, '/shell');
+  const shell = useShell();
   const { data, error, isRefetching, refetch } = useApi(reportsData, `/reports?creditor=${encodeURIComponent(creditor)}`);
   const templates = useApi(reportTemplatesData, '/report-templates').data;
   const { exporting, exportFile } = useExport();

@@ -779,10 +779,10 @@ describe('rights of the roles inside', () => {
       'mailboxes INSERT (address, created_by, holder_id, id, kind, on_behalf_of_id, ovh_state, password_changed_at, password_cipher, size_mb, used_mb)',
       'mailboxes UPDATE (holder_id, kind, ovh_error, ovh_state, password_changed_at, password_cipher, removed_at, removing, size_mb, used_mb)',
       'notification_preferences DELETE (*)',
-      'notification_preferences SELECT (user_id)',
+      'notification_preferences SELECT (in_app, kind, user_id)',
       'notifications DELETE (*)',
-      'notifications SELECT (action, actor_id, case_id, created_at, emailed_at, id, kind, plan_id, read_at, sending_id, target_id, user_id)',
-      'notifications UPDATE (emailed_at)',
+      'notifications SELECT (action, actor_id, case_id, created_at, emailed_at, id, kind, plan_id, pushed_at, read_at, sending_id, target_id, user_id)',
+      'notifications UPDATE (emailed_at, pushed_at)',
       'number_sequences INSERT (*)',
       'number_sequences SELECT (*)',
       'number_sequences UPDATE (*)',
@@ -807,8 +807,8 @@ describe('rights of the roles inside', () => {
       'user_devices DELETE (*)',
       'user_devices SELECT (expires_at, user_id)',
       'user_sessions DELETE (*)',
-      'user_sessions SELECT (expires_at, id, last_seen_at, locked_at, portal, proved_at, revoked_at, second_factor_at, second_factor_needed, token_hash, user_id)',
-      'user_sessions UPDATE (last_seen_at, revoked_at)',
+      'user_sessions SELECT (expires_at, id, last_seen_at, locked_at, portal, proved_at, push_since, push_token_cipher, push_token_hash, revoked_at, second_factor_at, second_factor_needed, token_hash, user_id)',
+      'user_sessions UPDATE (last_seen_at, push_since, push_token_cipher, push_token_hash, revoked_at)',
       'staff_unlock_codes DELETE (*)',
       'staff_unlock_codes SELECT (user_id)',
       // Handed to their owner alone (app.my_vault), gone with the account.
@@ -834,7 +834,7 @@ describe('rights of the roles inside', () => {
       'debtor_retired_codes SELECT (code_hmac, debtor_id)',
       'vault_secrets SELECT (created_at, id, kind, name, rotated_at, status, value_cipher)',
       'notifications INSERT (action, actor_id, case_count, case_id, creditor_id, kind, plan_decision, plan_id, sending_id, target_id, ticket_id, user_id)',
-      'users SELECT (absent_from, absent_until, anonymized_at, created_at, creditor_id, disabled_at, display, email, extension, first_name, id, invited_at, invited_by, last_name, last_seen_at, login, password_hash, personal_mobile, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
+      'users SELECT (absent_from, absent_until, anonymized_at, created_at, creditor_id, disabled_at, display, email, extension, first_name, id, invited_at, invited_by, last_name, last_seen_at, login, password_hash, personal_mobile, quiet_hours, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
       'debtor_access_codes SELECT (code_cipher, code_hmac, debtor_id, version)',
       'debtor_access_codes UPDATE (code_cipher, code_hmac, generated_at, generated_by, version)',
       'debtors SELECT (anonymized_at, id, kind, name, name_confirmed, siren)',
@@ -1503,6 +1503,9 @@ describe('rights on the functions', () => {
     ['enrichment_key', ['auth', 'debtor', 'partner', 'staff']],
     // The key of Société Contacts, for the worker; whether there is one, for the team (22/12/2026).
     ['societe_contacts_key', ['worker']],
+    // The phones of the team (24/12/2026).
+    ...['save_push_device', 'remove_push_device'].map((name) => [name, ['staff']] as [string, string[]]),
+    ...['take_pushes', 'forget_push_device', 'fcm_key'].map((name) => [name, ['worker']] as [string, string[]]),
     ['societe_contacts_ready', ['staff']],
     ['settle_sending', ['staff']],
     ['note_ai_decision', []],
@@ -1661,6 +1664,7 @@ describe('rights on the functions', () => {
       'enrichment_key',
       // Société Contacts (22/12/2026).
       'societe_contacts_key societe_contacts_ready',
+      'save_push_device remove_push_device take_pushes forget_push_device fcm_key',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
       "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' ORDER BY 1",

@@ -1,3 +1,4 @@
+import { shellData } from '@legarec/contracts';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { z } from 'zod';
@@ -6,6 +7,20 @@ import { ApiError } from './client';
 
 export const useApi = <T extends z.ZodType>(schema: T, path: string, options: { enabled?: boolean; refetchInterval?: number } = {}) =>
   useQuery({ queryKey: [path], queryFn: ({ signal }) => api(schema, path, { signal }), ...options });
+
+const SHELL_EVERY_MS = 60_000;
+/**
+ * The counters of the menu and the bell. `live`: read again every minute while the application is in front, by one screen
+ * alone, the bar that is always there. As on the web portal, it is not an action of the person: it keeps no session open.
+ */
+export function useShell({ live = false } = {}) {
+  const client = useQueryClient();
+  return useQuery({
+    queryKey: ['/shell'],
+    queryFn: ({ signal }) => api(shellData, '/shell', { signal, background: client.getQueryData(['/shell']) !== undefined }),
+    refetchInterval: live && SHELL_EVERY_MS,
+  });
+}
 
 /** A long list, read page by page as it is scrolled. What was typed goes in the body, never in the address. */
 export function usePages<T extends z.ZodType<{ items: unknown[]; total: number }>>(schema: T, path: string, filters: Record<string, string>, query: string) {

@@ -1,11 +1,11 @@
-import { personName, ROLE_LABELS, shellData } from '@legarec/contracts';
+import { personName, ROLE_LABELS } from '@legarec/contracts';
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, RefreshControl, ScrollView, View } from 'react-native';
 import { VERSION } from '../../lib/api';
 import * as biometrics from '../../lib/biometrics';
 import { troubleOf } from '../../lib/client';
-import { useApi } from '../../lib/data';
+import { useShell } from '../../lib/data';
 import { creationsOf, menuOf } from '../../lib/menu';
 import { open } from '../../lib/open';
 import { useAuth, useUser } from '../../lib/session';
@@ -18,7 +18,7 @@ export default function Menu() {
   const user = useUser();
   const auth = useAuth();
   const toast = useToast();
-  const shell = useApi(shellData, '/shell');
+  const shell = useShell();
   const unread = shell.data?.notifications.filter((item) => item.unread).length ?? 0;
   const groups = menuOf(user, shell.data?.counts);
   const creations = creationsOf(user);

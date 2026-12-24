@@ -1,11 +1,11 @@
-import { searchHit, shellData, type SearchResult } from '@legarec/contracts';
+import { searchHit, type SearchResult } from '@legarec/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { z } from 'zod';
 import { screensFor } from '../lib/access';
 import { api } from '../lib/api';
-import { useApi } from '../lib/data';
+import { useShell } from '../lib/data';
 import { open } from '../lib/open';
 import { useUser } from '../lib/session';
 import { useDebounced } from '../lib/useDebounced';
@@ -29,7 +29,7 @@ export default function Search() {
     enabled: asked,
   });
   const screens = screensFor(useUser(), query);
-  const recent = useApi(shellData, '/shell').data?.recentCases ?? [];
+  const recent = useShell().data?.recentCases ?? [];
   return (
     <ScrollView contentContainerStyle={css.page} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
       <SearchField autoFocus value={typed} onChange={setTyped} placeholder="Débiteur, SIRET, n° de facture…" />
