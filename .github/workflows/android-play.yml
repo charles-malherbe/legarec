@@ -1,0 +1,56 @@
+name: android-play
+# The file of Google Play (.aab), without its key: it is signed on the computer that holds the key
+# (scripts/signer-android.sh, docs/application-mobile.md). Asked by hand, or when what makes this file changes.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/android-play.yml'
+      - 'apps/mobile/app.config.ts'
+      - 'apps/mobile/package.json'
+      - 'scripts/signer-android.sh'
+permissions:
+  contents: read
+concurrency:
+  group: android-play-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EXPO_PUBLIC_DEMO: '0'
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter '@legarec/mobile...' --filter '@legarec/espace...'
+      - run: pnpm --filter @legarec/mobile run prebuild
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - run: ./gradlew --no-daemon :app:bundleRelease -Dorg.gradle.jvmargs=-Xmx4g
+        working-directory: apps/mobile/android
+      - run: mv apps/mobile/android/app/build/outputs/bundle/release/app-release.aab legarec-play.aab
+      # The signing, tried with a key made for this run and thrown away with it.
+      - name: Try the signing
+        run: |
+          key="$RUNNER_TEMP/trial.jks"
+          password="$(openssl rand -hex 16)"
+          export LEGAREC_TRIAL_PASSWORD="$password"
+          keytool -genkeypair -keystore "$key" -storepass:env LEGAREC_TRIAL_PASSWORD -alias legarec -keyalg RSA -keysize 4096 -validity 2 -dname CN=trial
+          printf '%s\n' "$password" | scripts/signer-android.sh legarec-play.aab "$key"
+          rm "$key" legarec-play-signe.aab
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: legarec-play
+          path: legarec-play.aab
+          retention-days: 14

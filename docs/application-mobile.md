@@ -70,11 +70,38 @@ pnpm --filter @legarec/mobile run prebuild
 puis `./gradlew :app:assembleRelease` dans `apps/mobile/android`. Icône : `node scripts/icones-android.mjs`.
 
 ## Publier sur Google Play (lot 8)
-1. **Compte développeur** au nom du cabinet, de type organisation : numéro D-U-N-S (gratuit) et frais d'inscription uniques.
-2. **Clé d'importation**, créée une fois, gardée hors de Git et de GitHub Actions, avec une copie en lieu sûr. Les fichiers de GitHub Actions portent la clé publique des essais : Google Play les refuse.
-3. **Test interne** dans la Play Console, pour les collaborateurs seulement (question 531). `versionCode` augmente à chaque envoi.
+Rien n'est envoyé à Google sans l'accord du cabinet. L'application vise Android 16 (niveau 36), exigé par Google Play depuis le 31/08/2026.
 
-L'identifiant `fr.legarec.espace` ne change plus après le premier envoi (question 530).
+### Ce que fait le cabinet, une seule fois
+1. **Compte développeur** au nom du cabinet, de type organisation, sur `play.google.com/console` : numéro D-U-N-S et frais d'inscription.
+2. **Clé d'importation**, sur l'ordinateur d'un Directeur ou du Développeur, avec une copie en lieu sûr. Jamais dans Git, GitHub Actions ni sur le serveur :
+
+```bash
+keytool -genkeypair -keystore legarec-importation.jks -alias legarec -keyalg RSA -keysize 4096 -validity 10000
+```
+
+3. Dans la Play Console : créer l'application « Legarec », accepter la signature par Google Play, puis inviter les collaborateurs au **test interne** (100 personnes au plus, question 531).
+
+### À chaque version
+1. Augmenter `versionCode` (et `version`) dans `apps/mobile/app.config.ts`.
+2. GitHub › Actions › `android-play` › Run workflow, puis télécharger `legarec-play`.
+3. Le signer sur l'ordinateur qui a la clé (`scripts/signer-android.sh legarec-play.aab legarec-importation.jks`, JDK 17 ou plus).
+4. Déposer `legarec-play-signe.aab` dans le test interne.
+
+### Liens des e-mails
+La Play Console donne l'empreinte SHA-256 de la clé de signature (Intégrité de l'application). Elle va dans `apps/espace/public/.well-known/assetlinks.json`, à créer à ce moment-là : l'adresse existe seulement une fois le fichier en ligne.
+
+### Fiche
+| Champ | Texte |
+|---|---|
+| Nom | Legarec |
+| Description courte | L'espace du cabinet Legarec sur téléphone, réservé à ses collaborateurs. |
+| Description complète | Legarec est un cabinet de recouvrement amiable. Cette application est réservée à ses collaborateurs : elle ouvre leurs dossiers, relances, appels, messages et rapports, avec les mêmes droits que l'espace en ligne. Un compte ouvert par le cabinet est nécessaire. |
+| Catégorie | Professionnel |
+| Règles de confidentialité | `https://espace.legarec.fr/confidentialite` |
+| Publicité, achats intégrés | Aucun |
+
+La « Sécurité des données » n'est pas demandée pour un test interne. Pour une fiche publique, il faudra la remplir et donner à Google un compte de démonstration, sans données réelles.
 
 ## iPhone, ensuite
 Le même code. Il faut un Mac avec Xcode, un compte Apple Developer, et l'équivalent iPhone de l'image masquée dans les applications récentes.

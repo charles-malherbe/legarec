@@ -412,4 +412,4 @@ Demande de l'utilisateur : une application Android reliée au serveur, puis iPho
 - [x] Lot 5, pilotage (`lot/mobile-pilotage`) : Rapports (sections, rapport créancier, modèles, commentaire), Équipe (activité, comptes, invitations), Facturation (statistiques, documents, avoirs, envoi), Trésorerie (reversements, banque, pointage, commission), Enrichissement
 - [ ] Lot 6, réglages : Mon compte, Aide, Paramètres, Paramètres techniques, modèles
 - [ ] Lot 7, téléphone (`lot/mobile-telephone`) : empreinte ou visage, liens des e-mails (côté application) et tablette faits ; restent les notifications (projet Firebase du cabinet)
-- [ ] Lot 8, Google Play : signature, test interne, fiche (questions 530 et 531), puis iPhone
+- [ ] Lot 8, Google Play (`lot/mobile-play`) : fichier `.aab`, signature hors de GitHub et textes de la fiche préparés ; restent le compte Google Play et la clé du cabinet (questions 530 et 531), le test interne, `assetlinks.json`, puis l'iPhone
