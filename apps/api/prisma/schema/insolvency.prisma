@@ -186,6 +186,8 @@ model CompanyContactSearch {
   request Int?
   /// Null while it runs, then READ or FAILED.
   outcome String?
+  /// Why it failed: KEY, SUBSCRIPTION, QUOTA, PROVIDER or SLOW (24/12/2026).
+  failure String?
   emails  String[] @default([])
   phones  String[] @default([])
 

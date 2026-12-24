@@ -29,23 +29,43 @@ export interface ContactDirectory {
   found(request: number, siret: string, key: string): Promise<PublishedContacts | null>;
 }
 
-const list = z.array(z.unknown()).nullable().optional();
+/** Read whatever its shape: only the words that are an e-mail or a phone are kept. */
+const list = z.unknown();
+/** « 900100001 » or 900100001. */
+const digits = z.union([z.string(), z.number()]).transform((value) => String(value).replace(/\s/gu, ''));
 const answer = z.object({
   data: z.object({
-    fiche: z.object({ siren: z.string() }),
+    fiche: z.object({ siren: digits }),
     contacts: z
-      .object({ emails: list, phones: list, notSeenOnSite: z.object({ emails: list, phones: list }).nullable().optional() })
+      .object({ emails: list, phones: list, notSeenOnSite: z.object({ emails: list, phones: list }).partial().nullable() })
+      .partial()
       .nullable()
       .optional(),
   }),
 });
 
+/** The words of an answer, in its order: « 01 42… », a list of them, or lists of objects that hold them. */
+const wordsOf = (value: unknown, depth = 0): string[] => {
+  if (typeof value === 'string' || typeof value === 'number') return String(value).split(/[,;|]/u);
+  if (value === null || typeof value !== 'object' || depth > 3) return [];
+  return Object.values(value).flatMap((item) => wordsOf(item, depth + 1));
+};
+
 /** The valid ones, once each; those the provider no longer sees on the website of the company come last. */
-function kept(kind: 'EMAIL' | 'PHONE', all: z.infer<typeof list>, gone: z.infer<typeof list>): string[] {
-  const read = (values: z.infer<typeof list>) =>
-    (values ?? []).flatMap((value) => {
-      if (typeof value !== 'string' || value.length > 254) return [];
-      const text = kind === 'EMAIL' ? value.trim().toLowerCase() : value.replace(/[\s.()-]/gu, '').replace(/^(?:\+33|0033)0?/u, '0');
+function kept(kind: 'EMAIL' | 'PHONE', all: unknown, gone: unknown): string[] {
+  const read = (values: unknown) =>
+    wordsOf(values).flatMap((value) => {
+      if (value.length > 254) return [];
+      const text =
+        kind === 'EMAIL'
+          ? value
+              .trim()
+              .toLowerCase()
+              .replace(/^mailto:/u, '')
+          : value
+              .replace(/^\s*tel:/iu, '')
+              .replace(/\(0\)|[\s./()-]/gu, '')
+              .replace(/^(?:\+33|0033|33(?=\d{9}$))0?/u, '0');
       return checkCoordinate(kind, text, [], null) === '' ? [text] : [];
     });
   const old = new Set(read(gone));
@@ -64,16 +84,13 @@ export function publishedContacts(body: unknown, siren: string): PublishedContac
   };
 }
 
-const started = z.object({ data: z.object({ id: z.number().int().positive().max(2_147_483_647) }) });
-const some = z
-  .union([z.string(), z.array(z.unknown())])
-  .nullable()
-  .optional();
+const started = z.object({ data: z.object({ id: z.coerce.number().int().positive().max(2_147_483_647) }) });
 const search = z.object({
   data: z.object({
-    siren: z.string(),
-    status: z.enum(['pending', 'processing', 'completed', 'error']),
-    result: z.object({ phone: some, phones: some, emails: some }).nullable().optional(),
+    siren: digits,
+    /** `completed` or `error`; any other word: still at work. */
+    status: z.string(),
+    result: z.object({ phone: z.unknown(), phones: z.unknown(), email: z.unknown(), emails: z.unknown() }).partial().nullable().optional(),
   }),
 });
 
@@ -84,8 +101,7 @@ export function searchedContacts(body: unknown, siret: string): PublishedContact
   const { status, result } = read.data.data;
   if (status === 'error') throw new ProviderRefused('PROVIDER_SEARCH_FAILED');
   if (status !== 'completed') return null;
-  const values = (...all: z.infer<typeof some>[]) => all.flatMap((value) => value ?? []);
-  return { emails: kept('EMAIL', values(result?.emails), []), phones: kept('PHONE', values(result?.phone, result?.phones), []) };
+  return { emails: kept('EMAIL', [result?.email, result?.emails], []), phones: kept('PHONE', [result?.phone, result?.phones], []) };
 }
 
 export type ContactsFetch = (
@@ -144,9 +160,14 @@ export class SocieteContactsClient implements ContactDirectory {
     }
     if (response.status === 404) return null;
     if (response.status === 429) throw new ProviderRefused('PROVIDER_BUSY');
-    // A key refused, or the subscription used up: asking again changes nothing.
-    if ([400, 401, 402, 403].includes(response.status)) throw new ProviderRefused('PROVIDER_REFUSED');
-    if (response.status !== 200) throw new Error('PROVIDER_FAILED');
+    // Asking again changes nothing: the key, the subscription, its quota (a 400 whose message says so), or the request.
+    if (response.status === 401) throw new ProviderRefused('PROVIDER_KEY_REFUSED');
+    if (response.status === 402 || response.status === 403) throw new ProviderRefused('PROVIDER_SUBSCRIPTION_ENDED');
+    if (response.status === 400) {
+      const said = z.object({ message: z.string() }).safeParse(await response.json().catch(() => null));
+      throw new ProviderRefused(said.success && /quota|limit|exceed/iu.test(said.data.message) ? 'PROVIDER_QUOTA_REACHED' : 'PROVIDER_REFUSED');
+    }
+    if (response.status < 200 || response.status > 299) throw new Error('PROVIDER_FAILED');
     try {
       return ((await response.json()) as unknown) ?? {};
     } catch {
