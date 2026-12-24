@@ -12,10 +12,13 @@ Start-Sleep -Seconds 25
 $app.Refresh()
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-$screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-$picture = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
-[System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($screen.Location, [System.Drawing.Point]::Empty, $screen.Size)
-$picture.Save("$PWD/ecrans/windows.png")
+function Save-Screen($name) {
+  $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $picture = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+  [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($screen.Location, [System.Drawing.Point]::Empty, $screen.Size)
+  $picture.Save("$PWD/ecrans/$name.png")
+}
+Save-Screen 'windows'
 
 if ($app.HasExited) { throw "The application closed by itself ($($app.ExitCode))" }
 if (-not $app.Responding) { throw 'The application does not respond' }
@@ -25,3 +28,10 @@ if ($app.MainWindowTitle -notlike '*Legarec*') { throw "Unexpected window: « $(
 $second = Start-Process $program.FullName -PassThru
 if (-not $second.WaitForExit(15000)) { throw 'A second copy stays open' }
 Stop-Process -Id $app.Id
+
+# A notification under the name of the installed application, then the notification centre that holds it.
+cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml -p legarec-core toast -- --include-ignored
+if ($LASTEXITCODE -ne 0) { throw 'The notification did not reach Windows' }
+Start-Process 'ms-actioncenter:'
+Start-Sleep -Seconds 4
+Save-Screen 'notification'

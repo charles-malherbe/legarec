@@ -145,6 +145,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
     scrollMargin: top,
   };
   const ofPage = useWindowVirtualizer({ ...options, enabled: virtual && !frame });
+  // eslint-disable-next-line react-hooks/incompatible-library -- React Compiler is not used here; the rows are read at each render.
   const ofFrame = useVirtualizer({ ...options, enabled: virtual && !!frame, getScrollElement: () => frame });
   const virtualizer = frame ? ofFrame : ofPage;
   const drawn = virtual ? virtualizer.getVirtualItems() : [];

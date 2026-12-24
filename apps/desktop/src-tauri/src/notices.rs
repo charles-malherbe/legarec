@@ -28,10 +28,10 @@ fn open(app: &AppHandle, page: Option<&str>) {
 mod system {
     use super::{Notice, action, open};
     use crate::state::lock;
+    use legarec_core::toast;
     use std::sync::Mutex;
     use tauri::AppHandle;
     use windows_api::{
-        Data::Xml::Dom::XmlDocument,
         Foundation::TypedEventHandler,
         UI::Notifications::{ToastActivatedEventArgs, ToastNotification, ToastNotificationManager},
         core::{HSTRING, Interface, Result},
@@ -41,25 +41,13 @@ mod system {
     static SHOWN: Mutex<Vec<ToastNotification>> = Mutex::new(Vec::new());
     const KEPT: usize = 40;
 
-    /// The texts are set as text nodes, never written in the XML: a debtor may be called « <A & B> ».
-    const PATTERN: &str = r#"<toast launch="open"><visual><binding template="ToastGeneric"><text/><text/></binding></visual><actions><action content="" arguments="open" activationType="foreground"/><action content="Ignorer" arguments="dismiss" activationType="system"/></actions></toast>"#;
-
     /// The name under which Windows files the application: that of its shortcut in the Start menu, set by the installer.
     fn identity(app: &AppHandle) -> HSTRING {
         HSTRING::from(app.config().identifier.as_str())
     }
 
     pub fn show(app: &AppHandle, notice: &Notice) -> Result<()> {
-        let xml = XmlDocument::new()?;
-        xml.LoadXml(&HSTRING::from(PATTERN))?;
-        let texts = xml.GetElementsByTagName(&HSTRING::from("text"))?;
-        for (at, text) in [(0, &notice.title), (1, &notice.body)] {
-            texts.Item(at)?.AppendChild(&xml.CreateTextNode(&HSTRING::from(text.as_str()))?)?;
-        }
-        let button = xml.SelectSingleNode(&HSTRING::from("//action[@arguments='open']"))?;
-        button.Attributes()?.GetNamedItem(&HSTRING::from("content"))?.SetInnerText(&HSTRING::from(action(notice.page.as_deref())))?;
-        let toast = ToastNotification::CreateToastNotification(&xml)?;
-        toast.SetSuppressPopup(notice.silent)?;
+        let toast = toast::draw(&notice.title, &notice.body, action(notice.page.as_deref()), notice.silent)?;
         let (app_, page) = (app.clone(), notice.page.clone());
         toast.Activated(&TypedEventHandler::new(move |_, asked: windows_api::core::Ref<'_, windows_api::core::IInspectable>| {
             let asked = asked.as_ref().and_then(|asked| asked.cast::<ToastActivatedEventArgs>().ok()?.Arguments().ok());

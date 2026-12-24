@@ -4,3 +4,5 @@ pub mod addresses;
 pub mod files;
 pub mod jar;
 pub mod signals;
+#[cfg(windows)]
+pub mod toast;
