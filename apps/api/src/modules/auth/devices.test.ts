@@ -24,6 +24,8 @@ describe('device', () => {
     [`Mozilla/5.0 (Windows NT 10.0; Win64; x64) ${WEBKIT} Chrome/140.0.0.0 Safari/537.36 OPR/120.0.0.0`, 'Opera · Windows', false],
     ['LegarecApp/1.0.0 (Android 36)', 'Application Legarec · Android', true],
     ['LegarecApp/1.0.0 (iPhone 26.1)', 'Application Legarec · iPhone', true],
+    ['LegarecDesktop/1.0.0 (Windows)', 'Application Legarec · Windows', false],
+    ['LegarecDesktop/1.0.0 (Mac OS X)', 'Application Legarec · macOS', false],
     ['curl/8.14.1', 'Navigateur · appareil inconnu', false],
     ['', 'Navigateur · appareil inconnu', false],
     ['<script>alert(1)</script>'.repeat(200), 'Navigateur · appareil inconnu', false],

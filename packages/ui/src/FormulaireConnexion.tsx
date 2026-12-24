@@ -1,5 +1,5 @@
 import { loginError, loginRequest, loginResponse, setupDone, staffLoginRequest, totpSetup, webauthnOptions, type LoginResponse } from '@legarec/contracts';
-import { api, ApiError, openExternal } from '@legarec/platform';
+import { api, ApiError, nativeHost, openExternal, securityKeysAvailable } from '@legarec/platform';
 import { useContext, useState } from 'react';
 import { z } from 'zod';
 import { Link } from 'react-router';
@@ -171,7 +171,7 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
           </div>
           <CodeVerification key={tries} disabled={busy} onComplete={(code) => void verify(code)} />
           {codeError && <Alerte tone="danger" text={codeError} />}
-          {methods.includes('WEBAUTHN') && (
+          {methods.includes('WEBAUTHN') && securityKeysAvailable() && (
             <Bouton variant="secondary" size="lg" icon="key" label="Utiliser une clé de sécurité" disabled={busy} onPress={() => void signInWithKey()} />
           )}
           {backup === null ? (
@@ -197,10 +197,13 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
     <PageConnexion>
       <form className={css.step} onSubmit={submit} noValidate>
         <div className={css.heading}>
-          <span className={css.domain}>
-            <Icone icon="lock" size={12} />
-            {portal.domain}
-          </span>
+          {/* The address to check before typing a password: that of a page, never of the desktop application. */}
+          {!nativeHost() && (
+            <span className={css.domain}>
+              <Icone icon="lock" size={12} />
+              {portal.domain}
+            </span>
+          )}
           <h1>{portal.title}</h1>
           <p>{portal.text}</p>
         </div>

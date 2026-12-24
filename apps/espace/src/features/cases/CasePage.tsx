@@ -2,7 +2,7 @@ import { caseDetail, companyName, formatDate, fullName, type CaseDetail, type Pa
 import { startCall } from '@legarec/platform';
 import { Alerte, Bouton, Carte, EtatListe, Onglets, Pagination, SuggestionIA, Identifiant, TexteIdentifiants, useToast } from '@legarec/ui';
 import { useState } from 'react';
-import { useParams } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 import { useKnownAddress } from '../../app/address';
 import { useApi, useChange } from '../../app/data';
 import { soon } from '../../app/features';
@@ -86,7 +86,11 @@ function CaseView({ data }: { data: CaseDetail }) {
   // A long history (13/12/2026): the last few on the overview, the rest page by page in its tab.
   const [historyPage, setHistoryPage] = useState(1);
   const [historySize, setHistorySize] = useState(25);
-  const [panel, setPanel] = useState<'reminder' | 'payment' | 'message' | 'debtor' | 'creditor' | 'link' | 'dispute' | 'hold' | 'plan' | null>(null);
+  // « Relancer » beside the list of the desktop application (24/12/2026): the case opens with the window of the reminder.
+  const asked = (useLocation().state as { panel?: unknown } | null)?.panel === 'reminder';
+  const [panel, setPanel] = useState<'reminder' | 'payment' | 'message' | 'debtor' | 'creditor' | 'link' | 'dispute' | 'hold' | 'plan' | null>(
+    asked && data.canAct ? 'reminder' : null,
+  );
   /** « Modifier le plan » from the tab « Échéancier »: the plan the window replaces. */
   const [revising, setRevising] = useState<PaymentPlan | null>(null);
   const [reported, setReported] = useState(false);

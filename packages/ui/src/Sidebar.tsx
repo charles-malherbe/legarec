@@ -62,6 +62,8 @@ export interface SidebarProps {
   /** The groups closed when the page opens; told when the person changes them, to remember them. */
   closedGroups?: string[];
   onClosedGroups?: (ids: string[]) => void;
+  /** The menu of the desktop application (24/12/2026): the brand is in its title bar, the creditor under « Paramètres ». */
+  desktop?: boolean;
 }
 
 const cap = (count: number) => (count > 99 ? '99+' : String(count));
@@ -82,6 +84,7 @@ export function Sidebar({
   onCollapsed,
   closedGroups = [],
   onClosedGroups,
+  desktop = false,
 }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(collapsedAtFirst);
   const [drawer, setDrawer] = useState(false);
@@ -166,9 +169,12 @@ export function Sidebar({
   // What the menu holds, in rows of a link (a title and the gap above it take one): its styles share the height of the screen between
   // them, so that nothing scrolls. A closed group counts too: opening one moves nothing else.
   const rows = groups.reduce((sum, group) => sum + group.items.length + (group.label ? 1 : 0), 0);
+  const switcher = current && (
+    <Switcher creditors={creditors} creditorId={creditorId} creditorsHref={creditorsHref} expanded={expanded} onCreditor={onCreditor} />
+  );
   return (
     <SidebarProvider open={!collapsed} onOpenChange={toggleCollapsed} openMobile={drawer} onOpenMobileChange={setDrawer}>
-      <div ref={root} className={css.root}>
+      <div ref={root} className={css.root} data-desktop={desktop || undefined}>
         <section aria-label="Menu et créancier actif" className={css.mobile}>
           <button ref={burger} type="button" className={css.burger} aria-label="Ouvrir le menu" aria-expanded={drawer} onClick={() => setDrawer(true)}>
             <Icone icon="menu" size={18} />
@@ -205,7 +211,7 @@ export function Sidebar({
                 <Icone icon="x" size={18} />
               </button>
             </div>
-            {current && <Switcher creditors={creditors} creditorId={creditorId} creditorsHref={creditorsHref} expanded={expanded} onCreditor={onCreditor} />}
+            {!desktop && switcher}
           </SidebarHeader>
           {/* Only the groups scroll: the head, the creditor and the footer stay in view (DECISIONS.md, 28/11/2026). */}
           <SidebarContent className={css.groups}>
@@ -245,6 +251,7 @@ export function Sidebar({
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
+            {desktop && switcher}
           </SidebarFooter>
           <SidebarRail className={css.rail} />
         </SidebarPanel>

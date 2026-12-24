@@ -1,4 +1,4 @@
-import { ApiError, download, saveFile } from '@legarec/platform';
+import { ApiError, download, portalOrigin, saveFile } from '@legarec/platform';
 import { Bouton, FenetreModale, VisionneuseDocument, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useEffect, useState } from 'react';
@@ -21,7 +21,7 @@ export interface Acknowledgment {
  */
 export const ACKNOWLEDGMENT_PARAM = 'accuse';
 export const acknowledgmentLink = (id: string) =>
-  new URL(`/documents/courriers?${new URLSearchParams({ [ACKNOWLEDGMENT_PARAM]: id })}`, window.location.origin).href;
+  new URL(`/documents/courriers?${new URLSearchParams({ [ACKNOWLEDGMENT_PARAM]: id })}`, portalOrigin()).href;
 
 type Shown = { kind: 'loading' } | { kind: 'ready'; file: Blob } | { kind: 'problem'; status: number | null };
 const PROBLEMS = {

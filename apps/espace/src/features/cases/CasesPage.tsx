@@ -37,12 +37,13 @@ import {
   useDebouncedValue,
 } from '@legarec/ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { use, useState, type MouseEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { api } from '../../app/api';
 import { useCreditorScope } from '../../app/creditorScope';
 import { useApi, useChange } from '../../app/data';
 import { useExport } from '../../app/exportFile';
+import { HostContext } from '../../app/host';
 import { useCurrentUser } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
 import layout from '@legarec/ui/layout.module.css';
@@ -151,6 +152,10 @@ export function CasesPage() {
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
   const [selected, setSelected] = useState<string[]>([]);
+  // The desktop application shows the debtor chosen beside the list (24/12/2026): one click chooses, two open the page.
+  const { CasePane } = use(HostContext);
+  const navigate = useNavigate();
+  const [chosenId, setChosenId] = useState<string | null>(null);
   // A tab picked, or opened by a link, starts on its first page with nothing selected.
   const [shown, setShown] = useState(tab);
   if (shown !== tab) {
@@ -170,6 +175,7 @@ export function CasesPage() {
   const rows = data?.items ?? [];
   const chosen = rows.filter((row) => selected.includes(row.id));
   const total = chosen.reduce((sum, row) => sum + row.amount, 0);
+  const beside = rows.find((row) => row.id === chosenId) ?? rows[0];
   const plural = chosen.length > 1 ? 's' : '';
   // Only what the summary shows may be acted upon.
   const ids = chosen.map((row) => row.id);
@@ -297,27 +303,31 @@ export function CasesPage() {
         loading={isPending}
         statsLabel="Indicateurs du portefeuille"
         description={data ? `${data.counts.all} débiteurs · ${s?.invoices.toLocaleString('fr-FR')} factures impayées` : ' '}
-        stats={[
-          {
-            label: 'Encours total',
-            value: s ? formatCents(s.outstanding, { decimals: 'never' }) : '',
-            sub: s ? `${s.invoices.toLocaleString('fr-FR')} factures` : ' ',
-          },
-          {
-            label: 'En retard',
-            value: String(s?.overdue ?? ''),
-            tone: 'danger',
-            sub: s ? `${formatCents(s.overdueAmount, { decimals: 'never' })} à plus de 60 j` : ' ',
-          },
-          { label: 'Promesses à contrôler', value: String(s?.promises ?? ''), tone: 'warning', sub: s ? `dont ${s.promisesToday} aujourd’hui` : ' ' },
-          {
-            // The API counts the payments received since the 1st of the month (06/12/2026).
-            label: `Recouvré en ${monthText(todayInParis(), 0, { year: false })}`,
-            value: s ? formatCents(s.recovered, { decimals: 'never' }) : '',
-            tone: 'success',
-            sub: s && s.targetRatio !== null ? `${s.targetRatio} % de l’objectif` : ' ',
-          },
-        ]}
+        stats={
+          CasePane
+            ? []
+            : [
+                {
+                  label: 'Encours total',
+                  value: s ? formatCents(s.outstanding, { decimals: 'never' }) : '',
+                  sub: s ? `${s.invoices.toLocaleString('fr-FR')} factures` : ' ',
+                },
+                {
+                  label: 'En retard',
+                  value: String(s?.overdue ?? ''),
+                  tone: 'danger',
+                  sub: s ? `${formatCents(s.overdueAmount, { decimals: 'never' })} à plus de 60 j` : ' ',
+                },
+                { label: 'Promesses à contrôler', value: String(s?.promises ?? ''), tone: 'warning', sub: s ? `dont ${s.promisesToday} aujourd’hui` : ' ' },
+                {
+                  // The API counts the payments received since the 1st of the month (06/12/2026).
+                  label: `Recouvré en ${monthText(todayInParis(), 0, { year: false })}`,
+                  value: s ? formatCents(s.recovered, { decimals: 'never' }) : '',
+                  tone: 'success',
+                  sub: s && s.targetRatio !== null ? `${s.targetRatio} % de l’objectif` : ' ',
+                },
+              ]
+        }
         actions={[
           // The Director imports a file for a creditor (30/11/2026).
           ...(directs(user.role) ? [{ label: 'Importer', href: '/debiteurs/import' }] : []),
@@ -361,10 +371,16 @@ export function CasesPage() {
         ]}
       />
       {tab === 'deposits' && <DepositsTab data={deposits.data} pending={deposits.isPending} error={deposits.error} onRetry={() => void deposits.refetch()} />}
-      <section aria-label="Liste des dossiers" className={layout.card} hidden={tab === 'deposits'}>
+      <section aria-label="Liste des dossiers" className={layout.card} data-flush={CasePane ? '' : undefined} hidden={tab === 'deposits'}>
         <Tableau
           caption="Dossiers"
-          opens="name"
+          {...(CasePane
+            ? {
+                activeRowId: beside?.id,
+                onRow: (row: CaseListItem) => setChosenId(row.id),
+                onRowOpen: (row: CaseListItem) => void navigate(`/debiteurs/${row.id}`),
+              }
+            : { opens: 'name' })}
           hideCaption
           narrowCards
           tight
@@ -387,15 +403,35 @@ export function CasesPage() {
               sortValue: (row) => row.name,
               render: (row) => (
                 <span className={layout.text}>
-                  <Link to={`/debiteurs/${row.id}`} className={layout.strong}>
+                  <Link
+                    to={`/debiteurs/${row.id}`}
+                    className={layout.strong}
+                    {...(CasePane && {
+                      // The mouse chooses the row, the keyboard opens its page (a click it makes counts none).
+                      onClick: (event: MouseEvent) => {
+                        if (event.detail === 0 || event.ctrlKey || event.metaKey) return;
+                        event.preventDefault();
+                        setChosenId(row.id);
+                      },
+                      onFocus: () => setChosenId(row.id),
+                    })}
+                  >
                     {debtorName(row)}
                   </Link>
                   {row.companyCeased && <Badge label="Entreprise cessée" tone="danger" layout={{ alignSelf: 'flex-start' }} />}
                   {/* Three lines (14/12/2026): the name, our reference, then the SIRET (or « Particulier »). */}
-                  <span className={layout.hint}>{row.reference}</span>
-                  <span className={layout.hint}>
-                    <TexteIdentifiants text={row.identifier} />
-                  </span>
+                  {CasePane ? (
+                    <span className={layout.hint}>
+                      {row.reference} · {row.invoicesLabel}
+                    </span>
+                  ) : (
+                    <>
+                      <span className={layout.hint}>{row.reference}</span>
+                      <span className={layout.hint}>
+                        <TexteIdentifiants text={row.identifier} />
+                      </span>
+                    </>
+                  )}
                   {/* Said only when the blanks are looked for (23/12/2026): the list stays as light as it was. */}
                   {missing && row.missing.length > 0 && (
                     <span className={layout.hint}>À compléter : {row.missing.map((gap) => CASE_GAP_LABELS[gap]).join(', ')}</span>
@@ -404,7 +440,15 @@ export function CasesPage() {
               ),
             },
             // No « Créancier » in the list (21/12/2026, asked by the user): it stays on the debtor page, in the scope and in the export.
-            { key: 'invoices', label: 'Factures', render: (row) => <InvoicesBubble caseId={row.id} name={debtorName(row)} label={row.invoicesLabel} /> },
+            ...(CasePane
+              ? []
+              : [
+                  {
+                    key: 'invoices',
+                    label: 'Factures',
+                    render: (row: CaseListItem) => <InvoicesBubble caseId={row.id} name={debtorName(row)} label={row.invoicesLabel} />,
+                  },
+                ]),
             {
               key: 'amount',
               label: 'Montant dû',
@@ -425,22 +469,26 @@ export function CasesPage() {
               ),
             },
             { key: 'status', label: 'Statut', render: (row) => <Badge label={row.statusLabel} tone={STATUS_TONE[row.status]} /> },
-            {
-              // The level drawn from the BODACC, companies only: its pill alone, the score out of 100 on the debtor page (22/12/2026).
-              key: 'bodacc',
-              label: 'Score de risque',
-              sortValue: (row) => row.bodaccScore ?? -1,
-              render: (row) =>
-                row.bodaccScore !== null && row.bodaccLevel ? (
-                  <Badge label={BODACC_LEVELS[row.bodaccLevel]} tone={BODACC_TONE[row.bodaccLevel]} />
-                ) : (
-                  <span className={layout.muted}>{row.identifier === 'Particulier' ? 'Non applicable' : '—'}</span>
-                ),
-            },
+            ...(CasePane
+              ? []
+              : [
+                  {
+                    // The level drawn from the BODACC, companies only: its pill alone, the score out of 100 on the debtor page (22/12/2026).
+                    key: 'bodacc',
+                    label: 'Score de risque',
+                    sortValue: (row: CaseListItem) => row.bodaccScore ?? -1,
+                    render: (row: CaseListItem) =>
+                      row.bodaccScore !== null && row.bodaccLevel ? (
+                        <Badge label={BODACC_LEVELS[row.bodaccLevel]} tone={BODACC_TONE[row.bodaccLevel]} />
+                      ) : (
+                        <span className={layout.muted}>{row.identifier === 'Particulier' ? 'Non applicable' : '—'}</span>
+                      ),
+                  },
+                ]),
             // No « Prochaine action » in the list (17/12/2026, asked by the user): it stays on the debtor page.
             {
               key: 'officer',
-              label: 'Gestionnaire',
+              label: CasePane ? 'Suivi' : 'Gestionnaire',
               render: (row) => (row.officer ? <Avatar title={fullName(row.officer)} size={32} /> : <Badge label="À attribuer" tone="warning" />),
             },
           ]}
@@ -482,6 +530,7 @@ export function CasesPage() {
           <Bouton variant="dark" size="sm" label="Désélectionner" onPress={() => setSelected([])} />
         </div>
       )}
+      {CasePane && beside && !state && tab !== 'deposits' && <CasePane row={beside} name={debtorName(beside)} chosen={beside.id === chosenId} />}
     </>
   );
 }

@@ -21,17 +21,16 @@ import {
   useAffichageProfil,
   useIdle,
   SessionExpiry,
-  Sidebar,
-  Topbar,
   type IconName,
   type SidebarGroup,
+  type SidebarProps,
   type Tone,
   type TopbarProps,
   useConfirm,
   useDebouncedValue,
 } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Suspense, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { Suspense, use, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { canOpen, delegationFor } from './access';
@@ -39,13 +38,13 @@ import { api } from './api';
 import { useCreditorScope } from './creditorScope';
 import { useApi } from './data';
 import { pending, ready } from './features';
+import { HostContext } from './host';
 import { loadOtherPages } from './lazyPage';
 
 import { SESSION_KEY, useCurrentUser, useUpdatePreferences } from './session';
 import { useNewNotifications } from './useNewNotifications';
 import { AccessDenied } from '../features/error/ErrorPage';
 import { IncomingCall } from '../features/calls/IncomingCall';
-import css from './Shell.module.css';
 
 /** The counters of the menu and the notifications, read again while the tab is in front (11/12/2026). */
 const SHELL_EVERY = 60_000;
@@ -256,6 +255,7 @@ export function Shell() {
   const scope = useCreditorScope();
   const updatePreferences = useUpdatePreferences();
   const online = useOnline();
+  const { Frame, pageClassName, ownIncomingCall, quiet } = use(HostContext);
   // The first page first (19/12/2026); the others are fetched two seconds later, in production only.
   useEffect(() => {
     if (!import.meta.env.PROD) return;
@@ -330,7 +330,7 @@ export function Shell() {
     await client.invalidateQueries({ queryKey: ['shell'] });
   };
 
-  useNewNotifications(shell?.notifications, (item) => {
+  useNewNotifications(quiet ? undefined : shell?.notifications, (item) => {
     if (item) void read([item.id]);
     void navigate(item?.href ?? '/notifications');
   });
@@ -457,108 +457,105 @@ export function Shell() {
       : []
     : (shell?.recentCases ?? []).map((hit) => ({ ...hit, id: `recent:${hit.id}`, group: 'Dossiers récents', kind: HIT_KIND[hit.kind] }));
 
+  const sidebar: SidebarProps = {
+    active: active,
+    groups: groups,
+    footer: [{ href: '/parametres', label: 'Paramètres', icon: 'sliders' }],
+    creditors: shell?.creditors ?? [],
+    creditorId: scope.id,
+    creditorsHref: '/creanciers',
+    onCreditor: scope.setId,
+    // Remembered in the profile, as the theme (DECISIONS.md, 28/11/2026).
+    collapsed: user.preferences.menuCollapsed,
+    onCollapsed: (menuCollapsed) => void updatePreferences({ menuCollapsed }),
+    closedGroups: user.preferences.menuClosedGroups,
+    onClosedGroups: (menuClosedGroups) => void updatePreferences({ menuClosedGroups }),
+  };
+  const topbar: TopbarProps = {
+    trail: steps,
+    account: { name: personName(user.firstName, user.lastName), email: user.email, roleLabel: ROLE_LABELS[user.role], extension: user.extension },
+    presence: { value: presence, onChange: setPresence },
+    search: {
+      query,
+      onQuery: setQuery,
+      onOpen: (hit) => void navigate(hit.href),
+      // While the API is asked, « Recherche… » rather than « Aucun résultat ».
+      loading: typed.length > 0 && (debounced !== typed || searchingApi),
+      // It did not answer: said, with « Réessayer », rather than « Aucun résultat » (13/12/2026).
+      error: typed.length > 0 && debounced === typed && searchFailed,
+      onRetry: () => void searchAgain(),
+      hits: [
+        ...caseHits,
+        ...actionHits.map((item) => ({
+          id: `action:${item.action}`,
+          group: 'Actions',
+          title: item.action,
+          sub: pending(item.href) ? 'Action · bientôt disponible' : 'Action',
+          href: item.href,
+          initials: '+',
+          kind: 'action' as const,
+        })),
+        ...pageHits.map(([href, label]) => ({
+          id: `page:${href}`,
+          group: typed ? 'Pages' : 'Accès rapide',
+          title: label,
+          sub: pending(href) ? 'Page · bientôt disponible' : 'Page',
+          href,
+          initials: '→',
+          kind: 'page' as const,
+        })),
+        ...sectionHits.map((item) => ({
+          id: `section:${item.href}`,
+          group: 'Paramètres',
+          title: item.title,
+          sub: item.sub,
+          href: item.href,
+          initials: '⚙',
+          kind: 'setting' as const,
+        })),
+        ...helpHits.map((item) => ({
+          id: `help:${item.slug}`,
+          group: 'Aide',
+          title: item.title,
+          sub: item.summary,
+          href: `/aide/${item.slug}`,
+          initials: '?',
+          kind: 'help' as const,
+        })),
+      ],
+    },
+    createItems: creations.map(({ group, label, href, icon, key }) => ({ group, label, href, icon, key, soon: !!pending(href) })),
+    notifications: {
+      href: '/notifications',
+      preferencesHref: '/compte?onglet=notifications',
+      items: (shell?.notifications ?? []).map((item) => ({ ...item, ...NOTIFICATION[item.kind] })),
+      onRead: (id) => void read([id]),
+      onReadAll: () => void read((shell?.notifications ?? []).map((item) => item.id)),
+    },
+    accountLinks: [{ label: 'Mon profil', href: '/compte?onglet=profil', icon: 'user' }],
+    display: {
+      value: { theme: user.preferences.theme, display: user.preferences.display },
+      onChange: ({ theme, display }) => void updatePreferences({ theme, display }),
+    },
+    delegation:
+      acting && (holdsDelegation(user, 'TECHNICAL') || holdsDelegation(user, 'ADMINISTRATIVE'))
+        ? { directorName: user.directorName, kinds: acting }
+        : undefined,
+    offline: !online,
+    onRetry: () => void client.refetchQueries(),
+    helpHref: '/aide',
+    keyGroups: keyGroups(),
+    onGoTo: goTo,
+    onLogout: askLogout,
+    onLock: user.unlockCode ? () => void lock() : undefined,
+    lockHref: '/compte?onglet=securite',
+  };
+
   return (
-    <div className={css.root} data-density={user.preferences.density}>
-      <a href="#contenu" className={css.skip}>
-        Aller au contenu
-      </a>
-      <Sidebar
-        active={active}
-        groups={groups}
-        footer={[{ href: '/parametres', label: 'Paramètres', icon: 'sliders' }]}
-        creditors={shell?.creditors ?? []}
-        creditorId={scope.id}
-        creditorsHref="/creanciers"
-        onCreditor={scope.setId}
-        // Remembered in the profile, as the theme (DECISIONS.md, 28/11/2026).
-        collapsed={user.preferences.menuCollapsed}
-        onCollapsed={(menuCollapsed) => void updatePreferences({ menuCollapsed })}
-        closedGroups={user.preferences.menuClosedGroups}
-        onClosedGroups={(menuClosedGroups) => void updatePreferences({ menuClosedGroups })}
-      />
-      <div className={css.main}>
-        <Topbar
-          trail={steps}
-          account={{ name: personName(user.firstName, user.lastName), email: user.email, roleLabel: ROLE_LABELS[user.role], extension: user.extension }}
-          presence={{ value: presence, onChange: setPresence }}
-          search={{
-            query,
-            onQuery: setQuery,
-            onOpen: (hit) => void navigate(hit.href),
-            // While the API is asked, « Recherche… » rather than « Aucun résultat ».
-            loading: typed.length > 0 && (debounced !== typed || searchingApi),
-            // It did not answer: said, with « Réessayer », rather than « Aucun résultat » (13/12/2026).
-            error: typed.length > 0 && debounced === typed && searchFailed,
-            onRetry: () => void searchAgain(),
-            hits: [
-              ...caseHits,
-              ...actionHits.map((item) => ({
-                id: `action:${item.action}`,
-                group: 'Actions',
-                title: item.action,
-                sub: pending(item.href) ? 'Action · bientôt disponible' : 'Action',
-                href: item.href,
-                initials: '+',
-                kind: 'action' as const,
-              })),
-              ...pageHits.map(([href, label]) => ({
-                id: `page:${href}`,
-                group: typed ? 'Pages' : 'Accès rapide',
-                title: label,
-                sub: pending(href) ? 'Page · bientôt disponible' : 'Page',
-                href,
-                initials: '→',
-                kind: 'page' as const,
-              })),
-              ...sectionHits.map((item) => ({
-                id: `section:${item.href}`,
-                group: 'Paramètres',
-                title: item.title,
-                sub: item.sub,
-                href: item.href,
-                initials: '⚙',
-                kind: 'setting' as const,
-              })),
-              ...helpHits.map((item) => ({
-                id: `help:${item.slug}`,
-                group: 'Aide',
-                title: item.title,
-                sub: item.summary,
-                href: `/aide/${item.slug}`,
-                initials: '?',
-                kind: 'help' as const,
-              })),
-            ],
-          }}
-          createItems={creations.map(({ group, label, href, icon, key }) => ({ group, label, href, icon, key, soon: !!pending(href) }))}
-          notifications={{
-            href: '/notifications',
-            preferencesHref: '/compte?onglet=notifications',
-            items: (shell?.notifications ?? []).map((item) => ({ ...item, ...NOTIFICATION[item.kind] })),
-            onRead: (id) => void read([id]),
-            onReadAll: () => void read((shell?.notifications ?? []).map((item) => item.id)),
-          }}
-          accountLinks={[{ label: 'Mon profil', href: '/compte?onglet=profil', icon: 'user' }]}
-          display={{
-            value: { theme: user.preferences.theme, display: user.preferences.display },
-            onChange: ({ theme, display }) => void updatePreferences({ theme, display }),
-          }}
-          delegation={
-            acting && (holdsDelegation(user, 'TECHNICAL') || holdsDelegation(user, 'ADMINISTRATIVE'))
-              ? { directorName: user.directorName, kinds: acting }
-              : undefined
-          }
-          offline={!online}
-          onRetry={() => void client.refetchQueries()}
-          helpHref="/aide"
-          keyGroups={keyGroups()}
-          onGoTo={goTo}
-          onLogout={askLogout}
-          onLock={user.unlockCode ? () => void lock() : undefined}
-          lockHref="/compte?onglet=securite"
-        />
+    <>
+      <Frame sidebar={sidebar} topbar={topbar} density={user.preferences.density}>
         <AnnonceDePage section={[...trail].reverse().find((step) => step.href)?.label ?? trail.at(-1)?.label} />
-        <main id="contenu" className={css.page} tabIndex={-1}>
+        <main id="contenu" className={pageClassName} tabIndex={-1}>
           {/* « Prévenir les utilisateurs » (17/12/2026): a scheduled maintenance, announced by the API. */}
           <BandeauMaintenance />
           {/* The technical settings show their own refusal, with the wording of the mockup. */}
@@ -570,10 +567,10 @@ export function Shell() {
             <AccessDenied />
           )}
         </main>
-      </div>
+      </Frame>
       {/* Without the calls, no page asks for an incoming call; nor does whoever handles no case (the API refuses them). */}
-      {ready('calls') && canOpen('/appels', user) && <IncomingCall />}
+      {!ownIncomingCall && ready('calls') && canOpen('/appels', user) && <IncomingCall />}
       {idle.warning && <SessionExpiry secondsLeft={idle.secondsLeft} onStay={idle.stay} onLogout={() => void logout()} locks={user.unlockCode === true} />}
-    </div>
+    </>
   );
 }
