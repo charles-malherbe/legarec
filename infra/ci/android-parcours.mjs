@@ -232,7 +232,7 @@ const STEPS = {
       async () => {
         back();
         await see('Recouvrement');
-        await tap('SMS');
+        await tap('Conversations SMS');
         await see('Taux de réponse');
       },
     ],
