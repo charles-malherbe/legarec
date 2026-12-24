@@ -23,7 +23,7 @@ export const euros = (cents: number) => formatCents(cents, { decimals: 'never' }
 export const late = (days: number | null) => (days === null || days <= 0 ? null : `${days} j de retard`);
 export const count = (value: number) => value.toLocaleString('fr-FR');
 
-const PAGES = ['/', '/debiteurs', '/creanciers', '/notifications', '/relances', '/echeanciers', '/appels', '/e-mails'];
+const PAGES = ['/', '/debiteurs', '/creanciers', '/notifications', '/relances', '/echeanciers', '/appels', '/e-mails', '/sms'];
 /** Where a link of the server leads in the application; null for a page that only the web portal has. */
 export function routeOf(href: string): string | null {
   const [path = ''] = href.split(/[?#]/u);

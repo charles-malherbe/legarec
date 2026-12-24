@@ -25,6 +25,7 @@ import {
   reminderTargets,
   searchHit,
   shellData,
+  smsData,
   staffSessionAnswer,
   uncertainSendings,
 } from '@legarec/contracts';
@@ -32,6 +33,7 @@ import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { newDraft, sheetOf } from '../features/calls/sheet';
+import { composed } from '../features/sms/threads';
 import { client } from '../lib/client';
 import { DEMO_ACCOUNTS, demoFetch } from './server';
 
@@ -68,6 +70,7 @@ describe('demonstration', () => {
       ['/sendings/uncertain', uncertainSendings],
       ['/cases/demo/comments', caseComments],
       ['/payment-plans', plansData],
+      ['/sms', smsData],
       ['/emails', mailboxData],
       ['/calls', callsData],
       ['/calls/campaigns', callCampaigns],
@@ -200,6 +203,24 @@ describe('demonstration', () => {
       await api(nothing, `/emails/drafts/${id}`, { method: 'DELETE' });
       expect((await read()).drafts).toEqual([]);
       expect(await api(mailboxRefreshed, '/emails/refresh', { method: 'POST' })).toEqual({ queued: true });
+    });
+    it('reads and answers an SMS, lifts a STOP and links an unknown number', async () => {
+      const { threads, portalLink, stopNotice } = await api(smsData, '/sms');
+      const now = async (id: string) => (await api(smsData, '/sms')).threads.find((item) => item.id === id)!;
+      const unread = threads.find((item) => item.linked && item.unread > 0)!;
+      await post(`/sms/${unread.id}/read`);
+      const { text } = composed('Bonjour, merci pour votre message.', portalLink, stopNotice);
+      await post(`/sms/${unread.id}/messages`, { text });
+      const answered = await now(unread.id);
+      expect(answered).toMatchObject({ unread: 0 });
+      expect(answered.messages.at(-1)).toMatchObject({ direction: 'OUT', text });
+      await expect(post(`/sms/${unread.id}/messages`, { text: 'Règlement prévu le [DATE].' })).rejects.toMatchObject({ status: 422 });
+      const stopped = threads.find((item) => item.canLift)!;
+      await post(`/sms/${stopped.id}/stop-lift`, { debtorAsked: true });
+      expect(await now(stopped.id)).toMatchObject({ stopped: false });
+      const unknown = threads.find((item) => !item.linked)!;
+      await post(`/sms/${unknown.id}/link`, { caseId: 'demo' });
+      expect(await now(unknown.id)).toMatchObject({ linked: true, caseId: 'demo' });
     });
   });
 });

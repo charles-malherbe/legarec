@@ -14,12 +14,12 @@ const HERE: [label: string, path: Href, icon: IconName][] = [
   ['Échéanciers', '/echeanciers', 'euro'],
   ['Appels', '/appels', 'phone'],
   ['E-mails', '/e-mails', 'mail'],
+  ['SMS', '/sms', 'message'],
   ['Rechercher', '/recherche', 'search'],
   ['Notifications', '/notifications', 'bell'],
 ];
 /** Pages of the web portal that the application does not have yet (docs/application-mobile.md, « Écrans »). */
 const WEB: [label: string, path: string, icon: IconName][] = [
-  ['SMS', '/sms', 'message'],
   ['Documents', '/documents', 'file'],
   ['Contentieux', '/contentieux', 'scale'],
 ];
