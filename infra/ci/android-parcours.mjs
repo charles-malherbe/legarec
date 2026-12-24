@@ -70,8 +70,8 @@ const STEPS = {
     [
       'accueil',
       async () => {
-        await tap('Directeur');
-        await see('Bonjour Marie');
+        await tap('Responsable du recouvrement');
+        await see('Bonjour Camille');
         await see('Encours');
       },
     ],
@@ -107,12 +107,44 @@ const STEPS = {
       },
     ],
     [
+      'note',
+      async () => {
+        shell('input', 'swipe', '500', '600', '500', '1900');
+        await tap('Autres actions');
+        await see('Envoyer une relance');
+        await tap('Ajouter une note');
+        await see('Visible aussi du créancier');
+        type('Rappeler%slundi');
+        back();
+        await tap('Ajouter la note');
+        await see('Note ajoutée');
+      },
+    ],
+    [
+      'paiement',
+      async () => {
+        await tap('Enregistrer un paiement');
+        await see('Moyen de paiement');
+      },
+    ],
+    [
+      'echeancier',
+      async () => {
+        back();
+        await tap('Autres actions');
+        await tap('Proposer un échéancier');
+        await see('Solde à étaler');
+      },
+    ],
+    [
       'debiteurs',
       async () => {
         back();
+        await see('Autres actions');
+        back();
         await see('SIRET 512');
         back();
-        await see('Bonjour Marie');
+        await see('Bonjour Camille');
         await tap('Débiteurs');
         await see('encours du portefeuille');
       },
@@ -144,7 +176,7 @@ const STEPS = {
       'deverrouille',
       async () => {
         type('2580');
-        await see('Bonjour Marie');
+        await see('Bonjour Camille');
         await see('Encours');
       },
     ],
