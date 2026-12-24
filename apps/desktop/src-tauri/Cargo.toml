@@ -12,7 +12,7 @@ unwrap_used = "deny"
 [package]
 name = "legarec-desktop"
 # The version of the application is that of tauri.conf.json.
-version = "1.0.0"
+version = "1.0.1"
 description = "Legarec, application de bureau"
 edition.workspace = true
 rust-version.workspace = true
@@ -51,7 +51,7 @@ objc2 = "0.6"
 [target.'cfg(windows)'.dependencies]
 keyring = { version = "3.6.3", default-features = false, features = ["windows-native"] }
 # « windows » is the name of our own module: the crate of Microsoft takes another one here.
-windows-api = { package = "windows", version = "0.62.2", features = ["Data_Xml_Dom", "Foundation", "UI_Notifications", "Win32_UI_Shell"] }
+windows-api = { package = "windows", version = "0.62.2", features = ["Data_Xml_Dom", "Foundation", "UI_Notifications", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [profile.release]
 codegen-units = 1
