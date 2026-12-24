@@ -1,0 +1,82 @@
+name: bureau
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/bureau.yml'
+      - 'apps/desktop/**'
+      - 'infra/ci/bureau*'
+permissions:
+  contents: read
+concurrency:
+  group: bureau-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  # What does not depend on a system: addresses, session cookie, names of files, signals.
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/desktop/src-tauri
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --component rustfmt && rustup default stable
+      - run: cargo fmt --all --check
+      - run: cargo test --locked -p legarec-core
+  # The application itself, built on each system, then installed and opened there. No secret here: neither the certificates
+  # nor the key of the updates (docs/application-bureau.md). Actions are named by their digest, as in verifier.yml.
+  application:
+    name: ${{ matrix.system }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: windows
+            runner: windows-latest
+            targets: x86_64-pc-windows-msvc
+            options: --bundles nsis
+            files: apps/desktop/src-tauri/target/release/bundle/nsis/*.exe
+          - system: mac
+            runner: macos-latest
+            targets: aarch64-apple-darwin x86_64-apple-darwin
+            options: --target universal-apple-darwin --bundles app,dmg
+            files: apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: rustup toolchain install stable --profile minimal --component clippy && rustup default stable && rustup target add ${{ matrix.targets }}
+      - run: pnpm install --frozen-lockfile --filter '@legarec/desktop...'
+      - run: pnpm --filter @legarec/desktop exec tauri build --ci ${{ matrix.options }} -- --locked
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: legarec-${{ matrix.system }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+          retention-days: 14
+      - if: matrix.system == 'windows'
+        shell: pwsh
+        run: infra/ci/bureau-windows.ps1
+      - if: matrix.system == 'mac'
+        run: infra/ci/bureau-mac.sh
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ecrans-${{ matrix.system }}
+          path: ecrans/
+          retention-days: 14
+      - run: cargo clippy --locked --release -- -D warnings
+        working-directory: apps/desktop/src-tauri
