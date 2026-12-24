@@ -168,6 +168,7 @@ const STEPS = {
       async () => {
         back();
         await tap('Menu');
+        shell('input', 'swipe', '500', '1700', '500', '300');
         await tap('Verrouiller');
         await see('Votre session est verrouillée');
       },
