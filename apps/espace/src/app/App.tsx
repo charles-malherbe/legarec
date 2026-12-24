@@ -158,6 +158,8 @@ export function App() {
                   <Route path="parametres/modeles/:id" element={<TemplatePage />} />
                   <Route path="parametres/techniques" element={<SettingsPage key="techniques" scope="techniques" />} />
                   <Route path="parametres/techniques/:section" element={<SettingsPage key="techniques" scope="techniques" />} />
+                  {/* The media kit moved to Mon compte (24/12/2026): its former address stays for the links already sent. */}
+                  <Route path="parametres/kit" element={<Navigate to="/compte?onglet=kit-media" replace />} />
                   <Route path="parametres/:section" element={<SettingsPage />} />
                   {LibraryPage && <Route path="bibliotheque" element={<LibraryPage />} />}
                   <Route path="compte" element={<AccountPage />} />

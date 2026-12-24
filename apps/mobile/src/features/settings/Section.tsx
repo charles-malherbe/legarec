@@ -25,7 +25,6 @@ import { GdprRegistryCard } from './GdprRegistryCard';
 import { Guides } from './Guides';
 import { InterestRatesCard } from './InterestRatesCard';
 import { MailboxesCard } from './MailboxesCard';
-import { MediaKit } from './MediaKit';
 import { RolesSection } from './RolesSection';
 import { ScenariosCard } from './ScenariosCard';
 import { SecretsCard, ServiceAccountsCard } from './SecretsCard';
@@ -154,7 +153,6 @@ function Parts({ scope, id, data, form }: PartsProps) {
     <>
       {technical && <ServiceState page={id} data={data} />}
       {!technical && id === 'users' && <Accounts />}
-      {!technical && id === 'kit' && <MediaKit />}
       {!technical && id === 'modeles' && <TemplatesCard />}
       {technical && id === 'secrets' && <SecretsCard />}
       {technical && id === 'integrations' && <ServiceAccountsCard />}
@@ -195,7 +193,7 @@ function Parts({ scope, id, data, form }: PartsProps) {
   );
 }
 /** The sections made of their own cards alone. */
-const KNOWN = new Set(['users', 'kit', 'modeles', 'boites', 'facturation']);
+const KNOWN = new Set(['users', 'modeles', 'boites', 'facturation']);
 
 function BlockPart({ scope, id, block, form }: { scope: Scope; id: string; block: Block; form: SectionForm }) {
   if (block.id === 'call-hours' || block.id === 'send-hours') return <HoursCard block={block} form={form} />;

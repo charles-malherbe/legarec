@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { Activity } from '../features/account/Activity';
 import { Profile } from '../features/account/Profile';
 import { Security } from '../features/account/Security';
+import { MediaKit } from '../features/account/MediaKit';
 import { Notifications, Preferences } from '../features/account/Settings';
 import { Vault } from '../features/account/Vault';
 import { useApi } from '../lib/data';
@@ -20,6 +21,7 @@ const TABS = [
   { value: 'coffre', label: 'Coffre' },
   { value: 'notifications', label: 'Notifications' },
   { value: 'preferences', label: 'Préférences' },
+  { value: 'kit-media', label: 'Kit média' },
 ] as const satisfies Choice<string>[];
 type Tab = (typeof TABS)[number]['value'];
 
@@ -51,6 +53,7 @@ export default function Account() {
           {tab === 'coffre' && <Vault />}
           {tab === 'notifications' && <Notifications data={data} />}
           {tab === 'preferences' && <Preferences />}
+          {tab === 'kit-media' && <MediaKit />}
         </>
       )}
     </FormPage>

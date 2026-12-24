@@ -163,3 +163,29 @@
     display: none;
   }
 }
+/* « fluid » (24/12/2026): the box of the toolbar decides, whatever stands beside it. */
+.fluid {
+  container: toolbar / inline-size;
+}
+@container toolbar (max-width: 54rem) {
+  .search {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  .right {
+    width: 100%;
+  }
+  .right > .views {
+    margin-left: auto;
+  }
+}
+@container toolbar (max-width: 38rem) {
+  .select {
+    flex: 1 1 max-content;
+    max-width: 100%;
+  }
+  .right > .views {
+    flex: 1 1 auto;
+    margin-left: 0;
+  }
+}

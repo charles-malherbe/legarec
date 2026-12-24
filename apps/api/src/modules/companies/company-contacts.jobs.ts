@@ -100,7 +100,7 @@ export const companyContactJobs = ({ directory, vault, logger, pauseMs = 5_000 }
   'company-contacts-search': {
     from: ['STAFF'],
     repeatable: true,
-    run: async ({ payload, authorize }) => {
+    run: async ({ taskId, payload, authorize }) => {
       const id = String(payload.case);
       if (!UUID.test(id)) throw new GiveUp('NOTHING_TO_CHECK');
       const asApplication = await authorize(mayActOn(id));
@@ -134,7 +134,7 @@ export const companyContactJobs = ({ directory, vault, logger, pauseMs = 5_000 }
         throw new GiveUp(errorType);
       };
       // Given up since this task was asked: another one starts by a click only, each counts.
-      if (row?.outcome === 'FAILED' && row.askedAt.getTime() >= Number(payload.at)) throw new GiveUp('PROVIDER_SEARCH_FAILED');
+      if (row?.outcome === 'FAILED' && row.askedAt.getTime() >= askedAtOf(taskId)) throw new GiveUp('PROVIDER_SEARCH_FAILED');
       if (!row || row.outcome === 'FAILED') row = await keep({ askedAt: new Date(), request: null, outcome: null, failure: null, emails: [], phones: [] });
       let request = row.request;
       if (request === null) {
@@ -150,6 +150,9 @@ export const companyContactJobs = ({ directory, vault, logger, pauseMs = 5_000 }
     },
   },
 });
+
+/** When a task was asked: its number is a UUID of version 7, that begins with the time in milliseconds. */
+const askedAtOf = (taskId: string) => Number.parseInt(taskId.replaceAll('-', '').slice(0, 12), 16);
 
 /**
  * The searches under way (24/12/2026), read every two minutes until they end: reading one is never counted. Given up after

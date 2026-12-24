@@ -49,14 +49,17 @@ export const isAutomatedTemplate = (id: string) => (AUTOMATED_TEMPLATES as reado
  */
 export const WHILE_HIDDEN: Record<string, string> = {
   'fac-com': 'Masqué, ce modèle reste utilisé par les reversements pour la facture de commission de chaque mois.',
+  avoir: 'Masqué, ce modèle reste utilisé pour imprimer les avoirs.',
   demeure: 'Masquée, la mise en demeure n’est plus proposée dans Rédiger un courrier ; les relances automatiques et les scénarios continuent de l’utiliser.',
 };
 export const AUTOMATED_WHILE_HIDDEN = 'Masqué, ce modèle reste utilisé par les relances automatiques et les scénarios.';
 export const whileHidden = (id: string): string | null => WHILE_HIDDEN[id] ?? (isAutomatedTemplate(id) ? AUTOMATED_WHILE_HIDDEN : null);
-/** The model of Facturation that a template of the catalogue stands for: `<type>:<model>`. */
-export const BILLING_MODEL_OF: Record<'fac-frais' | 'fac-forfait' | 'dev-amiable' | 'con-convention', string> = {
-  'fac-frais': 'INVOICE:frais',
-  'fac-forfait': 'INVOICE:forfait',
+/**
+ * The model of Facturation that a template of the catalogue stands for: `<type>:<model>`. One for each type since 24/12/2026
+ * (« Ne laisser qu'un modèle… »); « forfait » is the code an invoice typed by hand has always been kept with.
+ */
+export const BILLING_MODEL_OF: Record<'fac-com' | 'dev-amiable' | 'con-convention', string> = {
+  'fac-com': 'INVOICE:forfait',
   'dev-amiable': 'QUOTE:amiable',
   'con-convention': 'CONTRACT:convention',
 };
@@ -106,7 +109,10 @@ export const templateDetail = templateSummary.extend({
 });
 export type TemplateDetail = z.infer<typeof templateDetail>;
 
-/** What the firm may add: a letter, simple or registered, an e-mail or an SMS of recovery; since 24/12/2026, the documents of Facturation. */
+/** What the firm may add: a letter, simple or registered, an e-mail or an SMS of recovery. */
+export const ADDABLE_TEMPLATE_KINDS = ['LETTER', 'REGISTERED_LETTER', 'EMAIL', 'SMS'] as const;
+export type AddableTemplateKind = (typeof ADDABLE_TEMPLATE_KINDS)[number];
+/** What a template of the firm may be: those of Facturation were added for a day (24/12/2026), and are kept, hidden. */
 export const CUSTOM_TEMPLATE_KINDS = ['LETTER', 'REGISTERED_LETTER', 'EMAIL', 'SMS', 'INVOICE', 'QUOTE', 'CONTRACT', 'CREDIT_NOTE'] as const;
 export type CustomTemplateKind = (typeof CUSTOM_TEMPLATE_KINDS)[number];
 export const CUSTOM_TEMPLATE_CHANNELS: Record<CustomTemplateKind, string> = {

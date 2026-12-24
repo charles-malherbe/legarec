@@ -16,18 +16,18 @@ import {
   settlementProblem,
 } from './billing';
 import { handOver, takeOver } from './handOver';
-import { CONTRACT_TERMS, decimal, frenchOf, isIssuable, isoOf, numberIn, TYPES } from './templates';
+import { CONTRACT_TERMS, decimal, frenchOf, isoOf, numberIn, TYPES } from './templates';
 
 const YEAR = { from: '2026-01-01', to: '2026-12-31' };
 const today = '2026-12-24';
 
 describe('billing', () => {
-  it('holds the templates of the web portal, but the commission, which the remittance issues', () => {
+  it('holds the one template of each type of the web portal', () => {
     expect(CONTRACT_TERMS).toEqual(WEB_TERMS);
     for (const type of ['INVOICE', 'QUOTE', 'CONTRACT'] as const) {
-      const { legal: _legal, templates, ...web } = WEB[type];
-      const mine = templates.filter((item) => type !== 'INVOICE' || isIssuable(item.id));
-      expect(TYPES[type]).toEqual({ ...web, templates: mine });
+      const { legal: _legal, ...web } = WEB[type];
+      expect(TYPES[type]).toEqual(web);
+      expect(TYPES[type].templates).toHaveLength(1);
     }
   });
   it('shows under a figure the invoices it counts', () => {
@@ -54,7 +54,9 @@ describe('billing', () => {
   });
   it('lists the drafts first, without a number', () => {
     const draft = { id: 'd', templateId: 'forfait', clientId: 'c', client: 'Delta', lines: [], amount: 54_000, updatedAt: '2026-12-24T09:00:00Z' };
-    expect(documentRows({ documents: [], drafts: [draft] })[0]).toMatchObject({ number: 'Brouillon', kind: 'INVOICE', subject: 'Facture forfaitaire' });
+    expect(documentRows({ documents: [], drafts: [draft] })[0]).toMatchObject({ number: 'Brouillon', kind: 'INVOICE', subject: 'Facture' });
+    // A draft of a former model keeps its name (24/12/2026).
+    expect(documentRows({ documents: [], drafts: [{ ...draft, templateId: 'frais' }] })[0]).toMatchObject({ subject: 'Refacturation de frais de procédure' });
   });
   it('offers the answers a document may still receive, on a day that stands', () => {
     expect(answersTo({ decidable: true, type: 'QUOTE', status: 'Expiré' })).toEqual(['REFUSED']);

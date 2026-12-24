@@ -70,7 +70,7 @@ export const TRANSACTIONAL_EMAILS = [
     group: 'DEBTOR',
     to: 'Adresse principale du dossier (entreprise)',
     trigger:
-      'Un collaborateur répond au débiteur dans son espace (un avis par jour au plus ; un particulier est prévenu par SMS), ou envoie une proposition d’échéancier par Rédiger un courrier › « E-mail avec lien vers l’espace paiement ». Rien du message : le bouton ouvre l’espace paiement.',
+      'Un collaborateur répond au débiteur dans son espace (un avis par jour au plus ; un particulier est prévenu par SMS), ou prévient le débiteur d’un échéancier à signer (Échéanciers › « Prévenir le débiteur »). Rien du message : le bouton ouvre l’espace paiement.',
     sent: true,
   }),
   entry({

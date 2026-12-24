@@ -171,6 +171,9 @@ export class BillingController {
         phone: firm('phone'),
         siren: firm('siren'),
         vat: firm('vat'),
+        legalForm: firm('legalForm'),
+        rcs: firm('rcs'),
+        lateRate: firm('lateRate'),
         signer: director ? `${director.first_name} ${director.last_name}, direction` : '',
       },
       // Whom the firm may bill: its creditors in activity. A prospect is typed on its quote (question 299).

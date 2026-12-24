@@ -1,6 +1,14 @@
+/*
+ * The page follows the room it has, not the screen (24/12/2026): beside the menu, or in a browser with its own sidebar, the
+ * same screen leaves far less. In rem: a larger text also needs more room. The list first, alone and whole; the categories
+ * beside it from 62rem; the preview beside both from 84rem, never at the cost of the columns of the list.
+ */
+.library {
+  container: library / inline-size;
+}
 .grid3 {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-5);
   align-items: start;
 }
@@ -141,7 +149,7 @@
   gap: var(--sp-2);
 }
 /* A narrow column: the buttons share its width, instead of a ragged edge. */
-@media (max-width: 767px), (min-width: 1600px) {
+@media (max-width: 767px) {
   .buttons > button,
   .buttons > a {
     flex: 1 1 auto;
@@ -152,26 +160,10 @@
   color: var(--text-2);
   font-size: var(--fs-sm);
 }
-/* Beside the list (from 1600 px), it stays in sight while the list scrolls. */
-.aside {
-  position: sticky;
-  top: var(--sp-5);
-  max-height: calc(100dvh - 2 * var(--sp-5));
-  overflow-y: auto;
-}
-/* « Retour à la liste »: only while the detail is under the list (up to 1599 px). */
+/* « Retour à la liste »: while the detail is under the list. */
 .back {
-  display: none;
-}
-@media (min-width: 768px) and (max-width: 1599px) {
-  .aside {
-    display: grid;
-    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
-    align-items: start;
-  }
-  .aside .viewer {
-    margin-right: 0;
-  }
+  grid-column: 1 / -1;
+  padding: var(--sp-3) var(--sp-5) 0;
 }
 .h2 {
   margin: 0;
@@ -352,24 +344,6 @@
   border-top: 1px solid var(--border);
   color: var(--text-2);
 }
-@media (max-width: 1599px) {
-  .grid3 {
-    grid-template-columns: 220px minmax(0, 1fr);
-  }
-  .grid3 > :last-child {
-    grid-column: 1 / -1;
-  }
-  .aside {
-    position: static;
-    max-height: none;
-    overflow-y: visible;
-  }
-  .back {
-    display: block;
-    grid-column: 1 / -1;
-    padding: var(--sp-3) var(--sp-5) 0;
-  }
-}
 @media (max-width: 1199px) {
   .compose {
     grid-template-columns: minmax(0, 1fr);
@@ -377,11 +351,6 @@
   .actions > :last-child {
     flex: 1 1 200px;
     width: auto;
-  }
-}
-@media (max-width: 1023px) {
-  .grid3 {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 639px) {
@@ -451,16 +420,6 @@
 }
 
 /* Under its list, whatever the width (« Documents » of a case). */
-.aside[data-under] {
-  position: static;
-  max-height: none;
-  overflow-y: visible;
-}
-.aside[data-under] .back {
-  display: block;
-  grid-column: 1 / -1;
-  padding: var(--sp-3) var(--sp-5) 0;
-}
 @media (min-width: 768px) {
   .aside[data-under] {
     display: grid;
@@ -492,12 +451,7 @@
 }
 /* « Corbeille » (17/12/2026): the list takes the place of the documents and of their preview. */
 .trash {
-  grid-column: 2 / -1;
-}
-@media (max-width: 1023px) {
-  .trash {
-    grid-column: 1 / -1;
-  }
+  min-width: 0;
 }
 .trashEntry {
   margin-top: var(--sp-2);
@@ -558,10 +512,10 @@
 }
 
 /*
- * On a tablet or a phone (22/12/2026), the categories are one row to swipe above the list, and the files to drop come
- * after it: the documents are the first thing seen.
+ * Without room for them beside the list, the categories come above it (22/12/2026) and the files to drop after it: the
+ * documents are the first thing seen. All of them in sight, on two or three lines; one row to swipe on a phone only.
  */
-@media (max-width: 1023px) {
+@container library (max-width: 61.99rem) {
   .side {
     display: contents;
   }
@@ -570,22 +524,77 @@
   }
   .nav {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--sp-1);
     min-width: 0;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
   }
   .nav .category {
     flex: 0 0 auto;
     width: auto;
-    min-height: var(--control-md);
-    scroll-snap-align: start;
+    padding-inline: var(--sp-2);
     white-space: nowrap;
   }
   .nav .trashEntry {
     margin-top: 0;
     border-top: 0;
     border-radius: var(--r-sm);
+  }
+}
+@container library (max-width: 38rem) {
+  .nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+  .nav .category {
+    min-height: var(--control-md);
+    scroll-snap-align: start;
+  }
+}
+/* The sheet beside its details, as soon as both hold. */
+@container library (min-width: 42rem) and (max-width: 83.99rem) {
+  .aside {
+    display: grid;
+    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+    align-items: start;
+  }
+  .aside .viewer {
+    margin-right: 0;
+  }
+}
+@container library (min-width: 62rem) {
+  .grid3 {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+  .grid3 > .aside,
+  .grid3 > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}
+@container library (min-width: 84rem) {
+  .grid3 {
+    grid-template-columns: 240px minmax(0, 1fr) 320px;
+  }
+  .grid3 > .aside,
+  .grid3 > :nth-child(3) {
+    grid-column: auto;
+  }
+  .grid3 > .trash {
+    grid-column: 2 / -1;
+  }
+  /* Beside the list, it stays in sight while the list scrolls. */
+  .aside {
+    position: sticky;
+    top: var(--sp-5);
+    max-height: calc(100dvh - 2 * var(--sp-5));
+    overflow-y: auto;
+  }
+  .aside .back {
+    display: none;
+  }
+  .aside .buttons > button,
+  .aside .buttons > a {
+    flex: 1 1 auto;
   }
 }
 /* « Télécharger » then « Supprimer », beside each other at the end of the line. */

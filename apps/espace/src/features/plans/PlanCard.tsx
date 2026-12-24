@@ -6,7 +6,9 @@ import {
   fullName,
   OPEN_PLAN_STATES,
   PLAN_STATE_LABELS,
+  planNotice,
   planSignatureProof,
+  sendingOutcome,
   todayInParis,
   type PaymentPlan,
 } from '@legarec/contracts';
@@ -140,6 +142,34 @@ export function PlanDetail({ plan, onRevise, refusal: kept, onRefusal, inList }:
       },
     });
 
+  /**
+   * « Prévenir le débiteur » (24/12/2026), while the plan waits for its signature: the e-mail that opens the debtor space,
+   * where it is read and signed. Sent from Rédiger un courrier until then.
+   */
+  const notify = (plan: PaymentPlan) =>
+    confirm({
+      title: `Prévenir ${debtorName(plan)} ?`,
+      body: 'Un e-mail part à l’adresse principale du dossier. Son bouton ouvre l’espace paiement, où l’échéancier se lit et se signe.',
+      confirmLabel: 'Envoyer l’e-mail',
+      details: [
+        { k: 'Débiteur', v: debtorName(plan) },
+        { k: 'Plan', v: `${formatExact(plan.total)} en ${plan.installments.length} mensualités` },
+        ...(plan.expiresOn ? [{ k: 'À signer avant le', v: formatDate(plan.expiresOn) }] : []),
+      ],
+      onConfirm: async () => {
+        setRefusal(null);
+        try {
+          await change('/documents/compose', { body: planNotice(plan.caseId), schema: sendingOutcome });
+        } catch (error) {
+          const reason = refusalOf(error);
+          if (!reason) throw error;
+          setRefusal(reason.text);
+          return;
+        }
+        toast({ message: `E-mail envoyé à ${debtorName(plan)} : l’échéancier est à signer dans son espace.` });
+      },
+    });
+
   /** « Annuler le plan » (17/12/2026): a reason, kept with the plan and in its history; the reminders resume. */
   const cancel = (plan: PaymentPlan) =>
     confirm({
@@ -226,16 +256,20 @@ export function PlanDetail({ plan, onRevise, refusal: kept, onRefusal, inList }:
     <>
       {plan.canAct && isOpen(plan) && (
         <>
-          <Bouton
-            variant="secondary"
-            label="Envoyer un rappel"
-            disabled={!remindable(plan)}
-            title={next(plan) ? undefined : 'Aucune échéance à venir'}
-            onPress={() => {
-              const due = next(plan);
-              if (due) remind(plan, due);
-            }}
-          />
+          {plan.state === 'WAITING_DEBTOR' ? (
+            <Bouton variant="secondary" label="Prévenir le débiteur" onPress={() => notify(plan)} />
+          ) : (
+            <Bouton
+              variant="secondary"
+              label="Envoyer un rappel"
+              disabled={!remindable(plan)}
+              title={next(plan) ? undefined : 'Aucune échéance à venir'}
+              onPress={() => {
+                const due = next(plan);
+                if (due) remind(plan, due);
+              }}
+            />
+          )}
           <Bouton variant="secondary" label="Modifier le plan" onPress={() => onRevise(plan)} />
           {!plan.canDelete && <Bouton variant="danger-outline" label="Annuler le plan" onPress={() => cancel(plan)} />}
         </>
@@ -244,7 +278,9 @@ export function PlanDetail({ plan, onRevise, refusal: kept, onRefusal, inList }:
       {plan.canDelete && <Bouton variant="danger-outline" label="Supprimer l’échéancier" onPress={() => discard(plan)} />}
     </>
   );
-  const refused = refusal && <Alerte tone="danger" compact text={`Le rappel n’est pas parti : ${refusal}.`} />;
+  const refused = refusal && (
+    <Alerte tone="danger" compact text={`${plan.state === 'WAITING_DEBTOR' ? 'L’e-mail' : 'Le rappel'} n’est pas parti : ${refusal}.`} />
+  );
   if (inList)
     return (
       <section id={`plan-${plan.id}`} aria-label={`Détail de l’échéancier de ${debtorName(plan)}`} className={css.detail}>

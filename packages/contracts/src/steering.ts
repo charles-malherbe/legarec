@@ -349,7 +349,7 @@ export const billingDraft = z.object({
 export type BillingDraft = z.infer<typeof billingDraft>;
 /** POST /billing: the draft saved (no number), or the invoice issued with its number. */
 export const billingSaved = z.object({ id: z.string(), number: z.string().nullable() });
-/** Templates of invoice typed by hand; a commission is invoiced by its remittance only. */
+/** Models an invoice typed by hand may be kept with; « forfait » alone is offered since 24/12/2026. A commission is invoiced by its remittance only. */
 export const MANUAL_INVOICE_TEMPLATES = ['frais', 'forfait'] as const;
 /** Templates of quote and of contract (question 299). */
 export const QUOTE_TEMPLATES = ['amiable', 'judiciaire', 'audit'] as const;
@@ -359,6 +359,17 @@ export const COMMERCIAL_SUBJECTS: Record<string, string> = {
   amiable: 'Recouvrement amiable',
   judiciaire: 'Recouvrement judiciaire',
   audit: 'Audit de portefeuille',
+  convention: 'Convention de recouvrement amiable',
+  avenant: 'Avenant tarifaire',
+  mandat: 'Mandat de recouvrement judiciaire',
+};
+/** The name of a model, the former ones included (24/12/2026): a draft or a copy may still come from one. */
+export const BILLING_MODEL_LABELS: Record<string, string> = {
+  frais: 'Refacturation de frais de procédure',
+  forfait: 'Facture',
+  amiable: 'Devis recouvrement amiable',
+  judiciaire: 'Devis recouvrement judiciaire',
+  audit: 'Devis audit de portefeuille',
   convention: 'Convention de recouvrement amiable',
   avenant: 'Avenant tarifaire',
   mandat: 'Mandat de recouvrement judiciaire',
@@ -433,7 +444,18 @@ export function readContractTerms(terms: readonly { id: string; value: string }[
 /** « PDF » of an invoice or a credit note: the request, written by the worker and then read once ready. */
 export const billingPdfAsked = z.object({ id: z.string() });
 export const billingData = z.object({
-  firm: z.object({ name: z.string(), address: z.string(), phone: z.string(), siren: z.string(), vat: z.string(), signer: z.string() }),
+  firm: z.object({
+    name: z.string(),
+    address: z.string(),
+    phone: z.string(),
+    siren: z.string(),
+    vat: z.string(),
+    signer: z.string(),
+    /** What the Word files of the templates print besides (24/12/2026). */
+    legalForm: z.string(),
+    rcs: z.string(),
+    lateRate: z.string(),
+  }),
   clients: z.array(z.object({ id: z.string(), name: z.string(), legal: z.string(), siren: z.string(), address: z.string(), signer: z.string() })),
   documents: z.array(billingDocument),
   drafts: z.array(billingDraft).optional(),

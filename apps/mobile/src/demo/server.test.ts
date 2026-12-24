@@ -305,9 +305,9 @@ describe('demonstration', () => {
     it('writes a letter for a debtor', async () => {
       const { recipients } = await api(composeData, '/documents/compose?creditor=all&age=31-60');
       const recipient = recipients.find((item) => item.firstLetter)!;
-      const choices = { template: 'FORMAL_NOTICE', delay: 8, months: 4, indemnity: false, today: '2026-12-24' } as const;
+      const choices = { template: 'FORMAL_NOTICE', delay: 8, indemnity: false } as const;
       expect(letterText(recipient, choices).paragraphs.join(' ')).toContain(recipient.firstLetter!.reference);
-      expect(letterText(recipient, { ...choices, template: 'PAYMENT_PLAN' }).lines).toHaveLength(4);
+      expect(letterText(recipient, choices).lines).toHaveLength(recipient.invoices.length);
       const outcome = await api(sendingOutcome, '/documents/compose', {
         method: 'POST',
         body: {
@@ -518,8 +518,8 @@ describe('demonstration', () => {
       const named = async (id: string) => (await read()).documents.find((item) => item.id === id);
       expect((await api(billingStatistics, '/billing/statistics?period=year&back=0')).months).toHaveLength(12);
       const { clients } = await read();
-      const { lines, totals } = readLines(TYPES.INVOICE.templates[0]!.lines);
-      const invoice = { type: 'INVOICE', templateId: 'frais', clientId: clients[0]!.id, lines, terms: [], draftId: null };
+      const { lines, totals } = readLines([{ ...TYPES.INVOICE.templates[0]!.lines[0]!, unitPrice: '450' }]);
+      const invoice = { type: 'INVOICE', templateId: 'forfait', clientId: clients[0]!.id, lines, terms: [], draftId: null };
       const draft = await api(billingSaved, '/billing', { method: 'POST', body: { ...invoice, draft: true } });
       expect((await read()).drafts).toMatchObject([{ id: draft.id, amount: totals.gross }]);
       const body = { ...invoice, draftId: draft.id, draft: false, expectedGross: totals.gross };

@@ -123,7 +123,7 @@ export function DocumentList({ items, view, state, current, onPick, selection, i
       opens="name"
       hideCaption
       tight="fit"
-      narrowCards="medium"
+      narrowCards="compact"
       bordered={false}
       rows={items}
       rowId={(row) => row.id}
@@ -136,6 +136,7 @@ export function DocumentList({ items, view, state, current, onPick, selection, i
           key: 'name',
           label: 'Document',
           width: '38%',
+          card: 'title',
           render: (row) => (
             <button type="button" className={css.pick} data-document={row.id} aria-pressed={row.id === current?.id} onClick={() => onPick(row.id)}>
               <Badge label={row.kind} tone={CATEGORY_TONE[row.category]} />
@@ -192,6 +193,7 @@ export function DocumentList({ items, view, state, current, onPick, selection, i
           key: 'file',
           label: 'Fichier',
           align: 'right',
+          card: 'end',
           render: (row) => (
             <span className={css.rowActions}>
               <DownloadButton item={row} />

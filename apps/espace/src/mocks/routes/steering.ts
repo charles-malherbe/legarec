@@ -1649,6 +1649,9 @@ export const steeringHandlers = [
           siren: '[SIREN]',
           vat: '[N° TVA]',
           signer: 'Marie Dubreuil, direction',
+          legalForm: '[FORME JURIDIQUE ET CAPITAL]',
+          rcs: '[CAPITAL ET RCS]',
+          lateRate: '[TAUX DES PÉNALITÉS]',
         },
         clients: CLIENTS,
         // The invoice never changes: its status says the credit notes that cite it.

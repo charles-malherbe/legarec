@@ -92,6 +92,8 @@ function CaseView({ data }: { data: CaseDetail }) {
   const [reported, setReported] = useState(false);
   const [noting, setNoting] = useState(false);
   const creditorName = companyName(data.creditor);
+  // Digits alone (« 4821097 ») are an invoice only because the case knows them: never a phone number for 3CX (24/12/2026).
+  const numbers = data.invoices.flatMap((invoice) => [invoice.number, invoice.reference]);
   const officerName = data.officer && fullName(data.officer);
   const tabs: [Tab, string, number?][] = [
     ['overview', 'Vue d’ensemble'],
@@ -211,10 +213,10 @@ function CaseView({ data }: { data: CaseDetail }) {
                       <span aria-hidden className={layout.dot} data-tone={item.tone} />
                       <span className={layout.text}>
                         <strong className={layout.strong}>
-                          <TexteIdentifiants text={item.title} />
+                          <TexteIdentifiants text={item.title} values={numbers} />
                         </strong>
                         <span className={layout.muted}>
-                          <TexteIdentifiants text={item.detail} />
+                          <TexteIdentifiants text={item.detail} values={numbers} />
                         </span>
                         <span className={layout.hint}>
                           {item.date}

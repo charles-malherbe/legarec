@@ -78,6 +78,17 @@ describe('payment plans', () => {
     // Another installment than the next one is refused.
     expect((await call('cl', '/payment-plans/p1/reminder', { number: 12, amount: 1 })).status).toBe(409);
   });
+  it('tells the debtor of a plan that waits for its signature, no longer from Rédiger un courrier (24/12/2026)', async () => {
+    openAs('hb', '/echeanciers');
+    await openPlan('Groupe Hélio');
+    await userEvent.click(await screen.findByRole('button', { name: 'Prévenir le débiteur' }));
+    // Nothing to recall before it is signed.
+    expect(screen.queryByRole('button', { name: 'Envoyer un rappel' })).toBeNull();
+    const dialog = await inDialog();
+    expect(dialog.getByText(/où l’échéancier se lit et se signe/)).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Envoyer l’e-mail' }));
+    expect(await screen.findByText(/E-mail envoyé à .+ l’échéancier est à signer dans son espace\./)).toBeVisible();
+  });
   it('reserves validation to the Collection manager', async () => {
     expect((await call('ad', '/payment-plans/requests/q1', { decision: 'APPROVED', version: 1 }, 'PUT')).status).toBe(403);
     expect((await call('hb', '/payment-plans/requests/q1', { decision: 'APPROVED', version: 1 }, 'PUT')).status).toBe(403);

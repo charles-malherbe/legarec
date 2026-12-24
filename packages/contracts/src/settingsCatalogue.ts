@@ -144,7 +144,6 @@ const firmCatalogue = (): SettingGroup[] => [
       section('users', 'Comptes utilisateurs', 'Équipe, accès des créanciers, invitations', 'users', '', 'neutral'),
       // The matrix itself is in permissions.ts (13/12/2026): grouped by theme for the page, flat here.
       section('roles', 'Rôles et permissions', 'Qui peut faire quoi', 'shield', '5 rôles', 'neutral', [], [permissionsTable()], [CREDITOR_NOTE]),
-      section('kit', 'Kit média', 'Logos et couleurs à télécharger', 'image', '12 logos, 4 couleurs', 'neutral'),
     ],
   },
   {
@@ -874,7 +873,7 @@ export const firmGroups = (): SettingGroup[] =>
   arranged(firmCatalogue(), [
     ['Cabinet et équipe', ['cabinet', 'users', 'roles']],
     ['Recouvrement', ['scenarios', 'relances', 'regles']],
-    ['Documents et envois', ['modeles', 'sms', 'kit']],
+    ['Documents et envois', ['modeles', 'sms']],
     ['Finances', ['reversements', 'facturation']],
     ['Conformité et IA', ['rgpd', 'ia']],
   ]);

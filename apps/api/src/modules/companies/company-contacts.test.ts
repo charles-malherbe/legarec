@@ -91,7 +91,8 @@ describe('the contacts a company publishes', () => {
     expect((await search(id)).body).toMatchObject({ code: 'CONTACTS_OFF' });
     await saveKey();
     expect((await read(id)).search).toBe('READY');
-    expect((await search(id)).status).toBe(204);
+    const asked = await search(id);
+    expect(asked.status, JSON.stringify(asked.body)).toBe(204);
     await worker.run();
     expect(await read(id)).toMatchObject({ search: 'READ', phones: ['0142000002'] });
     expect((await search(id)).body).toMatchObject({ code: 'CONTACTS_RECENT' });
@@ -107,9 +108,9 @@ describe('the contacts a company publishes', () => {
   });
 
   it('are followed until the search ends, however long it takes, without asking for another one', async () => {
-    const siret = '90010002000018';
+    const siret = '90010003000015';
     await saveKey();
-    const id = await caseOf('900100020');
+    const id = await caseOf('900100030');
     await rows('UPDATE cases SET debtor_siret = $2 WHERE id = $1', [id, siret]);
     let answer: PublishedContacts | Error | null = null;
     let searches = 0;
@@ -123,7 +124,11 @@ describe('the contacts a company publishes', () => {
     const follow = () => followContactSearches(parts, worker.asWorker);
     // Taken by the provider and still at work: the task ends there, the sweep goes on, a restart or an hour later.
     await companyContactJobs(parts)['company-contacts-search']!.run({
-      payload: { case: id, at: Date.now() },
+      taskId: `${Date.now()
+        .toString(16)
+        .padStart(12, '0')
+        .replace(/^(.{8})/u, '$1-')}-7000-8000-000000000000`,
+      payload: { case: id },
       authorize: () => Promise.resolve(worker.asWorker),
     } as unknown as Parameters<JobDefinition['run']>[0]);
     await rows("UPDATE company_contact_searches SET asked_at = now() - interval '3 hours'");

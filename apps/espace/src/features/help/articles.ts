@@ -447,7 +447,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Champ de téléphone : le pays se choisit à gauche du numéro, la France d’abord ; la liste se cherche en français (« Belgique », « Irlande ») ou par indicatif. Tapez le numéro comme vous le dites, « 06 12 34 56 78 » : il s’affiche avec son indicatif, « +33 6 12 34 56 78 », et il est enregistré comme le cabinet l’écrit, « 06 12 34 56 78 ». Taper « + » puis l’indicatif change aussi de pays. Là où seul un numéro de France est accepté (coordonnées d’un débiteur, interlocuteur d’un créancier, téléphone du service), la liste ne propose que la France.',
+              'Champ de téléphone : le drapeau et l’indicatif du pays (« +33 ») s’affichent devant le numéro, la France d’abord. Touchez le drapeau pour choisir un autre pays ; la liste se cherche en français (« Belgique », « Irlande ») ou par indicatif. Tapez le numéro comme vous le dites, « 06 12 34 56 78 » : il s’affiche ainsi et il est enregistré comme le cabinet l’écrit. Coller ou taper un numéro avec son indicatif (« +32… ») trouve seul le pays. Là où seul un numéro de France est accepté (coordonnées d’un débiteur, interlocuteur d’un créancier, téléphone du service), le drapeau reste celui de la France. Au clavier d’[Appels](/appels), le drapeau suit le numéro tapé.',
               'Champ de montant, de taux ou de nombre : les milliers se séparent pendant la frappe (« 1 250.50 »), le point ou la virgule sont acceptés pour les décimales, et les flèches haut et bas du clavier ajoutent ou retirent une unité. Rien de ce que vous tapez n’est corrigé en silence : un montant hors limites est signalé sous le champ.',
               'SIREN, SIRET, IBAN et code postal se tapent dans leur format : les espaces s’ajoutent seules (« 512 384 920 00027 », « FR76 3000 6000 0112 3456 7890 189 »), seuls les chiffres (et les lettres de l’IBAN) sont acceptés, et un numéro collé, avec ou sans espaces, remplit le champ.',
               'Code reçu ou affiché (double authentification, code de verrouillage, code de signature, code d’accès du débiteur) : une case par chiffre, ou par lettre ; chaque caractère passe à la case suivante, Retour arrière revient en arrière, les flèches gauche et droite passent d’une case à l’autre, et un code collé (« 123 456 ») remplit toutes les cases.',
@@ -602,7 +602,7 @@ export const ARTICLES: Article[] = [
               'Documents : les courriers, pièces et quittances du dossier, par catégorie. Un clic sur un document l’ouvre sous la liste : aperçu, statut, « Télécharger », « Partager au créancier », « Envoyer » et « Historique », comme dans [Documents](/documents) ; « Retour à la liste » le referme.',
               'Déposer des fichiers dans un dossier : au-dessus des documents d’un dossier ouvert sur lequel vous agissez, glissez des PDF ou des images dans « Déposez des fichiers dans ce dossier » (10 Mo au plus par fichier, plusieurs à la fois), ou utilisez « Choisir des fichiers », puis « Déposer ». La confirmation récapitule le dossier, chaque fichier et sa taille. Chaque fichier affiche ensuite son état : « Envoi en cours… », « Déposé », ou « Refusé » avec la raison ; la liste se met à jour. Un fichier déposé va dans ce dossier seulement, même s’il cite la facture d’un autre dossier : dans « Factures du créancier » s’il cite une seule facture du dossier (le débiteur la télécharge alors dans son espace, une fois le fichier analysé par l’antivirus), sinon dans « Justificatifs et preuves ». Le Directeur, en lecture seule sur le dossier d’un autre collaborateur, ne voit pas cette zone, et un dossier réglé ou irrécouvrable n’en a pas.',
               'Échanges : chaque échange sur une frise, derrière l’icône de son canal, ce que le débiteur a envoyé sur fond bleu ; chaque filtre dit combien il en garde.',
-              'Contacts (22/12/2026) : l’interlocuteur principal et l’adresse postale, puis les adresses e-mail et les téléphones du débiteur, avec leur état, « Appeler » ou « Écrire », et « Modifier » pour vérifier un contact, le marquer invalide ou en faire celui par défaut. Quand le dossier ne dit pas à qui est une adresse, l’écran affiche le nom qu’elle laisse deviner (« p.nom@… ») : il est supposé, vérifiez-le avant de vous y fier. « Ajouter un contact » en saisit un. « Contacts proposés » montre ce que l’entreprise publie d’après Société Contacts, le premier e-mail et le premier téléphone étant « Suggéré par défaut » ; rien n’entre dans le dossier sans « Ajouter ». Cette lecture demande une clé dans Secrets et clés, ne concerne que les sociétés et se refait au plus une fois par mois. À l’ouverture de l’onglet, une recherche des e-mails et des téléphones part aussi seule avec le SIRET du débiteur : elle prend quelques minutes, compte dans votre abonnement Société Contacts et se fait au plus une fois par mois et par SIRET. Si elle n’aboutit pas, « Relancer la recherche » en lance une autre.',
+              'Contacts (22/12/2026) : l’interlocuteur principal et l’adresse postale, puis les adresses e-mail et les téléphones du débiteur, avec leur état, « Appeler » ou « Écrire », et « Modifier » pour vérifier un contact, le marquer invalide ou en faire celui par défaut. Quand le dossier ne dit pas à qui est une adresse, l’écran affiche le nom qu’elle laisse deviner (« p.nom@… ») : il est supposé, vérifiez-le avant de vous y fier. « Ajouter un contact » en saisit un. « Contacts proposés » montre ce que l’entreprise publie d’après Société Contacts, le premier e-mail et le premier téléphone étant « Suggéré par défaut » ; rien n’entre dans le dossier sans « Ajouter ». Cette lecture demande une clé dans Secrets et clés, ne concerne que les sociétés et se refait au plus une fois par mois. À l’ouverture de l’onglet, une recherche des e-mails et des téléphones part aussi seule avec le SIRET du débiteur : elle prend quelques minutes, compte dans votre abonnement Société Contacts et se fait au plus une fois par mois et par SIRET. Legarec la suit jusqu’au bout, même si elle dure plusieurs heures : vous pouvez quitter la page. Si elle n’aboutit pas, l’écran dit pourquoi (clé refusée, abonnement, quota atteint, service indisponible, réponse trop longue) et « Relancer la recherche » en lance une autre, comptée elle aussi.',
               'Documents : les catégories, puis la liste, et sous elle la zone pour déposer des fichiers.',
               '« Ajouter une note », dans l’historique : par défaut, la note reste dans l’équipe. Avec « Visible aussi du créancier », et après confirmation, le créancier la lit dans le détail du dossier de son espace (« Note du cabinet ») et dans son rapport mensuel, sans votre nom ; le code d’accès du débiteur y est masqué. Une note ne se modifie ni ne se retire.',
               'Score : pour une entreprise ou un entrepreneur individuel, le score BODACC en jauge, ce qui le fait et les annonces publiées ([détail](/aide/statuts-dossier#score-bodacc)).',
@@ -1297,6 +1297,10 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
+            text: 'Un échéancier ne se propose plus depuis cette page : il se prépare dans l’onglet « Échéancier » du débiteur ou dans [Échéanciers](/echeanciers). Une fois en attente de signature, « Prévenir le débiteur » lui envoie l’e-mail où le lire et le signer.',
+          },
+          {
+            kind: 'note',
             text: 'Le coût d’une lettre recommandée reste à la charge du créancier. L’attestation de solde ne s’envoie qu’à un dossier soldé, jamais en groupe.',
           },
           {
@@ -1432,7 +1436,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Chaque échéance apparaît dans l’[agenda des relances](/relances). « Envoyer un rappel » envoie un e-mail à l’adresse principale du dossier avec le lien de l’espace paiement. « Modifier le plan » ouvre « Modifier l’échéancier » : « Remplacer le plan » annule le plan en cours et le remplace par la nouvelle version, à valider et à signer de nouveau (« Remplace l’échéancier du … »). « Annuler le plan » demande un motif et une confirmation : le plan passe « Annulé », l’historique note « Échéancier annulé » et les relances reprennent. Un plan jamais signé (« À valider », en attente du créancier ou du débiteur) porte « Supprimer l’échéancier » à la place d’« Annuler le plan » : après confirmation, il est effacé avec ses échéances et le débiteur ne peut plus le signer ; l’historique note « Échéancier supprimé » et le journal d’audit garde la suppression. La corbeille, au bout de la ligne, le supprime directement depuis la liste, avec la même confirmation ; un plan annulé ou expiré sans avoir été signé se supprime aussi, dans l’onglet « Clos ». Un plan signé ne se supprime jamais, car il sert de preuve : il s’annule. Le Directeur voit les plans des dossiers qui ne lui sont pas attribués sans ces boutons.',
+            text: 'Chaque échéance apparaît dans l’[agenda des relances](/relances). Tant que le plan attend la signature du débiteur, « Prévenir le débiteur » lui envoie, après confirmation, l’e-mail où le lire et le signer (jamais à un particulier) ; ensuite, « Envoyer un rappel » envoie un e-mail à l’adresse principale du dossier avec le lien de l’espace paiement. « Modifier le plan » ouvre « Modifier l’échéancier » : « Remplacer le plan » annule le plan en cours et le remplace par la nouvelle version, à valider et à signer de nouveau (« Remplace l’échéancier du … »). « Annuler le plan » demande un motif et une confirmation : le plan passe « Annulé », l’historique note « Échéancier annulé » et les relances reprennent. Un plan jamais signé (« À valider », en attente du créancier ou du débiteur) porte « Supprimer l’échéancier » à la place d’« Annuler le plan » : après confirmation, il est effacé avec ses échéances et le débiteur ne peut plus le signer ; l’historique note « Échéancier supprimé » et le journal d’audit garde la suppression. La corbeille, au bout de la ligne, le supprime directement depuis la liste, avec la même confirmation ; un plan annulé ou expiré sans avoir été signé se supprime aussi, dans l’onglet « Clos ». Un plan signé ne se supprime jamais, car il sert de preuve : il s’annule. Le Directeur voit les plans des dossiers qui ne lui sont pas attribués sans ces boutons.',
           },
           {
             kind: 'p',
@@ -1626,7 +1630,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Facturation](/facturation) puis « Créer depuis un modèle ».',
-              'Choisissez le type (une carte par type, avec son icône ; les flèches du clavier passent de l’un à l’autre), le modèle et le client (liste où taper les premières lettres de son nom) : l’aperçu se met à jour au fur et à mesure.',
+              'Choisissez le type (une carte par type, avec son icône ; les flèches du clavier passent de l’un à l’autre), puis le client (liste où taper les premières lettres de son nom) : l’aperçu se met à jour au fur et à mesure.',
               'Ajoutez des lignes avec « Ajouter une ligne ». Sous les lignes, l’encadré des totaux reprend le total HT, la TVA, le total TTC et l’échéance (ou la date de validité d’un devis) ; les boutons restent visibles en bas de l’écran.',
               '« Enregistrer le brouillon », ou « Émettre la facture », « Émettre le devis », « Émettre le contrat ».',
             ],
@@ -1634,11 +1638,26 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Facture : modèles « Refacturation de frais de procédure » et « Facture forfaitaire ». La « Facture de commission mensuelle » est émise par le reversement, à la validation du lot : elle n’est pas émise d’ici.',
-              'Devis : modèles « Devis recouvrement amiable », « Devis recouvrement judiciaire » et « Devis audit de portefeuille », pour un créancier ou pour un prospect (« Nouveau prospect… » dans la liste des clients : raison sociale, adresse, SIREN si vous le connaissez, signataire).',
-              'Contrat : modèles « Convention de recouvrement amiable », « Avenant tarifaire » et « Mandat de recouvrement judiciaire », pour un créancier seulement. Un prospect qui signe est d’abord créé dans [Créanciers](/creanciers).',
-              'Les modèles ajoutés par le cabinet suivent ceux de Legarec, avec la mention « Modèle ajouté par le cabinet », une fois validés. Pour un avoir, « 7. Modèle » en propose un si le cabinet en a publié ; sinon l’avoir s’imprime comme la facture qu’il corrige. Voir [Modifier un modèle de document](/aide/modeles-de-documents).',
+              'Un seul modèle par type depuis le 24/12/2026 : il n’y a donc plus de modèle à choisir.',
+              'Facture : une ligne « Prestation » à compléter, sans montant d’exemple. La facture de commission est émise par le reversement, à la validation du lot : elle n’est pas émise d’ici.',
+              'Devis : recouvrement amiable, pour un créancier ou pour un prospect (« Nouveau prospect… » dans la liste des clients : raison sociale, adresse, SIREN si vous le connaissez, signataire).',
+              'Contrat : convention de recouvrement amiable, pour un créancier seulement. Un prospect qui signe est d’abord créé dans [Créanciers](/creanciers).',
+              'Les textes de ces modèles se modifient dans [Paramètres › Modèles de documents](/parametres/modeles?onglet=facturation). Voir [Modifier un modèle de document](/aide/modeles-de-documents).',
             ],
+          },
+        ],
+      },
+      {
+        id: 'word',
+        title: 'Télécharger un modèle Word',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Dans [Facturation](/facturation), « Modèles Word » télécharge un fichier Word modifiable : Facture, Devis, Avoir ou Contrat. Il reprend le texte du modèle en service, le logo et l’identité du cabinet ; ce qui reste à remplir est entre crochets, sur fond jaune.',
+          },
+          {
+            kind: 'note',
+            text: 'Un document rempli dans Word n’est ni numéroté, ni enregistré, ni suivi par Legarec, et ses totaux ne se calculent pas. Pour une facture, un devis, un avoir ou un contrat du cabinet, « Créer depuis un modèle » reste la règle.',
           },
         ],
       },
@@ -2303,7 +2322,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Cherchez par nom de fichier, débiteur, créancier, référence du dossier ou n° de facture : la recherche porte sur tous vos documents, pas seulement sur la page affichée.',
               'Filtrez par catégorie (chaque catégorie donne son nombre de documents selon les autres filtres) et par « Statut » : À classer, Analyse en cours, Bloqué par l’antivirus, Partagé au créancier, Reçu. « Trier par » : Plus récents ou Nom (A à Z). Le créancier actif du menu s’applique aussi ; la croix « Revenir à tous les créanciers », à côté de son nom, les remet tous. Affichez en Liste ou en Vignettes.',
-              'Sur chaque ligne : le nom du débiteur ouvre son dossier, le dernier envoi s’affiche sous le statut, et la flèche « Télécharger » enregistre le fichier (après l’analyse antivirus). Sur tablette et téléphone, les catégories défilent au-dessus de la liste.',
+              'Sur chaque ligne : le nom du débiteur ouvre son dossier, le dernier envoi s’affiche sous le statut, et la flèche « Télécharger » enregistre le fichier (après l’analyse antivirus). La page s’adapte à la largeur de la fenêtre : quand la place manque, les catégories passent au-dessus de la liste, l’aperçu dessous, et sur téléphone chaque document devient une fiche.',
               'La liste se lit page par page (25, 50 ou 100 documents). Changer un filtre, la recherche ou le tri revient à la première page ; changer de page ou de filtre vide aussi les cases cochées par le Directeur.',
               'Sélectionnez un document pour son aperçu et son historique ; « Télécharger », « Envoyer » ou « Partager au créancier ». « Historique (N) » s’ouvre sous les boutons ; au-delà de 10 événements, il se lit page par page (10, 25 ou 50 par page), et garde les 100 derniers envois et les 200 derniers téléchargements du document. Le détail suit la page affichée : un document qui n’y est plus laisse place au premier de la liste. « Suivi » donne le dernier envoi du document (e-mail, courrier simple ou lettre recommandée), dès qu’il y en a un ; pour une lettre recommandée, son numéro La Poste, l’avis de passage (« avisée le …, en instance au bureau de poste »), la distribution ou le retour (« non distribuée le … (retour à l’expéditeur) »). Quand le détail s’affiche sous la liste (écran étroit), il vient à l’écran au choix d’un document, et « Retour à la liste » ramène à ce document.',
               'L’aperçu montre le fichier lui-même, PDF ou image : pages, « Rechercher dans le document », zoom, « Tourner » et « Plein écran ». Un PDF protégé demande son mot de passe. « Ouvrir dans une fenêtre » le garde à l’écran pendant que vous en ouvrez un second, pour comparer les deux ; les fenêtres se déplacent par leur titre ou avec « À gauche » et « À droite », et se ferment avec Échap ou en changeant de page. Un fichier Word n’a pas d’aperçu (« Aperçu indisponible ») : téléchargez-le. Pendant l’analyse antivirus : « Aperçu disponible après l’analyse ». Un document rattaché à aucun de vos dossiers (pour le Directeur, celui du dossier d’un autre ; pour tous, un fichier à classer) s’ouvre sur demande, par « Afficher l’aperçu » : son ouverture est inscrite au journal d’audit et dans l’historique du document, comme un téléchargement.',
@@ -2360,7 +2379,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'modeles-de-documents'],
-    updated: '19/12/2026',
+    updated: '24/12/2026',
   },
   {
     slug: 'modeles-de-documents',
@@ -2411,15 +2430,15 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Dans [Paramètres › Modèles de documents](/parametres/modeles), « Ajouter un modèle » ouvre une fenêtre. Choisissez ce qu’il écrit : Courrier, LRAR, E-mail, SMS, Facture, Devis, Contrat ou Avoir.',
-              'Donnez-lui un nom, puis « Ajouter le modèle ». Le nom d’un modèle de devis ou de contrat est imprimé comme objet du document.',
-              'Sur sa page, « Modifier dans l’espace ». Un modèle de recouvrement commence par un texte entre crochets, à remplacer par le vôtre. Un modèle de facture, de devis, de contrat ou d’avoir commence par un texte complet : adaptez-le, ou gardez-le tel quel.',
+              'Dans [Paramètres › Modèles de documents](/parametres/modeles), « Ajouter un modèle » ouvre une fenêtre. Choisissez ce qu’il écrit : Courrier, LRAR, E-mail ou SMS.',
+              'Donnez-lui un nom, puis « Ajouter le modèle ».',
+              'Sur sa page, « Modifier dans l’espace ». Le modèle commence par un texte entre crochets, à remplacer par le vôtre.',
               '« Enregistrer et contrôler », puis « Soumettre pour validation ». Le Directeur, ou un délégué, le relit et le publie.',
             ],
           },
           {
             kind: 'p',
-            text: 'Avant sa validation, le modèle est marqué « Pas encore publié » et n’est proposé nulle part. Ensuite, un modèle de facture, de devis ou de contrat apparaît dans [Facturation](/facturation) › « Créer depuis un modèle », sous ceux de Legarec, et un modèle d’avoir dans le champ « 7. Modèle » de l’avoir. Legarec ajoute toujours seul le numéro, les parties, les lignes, les montants, la TVA, les signatures d’un contrat et les mentions obligatoires.',
+            text: 'Avant sa validation, le modèle est marqué « Pas encore publié » et n’est proposé nulle part. La facturation n’a qu’un modèle par document (Facture, Devis, Avoir, Contrat) : ils se modifient, mais on n’en ajoute pas. Ceux que le cabinet avait ajoutés sont masqués, pas supprimés, et les documents déjà émis ne changent pas.',
           },
         ],
       },
@@ -2460,7 +2479,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les factures, avoirs, devis et contrats sont imprimés depuis les modèles de l’onglet « Facturation » : « Facture de commission mensuelle » pour les reversements, « Refacturation de frais de procédure » et « Facture forfaitaire » pour les factures saisies à la main, « Devis recouvrement amiable » pour tous les devis, « Convention de recouvrement amiable » pour tous les contrats ; un avoir s’imprime avec le modèle de la facture qu’il corrige. Les modèles ajoutés par le cabinet s’utilisent de la même façon. Le cabinet en écrit les phrases : la phrase de la commission et le titre du détail d’une facture, l’objet et le titre du détail d’un devis, l’objet, le texte de chaque article et la clause du mandat d’un contrat. L’en-tête (logo, numéro et dates, émetteur et client), le tableau des lignes, les totaux, le règlement (échéance, escompte, pénalités de retard et indemnité forfaitaire de 40 € entre professionnels seulement ; motif d’un avoir ; conditions d’un devis), les titres des articles et les cadres de signature sont imprimés par Legarec. Un champ du recouvrement est refusé dans ces modèles. L’aperçu montre le document tel qu’il s’imprime, avec le dossier d’exemple choisi.',
+            text: 'Les factures, avoirs, devis et contrats sont imprimés depuis les quatre modèles de l’onglet « Facturation » : « Facture » pour les reversements et les factures saisies à la main, « Devis recouvrement amiable », « Avoir » et « Convention de recouvrement amiable ». Le cabinet en écrit les phrases : la phrase de la commission et le titre du détail d’une facture, l’objet et le titre du détail d’un devis, l’objet, le texte de chaque article et la clause du mandat d’un contrat. L’en-tête (logo, numéro et dates, émetteur et client), le tableau des lignes, les totaux, le règlement (échéance, escompte, pénalités de retard et indemnité forfaitaire de 40 € entre professionnels seulement ; motif d’un avoir ; conditions d’un devis), les titres des articles et les cadres de signature sont imprimés par Legarec. Un champ du recouvrement est refusé dans ces modèles. L’aperçu montre le document tel qu’il s’imprime, avec le dossier d’exemple choisi.',
           },
           {
             kind: 'p',
@@ -2836,6 +2855,7 @@ export const ARTICLES: Article[] = [
               'Activité : un calendrier de ce que vous avez fait jour par jour depuis six mois (appels qualifiés, relances et messages envoyés, paiements enregistrés) et la part atteinte de vos objectifs (appels du mois, promesses tenues sur 30 jours, encaissements du mois sur vos dossiers). Le Développeur, qui ne voit aucun dossier, n’a pas cet onglet.',
               'Sécurité et connexion : mot de passe, double authentification, [code de verrouillage](/aide/double-authentification), sessions actives.',
               'Coffre : vos [identifiants et mots de passe de sites](/aide/coffre-personnel), visibles par vous seul.',
+              'Kit média : logos, icône des portails et couleurs du cabinet, à télécharger ou à partager. Il était dans Paramètres jusqu’au 24/12/2026.',
               'Notifications : pour chaque événement, Dans l’app et E-mail ; résumé quotidien à 8:00 ; ne pas déranger en dehors de 8:00–19:00.',
               'Préférences : [affichage](/aide/regler-l-affichage) et densité des tableaux.',
             ],
@@ -2909,7 +2929,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['double-authentification', 'regler-l-affichage'],
-    updated: '19/12/2026',
+    updated: '24/12/2026',
   },
   {
     slug: 'roles-et-permissions',
@@ -3129,7 +3149,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les cartes sont rangées en cinq groupes : « Cabinet et équipe » (Cabinet, Comptes utilisateurs, Rôles et permissions), « Recouvrement » (Scénarios de relance, Relances, Règles et validations), « Documents et envois » (Modèles de documents, SMS, Kit média), « Finances » (Reversements, Facturation) et « Conformité et IA » (Données personnelles, Assistant IA).',
+            text: 'Les cartes sont rangées en cinq groupes : « Cabinet et équipe » (Cabinet, Comptes utilisateurs, Rôles et permissions), « Recouvrement » (Scénarios de relance, Relances, Règles et validations), « Documents et envois » (Modèles de documents, SMS), « Finances » (Reversements, Facturation) et « Conformité et IA » (Données personnelles, Assistant IA).',
           },
           {
             kind: 'table',
@@ -3138,7 +3158,6 @@ export const ARTICLES: Article[] = [
               ['Cabinet', 'Identité, identifiants et compte dédié, mentions légales, obligations de l’activité, courriers MySendingBox, écriture des montants'],
               ['Comptes utilisateurs', 'Équipe, accès des créanciers, invitations'],
               ['Rôles et permissions', 'Qui peut faire quoi'],
-              ['Kit média', 'Logos, icône adaptative des portails, couleurs à télécharger ou à partager'],
               ['Scénarios de relance', 'Étapes automatiques après l’échéance'],
               ['Règles et validations', 'Frais, intérêts de retard, validations, objectifs'],
               ['Relances', 'Plafonds de contacts et plages horaires'],

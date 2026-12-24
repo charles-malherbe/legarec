@@ -18,18 +18,28 @@ const fillFirm = () => {
   setFirmText('vat', 'FR44732829007');
   setFirmText('rcs', 'SAS au capital de 10 000 €, RCS Paris 732 829 007');
 };
+/** The one line an invoice starts with, filled in. */
+const fillLine = async (label: string, price: string) => {
+  const name = await screen.findByLabelText('Désignation, ligne 1');
+  await userEvent.clear(name);
+  await userEvent.type(name, label);
+  await userEvent.clear(screen.getByLabelText('Prix unitaire HT, ligne 1'));
+  await userEvent.type(screen.getByLabelText('Prix unitaire HT, ligne 1'), price);
+};
 const invoices = async () => screen.findByRole('table', { name: 'Documents' });
 
 describe('invoices typed by hand (question 298)', () => {
   it('saves a draft without a number, takes it up again, then issues it with its number and due day', async () => {
     fillFirm();
     openAs('ad', '/facturation');
-    // The commission is the remittance's: shown as a model, never issued from here.
-    await userEvent.click(await screen.findByRole('radio', { name: /^Facture de commission mensuelle/u }));
-    expect(screen.getByText('Émise par le reversement')).toBeVisible();
+    // One template for each type (24/12/2026): nothing to choose, and no amount given as an example to issue by mistake.
+    expect(await screen.findByRole('radio', { name: /^Facture/u })).toBeChecked();
+    expect(screen.queryByRole('radiogroup', { name: '2. Modèle' })).toBeNull();
+    expect(screen.getByRole('combobox', { name: '2. Client' })).toBeVisible();
+    expect(screen.getByText(/le reversement émet sa facture/u)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Émettre la facture' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Enregistrer le brouillon' })).toBeDisabled();
-    await userEvent.click(screen.getByRole('radio', { name: /^Refacturation de frais de procédure/u }));
+    await fillLine('Frais de greffe · requête en injonction de payer', '35.21');
+    expect(screen.getByText('Objet : Frais de greffe · requête en injonction de payer')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }));
     expect(await screen.findByText(/Brouillon de facture enregistré pour Matériaux Delta : sans numéro, visible de vous seul\./u)).toBeVisible();
     const draft = await within(await invoices()).findByRole('row', { name: /Brouillon/u });
@@ -50,6 +60,7 @@ describe('invoices typed by hand (question 298)', () => {
 
   it('says what is missing of the firm, and issues nothing', async () => {
     openAs('ad', '/facturation');
+    await fillLine('Forfait', '450');
     await userEvent.click(await screen.findByRole('button', { name: 'Émettre la facture' }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Émettre la facture' }));
     expect(await screen.findByText(/Identité du cabinet incomplète .* Aucune facture n’a été émise\./u)).toBeVisible();

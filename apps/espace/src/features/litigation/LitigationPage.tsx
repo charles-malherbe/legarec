@@ -360,7 +360,9 @@ export function LitigationPage() {
                 <li key={`${event.title}:${event.date}:${index}`}>
                   <span aria-hidden className={layout.dot} data-tone={index === current.events.length - 1 ? 'info' : 'success'} />
                   <span className={layout.text}>
-                    <strong className={layout.strong}>{event.title}</strong>
+                    <strong className={layout.strong}>
+                      <TexteIdentifiants text={event.title} />
+                    </strong>
                     <span className={layout.hint}>
                       {formatDate(event.date)} · {event.who}
                     </span>

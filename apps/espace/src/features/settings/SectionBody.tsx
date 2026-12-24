@@ -34,7 +34,6 @@ import { InterestRatesCard } from './InterestRatesCard';
 import { CommissionSwitchCard } from './CommissionSwitchCard';
 import { ScenariosCard } from './ScenariosCard';
 import { MailboxesCard } from './MailboxesCard';
-import { MediaKit } from './MediaKit';
 import { RolesSection } from './RolesSection';
 import { SecretsCard } from './SecretsCard';
 import { MailboxesState, isServicePage, ServiceGuide, ServiceState } from './ServiceCards';
@@ -207,7 +206,6 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
       {/* Courriers, SMS and Banque (19/12/2026): where the service stands above its settings, how it works under them. */}
       {scope === 'techniques' && isServicePage(id) && <ServiceState page={id} data={data} />}
       {id === 'users' && <MembersCard />}
-      {id === 'kit' && <MediaKit />}
       {/* Rôles et permissions (13/12/2026): its own page, from packages/contracts/src/permissions.ts; the flat table of the
           catalogue stays for the API and the simulations. */}
       {scope === 'firm' && id === 'roles' && <RolesSection />}

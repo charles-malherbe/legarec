@@ -219,7 +219,15 @@ export function ContactsTab({ data, writeEmail, call }: { data: CaseDetail; writ
 
 /** The screen stops waiting for Société Contacts beyond: a search by SIRET visits the web, it takes longer. */
 const WAIT_MS = 45_000;
-const SEARCH_WAIT_MS = 300_000;
+const SEARCH_WAIT_MS = 600_000;
+/** Why a search by SIRET failed, and what to do about it (24/12/2026). */
+const FAILURES: Record<NonNullable<ContactSuggestions['failure']>, string> = {
+  KEY: 'Société Contacts a refusé la clé du cabinet. Vérifiez-la dans Paramètres techniques › Secrets et clés.',
+  SUBSCRIPTION: 'L’abonnement Société Contacts du cabinet n’est plus actif. Renouvelez-le chez Société Contacts.',
+  QUOTA: 'Le quota de votre abonnement Société Contacts est atteint. Attendez son renouvellement, ou augmentez-le.',
+  PROVIDER: 'La recherche par SIRET n’a pas abouti chez Société Contacts.',
+  SLOW: 'Société Contacts n’a pas répondu en 24 heures.',
+};
 
 /**
  * « Contacts proposés »: asked by the application when the tab opens, at most once in thirty days for a company. The search
@@ -276,7 +284,18 @@ function Suggestions({ data }: { data: CaseDetail }) {
     });
   }, [search, before, change, path]);
 
-  if (!found || state === 'NOT_A_COMPANY') return null;
+  if (!found) return null;
+  if (state === 'NOT_A_COMPANY') {
+    // An individual or a sole trader is never looked for. A company without a SIREN could be, once it is typed.
+    if (data.isIndividual || data.correctable?.kind === 'SOLE_TRADER') return null;
+    return (
+      <Carte title="Contacts proposés">
+        <p role="status" className={layout.muted}>
+          La recherche ne concerne que les sociétés dont le SIRET est connu. Renseignez-le avec « Modifier le débiteur », puis rouvrez cet onglet.
+        </p>
+      </Carte>
+    );
+  }
   const lookFor = async () => {
     setAsked({ before });
     setTooLong(false);
@@ -329,9 +348,9 @@ function Suggestions({ data }: { data: CaseDetail }) {
       : searching
         ? 'Recherche des e-mails et téléphones par SIRET en cours. Elle peut prendre quelques minutes : vous pouvez quitter cette page.'
         : search === 'RUNNING' || state === 'NEVER'
-          ? 'Société Contacts n’a pas encore répondu. Rouvrez cet onglet plus tard.'
-          : rows.length === 0
-            ? 'Aucun nouvel e-mail ni téléphone trouvé pour ce SIRET.'
+          ? 'Société Contacts n’a pas encore répondu. La recherche continue sans vous : rouvrez cet onglet plus tard.'
+          : rows.length === 0 && search !== 'FAILED'
+            ? `Aucun nouvel e-mail ni téléphone trouvé pour ${search === 'NONE' ? 'cette société' : 'ce SIRET'}.`
             : null;
   return (
     <Carte title="Contacts proposés">
@@ -369,7 +388,7 @@ function Suggestions({ data }: { data: CaseDetail }) {
         )}
         {!searching && (search === 'READY' || search === 'FAILED') && (
           <div className={css.proposal}>
-            <span className={layout.hint}>La recherche par SIRET n’a pas abouti. Chaque recherche est décomptée de votre abonnement Société Contacts.</span>
+            <span className={layout.hint}>{FAILURES[found.failure ?? 'PROVIDER']} Chaque recherche est décomptée de votre abonnement.</span>
             <Bouton variant="secondary" size="sm" icon="refresh" label="Relancer la recherche" onPress={() => void lookFor()} />
           </div>
         )}

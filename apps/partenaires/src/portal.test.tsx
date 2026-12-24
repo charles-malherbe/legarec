@@ -226,7 +226,7 @@ it('checks a claim, then confirms it', async () => {
   expect(screen.getByLabelText(/Montant TTC/)).toHaveValue('1\u202f250.50');
   const phone = screen.getByRole('textbox', { name: 'Téléphone' });
   await userEvent.type(phone, '0612345678');
-  expect(phone).toHaveValue('+33 6 12 34 56 78');
+  expect(phone).toHaveValue('06 12 34 56 78');
   await userEvent.click(screen.getByRole('button', { name: 'Déposer la créance' }));
   expect(await screen.findByText('Ce SIRET n’est pas valide (14 chiffres).')).toBeVisible();
   await userEvent.clear(screen.getByLabelText(/SIRET/));

@@ -2,7 +2,7 @@ import { openExternal } from '@legarec/platform';
 import { Bouton, Carte, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import type { CSSProperties } from 'react';
-import css from './Settings.module.css';
+import css from './MediaKit.module.css';
 
 // The firm's media kit (édition de novembre 2026), as media.legarec.fr serves it: from the bucket, or from the copy
 // kept with Caddy (infra/media/marque). Its logos under the names of the kit (8: the vertical logo is not offered, 11/12/2026), and its ZIP.

@@ -84,7 +84,7 @@ export class CompanyContactsController {
     if (search !== 'READY' && search !== 'FAILED') throw conflict('CONTACTS_RECENT');
     await this.limits.take({ name: 'company-contacts-search', max: 1, seconds: 120 }, siret);
     await this.limits.take({ name: 'company-contacts-user', max: 120, seconds: 3600 }, (currentActor() as StaffActor).userId);
-    await this.outbox.add({ queue: 'checks', name: 'company-contacts-search', payload: { case: id, at: Date.now() } });
+    await this.outbox.add({ queue: 'checks', name: 'company-contacts-search', payload: { case: id } });
   }
 
   private async state(id: string) {

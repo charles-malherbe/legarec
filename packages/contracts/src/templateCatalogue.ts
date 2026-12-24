@@ -98,17 +98,13 @@ const t = (
  */
 const DETAIL_ZONE = (text: string): CatalogueZone => ({ name: 'detail', label: 'Titre du détail', max: 120, singleLine: true, text });
 /** An invoice: the title of its lines, and for a commission the sentence of its period (printed when it covers one). */
-const INVOICE_ZONES = (commission: boolean): CatalogueZone[] => [
-  ...(commission
-    ? [
-        {
-          name: 'commission',
-          label: 'Phrase de la commission',
-          max: 1_000,
-          text: 'Commission sur les sommes encaissées pour votre compte {{document.periode}}.',
-        },
-      ]
-    : []),
+const INVOICE_ZONES: CatalogueZone[] = [
+  {
+    name: 'commission',
+    label: 'Phrase de la commission',
+    max: 1_000,
+    text: 'Commission sur les sommes encaissées pour votre compte {{document.periode}}.',
+  },
   DETAIL_ZONE('Détail'),
 ];
 const QUOTE_ZONES: CatalogueZone[] = [{ name: 'objet', label: 'Objet du devis', max: 500, text: '{{document.objet}}' }, DETAIL_ZONE('Détail de la prestation')];
@@ -392,14 +388,9 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Legarec pour {{creancier.nom}} : {{creance.principal}} dus (dossier {{dossier.reference}}), courrier {{dossier.premier_courrier_reference}} du {{dossier.premier_courrier_date}}. Infos : {{paiement.lien}} ou 01 87 88 02 98.',
     { isReminder: true },
   ),
-  t('fac-com', 'Facture de commission mensuelle', 'Facture', 'INVOICE', 3, '28/09/2026', 'Marie Dubreuil', 5, 'Facturation, émission mensuelle', null, '', {
-    zones: INVOICE_ZONES(true),
-  }),
-  t('fac-frais', 'Refacturation de frais de procédure', 'Facture', 'INVOICE', 2, '14/10/2026', 'Marie Dubreuil', 2, 'Facturation, frais avancés', null, '', {
-    zones: INVOICE_ZONES(false),
-  }),
-  t('fac-forfait', 'Facture forfaitaire', 'Facture', 'INVOICE', 1, '05/05/2026', 'Marie Dubreuil', 1, 'Facturation, prestations ponctuelles', null, '', {
-    zones: INVOICE_ZONES(false),
+  // One template for each document of Facturation (24/12/2026, request of the user): every invoice, a commission or one typed by hand.
+  t('fac-com', 'Facture', 'Facture', 'INVOICE', 3, '28/09/2026', 'Marie Dubreuil', 5, 'Facturation et reversements', null, '', {
+    zones: INVOICE_ZONES,
   }),
   t('dev-amiable', 'Devis recouvrement amiable', 'Devis', 'INVOICE', 2, '21/09/2026', 'Marie Dubreuil', 3, 'Facturation, prospects', null, '', {
     quote: true,
@@ -419,6 +410,10 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     '',
     { zones: CONTRACT_ZONES },
   ),
+  t('avoir', 'Avoir', 'Avoir', 'INVOICE', 1, '24/12/2026', 'Legarec', 1, 'Facturation, pour un avoir', null, '', {
+    credit: true,
+    zones: OWN_BILLING_ZONES.CREDIT_NOTE,
+  }),
 ];
 const example = Object.fromEntries(MERGE_FIELDS.map((item) => [item.code, item.example as string]));
 /** Examples of the preview: fictional debtors of the demonstration. */

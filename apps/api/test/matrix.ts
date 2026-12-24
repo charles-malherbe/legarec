@@ -333,9 +333,9 @@ const customTemplate = async (test: TestApp) => {
 };
 /** A template of billing, shown or hidden before each call, so that every role meets the same state. */
 const hiddenTemplate = (hidden: boolean, action: 'hide' | 'show') => async (test: TestApp) => {
-  await test.database.admin.query("DELETE FROM hidden_templates WHERE code = 'fac-forfait'");
-  if (hidden) await test.database.admin.query("INSERT INTO hidden_templates (code, hidden_by) VALUES ('fac-forfait', $1)", [test.s.manager]);
-  return `/staff/templates/fac-forfait/${action}`;
+  await test.database.admin.query("DELETE FROM hidden_templates WHERE code = 'dev-amiable'");
+  if (hidden) await test.database.admin.query("INSERT INTO hidden_templates (code, hidden_by) VALUES ('dev-amiable', $1)", [test.s.manager]);
+  return `/staff/templates/dev-amiable/${action}`;
 };
 let named = 0;
 /** A scenario of the firm written for one call, at its first version (13/12/2026). */

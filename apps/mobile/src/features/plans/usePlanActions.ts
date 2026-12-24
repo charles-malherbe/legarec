@@ -1,4 +1,4 @@
-import { companyName, formatCents, formatDate, formatExact, PLAN_STATE_LABELS, type PaymentPlan } from '@legarec/contracts';
+import { companyName, formatCents, formatDate, formatExact, PLAN_STATE_LABELS, planNotice, sendingOutcome, type PaymentPlan } from '@legarec/contracts';
 import { useChange } from '../../lib/data';
 import { explained } from '../../lib/refusals';
 import { useConfirm, useToast } from '../../ui/feedback';
@@ -29,6 +29,24 @@ export function usePlanActions() {
       },
     });
   };
+  /** The plan waits for its signature (24/12/2026): the e-mail that opens the debtor space, where it is read and signed. */
+  const notify = (plan: PaymentPlan) =>
+    confirm({
+      title: `Prévenir ${nameOf(plan)} ?`,
+      body: 'Un e-mail part à l’adresse principale du dossier. Son bouton ouvre l’espace paiement, où l’échéancier se lit et se signe.',
+      confirmLabel: 'Envoyer l’e-mail',
+      details: [
+        { k: 'Débiteur', v: nameOf(plan) },
+        { k: 'Plan', v: `${formatExact(plan.total)} en ${plan.installments.length} mensualités` },
+      ],
+      onConfirm: async () => {
+        await explained(
+          change('/documents/compose', { body: planNotice(plan.caseId), schema: sendingOutcome }),
+          (reason) => `L’e-mail n’est pas parti : ${reason}.`,
+        );
+        toast({ message: `${nameOf(plan)} est prévenu par e-mail de son échéancier à signer.` });
+      },
+    });
   const cancel = (plan: PaymentPlan) =>
     confirm({
       tone: 'danger',
@@ -69,5 +87,5 @@ export function usePlanActions() {
         toast({ message: `Échéancier de ${nameOf(plan)} supprimé.` });
       },
     });
-  return { remind, cancel, discard };
+  return { remind, notify, cancel, discard };
 }
