@@ -3,7 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ProofOfIdentity } from '../features/ProofOfIdentity';
@@ -32,7 +32,11 @@ function Gate() {
   useEffect(() => {
     if (!isPending) void SplashScreen.hideAsync();
   }, [isPending]);
-  if (isPending) return null;
+  // Once the server did not answer, that page stays until it does: a new try never blanks the screen.
+  const [failure, setFailure] = useState<unknown>(null);
+  const missed = data === undefined ? (error ?? failure) : null;
+  if (missed !== failure) setFailure(missed);
+  if (isPending && missed === null) return null;
   const locked = isLocked(data) ? data : null;
   const session = data && !isLocked(data) ? data : null;
   return (
@@ -50,14 +54,21 @@ function Gate() {
       ) : data === null ? (
         <SignIn />
       ) : (
-        <Unreachable error={error} retry={() => void refetch()} />
+        <Unreachable error={missed} retry={() => void refetch()} />
       )}
     </ThemeProvider>
   );
 }
 
+const RETRY_MS = 5000;
 function Unreachable({ error, retry }: { error: unknown; retry: () => void }) {
   const colors = useColors();
+  // The network often comes back by itself, as when the phone has just been switched on.
+  const again = useEffectEvent(retry);
+  useEffect(() => {
+    const timer = setInterval(() => again(), RETRY_MS);
+    return () => clearInterval(timer);
+  }, []);
   return (
     <View style={[css.grow, { backgroundColor: colors.nuit }]}>
       <SafeAreaView style={[css.grow, { justifyContent: 'center', padding: 16 }]}>
