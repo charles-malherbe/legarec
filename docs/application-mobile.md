@@ -108,6 +108,13 @@ keytool -genkeypair -keystore legarec-importation.jks -alias legarec -keyalg RSA
 3. Le signer sur l'ordinateur qui a la clé (`scripts/signer-android.sh legarec-play.aab legarec-importation.jks`, JDK 17 ou plus).
 4. Déposer `legarec-play-signe.aab` dans le test interne.
 
+Sous Windows, sans le script : `winget install EclipseAdoptium.Temurin.21.JDK`, puis, dans une nouvelle fenêtre PowerShell et le dossier de la clé, les deux commandes ci-dessous. Le fichier est signé sur place ; c'est lui qui est déposé.
+
+```powershell
+jarsigner -keystore legarec-importation.jks -sigalg SHA256withRSA -digestalg SHA-256 legarec-play.aab legarec
+jarsigner -verify legarec-play.aab
+```
+
 ### Liens des e-mails
 La Play Console donne l'empreinte SHA-256 de la clé de signature (Intégrité de l'application). Elle va dans `apps/espace/public/.well-known/assetlinks.json`, à créer à ce moment-là : l'adresse existe seulement une fois le fichier en ligne.
 
