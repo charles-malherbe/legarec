@@ -118,7 +118,7 @@ export function App() {
               <Route path="/connexion" element={<LoginPage />} />
               <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
               <Route path="/aide-connexion" element={<SignInHelpPage />} />
-              <Route path="/mobile" element={<ApplicationPage />} />
+              <Route path="/app" element={<ApplicationPage />} />
               <Route path="/reinitialisation/:token" element={<ResetPasswordPage />} />
               <Route path="/activation/:token" element={<ActivationPage />} />
               <Route path="/mentions-legales" element={<PageLegale page="mentions" connexion />} />

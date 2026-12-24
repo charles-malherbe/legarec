@@ -5,7 +5,7 @@ import css from './ApplicationPage.module.css';
 /** The page of the application in Google Play, for the button and for the QR code. */
 export const GOOGLE_PLAY = 'https://play.google.com/store/apps/details?id=fr.legarec.espace';
 
-/** /mobile (24/12/2026): where a member of the team gets the Android application. No account asked, no data. */
+/** /app (24/12/2026): where a member of the team gets the Android application. No account asked, no data. */
 export function ApplicationPage() {
   return (
     <PagePresentation
@@ -36,7 +36,7 @@ export function ApplicationPage() {
       <header className={css.heading}>
         <span className={css.domain}>
           <Icone icon="lock" size={12} />
-          espace.legarec.fr
+          espace.legarec.fr/app
         </span>
         <h1>Application Android Legarec</h1>
         <p>Réservée aux collaborateurs du cabinet.</p>
