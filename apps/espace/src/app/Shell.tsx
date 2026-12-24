@@ -78,7 +78,7 @@ const GO_TO_LISTED = [
   ['Relances', 'r'],
   ['Appels', 'a'],
   ['E-mails', 'm'],
-  ['SMS', 's'],
+  ['Conversations SMS', 's'],
   ['Contentieux', 'j'],
   ['Équipe', 't'],
   ['Paramètres', 'p'],

@@ -184,7 +184,7 @@ describe('without the API of these parts', () => {
     for (const [query, page] of [
       ['appels', /^Appels/],
       ['e-mail', /^E-mails/],
-      ['sms', /^SMS/],
+      ['sms', /^Conversations SMS/],
       ['courrier', /^Rédiger un courrier/],
     ] as const) {
       await userEvent.clear(input);
