@@ -1,0 +1,98 @@
+import { allocatePayment, newPayment, parseCents, todayInParis } from '@legarec/contracts';
+import { useState } from 'react';
+import { useChange } from '../../lib/data';
+import { Sheet, useConfirm, useToast } from '../../ui/feedback';
+import { DateField, Select, Toggle } from '../../ui/forms';
+import { Button, Field, Txt } from '../../ui/kit';
+import { caseOf, exact, issuesOf, type SheetProps } from './shared';
+
+const METHODS = [
+  { value: 'CHEQUE', label: 'Chèque' },
+  { value: 'TRANSFER', label: 'Virement' },
+] as const;
+
+export function PaymentSheet({ data, onClose }: SheetProps) {
+  const change = useChange();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const [method, setMethod] = useState<'CHEQUE' | 'TRANSFER'>('CHEQUE');
+  const [amount, setAmount] = useState('');
+  const [chequeNumber, setChequeNumber] = useState('');
+  const [bank, setBank] = useState('');
+  const [receivedOn, setReceivedOn] = useState(todayInParis);
+  const [depositedOn, setDepositedOn] = useState('');
+  const [label, setLabel] = useState(data.reference);
+  const [reconciled, setReconciled] = useState(true);
+  const [errors, setErrors] = useState<Record<string, string | undefined>>({});
+  const cheque = method === 'CHEQUE';
+  const value = parseCents(amount) ?? 0;
+  const split = allocatePayment(value, { interest: data.interest, principal: data.principal, fees: data.fees });
+
+  const submit = () => {
+    const parsed = newPayment.safeParse(
+      cheque
+        ? { method, amount: value, chequeNumber, bank, receivedOn, depositedOn: depositedOn || null }
+        : { method, amount: value, receivedOn, label, reconciled },
+    );
+    if (!parsed.success) return setErrors(issuesOf(parsed.error));
+    setErrors({});
+    confirm({
+      title: 'Enregistrer ce paiement ?',
+      body: cheque
+        ? 'La quittance sera générée à l’encaissement du chèque.'
+        : reconciled
+          ? 'Le virement est rapproché du dossier : la quittance est générée immédiatement.'
+          : 'La quittance sera générée au rapprochement du virement.',
+      confirmLabel: 'Enregistrer le paiement',
+      details: [
+        { k: 'Dossier', v: caseOf(data) },
+        { k: 'Moyen', v: cheque ? `Chèque ${chequeNumber} · ${bank}` : `Virement · ${label}` },
+        { k: 'Montant', v: exact(value) },
+        { k: 'Imputation prévue', v: `Intérêts ${exact(split.interest)} · principal ${exact(split.principal)}` },
+      ],
+      onConfirm: async () => {
+        await change(`/cases/${data.id}/payments`, { body: parsed.data });
+        toast({ message: 'Paiement enregistré.' });
+        onClose();
+      },
+    });
+  };
+  return (
+    <Sheet
+      title="Enregistrer un paiement"
+      description="Chèque ou virement uniquement"
+      onClose={onClose}
+      foot={<Button label="Enregistrer le paiement" onPress={submit} />}
+    >
+      <Select label="Moyen de paiement" value={method} options={METHODS} onChange={setMethod} />
+      <Field label="Montant (€)" keyboardType="decimal-pad" value={amount} error={errors.amount} onChangeText={setAmount} />
+      {cheque ? (
+        <>
+          <Field
+            label="Numéro du chèque"
+            keyboardType="number-pad"
+            maxLength={7}
+            value={chequeNumber}
+            error={errors.chequeNumber}
+            onChangeText={setChequeNumber}
+          />
+          <Field label="Banque" value={bank} error={errors.bank} onChangeText={setBank} />
+          <DateField label="Date de réception" value={receivedOn} error={errors.receivedOn} onChange={setReceivedOn} />
+          <DateField label="Date de remise (facultatif)" value={depositedOn} error={errors.depositedOn} onChange={setDepositedOn} />
+        </>
+      ) : (
+        <>
+          <DateField label="Date du virement" value={receivedOn} error={errors.receivedOn} onChange={setReceivedOn} />
+          <Field label="Libellé reçu" value={label} error={errors.label} onChangeText={setLabel} />
+          <Toggle label="Rapproché avec ce dossier" description="Le libellé et le montant correspondent." value={reconciled} onChange={setReconciled} />
+        </>
+      )}
+      {value > 0 && (
+        <Txt kind="small">
+          Imputation : intérêts {exact(split.interest)}, principal {exact(split.principal)}, frais {exact(split.fees)}
+          {split.remainder > 0 && `, trop-perçu ${exact(split.remainder)}`}. Le calcul définitif est fait par le serveur.
+        </Txt>
+      )}
+    </Sheet>
+  );
+}

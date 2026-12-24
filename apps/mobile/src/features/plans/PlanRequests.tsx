@@ -1,5 +1,4 @@
 import { companyName, type plansData } from '@legarec/contracts';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { z } from 'zod';
@@ -7,6 +6,7 @@ import { useChange } from '../../lib/data';
 import { useConfirm, useToast } from '../../ui/feedback';
 import { Badge, Button, Card, css, Txt } from '../../ui/kit';
 import { CaseName } from '../CaseName';
+import { PlanSheet } from './PlanSheet';
 
 type Data = z.infer<typeof plansData>;
 type Request = Data['requests'][number];
@@ -18,6 +18,7 @@ export function PlanRequests({ data }: { data: Data }) {
   const confirm = useConfirm();
   const toast = useToast();
   const [all, setAll] = useState(false);
+  const [proposing, setProposing] = useState<string | null>(null);
   const answers = (request: Request) => !request.decision && (request.kind === 'DEBTOR' ? request.canAct : data.canValidate);
   const waiting = data.requests.filter((request) => !request.decision).length;
   const sorted = [...data.requests].sort((a, b) => Number(answers(b)) - Number(answers(a)));
@@ -56,27 +57,33 @@ export function PlanRequests({ data }: { data: Data }) {
           <Txt>{request.plan}</Txt>
           <Txt kind="small">{request.origin}</Txt>
           <Badge label={request.flag} tone={request.tone} />
-          <Answer request={request} canValidate={data.canValidate} onDecide={(ok) => decide(request, ok)} />
+          <Answer request={request} canValidate={data.canValidate} onDecide={(ok) => decide(request, ok)} onPropose={() => setProposing(request.caseId)} />
         </View>
       ))}
       {sorted.length > SHOWN && (
         <Button look="link" label={all ? 'Réduire la liste' : `Voir les ${sorted.length - SHOWN} autres`} onPress={() => setAll(!all)} />
       )}
+      {proposing && <PlanSheet caseId={proposing} onClose={() => setProposing(null)} />}
     </Card>
   );
 }
 
 /** What the person may answer to a request, or whom it waits for. A request of a debtor stays until a plan is proposed. */
-function Answer({ request, canValidate, onDecide }: { request: Request; canValidate: boolean; onDecide: (ok: boolean) => void }) {
+function Answer({
+  request,
+  canValidate,
+  onDecide,
+  onPropose,
+}: {
+  request: Request;
+  canValidate: boolean;
+  onDecide: (ok: boolean) => void;
+  onPropose: () => void;
+}) {
   const debtor = companyName(request.debtor);
   if (request.kind === 'DEBTOR')
     return request.canAct ? (
-      <Button
-        label="Proposer un échéancier"
-        spoken={`Proposer un échéancier à ${debtor}`}
-        hint="Ouvre la fiche du débiteur"
-        onPress={() => router.push({ pathname: '/debiteurs/[id]', params: { id: request.caseId } })}
-      />
+      <Button label="Proposer un échéancier" spoken={`Proposer un échéancier à ${debtor}`} onPress={onPropose} />
     ) : (
       <Txt kind="small">En attente du gestionnaire</Txt>
     );

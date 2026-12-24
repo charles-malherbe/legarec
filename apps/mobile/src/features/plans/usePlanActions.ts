@@ -1,10 +1,10 @@
 import { companyName, formatCents, formatDate, formatExact, PLAN_STATE_LABELS, type PaymentPlan } from '@legarec/contracts';
 import { useChange } from '../../lib/data';
-import { explained, sendingRefusalOf } from '../../lib/refusals';
+import { explained } from '../../lib/refusals';
 import { useConfirm, useToast } from '../../ui/feedback';
 import { isOpen, nameOf, next, paid } from './plans';
 
-/** What can be done on a plan, each confirmed with its summary. Changing a plan belongs to the file of the debtor. */
+/** What can be done on a plan, each confirmed with its summary. A plan is changed in PlanSheet. */
 export function usePlanActions() {
   const change = useChange();
   const confirm = useConfirm();
@@ -23,10 +23,8 @@ export function usePlanActions() {
         { k: 'Échéance', v: `${due.number}/${plan.installments.length} · ${formatDate(due.date)} · ${formatCents(due.amount)}` },
       ],
       onConfirm: async () => {
-        await explained(change(`/payment-plans/${plan.id}/reminder`, { body: { number: due.number, amount: due.amount } }), (code) => {
-          const reason = sendingRefusalOf(code);
-          return reason && `Le rappel n’est pas parti : ${reason}.`;
-        });
+        const sent = change(`/payment-plans/${plan.id}/reminder`, { body: { number: due.number, amount: due.amount } });
+        await explained(sent, (reason) => `Le rappel n’est pas parti : ${reason}.`);
         toast({ message: `Rappel de l’échéance envoyé à ${nameOf(plan)} par e-mail.` });
       },
     });
@@ -52,12 +50,13 @@ export function usePlanActions() {
       },
     });
   /** A plan never signed: it leaves the list, the history keeps that it existed. */
-  const discard = (plan: PaymentPlan, onDone: () => void) =>
+  const discard = (plan: PaymentPlan, onDone?: () => void) =>
     confirm({
       tone: 'danger',
       title: `Supprimer l’échéancier de ${nameOf(plan)} ?`,
       body: `Ce plan n’a jamais été signé : il est effacé avec ses échéances${isOpen(plan) ? ', et le débiteur ne peut plus le signer' : ''}. L’historique du dossier et le journal d’audit gardent la trace de sa suppression.${isOpen(plan) ? ' Les relances continuent selon le scénario du créancier.' : ''}`,
       confirmLabel: 'Supprimer l’échéancier',
+      cancelLabel: 'Garder l’échéancier',
       details: [
         { k: 'Débiteur', v: nameOf(plan) },
         { k: 'Créancier', v: companyName(plan.creditor) },
@@ -66,7 +65,7 @@ export function usePlanActions() {
       ],
       onConfirm: async () => {
         await change(`/payment-plans/${plan.id}/deletion`, { body: { version: plan.version } });
-        onDone();
+        onDone?.();
         toast({ message: `Échéancier de ${nameOf(plan)} supprimé.` });
       },
     });

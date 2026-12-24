@@ -18,6 +18,14 @@ Routes dans `src/app` (Expo Router), éléments communs dans `src/ui/kit.tsx`, c
 
 La clé de sécurité n'est pas lue par l'application : à la connexion, prendre le code de l'application d'authentification ou un code de secours.
 
+## Modifier
+- Une modification passe par `useChange()` (`src/lib/data.ts`) : une clé d'idempotence, gardée si le résultat est inconnu, puis les données affichées sont relues. Une preuve d'identité demandée par l'API est demandée une fois, puis la modification repart.
+- Formulaires dans `Sheet`, confirmation dans `useConfirm()` (`src/ui/feedback.tsx`), avec les mêmes textes, détails et refus que le site. Un envoi, un paiement ou un changement d'état est toujours confirmé.
+- Un document est écrit dans le dossier privé de l'application, ouvert par la feuille de partage d'Android, puis effacé à la fermeture de la session.
+- Le code d'accès du débiteur est lu à part et oublié avec la fiche. Le lien partagé ne le contient jamais.
+
+Restent sur le site pour un dossier : résumé et rédaction par l'IA, demande RGPD, « Préparer le dossier pour le créancier », ajout de factures.
+
 ## Démonstration
 `EXPO_PUBLIC_DEMO=1` construit « Legarec démo » (`fr.legarec.espace.demo`), qui s'installe à côté de la vraie : le serveur simulé de l'espace (`apps/espace/src/mocks`) tourne dans l'application, avec des dossiers inventés, sans réseau. Il est absent de la vraie application (`metro.config.cjs`). Code de verrouillage : 2580.
 

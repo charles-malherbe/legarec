@@ -1,8 +1,10 @@
 import { companyName, formatDate, formatExact, PLAN_STATE_LABELS, plansData, todayInParis, type PaymentPlan } from '@legarec/contracts';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { CaseName } from '../../features/CaseName';
 import { installmentBadge, isOpen, METHOD, nameOf, next, paid, paidAmount, PLAN_TONE, remindable } from '../../features/plans/plans';
+import { PlanSheet } from '../../features/plans/PlanSheet';
 import { Signature } from '../../features/plans/SignatureProof';
 import { usePlanActions } from '../../features/plans/usePlanActions';
 import { useApi } from '../../lib/data';
@@ -23,6 +25,7 @@ export default function Plan() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, error, isPending, isRefetching, refetch } = useApi(plansData, '/payment-plans');
   const { remind, cancel, discard } = usePlanActions();
+  const [revising, setRevising] = useState(false);
   if (isPending) return <Loading />;
   if (!data) return <Failure error={error} onRetry={() => void refetch()} />;
   const plan = data.plans.find((item) => item.id === id);
@@ -79,16 +82,11 @@ export default function Plan() {
           onPress={() => remind(plan)}
         />
       )}
-      {acts && (
-        <Button
-          look="secondary"
-          icon="edit"
-          label="Modifier depuis la fiche du débiteur"
-          onPress={() => router.push({ pathname: '/debiteurs/[id]', params: { id: plan.caseId } })}
-        />
-      )}
+      {acts && <Button look="secondary" icon="edit" label="Modifier le plan" onPress={() => setRevising(true)} />}
       {acts && !plan.canDelete && <Button look="danger" label="Annuler le plan" onPress={() => cancel(plan)} />}
       {plan.canDelete && <Button look="danger" icon="trash" label="Supprimer l’échéancier" onPress={() => discard(plan, () => router.back())} />}
+      {/* A plan revised is cancelled: the new one is in the list. */}
+      {revising && <PlanSheet caseId={plan.caseId} onClose={() => setRevising(false)} onDone={() => router.back()} />}
     </ScrollView>
   );
 }
