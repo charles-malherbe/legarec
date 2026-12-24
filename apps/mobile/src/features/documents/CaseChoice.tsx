@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { View } from 'react-native';
 import { useDebounced } from '../../lib/useDebounced';
 import { Failure, Loading, Row, SearchField, Txt } from '../../ui/kit';
@@ -26,11 +26,21 @@ export function CaseRows({ items, onPick }: { items: ChosenCase[]; onPick: (item
   );
 }
 /** A case found by its debtor, its SIRET or its reference: what is typed goes in the body of the request, never in the address. */
-export function CaseChoice(props: { name: string; read: (query: string, signal: AbortSignal) => Promise<ChosenCase[]>; onPick: (item: ChosenCase) => void }) {
+export function CaseChoice(props: {
+  name: string;
+  read: (query: string, signal: AbortSignal) => Promise<ChosenCase[]>;
+  onPick: (item: ChosenCase) => void;
+  /** The cases are on the page: the time to bring them above the keyboard. */
+  onFound?: () => void;
+}) {
   const { name, read, onPick } = props;
   const [query, setQuery] = useState('');
   const search = useDebounced(query.trim());
   const { data, error, refetch } = useQuery({ queryKey: [name, search], queryFn: ({ signal }) => read(search, signal), enabled: search.length > 1 });
+  const found = useEffectEvent(() => props.onFound?.());
+  useEffect(() => {
+    if (data) found();
+  }, [data]);
   return (
     <>
       <SearchField value={query} onChange={setQuery} placeholder="Débiteur, SIRET ou référence" />

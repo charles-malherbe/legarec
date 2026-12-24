@@ -174,7 +174,7 @@ const config: ExpoConfig = {
   android: {
     // Never changes after the first sending to Google Play (question 530).
     package: demo ? 'fr.legarec.espace.demo' : 'fr.legarec.espace',
-    versionCode: 1,
+    versionCode: 2,
     allowBackup: false,
     intentFilters: demo
       ? []

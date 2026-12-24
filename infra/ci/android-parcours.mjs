@@ -473,10 +473,14 @@ const STEPS = {
       async () => {
         await tap('Débiteur, SIRET ou référence');
         type('batiplus');
+        // The page brings the cases found above the keyboard: once it no longer moves, one of them can be touched.
+        await see('Rattacher à');
+        await wait(1500);
+        picture('depot-recherche');
         await tap('Rattacher à');
         await see('Changer de dossier');
         picture('depot-dossier');
-        back();
+        if (/mInputShown=true/u.test(shell('dumpsys', 'input_method'))) back();
         await tap('Déposer dans le dossier');
         await see('Déposer 1 fichier dans ce dossier');
         picture('depot-confirmation');

@@ -1,7 +1,7 @@
 import { caseList } from '@legarec/contracts';
 import { router } from 'expo-router';
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import { View } from 'react-native';
+import { useEffect, useRef, useState, useSyncExternalStore, type ComponentRef } from 'react';
+import { View, type ScrollView } from 'react-native';
 import { useCaseFiles } from '../../features/cases/useCaseFiles';
 import { CaseChoice, type ChosenCase } from '../../features/documents/CaseChoice';
 import { api } from '../../lib/api';
@@ -17,6 +17,8 @@ export default function AddDocument() {
   const files = useSyncExternalStore(pile.watch, pile.read);
   const [target, setTarget] = useState<ChosenCase | null>(null);
   const { sending, propose } = useCaseFiles();
+  const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  const cases = useRef(0);
   useEffect(() => () => pile.keep([]), []);
   const shoot = async () => {
     const photo = await photograph();
@@ -29,6 +31,7 @@ export default function AddDocument() {
     });
   return (
     <FormPage
+      scroll={page}
       foot={<Button label="Déposer dans le dossier" icon="check" busy={sending} disabled={!files.length || !target} onPress={() => target && submit(target)} />}
     >
       <Card title={files.length ? `Documents (${files.length})` : 'Documents'}>
@@ -61,29 +64,33 @@ export default function AddDocument() {
           onPress={() => void pickFiles(CASE_FILES, true).then((picked) => pile.add(picked))}
         />
       </Card>
-      <Card title="Dossier">
-        {target ? (
-          <View style={css.between}>
-            <View style={css.grow}>
-              <Txt kind="strong">{target.debtor}</Txt>
-              <Txt kind="small">
-                {target.creditor} · {target.reference}
-              </Txt>
+      <View onLayout={({ nativeEvent }) => void (cases.current = nativeEvent.layout.y)}>
+        <Card title="Dossier">
+          {target ? (
+            <View style={css.between}>
+              <View style={css.grow}>
+                <Txt kind="strong">{target.debtor}</Txt>
+                <Txt kind="small">
+                  {target.creditor} · {target.reference}
+                </Txt>
+              </View>
+              <Button look="link" label="Changer" spoken="Changer de dossier" disabled={sending} onPress={() => setTarget(null)} />
             </View>
-            <Button look="link" label="Changer" spoken="Changer de dossier" disabled={sending} onPress={() => setTarget(null)} />
-          </View>
-        ) : (
-          <CaseChoice
-            name={SEARCH}
-            read={async (query, signal) =>
-              (await api(caseList, SEARCH, { method: 'POST', body: { query }, signal })).items
-                .filter((one) => one.canAct && one.status !== 'SETTLED' && one.status !== 'LOST')
-                .map((one) => ({ id: one.id, debtor: one.name, creditor: one.creditor, reference: one.reference }))
-            }
-            onPick={setTarget}
-          />
-        )}
-      </Card>
+          ) : (
+            <CaseChoice
+              name={SEARCH}
+              read={async (query, signal) =>
+                (await api(caseList, SEARCH, { method: 'POST', body: { query }, signal })).items
+                  .filter((one) => one.canAct && one.status !== 'SETTLED' && one.status !== 'LOST')
+                  .map((one) => ({ id: one.id, debtor: one.name, creditor: one.creditor, reference: one.reference }))
+              }
+              onPick={setTarget}
+              // Under the keyboard and the button, nobody would see that a case was found.
+              onFound={() => requestAnimationFrame(() => page.current?.scrollTo({ y: cases.current }))}
+            />
+          )}
+        </Card>
+      </View>
     </FormPage>
   );
 }

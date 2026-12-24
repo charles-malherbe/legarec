@@ -25,6 +25,8 @@ export default function TabsLayout() {
   const waiting = hasActions(menuOf(user, useApi(shellData, '/shell').data?.counts));
   return (
     <Tabs
+      // The pages keep to the middle of a large screen, never the blue bar above them. The home page sees to it by itself.
+      screenLayout={({ route, children }) => (route.name === 'index' ? children : <View style={{ flex: 1, paddingHorizontal: gutter }}>{children}</View>)}
       screenOptions={{
         headerStyle: { backgroundColor: colors.nuit },
         headerTintColor: '#FFFFFF',
@@ -32,6 +34,7 @@ export default function TabsLayout() {
         headerRight: Mark,
         headerRightContainerStyle: { paddingRight: 16 },
         tabBarHideOnKeyboard: true,
+        tabBarLabelPosition: 'below-icon',
         tabBarIconStyle: css.pill,
         tabBarStyle: { height: 72 + bottom, paddingTop: 4, backgroundColor: colors.surface, borderTopColor: colors.border },
       }}
@@ -45,8 +48,7 @@ export default function TabsLayout() {
             options={{
               title,
               headerShown: name !== 'index',
-              // The head of the home page goes from one edge to the other.
-              sceneStyle: { backgroundColor: colors['surface-2'], paddingHorizontal: name === 'index' ? 0 : gutter },
+              sceneStyle: { backgroundColor: colors['surface-2'] },
               tabBarAccessibilityLabel: dot ? `${title}, des actions vous attendent` : title,
               tabBarIcon: ({ focused }) => (
                 <View style={[css.pill, focused && { backgroundColor: colors['bleu-pale'] }]}>
