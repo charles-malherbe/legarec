@@ -232,10 +232,62 @@ const STEPS = {
       },
     ],
     [
+      'compte',
+      async () => {
+        back();
+        shell('input', 'swipe', '500', '500', '500', '1700');
+        await tap('Mon compte');
+        await see('Activité');
+        await tap('Sécurité et connexion');
+        await see('Mot de passe');
+      },
+    ],
+    [
+      'aide',
+      async () => {
+        back();
+        shell('input', 'swipe', '500', '1700', '500', '500');
+        await tap('Aide');
+        await see('Comment pouvons-nous vous aider');
+        await tap('Mise en demeure');
+        await see('Mise en demeure');
+      },
+    ],
+    [
+      'parametres',
+      async () => {
+        back();
+        await tap('Paramètres');
+        await see('Choisissez un réglage à modifier');
+      },
+    ],
+    [
+      'roles',
+      async () => {
+        await tap('Rechercher : SMS');
+        type('permissions');
+        await tap('Rôles et permissions');
+        await see('Les rôles');
+      },
+    ],
+    [
+      'modeles',
+      async () => {
+        back();
+        await tap('Effacer la recherche');
+        await tap('Rechercher : SMS');
+        type('modeles');
+        await tap('Modèles de documents');
+        await see('Ajouter un modèle');
+      },
+    ],
+    [
       'verrou',
       async () => {
         back();
-        shell('input', 'swipe', '500', '1700', '500', '300');
+        await see('Choisissez un réglage à modifier');
+        back();
+        await see('Verrouiller', 3).catch(() => shell('input', 'swipe', '500', '1700', '500', '300'));
         await tap('Verrouiller');
         await see('Votre session est verrouillée');
       },
