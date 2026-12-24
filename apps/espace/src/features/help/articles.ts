@@ -301,6 +301,20 @@ export const ARTICLES: Article[] = [
     screens: [{ label: 'Débiteurs', href: '/debiteurs' }],
     sections: [
       {
+        id: 'installer',
+        title: 'Installer l’application',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Ouvrez espace.legarec.fr/app sur votre ordinateur, puis cliquez sur « Télécharger pour Windows » ou « Télécharger pour Mac ».',
+              'Windows : ouvrez le fichier. Si « Windows a protégé votre ordinateur » s’affiche, cliquez sur « Informations complémentaires », puis sur « Exécuter quand même ».',
+              'Mac : glissez Legarec dans Applications. Si l’ouverture est refusée, autorisez-la dans Réglages Système › Confidentialité et sécurité.',
+            ],
+          },
+        ],
+      },
+      {
         id: 'connexion',
         title: 'Se connecter',
         blocks: [

@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import QRCode from 'qrcode';
 import { MemoryRouter } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
-import { ApplicationPage, GOOGLE_PLAY } from './ApplicationPage';
+import { ApplicationPage, DESKTOP, GOOGLE_PLAY } from './ApplicationPage';
 import { deviceOf } from './device';
 
 it('leads to the application in Google Play, by its button as by its QR code, and to the espace (24/12/2026)', async () => {
@@ -15,12 +15,14 @@ it('leads to the application in Google Play, by its button as by its QR code, an
   expect(screen.getByRole('link', { name: 'Ouvrir l’espace' })).toHaveAttribute('href', '/');
 });
 
-it('says that Apple waits, and offers Windows and Mac as « Bientôt » until their installers are published (24/12/2026)', () => {
+it('says that Apple waits, and gives the installers of Windows and Mac with what each system will ask (24/12/2026)', () => {
   render(<ApplicationPage />, { wrapper: MemoryRouter });
   expect(within(screen.getByRole('region', { name: 'iPhone et iPad' })).getByText('En attente de développement')).toBeVisible();
   const desktop = within(screen.getByRole('region', { name: 'Ordinateur' }));
-  for (const system of ['Windows', 'Mac'])
-    expect(desktop.getByRole('button', { name: new RegExp(`Télécharger pour ${system}`, 'u') })).toHaveAccessibleDescription('Bientôt disponible.');
+  expect(desktop.getByRole('link', { name: 'Télécharger pour Windows' })).toHaveAttribute('href', DESKTOP.windows);
+  expect(desktop.getByRole('link', { name: 'Télécharger pour Mac' })).toHaveAttribute('href', DESKTOP.mac);
+  for (const address of Object.values(DESKTOP)) expect(address).toMatch(/^https:\/\/github\.com\/charles-malherbe\/legarec\/releases\/download\/bureau-v/u);
+  expect(desktop.getByText(/Exécuter quand même/u)).toBeVisible();
 });
 
 afterEach(() => vi.restoreAllMocks());
