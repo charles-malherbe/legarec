@@ -9,6 +9,7 @@ import IconCalendar from '@tabler/icons-react-native/IconCalendar';
 import IconChartBar from '@tabler/icons-react-native/IconChartBar';
 import IconCheck from '@tabler/icons-react-native/IconCheck';
 import IconChevronDown from '@tabler/icons-react-native/IconChevronDown';
+import IconChevronLeft from '@tabler/icons-react-native/IconChevronLeft';
 import IconChevronRight from '@tabler/icons-react-native/IconChevronRight';
 import IconClock from '@tabler/icons-react-native/IconClock';
 import IconCloudOff from '@tabler/icons-react-native/IconCloudOff';
@@ -88,6 +89,7 @@ export const ICONS = {
   pin: IconMapPin,
   play: IconPlayerPlay,
   plus: IconPlus,
+  previous: IconChevronLeft,
   refresh: IconRefresh,
   reply: IconArrowBackUp,
   scale: IconGavel,

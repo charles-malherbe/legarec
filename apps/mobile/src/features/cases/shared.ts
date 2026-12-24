@@ -1,5 +1,4 @@
-import { companyName, formatCents, fullName, SENDING_REFUSALS, sendingRefusal, type CaseDetail } from '@legarec/contracts';
-import { ApiError } from '../../lib/client';
+import { companyName, formatCents, fullName, type CaseDetail } from '@legarec/contracts';
 
 export interface SheetProps {
   data: CaseDetail;
@@ -14,22 +13,6 @@ export const valuesOf = (data: CaseDetail, kind: 'EMAIL' | 'PHONE') => data.cont
 export const issuesOf = (error: { issues: { path: PropertyKey[]; message: string }[] }) =>
   Object.fromEntries(error.issues.map((issue) => [String(issue.path[0]), issue.message])) as Record<string, string | undefined>;
 
-/** The refusals that are no rule of the reminders, in the words of the web portal. */
-const OTHERS: Record<string, string> = {
-  STOPPED: 'ce numéro a répondu STOP : il ne reçoit plus de SMS',
-  NO_MAILBOX: 'vous n’avez pas encore de boîte e-mail OVH prête : le Directeur la crée dans Paramètres techniques',
-  QUOTA: 'le nombre de messages de l’heure est atteint pour votre boîte',
-};
-export interface Refusal {
-  code: string;
-  text: string;
-}
-/** Why nothing has left, in the words of the firm; null for any other failure. */
-export function refusalOf(error: unknown): Refusal | null {
-  if (!(error instanceof ApiError) || (error.status !== 409 && error.status !== 429) || !error.code) return null;
-  const known = sendingRefusal.safeParse(error.code);
-  const text = known.success ? SENDING_REFUSALS[known.data] : OTHERS[error.code];
-  return text ? { code: error.code, text } : null;
-}
+export { refusalOf, type Refusal } from '../../lib/refusals';
 /** Who may send beyond the cap of contacts, with a reason (question 214): the API and PostgreSQL ask it again. */
 export const mayOverride = (role: string) => role === 'COLLECTION_MANAGER' || role === 'DIRECTOR';

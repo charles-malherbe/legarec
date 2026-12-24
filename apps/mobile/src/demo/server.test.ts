@@ -1,38 +1,51 @@
 import {
   accessCodeResponse,
+  agenda,
   bankAccountForm,
-  caseExchangeList,
-  composeData,
-  creditorAgreement,
-  creditorCreated,
-  creditorFile,
-  documentHistory,
-  documentTrash,
-  letterImports,
-  newCreditor,
-  sendingOutcome,
+  callCampaigns,
+  callsData,
   caseCheckResult,
   caseChoices,
   caseCommentCreated,
   caseComments,
   caseDetail,
+  caseExchangeList,
   caseList,
   caseOpened,
+  composeData,
+  creditorAgreement,
+  creditorCreated,
   creditorDetail,
-  depositsData,
-  documentList,
-  importedDocument,
-  importReport,
-  newCase,
-  planSimulation,
-  reminderScenarios,
-  plansData,
+  creditorFile,
   creditorListItem,
   dashboard,
+  depositsData,
+  documentHistory,
+  documentList,
+  documentTrash,
+  forwardRecipients,
+  importReport,
+  importedDocument,
+  letterImports,
+  litigationData,
   loginResponse,
+  mailboxData,
+  mailboxRefreshed,
+  newCase,
+  newCreditor,
+  planSignatureProof,
+  planSimulation,
+  plansData,
+  recipientSuggestions,
+  reminderPlanned,
+  reminderScenarios,
+  reminderTargets,
   searchHit,
+  sendingOutcome,
   shellData,
+  smsData,
   staffSessionAnswer,
+  uncertainSendings,
 } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -40,6 +53,9 @@ import { z } from 'zod';
 import { asMandate, EMPTY_MANDATE } from '../features/creditors/mandate';
 import { standing } from '../features/documents/importStanding';
 import { letterText } from '../features/documents/letter';
+import { newDraft, sheetOf } from '../features/calls/sheet';
+import { composed } from '../features/sms/threads';
+import { nextStage, outcomeOf } from '../features/litigation/procedure';
 import { client } from '../lib/client';
 import { DEMO_ACCOUNTS, demoFetch } from './server';
 
@@ -55,6 +71,8 @@ const signIn = async (wanted: string) => {
   const answer = await api(loginResponse, '/auth/login', { method: 'POST', body: { identifier, password, portal: 'espace', remember: false } });
   expect(answer.status).toBe('OK');
 };
+const post = (path: string, body: object = {}) => api(nothing, path, { method: 'POST', body });
+const put = (path: string, body: object) => api(nothing, path, { method: 'PUT', body });
 
 describe('demonstration', () => {
   it('starts signed out, and offers only accounts that one press opens', async () => {
@@ -69,8 +87,17 @@ describe('demonstration', () => {
       ['/creditors', z.array(creditorListItem).min(1)],
       ['/creditors/md', creditorDetail],
       ['/cases/demo', caseDetail],
+      ['/cases/choices', caseChoices],
+      ['/reminders', agenda],
+      ['/reminders/targets', reminderTargets],
+      ['/sendings/uncertain', uncertainSendings],
       ['/cases/demo/comments', caseComments],
       ['/payment-plans', plansData],
+      ['/litigation', litigationData],
+      ['/sms', smsData],
+      ['/emails', mailboxData],
+      ['/calls', callsData],
+      ['/calls/campaigns', callCampaigns],
     ])('answers every screen: %s', async (path, schema) => expect(await api(schema as z.ZodType, path)).toBeTruthy());
     it('finds a debtor from the list and from the search', async () => {
       const list = await api(caseList, '/cases/search?creditor=all&status=all&age=all&officer=all&page=1&size=25', {
@@ -233,6 +260,113 @@ describe('demonstration', () => {
       await api(nothing, '/auth/unlock', { method: 'POST', body: { code: '2580' } });
       await api(nothing, '/auth/logout', { method: 'POST' });
       await expect(api(staffSessionAnswer, '/auth/session')).rejects.toMatchObject({ status: 401 });
+    });
+  });
+  describe('work of the day, by the manager of the cases', () => {
+    beforeAll(() => signIn('Responsable du recouvrement'));
+    it('plans, moves, does and deletes a reminder, and settles an uncertain sending', async () => {
+      const { today } = await api(agenda, '/reminders');
+      const { items } = await api(reminderTargets, '/reminders/targets');
+      const body = { caseId: items[0]!.id, type: 'CALL', date: today, time: '', title: 'Appel de relance' };
+      const { id } = await api(reminderPlanned, '/reminders', { method: 'POST', body });
+      await put(`/reminders/${id}`, { type: 'EMAIL', date: today, time: '15:30', title: 'E-mail de relance' });
+      const planned = (await api(agenda, '/reminders')).items.find((item) => item.id === id);
+      expect(planned).toMatchObject({ type: 'EMAIL', time: '15:30', done: false, canAct: true });
+      await api(nothing, `/reminders/${id}`, { method: 'DELETE' });
+      expect((await api(agenda, '/reminders')).items.some((item) => item.id === id)).toBe(false);
+      const sendings = await api(uncertainSendings, '/sendings/uncertain');
+      expect(sendings.items.length).toBeGreaterThan(0);
+      await put(`/sendings/${sendings.items[0]!.id}/settlement`, { outcome: 'SENT' });
+      expect((await api(uncertainSendings, '/sendings/uncertain')).items).toHaveLength(sendings.items.length - 1);
+    });
+    it('recalls an installment, cancels a plan, deletes another and validates a request', async () => {
+      const read = () => api(plansData, '/payment-plans');
+      const { plans, requests, canValidate } = await read();
+      expect(canValidate).toBe(true);
+      const signed = plans.find((plan) => plan.signature)!;
+      expect(await api(planSignatureProof, `/payment-plans/${signed.id}/signature`)).toMatchObject({ signer: signed.signature?.signer });
+      const due = signed.installments.find((item) => item.state === 'UPCOMING')!;
+      await expect(post(`/payment-plans/${signed.id}/reminder`, { number: due.number, amount: due.amount + 1 })).rejects.toMatchObject({ status: 409 });
+      await post(`/payment-plans/${signed.id}/cancellation`, { reason: 'Accord rompu par le débiteur', version: signed.version });
+      expect((await read()).plans.find((plan) => plan.id === signed.id)).toMatchObject({ state: 'CANCELLED', cancelReason: 'Accord rompu par le débiteur' });
+      const never = plans.find((plan) => plan.canDelete)!;
+      await post(`/payment-plans/${never.id}/deletion`, { version: never.version });
+      expect((await read()).plans.some((plan) => plan.id === never.id)).toBe(false);
+      const request = requests.find((item) => item.kind === 'MANAGER')!;
+      await put(`/payment-plans/requests/${request.id}`, { decision: 'APPROVED', reason: '', version: request.version });
+      expect((await read()).requests.find((item) => item.id === request.id)?.decision).toBe('APPROVED');
+    });
+    it('records the result of a call, takes it back, and calls a campaign', async () => {
+      const { targets } = await api(callsData, '/calls');
+      const [target] = targets;
+      const { sheet } = sheetOf({ ...newDraft(target!, '2026-12-24'), outcome: 'PROMISE_TO_PAY' }, target!, 'PROMISE_TO_PAY');
+      const outcome = async () => (await api(callsData, '/calls')).targets.find((item) => item.caseId === target!.caseId)?.doneOutcome;
+      await post(`/calls/${target!.caseId}/qualification`, sheet);
+      expect(await outcome()).toBe('PROMISE_TO_PAY');
+      await api(nothing, `/calls/${target!.caseId}/qualification`, { method: 'DELETE' });
+      expect(await outcome()).toBeNull();
+      const phone = target!.coordinates.find((item) => item.kind === 'PHONE')!;
+      await put(`/cases/${target!.caseId}/coordinates/${phone.id}`, { status: 'VERIFIED' });
+      const body = { name: 'Retards 90 j', minDaysLate: 90, minAmount: null, creditorId: null };
+      const { id } = await api(z.object({ id: z.string() }), '/calls/campaigns', { method: 'POST', body });
+      expect(await api(callsData, `/calls?campaign=${id}`)).toMatchObject({ campaign: 'Retards 90 j', campaignId: id });
+      await expect(post('/calls/campaigns', body)).rejects.toMatchObject({ status: 409 });
+      await put(`/calls/campaigns/${id}`, { archived: true });
+      expect((await api(callCampaigns, '/calls/campaigns')).campaigns.some((item) => item.id === id)).toBe(false);
+    });
+    it('reads, answers, archives and forwards an e-mail, and writes a new one from a draft', async () => {
+      const read = () => api(mailboxData, '/emails');
+      const { threads } = await read();
+      const mail = threads.find((item) => item.unread && item.source === 'EMAIL')!;
+      const again = async () => (await read()).threads.find((item) => item.id === mail.id);
+      await post(`/emails/${mail.id}/read`);
+      await put(`/emails/${mail.id}/archive`, { archived: true });
+      expect(await again()).toMatchObject({ unread: false, archived: true });
+      await post(`/emails/${mail.id}/replies`, { text: 'Bonjour, bien reçu.', statement: false });
+      expect((await again())?.replies.at(-1)).toMatchObject({ text: 'Bonjour, bien reçu.', status: 'SENT' });
+      const { items } = await api(forwardRecipients, `/emails/${mail.id}/forward-recipients`);
+      await post(`/emails/${mail.id}/forward`, { to: items[0]!.id, note: 'Pour information' });
+      await expect(post(`/emails/${mail.id}/forward`, { address: mail.email })).rejects.toMatchObject({ code: 'DEBTOR_ADDRESS' });
+      const found = await api(recipientSuggestions, '/emails/recipients', { method: 'POST', body: { query: 'batiplus' } });
+      const known = found.items.find((item) => item.kind === 'DEBTOR')!;
+      const message = { to: known.email, subject: 'Votre dossier', caseId: known.caseId };
+      const { id } = await api(z.object({ id: z.string() }), '/emails/drafts', { method: 'POST', body: { ...message, text: 'Bonjour', creditorId: null } });
+      expect((await read()).drafts.find((item) => item.id === id)).toMatchObject({ to: known.email, recipient: { reference: known.reference } });
+      await post('/emails/messages', { ...message, paragraphs: ['Bonjour'], creditorId: null, statement: true });
+      await api(nothing, `/emails/drafts/${id}`, { method: 'DELETE' });
+      expect((await read()).drafts).toEqual([]);
+      expect(await api(mailboxRefreshed, '/emails/refresh', { method: 'POST' })).toEqual({ queued: true });
+    });
+    it('reads and answers an SMS, lifts a STOP and links an unknown number', async () => {
+      const { threads, portalLink, stopNotice } = await api(smsData, '/sms');
+      const now = async (id: string) => (await api(smsData, '/sms')).threads.find((item) => item.id === id)!;
+      const unread = threads.find((item) => item.linked && item.unread > 0)!;
+      await post(`/sms/${unread.id}/read`);
+      const { text } = composed('Bonjour, merci pour votre message.', portalLink, stopNotice);
+      await post(`/sms/${unread.id}/messages`, { text });
+      const answered = await now(unread.id);
+      expect(answered).toMatchObject({ unread: 0 });
+      expect(answered.messages.at(-1)).toMatchObject({ direction: 'OUT', text });
+      await expect(post(`/sms/${unread.id}/messages`, { text: 'Règlement prévu le [DATE].' })).rejects.toMatchObject({ status: 422 });
+      const stopped = threads.find((item) => item.canLift)!;
+      await post(`/sms/${stopped.id}/stop-lift`, { debtorAsked: true });
+      expect(await now(stopped.id)).toMatchObject({ stopped: false });
+      const unknown = threads.find((item) => !item.linked)!;
+      await post(`/sms/${unknown.id}/link`, { caseId: 'demo' });
+      expect(await now(unknown.id)).toMatchObject({ linked: true, caseId: 'demo' });
+    });
+    it('describes a procedure, moves it on and closes it', async () => {
+      const read = async (id: string) => (await api(litigationData, '/litigation')).cases.find((item) => item.id === id)!;
+      const { cases } = await api(litigationData, '/litigation');
+      const file = cases.find((item) => item.canAct && nextStage(item))!;
+      await put(`/litigation/${file.id}`, { court: 'Tribunal de commerce de Lyon', partnerName: '', version: file.version });
+      // The version shown before no longer stands.
+      await expect(post(`/litigation/${file.id}/consent`, { version: file.version })).rejects.toMatchObject({ code: 'CHANGED' });
+      await post(`/litigation/${file.id}/stage`, { stage: nextStage(file)!.code, version: file.version + 1 });
+      const moved = await read(file.id);
+      expect(moved).toMatchObject({ stage: file.stage + 1, court: 'Tribunal de commerce de Lyon', partnerName: '' });
+      await post(`/litigation/${file.id}/stage`, { stage: 'CLOSED', expectedOutcome: outcomeOf(moved), version: moved.version });
+      expect(await read(file.id)).toMatchObject({ canAct: false, stage: 3 });
     });
   });
 });

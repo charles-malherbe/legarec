@@ -32,6 +32,13 @@ Restent sur le site pour le portefeuille : colonnes proposées par l'IA à l'imp
 
 Le moteur d'Android (Hermes) n'a pas toutes les fonctions d'un navigateur : `src/lib/engine.ts` ajoute celles qui manquent.
 
+Travail du jour (Relances, Échéanciers, Appels, E-mails, SMS, Contentieux) :
+- « Appeler » ouvre le téléphone de l'appareil : l'appel ne passe pas par 3CX, il n'est ni enregistré ni compté par lui. La fiche d'appel le remplace.
+- Un e-mail ou un SMS reçu est affiché en texte : jamais de HTML, jamais d'image chargée.
+- `useKeepTyped()` (`src/features/useKeepTyped.ts`) fait confirmer « Retour » tant qu'un texte n'est ni envoyé ni enregistré.
+
+Y restent sur le site : IA, grille et glisser-déposer du calendrier, exports, relances groupées des échéanciers, journal des enregistrements, commandes de 3CX, mise en forme et tableau récapitulatif d'un e-mail.
+
 ## Démonstration
 `EXPO_PUBLIC_DEMO=1` construit « Legarec démo » (`fr.legarec.espace.demo`), qui s'installe à côté de la vraie : le serveur simulé de l'espace (`apps/espace/src/mocks`) tourne dans l'application, avec des dossiers inventés, sans réseau. Il est absent de la vraie application (`metro.config.cjs`). Code de verrouillage : 2580.
 

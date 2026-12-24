@@ -12,7 +12,14 @@ describe('links of the server', () => {
     ['/debiteurs/nouveau', '/debiteurs/nouveau'],
     ['/creanciers/modifier', null],
     ['/creanciers/md/modifier', null],
-    ['/appels', null],
+    ['/relances', '/relances'],
+    ['/echeanciers?onglet=clos', '/echeanciers'],
+    ['/appels', '/appels'],
+    ['/e-mails', '/e-mails'],
+    ['/sms', '/sms'],
+    ['/contentieux', '/contentieux'],
+    ['/documents', '/documents'],
+    ['/rapports', null],
     ['https://ailleurs.example/debiteurs/demo', null],
   ])('%s opens %s', (href, route) => expect(routeOf(href)).toBe(route));
 });

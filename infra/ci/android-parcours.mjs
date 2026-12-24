@@ -166,12 +166,57 @@ const STEPS = {
       },
     ],
     [
-      'documents',
+      'relances',
       async () => {
         back();
         await tap('Menu');
         await see('Recouvrement');
         picture('menu');
+        await tap('Relances');
+        await see('Planifier une relance');
+      },
+    ],
+    [
+      'appels',
+      async () => {
+        back();
+        await see('Recouvrement');
+        await tap('Appels');
+        await see('Objectif du jour');
+      },
+    ],
+    [
+      'contentieux',
+      async () => {
+        back();
+        await see('Recouvrement');
+        await tap('Contentieux');
+        await see('Montant en contentieux');
+      },
+    ],
+    [
+      'e-mails',
+      async () => {
+        back();
+        await see('Recouvrement');
+        await tap('E-mails');
+        await see('Relever');
+      },
+    ],
+    [
+      'sms',
+      async () => {
+        back();
+        await see('Recouvrement');
+        await tap('SMS');
+        await see('Taux de réponse');
+      },
+    ],
+    [
+      'documents',
+      async () => {
+        back();
+        await see('Recouvrement');
         await tap('Tous les documents');
         await see('Filtres');
       },

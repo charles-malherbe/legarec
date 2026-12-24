@@ -2,6 +2,7 @@ import { createContext, use, useCallback, useEffect, useMemo, useState, type Rea
 import { AccessibilityInfo, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError, OfflineError, troubleOf } from '../lib/client';
+import { RefusedError } from '../lib/refusals';
 import { Toggle } from './forms';
 import { Button, css, Fact, Field, Icon, Problem, Txt } from './kit';
 import { useColors } from './theme';
@@ -165,6 +166,7 @@ function ConfirmSheet(props: ConfirmRequest & { onClose: () => void }) {
 
 /** Why a change was not made. Without an answer, nobody knows: sent again as it is, it is still made once only. */
 export function failureText(error: unknown): string {
+  if (error instanceof RefusedError) return error.message;
   if (error instanceof OfflineError) return 'Le serveur n’a pas répondu. Vérifiez votre connexion, puis réessayez : l’action ne sera faite qu’une fois.';
   if (error instanceof ApiError && error.code === 'PROOF_REQUIRED') return 'Votre identité n’a pas été confirmée. Rien n’a été enregistré.';
   if (error instanceof ApiError && error.status === 409)

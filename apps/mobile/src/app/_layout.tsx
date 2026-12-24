@@ -95,6 +95,18 @@ function Pages() {
       <Stack.Screen name="creanciers/[id]" options={{ title: 'Créancier' }} />
       <Stack.Screen name="creanciers/nouveau" options={{ title: 'Nouveau créancier' }} />
       <Stack.Screen name="creanciers/modifier" options={{ title: 'Modifier le créancier' }} />
+      <Stack.Screen name="relances" options={{ title: 'Relances' }} />
+      <Stack.Screen name="echeanciers/index" options={{ title: 'Échéanciers' }} />
+      <Stack.Screen name="echeanciers/[id]" options={{ title: 'Échéancier' }} />
+      <Stack.Screen name="appels/index" options={{ title: 'Appels' }} />
+      <Stack.Screen name="appels/[id]" options={{ title: 'Appel' }} />
+      <Stack.Screen name="e-mails/index" options={{ title: 'E-mails' }} />
+      <Stack.Screen name="e-mails/[id]" options={{ title: 'E-mail' }} />
+      <Stack.Screen name="e-mails/nouveau" options={{ title: 'Nouveau message' }} />
+      <Stack.Screen name="sms/index" options={{ title: 'SMS' }} />
+      <Stack.Screen name="sms/[id]" options={{ title: 'Conversation' }} />
+      <Stack.Screen name="contentieux/index" options={{ title: 'Contentieux' }} />
+      <Stack.Screen name="contentieux/[id]" options={{ title: 'Procédure' }} />
     </Stack>
   );
 }

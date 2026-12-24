@@ -97,9 +97,11 @@ export function Button(props: {
   busy?: boolean;
   disabled?: boolean;
   hint?: string;
+  /** Read aloud instead of the label, which it starts with: « Reporter : Bâtiplus SAS » in a list. */
+  spoken?: string;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { label, onPress, icon, look = 'primary', busy = false, disabled = false, hint, style } = props;
+  const { label, onPress, icon, look = 'primary', busy = false, disabled = false, hint, spoken, style } = props;
   const colors = useColors();
   const LOOKS = {
     primary: { bg: colors.marine, border: colors.marine, fg: 'on-primary' },
@@ -112,6 +114,7 @@ export function Button(props: {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={spoken}
       accessibilityState={{ busy, disabled: busy || disabled }}
       accessibilityHint={hint}
       disabled={busy || disabled}

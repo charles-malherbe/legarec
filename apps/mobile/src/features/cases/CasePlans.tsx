@@ -1,23 +1,10 @@
-import { formatDate, formatExact, OPEN_PLAN_STATES, PLAN_STATE_LABELS, plansData, todayInParis, type CaseDetail, type PaymentPlan } from '@legarec/contracts';
-import { useState } from 'react';
+import { formatDate, formatExact, PLAN_STATE_LABELS, plansData, todayInParis, type CaseDetail, type PaymentPlan } from '@legarec/contracts';
 import { View } from 'react-native';
-import { useApi, useChange } from '../../lib/data';
-import { useConfirm, useToast } from '../../ui/feedback';
-import { Badge, Button, Card, css, Empty, Fact, Failure, Loading, Notice, Row, Txt } from '../../ui/kit';
-import type { Tone } from '../../ui/theme';
-import { nameOf, refusalOf } from './shared';
+import { useApi } from '../../lib/data';
+import { Badge, Button, Card, css, Empty, Fact, Failure, Loading, Row, Txt } from '../../ui/kit';
+import { installmentBadge, isOpen, paid, paidAmount, PLAN_TONE, remindable } from '../plans/plans';
+import { usePlanActions } from '../plans/usePlanActions';
 
-const TONE: Record<PaymentPlan['state'], Tone> = {
-  ON_TRACK: 'success',
-  DEFAULT: 'danger',
-  PENDING_MANAGER: 'warning',
-  WAITING_CREDITOR: 'info',
-  WAITING_DEBTOR: 'info',
-  DONE: 'neutral',
-  CANCELLED: 'neutral',
-  EXPIRED: 'warning',
-};
-const isOpen = (plan: PaymentPlan) => OPEN_PLAN_STATES.includes(plan.state);
 const start = (plan: PaymentPlan) => plan.installments[0]?.date ?? '';
 
 /** The plans of one case: the one that runs first, then the others from the newest. */
@@ -38,93 +25,31 @@ export function CasePlans({ data, onPropose }: { data: CaseDetail; onPropose: ()
   return (
     <>
       {plans.map((plan) => (
-        <Plan key={plan.id} plan={plan} debtor={nameOf(data)} onRevise={onPropose} />
+        <Plan key={plan.id} plan={plan} onRevise={onPropose} />
       ))}
       {propose}
     </>
   );
 }
 
-function Plan({ plan, debtor, onRevise }: { plan: PaymentPlan; debtor: string; onRevise: () => void }) {
-  const change = useChange();
-  const confirm = useConfirm();
-  const toast = useToast();
-  const [refusal, setRefusal] = useState('');
+function Plan({ plan, onRevise }: { plan: PaymentPlan; onRevise: () => void }) {
+  const { remind, cancel, discard } = usePlanActions();
   const today = todayInParis();
-  const paid = plan.installments.filter((item) => item.state === 'PAID');
-  const next = plan.installments.find((item) => item.state === 'UPCOMING');
-  const summary = `${formatExact(plan.total)} en ${plan.installments.length} mensualités`;
-  const state = { k: 'État', v: PLAN_STATE_LABELS[plan.state] };
-  const remind = (due: NonNullable<typeof next>) =>
-    confirm({
-      title: `Envoyer un rappel à ${debtor} ?`,
-      body: 'Un e-mail rappelle la prochaine échéance à l’adresse principale du dossier, avec le lien de l’espace paiement.',
-      confirmLabel: 'Envoyer le rappel',
-      details: [
-        { k: 'Débiteur', v: debtor },
-        { k: 'Échéance', v: `${due.number}/${plan.installments.length} · ${formatDate(due.date)} · ${formatExact(due.amount)}` },
-      ],
-      onConfirm: async () => {
-        setRefusal('');
-        try {
-          await change(`/payment-plans/${plan.id}/reminder`, { body: { number: due.number, amount: due.amount } });
-        } catch (error) {
-          const reason = refusalOf(error);
-          if (!reason) throw error;
-          return setRefusal(reason.text);
-        }
-        toast({ message: `Rappel de l’échéance envoyé à ${debtor} par e-mail.` });
-      },
-    });
-  const cancel = () =>
-    confirm({
-      tone: 'danger',
-      title: `Annuler l’échéancier de ${debtor} ?`,
-      body: 'Le plan est clos et les échéances restantes ne sont plus attendues. Les relances reprennent selon le scénario du créancier ; le créancier voit l’annulation dans son espace.',
-      confirmLabel: 'Annuler le plan',
-      cancelLabel: 'Garder le plan',
-      reasonLabel: 'Motif de l’annulation',
-      reasonPlaceholder: 'Ex. : paiement intégral reçu autrement, accord rompu par le débiteur…',
-      details: [{ k: 'Plan', v: `${summary} · ${paid.length} payée${paid.length > 1 ? 's' : ''}` }, state],
-      onConfirm: async (reason) => {
-        await change(`/payment-plans/${plan.id}/cancellation`, { body: { reason, version: plan.version } });
-        toast({ message: `Échéancier de ${debtor} annulé, les relances reprennent.` });
-      },
-    });
-  const discard = () =>
-    confirm({
-      tone: 'danger',
-      title: `Supprimer l’échéancier de ${debtor} ?`,
-      body: 'Ce plan n’a jamais été signé : il est effacé avec ses échéances. L’historique du dossier et le journal d’audit gardent la trace de sa suppression.',
-      confirmLabel: 'Supprimer l’échéancier',
-      cancelLabel: 'Garder l’échéancier',
-      details: [{ k: 'Plan', v: summary }, state],
-      onConfirm: async () => {
-        await change(`/payment-plans/${plan.id}/deletion`, { body: { version: plan.version } });
-        toast({ message: `Échéancier de ${debtor} supprimé.` });
-      },
-    });
   return (
     <Card
       title={isOpen(plan) ? 'Échéancier en cours' : `Échéancier du ${formatDate(start(plan))}`}
-      action={<Badge label={PLAN_STATE_LABELS[plan.state]} tone={TONE[plan.state]} />}
+      action={<Badge label={PLAN_STATE_LABELS[plan.state]} tone={PLAN_TONE[plan.state]} />}
     >
-      <Txt color="text-2">{summary}</Txt>
-      <Fact label="Payé" value={formatExact(paid.reduce((sum, item) => sum + item.amount, 0))} />
-      <Fact label="Mensualités payées" value={`${paid.length} sur ${plan.installments.length}`} />
+      <Txt color="text-2">
+        {formatExact(plan.total)} en {plan.installments.length} mensualités
+      </Txt>
+      <Fact label="Payé" value={formatExact(paidAmount(plan))} />
+      <Fact label="Mensualités payées" value={`${paid(plan)} sur ${plan.installments.length}`} />
       {plan.state === 'WAITING_DEBTOR' && !!plan.expiresOn && <Txt kind="small">Expire le {formatDate(plan.expiresOn)} s’il n’est pas signé.</Txt>}
       {!!plan.cancelReason && <Txt kind="small">Motif : {plan.cancelReason}</Txt>}
       <View>
         {plan.installments.map((item, index) => {
-          const late = item.state === 'UPCOMING' && item.date < today;
-          const [label, tone]: [string, Tone] =
-            item.state === 'PAID'
-              ? ['Payée', 'success']
-              : item.state === 'MISSED'
-                ? ['Impayée', 'danger']
-                : late
-                  ? ['En retard', 'warning']
-                  : ['À venir', 'neutral'];
+          const badge = installmentBadge(item, today);
           return (
             <Row key={item.number} last={index === plan.installments.length - 1}>
               <View style={css.grow}>
@@ -133,22 +58,19 @@ function Plan({ plan, debtor, onRevise }: { plan: PaymentPlan; debtor: string; o
                   {item.number}/{plan.installments.length} · {formatDate(item.date)}
                 </Txt>
               </View>
-              <Badge label={label} tone={tone} />
+              <Badge label={badge.label} tone={badge.tone} />
             </Row>
           );
         })}
       </View>
-      {!!refusal && <Notice tone="danger" text={`Le rappel n’est pas parti : ${refusal}.`} />}
       {plan.canAct && isOpen(plan) && (
         <>
-          {next && (plan.state === 'ON_TRACK' || plan.state === 'DEFAULT') && (
-            <Button look="secondary" label="Envoyer un rappel" onPress={() => remind(next)} />
-          )}
+          {remindable(plan) && <Button look="secondary" label="Envoyer un rappel" onPress={() => remind(plan)} />}
           <Button look="secondary" icon="edit" label="Modifier le plan" onPress={onRevise} />
-          {!plan.canDelete && <Button look="danger" label="Annuler le plan" onPress={cancel} />}
+          {!plan.canDelete && <Button look="danger" label="Annuler le plan" onPress={() => cancel(plan)} />}
         </>
       )}
-      {plan.canDelete && <Button look="danger" icon="trash" label="Supprimer l’échéancier" onPress={discard} />}
+      {plan.canDelete && <Button look="danger" icon="trash" label="Supprimer l’échéancier" onPress={() => discard(plan)} />}
     </Card>
   );
 }

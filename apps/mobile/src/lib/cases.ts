@@ -36,6 +36,12 @@ const PAGES = new Set([
   '/documents/rediger',
   '/documents/courriers',
   '/notifications',
+  '/relances',
+  '/echeanciers',
+  '/appels',
+  '/e-mails',
+  '/sms',
+  '/contentieux',
 ]);
 /** Where a link of the server leads in the application; null for a page that only the web portal has. */
 export function routeOf(href: string): string | null {
