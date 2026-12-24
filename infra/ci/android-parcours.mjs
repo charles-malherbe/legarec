@@ -89,13 +89,18 @@ const gone = async () => {
   throw new Error('No other application came in front.');
 };
 
-/** Hands over the last picture of the gallery. What Android answers is written down: it says why when nothing arrives. */
+/**
+ * Hands over the last picture of the gallery. What Android answers is written down: it says why when nothing arrives.
+ * An application that shares gives the right to read the file along with it. `am` gives it only for the address in `-d`,
+ * not for the one in the extras, which is the one that the application reads: hence both.
+ */
 const share = () => {
   const row = shell('content', 'query', '--uri', 'content://media/external/images/media', '--projection', '_id:_display_name');
   const id = /_id=(\d+), _display_name=courrier-recu\.png/u.exec(row)?.[1];
   if (!id) throw new Error(`The picture is not in the gallery: ${row.slice(0, 300)}`);
-  const file = ['--eu', 'android.intent.extra.STREAM', `content://media/external/images/media/${id}`, '--grant-read-uri-permission'];
-  console.log(shell('am', 'start', '-W', '-a', 'android.intent.action.SEND', '-t', 'image/png', ...file, app).trim());
+  const uri = `content://media/external/images/media/${id}`;
+  const file = ['-d', uri, '-t', 'image/png', '--eu', 'android.intent.extra.STREAM', uri, '--grant-read-uri-permission'];
+  console.log(shell('am', 'start', '-W', '-a', 'android.intent.action.SEND', ...file, app).trim());
 };
 
 const STEPS = {
