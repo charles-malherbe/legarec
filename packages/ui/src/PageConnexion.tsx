@@ -43,9 +43,41 @@ export const PORTAILS: Record<Portail, { domain: string; kicker: string; headlin
     ],
   },
 };
+const PILLS = ['Données hébergées en France', 'Conforme RGPD'];
+export interface PagePresentationProps {
+  children: ReactNode;
+  kicker: string;
+  headline: ReactNode;
+  features: Feature[];
+  /** The first one has the padlock. */
+  pills?: string[];
+  /** Beside the display buttons, at the top right. */
+  tools?: ReactNode;
+  footer: ReactNode;
+}
 /** `help`: false on the help page itself. */
 export function PageConnexion({ children, help = true }: { children: ReactNode; help?: boolean }) {
   const portal = PORTAILS[useContext(PortailContext)];
+  return (
+    <PagePresentation
+      kicker={portal.kicker}
+      headline={portal.headline}
+      features={portal.features}
+      tools={
+        help && (
+          <>
+            <span>Besoin d&apos;aide ?</span> <Link to={portal.help.href}>{portal.help.label}</Link>
+          </>
+        )
+      }
+      footer={<PiedDePage variant="integre" note="Blocage 15 min après 5 échecs · Déconnexion après 30 min d'inactivité" />}
+    >
+      {children}
+    </PagePresentation>
+  );
+}
+/** The two sides of the public screens: what Legarec offers on the left, what to do on the right (sign-in, Android application). */
+export function PagePresentation({ children, kicker, headline, features, pills = PILLS, tools, footer }: PagePresentationProps) {
   // Display choices are remembered on the device before login (no session yet), then kept in the profile.
   const [shown, show] = useAffichageAppareil();
   return (
@@ -54,12 +86,12 @@ export function PageConnexion({ children, help = true }: { children: ReactNode; 
         <Marque size="lg" />
         <div className={css.pitch}>
           <div className={css.headline}>
-            <span className={css.kicker}>{portal.kicker}</span>
+            <span className={css.kicker}>{kicker}</span>
             {/* The title of the page is the one of the form (h1); this line presents the portal. */}
-            <p className={css.tagline}>{portal.headline}</p>
+            <p className={css.tagline}>{headline}</p>
           </div>
           <ul className={css.features}>
-            {portal.features.map((item) => (
+            {features.map((item) => (
               <li key={item.title}>
                 <span className={css.featureIcon}>
                   <Icone icon={item.icon} size={18} color="var(--or)" />
@@ -73,27 +105,24 @@ export function PageConnexion({ children, help = true }: { children: ReactNode; 
           </ul>
         </div>
         <div className={css.pills}>
-          <span>
-            <Icone icon="lock" size={12} color="var(--or)" />
-            Données hébergées en France
-          </span>
-          <span>Conforme RGPD</span>
+          {pills.map((pill, index) => (
+            <span key={pill}>
+              {index === 0 && <Icone icon="lock" size={12} color="var(--or)" />}
+              {pill}
+            </span>
+          ))}
         </div>
       </section>
-      <AnnonceDePage section={portal.kicker} />
+      <AnnonceDePage section={kicker} />
       <main className={css.side}>
         <div className={css.tools}>
           <BoutonsAffichage value={shown} onChange={show} />
-          {help && (
-            <>
-              <span>Besoin d&apos;aide ?</span> <Link to={portal.help.href}>{portal.help.label}</Link>
-            </>
-          )}
+          {tools}
         </div>
         <div className={css.center}>
           <div className={css.form}>{children}</div>
         </div>
-        <PiedDePage variant="integre" note="Blocage 15 min après 5 échecs · Déconnexion après 30 min d'inactivité" />
+        {footer}
       </main>
     </div>
   );

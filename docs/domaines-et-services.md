@@ -7,6 +7,7 @@
 | `espace.legarec.fr` | Portail interne : collaborateurs (appels, SMS, e-mails, agenda, relances, historique des fichiers…) |
 | `partenaires.legarec.fr` | Portail créanciers : avancement des dossiers, dépôt de créances, transmission des pièces, accord sur les échéanciers |
 | `paiement.legarec.fr` | Espace débiteur : d'abord échanges avec les collaborateurs (messages, pièces), puis solde, échéancier, RIB et consignes pour les chèques ; liens des courriers et SMS |
+| `application.legarec.fr` | Page de l'application Android, pour les collaborateurs (24/12/2026) : `application.html` du conteneur de l'espace, sans compte ni donnée |
 | `api.legarec.fr` | API back-end (NestJS), seule porte d'accès aux données |
 | `mail.legarec.fr` | Envoi des e-mails automatiques (Resend) ; pas de réception |
 | `media.legarec.fr` | Fichiers publics (copie de `infra/media` servie par Caddy ; plus de bucket depuis le 11/12/2026) : `e-mails/v1/` et `e-mails/v2/` (logo d’en-tête des e-mails depuis le 14/12/2026), `marque/`, `documents-publics/` |
