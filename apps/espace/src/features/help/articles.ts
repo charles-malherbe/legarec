@@ -283,6 +283,60 @@ export const ARTICLES: Article[] = [
     updated: '23/12/2026',
   },
   {
+    slug: 'application-de-bureau',
+    category: 'start',
+    title: 'Utiliser l’application Windows ou Mac',
+    summary: 'Les mêmes écrans que l’espace, avec les notifications de votre ordinateur.',
+    audience: 'Tous',
+    screens: [{ label: 'Débiteurs', href: '/debiteurs' }],
+    sections: [
+      {
+        id: 'connexion',
+        title: 'Se connecter',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Vos identifiants, vos droits et vos dossiers sont ceux de l’espace : tout ce que vous faites dans l’application s’y retrouve, et inversement.',
+              'La clé de sécurité n’est pas proposée dans l’application : prenez le code de votre application d’authentification, ou un code de secours.',
+              'Comme dans l’espace, la session se ferme après 30 minutes sans activité. Les appels et les notifications reprennent quand vous vous reconnectez.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'notifications',
+        title: 'Recevoir les notifications',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Paiements et messages arrivent dans le centre de notifications de Windows ou de macOS. Cliquez sur la notification, ou sur « Ouvrir le dossier », pour aller à la page.',
+              'Fermer la fenêtre ne quitte pas Legarec : l’icône reste dans la zone de notification, en bas à droite sur Windows, en haut sur Mac. Son menu porte « Recherche rapide », « Ne pas déranger », « Lancer au démarrage » et « Quitter Legarec ».',
+              '« Ne pas déranger » range les notifications sans bruit ni bannière.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'fenetres',
+        title: 'Travailler avec plusieurs fenêtres',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Dans [Débiteurs](/debiteurs), un clic sur une ligne montre le dossier à droite ; un double-clic l’ouvre. Le bouton en haut du volet, ou le clic droit sur la ligne, l’ouvre dans sa propre fenêtre.',
+              'Ctrl + Alt + L (⌥ ⌘ L sur Mac) ouvre la recherche rapide depuis n’importe quelle application.',
+              'F5 relit les données de la page. Un fichier exporté va dans votre dossier Téléchargements.',
+            ],
+          },
+        ],
+      },
+    ],
+    related: ['decouvrir-legarec', 'recherche-et-raccourcis'],
+    updated: '24/12/2026',
+  },
+  {
     slug: 'recherche-et-raccourcis',
     category: 'start',
     title: 'Utiliser la recherche et les raccourcis clavier',
