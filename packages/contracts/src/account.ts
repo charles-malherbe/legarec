@@ -44,6 +44,8 @@ export const profileForm = z.object({
     .max(NUMBER_MAX, atMost(NUMBER_MAX))
     .refine((value) => value === '' || phoneE164(value) !== null, { error: 'Ce numéro de mobile n’est pas valide.' }),
 });
+/** The address Firebase gives to the application of one phone (24/12/2026): opaque, sent by the phone application alone. */
+export const pushDeviceForm = z.object({ token: z.string().regex(/^[\w:.-]{20,4096}$/u, { error: 'Adresse du téléphone illisible.' }) });
 const day = z.union([z.literal(''), z.iso.date()]);
 export const absenceForm = z
   .object({ substituteId: z.string().max(ID_MAX), from: day, to: day, autoReply: z.boolean() })

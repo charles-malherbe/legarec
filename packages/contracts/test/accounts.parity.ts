@@ -238,6 +238,8 @@ export const ACCOUNT_PARITY: Parity[] = [
     answer: refused('INVALID'),
   },
   { as: 'officer', request: 'PUT /account/notifications', body: { quietHours: false }, status: 204 },
+  // Accepted for a phone that opened a session alone, which these requests have not (push.test.ts).
+  { as: 'officer', request: 'PUT /account/push', body: { token: 'trop court' }, status: 422, answer: refused('INVALID') },
   {
     as: 'officer',
     request: 'PUT /account/password',

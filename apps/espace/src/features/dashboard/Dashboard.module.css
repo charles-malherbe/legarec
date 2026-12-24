@@ -107,14 +107,14 @@
 .list li {
   border-top: 1px solid var(--border);
 }
+.list li:nth-child(even) {
+  background: var(--surface-2);
+}
 .priority {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
   padding: var(--sp-3) var(--sp-5);
-}
-.priority[data-done] {
-  background: var(--surface-2);
 }
 .priority[data-done] .title {
   text-decoration: line-through;

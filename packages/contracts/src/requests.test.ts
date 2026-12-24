@@ -164,6 +164,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /account/vault': [{ name: 'Impôts', site: 'https://www.impots.gouv.fr', login: 'cabinet', password: 'valeur-fictive-de-test', note: '' }],
     'PUT /account/vault/:id': [{ name: 'Impôts', site: '', login: '', password: 'valeur-fictive-de-test', note: 'Compte du cabinet' }],
     'POST /auth/unlock': [{ code: '1234' }],
+    'PUT /account/push': [{ token: 'telephone-de-test:APA91b_valeur-fictive' }],
     'PUT /account/notifications': [
       { dailySummary: true },
       { quietHours: false },

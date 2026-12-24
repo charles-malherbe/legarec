@@ -36,8 +36,12 @@
   /* As in the mockup, the first line too: the list starts one pixel lower. */
   border-top: 1px solid var(--surface-3);
 }
-.items > li[data-unread] {
+.items > li:nth-child(even) {
   background: var(--surface-2);
+}
+/* Blue, as the grey is now that of one row in two (24/12/2026). */
+.items > li[data-unread] {
+  background: var(--bleu-pale);
   box-shadow: inset 3px 0 0 var(--marine);
 }
 .mark {

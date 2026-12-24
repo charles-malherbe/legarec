@@ -121,6 +121,49 @@ const STEPS = {
       },
     ],
     [
+      // Allowed beforehand: the question of Android is written in the language of the phone.
+      'notifications',
+      async () => {
+        shell('pm', 'grant', app, 'android.permission.POST_NOTIFICATIONS');
+        await tap('Notifications');
+        await see('Être prévenu sur ce téléphone');
+        picture('notifications-proposees');
+        await tap('Activer les notifications');
+        await wait(3000);
+        if (shows('Activer les notifications')) throw new Error('Still proposed once turned on.');
+        back();
+        await see('Bonjour Camille');
+        shell('cmd', 'statusbar', 'expand-notifications');
+        await see('Les notifications sont activées');
+        picture('volet');
+        // Touched, it opens the page, and the phone no longer shows it.
+        await tap('Les notifications sont activées');
+        await see('Non lue');
+        picture('notifications-ouvertes');
+        await wait(1500);
+        shell('cmd', 'statusbar', 'expand-notifications');
+        await wait(2000);
+        if (shows('Les notifications sont activées')) throw new Error('Still shown by the phone once read.');
+        shell('cmd', 'statusbar', 'collapse');
+        await wait(1000);
+        back();
+        await see('Bonjour Camille');
+      },
+    ],
+    [
+      // The demonstration needs no network, but says as the real one that the phone has lost it.
+      'hors-connexion',
+      async () => {
+        shell('cmd', 'connectivity', 'airplane-mode', 'enable');
+        await see('Hors connexion', 40);
+        picture('hors-connexion-bandeau');
+        shell('cmd', 'connectivity', 'airplane-mode', 'disable');
+        for (let tries = 0; tries < 40 && shows('Hors connexion'); tries += 1) await wait(1000);
+        if (shows('Hors connexion')) throw new Error('Still « Hors connexion » once the network is back.');
+        await see('Bonjour Camille');
+      },
+    ],
+    [
       'recherche',
       async () => {
         await tap('Rechercher un débiteur');

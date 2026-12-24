@@ -3,6 +3,7 @@ import {
   NOTIFICATION_KINDS,
   phoneText,
   profileForm,
+  pushDeviceForm,
   ROLE_LABELS,
   ownRoleBody,
   unlockCodeBody,
@@ -118,6 +119,17 @@ export const accountHandlers = [
       Object.assign(own(session), (await request.json()) as Partial<AccountData>);
       return done();
     }),
+  ),
+  // « Sur ce téléphone », in the phone application alone: nothing is ever sent from here.
+  http.put(
+    '/api/account/push',
+    guarded<Info>(staff, async ({ request }) =>
+      pushDeviceForm.safeParse(await request.json()).success ? done() : HttpResponse.json({ code: 'INVALID', fields: ['token'] }, { status: 422 }),
+    ),
+  ),
+  http.delete(
+    '/api/account/push',
+    guarded(staff, () => done()),
   ),
   http.put(
     '/api/account/password',

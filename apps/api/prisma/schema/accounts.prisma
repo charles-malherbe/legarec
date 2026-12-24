@@ -247,6 +247,10 @@ model UserSession {
   revokedAt          DateTime?     @map("revoked_at") @db.Timestamptz(3)
   /// Locked by « Verrouiller » or after thirty minutes: only the code of the account opens it again.
   lockedAt           DateTime?     @map("locked_at") @db.Timestamptz(3)
+  /// The phone that opened this session, told by Firebase of what is new (24/12/2026). Through functions alone.
+  pushTokenHash      Bytes?        @unique @map("push_token_hash")
+  pushTokenCipher    Bytes?        @map("push_token_cipher")
+  pushSince          DateTime?     @map("push_since") @db.Timestamptz(3)
 
   user   User        @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tokens AuthToken[]
@@ -364,6 +368,8 @@ model Notification {
   createdAt DateTime         @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
   readAt    DateTime?        @map("read_at") @db.Timestamptz(3)
   emailedAt DateTime?        @map("emailed_at") @db.Timestamptz(3)
+  /// Told to the phones of the person, once (24/12/2026).
+  pushedAt  DateTime?        @map("pushed_at") @db.Timestamptz(3)
 
   user   User           @relation("recipient", fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   actor  User?          @relation("actor", fields: [actorId], references: [id], onDelete: NoAction, onUpdate: NoAction)

@@ -1,11 +1,13 @@
 import { AndroidConfig, withAndroidManifest, withDangerousMod, withMainActivity, withMainApplication, type ConfigPlugin } from 'expo/config-plugins';
 import type { ExpoConfig } from 'expo/config';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** The demonstration: another application, beside the real one, with invented data and no server. */
 const demo = process.env.EXPO_PUBLIC_DEMO === '1';
 const NIGHT = '#001B4D';
+/** The Firebase project of the firm, once it exists: without it the application is built all the same, and no phone is told. */
+const firebase = !demo && existsSync(join(__dirname, 'google-services.json'));
 
 /** No debtor on the thumbnail of the recent applications (Android 13 and later). A screenshot stays possible. */
 const withPrivateRecents: ConfigPlugin = (config) =>
@@ -112,6 +114,9 @@ const withShortcuts: ConfigPlugin = (config) => {
   return withAndroidManifest(written, (mod) => {
     const activity = AndroidConfig.Manifest.getMainActivityOrThrow(mod.modResults) as AndroidConfig.Manifest.ManifestActivity & { 'meta-data'?: object[] };
     activity['meta-data'] = [...(activity['meta-data'] ?? []), { $: { 'android:name': 'android.app.shortcuts', 'android:resource': '@xml/shortcuts' } }];
+    // Firebase gives no address to a phone before the person asks for notifications.
+    const application = AndroidConfig.Manifest.getMainApplicationOrThrow(mod.modResults);
+    AndroidConfig.Manifest.addMetaDataItemToMainApplication(application, 'firebase_messaging_auto_init_enabled', 'false');
     // The camera photographs a page; a tablet without one still gets the application from Google Play.
     mod.modResults.manifest['uses-feature'] = [
       ...(mod.modResults.manifest['uses-feature'] ?? []),
@@ -174,7 +179,8 @@ const config: ExpoConfig = {
   android: {
     // Never changes after the first sending to Google Play (question 530).
     package: demo ? 'fr.legarec.espace.demo' : 'fr.legarec.espace',
-    versionCode: 2,
+    versionCode: 3,
+    ...(firebase ? { googleServicesFile: './google-services.json' } : {}),
     allowBackup: false,
     intentFilters: demo
       ? []
@@ -193,6 +199,9 @@ const config: ExpoConfig = {
       'android.permission.WRITE_EXTERNAL_STORAGE',
       'android.permission.SYSTEM_ALERT_WINDOW',
       'android.permission.VIBRATE',
+      // Nothing is planned on the phone: the server decides when to tell it.
+      'android.permission.RECEIVE_BOOT_COMPLETED',
+      'android.permission.ACCESS_WIFI_STATE',
     ],
   },
   ios: { bundleIdentifier: 'fr.legarec.espace', supportsTablet: true },
@@ -205,6 +214,7 @@ const config: ExpoConfig = {
       { cameraPermission: 'Pour photographier un document et l’ajouter à un dossier.', microphonePermission: false, photosPermission: false },
     ],
     ['expo-sharing', { ios: { enabled: false }, android: { enabled: true, singleShareMimeTypes: HANDED, multipleShareMimeTypes: HANDED } }],
+    ['expo-notifications', { icon: './assets/notification.png', color: NIGHT, defaultChannel: 'legarec' }],
     ['expo-splash-screen', { image: './assets/foreground.png', imageWidth: 200, backgroundColor: NIGHT }],
     ['expo-build-properties', { android: { minSdkVersion: 26, enableMinifyInReleaseBuilds: true, enableShrinkResourcesInReleaseBuilds: true } }],
   ],

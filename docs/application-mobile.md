@@ -71,7 +71,8 @@ Y restent sur le site :
 - **Photographier un document** : l'appareil photo du téléphone, autorisé au premier usage. La photo reste en mémoire, sans le lieu, l'appareil ni l'heure (`src/lib/photo.ts`) ; sa copie est effacée aussitôt.
 - **Après un appel** passé depuis un dossier, l'application propose de noter le résultat (`src/features/cases/AfterCall.tsx`) : fiche d'appel si le débiteur est à appeler aujourd'hui, note, échéancier ou paiement. Android ne dit pas si l'appel a eu lieu : rien n'est écrit sans la personne.
 - **Vibration légère** à la fin d'une action, à un refus et à la sélection par appui long (`src/lib/feel.ts`), selon les réglages du téléphone et sans autorisation.
-- **Notifications** : pas encore. Il faut un projet Firebase au nom du cabinet.
+- **Notifications** (`src/lib/push.ts`) : proposées une fois sur la page Notifications, puis réglées dans Mon compte › Notifications, « Sur ce téléphone ». Elles arrivent même application fermée, et disent ce qui s'est passé, jamais qui, quel dossier ni combien. Toucher l'une d'elles ouvre la page Notifications, après le verrouillage s'il y a lieu. Elles suivent « Dans l'app » et « Ne pas déranger », et s'arrêtent dès que la session est fermée, ici ou depuis « Sessions actives ». **Rien n'arrive tant que le cabinet n'a pas de projet Firebase** : voir « Firebase » plus bas.
+- **Hors connexion** (`src/features/Offline.tsx`) : un bandeau le dit ; au retour du réseau, ce qui est à l'écran est relu tout seul. Les compteurs et la cloche sont relus chaque minute quand l'application est devant, sans prolonger la session (`useShell`).
 
 ## Démonstration
 `EXPO_PUBLIC_DEMO=1` construit « Legarec démo » (`fr.legarec.espace.demo`), qui s'installe à côté de la vraie : le serveur simulé de l'espace (`apps/espace/src/mocks`) tourne dans l'application, avec des dossiers inventés, sans réseau. Les e-mails transactionnels n'y sont pas. Il est absent de la vraie application (`metro.config.cjs`). Code de verrouillage : 2580.
@@ -88,6 +89,15 @@ pnpm --filter @legarec/mobile run prebuild
 ```
 
 puis `./gradlew :app:assembleRelease` dans `apps/mobile/android`. Icône : `node scripts/icones-android.mjs`.
+
+## Firebase (notifications)
+Sans lui, l'application se construit et marche : elle répond seulement « Les notifications ne sont pas encore disponibles sur ce téléphone. » Une seule fois, le cabinet :
+
+1. Crée un projet sur `console.firebase.google.com`, avec le compte Google du cabinet, **sans Google Analytics**.
+2. Y ajoute une application Android, identifiant `fr.legarec.espace`, puis télécharge `google-services.json`. Ce fichier va dans `apps/mobile/` avant de construire une nouvelle version : il finit dans l'application, ce n'est pas un secret. La démonstration n'en a pas.
+3. Crée la clé du serveur : Paramètres du projet › Comptes de service › Générer une nouvelle clé privée. **Celle-ci est un secret** : un Directeur ou un Développeur colle le contenu du fichier dans Paramètres techniques › Secrets et clés, ligne « Firebase (notifications des téléphones) », puis efface le fichier. Jamais dans Git, GitHub ni un message.
+
+Le worker de production envoie chaque minute ce qui est nouveau et non lu (`apps/api/src/modules/push`). Google voit l'adresse du téléphone et la phrase neutre, rien d'autre.
 
 ## Publier sur Google Play (lot 8)
 Rien n'est envoyé à Google sans l'accord du cabinet. L'application vise Android 16 (niveau 36), exigé par Google Play depuis le 31/08/2026.

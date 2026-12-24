@@ -104,6 +104,9 @@
 .guards > li:first-child {
   border-top: 0;
 }
+.guards > li:nth-child(even) {
+  background: var(--surface-2);
+}
 .guardIcon {
   border-radius: var(--r-full);
   background: var(--success-bg);

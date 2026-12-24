@@ -179,6 +179,9 @@
 .activity li:first-child {
   border-top: 0;
 }
+.activity li:nth-child(even) {
+  background: var(--surface-2);
+}
 .activity time,
 .activity .when {
   margin-left: auto;

@@ -1,17 +1,23 @@
-import { shellData, type Notification } from '@legarec/contracts';
+import { type Notification } from '@legarec/contracts';
+import { useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ScrollView, RefreshControl, View } from 'react-native';
 import { z } from 'zod';
 import { api } from '../lib/api';
-import { useApi } from '../lib/data';
+import { useShell } from '../lib/data';
 import { open } from '../lib/open';
+import { clear } from '../lib/push';
+import { PhoneNoticesOffer } from '../features/account/PhoneNotices';
 import { Badge, Button, Card, css, Empty, Failure, Icon, Loading, Row, Txt } from '../ui/kit';
 import type { IconName } from '../ui/icons';
 
 const ICON: Record<Notification['kind'], IconName> = { PAYMENT: 'euro', MESSAGE: 'message', DEADLINE: 'scale', CREDITOR: 'building', SYSTEM: 'bell' };
 export default function Notifications() {
   const client = useQueryClient();
-  const { data, isPending, isRefetching, error, refetch } = useApi(shellData, '/shell');
+  const { data, isPending, isRefetching, error, refetch } = useShell();
+  // Read here: the phone no longer shows them.
+  useFocusEffect(useCallback(() => void clear(), []));
   const read = useMutation({
     mutationFn: (ids: string[]) => api(z.undefined(), '/notifications/read', { method: 'POST', body: { ids } }),
     onSettled: () => client.invalidateQueries({ queryKey: ['/shell'] }),
@@ -24,6 +30,7 @@ export default function Notifications() {
       contentContainerStyle={css.page}
       refreshControl={<RefreshControl refreshing={isRefetching && !read.isPending} onRefresh={() => void refetch()} />}
     >
+      <PhoneNoticesOffer />
       {data.notifications.length === 0 ? (
         <Empty icon="bell" title="Aucune notification" />
       ) : (

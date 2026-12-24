@@ -1,6 +1,6 @@
 import { canAccessBilling, caseChoices, caseList, depositsData, directs, fullName, personName, type CaseFilter, type CaseListItem } from '@legarec/contracts';
 import { router, useLocalSearchParams } from 'expo-router';
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Chosen } from '../../features/Chosen';
 import { PagedList } from '../../features/PagedList';
@@ -87,7 +87,11 @@ export default function Cases() {
   const group = useGroupActions(chosen, (ids) => setSelected(ids.length ? ids : null));
   /** The Director chooses the cases they act on; the manager with the delegation, the ones they read, to assign them. */
   const selectable = (item: CaseListItem) => (groups ? item.canAct : mayAssign);
-  const toggle = (id: string) => setSelected((current) => (current?.includes(id) ? current.filter((other) => other !== id) : [...(current ?? []), id]));
+  // The same one from a keystroke to the next: the lines already on the screen are not drawn again.
+  const toggle = useCallback(
+    (id: string) => setSelected((current) => (current?.includes(id) ? current.filter((other) => other !== id) : [...(current ?? []), id])),
+    [],
+  );
   const tabs = manages && first?.counts.unassigned ? [...FILTERS, { value: 'unassigned' as const, label: 'Sans gestionnaire' }] : FILTERS;
   const active = Object.values(filters).filter((value) => value !== 'all').length;
   const narrow = (apply: () => void) => {
