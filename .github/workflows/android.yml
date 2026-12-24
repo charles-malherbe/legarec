@@ -1,0 +1,63 @@
+name: android
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/android.yml'
+      - 'apps/mobile/**'
+      - 'infra/ci/android*'
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  # The real application and the demonstration, each built then walked through on an emulator. No secret here: they are signed
+  # with the public key of the trials, and Google Play gets its own file (docs/application-mobile.md). Actions are named by
+  # their digest, as in verifier.yml.
+  phone:
+    name: ${{ matrix.kind }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { kind: real, demo: '0' }
+          - { kind: demo, demo: '1' }
+    env:
+      EXPO_PUBLIC_DEMO: ${{ matrix.demo }}
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      # The simulated server of the demonstration is the one of the web portal.
+      - run: pnpm install --frozen-lockfile --filter '@legarec/mobile...' --filter '@legarec/espace...'
+      - run: pnpm --filter @legarec/mobile run prebuild
+      # After the project is written: its cache is named after the Gradle files.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      # The phones (arm64) and the emulator (x86_64).
+      - run: ./gradlew --no-daemon :app:assembleRelease -x lintVitalRelease -PreactNativeArchitectures=arm64-v8a,x86_64 -Dorg.gradle.jvmargs=-Xmx4g
+        working-directory: apps/mobile/android
+      - run: mv apps/mobile/android/app/build/outputs/apk/release/app-release.apk legarec-${{ matrix.kind }}.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: legarec-${{ matrix.kind }}
+          path: legarec-${{ matrix.kind }}.apk
+          retention-days: 14
+      - run: infra/ci/android.sh ${{ matrix.kind }} legarec-${{ matrix.kind }}.apk
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ecrans-${{ matrix.kind }}
+          path: /tmp/ecrans/
+          retention-days: 14

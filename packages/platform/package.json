@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./naf": "./src/naf.ts",
+    "./publicData": "./src/publicData.ts",
     "./naf2025": "./src/naf2025.ts",
     "./*": "./src/*"
   },

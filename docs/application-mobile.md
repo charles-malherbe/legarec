@@ -1,0 +1,119 @@
+# Application pour téléphone
+
+`apps/mobile` : l'espace des collaborateurs dans une application Android (`fr.legarec.espace`), puis iPhone, faite avec React Native et Expo (SDK 58). Elle a ses propres écrans et parle directement à l'API.
+
+## Lien avec le serveur
+- Une seule adresse : `https://api.legarec.fr/staff` (`src/lib/api.ts`), jamais PostgreSQL. L'API décide des droits et tient le journal, comme pour le site.
+- **Session** : le cookie HttpOnly de l'API, gardé par Android dans l'espace privé de l'application. Aucune ligne de l'application ne le lit. Mêmes durées que sur le site : 30 minutes sans activité, 12 heures au plus, puis code à 4 chiffres ou connexion. Sans « Rester connecté », c'est cette durée qui ferme la session, pas la fermeture de l'application.
+- Chaque requête porte l'origine de l'espace, sans laquelle l'API refuse toute modification, et `LegarecApp/<version>` : la session s'appelle « Application Legarec · Android » dans Mon compte.
+- **Réponses** : lues avec les schémas de `packages/contracts`. Une réponse inconnue affiche « Application à mettre à jour ».
+- **Version minimale** : `MOBILE_MINIMUM` (`packages/contracts/src/mobile.ts`). L'augmenter quand un changement de l'API rend illisible une version déjà installée : l'API lui répond alors 426. L'augmenter **après** la mise à disposition de la nouvelle version, jamais avant.
+
+## Données
+- En mémoire seulement : effacées à la déconnexion, au verrouillage et à la fermeture. Rien hors ligne, ni sauvegarde Android, ni image dans les applications récentes (Android 13 et plus).
+- Une recherche part dans le corps de la requête, jamais dans l'adresse.
+
+## Écrans
+Routes dans `src/app` (Expo Router), éléments communs dans `src/ui/kit.tsx`, couleurs reprises de `tokens.css` (un test les compare), icônes Tabler par `src/ui/icons.ts`. Une page que l'application n'a pas encore s'ouvre dans le navigateur (`routeOf` dans `src/lib/cases.ts` : y ajouter chaque nouvelle page). Lots : `PLAN.md`, « Application Android de l'espace ».
+
+La clé de sécurité n'est pas lue par l'application : à la connexion, prendre le code de l'application d'authentification ou un code de secours.
+
+Le menu (`src/lib/menu.ts`) reprend les groupes, les libellés et l'ordre du site. Une page s'y ouvre dans l'application dès qu'elle est dans `PAGES` (`src/lib/cases.ts`) ; sinon elle porte l'icône de lien extérieur et s'ouvre dans le navigateur, après confirmation.
+
+## Modifier
+- Une modification passe par `useChange()` (`src/lib/data.ts`) : une clé d'idempotence, gardée si le résultat est inconnu, puis les données affichées sont relues. Une preuve d'identité demandée par l'API est demandée une fois, puis la modification repart.
+- Formulaires dans `Sheet`, confirmation dans `useConfirm()` (`src/ui/feedback.tsx`), avec les mêmes textes, détails et refus que le site. Un envoi, un paiement ou un changement d'état est toujours confirmé.
+- Un document est écrit dans le dossier privé de l'application, ouvert par la feuille de partage d'Android, puis effacé à la fermeture de la session.
+- Le code d'accès du débiteur est lu à part et oublié avec la fiche. Le lien partagé ne le contient jamais.
+
+Restent sur le site pour un dossier : résumé et rédaction par l'IA, demande RGPD, « Préparer le dossier pour le créancier », ajout de factures.
+
+Restent sur le site pour le portefeuille : colonnes proposées par l'IA à l'import, téléchargement de plusieurs documents à la fois (Android n'en ouvre qu'un), aperçu fidèle d'un courrier (l'application en montre le texte ; le PDF s'ouvre depuis Documents).
+
+Le moteur d'Android (Hermes) n'a pas toutes les fonctions d'un navigateur : `src/lib/engine.ts` ajoute celles qui manquent.
+
+Travail du jour (Relances, Échéanciers, Appels, E-mails, SMS, Contentieux) :
+- « Appeler » ouvre le téléphone de l'appareil : l'appel ne passe pas par 3CX, il n'est ni enregistré ni compté par lui. La fiche d'appel le remplace.
+- Un e-mail ou un SMS reçu est affiché en texte : jamais de HTML, jamais d'image chargée.
+- `useKeepTyped()` (`src/features/useKeepTyped.ts`) fait confirmer « Retour » tant qu'un texte n'est ni envoyé ni enregistré.
+
+Y restent sur le site : IA, grille et glisser-déposer du calendrier, exports, relances groupées des échéanciers, journal des enregistrements, commandes de 3CX, mise en forme et tableau récapitulatif d'un e-mail.
+
+Pilotage (Rapports, Équipe, Facturation, Trésorerie, Enrichissement) :
+- `Allowed` et `canOpen()` (`src/lib/access.ts`) ferment une page au rôle qui n'y a pas droit, comme le site ; `Page` avec `director` affiche « Pour le compte du Directeur ».
+- Enrichissement et Équipe ne sont dans aucun menu, comme sur le site : la recherche les ouvre par leur nom.
+- « Préparer l'avoir » passe la facture et le motif en mémoire (`handOver()`), jamais dans une adresse.
+- Les graphiques sont des barres simples (`src/ui/charts.tsx`), avec les chiffres écrits.
+
+Restent sur le site pour le pilotage : calendrier d'activité d'un collaborateur (l'application donne six mois, mois par mois), écoute des enregistrements d'appels, contrôle de l'adresse e-mail d'un invité, objectifs de l'équipe, journal d'audit, délégations (Paramètres), aperçu d'un document de facturation pendant la saisie, virements d'exemple à pointer quand la banque est en mode « Simulé ».
+
+Réglages (Mon compte, Aide, Paramètres, Paramètres techniques, modèles) :
+- **Aucun secret** sur le téléphone. Secrets et clés, comptes de service et mots de passe des boîtes n'y montrent que leur état, avec un lien vers le site. La clé de la double authentification et les codes de secours sont affichés à leur création seulement, gardés en mémoire et perdus dès que l'écran se ferme.
+- Les articles d'aide et la liste des champs de fusion sont ceux du site (`apps/espace/src/features/help/articles.ts`, `templates/mergeFieldsText.ts`), importés tels quels. Les autres textes de Paramètres sont recopiés dans `src/features/settings` : un texte changé sur le site se change aussi là.
+- Un modèle se modifie partie par partie, en texte, avec les contrôles de l'API. Son aperçu en montre les mots (`wordsOf`), jamais la page HTML ; la mise en page se voit dans le PDF.
+- Les règles d'enregistrement d'une section (confirmation, « Annuler ») sont dans `src/features/settings/form.ts`.
+
+Y restent sur le site :
+- **Mon compte** : clé de sécurité, QR code (la clé est donnée en texte), densité des tableaux, « Mode malvoyant » et autres réglages d'affichage.
+- **Aide** : raccourcis clavier.
+- **Paramètres techniques** : saisir, renouveler ou révoquer une clé, comptes de service, créer une boîte, changer son mot de passe, étapes du départ d'un collaborateur.
+- **Modèles** : importer un fichier, modifier un e-mail transactionnel (Handlebars), aperçu fidèle d'un e-mail.
+
+## Fonctions du téléphone
+- **Empreinte ou visage** (`src/lib/biometrics.ts`) : proposé sur l'écran de verrouillage, jamais imposé. Le code à 4 chiffres, une fois accepté par l'API, est gardé chiffré dans le coffre d'Android (Keystore) et rendu seulement à l'empreinte ou au visage de la personne. L'API vérifie toujours le code. Il est effacé à la déconnexion, à la fin de la session, si le code a changé, ou depuis Menu › Session. Ajouter une empreinte au téléphone le rend illisible : le code est redemandé.
+- **Liens des e-mails** (`app.config.ts`, `src/app/+native-intent.ts`) : seulement vers les pages que l'application possède, sans leurs paramètres ; jamais l'activation d'un compte ni un nouveau mot de passe. Android ne les confie à l'application qu'une fois `https://espace.legarec.fr/.well-known/assetlinks.json` en ligne, avec l'empreinte de la clé de Google Play (lot 8) ; d'ici là, ils s'ouvrent dans le navigateur.
+- **Tablette et téléphone couché** (`src/ui/gutter.ts`) : le contenu reste au milieu, sur 760 points au plus.
+- **Notifications** : pas encore. Il faut un projet Firebase au nom du cabinet.
+
+## Démonstration
+`EXPO_PUBLIC_DEMO=1` construit « Legarec démo » (`fr.legarec.espace.demo`), qui s'installe à côté de la vraie : le serveur simulé de l'espace (`apps/espace/src/mocks`) tourne dans l'application, avec des dossiers inventés, sans réseau. Les e-mails transactionnels n'y sont pas. Il est absent de la vraie application (`metro.config.cjs`). Code de verrouillage : 2580.
+
+## Construire
+`android/` est écrit par Expo à partir de `app.config.ts` : jamais modifié à la main, jamais dans Git.
+
+GitHub Actions (`.github/workflows/android.yml`) construit les deux applications sur chaque pull request qui touche `apps/mobile`, puis les parcourt sur un téléphone simulé (`infra/ci/android-parcours.mjs`). Artefacts : `legarec-real` et `legarec-demo` (à installer), `ecrans-…` (images). La vraie application n'y lit que la page de connexion : personne ne s'y connecte.
+
+Sur un poste avec Android Studio :
+
+```bash
+pnpm --filter @legarec/mobile run prebuild
+```
+
+puis `./gradlew :app:assembleRelease` dans `apps/mobile/android`. Icône : `node scripts/icones-android.mjs`.
+
+## Publier sur Google Play (lot 8)
+Rien n'est envoyé à Google sans l'accord du cabinet. L'application vise Android 16 (niveau 36), exigé par Google Play depuis le 31/08/2026.
+
+### Ce que fait le cabinet, une seule fois
+1. **Compte développeur** au nom du cabinet, de type organisation, sur `play.google.com/console` : numéro D-U-N-S et frais d'inscription.
+2. **Clé d'importation**, sur l'ordinateur d'un Directeur ou du Développeur, avec une copie en lieu sûr. Jamais dans Git, GitHub Actions ni sur le serveur :
+
+```bash
+keytool -genkeypair -keystore legarec-importation.jks -alias legarec -keyalg RSA -keysize 4096 -validity 10000
+```
+
+3. Dans la Play Console : créer l'application « Legarec », accepter la signature par Google Play, puis inviter les collaborateurs au **test interne** (100 personnes au plus, question 531).
+
+### À chaque version
+1. Augmenter `versionCode` (et `version`) dans `apps/mobile/app.config.ts`.
+2. GitHub › Actions › `android-play` › Run workflow, puis télécharger `legarec-play`.
+3. Le signer sur l'ordinateur qui a la clé (`scripts/signer-android.sh legarec-play.aab legarec-importation.jks`, JDK 17 ou plus).
+4. Déposer `legarec-play-signe.aab` dans le test interne.
+
+### Liens des e-mails
+La Play Console donne l'empreinte SHA-256 de la clé de signature (Intégrité de l'application). Elle va dans `apps/espace/public/.well-known/assetlinks.json`, à créer à ce moment-là : l'adresse existe seulement une fois le fichier en ligne.
+
+### Fiche
+| Champ | Texte |
+|---|---|
+| Nom | Legarec |
+| Description courte | L'espace du cabinet Legarec sur téléphone, réservé à ses collaborateurs. |
+| Description complète | Legarec est un cabinet de recouvrement amiable. Cette application est réservée à ses collaborateurs : elle ouvre leurs dossiers, relances, appels, messages et rapports, avec les mêmes droits que l'espace en ligne. Un compte ouvert par le cabinet est nécessaire. |
+| Catégorie | Professionnel |
+| Règles de confidentialité | `https://espace.legarec.fr/confidentialite` |
+| Publicité, achats intégrés | Aucun |
+
+La « Sécurité des données » n'est pas demandée pour un test interne. Pour une fiche publique, il faudra la remplir et donner à Google un compte de démonstration, sans données réelles.
+
+## iPhone, ensuite
+Le même code. Il faut un Mac avec Xcode, un compte Apple Developer, et l'équivalent iPhone de l'image masquée dans les applications récentes.

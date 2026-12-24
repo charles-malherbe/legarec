@@ -1,3 +1,5 @@
+import { MOBILE_AGENT } from '@legarec/contracts';
+
 export interface Device {
   label: string;
   mobile: boolean;
@@ -22,6 +24,9 @@ const SYSTEMS: [RegExp, string, boolean][] = [
 
 /** What the holder recognises: « Chrome · Windows ». Nothing else of the header is kept. */
 export function deviceOf(userAgent: string): Device {
+  // The phone application (24/12/2026) says its own name: « Application Legarec · Android ».
+  const phone = MOBILE_AGENT.exec(userAgent)?.[4];
+  if (phone) return { label: `Application Legarec · ${phone}`, mobile: true };
   const browser = BROWSERS.find(([pattern]) => pattern.test(userAgent))?.[1] ?? 'Navigateur';
   const system = SYSTEMS.find(([pattern]) => pattern.test(userAgent));
   return { label: `${browser} · ${system?.[1] ?? 'appareil inconnu'}`, mobile: system?.[2] ?? false };

@@ -1,0 +1,309 @@
+import { canAccessBilling, caseChoices, caseList, depositsData, directs, fullName, personName, type CaseFilter, type CaseListItem } from '@legarec/contracts';
+import { router, useLocalSearchParams } from 'expo-router';
+import { memo, useEffect, useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { Chosen } from '../../features/Chosen';
+import { PagedList } from '../../features/PagedList';
+import { useGroupActions } from '../../features/portfolio/useGroupActions';
+import { count, debtorName, euros, late, STATUS_TONE } from '../../lib/cases';
+import { useApi, usePages } from '../../lib/data';
+import { openFile } from '../../lib/files';
+import { counted } from '../../lib/groups';
+import { useUser } from '../../lib/session';
+import { useDebounced } from '../../lib/useDebounced';
+import { failureText, Sheet, useToast } from '../../ui/feedback';
+import { Select } from '../../ui/forms';
+import { Badge, Button, Chips, css, Icon, Notice, SearchField, Txt } from '../../ui/kit';
+import { useColors } from '../../ui/theme';
+
+const FILTERS: { value: CaseFilter; label: string }[] = [
+  { value: 'all', label: 'Tous' },
+  { value: 'overdue', label: 'En retard' },
+  { value: 'reminder', label: 'En relance' },
+  { value: 'promise', label: 'Promesse / échéancier' },
+  { value: 'dispute', label: 'Contestés / bloqués' },
+  { value: 'settled', label: 'Réglés' },
+];
+
+const AGES = [
+  { value: 'all', label: 'Toute ancienneté' },
+  { value: '0-30', label: '0 – 30 j' },
+  { value: '31-60', label: '31 – 60 j' },
+  { value: '61-90', label: '61 – 90 j' },
+  { value: '90+', label: '+ 90 j' },
+];
+const SCORES = [
+  { value: 'all', label: 'Tout score de risque' },
+  { value: 'LOW', label: 'Faible' },
+  { value: 'MEDIUM', label: 'Moyen' },
+  { value: 'HIGH', label: 'Élevé' },
+  { value: 'CRITICAL', label: 'Critique' },
+  { value: 'NONE', label: 'Non applicable ou non lu' },
+];
+const NO_FILTER = { age: 'all', score: 'all', officer: 'all' };
+type Panel = 'filters' | 'more' | 'assign' | 'group';
+
+export default function Cases() {
+  const user = useUser();
+  const toast = useToast();
+  const manages = user.role === 'COLLECTION_MANAGER';
+  const validates = directs(user.role) || manages;
+  /** Sending and litigation by group: the Director's alone (06/12/2026); assigning, theirs or by delegation. */
+  const groups = directs(user.role);
+  const mayAssign = canAccessBilling(user);
+  const [status, setStatus] = useState<CaseFilter>('all');
+  const [filters, setFilters] = useState(NO_FILTER);
+  /** « Voir les dossiers » of a colleague, in the reports: taken once, then the filter is changed here. */
+  const { gestionnaire } = useLocalSearchParams<{ gestionnaire?: string }>();
+  const [taken, setTaken] = useState('');
+  if ((gestionnaire ?? '') !== taken) {
+    setTaken(gestionnaire ?? '');
+    if (gestionnaire) {
+      setStatus('all');
+      setFilters({ ...NO_FILTER, officer: gestionnaire });
+    }
+  }
+  useEffect(() => {
+    if (gestionnaire) router.setParams({ gestionnaire: '' });
+  }, [gestionnaire]);
+  const [query, setQuery] = useState('');
+  const [panel, setPanel] = useState<Panel | null>(null);
+  /** Null as long as nobody is choosing cases. */
+  const [selected, setSelected] = useState<string[] | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const search = useDebounced(query.trim());
+  const { score, ...others } = filters;
+  const asked = { creditor: 'all', status, ...others, ...(score === 'all' ? {} : { score }) };
+  const list = usePages(caseList, '/cases/search', asked, search);
+  const deposits = useApi(depositsData, '/deposits', { enabled: validates });
+  const choices = useApi(caseChoices, '/cases/choices', { enabled: validates });
+  const officers = (choices.data?.officers ?? []).map((person) => ({ value: person.id, label: fullName(person.name) }));
+  const me = personName(user.firstName, user.lastName);
+  const first = list.data?.pages[0];
+  // A case that moved between two pages would be there twice.
+  const items = useMemo(() => [...new Map(list.data?.pages.flatMap((page) => page.items).map((item) => [item.id, item])).values()], [list.data]);
+  const chosen = items.filter((item) => selected?.includes(item.id));
+  const group = useGroupActions(chosen, (ids) => setSelected(ids.length ? ids : null));
+  /** The Director chooses the cases they act on; the manager with the delegation, the ones they read, to assign them. */
+  const selectable = (item: CaseListItem) => (groups ? item.canAct : mayAssign);
+  const toggle = (id: string) => setSelected((current) => (current?.includes(id) ? current.filter((other) => other !== id) : [...(current ?? []), id]));
+  const tabs = manages && first?.counts.unassigned ? [...FILTERS, { value: 'unassigned' as const, label: 'Sans gestionnaire' }] : FILTERS;
+  const active = Object.values(filters).filter((value) => value !== 'all').length;
+  const narrow = (apply: () => void) => {
+    apply();
+    setSelected(null);
+  };
+  const exportList = async (format: 'xlsx' | 'csv') => {
+    setPanel(null);
+    setExporting(true);
+    try {
+      await openFile(`/cases/export?${new URLSearchParams(asked).toString()}${format === 'csv' ? '&format=csv' : ''}`, { query: search });
+    } catch (error) {
+      toast({ tone: 'danger', message: failureText(error) });
+    } finally {
+      setExporting(false);
+    }
+  };
+  const go = (path: '/debiteurs/nouveau' | '/debiteurs/import' | '/depots') => {
+    setPanel(null);
+    router.push(path);
+  };
+  return (
+    <View style={css.grow}>
+      <PagedList
+        items={items}
+        pending={list.isPending}
+        error={list.error}
+        refreshing={list.isRefetching && !list.isFetchingNextPage && !list.isPlaceholderData}
+        more={list.isFetchingNextPage}
+        onMore={() => {
+          if (list.hasNextPage && !list.isFetching) void list.fetchNextPage();
+        }}
+        onRefresh={() => void list.refetch()}
+        empty={
+          search
+            ? { title: 'Aucun résultat', text: 'Vérifiez l’orthographe, ou cherchez par SIRET, SIREN ou numéro de facture.' }
+            : { title: active ? 'Aucun débiteur avec ces filtres' : 'Aucun débiteur dans ce statut' }
+        }
+        row={(item) => (
+          <CaseLine
+            item={item}
+            selected={selected ? selected.includes(item.id) : null}
+            disabled={selected !== null && !selectable(item)}
+            onSelect={selectable(item) ? toggle : undefined}
+          />
+        )}
+        header={
+          <View style={{ paddingTop: 12, paddingBottom: 12, gap: 10 }}>
+            <View style={{ paddingHorizontal: 16, gap: 10 }}>
+              <SearchField value={query} onChange={(value) => narrow(() => setQuery(value))} placeholder="Débiteur, SIRET, n° de facture…" />
+              <View style={css.wrap}>
+                <Button
+                  look="secondary"
+                  icon="settings"
+                  label={active ? `Filtres · ${active}` : 'Filtres'}
+                  style={css.grow}
+                  onPress={() => setPanel('filters')}
+                />
+                <Button look="secondary" icon="more" label="Actions" busy={exporting} style={css.grow} onPress={() => setPanel('more')} />
+              </View>
+              {!!deposits.data?.count && (
+                <>
+                  <Notice tone="warning" text={`${counted(deposits.data.count, 'créance')} déposée${deposits.data.count > 1 ? 's' : ''} à valider.`} />
+                  <Button look="secondary" icon="inbox" label="Voir les dépôts à valider" onPress={() => go('/depots')} />
+                </>
+              )}
+            </View>
+            <Chips
+              label="Statut"
+              value={status}
+              onChange={(value) => narrow(() => setStatus(value))}
+              choices={tabs.map((item) => ({ ...item, count: first?.counts[item.value] }))}
+            />
+            {first && (
+              <Txt kind="small" style={{ paddingHorizontal: 16 }}>
+                {count(first.total)} débiteur{first.total > 1 ? 's' : ''} · encours du portefeuille {euros(first.stats.outstanding)}
+              </Txt>
+            )}
+          </View>
+        }
+      />
+      {selected && (
+        <Chosen
+          hint="Touchez les dossiers à sélectionner"
+          label={`${counted(chosen.length, 'dossier')} · ${euros(group.total)}`}
+          empty={!chosen.length}
+          onAct={() => setPanel('group')}
+          onStop={() => setSelected(null)}
+        />
+      )}
+      {panel === 'filters' && (
+        <Sheet title="Filtrer les débiteurs" onClose={() => setPanel(null)} foot={<Button label="Voir les débiteurs" onPress={() => setPanel(null)} />}>
+          <Select label="Ancienneté" value={filters.age} options={AGES} onChange={(age) => narrow(() => setFilters({ ...filters, age }))} />
+          <Select label="Score de risque" value={filters.score} options={SCORES} onChange={(value) => narrow(() => setFilters({ ...filters, score: value }))} />
+          {validates && (
+            <Select
+              label="Gestionnaire"
+              value={filters.officer}
+              options={[{ value: 'all', label: 'Tous les gestionnaires' }, { value: user.userId, label: `Moi-même (${me})` }, ...officers]}
+              onChange={(officer) => narrow(() => setFilters({ ...filters, officer }))}
+            />
+          )}
+          {active > 0 && <Button look="link" label="Effacer les filtres" onPress={() => narrow(() => setFilters(NO_FILTER))} />}
+        </Sheet>
+      )}
+      {panel === 'more' && (
+        <Sheet title="Débiteurs" onClose={() => setPanel(null)}>
+          {validates && <Button icon="plus" label="Nouveau débiteur" onPress={() => go('/debiteurs/nouveau')} />}
+          {groups && <Button look="secondary" icon="upload" label="Importer des factures" onPress={() => go('/debiteurs/import')} />}
+          {(groups || mayAssign) && (
+            <Button
+              look="secondary"
+              icon="check"
+              label="Sélectionner des dossiers"
+              onPress={() => {
+                setPanel(null);
+                setSelected([]);
+              }}
+            />
+          )}
+          <Button look="secondary" icon="download" label="Exporter en Excel" onPress={() => void exportList('xlsx')} />
+          <Button look="secondary" icon="download" label="Exporter en CSV" onPress={() => void exportList('csv')} />
+          <Txt kind="small">L’export reprend toute la liste, avec la recherche et les filtres en cours.</Txt>
+        </Sheet>
+      )}
+      {panel === 'group' && (
+        <Sheet title={counted(chosen.length, 'dossier')} description={euros(group.total)} onClose={() => setPanel(null)}>
+          {groups && (
+            <Button
+              look="secondary"
+              icon="send"
+              label="Envoyer une relance"
+              onPress={() => {
+                setPanel(null);
+                void group.remind();
+              }}
+            />
+          )}
+          {mayAssign && <Button look="secondary" icon="user" label="Attribuer à…" onPress={() => setPanel('assign')} />}
+          {groups && (
+            <Button
+              look="danger"
+              icon="scale"
+              label="Passer en contentieux"
+              onPress={() => {
+                setPanel(null);
+                group.litigate();
+              }}
+            />
+          )}
+        </Sheet>
+      )}
+      {panel === 'assign' && (
+        <Sheet title="Attribuer à…" description={counted(chosen.length, 'dossier')} onClose={() => setPanel(null)}>
+          {[{ value: user.userId, label: 'Moi-même', name: me }, ...officers.map((person) => ({ ...person, name: person.label }))].map((person) => (
+            <Button
+              key={person.value}
+              look="secondary"
+              label={person.label}
+              onPress={() => {
+                setPanel(null);
+                group.assign(person.value, person.name);
+              }}
+            />
+          ))}
+        </Sheet>
+      )}
+    </View>
+  );
+}
+
+const CaseLine = memo(function CaseLine(props: {
+  item: CaseListItem;
+  /** Null: nobody is choosing. */
+  selected: boolean | null;
+  disabled: boolean;
+  onSelect?: (id: string) => void;
+}) {
+  const { item, selected, disabled, onSelect } = props;
+  const colors = useColors();
+  const name = debtorName(item);
+  const delay = late(item.daysLate);
+  return (
+    <Pressable
+      accessibilityRole={selected === null ? 'button' : 'checkbox'}
+      accessibilityState={selected === null ? undefined : { checked: selected, disabled }}
+      accessibilityLabel={[name, euros(item.amount), item.statusLabel, delay].filter(Boolean).join(', ')}
+      disabled={disabled}
+      onPress={() => (selected === null ? router.push({ pathname: '/debiteurs/[id]', params: { id: item.id } }) : onSelect?.(item.id))}
+      onLongPress={onSelect && (() => onSelect(item.id))}
+      android_ripple={{ color: colors['surface-3'] }}
+      style={[
+        css.card,
+        {
+          gap: 6,
+          opacity: disabled ? 0.5 : 1,
+          backgroundColor: colors[selected ? 'info-bg' : 'surface'],
+          borderColor: colors[selected ? 'marine-text' : 'border'],
+        },
+      ]}
+    >
+      <View style={css.between}>
+        {selected && <Icon name="check" size={20} color="marine-text" />}
+        <Txt kind="strong" lines={2} style={css.grow}>
+          {name}
+        </Txt>
+        <Txt kind="strong">{euros(item.amount)}</Txt>
+      </View>
+      <Txt kind="small">
+        {item.reference} · {item.creditor}
+      </Txt>
+      <View style={css.wrap}>
+        <Badge label={item.statusLabel} tone={STATUS_TONE[item.status]} />
+        {item.companyCeased && <Badge label="Entreprise cessée" tone="danger" />}
+        {delay && <Txt kind="small">{delay}</Txt>}
+        <Txt kind="small">{item.officer ? fullName(item.officer) : 'À attribuer'}</Txt>
+      </View>
+    </Pressable>
+  );
+});

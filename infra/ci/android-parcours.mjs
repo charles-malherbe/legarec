@@ -1,0 +1,425 @@
+// Walks through the application on the emulator, as a finger would: what is on the screen is read from Android itself
+// (uiautomator), and a picture is kept of each step. Usage: node infra/ci/android-parcours.mjs demo|real <directory>
+import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+
+const [, , kind, screens] = process.argv;
+const app = kind === 'demo' ? 'fr.legarec.espace.demo' : 'fr.legarec.espace';
+const adb = (...args) => execFileSync('adb', args, { maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+const shell = (...args) => adb('shell', ...args).toString();
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const decode = (text) =>
+  text
+    .replace(/&#(\d+);/gu, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&quot;/gu, '"')
+    .replace(/&apos;/gu, "'")
+    .replace(/&lt;/gu, '<')
+    .replace(/&gt;/gu, '>')
+    .replace(/&amp;/gu, '&');
+
+/** Everything written on the screen, or said by a screen reader, with its place. */
+function look() {
+  let xml;
+  try {
+    xml = adb('exec-out', 'uiautomator', 'dump', '/dev/tty').toString();
+  } catch {
+    return [];
+  }
+  return [...xml.matchAll(/<node [^>]*>/gu)].flatMap(([node]) => {
+    const of = (name) => decode(new RegExp(` ${name}="([^"]*)"`, 'u').exec(node)?.[1] ?? '');
+    const text = [of('text'), of('content-desc')].filter(Boolean).join(' | ');
+    const [x1, y1, x2, y2] = (of('bounds').match(/\d+/gu) ?? []).map(Number);
+    return text ? [{ text, x: (x1 + x2) / 2, y: (y1 + y2) / 2 }] : [];
+  });
+}
+async function see(wanted, seconds = 25) {
+  const end = Date.now() + seconds * 1000;
+  let seen = [];
+  while (Date.now() < end) {
+    seen = look();
+    const found = seen.find(({ text }) => text.includes(wanted));
+    if (found) return found;
+    await wait(700);
+  }
+  throw new Error(
+    `« ${wanted} » is not on the screen. Seen: ${seen
+      .map(({ text }) => text)
+      .join(' / ')
+      .slice(0, 1500)}`,
+  );
+}
+const tap = async (wanted) => {
+  const { x, y } = await see(wanted);
+  shell('input', 'tap', String(Math.round(x)), String(Math.round(y)));
+  await wait(600);
+};
+const shows = (...wanted) => {
+  const seen = look();
+  return wanted.every((words) => seen.some(({ text }) => text.includes(words)));
+};
+/** An entry of the menu, from whatever page is open: back to the menu, to its top, then down a little at a time. */
+const choose = async (wanted) => {
+  for (let tries = 0; tries < 5 && !shows('Débiteurs', 'Créanciers', 'Menu'); tries += 1) {
+    back();
+    await wait(800);
+  }
+  await tap('Menu');
+  // The first card of the menu: one gesture does not always go all the way up.
+  for (let tries = 0; tries < 6 && !shows('Mon compte'); tries += 1) {
+    shell('input', 'swipe', '500', '600', '500', '1900');
+    await wait(800);
+  }
+  for (let tries = 0; tries < 8 && !shows(wanted); tries += 1) {
+    shell('input', 'swipe', '500', '1500', '500', '1000', '400');
+    await wait(800);
+  }
+  await tap(wanted);
+};
+const type = (text) => shell('input', 'text', text);
+const back = () => shell('input', 'keyevent', '4');
+const picture = (name) => writeFileSync(`${screens}/${kind}-${name}.png`, adb('exec-out', 'screencap', '-p'));
+const start = () => shell('am', 'start', '-W', '-n', `${app}/${kind === 'demo' ? 'fr.legarec.espace.demo' : 'fr.legarec.espace'}.MainActivity`);
+
+const STEPS = {
+  demo: [
+    [
+      'connexion',
+      async () => {
+        start();
+        await see('Démonstration', 60);
+      },
+    ],
+    [
+      'accueil',
+      async () => {
+        await tap('Responsable du recouvrement');
+        await see('Bonjour Camille');
+        await see('Encours');
+      },
+    ],
+    [
+      'recherche',
+      async () => {
+        await tap('Rechercher un débiteur');
+        await see('Que cherchez-vous');
+        type('batiplus');
+        await see('SIRET 512');
+      },
+    ],
+    [
+      'fiche',
+      async () => {
+        await tap('SIRET 512');
+        await see('Reste à payer');
+        await see('Appeler le');
+      },
+    ],
+    [
+      'factures',
+      async () => {
+        await tap('Factures ·');
+        await see('Émise le');
+      },
+    ],
+    [
+      'echanges',
+      async () => {
+        await tap('Échanges ·');
+        await see('E-mail');
+      },
+    ],
+    [
+      'note',
+      async () => {
+        shell('input', 'swipe', '500', '600', '500', '1900');
+        await tap('Autres actions');
+        await see('Envoyer une relance');
+        await tap('Ajouter une note');
+        await see('Visible aussi du créancier');
+        type('Rappeler%slundi');
+        back();
+        await tap('Ajouter la note');
+        await see('Note ajoutée');
+      },
+    ],
+    [
+      'paiement',
+      async () => {
+        await tap('Enregistrer un paiement');
+        await see('Moyen de paiement');
+      },
+    ],
+    [
+      'echeancier',
+      async () => {
+        back();
+        await tap('Autres actions');
+        await tap('Proposer un échéancier');
+        await see('Solde à étaler');
+      },
+    ],
+    [
+      'enrichissement',
+      async () => {
+        back();
+        await see('Autres actions');
+        back();
+        await see('SIRET 512');
+        back();
+        await see('Bonjour Camille');
+        // In no menu, as on the web portal: found by its name.
+        await tap('Rechercher un débiteur');
+        type('enrichissement');
+        await tap('Enrichissement');
+        await see('Compléter un fichier');
+      },
+    ],
+    [
+      'debiteurs',
+      async () => {
+        back();
+        await see('Pages');
+        back();
+        await see('Bonjour Camille');
+        await tap('Débiteurs');
+        await see('encours du portefeuille');
+      },
+    ],
+    [
+      'creanciers',
+      async () => {
+        await tap('Créanciers');
+        await see('Matériaux Delta');
+      },
+    ],
+    [
+      'creancier',
+      async () => {
+        await tap('Matériaux Delta');
+        await see('Portefeuille');
+        await tap('Reversements');
+        await see('Prochain reversement');
+      },
+    ],
+    [
+      'relances',
+      async () => {
+        back();
+        await tap('Menu');
+        await see('Recouvrement');
+        picture('menu');
+        await tap('Relances');
+        await see('Planifier une relance');
+      },
+    ],
+    [
+      'appels',
+      async () => {
+        await choose('Appels');
+        await see('Objectif du jour');
+      },
+    ],
+    [
+      'contentieux',
+      async () => {
+        await choose('Contentieux');
+        await see('Montant en contentieux');
+      },
+    ],
+    [
+      'e-mails',
+      async () => {
+        await choose('E-mails');
+        await see('Relever');
+      },
+    ],
+    [
+      'sms',
+      async () => {
+        await choose('Conversations SMS');
+        await see('Taux de réponse');
+      },
+    ],
+    [
+      'documents',
+      async () => {
+        await choose('Tous les documents');
+        await see('Filtres');
+      },
+    ],
+    [
+      'courrier',
+      async () => {
+        await choose('Courrier');
+        await see('Destinataire');
+      },
+    ],
+    [
+      'rapports',
+      async () => {
+        await choose('Rapports');
+        await see('Performances');
+      },
+    ],
+    [
+      'equipe',
+      async () => {
+        await tap('Activité de l’équipe');
+        await see('7 jours');
+      },
+    ],
+    [
+      'facturation',
+      async () => {
+        // Seen by the manager of the demonstration, who holds the delegation of the Director.
+        await choose('Facturation');
+        await see('Pour le compte du Directeur');
+        await see('Période précédente');
+      },
+    ],
+    [
+      'tresorerie',
+      async () => {
+        await choose('Trésorerie');
+        await see('À verser aux créanciers');
+      },
+    ],
+    [
+      'banque',
+      async () => {
+        await tap('Banque ·');
+        await see('Connexion à la banque');
+      },
+    ],
+    [
+      'compte',
+      async () => {
+        await choose('Mon compte');
+        await see('Activité');
+        await tap('Sécurité et connexion');
+        await see('Mot de passe');
+      },
+    ],
+    [
+      'aide',
+      async () => {
+        await choose('Aide');
+        await see('Comment pouvons-nous vous aider');
+        await tap('Mise en demeure');
+        await see('Mise en demeure');
+      },
+    ],
+    [
+      'parametres',
+      async () => {
+        await choose('Paramètres');
+        await see('Choisissez un réglage à modifier');
+      },
+    ],
+    [
+      'roles',
+      async () => {
+        await tap('Rechercher : SMS');
+        type('permissions');
+        await tap('Rôles et permissions');
+        await see('Les rôles');
+      },
+    ],
+    [
+      'modeles',
+      async () => {
+        back();
+        await tap('Effacer la recherche');
+        await tap('Rechercher : SMS');
+        type('modeles');
+        await tap('Modèles de documents');
+        await see('Ajouter un modèle');
+      },
+    ],
+    [
+      'verrou',
+      async () => {
+        await choose('Verrouiller');
+        await see('Votre session est verrouillée');
+      },
+    ],
+    [
+      'deverrouille',
+      async () => {
+        type('2580');
+        await see('Bonjour Camille');
+        await see('Encours');
+      },
+    ],
+    [
+      // As a link of an e-mail does.
+      'lien',
+      async () => {
+        shell('am', 'start', '-a', 'android.intent.action.VIEW', '-d', 'legarec-demo:///relances', app);
+        await see('Planifier une relance');
+        back();
+        await see('Bonjour Camille');
+      },
+    ],
+    [
+      'sortie',
+      async () => {
+        await choose('Se déconnecter');
+        await see('Démonstration');
+      },
+    ],
+  ],
+  real: [
+    // Only the public page is read: nobody signs in, nothing is sent but « who is there? ».
+    [
+      'connexion',
+      async () => {
+        start();
+        await see('Mot de passe oublié', 60);
+      },
+    ],
+    [
+      'champs-vides',
+      async () => {
+        await tap('Se connecter');
+        await see('Saisissez votre mot de passe');
+      },
+    ],
+    [
+      'sans-reseau',
+      async () => {
+        shell('am', 'force-stop', app);
+        shell('cmd', 'connectivity', 'airplane-mode', 'enable');
+        // Said by Android itself: the network goes a few seconds after it was asked.
+        for (let tries = 0; tries < 30 && !shell('dumpsys', 'connectivity').includes('Active default network: none'); tries += 1) await wait(1000);
+        await wait(2000);
+        start();
+        await see('Connexion impossible', 60);
+      },
+    ],
+    [
+      'reseau-revenu',
+      async () => {
+        shell('cmd', 'connectivity', 'airplane-mode', 'disable');
+        // By itself: nobody presses « Réessayer ».
+        await see('Mot de passe oublié', 60);
+      },
+    ],
+  ],
+};
+let failures = 0;
+for (const [name, step] of STEPS[kind]) {
+  try {
+    await step();
+    console.log(`ok      ${name}`);
+  } catch (error) {
+    failures += 1;
+    console.log(`failed  ${name}: ${error.message}`);
+  }
+  await wait(500);
+  picture(name);
+  // The pages of the menu are opened from anywhere: one that fails does not hide the others. Without the first screen, or
+  // when nothing goes well, there is no point.
+  if (failures > 0 && (kind === 'real' || name === 'connexion' || failures === 5)) break;
+}
+process.exit(failures > 0 ? 1 : 0);

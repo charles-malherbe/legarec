@@ -1,0 +1,39 @@
+import type { ReactElement } from 'react';
+import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
+import { css, Empty, Failure, Loading } from '../ui/kit';
+import { useColors } from '../ui/theme';
+
+interface Props<T> {
+  items: T[];
+  header: ReactElement;
+  row: (item: T) => ReactElement;
+  pending: boolean;
+  error: unknown;
+  refreshing: boolean;
+  more?: boolean;
+  onMore?: () => void;
+  onRefresh: () => void;
+  empty: { title: string; text?: string };
+}
+/** A long list: only the lines near the screen are drawn. */
+export function PagedList<T extends { id: string }>({ items, header, row, pending, error, refreshing, more = false, onMore, onRefresh, empty }: Props<T>) {
+  const colors = useColors();
+  return (
+    <FlatList
+      data={items}
+      keyExtractor={(item) => item.id}
+      renderItem={({ item }) => <View style={{ paddingHorizontal: 16, paddingBottom: 10 }}>{row(item)}</View>}
+      ListHeaderComponent={header}
+      ListEmptyComponent={pending ? <Loading /> : error ? <Failure error={error} onRetry={onRefresh} /> : <Empty {...empty} />}
+      ListFooterComponent={more ? <ActivityIndicator style={css.page} color={colors['marine-text']} /> : undefined}
+      onEndReached={onMore}
+      onEndReachedThreshold={0.6}
+      initialNumToRender={10}
+      windowSize={9}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      contentContainerStyle={{ paddingBottom: 24 }}
+    />
+  );
+}

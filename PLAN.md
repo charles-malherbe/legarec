@@ -402,3 +402,14 @@ Réponses à la page « Questions du cabinet » dont la suite n'est pas construi
 - [x] Question 485 (`lot/dossier-creancier`) : « Préparer le dossier pour le créancier » dans l'onglet Documents d'un dossier, commentaires internes exclus par défaut et choisis un par un
 - [ ] Question 490 : liste des factures de chaque dossier dans l'espace créancier (statut et « Réf. facture »), en lecture seule
 - [ ] Question 493 : demande « Copie de facture » dans l'espace de paiement ; elle passe la facture en « Demande de duplicata » jusqu'au dépôt de la copie
+
+## Application Android de l'espace (24/12/2026)
+Demande de l'utilisateur : une application Android reliée au serveur, puis iPhone ; la première version publiée contient tout l'espace. React Native et Expo, `apps/mobile`. Une PR par lot. Détail et règles : `docs/application-mobile.md`.
+- [x] Lot 1, socle et consultation (`lot/application-android`) : connexion, deuxième étape, verrouillage, accueil, recherche, notifications, débiteurs, fiche débiteur, créanciers, fiche créancier, menu, appel, démonstration
+- [x] Lot 2, agir sur un dossier (`lot/mobile-dossiers`) : note, commentaires, relance, paiement reçu, contestation, suspension, échéancier du dossier, lien de paiement, documents (lecture et partage des PDF), demande au créancier, preuve d'identité redemandée
+- [x] Lot 3, travail du jour (`lot/mobile-travail`) : Relances, Échéanciers, Appels (file, téléphone de l'appareil, résultat, campagnes), E-mails, SMS, Contentieux
+- [x] Lot 4, portefeuille (`lot/mobile-portefeuille`) : filtres et actions groupées des débiteurs, nouveau débiteur, import, dépôts à valider, créer et modifier un créancier, convention, Documents, Rédiger, Courriers
+- [x] Lot 5, pilotage (`lot/mobile-pilotage`) : Rapports (sections, rapport créancier, modèles, commentaire), Équipe (activité, comptes, invitations), Facturation (statistiques, documents, avoirs, envoi), Trésorerie (reversements, banque, pointage, commission), Enrichissement
+- [x] Lot 6, réglages (`lot/mobile-reglages`) : Mon compte, Aide, Paramètres du cabinet, Paramètres techniques (sans les clés ni les mots de passe), modèles, e-mails transactionnels, champs de fusion
+- [ ] Lot 7, téléphone (`lot/mobile-telephone`) : empreinte ou visage, liens des e-mails (côté application) et tablette faits ; restent les notifications (projet Firebase du cabinet)
+- [ ] Lot 8, Google Play (`lot/mobile-play`) : fichier `.aab`, signature hors de GitHub et textes de la fiche préparés ; restent le compte Google Play et la clé du cabinet (questions 530 et 531), le test interne, `assetlinks.json`, puis l'iPhone
