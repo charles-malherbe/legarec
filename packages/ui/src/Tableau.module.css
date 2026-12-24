@@ -500,6 +500,10 @@
   .root[data-compact-cards] .table td[data-card='title']:is(*, :not(:first-child):not(:last-child)) {
     flex-basis: calc(100% - 3rem);
   }
+  /* The box to tick stays on the line of the name. */
+  .root[data-compact-cards] .table td.check + td[data-card='title']:is(*, :not(:first-child):not(:last-child)) {
+    flex-basis: calc(100% - 5rem);
+  }
   .root[data-compact-cards] .table td[data-card='end']:is(*, :not(:first-child):not(:last-child)) {
     order: 3;
   }
