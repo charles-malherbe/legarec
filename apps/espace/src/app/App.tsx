@@ -17,6 +17,7 @@ import {
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { lazy, useState } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
+import { ApplicationPage } from '../features/application/ApplicationPage';
 import { SignInHelpPage } from '../features/help/SignInHelpPage';
 import { ErrorDemoPage, ErrorPage } from '../features/error/ErrorPage';
 import { LoginPage } from '../features/login/LoginPage';
@@ -117,6 +118,7 @@ export function App() {
               <Route path="/connexion" element={<LoginPage />} />
               <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
               <Route path="/aide-connexion" element={<SignInHelpPage />} />
+              <Route path="/app" element={<ApplicationPage />} />
               <Route path="/reinitialisation/:token" element={<ResetPasswordPage />} />
               <Route path="/activation/:token" element={<ActivationPage />} />
               <Route path="/mentions-legales" element={<PageLegale page="mentions" connexion />} />
