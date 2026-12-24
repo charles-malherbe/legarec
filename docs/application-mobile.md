@@ -39,6 +39,14 @@ Travail du jour (Relances, Échéanciers, Appels, E-mails, SMS, Contentieux) :
 
 Y restent sur le site : IA, grille et glisser-déposer du calendrier, exports, relances groupées des échéanciers, journal des enregistrements, commandes de 3CX, mise en forme et tableau récapitulatif d'un e-mail.
 
+Pilotage (Rapports, Équipe, Facturation, Trésorerie, Enrichissement) :
+- `Allowed` et `canOpen()` (`src/lib/access.ts`) ferment une page au rôle qui n'y a pas droit, comme le site ; `Page` avec `director` affiche « Pour le compte du Directeur ».
+- Enrichissement et Équipe ne sont dans aucun menu, comme sur le site : la recherche les ouvre par leur nom.
+- « Préparer l'avoir » passe la facture et le motif en mémoire (`handOver()`), jamais dans une adresse.
+- Les graphiques sont des barres simples (`src/ui/charts.tsx`), avec les chiffres écrits.
+
+Restent sur le site pour le pilotage : calendrier d'activité d'un collaborateur (l'application donne six mois, mois par mois), écoute des enregistrements d'appels, contrôle de l'adresse e-mail d'un invité, objectifs de l'équipe, journal d'audit, délégations (Paramètres), aperçu d'un document de facturation pendant la saisie, virements d'exemple à pointer quand la banque est en mode « Simulé ».
+
 ## Démonstration
 `EXPO_PUBLIC_DEMO=1` construit « Legarec démo » (`fr.legarec.espace.demo`), qui s'installe à côté de la vraie : le serveur simulé de l'espace (`apps/espace/src/mocks`) tourne dans l'application, avec des dossiers inventés, sans réseau. Il est absent de la vraie application (`metro.config.cjs`). Code de verrouillage : 2580.
 

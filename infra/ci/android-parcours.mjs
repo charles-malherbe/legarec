@@ -53,6 +53,16 @@ const tap = async (wanted) => {
   shell('input', 'tap', String(Math.round(x)), String(Math.round(y)));
   await wait(600);
 };
+/** An entry of the menu, wherever it was scrolled: from the top, then down a little at a time. */
+const choose = async (wanted) => {
+  shell('input', 'swipe', '500', '600', '500', '1900');
+  await see('Recouvrement');
+  for (let tries = 0; tries < 6 && !look().some(({ text }) => text.includes(wanted)); tries += 1) {
+    shell('input', 'swipe', '500', '1500', '500', '1000', '400');
+    await wait(800);
+  }
+  await tap(wanted);
+};
 const type = (text) => shell('input', 'text', text);
 const back = () => shell('input', 'keyevent', '4');
 const picture = (name) => writeFileSync(`${screens}/${kind}-${name}.png`, adb('exec-out', 'screencap', '-p'));
@@ -137,12 +147,26 @@ const STEPS = {
       },
     ],
     [
-      'debiteurs',
+      'enrichissement',
       async () => {
         back();
         await see('Autres actions');
         back();
         await see('SIRET 512');
+        back();
+        await see('Bonjour Camille');
+        // In no menu, as on the web portal: found by its name.
+        await tap('Rechercher un débiteur');
+        type('enrichissement');
+        await tap('Enrichissement');
+        await see('Compléter un fichier');
+      },
+    ],
+    [
+      'debiteurs',
+      async () => {
+        back();
+        await see('Pages');
         back();
         await see('Bonjour Camille');
         await tap('Débiteurs');
@@ -229,6 +253,46 @@ const STEPS = {
         shell('input', 'swipe', '500', '1700', '500', '500');
         await tap('Courrier');
         await see('Destinataire');
+      },
+    ],
+    [
+      'rapports',
+      async () => {
+        back();
+        await choose('Rapports');
+        await see('Performances');
+      },
+    ],
+    [
+      'equipe',
+      async () => {
+        await tap('Activité de l’équipe');
+        await see('7 jours');
+      },
+    ],
+    [
+      'facturation',
+      async () => {
+        back();
+        // Seen by the manager of the demonstration, who holds the delegation of the Director.
+        await choose('Facturation');
+        await see('Pour le compte du Directeur');
+        await see('Période précédente');
+      },
+    ],
+    [
+      'tresorerie',
+      async () => {
+        back();
+        await choose('Trésorerie');
+        await see('À verser aux créanciers');
+      },
+    ],
+    [
+      'banque',
+      async () => {
+        await tap('Banque ·');
+        await see('Connexion à la banque');
       },
     ],
     [
