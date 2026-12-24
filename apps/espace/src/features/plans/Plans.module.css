@@ -203,7 +203,10 @@
     justify-self: start;
   }
 }
-.installments > li[data-state='MISSED'] {
+.installments > li:nth-child(even) {
+  background: var(--surface-2);
+}
+.installments > li[data-state='MISSED'][data-state] {
   background: var(--danger-bg);
 }
 

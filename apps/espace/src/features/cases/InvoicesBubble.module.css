@@ -12,8 +12,11 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: var(--sp-1) var(--sp-3);
-  padding: var(--sp-2) 0;
+  padding: var(--sp-2);
   border-bottom: 1px solid var(--border);
+}
+.invoiceList > li:nth-child(even) {
+  background: var(--surface-2);
 }
 .invoiceSide {
   display: flex;
