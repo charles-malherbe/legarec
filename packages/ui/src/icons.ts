@@ -8,6 +8,9 @@ import {
   IconBell,
   IconBold,
   IconBox,
+  IconBrandAndroid,
+  IconBrandApple,
+  IconBrandWindows,
   IconBuilding,
   IconBuildingBank,
   IconBuildingPlus,
@@ -165,6 +168,10 @@ export const ICONS = {
   moon: IconMoon,
   sun: IconSun,
   screen: IconDeviceDesktop,
+  // The systems the applications are made for (/app, 24/12/2026).
+  android: IconBrandAndroid,
+  apple: IconBrandApple,
+  windows: IconBrandWindows,
   keyboard: IconKeyboard,
   plan: IconCalendarCheck,
   agenda: IconCalendarEvent,
@@ -305,6 +312,9 @@ export const ICON_FAMILIES: { label: string; icons: IconName[] }[] = [
     ],
   },
   { label: 'Personnes et lieux', icons: ['user', 'user-plus', 'users', 'building', 'building-plus'] },
-  { label: 'Sécurité et réglages', icons: ['lock', 'key', 'shield', 'sliders', 'code', 'tool', 'sun', 'moon', 'screen', 'keyboard', 'plug', 'database'] },
+  {
+    label: 'Sécurité et réglages',
+    icons: ['lock', 'key', 'shield', 'sliders', 'code', 'tool', 'sun', 'moon', 'screen', 'android', 'apple', 'windows', 'keyboard', 'plug', 'database'],
+  },
   { label: 'États', icons: ['info', 'help', 'alert', 'check-circle', 'x-circle', 'cloud-off'] },
 ];

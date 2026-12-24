@@ -1,20 +1,22 @@
-import { Bouton, Icone, PagePresentation, PiedDePage } from '@legarec/ui';
+import { Bouton, Icone, PagePresentation, Pastille, PiedDePage } from '@legarec/ui';
 import { useEffect, useState } from 'react';
 import css from './ApplicationPage.module.css';
 
 /** The page of the application in Google Play, for the button and for the QR code. */
 export const GOOGLE_PLAY = 'https://play.google.com/store/apps/details?id=fr.legarec.espace';
+/** The installers of the desktop application (Tauri), once they are published: an address here turns its button on. */
+const DESKTOP: { windows?: string; mac?: string } = {};
 
-/** /app (24/12/2026): where a member of the team gets the Android application. No account asked, no data. */
+/** /app (24/12/2026): where a member of the team gets the applications of Legarec. No account asked, no data. */
 export function ApplicationPage() {
   return (
     <PagePresentation
-      kicker="Application de l’équipe Legarec"
+      kicker="Applications de l’équipe Legarec"
       headline={
         <>
           L’espace Legarec,
           <br />
-          sur votre téléphone.
+          sur tous vos appareils.
         </>
       }
       features={[
@@ -38,30 +40,52 @@ export function ApplicationPage() {
           <Icone icon="lock" size={12} />
           espace.legarec.fr/app
         </span>
-        <h1>Application Android Legarec</h1>
-        <p>Réservée aux collaborateurs du cabinet.</p>
+        <h1>Applications Legarec</h1>
+        <p>Réservées aux collaborateurs du cabinet.</p>
       </header>
-      <div className={css.get}>
-        <div className={css.app}>
-          <img src="/icon-192.png" alt="" width={60} height={60} className={css.icon} />
+      <section aria-labelledby="android" className={css.app}>
+        <div className={css.row}>
+          <span className={css.mark}>
+            <Icone icon="android" size={22} />
+          </span>
           <div className={css.about}>
-            <strong>Legarec</strong>
+            <h2 id="android">Téléphone Android</h2>
             <span>Android 8 et plus</span>
             <span className={css.scan}>Scannez avec votre téléphone</span>
           </div>
           <CodeQr />
         </div>
-        <Bouton full size="lg" icon="download" label="Disponible sur Google Play" href={GOOGLE_PLAY} />
-      </div>
-      <section aria-labelledby="installation" className={css.steps}>
-        <h2 id="installation">Installation</h2>
-        <ol>
-          <li>Ouvrez la fiche Legarec sur Google Play.</li>
-          <li>Touchez « Installer ».</li>
-          <li>Connectez-vous avec votre compte de l’espace, puis le code à 6 chiffres s’il est demandé.</li>
-        </ol>
+        <Bouton full size="lg" icon="download" label="Télécharger sur Google Play" href={GOOGLE_PLAY} />
+        <p>Connectez-vous ensuite avec votre compte de l’espace.</p>
       </section>
-      <p className={css.iphone}>iPhone : prochainement. En attendant, ouvrez l’espace dans votre navigateur.</p>
+      <section aria-labelledby="apple" className={css.app}>
+        <div className={css.row}>
+          <span className={css.mark}>
+            <Icone icon="apple" size={22} />
+          </span>
+          <div className={css.about}>
+            <h2 id="apple">iPhone et iPad</h2>
+            <span>Ouvrez l’espace dans votre navigateur.</span>
+          </div>
+          <Pastille label="En attente de développement" tone="warning" />
+        </div>
+      </section>
+      <section aria-labelledby="desktop" className={css.app}>
+        <div className={css.row}>
+          <span className={css.mark}>
+            <Icone icon="screen" size={22} />
+          </span>
+          <div className={css.about}>
+            <h2 id="desktop">Ordinateur</h2>
+            <span>Windows et Mac</span>
+          </div>
+          {!(DESKTOP.windows && DESKTOP.mac) && <Pastille label="En développement" tone="info" />}
+        </div>
+        <div className={css.systems}>
+          <Bouton full variant="secondary" icon="windows" label="Télécharger pour Windows" href={DESKTOP.windows} soon={!DESKTOP.windows} />
+          <Bouton full variant="secondary" icon="apple" label="Télécharger pour Mac" href={DESKTOP.mac} soon={!DESKTOP.mac} />
+        </div>
+      </section>
     </PagePresentation>
   );
 }
