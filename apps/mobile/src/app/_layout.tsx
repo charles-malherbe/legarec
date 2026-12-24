@@ -87,6 +87,10 @@ function Pages() {
       <Stack.Screen name="debiteurs/[id]" options={{ title: 'Débiteur' }} />
       <Stack.Screen name="debiteurs/nouveau" options={{ title: 'Nouveau débiteur' }} />
       <Stack.Screen name="debiteurs/import" options={{ title: 'Importer des factures' }} />
+      <Stack.Screen name="documents/index" options={{ title: 'Documents' }} />
+      <Stack.Screen name="documents/rediger" options={{ title: 'Rédiger un courrier' }} />
+      <Stack.Screen name="documents/courriers" options={{ title: 'Suivi des courriers' }} />
+      <Stack.Screen name="documents/corbeille" options={{ title: 'Corbeille' }} />
       <Stack.Screen name="depots" options={{ title: 'Dépôts à valider' }} />
       <Stack.Screen name="creanciers/[id]" options={{ title: 'Créancier' }} />
       <Stack.Screen name="creanciers/nouveau" options={{ title: 'Nouveau créancier' }} />

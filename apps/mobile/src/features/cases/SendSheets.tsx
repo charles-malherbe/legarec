@@ -10,6 +10,7 @@ import {
 } from '@legarec/contracts';
 import { useState } from 'react';
 import { useChange } from '../../lib/data';
+import { registerLine } from '../../lib/register';
 import { useUser } from '../../lib/session';
 import { Sheet, useConfirm, useToast } from '../../ui/feedback';
 import { Select } from '../../ui/forms';
@@ -71,6 +72,7 @@ export function ReminderSheet({ data, onClose }: SheetProps) {
   const toast = useToast();
   const user = useUser();
   // Before the first letter, the only reminder is the friendly one by registered letter (question 83).
+  const [comparing, setComparing] = useState(false);
   const [channel, setChannel] = useState<ReminderChannel>(data.firstLetter ? 'EMAIL' : 'REGISTERED_LETTER');
   const [template, setTemplate] = useState<Template>(data.firstLetter ? 'FIRM' : 'FRIENDLY');
   const [recipient, setRecipient] = useState(() => first(data, channel));
@@ -100,15 +102,20 @@ export function ReminderSheet({ data, onClose }: SheetProps) {
     toast({ message: capOverride ? 'Relance envoyée, en dérogation au plafond de contacts.' : 'Relance envoyée.' });
     onClose();
   };
-  const send = () =>
+  const send = async () => {
+    // Information only: the letter may leave whatever the register says (question 342).
+    setComparing(true);
+    const compared = registered && data.register ? [await registerLine(data.register.siret, data.mainContact.address)] : [];
+    setComparing(false);
     confirm({
       title: 'Envoyer cette relance ?',
       tone: registered ? 'danger' : 'primary',
       body: `${registered ? 'Une lettre recommandée ne peut plus être annulée une fois envoyée. ' : ''}La relance part immédiatement ; l’envoi est ajouté à l’historique du dossier. Les mentions obligatoires du modèle sont ajoutées automatiquement.`,
       confirmLabel: 'Envoyer la relance',
-      details,
+      details: [...details, ...compared],
       onConfirm: () => post(),
     });
+  };
   return (
     <Sheet
       title={`Nouvelle relance — niveau ${data.remindersSent + 1}`}
@@ -118,7 +125,7 @@ export function ReminderSheet({ data, onClose }: SheetProps) {
           {refusal?.code === 'CONTACT_CAP' && !registered && mayOverride(user.role) && (
             <Button look="secondary" label="Déroger au plafond" onPress={() => override('Cette relance', details, post)} />
           )}
-          <Button icon="send" label="Envoyer la relance" disabled={blocked || smsNotice || !recipient} onPress={send} />
+          <Button icon="send" label="Envoyer la relance" busy={comparing} disabled={blocked || smsNotice || !recipient} onPress={() => void send()} />
         </>
       }
     >

@@ -160,14 +160,34 @@ const STEPS = {
       'creancier',
       async () => {
         await tap('Matériaux Delta');
+        await see('Portefeuille');
+        await tap('Reversements');
         await see('Prochain reversement');
+      },
+    ],
+    [
+      'documents',
+      async () => {
+        back();
+        await tap('Menu');
+        await tap('Documents');
+        await see('Filtres');
+      },
+    ],
+    [
+      'courrier',
+      async () => {
+        back();
+        await tap('Rédiger un courrier');
+        await see('Destinataire');
       },
     ],
     [
       'verrou',
       async () => {
         back();
-        await tap('Menu');
+        await see('Dans l’application');
+        shell('input', 'swipe', '500', '1700', '500', '300');
         await tap('Verrouiller');
         await see('Votre session est verrouillée');
       },

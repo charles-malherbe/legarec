@@ -13,6 +13,6 @@ export function ThemeProvider({ choice = 'system', children }: { choice?: Sessio
 export const useMode = () => use(Theme);
 export const useColors = (): Record<Color, string> => PALETTES[use(Theme)];
 
-export type Tone = 'neutral' | 'success' | 'warning' | 'danger' | 'info' | 'violet';
+export type Tone = 'neutral' | 'success' | 'warning' | 'danger' | 'info' | 'violet' | 'teal' | 'marine';
 export const toneColors = (tone: Tone): { bg: Color; fg: Color } =>
-  tone === 'neutral' ? { bg: 'surface-3', fg: 'text-2' } : { bg: `${tone}-bg`, fg: `${tone}-fg` };
+  tone === 'neutral' ? { bg: 'surface-3', fg: 'text-2' } : tone === 'marine' ? { bg: 'bleu-pale', fg: 'marine-text' } : { bg: `${tone}-bg`, fg: `${tone}-fg` };

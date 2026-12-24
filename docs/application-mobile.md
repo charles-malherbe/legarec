@@ -26,6 +26,10 @@ La clé de sécurité n'est pas lue par l'application : à la connexion, prendre
 
 Restent sur le site pour un dossier : résumé et rédaction par l'IA, demande RGPD, « Préparer le dossier pour le créancier », ajout de factures.
 
+Restent sur le site pour le portefeuille : colonnes proposées par l'IA à l'import, téléchargement de plusieurs documents à la fois (Android n'en ouvre qu'un), aperçu fidèle d'un courrier (l'application en montre le texte ; le PDF s'ouvre depuis Documents), gestion des modèles.
+
+Le moteur d'Android (Hermes) n'a pas toutes les fonctions d'un navigateur : `src/lib/engine.ts` ajoute celles qui manquent.
+
 ## Démonstration
 `EXPO_PUBLIC_DEMO=1` construit « Legarec démo » (`fr.legarec.espace.demo`), qui s'installe à côté de la vraie : le serveur simulé de l'espace (`apps/espace/src/mocks`) tourne dans l'application, avec des dossiers inventés, sans réseau. Il est absent de la vraie application (`metro.config.cjs`). Code de verrouillage : 2580.
 

@@ -2,6 +2,7 @@ import { canAccessBilling, caseChoices, caseList, depositsData, directs, fullNam
 import { router } from 'expo-router';
 import { memo, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { Chosen } from '../../features/Chosen';
 import { PagedList } from '../../features/PagedList';
 import { useGroupActions } from '../../features/portfolio/useGroupActions';
 import { count, debtorName, euros, late, STATUS_TONE } from '../../lib/cases';
@@ -156,6 +157,7 @@ export default function Cases() {
       />
       {selected && (
         <Chosen
+          hint="Touchez les dossiers à sélectionner"
           label={`${counted(chosen.length, 'dossier')} · ${euros(group.total)}`}
           empty={!chosen.length}
           onAct={() => setPanel('group')}
@@ -239,20 +241,6 @@ export default function Cases() {
           ))}
         </Sheet>
       )}
-    </View>
-  );
-}
-
-/** What is chosen, under the list, as long as cases are being chosen. */
-function Chosen({ label, empty, onAct, onStop }: { label: string; empty: boolean; onAct: () => void; onStop: () => void }) {
-  const colors = useColors();
-  return (
-    <View style={{ padding: 12, gap: 8, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border }}>
-      <Txt kind="strong">{empty ? 'Touchez les dossiers à sélectionner' : label}</Txt>
-      <View style={css.wrap}>
-        <Button label="Actions groupées" disabled={empty} style={css.grow} onPress={onAct} />
-        <Button look="secondary" label="Terminer" onPress={onStop} />
-      </View>
     </View>
   );
 }

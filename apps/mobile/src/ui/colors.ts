@@ -24,6 +24,8 @@ const light = {
   'info-fg': '#0369A1',
   'violet-bg': '#F5F3FF',
   'violet-fg': '#6D28D9',
+  'teal-bg': '#CCFBF1',
+  'teal-fg': '#115E59',
 };
 export type Color = keyof typeof light;
 const dark: Record<Color, string> = {
@@ -50,5 +52,7 @@ const dark: Record<Color, string> = {
   'info-fg': '#7DD3FC',
   'violet-bg': '#24164A',
   'violet-fg': '#C4B5FD',
+  'teal-bg': '#0B302C',
+  'teal-fg': '#5EEAD4',
 };
 export const PALETTES: Record<'light' | 'dark', Record<Color, string>> = { light, dark };

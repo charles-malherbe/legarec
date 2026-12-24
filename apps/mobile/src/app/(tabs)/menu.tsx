@@ -15,7 +15,6 @@ const WEB: [label: string, path: string, icon: IconName][] = [
   ['Appels', '/appels', 'phone'],
   ['E-mails', '/e-mails', 'mail'],
   ['SMS', '/sms', 'message'],
-  ['Documents', '/documents', 'file'],
   ['Contentieux', '/contentieux', 'scale'],
 ];
 export default function Menu() {
@@ -42,7 +41,10 @@ export default function Menu() {
       </Card>
       <Card title="Dans l’application">
         <Line icon="search" label="Rechercher" onPress={() => router.push('/recherche')} />
-        <Line icon="bell" label="Notifications" onPress={() => router.push('/notifications')} last />
+        <Line icon="bell" label="Notifications" onPress={() => router.push('/notifications')} />
+        <Line icon="file" label="Documents" onPress={() => router.push('/documents')} />
+        <Line icon="edit" label="Rédiger un courrier" onPress={() => router.push('/documents/rediger')} />
+        <Line icon="mail" label="Suivi des courriers" onPress={() => router.push('/documents/courriers')} last />
       </Card>
       <Card title="Dans l’espace web">
         <Txt kind="small">Ces pages s’ouvrent dans le navigateur, avec leur propre connexion, en attendant d’être dans l’application.</Txt>
