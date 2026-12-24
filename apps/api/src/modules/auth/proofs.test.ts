@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { SENSITIVE_ACTIONS, type SensitiveAction } from '@legarec/contracts';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHEAP, ORIGINS, startApp, type TestApp } from '../../../test/app';
@@ -8,6 +8,7 @@ import { routesOf } from '../../platform/access/routes';
 import { requireProof } from '../../platform/access/proof';
 import { ApiError } from '../../platform/errors/api-error';
 import { Accounts } from './accounts';
+import { Vault } from '../vault/vault';
 
 /** What matters most asks for a proof again (questions 122 and 134). */
 let test: TestApp;
@@ -127,6 +128,22 @@ const CASES: Record<Exclude<SensitiveAction, OwnFactor | OwnRole>, Case> = {
     },
     status: 204,
     changed: audited('UNLOCK_CODE_REMOVED'),
+  },
+  'POST /account/vault/:id/reveal': {
+    method: 'post',
+    path: async () => {
+      const id = randomUUID();
+      const seal = (column: string, value: object) => test.app.get(Vault).sealFor({ table: 'personal_vault_entries', id, column }, JSON.stringify(value));
+      await rows('INSERT INTO personal_vault_entries (id, user_id, details_cipher, secret_cipher) VALUES ($1, $2, $3, $4)', [
+        id,
+        test.s.director,
+        seal('details_cipher', { name: 'Site', site: '', login: '' }),
+        seal('secret_cipher', { password: 'valeur-fictive', note: '' }),
+      ]);
+      return `/account/vault/${id}/reveal`;
+    },
+    status: 200,
+    changed: audited('VAULT_ENTRY_REVEALED'),
   },
   'POST /members/:id/reset-2fa': {
     method: 'post',

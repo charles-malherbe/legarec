@@ -400,6 +400,11 @@ describe('rights of the roles inside', () => {
       'task_marks DELETE (*)',
       'task_marks INSERT (key, user_id)',
       'task_marks SELECT (done_at, key, user_id)',
+      // Their own vault (24/12/2026): their own lines only, whatever the role.
+      'personal_vault_entries DELETE (*)',
+      'personal_vault_entries INSERT (details_cipher, id, secret_cipher, user_id)',
+      'personal_vault_entries SELECT (id, updated_at, user_id)',
+      'personal_vault_entries UPDATE (details_cipher, secret_cipher, updated_at)',
       // Its own PDF previews of a template, asked as pending, removed when asking again.
       'billing_pdfs DELETE (*)',
       'billing_pdfs INSERT (commercial_id, document_id, requested_by)',
@@ -806,6 +811,9 @@ describe('rights of the roles inside', () => {
       'user_sessions UPDATE (last_seen_at, revoked_at)',
       'staff_unlock_codes DELETE (*)',
       'staff_unlock_codes SELECT (user_id)',
+      // Handed to their owner alone (app.my_vault), gone with the account.
+      'personal_vault_entries DELETE (*)',
+      'personal_vault_entries SELECT (details_cipher, id, secret_cipher, updated_at, user_id)',
       'users DELETE (*)',
       'users INSERT (creditor_id, email, first_name, invited_at, invited_by, last_name, role)',
       'users UPDATE (anonymized_at, disabled_at, disabled_by, disabled_reason, display, email, extension, first_name, invited_at, last_name, last_seen_at, login, password_hash, personal_mobile, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
@@ -1438,6 +1446,9 @@ describe('rights on the functions', () => {
     // The personal mobile of a collaborator (11/12/2026): read and written by the staff, forgotten by its trigger.
     ...['personal_mobiles', 'set_personal_mobile'].map((name) => [name, ['staff']] as [string, string[]]),
     ['forget_personal_mobile', []],
+    // One's own vault, gone with the account (24/12/2026): a trigger alone.
+    ['forget_personal_vault', []],
+    ...['my_vault', 'my_vault_secret'].map((name) => [name, ['staff']] as [string, string[]]),
     // The mailboxes as OVH has them, read every night (question 239).
     ['record_ovh_mailbox', ['worker']],
     // Called only inside record_ovh_mailbox (11/12/2026): granted to nobody.
@@ -1619,7 +1630,7 @@ describe('rights on the functions', () => {
       'my_display save_display',
       // Removals of 10/12/2026.
       'account_unused unused_members remove_member remove_mailbox mailbox_removed',
-      'personal_mobiles set_personal_mobile forget_personal_mobile',
+      'personal_mobiles set_personal_mobile forget_personal_mobile forget_personal_vault my_vault my_vault_secret',
       'tell_insolvency lift_insolvency purge_insolvency_notices restore_insolvency forget_debtor_bodacc',
       'ask_creditor cancel_creditor_request answer_creditor_request forget_creditor_requests',
       'ask_creditor_address withdraw_address_request',

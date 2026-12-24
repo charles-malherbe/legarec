@@ -29,6 +29,7 @@ import { accountingHandlers } from './routes/accounting';
 import { enrichmentHandlers } from './routes/enrichment';
 import { creditNoteHandlers } from './routes/creditNotes';
 import { accountHandlers, BACKUP_CODES } from './routes/account';
+import { personalVaultHandlers } from './routes/personalVault';
 import { plannedMaintenanceHeaders, settingsHandlers } from './routes/settings';
 import { templateHandlers } from './routes/templates';
 import { transactionalEmailHandlers } from './routes/transactionalEmails';
@@ -240,6 +241,7 @@ export const handlers: HttpHandler[] = [
   ...transactionalEmailHandlers,
   ...scenarioHandlers,
   ...accountHandlers,
+  ...personalVaultHandlers,
   ...steeringHandlers,
   ...remittanceHandlers,
   ...accountingHandlers,

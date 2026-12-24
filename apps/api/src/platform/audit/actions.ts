@@ -31,6 +31,11 @@ export const AUDIT_ACTIONS = {
   // Lock screen of the espace (12/12/2026)
   UNLOCK_CODE_SET: 'Code de verrouillage choisi dans Mon compte',
   UNLOCK_CODE_REMOVED: 'Code de verrouillage retiré dans Mon compte',
+  // One's own vault (24/12/2026): that a line was touched, never its site, its login nor its password.
+  VAULT_ENTRY_ADDED: 'Accès ajouté à son coffre personnel',
+  VAULT_ENTRY_CHANGED: 'Accès modifié dans son coffre personnel',
+  VAULT_ENTRY_REVEALED: 'Mot de passe ouvert dans son coffre personnel',
+  VAULT_ENTRY_REMOVED: 'Accès supprimé de son coffre personnel',
   SESSION_LOCKED: 'Espace verrouillé',
   SESSION_UNLOCKED: 'Espace déverrouillé par le code',
   UNLOCK_REFUSED: 'Code de verrouillage refusé',

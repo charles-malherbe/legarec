@@ -60,3 +60,15 @@ model ServiceAccount {
 
   @@map("service_accounts")
 }
+
+/// « Coffre » of Mon compte (24/12/2026): the sign-ins of a member of the team, theirs alone. Everything typed is encrypted.
+model PersonalVaultEntry {
+  id            String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  detailsCipher Bytes    @map("details_cipher")
+  secretCipher  Bytes    @map("secret_cipher")
+  createdAt     DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz(3)
+
+  @@map("personal_vault_entries")
+}

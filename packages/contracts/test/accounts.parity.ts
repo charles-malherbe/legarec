@@ -81,6 +81,7 @@ import {
   planSimulation,
   interestRates,
   totpSetup,
+  vaultEntries,
   webauthnOptions,
 } from '@legarec/contracts';
 import { z } from 'zod';
@@ -163,6 +164,7 @@ const CASE = {
 const ACCOUNT = { holder: 'X', iban: 'GB82 WEST 1234 5698 7654 32', bic: 'PSSTFRPPXXX' };
 /** « Lever la suspension » of a collective procedure, for a notice neither test set has. */
 const LIFT = { notice: UNKNOWN, count: 1, reason: 'Accord écrit du mandataire judiciaire' };
+const VAULT_ENTRY = { name: 'Impôts', site: 'https://www.impots.gouv.fr', login: 'cabinet', password: 'valeur-fictive', note: '' };
 const STAFF = ['director', 'manager', 'developer', 'officer'] as const;
 const each = <T extends ParityRole>(roles: readonly T[], of: (as: T) => Omit<Parity, 'as'>): Parity[] => roles.map((as) => ({ as, ...of(as) }));
 
@@ -251,6 +253,13 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'developer', request: 'DELETE /account/two-factor', status: 403, answer: code('FORBIDDEN') },
   { as: 'officer', request: `DELETE /account/sessions/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') },
   { as: 'officer', request: 'DELETE /account/sessions', status: 204 },
+
+  ...each(STAFF, () => ({ request: 'GET /account/vault', status: 200, answer: vaultEntries })),
+  { as: 'officer', request: 'POST /account/vault', body: VAULT_ENTRY, status: 204 },
+  { as: 'officer', request: 'POST /account/vault', body: { ...VAULT_ENTRY, site: 'javascript:alert(1)' }, status: 422, answer: refused('INVALID') },
+  { as: 'officer', request: `PUT /account/vault/${UNKNOWN}`, body: VAULT_ENTRY, status: 404, answer: code('NOT_FOUND') },
+  { as: 'officer', request: `POST /account/vault/${UNKNOWN}/reveal`, status: 404, answer: code('NOT_FOUND') },
+  { as: 'officer', request: `DELETE /account/vault/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') },
 
   ...each(['director', 'manager', 'developer'], () => ({ request: 'GET /members', status: 200, answer: membersData })),
   { as: 'officer', request: 'GET /members', status: 403, answer: code('FORBIDDEN') },
