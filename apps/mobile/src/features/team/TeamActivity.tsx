@@ -13,10 +13,10 @@ import { Select } from '../../ui/forms';
 import { Badge, Button, Card, Chips, css, Empty, Fact, Failure, Icon, Loading, Row, SearchField, Stats, Txt } from '../../ui/kit';
 import { Legend } from '../Legend';
 import { Page } from '../Page';
+import { Shortened } from '../Shortened';
 import { activityFigures, agentFacts, knowsPromises, PRESENCE_TONE, TEAM_PERIODS, type Team, type TeamPeriod } from './team';
 
 type Call = Team['calls'][number];
-const SHOWN = 25;
 
 /** « Activité de l’équipe »: the managers, by name and never ranked, then the calls once 3CX is connected. */
 export function TeamActivity({ sections }: { sections: ReactNode }) {
@@ -164,7 +164,6 @@ function AgentSheet({ agent, data, onClose }: { agent: Agent; data: Team; onClos
 function Calls({ calls, agents, query, during }: { calls: Call[]; agents: Agent[]; query: string; during: string }) {
   const [who, setWho] = useState('all');
   const [creditor, setCreditor] = useState('all');
-  const [limit, setLimit] = useState(SHOWN);
   const [read, setRead] = useState<Call | null>(null);
   const found = calls.filter(
     (item) =>
@@ -192,8 +191,9 @@ function Calls({ calls, agents, query, during }: { calls: Call[]; agents: Agent[
         onChange={setCreditor}
       />
       {found.length === 0 && <Empty title="Aucun appel" text="Aucun appel passé sur la période pour ce gestionnaire." />}
-      <View>
-        {found.slice(0, limit).map((item) => (
+      <Shortened
+        items={found}
+        row={(item) => (
           <View key={item.id}>
             <Row last={!!item.transcript} onPress={item.caseId ? () => router.push({ pathname: '/debiteurs/[id]', params: { id: item.caseId! } }) : undefined}>
               <View style={{ gap: 4 }}>
@@ -209,9 +209,8 @@ function Calls({ calls, agents, query, during }: { calls: Call[]; agents: Agent[
               <Button look="link" icon="file" label="Lire la transcription" spoken={`Lire la transcription : ${titleOf(item)}`} onPress={() => setRead(item)} />
             )}
           </View>
-        ))}
-      </View>
-      {found.length > limit && <Button look="secondary" label={`Voir la suite (${found.length - limit})`} onPress={() => setLimit(limit + SHOWN)} />}
+        )}
+      />
       <Txt kind="small">Les enregistrements s’écoutent sur l’espace web.</Txt>
       {read && <Transcript call={read} onClose={() => setRead(null)} />}
     </Card>

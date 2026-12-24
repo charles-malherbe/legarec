@@ -115,6 +115,8 @@ function Pages() {
       <Stack.Screen name="facturation/[id]" options={{ title: 'Document' }} />
       <Stack.Screen name="facturation/nouveau" options={{ title: 'Créer un document' }} />
       <Stack.Screen name="facturation/avoir" options={{ title: 'Avoir' }} />
+      <Stack.Screen name="tresorerie/index" options={{ title: 'Trésorerie' }} />
+      <Stack.Screen name="tresorerie/[id]" options={{ title: 'Lot de reversements' }} />
       <Stack.Screen name="rapports" options={{ title: 'Rapports' }} />
     </Stack>
   );

@@ -66,11 +66,25 @@ import {
   billingSaved,
   billingStatistics,
   creditNotesData,
+  bankData,
+  bankImported,
+  bankMatched,
+  bankProposals,
+  bankSynced,
+  commissionData,
+  commissionIssued,
+  remittanceBatch,
+  remittanceBatches,
+  remittanceClawbacks,
+  remittanceDraft,
+  remittanceLines,
+  statementPeriod,
 } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { asMandate, EMPTY_MANDATE } from '../features/creditors/mandate';
+import { batchTotals, dayOfBatch, lineTotals, operationsOf, proposedCredits, withRetained } from '../features/accounting/treasury';
 import { standing } from '../features/documents/importStanding';
 import { letterText } from '../features/documents/letter';
 import { newDraft, sheetOf } from '../features/calls/sheet';
@@ -522,6 +536,83 @@ describe('demonstration', () => {
       expect(after.items[0]).toMatchObject({ invoice: invoice.number, gross });
       expect(after.invoices.find((item) => item.id === invoice.id)?.left).toBe(invoice.left - gross);
       await expect(post('/credit-notes', { ...body, draftId: null })).rejects.toMatchObject({ code: 'CHANGED' });
+    });
+    it('validates a batch of remittances without the creditor kept out, then marks it paid', async () => {
+      const draft = await api(remittanceDraft, '/remittances/draft');
+      const kept = { creditorId: 'mt', reason: 'Compte à vérifier' };
+      const { ready, toPay } = batchTotals(withRetained(draft.rows, [kept]));
+      const { lines } = await api(remittanceLines, `/remittances/draft/${ready[0]!.creditorId}/lines`);
+      expect(lineTotals(lines)).toEqual({ count: ready[0]!.payments, amount: ready[0]!.collected });
+      expect((await api(remittanceClawbacks, '/remittances/clawbacks')).items[0]).toMatchObject({ takenOn: null, invoice: 'FA-2026-0116' });
+      const expected = ready.map((row) => ({ creditorId: row.creditorId, toPay: row.toPay, accountId: row.accountId }));
+      await expect(post('/remittances', { until: draft.until, expected, retained: [] })).rejects.toMatchObject({ code: 'CHANGED' });
+      const body = { until: draft.until, expected, retained: [kept] };
+      const { id } = await api(z.object({ id: z.string() }), '/remittances', { method: 'POST', body });
+      const batch = await api(remittanceBatch, `/remittances/${id}`);
+      expect(batch).toMatchObject({ status: 'VALIDATED', total: toPay, transfers: ready.length });
+      expect(batch.rows.find((row) => row.creditorId === 'mt')).toMatchObject({ state: 'RETAINED', reason: 'Compte à vérifier' });
+      await post(`/remittances/${id}/paid`, { paidOn: todayInParis(), expectedTotal: batch.total });
+      const { items } = await api(remittanceBatches, '/remittances');
+      const index = items.findIndex((item) => item.id === id);
+      expect(items[index]?.paidOn).toBe(todayInParis());
+      const creditorId = ready[0]!.creditorId;
+      expect((await api(remittanceLines, `/remittances/${id}/lines/${creditorId}`)).lines[0]?.feeVat).not.toBeNull();
+      const period = statementPeriod(
+        items.map((item) => ({ on: dayOfBatch(item) })),
+        index,
+      );
+      const asked = await api(statementPdfAsked, '/remittances/statements', { method: 'POST', body: { creditorId, ...period, batchId: id } });
+      expect((await download(`/remittances/statements/${asked.id}/file`)).type).toContain('pdf');
+    });
+    it('issues the commission of a month with the totals shown', async () => {
+      const [draft] = (await api(commissionData, '/accounting/commissions')).drafts;
+      const path = `/accounting/commissions/${draft!.id}/issue`;
+      await expect(post(path, { expectedGross: draft!.gross + 1, expectedLines: draft!.count })).rejects.toMatchObject({ code: 'CHANGED' });
+      const body = { expectedGross: draft!.gross, expectedLines: draft!.count };
+      const { number } = await api(commissionIssued, path, { method: 'POST', body });
+      expect(await api(commissionData, '/accounting/commissions')).toMatchObject({ drafts: [], issued: [{ number }] });
+    });
+    it('points the credits of the bank, and takes back what was pointed', async () => {
+      const read = async (id: string) => (await api(bankData, '/accounting/bank')).transactions.find((item) => item.id === id)!;
+      const credits = async () => proposedCredits((await api(bankProposals, '/accounting/bank/proposals')).credits);
+      const [first, second] = await credits();
+      const proposal = first!.proposals[0]!;
+      const at = `/accounting/bank/transactions/${first!.id}`;
+      await api(bankMatched, `${at}/proposals/accept`, {
+        method: 'POST',
+        body: {
+          caseId: proposal.caseId,
+          invoiceIds: proposal.invoices.map((invoice) => invoice.id),
+          rule: proposal.rule,
+          mode: proposal.mode,
+          expectedAmount: first!.amount,
+          version: first!.version,
+        },
+      });
+      expect(await read(first!.id)).toMatchObject({ status: 'PENDING', version: first!.version + 1 });
+      await post(`${at}/undo`, { version: first!.version + 1 });
+      expect((await read(first!.id)).status).toBe('TO_MATCH');
+      const rejected = second!.proposals[0]!.caseId;
+      await post(`/accounting/bank/transactions/${second!.id}/proposals/reject`, { caseId: rejected, version: second!.version });
+      expect((await credits()).find((item) => item.id === second!.id)?.proposals.some((item) => item.caseId === rejected) ?? false).toBe(false);
+      const { transactions } = await api(bankData, '/accounting/bank');
+      const credit = operationsOf(transactions, 'TO_MATCH', await credits()).find((item) => item.amount > 0)!;
+      const path = `/accounting/bank/transactions/${credit.id}`;
+      await post(`${path}/out-of-scope`, { version: credit.version });
+      await post(`${path}/restore`, { version: credit.version + 1 });
+      const body = { caseId: 'demo', mode: 'RECORD', expectedAmount: credit.amount, version: credit.version + 2 };
+      await api(bankMatched, `${path}/match`, { method: 'POST', body });
+      expect((await read(credit.id)).match).toMatchObject({ caseId: 'demo', kind: 'MANUAL' });
+    });
+    it('reads the bank again, takes a statement, exports the pointing and disconnects', async () => {
+      expect(await api(bankSynced, '/accounting/bank/sync', { method: 'POST', body: {} })).toEqual({ queued: true });
+      const file = { bytes: new TextEncoder().encode('<Document/>'), type: 'text/xml' };
+      expect((await api(bankImported, '/accounting/bank/imports', { method: 'POST', file })).added).toBe(0);
+      expect((await download('/accounting/bank/export?from=2026-12-01&to=2026-12-24')).name).toMatch(/^rapprochement-.*\.csv$/u);
+      const { connection } = await api(bankData, '/accounting/bank');
+      await post('/accounting/bank/disconnection', { connectionId: connection!.id });
+      await post('/accounting/bank/connection', { institution: 'LCL_CRLYFRPP' });
+      expect((await api(bankData, '/accounting/bank')).connection).toMatchObject({ status: 'PENDING', institution: 'LCL_CRLYFRPP' });
     });
   });
 });

@@ -46,10 +46,13 @@ const PAGES = new Set([
   '/facturation',
   '/equipe',
   '/rapports',
+  '/tresorerie',
 ]);
 /** Where a link of the server leads in the application; null for a page that only the web portal has. */
 export function routeOf(href: string): string | null {
   const [path = ''] = href.split(/[?#]/u);
+  // The bank and the commission of the treasury, under the former address the notifications still give.
+  if (path === '/comptabilite') return `/tresorerie?onglet=${href.includes('onglet=banque') ? 'banque' : 'commission'}`;
   if (/^\/(?:debiteurs|creanciers)\/(?!nouveau$|import$|modifier$)[\w-]+$/u.test(path)) return path;
   return PAGES.has(path) ? path : null;
 }
