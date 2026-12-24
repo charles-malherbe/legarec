@@ -105,6 +105,16 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'applications',
+        title: 'Applications pour téléphone et ordinateur',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'La page [Applications Legarec](/app) (espace.legarec.fr/app) réunit les téléchargements. Android : scannez le QR code avec le téléphone, ou touchez « Télécharger sur Google Play » ; si la page est introuvable, demandez votre invitation au support. iPhone et iPad : application en attente de développement. Windows et Mac : application en développement.',
+          },
+        ],
+      },
+      {
         id: 'menu',
         title: 'Le menu',
         blocks: [

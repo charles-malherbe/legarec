@@ -7,9 +7,11 @@ import { ARTICLES, CATEGORIES, articleLinks } from './articles';
 /** Vitest runs from the root of the repository. The routes of the espace, read from App.tsx: `<Route path="debiteurs/:id" …>`. */
 const app = readFileSync(resolve(process.cwd(), 'apps/espace/src/app/App.tsx'), 'utf8');
 const routes = [...app.matchAll(/<Route\s+(?:index\s)?[^>]*?path="([^"]+)"/gu)].map((match) => `/${(match[1] ?? '').replace(/^\//u, '')}`).concat('/');
-/** The screens of the mockup: every link must lead to one of their parts (scripts/ecrans.json). */
-const screens = JSON.parse(readFileSync(resolve(process.cwd(), 'scripts/ecrans.json'), 'utf8')) as Record<string, { app?: string; route?: string }>;
-const espace = Object.values(screens).flatMap((item) => (item.app === 'espace' && item.route ? [item.route] : []));
+/** The screens of the mockup (scripts/ecrans.json) and those made since (e2e/extra.json): every link must lead to one of their parts. */
+const screens = ['scripts/ecrans.json', 'e2e/extra.json'].flatMap((file) =>
+  Object.values(JSON.parse(readFileSync(resolve(process.cwd(), file), 'utf8')) as Record<string, { app?: string; route?: string }>),
+);
+const espace = screens.flatMap((item) => (item.app === 'espace' && item.route ? [item.route] : []));
 const sections = new Set([...firmGroups(), ...technicalGroups()].flatMap((group) => group.items.map((item) => item.id)));
 
 const matchesRoute = (path: string) =>
