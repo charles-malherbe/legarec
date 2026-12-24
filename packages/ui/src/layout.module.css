@@ -202,6 +202,10 @@
 .list > li:first-child {
   border-top: 0;
 }
+/* One row in two on light grey, as the tables (24/12/2026). Not the steps set apart by a gap, which are no rows. */
+.list:not(.stack) > li:nth-child(even) {
+  background: var(--surface-2);
+}
 /* In a LigneChiffres, which keeps them on one row whatever the width (22/12/2026). */
 .figures {
   --chiffre-largeur: 7.5rem;
@@ -558,13 +562,21 @@
   text-align: left;
   cursor: pointer;
 }
-.rowButton:hover {
+.rowButton:nth-of-type(even),
+li:nth-child(even) > .rowButton {
   background: var(--surface-2);
 }
-.rowButton[aria-pressed='true'] {
+/* In a line of its own, the line gives the ground. */
+.list > li > .rowButton {
+  background: none;
+}
+.rowButton.rowButton:hover {
   background: var(--bleu-pale);
 }
-.rowButton[aria-current='true'] {
+.rowButton.rowButton[aria-pressed='true'] {
+  background: var(--bleu-pale);
+}
+.rowButton.rowButton[aria-current='true'] {
   background: var(--bleu-pale);
   box-shadow: inset 3px 0 0 var(--marine-text);
 }

@@ -58,7 +58,7 @@ export interface TableauProps<Row> extends LayoutProps {
   sticky?: boolean;
   bordered?: boolean;
   dense?: boolean;
-  /** One row in two on light grey (24/12/2026), as a table or as cards: for a long list read across. */
+  /** One row in two on light grey, as a table or as cards: every list since 24/12/2026. `false` where the ground says something else. */
   striped?: boolean;
   /** Narrow inner gutters and a minimum width, for tables with many columns. « fit »: without the minimum width. */
   tight?: boolean | 'fit';
@@ -144,6 +144,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
   const shown = virtual
     ? drawn.flatMap((item) => (body[item.index] ? [{ row: body[item.index]!, index: item.index }] : []))
     : body.map((row, index) => ({ row, index }));
+  const striped = props.striped !== false;
   const compact = props.narrowCards === 'compact' && !virtual;
   const span = columns.length + (selection ? 1 : 0);
 
@@ -157,7 +158,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
       className={css.root}
       data-bordered={props.bordered !== false || undefined}
       data-dense={props.dense || undefined}
-      data-striped={props.striped || undefined}
+      data-striped={striped || undefined}
       data-tight={props.tight === 'fit' ? 'fit' : props.tight || undefined}
       data-narrow-cards={props.narrowCards && !compact && !virtual ? (props.narrowCards === true ? '' : props.narrowCards) : undefined}
       data-compact-cards={compact || undefined}
@@ -220,7 +221,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
                     ref={virtual ? virtualizer.measureElement : undefined}
                     aria-rowindex={virtual ? index + 2 : undefined}
                     data-active={row.id === props.activeRowId || undefined}
-                    data-striped={(props.striped && index % 2 === 1) || undefined}
+                    data-striped={(striped && index % 2 === 1) || undefined}
                     data-clickable={onRow ? true : undefined}
                     {...(props.opens ? ligneCliquable : { onClick: onRow ? () => onRow(row.original) : undefined })}
                   >

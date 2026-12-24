@@ -168,7 +168,6 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
 }
 .list li {
   display: flex;
@@ -176,12 +175,15 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-2);
-  padding: var(--sp-2) 0;
+  padding: var(--sp-2h) var(--sp-2);
   border-top: 1px solid var(--surface-3);
   font-size: var(--fs-sm);
 }
 .list li:first-child {
   border-top: 0;
+}
+.list li:nth-child(even) {
+  background: var(--surface-2);
 }
 .text {
   display: flex;
