@@ -8302,6 +8302,15 @@
                         },
                         "signer": {
                           "type": "string"
+                        },
+                        "legalForm": {
+                          "type": "string"
+                        },
+                        "rcs": {
+                          "type": "string"
+                        },
+                        "lateRate": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -8310,7 +8319,10 @@
                         "phone",
                         "siren",
                         "vat",
-                        "signer"
+                        "signer",
+                        "legalForm",
+                        "rcs",
+                        "lateRate"
                       ],
                       "additionalProperties": false
                     },
@@ -22255,6 +22267,17 @@
                         "FAILED"
                       ]
                     },
+                    "failure": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": [
+                        "KEY",
+                        "SUBSCRIPTION",
+                        "QUOTA",
+                        "PROVIDER",
+                        "SLOW"
+                      ]
+                    },
                     "searchedAt": {
                       "nullable": true,
                       "type": "string",
@@ -22280,6 +22303,7 @@
                     "state",
                     "checkedAt",
                     "search",
+                    "failure",
                     "searchedAt",
                     "emails",
                     "phones"

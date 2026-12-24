@@ -9344,6 +9344,9 @@ export interface operations {
                             siren: string;
                             vat: string;
                             signer: string;
+                            legalForm: string;
+                            rcs: string;
+                            lateRate: string;
                         };
                         clients: {
                             id: string;
@@ -14440,6 +14443,8 @@ export interface operations {
                         checkedAt: string | null;
                         /** @enum {string} */
                         search: "NONE" | "READY" | "RUNNING" | "READ" | "FAILED";
+                        /** @enum {string|null} */
+                        failure: "KEY" | "SUBSCRIPTION" | "QUOTA" | "PROVIDER" | "SLOW" | null;
                         /** Format: date-time */
                         searchedAt: string | null;
                         emails: string[];
