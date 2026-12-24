@@ -81,7 +81,7 @@ export function Badge({ label, tone }: { label: string; tone: Tone }) {
   const { bg, fg } = toneColors(tone);
   return (
     <View style={[css.badge, { backgroundColor: colors[bg] }]}>
-      <Txt kind="label" color={fg} lines={1}>
+      <Txt kind="label" color={fg}>
         {label}
       </Txt>
     </View>
@@ -371,7 +371,8 @@ export const css = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   grow: { flex: 1 },
   center: { textAlign: 'center' },
-  badge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 },
+  // Two lines when it must: what it says is never cut.
+  badge: { alignSelf: 'flex-start', flexShrink: 1, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 14 },
   button: {
     minHeight: TARGET,
     flexDirection: 'row',

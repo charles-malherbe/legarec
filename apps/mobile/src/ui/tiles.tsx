@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { shownCount, spoken, type MenuItem } from '../lib/menu';
 import { open } from '../lib/open';
 import type { Color } from './colors';
@@ -59,11 +59,14 @@ export const Tiles = ({ items, compact = false }: { items: MenuItem[]; compact?:
   </View>
 );
 
+/** « Contentieux » with its icon and its count: narrower, a tile takes the whole row rather than cut a word. */
+const LONGEST_WORD = 157;
 function Tile({ item, compact }: { item: MenuItem; compact: boolean }) {
+  const { fontScale } = useWindowDimensions();
   const colors = useColors();
   const mark = item.count ? <Counter value={item.count} action={item.action} /> : item.outside && <Icon name="external" size={16} color="text-3" />;
   return (
-    <View style={[local.tile, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[local.tile, compact && { minWidth: LONGEST_WORD * fontScale }, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={spoken(item)}
@@ -73,7 +76,7 @@ function Tile({ item, compact }: { item: MenuItem; compact: boolean }) {
       >
         {compact ? (
           <>
-            <Disc icon={item.icon} size={32} />
+            <Icon name={item.icon} size={20} color="marine-text" />
             <Txt kind="strong" style={css.grow}>
               {item.label}
             </Txt>
@@ -98,6 +101,6 @@ const local = StyleSheet.create({
   counter: { minWidth: 26, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, alignItems: 'center' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tile: { flexGrow: 1, flexBasis: '45%', borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, overflow: 'hidden' },
-  line: { flexGrow: 1, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10 },
+  line: { flexGrow: 1, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, paddingVertical: 10 },
   press: { flexGrow: 1, minHeight: 96, justifyContent: 'space-between', gap: 10, padding: 14 },
 });

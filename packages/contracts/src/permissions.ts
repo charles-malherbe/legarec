@@ -168,7 +168,7 @@ export const ROLE_MISSIONS: Record<Role, string> = {
 };
 /** The cases each role reads and handles (CLAUDE.md, « Rôles »; questions 275 and 410). */
 export const ROLE_CASES: Record<Role, string> = {
-  DEVELOPER: 'Lit tous les dossiers ; agit sur ceux sans gestionnaire, des gestionnaires et du Responsable, jamais sur ceux d’un Directeur.',
+  DEVELOPER: 'Lit tous les dossiers et agit sur tous, ceux d’un Directeur compris.',
   DIRECTOR: 'Lit tous les dossiers, agit sur les siens.',
   COLLECTION_MANAGER: 'Les siens, ceux des gestionnaires et les dossiers sans gestionnaire.',
   CLAIMS_OFFICER: 'Les siens.',

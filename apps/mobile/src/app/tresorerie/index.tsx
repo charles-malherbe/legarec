@@ -1,6 +1,7 @@
 import { bankData, commissionData, remittanceBatches, remittanceDraft } from '@legarec/contracts';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 import { Bank } from '../../features/accounting/Bank';
 import { Commission } from '../../features/accounting/Commission';
 import { Remittances } from '../../features/accounting/Remittances';
@@ -41,7 +42,9 @@ function Treasury() {
       }}
       head={
         <>
-          <Stats items={treasuryFigures({ rows, bank: bank.data, commissions: commissions.data })} />
+          <View style={{ paddingHorizontal: 16 }}>
+            <Stats items={treasuryFigures({ rows, bank: bank.data, commissions: commissions.data })} />
+          </View>
           <Chips<Section>
             label="Sections de la trésorerie"
             value={section}
