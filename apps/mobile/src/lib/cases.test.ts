@@ -19,7 +19,8 @@ describe('links of the server', () => {
     ['/sms', '/sms'],
     ['/contentieux', '/contentieux'],
     ['/documents', '/documents'],
-    ['/rapports', null],
+    ['/rapports?onglet=equipe', '/rapports'],
+    ['/inconnu', null],
     ['https://ailleurs.example/debiteurs/demo', null],
   ])('%s opens %s', (href, route) => expect(routeOf(href)).toBe(route));
 });

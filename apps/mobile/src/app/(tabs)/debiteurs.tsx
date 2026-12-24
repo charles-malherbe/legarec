@@ -1,6 +1,6 @@
 import { canAccessBilling, caseChoices, caseList, depositsData, directs, fullName, personName, type CaseFilter, type CaseListItem } from '@legarec/contracts';
-import { router } from 'expo-router';
-import { memo, useMemo, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Chosen } from '../../features/Chosen';
 import { PagedList } from '../../features/PagedList';
@@ -53,6 +53,19 @@ export default function Cases() {
   const mayAssign = canAccessBilling(user);
   const [status, setStatus] = useState<CaseFilter>('all');
   const [filters, setFilters] = useState(NO_FILTER);
+  /** « Voir les dossiers » of a colleague, in the reports: taken once, then the filter is changed here. */
+  const { gestionnaire } = useLocalSearchParams<{ gestionnaire?: string }>();
+  const [taken, setTaken] = useState('');
+  if ((gestionnaire ?? '') !== taken) {
+    setTaken(gestionnaire ?? '');
+    if (gestionnaire) {
+      setStatus('all');
+      setFilters({ ...NO_FILTER, officer: gestionnaire });
+    }
+  }
+  useEffect(() => {
+    if (gestionnaire) router.setParams({ gestionnaire: '' });
+  }, [gestionnaire]);
   const [query, setQuery] = useState('');
   const [panel, setPanel] = useState<Panel | null>(null);
   /** Null as long as nobody is choosing cases. */

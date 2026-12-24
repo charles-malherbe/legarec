@@ -18,6 +18,7 @@ import {
   creditorDetail,
   creditorFile,
   creditorListItem,
+  creditorReport,
   dashboard,
   depositsData,
   documentHistory,
@@ -39,6 +40,11 @@ import {
   planSimulation,
   plansData,
   recipientSuggestions,
+  reportComment,
+  reportTemplateAsked,
+  reportTemplateSuggestion,
+  reportTemplatesData,
+  reportsData,
   reminderPlanned,
   reminderScenarios,
   reminderTargets,
@@ -47,6 +53,7 @@ import {
   shellData,
   smsData,
   staffSessionAnswer,
+  statementPdfAsked,
   uncertainSendings,
 } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
@@ -57,6 +64,7 @@ import { standing } from '../features/documents/importStanding';
 import { letterText } from '../features/documents/letter';
 import { newDraft, sheetOf } from '../features/calls/sheet';
 import { composed } from '../features/sms/threads';
+import { openingPeriod } from '../features/reports/figures';
 import { nextStage, outcomeOf } from '../features/litigation/procedure';
 import { client } from '../lib/client';
 import { DEMO_ACCOUNTS, demoFetch } from './server';
@@ -382,6 +390,40 @@ describe('demonstration', () => {
       expect((await jobs()).some((job) => job.id === sent.id)).toBe(false);
       const unread = { bytes: new TextEncoder().encode('a;b\r\n1;2\r\n'), type: 'text/csv' };
       await expect(api(enrichmentStarted, '/enrichment/jobs', { method: 'POST', file: unread })).rejects.toMatchObject({ code: 'CSV_COLUMNS' });
+    });
+    it('gives the reports, their comment, their templates and what leaves by e-mail', async () => {
+      const read = () => api(reportsData, '/reports?creditor=all');
+      const reports = await read();
+      expect(reports.periods[openingPeriod(reports)].bars.length).toBeGreaterThan(0);
+      const path = '/reports/ai-comment?creditor=all&period=month';
+      await post('/reports/ai-comment', { creditor: 'all', period: 'month' });
+      const comment = await api(reportComment, path);
+      await put(`/reports/ai-comment/${comment.last!.id}`, { decision: 'ACCEPTED' });
+      expect((await api(reportComment, path)).last?.decision).toBe('ACCEPTED');
+      const asked = await api(reportTemplateAsked, '/report-templates/ai', { method: 'POST', body: { request: 'Rapport mensuel avec la balance âgée' } });
+      const { last } = await api(reportTemplateSuggestion, `/report-templates/ai/${asked.id}`);
+      const { id } = await api(reportTemplateAsked, '/report-templates', { method: 'POST', body: last!.template });
+      expect((await api(reportTemplatesData, '/report-templates')).templates.find((item) => item.id === id)?.editable).toBe(true);
+      const pdf = await api(statementPdfAsked, '/reports/pdf', { method: 'POST', body: { creditor: 'all', period: 'month', template: id } });
+      expect((await download(`/reports/pdfs/${pdf.id}/file`)).type).toContain('pdf');
+      expect((await download(`/reports/export?creditor=all&period=month&template=${id}`)).bytes.length).toBeGreaterThan(0);
+      const body = { title: 'Point du lundi', frequency: 'WEEKLY', recipients: [reports.scheduledRecipients![0]!.id], template: id };
+      const made = await api(reportTemplateAsked, '/reports/scheduled', { method: 'POST', body });
+      await put(`/reports/scheduled/${made.id}/settings`, { ...body, title: 'Point du mois', frequency: 'MONTHLY' });
+      await put(`/reports/scheduled/${made.id}`, { active: false });
+      expect((await read()).scheduled.find((item) => item.id === made.id)).toMatchObject({ title: 'Point du mois', frequency: 'MONTHLY', active: false });
+      await expect(api(nothing, `/report-templates/${id}`, { method: 'DELETE' })).rejects.toMatchObject({ code: 'IN_USE' });
+    });
+    it('writes the report of a month to a creditor, then sends it once', async () => {
+      await signIn('Directeur');
+      const month = { creditor: 'md', month: '2026-11' };
+      const read = () => api(creditorReport, '/creditor-reports?creditor=md&month=2026-11');
+      await put('/creditor-reports', { ...month, synthesis: 'Bon mois.', actions: '', attention: '', recommendations: '' });
+      const { version } = await read();
+      await expect(post('/creditor-reports/send', { ...month, version: version + 1 })).rejects.toMatchObject({ code: 'CHANGED' });
+      await post('/creditor-reports/send', { ...month, version });
+      expect(await read()).toMatchObject({ status: 'SENT', parts: { synthesis: 'Bon mois.' } });
+      await signIn('Responsable du recouvrement');
     });
   });
 });

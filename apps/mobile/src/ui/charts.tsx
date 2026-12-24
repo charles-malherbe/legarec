@@ -28,10 +28,10 @@ export interface BarRow {
   texts: string[];
   sub?: string;
 }
-/** Bars side by side on one scale, each with its figure: a chart that is read without its drawing. */
-export function Bars({ rows, series }: { rows: BarRow[]; series: Series[] }) {
+/** Bars side by side on one scale, each with its figure: a chart that is read without its drawing. `max`: the end of the scale. */
+export function Bars({ rows, series, max }: { rows: BarRow[]; series: Series[]; max?: number }) {
   const colors = useColors();
-  const highest = Math.max(1, ...rows.flatMap((row) => row.values));
+  const highest = max ?? Math.max(1, ...rows.flatMap((row) => row.values));
   return (
     <View style={{ gap: 14 }}>
       {series.length > 1 && (
@@ -48,7 +48,13 @@ export function Bars({ rows, series }: { rows: BarRow[]; series: Series[] }) {
         <View
           key={row.label}
           accessible
-          accessibilityLabel={[row.label, ...series.map((item, index) => `${item.name} ${row.texts[index] ?? ''}`), row.sub].filter(Boolean).join(', ')}
+          accessibilityLabel={[
+            row.label,
+            ...series.map((item, index) => (series.length > 1 ? `${item.name} ${row.texts[index] ?? ''}` : row.texts[index])),
+            row.sub,
+          ]
+            .filter(Boolean)
+            .join(', ')}
           style={{ gap: 4 }}
         >
           <View style={[css.wrap, { justifyContent: 'space-between' }]}>
