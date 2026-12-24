@@ -43,7 +43,7 @@ describe('requests of the application', () => {
   });
   it.each([
     ['no network', () => Promise.reject(new TypeError('Network request failed')), OfflineError, 'Connexion impossible'],
-    ['a page of the proxy', () => new Response('<html>', { status: 502 }), OfflineError, 'Connexion impossible'],
+    ['a page of the proxy', () => new Response('<html>', { status: 502 }), ApiError, 'Une erreur est survenue'],
     ['an answer of a later server', () => answer(200, { kind: 'NEW' }), OutdatedError, 'Application à mettre à jour'],
     ['a version too old', () => answer(426, { code: 'UPDATE_REQUIRED' }), ApiError, 'Application à mettre à jour'],
     ['the maintenance', () => answer(503, { code: 'MAINTENANCE' }), ApiError, 'Maintenance en cours'],

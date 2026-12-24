@@ -1,4 +1,4 @@
-import { withMainActivity, type ConfigPlugin } from 'expo/config-plugins';
+import { withMainActivity, withMainApplication, type ConfigPlugin } from 'expo/config-plugins';
 import type { ExpoConfig } from 'expo/config';
 
 /** The demonstration: another application, beside the real one, with invented data and no server. */
@@ -15,6 +15,31 @@ const withPrivateRecents: ConfigPlugin = (config) =>
       (call) => `${call}\n    if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)`,
     );
     return activity;
+  });
+
+/**
+ * The connections of the phone. React Native waits forever for a server that does not answer, and tries its IPv6 address
+ * first: behind a network whose IPv6 leads nowhere, nothing would ever be read. IPv4 first, then the other after five
+ * seconds; and no cache on the phone, whatever an answer says.
+ */
+const withConnections: ConfigPlugin = (config) =>
+  withMainApplication(config, (application) => {
+    const anchor = /super\.onCreate\(\)/u;
+    if (!anchor.test(application.modResults.contents)) throw new Error('MainApplication has no onCreate to complete.');
+    application.modResults.contents = application.modResults.contents.replace(
+      anchor,
+      (call) => `${call}
+    com.facebook.react.modules.network.OkHttpClientProvider.setOkHttpClientFactory(object : com.facebook.react.modules.network.OkHttpClientFactory {
+      override fun createNewNetworkModuleClient(): okhttp3.OkHttpClient =
+        com.facebook.react.modules.network.OkHttpClientProvider.createClientBuilder()
+          .connectTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
+          .dns(object : okhttp3.Dns {
+            override fun lookup(hostname: String) = okhttp3.Dns.SYSTEM.lookup(hostname).sortedBy { it is java.net.Inet6Address }
+          })
+          .build()
+    })`,
+    );
+    return application;
   });
 
 const config: ExpoConfig = {
@@ -48,4 +73,4 @@ const config: ExpoConfig = {
   ],
 };
 
-export default withPrivateRecents(config);
+export default withConnections(withPrivateRecents(config));

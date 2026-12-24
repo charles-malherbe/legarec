@@ -18,6 +18,14 @@ export class OutdatedError extends Error {}
 /** Nothing came back: no network, or a server out of reach. */
 export class OfflineError extends Error {}
 
+const parsed = (text: string): unknown => {
+  try {
+    return text ? (JSON.parse(text) as unknown) : undefined;
+  } catch {
+    return null;
+  }
+};
+
 const TIMEOUT_MS = 20_000;
 
 export interface Init {
@@ -64,9 +72,11 @@ export function client({ send, key, answered }: Options) {
         signal: stop.signal,
       });
       const text = response.status === 204 ? '' : await response.text();
-      body = text ? (JSON.parse(text) as unknown) : undefined;
-    } catch (error) {
       // A page instead of an answer: the proxy speaks, not the API.
+      body = parsed(text);
+    } catch (error) {
+      // The reason alone: neither what was asked nor what was sent.
+      console.warn(`No answer (${error instanceof Error ? `${error.name}: ${error.message}` : 'unknown'})`);
       throw new OfflineError('No answer', { cause: error });
     } finally {
       clearTimeout(timer);

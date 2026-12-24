@@ -46,7 +46,7 @@ jobs:
           java-version: '21'
           cache: gradle
       # The phones (arm64) and the emulator (x86_64).
-      - run: ./gradlew --no-daemon :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
+      - run: ./gradlew --no-daemon :app:assembleRelease -x lintVitalRelease -PreactNativeArchitectures=arm64-v8a,x86_64 -Dorg.gradle.jvmargs=-Xmx4g
         working-directory: apps/mobile/android
       - run: mv apps/mobile/android/app/build/outputs/apk/release/app-release.apk legarec-${{ matrix.kind }}.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

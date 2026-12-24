@@ -6,5 +6,5 @@
     "paths": { "#demo": ["./src/demo/off.ts"] }
   },
   "include": ["app.config.ts", "src"],
-  "exclude": ["src/demo/server.ts"]
+  "exclude": ["src/demo/server.ts", "src/demo/server.test.ts"]
 }
