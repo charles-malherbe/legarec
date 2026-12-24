@@ -11,7 +11,8 @@ describe('links of the server', () => {
     ['/', '/'],
     ['/debiteurs/nouveau', null],
     ['/creanciers/md/modifier', null],
-    ['/appels', null],
+    ['/relances', '/relances'],
+    ['/documents', null],
     ['https://ailleurs.example/debiteurs/demo', null],
   ])('%s opens %s', (href, route) => expect(routeOf(href)).toBe(route));
 });

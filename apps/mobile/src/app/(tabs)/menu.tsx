@@ -1,5 +1,5 @@
 import { personName, ROLE_LABELS } from '@legarec/contracts';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Linking, ScrollView, View } from 'react-native';
 import { VERSION } from '../../lib/api';
@@ -8,9 +8,14 @@ import { useAuth, useUser } from '../../lib/session';
 import { Button, Card, css, Icon, Row, Txt } from '../../ui/kit';
 import type { IconName } from '../../ui/icons';
 
+/** Every colleague opens them, as in the menu of the web portal; what each one may do there depends on the case. */
+const HERE: [label: string, path: Href, icon: IconName][] = [
+  ['Relances', '/relances', 'calendar'],
+  ['Rechercher', '/recherche', 'search'],
+  ['Notifications', '/notifications', 'bell'],
+];
 /** Pages of the web portal that the application does not have yet (docs/application-mobile.md, « Écrans »). */
 const WEB: [label: string, path: string, icon: IconName][] = [
-  ['Relances', '/relances', 'mail'],
   ['Échéanciers', '/echeanciers', 'euro'],
   ['Appels', '/appels', 'phone'],
   ['E-mails', '/e-mails', 'mail'],
@@ -41,8 +46,11 @@ export default function Menu() {
         <Txt kind="small">{user.email}</Txt>
       </Card>
       <Card title="Dans l’application">
-        <Line icon="search" label="Rechercher" onPress={() => router.push('/recherche')} />
-        <Line icon="bell" label="Notifications" onPress={() => router.push('/notifications')} last />
+        <View>
+          {HERE.map(([label, path, icon], index) => (
+            <Line key={label} icon={icon} label={label} last={index === HERE.length - 1} onPress={() => router.push(path)} />
+          ))}
+        </View>
       </Card>
       <Card title="Dans l’espace web">
         <Txt kind="small">Ces pages s’ouvrent dans le navigateur, avec leur propre connexion, en attendant d’être dans l’application.</Txt>

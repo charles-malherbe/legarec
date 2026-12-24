@@ -85,6 +85,7 @@ function Pages() {
       <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
       <Stack.Screen name="debiteurs/[id]" options={{ title: 'Débiteur' }} />
       <Stack.Screen name="creanciers/[id]" options={{ title: 'Créancier' }} />
+      <Stack.Screen name="relances" options={{ title: 'Relances' }} />
     </Stack>
   );
 }
