@@ -2,11 +2,10 @@ import { Bouton, Icone, PagePresentation, PiedDePage } from '@legarec/ui';
 import { useEffect, useState } from 'react';
 import css from './ApplicationPage.module.css';
 
-const ESPACE = 'https://espace.legarec.fr';
 /** The page of the application in Google Play, for the button and for the QR code. */
 export const GOOGLE_PLAY = 'https://play.google.com/store/apps/details?id=fr.legarec.espace';
 
-/** https://application.legarec.fr (24/12/2026): where a member of the team gets the Android application. No account, no data. */
+/** /mobile (24/12/2026): where a member of the team gets the Android application. No account asked, no data. */
 export function ApplicationPage() {
   return (
     <PagePresentation
@@ -26,18 +25,18 @@ export function ApplicationPage() {
       pills={['Connexion chiffrée', 'Aucun dossier gardé sur le téléphone']}
       tools={
         <>
-          <Bouton variant="secondary" size="sm" icon="screen" label="espace.legarec.fr" href={ESPACE} />
+          <Bouton variant="secondary" size="sm" icon="screen" label="Ouvrir l’espace" href="/" />
           <span className={css.help}>
             <span>Besoin d’aide ?</span> <a href="mailto:support@legarec.fr">support@legarec.fr</a>
           </span>
         </>
       }
-      footer={<PiedDePage variant="integre" site={ESPACE} phone={false} />}
+      footer={<PiedDePage variant="integre" />}
     >
       <header className={css.heading}>
         <span className={css.domain}>
           <Icone icon="lock" size={12} />
-          application.legarec.fr
+          espace.legarec.fr
         </span>
         <h1>Application Android Legarec</h1>
         <p>Réservée aux collaborateurs du cabinet.</p>
@@ -62,9 +61,7 @@ export function ApplicationPage() {
           <li>Connectez-vous avec votre compte de l’espace, puis le code à 6 chiffres s’il est demandé.</li>
         </ol>
       </section>
-      <p className={css.iphone}>
-        iPhone : prochainement. En attendant, ouvrez <a href={ESPACE}>espace.legarec.fr</a>
-      </p>
+      <p className={css.iphone}>iPhone : prochainement. En attendant, ouvrez l’espace dans votre navigateur.</p>
     </PagePresentation>
   );
 }

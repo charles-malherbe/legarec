@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import QRCode from 'qrcode';
 import { MemoryRouter } from 'react-router';
 import { expect, it } from 'vitest';
@@ -11,7 +11,5 @@ it('leads to the application in Google Play, by its button as by its QR code, an
   expect(screen.getByRole('link', { name: 'Disponible sur Google Play' })).toHaveAttribute('href', GOOGLE_PLAY);
   const drawn = decodeURIComponent((await screen.findByRole('img', { name: 'QR code de la fiche Google Play' })).getAttribute('src')!.replace(/^[^,]*,/u, ''));
   expect(drawn).toBe(await QRCode.toString(GOOGLE_PLAY, { type: 'svg', errorCorrectionLevel: 'M', margin: 2, color: { dark: '#001B4D', light: '#FFFFFF' } }));
-  expect(within(screen.getByRole('main')).getAllByRole('link', { name: 'espace.legarec.fr' })).toHaveLength(2);
-  // The legal pages are those of the espace: this address has none.
-  expect(screen.getByRole('link', { name: 'Mentions légales' })).toHaveAttribute('href', 'https://espace.legarec.fr/mentions-legales');
+  expect(screen.getByRole('link', { name: 'Ouvrir l’espace' })).toHaveAttribute('href', '/');
 });

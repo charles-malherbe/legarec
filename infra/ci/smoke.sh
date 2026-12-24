@@ -16,7 +16,7 @@ absent() { # what, pattern options…, then -- command
   if grep -q "${options[@]}" /tmp/said; then fail "$what"; fi
 }
 resolve=()
-for host in espace partenaires paiement application api status n8n media mail www.espace; do resolve+=(--resolve "$host.legarec.fr:443:127.0.0.1"); done
+for host in espace partenaires paiement api status n8n media mail www.espace; do resolve+=(--resolve "$host.legarec.fr:443:127.0.0.1"); done
 get() { curl --silent --insecure --max-time 20 "${resolve[@]}" "$@"; }
 status() { get --output /dev/null --write-out '%{http_code}' "$@"; }
 expect() { [ "$(status "${@:3}" "$2")" = "$1" ] || fail "$2 is not $1 but $(status "${@:3}" "$2")"; ok "$1 $2"; }
@@ -49,15 +49,6 @@ for portal in espace partenaires paiement; do
   get --head "https://$portal.legarec.fr$asset" | grep -qi '^cache-control: public, max-age=31536000, immutable' || fail "$portal: asset not cached"
   ok "$portal"
 done
-# The page of the Android application (24/12/2026): it alone, whatever the path, never the espace.
-for path in / /connexion /index.html; do
-  page="$(get "https://application.legarec.fr$path")"
-  grep -q '<title>Application Android Legarec</title>' <<< "$page" || fail "application: $path"
-done
-asset="$(grep -oE '/assets/[^"]+\.js' <<< "$page" | head -n 1)"
-expect 200 "https://application.legarec.fr$asset"
-expect 200 https://application.legarec.fr/icon-192.png
-ok application
 
 # API
 expect 200 https://api.legarec.fr/health

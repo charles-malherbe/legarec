@@ -22,8 +22,7 @@ export default defineConfig({
     },
   ],
   // public/ only holds the simulated API worker: it never ships.
-  // application.html: the page of the Android application, alone at application.legarec.fr (24/12/2026).
-  build: { copyPublicDir: false, rolldownOptions: { input: ['index.html', 'application.html'] } },
+  build: { copyPublicDir: false },
   // Development: what the simulations let through (`VITE_API`) goes to the API of this machine, under the same origin.
   server: { proxy: { '/api': { target: `http://127.0.0.1:${process.env.API_PORT ?? 3000}`, rewrite: (path) => path.replace(/^\/api(?=\/)/u, '/staff') } } },
 });

@@ -115,11 +115,6 @@
   text-wrap: balance;
   color: var(--text-3);
 }
-.iphone a {
-  color: var(--marine-text);
-  font-weight: 600;
-  text-decoration: none;
-}
 /* On the phone itself there is nothing to scan: the button is under the thumb. */
 @media (max-width: 599px) {
   .qr,
