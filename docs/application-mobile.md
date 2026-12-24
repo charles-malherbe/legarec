@@ -18,6 +18,8 @@ Routes dans `src/app` (Expo Router), éléments communs dans `src/ui/kit.tsx`, c
 
 La clé de sécurité n'est pas lue par l'application : à la connexion, prendre le code de l'application d'authentification ou un code de secours.
 
+Le menu (`src/lib/menu.ts`) reprend les groupes, les libellés et l'ordre du site. Une page s'y ouvre dans l'application dès qu'elle est dans `PAGES` (`src/lib/cases.ts`) ; sinon elle porte l'icône de lien extérieur et s'ouvre dans le navigateur, après confirmation.
+
 ## Modifier
 - Une modification passe par `useChange()` (`src/lib/data.ts`) : une clé d'idempotence, gardée si le résultat est inconnu, puis les données affichées sont relues. Une preuve d'identité demandée par l'API est demandée une fois, puis la modification repart.
 - Formulaires dans `Sheet`, confirmation dans `useConfirm()` (`src/ui/feedback.tsx`), avec les mêmes textes, détails et refus que le site. Un envoi, un paiement ou un changement d'état est toujours confirmé.

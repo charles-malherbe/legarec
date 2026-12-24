@@ -1,6 +1,12 @@
+import { shellData } from '@legarec/contracts';
 import { Tabs } from 'expo-router';
-import { Icon } from '../../ui/kit';
+import { StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useApi } from '../../lib/data';
+import { hasActions, menuOf } from '../../lib/menu';
+import { useUser } from '../../lib/session';
 import type { IconName } from '../../ui/icons';
+import { Icon } from '../../ui/kit';
 import { useColors } from '../../ui/theme';
 
 const TABS: [name: string, title: string, icon: IconName][] = [
@@ -11,6 +17,9 @@ const TABS: [name: string, title: string, icon: IconName][] = [
 ];
 export default function TabsLayout() {
   const colors = useColors();
+  const { bottom } = useSafeAreaInsets();
+  const user = useUser();
+  const waiting = hasActions(menuOf(user, useApi(shellData, '/shell').data?.counts));
   return (
     <Tabs
       screenOptions={{
@@ -18,19 +27,45 @@ export default function TabsLayout() {
         headerTintColor: '#FFFFFF',
         headerTitleStyle: { fontWeight: '700' },
         sceneStyle: { backgroundColor: colors['surface-2'] },
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-        tabBarActiveTintColor: colors['marine-text'],
-        tabBarInactiveTintColor: colors['text-3'],
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+        tabBarHideOnKeyboard: true,
+        tabBarStyle: { height: 68 + bottom, paddingTop: 8, backgroundColor: colors.surface, borderTopColor: colors.border },
       }}
     >
-      {TABS.map(([name, title, icon]) => (
-        <Tabs.Screen
-          key={name}
-          name={name}
-          options={{ title, tabBarIcon: ({ focused }) => <Icon name={icon} size={24} color={focused ? 'marine-text' : 'text-3'} /> }}
-        />
-      ))}
+      {TABS.map(([name, title, icon]) => {
+        const dot = name === 'menu' && waiting;
+        return (
+          <Tabs.Screen
+            key={name}
+            name={name}
+            options={{
+              title,
+              headerShown: name !== 'index',
+              tabBarAccessibilityLabel: dot ? `${title}, des actions vous attendent` : title,
+              tabBarIcon: ({ focused }) => (
+                <View style={[css.pill, focused && { backgroundColor: colors['bleu-pale'] }]}>
+                  <Icon name={icon} size={24} color={focused ? 'marine-text' : 'text-3'} />
+                  {dot && <View style={[css.dot, { backgroundColor: colors.or, borderColor: colors.surface }]} />}
+                </View>
+              ),
+              // The bar keeps its height: its names grow a little with the text of the phone, not beyond their room.
+              tabBarLabel: ({ focused }) => (
+                <Text
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.2}
+                  style={[css.name, { color: colors[focused ? 'marine-text' : 'text-3'], fontWeight: focused ? '700' : '500' }]}
+                >
+                  {title}
+                </Text>
+              ),
+            }}
+          />
+        );
+      })}
     </Tabs>
   );
 }
+const css = StyleSheet.create({
+  pill: { width: 60, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  dot: { position: 'absolute', top: 3, right: 13, width: 12, height: 12, borderRadius: 6, borderWidth: 2 },
+  name: { fontSize: 12, lineHeight: 16, marginTop: 3 },
+});

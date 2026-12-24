@@ -170,7 +170,9 @@ const STEPS = {
       async () => {
         back();
         await tap('Menu');
-        await tap('Documents');
+        await see('Recouvrement');
+        picture('menu');
+        await tap('Tous les documents');
         await see('Filtres');
       },
     ],
@@ -178,7 +180,9 @@ const STEPS = {
       'courrier',
       async () => {
         back();
-        await tap('Rédiger un courrier');
+        await see('Recouvrement');
+        shell('input', 'swipe', '500', '1700', '500', '500');
+        await tap('Courrier');
         await see('Destinataire');
       },
     ],
@@ -186,7 +190,6 @@ const STEPS = {
       'verrou',
       async () => {
         back();
-        await see('Dans l’application');
         shell('input', 'swipe', '500', '1700', '500', '300');
         await tap('Verrouiller');
         await see('Votre session est verrouillée');

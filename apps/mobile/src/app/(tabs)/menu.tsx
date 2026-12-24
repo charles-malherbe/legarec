@@ -1,25 +1,25 @@
-import { personName, ROLE_LABELS } from '@legarec/contracts';
+import { personName, ROLE_LABELS, shellData } from '@legarec/contracts';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Alert, Linking, ScrollView, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Alert, RefreshControl, ScrollView, View } from 'react-native';
 import { VERSION } from '../../lib/api';
 import { troubleOf } from '../../lib/client';
+import { useApi } from '../../lib/data';
+import { creationsOf, menuOf } from '../../lib/menu';
+import { open } from '../../lib/open';
 import { useAuth, useUser } from '../../lib/session';
-import { Button, Card, css, Icon, Row, Txt } from '../../ui/kit';
 import type { IconName } from '../../ui/icons';
+import { Card, css, Row, Txt } from '../../ui/kit';
+import { Counter, Disc, Initials, Tiles } from '../../ui/tiles';
 
-/** Pages of the web portal that the application does not have yet (docs/application-mobile.md, « Écrans »). */
-const WEB: [label: string, path: string, icon: IconName][] = [
-  ['Relances', '/relances', 'mail'],
-  ['Échéanciers', '/echeanciers', 'euro'],
-  ['Appels', '/appels', 'phone'],
-  ['E-mails', '/e-mails', 'mail'],
-  ['SMS', '/sms', 'message'],
-  ['Contentieux', '/contentieux', 'scale'],
-];
 export default function Menu() {
   const user = useUser();
   const auth = useAuth();
+  const shell = useApi(shellData, '/shell');
+  const unread = shell.data?.notifications.filter((item) => item.unread).length ?? 0;
+  const groups = menuOf(user, shell.data?.counts);
+  const creations = creationsOf(user);
+  const name = personName(user.firstName, user.lastName);
   const [busy, setBusy] = useState(false);
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -33,35 +33,46 @@ export default function Menu() {
     }
   };
   return (
-    <ScrollView contentContainerStyle={css.page}>
+    <ScrollView
+      contentContainerStyle={[css.page, { gap: 20 }]}
+      refreshControl={<RefreshControl refreshing={shell.isRefetching} onRefresh={() => void shell.refetch()} />}
+    >
       <Card>
-        <Txt kind="heading">{personName(user.firstName, user.lastName)}</Txt>
-        <Txt color="text-2">{ROLE_LABELS[user.role]}</Txt>
-        <Txt kind="small">{user.email}</Txt>
-      </Card>
-      <Card title="Dans l’application">
-        <Line icon="search" label="Rechercher" onPress={() => router.push('/recherche')} />
-        <Line icon="bell" label="Notifications" onPress={() => router.push('/notifications')} />
-        <Line icon="file" label="Documents" onPress={() => router.push('/documents')} />
-        <Line icon="edit" label="Rédiger un courrier" onPress={() => router.push('/documents/rediger')} />
-        <Line icon="mail" label="Suivi des courriers" onPress={() => router.push('/documents/courriers')} last />
-      </Card>
-      <Card title="Dans l’espace web">
-        <Txt kind="small">Ces pages s’ouvrent dans le navigateur, avec leur propre connexion, en attendant d’être dans l’application.</Txt>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <Initials name={name} />
+          <View style={css.grow}>
+            <Txt kind="heading">{name}</Txt>
+            <Txt color="text-2">{ROLE_LABELS[user.role]}</Txt>
+            <Txt kind="small">{user.email}</Txt>
+          </View>
+        </View>
         <View>
-          {WEB.map(([label, path, icon], index) => (
-            <Line
-              key={path}
-              icon={icon}
-              label={label}
-              last={index === WEB.length - 1}
-              onPress={() => void Linking.openURL(`https://espace.legarec.fr${path}`)}
-            />
-          ))}
+          <Line icon="search" label="Rechercher" onPress={() => router.push('/recherche')} />
+          <Line icon="bell" label="Notifications" count={unread} countLabel="non lues" onPress={() => router.push('/notifications')} last />
         </View>
       </Card>
-      {user.unlockCode && <Button look="secondary" icon="lock" label="Verrouiller" busy={busy} onPress={() => void run(auth.lock)} />}
-      <Button look="secondary" icon="signOut" label="Se déconnecter" busy={busy} onPress={() => void run(auth.signOut)} />
+      {groups.map(({ title, items }) => (
+        <Section key={title} title={title}>
+          <Tiles items={items} />
+        </Section>
+      ))}
+      <Section title="Créer">
+        <Card style={{ paddingVertical: 4 }}>
+          <View>
+            {creations.map((item, index) => (
+              <Line key={item.path} icon={item.icon} label={item.label} last={index === creations.length - 1} onPress={() => open(item.path)} />
+            ))}
+          </View>
+        </Card>
+      </Section>
+      <Section title="Session">
+        <Card style={{ paddingVertical: 4 }}>
+          <View>
+            {user.unlockCode && <Line icon="lock" label="Verrouiller" disabled={busy} onPress={() => void run(auth.lock)} />}
+            <Line icon="signOut" label="Se déconnecter" tone="danger" disabled={busy} onPress={() => void run(auth.signOut)} last />
+          </View>
+        </Card>
+      </Section>
       <Txt kind="small" style={css.center}>
         Legarec {VERSION}
       </Txt>
@@ -69,11 +80,31 @@ export default function Menu() {
   );
 }
 
-const Line = ({ icon, label, onPress, last }: { icon: IconName; label: string; onPress: () => void; last?: boolean }) => (
-  <Row onPress={onPress} label={label} last={last}>
-    <View style={[css.wrap, { gap: 12 }]}>
-      <Icon name={icon} />
-      <Txt>{label}</Txt>
-    </View>
-  </Row>
+const Section = ({ title, children }: { title: string; children: ReactNode }) => (
+  <View style={{ gap: 10 }}>
+    <Txt kind="heading">{title}</Txt>
+    {children}
+  </View>
 );
+
+function Line(props: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  count?: number;
+  countLabel?: string;
+  tone?: 'marine' | 'danger';
+  disabled?: boolean;
+  last?: boolean;
+}) {
+  const { icon, label, onPress, count = 0, countLabel, tone = 'marine', disabled = false, last } = props;
+  return (
+    <Row onPress={disabled ? () => {} : onPress} label={count ? `${label}, ${count} ${countLabel}` : label} last={last}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Disc icon={icon} tone={tone} size={36} />
+        <Txt style={css.grow}>{label}</Txt>
+        {count > 0 && <Counter value={count} />}
+      </View>
+    </Row>
+  );
+}

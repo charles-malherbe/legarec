@@ -20,7 +20,9 @@ export const STATUS_TONE: Record<CaseStatus, Tone> = {
 export const debtorName = ({ name, identifier }: { name: string; identifier: string }) => (identifier === 'Particulier' ? fullName(name) : companyName(name));
 /** To the nearest euro in the lists and the figures; the cents are read in the file. */
 export const euros = (cents: number) => formatCents(cents, { decimals: 'never' });
-export const late = (days: number | null) => (days === null || days <= 0 ? null : `${days} j de retard`);
+export const late = (days: number | null) => (days === null || days <= 0 ? null : `${days}\u00a0j de retard`);
+/** « 64 j » and « 48 200 € » never break between the number and its unit. */
+export const together = (text: string) => text.replace(/(\d) (?=j\b|€)/gu, '$1\u00a0');
 export const count = (value: number) => value.toLocaleString('fr-FR');
 
 const PAGES = new Set([

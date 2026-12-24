@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { late, routeOf } from './cases';
+import { late, routeOf, together } from './cases';
 import { matches } from './text';
 
 describe('links of the server', () => {
@@ -25,7 +25,10 @@ describe('lists', () => {
     expect(matches('626018', text)).toBe(true);
     expect(matches('delta', text)).toBe(false);
   });
+  it('keeps a number with its unit', () => {
+    expect(together('3 factures · 200 € · retard 64 j')).toBe('3 factures · 200\u00a0€ · retard 64\u00a0j');
+  });
   it('says a delay only when there is one', () => {
-    expect([late(null), late(0), late(12)]).toEqual([null, null, '12 j de retard']);
+    expect([late(null), late(0), late(12)]).toEqual([null, null, '12\u00a0j de retard']);
   });
 });
