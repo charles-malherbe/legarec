@@ -100,6 +100,16 @@ export function useAuth() {
         client.removeQueries(everythingElse);
         client.setQueryData(SESSION, null);
       },
+      /** Shown at once, on every device of the person; what the account holds comes back if the API refuses. */
+      savePreferences: async (preferences: Session['preferences']) => {
+        client.setQueryData<Known>(SESSION, (now) => (now && !isLocked(now) ? { ...now, preferences } : now));
+        try {
+          await api(nothing, '/auth/preferences', { method: 'PUT', body: preferences });
+        } catch (error) {
+          await client.invalidateQueries({ queryKey: SESSION });
+          throw error;
+        }
+      },
       refresh: () => client.invalidateQueries({ queryKey: SESSION }),
     };
   }, [client]);

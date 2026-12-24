@@ -42,10 +42,18 @@ const PAGES = new Set([
   '/e-mails',
   '/sms',
   '/contentieux',
+  '/compte',
 ]);
+/** Their address says which part to show: kept, the anchor under the name `ancre`. */
+const WITH_PARTS = /^\/compte$/u;
 /** Where a link of the server leads in the application; null for a page that only the web portal has. */
 export function routeOf(href: string): string | null {
   const [path = ''] = href.split(/[?#]/u);
+  if (WITH_PARTS.test(path)) return partsOf(href);
   if (/^\/(?:debiteurs|creanciers)\/(?!nouveau$|import$|modifier$)[\w-]+$/u.test(path)) return path;
   return PAGES.has(path) ? path : null;
+}
+function partsOf(href: string) {
+  const [page = '', anchor] = href.split('#');
+  return anchor ? `${page}${page.includes('?') ? '&' : '?'}ancre=${anchor}` : page;
 }

@@ -1,6 +1,8 @@
 import {
   accessCodeResponse,
+  accountData,
   agenda,
+  backupCodes,
   bankAccountForm,
   callCampaigns,
   callsData,
@@ -19,6 +21,7 @@ import {
   creditorFile,
   creditorListItem,
   dashboard,
+  delegationsData,
   depositsData,
   documentHistory,
   documentList,
@@ -31,6 +34,7 @@ import {
   loginResponse,
   mailboxData,
   mailboxRefreshed,
+  memberActivity,
   newCase,
   newCreditor,
   planSignatureProof,
@@ -45,6 +49,7 @@ import {
   shellData,
   smsData,
   staffSessionAnswer,
+  totpSetup,
   uncertainSendings,
 } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
@@ -367,6 +372,46 @@ describe('demonstration', () => {
       expect(moved).toMatchObject({ stage: file.stage + 1, court: 'Tribunal de commerce de Lyon', partnerName: '' });
       await post(`/litigation/${file.id}/stage`, { stage: 'CLOSED', expectedOutcome: outcomeOf(moved), version: moved.version });
       expect(await read(file.id)).toMatchObject({ canAct: false, stage: 3 });
+    });
+  });
+  describe('account', () => {
+    const read = () => api(accountData, '/account');
+    beforeAll(() => signIn('Responsable du recouvrement'));
+    it('keeps the profile, the absence, the notifications and the theme', async () => {
+      await put('/account/profile', { personalMobile: '0612345678' });
+      await put('/account/absence', { substituteId: 'hb', from: '2026-12-26', to: '2026-12-31', autoReply: true });
+      await put('/account/notifications', { dailySummary: false });
+      expect(await read()).toMatchObject({ personalMobile: '06 12 34 56 78', absence: { substituteId: 'hb', autoReply: true }, dailySummary: false });
+      expect((await api(memberActivity, '/account/activity')).goals).toBeInstanceOf(Array);
+      const session = await api(staffSessionAnswer, '/auth/session');
+      if ('locked' in session) throw new Error('locked');
+      await put('/auth/preferences', { ...session.preferences, theme: 'dark' });
+      expect(await api(staffSessionAnswer, '/auth/session')).toMatchObject({ preferences: { density: session.preferences.density, theme: 'dark' } });
+    });
+    it('changes what protects the account', async () => {
+      const long = 'cheval-pile-42';
+      await expect(put('/account/password', { current: 'mauvais', next: long })).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+      await put('/account/password', { current: 'x', next: long });
+      await expect(put('/account/unlock-code', { code: '1234' })).rejects.toMatchObject({ status: 422 });
+      await put('/account/unlock-code', { code: '2581' });
+      expect((await api(totpSetup, '/account/two-factor/totp', { method: 'POST' })).key).toBeTruthy();
+      await expect(post('/account/two-factor/totp/verify', { code: '000000' })).rejects.toMatchObject({ status: 422 });
+      const { backupCodes: codes } = await api(backupCodes, '/account/two-factor/totp/verify', { method: 'POST', body: { code: '123456' } });
+      expect(codes).toHaveLength(8);
+      const { sessions, twoFactor, unlockCode } = await read();
+      expect({ twoFactor: twoFactor.enabled, unlockCode: unlockCode.set }).toEqual({ twoFactor: true, unlockCode: true });
+      await api(nothing, `/account/sessions/${sessions.find((item) => !item.current)!.id}`, { method: 'DELETE' });
+      await api(nothing, '/account/sessions', { method: 'DELETE' });
+      await api(nothing, '/account/two-factor', { method: 'DELETE' });
+      expect((await read()).sessions).toHaveLength(1);
+    });
+    it('lets the Director alone give the delegation, and refuses to lose the last one', async () => {
+      await expect(api(delegationsData, '/delegations')).rejects.toMatchObject({ status: 403 });
+      await signIn('Directeur');
+      await put('/delegations/manager/administrative', { active: false });
+      expect((await api(delegationsData, '/delegations')).manager.administrative).toBe(false);
+      await put('/delegations/manager/administrative', { active: true });
+      await expect(put('/account/role', { role: 'CLAIMS_OFFICER' })).rejects.toMatchObject({ code: 'LAST_DIRECTOR' });
     });
   });
 });

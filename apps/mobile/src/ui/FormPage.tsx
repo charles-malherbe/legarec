@@ -1,21 +1,37 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { css } from './kit';
 import { useColors } from './theme';
 
-/** A long form: its button stays under the thumb, above the keyboard. */
-export function FormPage({ children, foot }: { children: ReactNode; foot: ReactNode }) {
+/** A long form: its button (`foot`) stays under the thumb, above the keyboard. Without one, a page that is typed in. */
+export function FormPage({
+  children,
+  foot,
+  refreshing = false,
+  onRefresh,
+}: {
+  children: ReactNode;
+  foot?: ReactNode;
+  refreshing?: boolean;
+  onRefresh?: () => void;
+}) {
   const colors = useColors();
   const { bottom } = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={88} style={css.grow}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={css.page}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[css.page, !foot && { paddingBottom: bottom + 24 }]}
+        refreshControl={onRefresh && <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      >
         {children}
       </ScrollView>
-      <View style={{ padding: 12, paddingBottom: bottom + 12, gap: 8, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border }}>
-        {foot}
-      </View>
+      {!!foot && (
+        <View style={{ padding: 12, paddingBottom: bottom + 12, gap: 8, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border }}>
+          {foot}
+        </View>
+      )}
     </KeyboardAvoidingView>
   );
 }

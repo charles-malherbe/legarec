@@ -38,15 +38,17 @@ export default function Menu() {
       refreshControl={<RefreshControl refreshing={shell.isRefetching} onRefresh={() => void shell.refetch()} />}
     >
       <Card>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <Initials name={name} />
-          <View style={css.grow}>
-            <Txt kind="heading">{name}</Txt>
-            <Txt color="text-2">{ROLE_LABELS[user.role]}</Txt>
-            <Txt kind="small">{user.email}</Txt>
-          </View>
-        </View>
         <View>
+          <Row onPress={() => open('/compte')} label={`Mon compte, ${name}, ${ROLE_LABELS[user.role]}`}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+              <Initials name={name} />
+              <View style={css.grow}>
+                <Txt kind="heading">{name}</Txt>
+                <Txt color="text-2">{ROLE_LABELS[user.role]}</Txt>
+                <Txt kind="small">{user.email}</Txt>
+              </View>
+            </View>
+          </Row>
           <Line icon="search" label="Rechercher" onPress={() => router.push('/recherche')} />
           <Line icon="bell" label="Notifications" count={unread} countLabel="non lues" onPress={() => router.push('/notifications')} last />
         </View>

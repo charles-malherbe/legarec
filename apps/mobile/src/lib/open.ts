@@ -3,11 +3,15 @@ import { Alert, Linking } from 'react-native';
 import { routeOf } from './cases';
 
 const PORTAL = 'https://espace.legarec.fr';
-/** Opens a page of the server's: here when the application has it, else on the web portal, once asked. */
-export function open(href: string) {
-  const route = routeOf(href);
+/**
+ * Opens a page of the server's: here when the application has it, else on the web portal, once asked. `onWeb`: for what only
+ * the web portal does of a page that the application has too.
+ */
+export function open(href: string, { onWeb = false } = {}) {
+  const route = onWeb ? null : routeOf(href);
   if (route) return router.push(route as Href);
-  Alert.alert('Page de l’espace web', 'Cette page n’est pas encore dans l’application. L’ouvrir dans le navigateur ?', [
+  const why = onWeb ? 'Cette action se fait dans l’espace web.' : 'Cette page n’est pas encore dans l’application.';
+  Alert.alert('Page de l’espace web', `${why} L’ouvrir dans le navigateur ?`, [
     { text: 'Annuler', style: 'cancel' },
     { text: 'Ouvrir', onPress: () => void Linking.openURL(PORTAL + href) },
   ]);
