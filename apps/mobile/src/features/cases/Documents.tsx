@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { api } from '../../lib/api';
 import { ApiError } from '../../lib/client';
-import { openFile, pickFiles, type PickedFile } from '../../lib/files';
+import { openFile, pickFiles, weight, type PickedFile } from '../../lib/files';
 import { failureText, useConfirm, useToast } from '../../ui/feedback';
 import { Badge, Button, Card, css, Empty, Failure, Icon, Loading, Row, Txt } from '../../ui/kit';
 import { caseOf } from './shared';
@@ -20,8 +20,6 @@ const REFUSALS: Partial<Record<number, string>> = {
   415: 'format non accepté',
   422: 'fichier vide ou trop lourd',
 };
-const weight = (bytes: number) =>
-  bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} Ko` : `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} Mo`;
 const files = (count: number) => `${count} fichier${count > 1 ? 's' : ''}`;
 
 export function Documents({ data }: { data: CaseDetail }) {

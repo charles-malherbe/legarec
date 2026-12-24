@@ -41,3 +41,6 @@ export async function pickFiles(types: string[], multiple = false): Promise<Pick
     };
   });
 }
+/** « 812 Ko », « 2,4 Mo ». */
+export const weight = (bytes: number) =>
+  bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} Ko` : `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} Mo`;

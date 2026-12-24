@@ -88,6 +88,8 @@ function Pages() {
       <Stack.Screen name="debiteurs/import" options={{ title: 'Importer des factures' }} />
       <Stack.Screen name="depots" options={{ title: 'Dépôts à valider' }} />
       <Stack.Screen name="creanciers/[id]" options={{ title: 'Créancier' }} />
+      <Stack.Screen name="creanciers/nouveau" options={{ title: 'Nouveau créancier' }} />
+      <Stack.Screen name="creanciers/modifier" options={{ title: 'Modifier le créancier' }} />
     </Stack>
   );
 }
