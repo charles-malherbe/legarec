@@ -145,30 +145,21 @@ export function CreditorPage() {
   return (
     <>
       <section aria-label="Créancier" className={layout.record}>
-        <div className={layout.fiche}>
+        <div className={layout.recordHead}>
           <span aria-hidden className={layout.initials} data-size="lg" data-dark>
             {data.initials}
           </span>
-          <div className={`${layout.text} ${css.identity}`}>
-            <span className={layout.inline}>
-              <h1 className={layout.ficheTitle}>{companyName(data.name)}</h1>
-              <Badge label={data.statusLabel} tone={data.status === 'ACTIVE' ? 'success' : 'warning'} />
-              {data.company?.active === false && <Badge label="Entreprise cessée" tone="danger" />}
-            </span>
-            <p className={layout.body}>
-              {[data.sector, `Mandat signé le ${formatDate(data.mandateSince)}`, data.ownerName && `Gestionnaire : ${fullName(data.ownerName)}`]
-                .filter(Boolean)
-                .join(' · ')}
-            </p>
-            <p className={`${layout.muted} ${layout.num}`}>
-              {data.siren && (
-                <>
-                  SIREN <Identifiant value={sirenText(data.siren)} />
-                </>
-              )}
-            </p>
-          </div>
-          <div className={`${layout.inline} ${css.headActions}`}>
+          <h1>{companyName(data.name)}</h1>
+          <p className={layout.recordSub}>
+            <Badge label={data.statusLabel} tone={data.status === 'ACTIVE' ? 'success' : 'warning'} />
+            {data.company?.active === false && <Badge label="Entreprise cessée" tone="danger" />}
+            {data.siren && (
+              <span className={`${layout.piece} ${layout.num}`}>
+                SIREN <Identifiant value={sirenText(data.siren)} />
+              </span>
+            )}
+          </p>
+          <div className={layout.recordActions}>
             {directs(user.role) && <Bouton variant="secondary" icon="upload" label="Importer" href={`/debiteurs/import?creancier=${data.id}`} />}
             {/* The monthly report of the last whole month, as the portal serves it (question 274): those who read the billing. */}
             {canAccessBilling(user) && (
@@ -183,6 +174,21 @@ export function CreditorPage() {
             {canChange && <Bouton variant="secondary" label="Modifier" href={`/creanciers/${creditorPath(data)}/modifier`} />}
             {canChange && <Bouton label="Ajouter un débiteur" href={`/debiteurs/nouveau?creancier=${data.id}`} />}
           </div>
+          <dl className={layout.recordFacts}>
+            {[
+              ['Activité', data.sector],
+              ['Mandat signé le', formatDate(data.mandateSince)],
+              ['Gestionnaire', data.ownerName && fullName(data.ownerName)],
+            ].map(
+              ([label, value]) =>
+                value && (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ),
+            )}
+          </dl>
         </div>
         <LigneChiffres label="Chiffres du créancier" className={layout.framed}>
           <dl className={layout.figures}>

@@ -44,8 +44,9 @@ export function LimitedPage() {
     <Frame>
       <div className={css.heading}>
         <h1>Accès limité</h1>
-        <p>Sans votre code d’accès, aucune information sur votre dossier n’est affichée. Vous pouvez payer ou nous écrire.</p>
+        <p>Payez ou écrivez-nous sans code d’accès</p>
       </div>
+      <p>Sans votre code, aucune information sur votre dossier n’est affichée.</p>
       <div className={css.columns}>
         <form
           aria-labelledby="ecrire-titre"

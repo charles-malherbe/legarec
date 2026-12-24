@@ -75,7 +75,7 @@ export function SuggestionIA({
           )}
           {status === 'proposed' && (onApply || onIgnore) && (
             <div className={css.actions}>
-              {onApply && <Bouton size="sm" label={applyLabel} onPress={onApply} />}
+              {onApply && <Bouton variant="ai-solid" size="sm" label={applyLabel} onPress={onApply} />}
               {onIgnore && <Bouton size="sm" variant="ghost" label="Ignorer" onPress={onIgnore} />}
             </div>
           )}

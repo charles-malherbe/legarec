@@ -1,3 +1,4 @@
+import { TexteIdentifiants } from './Identifiant';
 import css from './TicketMontants.module.css';
 
 /** One line of the ticket: its label, its amount already written (`formatCents`), and the sign that adds it up. */
@@ -42,7 +43,9 @@ export function TicketMontants({ caption, hideCaption, lines, list }: TicketMont
     );
   return (
     <table className={css.ticket}>
-      <caption className={hideCaption ? css.hidden : css.caption}>{caption}</caption>
+      <caption className={hideCaption ? css.hidden : css.caption}>
+        <TexteIdentifiants text={caption} />
+      </caption>
       <tbody>
         {lines.map((line) => (
           <tr key={line.label} data-total={line.total || undefined}>

@@ -202,6 +202,12 @@
   align-items: center;
   gap: var(--sp-2);
 }
+/* Rows shown as cards: every button in sight, on two lines rather than cut at the edge (24/12/2026). */
+@container tableau (max-width: 44rem) {
+  .actions {
+    flex-wrap: wrap;
+  }
+}
 .pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));

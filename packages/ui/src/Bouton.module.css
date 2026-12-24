@@ -75,6 +75,22 @@
   --c-fg: var(--on-primary);
   --c-bd: var(--solid-success);
 }
+/* The assistant (24/12/2026): pastel violet to ask it, full violet to apply what it proposes. On its violet surface the
+   first turns to the surface of the page (`--ai-button`, set by SuggestionIA). */
+.root[data-variant='ai'] {
+  --c-bg: var(--ai-button, var(--violet-bg));
+  --c-fg: var(--violet-fg);
+  --c-bd: var(--violet-border);
+}
+.root[data-variant='ai-solid'] {
+  --c-bg: var(--solid-violet);
+  --c-bd: var(--solid-violet);
+}
+/* Black and white only: the full button is the primary one of the theme. */
+:global(:root[data-contrast='high']) .root[data-variant='ai-solid'] {
+  --c-bg: var(--marine);
+  --c-bd: var(--marine);
+}
 .root[data-variant='dark'] {
   --c-bg: var(--surface-dark-2);
   --c-fg: var(--on-dark);
@@ -130,11 +146,11 @@
   border: 1px solid var(--border);
   color: var(--text-3);
 }
-.root:is([data-variant='primary'], [data-variant='danger'], [data-variant='dark']) .count {
+.root:is([data-variant='primary'], [data-variant='ai-solid'], [data-variant='danger'], [data-variant='dark']) .count {
   background: var(--veil-25);
   color: var(--on-primary);
 }
-.root:is([data-variant='primary'], [data-variant='danger'], [data-variant='dark']) .kbd {
+.root:is([data-variant='primary'], [data-variant='ai-solid'], [data-variant='danger'], [data-variant='dark']) .kbd {
   border-color: var(--veil-35);
   color: var(--veil-85);
 }

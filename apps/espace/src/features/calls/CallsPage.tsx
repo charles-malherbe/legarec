@@ -83,7 +83,7 @@ export function CallsPage() {
   if (isPending)
     return (
       <>
-        <PageHeader title="Appels" description=" " />
+        <PageHeader title="Appels" description="File d’appels du jour" />
         <div className={layout.card}>
           <EtatListe kind="loading" />
         </div>
@@ -92,7 +92,7 @@ export function CallsPage() {
   if (error || !data)
     return (
       <>
-        <PageHeader title="Appels" />
+        <PageHeader title="Appels" description="File d’appels du jour" />
         <div className={layout.card}>
           <EtatListe kind="error" onAction={() => void refetch()} />
         </div>

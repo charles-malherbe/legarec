@@ -921,6 +921,8 @@ describe('templates', () => {
   it('adds a template, opens it to import its text, then removes it; those of the catalogue are hidden only (13/12/2026)', async () => {
     openAs('cl', '/parametres/modeles');
     await userEvent.click(await screen.findByRole('button', { name: 'Ajouter un modèle' }));
+    // In a window since 24/12/2026, on « Courrier » first.
+    expect(await screen.findByRole('radio', { name: /^Courrier/u })).toBeChecked();
     await userEvent.type(screen.getByRole('textbox', { name: /Nom du modèle/ }), 'Mise en demeure');
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter le modèle' }));
     expect(await screen.findByText('Un modèle porte déjà ce nom.')).toBeVisible();

@@ -335,7 +335,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
         {!noKey && aiMode === 'ready' && (
           <SuggestionIA title="Assistant IA · après l’appel" note="Proposé par l’IA, à vérifier. Rien n’est enregistré sans votre validation.">
             <p className={layout.body}>L’assistant peut transcrire l’enregistrement de l’appel et vous proposer la fiche.</p>
-            <Bouton variant="secondary" size="sm" icon="sparkle" label="Résumer" onPress={onSummarize} />
+            <Bouton variant="ai" size="sm" icon="sparkle" label="Résumer" onPress={onSummarize} />
           </SuggestionIA>
         )}
         {!noKey && aiMode === 'preparing' && (

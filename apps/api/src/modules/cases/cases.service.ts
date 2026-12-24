@@ -16,6 +16,7 @@ import {
   type CaseCheckResult,
   type CaseDetail,
   type CaseFilter,
+  type CaseGap,
   type CaseInvoice,
   type CaseListItem,
   type NewCase,
@@ -111,6 +112,9 @@ interface Row {
   bodacc_score: number | null;
   bodacc_level: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' | null;
   company_ceased: boolean;
+  no_address: boolean;
+  no_email: boolean;
+  no_phone: boolean;
 }
 
 /** What the team reads and does of the cases. PostgreSQL decides which ones: nothing here filters by role. */
@@ -136,7 +140,7 @@ export class CasesService {
     return casesBlocks(items);
   }
 
-  async search(query: string, { creditor, status, officer, age, score }: Query, shown = SHOWN): Promise<z.infer<typeof caseList>> {
+  async search(query: string, { creditor, status, officer, age, score, missing }: Query, shown = SHOWN): Promise<z.infer<typeof caseList>> {
     const all = await this.rows(creditor === 'all' ? nothing : sql`AND c.creditor_id = ${creditor}::uuid`);
     const now = dayOf(new Date());
     const late = (row: Row) => lateDays(row.oldest, now);
@@ -151,6 +155,8 @@ export class CasesService {
         (!range || (days !== null && days >= range[0] && days <= range[1])) &&
         // « Score BODACC » (17/12/2026): a level, or the debtors without a score.
         (!score || (score === 'NONE' ? row.bodacc_level === null : row.bodacc_level === score)) &&
+        // « Fiche » (23/12/2026): what an open case still lacks.
+        (!missing || (missing === 'ANY' ? gapsOf(row).length > 0 : gapsOf(row).includes(missing))) &&
         (!matching || matching.has(row.id))
       );
     });
@@ -914,7 +920,10 @@ export class CasesService {
       SELECT c.id, c.reference, c.creditor_id, k.name AS creditor, d.name, d.kind, d.siren, c.debtor_siret AS siret, ${SHOWN_STATUS} AS status, c.first_letter_on, c.officer_id, c.version,
         CASE WHEN u.id IS NOT NULL THEN u.first_name || ' ' || u.last_name END AS officer, app.can_act_on_case(c.officer_id) AS can_act, c.anonymized_at IS NOT NULL AS anonymized,
         coalesce(i.invoices, 0)::int AS invoices, coalesce(i.amount, 0)::bigint AS amount, i.oldest,
-        b.score AS bodacc_score, b.level::text AS bodacc_level, r.active IS FALSE AS company_ceased
+        b.score AS bodacc_score, b.level::text AS bodacc_level, r.active IS FALSE AS company_ceased,
+        coalesce(btrim(c.debtor_address), '') = '' OR coalesce(btrim(c.debtor_postal_code), '') = '' OR coalesce(btrim(c.debtor_city), '') = '' AS no_address,
+        NOT EXISTS (SELECT 1 FROM case_contacts m WHERE m.case_id = c.id AND m.kind = 'EMAIL' AND m.status <> 'INVALID') AS no_email,
+        NOT EXISTS (SELECT 1 FROM case_contacts m WHERE m.case_id = c.id AND m.kind = 'PHONE' AND m.status <> 'INVALID') AS no_phone
       FROM cases c JOIN creditors k ON k.id = c.creditor_id JOIN debtors d ON d.id = c.debtor_id LEFT JOIN users u ON u.id = c.officer_id
       LEFT JOIN debtor_bodacc b ON b.debtor_id = d.id AND b.siren = d.siren AND d.kind = 'COMPANY'
       LEFT JOIN company_records r ON r.siren = d.siren AND d.kind = 'COMPANY'
@@ -932,6 +941,16 @@ export function normalized(kind: 'PHONE' | 'EMAIL', value: string): string {
 }
 function sum(rows: Row[]): number {
   return rows.reduce((total, row) => total + Number(row.amount), 0);
+}
+/** What an open case lacks (23/12/2026): nothing is asked for a closed one, nor the SIRET of an individual. */
+function gapsOf(row: Row): CaseGap[] {
+  if (row.anonymized || row.status === 'SETTLED' || row.status === 'LOST') return [];
+  return [
+    ...(row.kind !== 'INDIVIDUAL' && !row.siret ? (['SIRET'] as const) : []),
+    ...(row.no_address ? (['ADDRESS'] as const) : []),
+    ...(row.no_email ? (['EMAIL'] as const) : []),
+    ...(row.no_phone ? (['PHONE'] as const) : []),
+  ];
 }
 function itemOf(row: Row, today: string): CaseListItem {
   return {
@@ -955,6 +974,7 @@ function itemOf(row: Row, today: string): CaseListItem {
     bodaccScore: row.bodacc_score,
     bodaccLevel: row.bodacc_level,
     companyCeased: row.company_ceased,
+    missing: gapsOf(row),
   };
 }
 

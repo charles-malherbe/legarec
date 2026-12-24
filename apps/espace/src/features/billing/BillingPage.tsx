@@ -21,6 +21,7 @@ import {
   type BillingDraft,
   type BillingLine,
   billingSaved,
+  isOwnTemplate,
   MANUAL_INVOICE_TEMPLATES,
   readContractTerms,
   todayInParis,
@@ -54,13 +55,14 @@ import {
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import type { z } from 'zod';
 import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
 import { listState, matches } from '../../shared/listState';
 import { ContractTermField } from './BillingFields';
 import css from './Billing.module.css';
-import { CONTRACT_TERMS, TYPES } from './templates';
+import { CONTRACT_TERMS, ownTemplates, TYPES, type Template } from './templates';
 import { type Focus, inFocus, invoiceFigures } from './billingFigures';
 import { PeriodBar } from './PeriodBar';
 import { useBillingPdf, useSendDocument } from './billingPdf';
@@ -122,7 +124,7 @@ function refusalOf(problem: unknown, type: BillingType = 'INVOICE'): string | nu
 const money = (value: number) => formatCents(value, { decimals: 'always' });
 /** Day `days` after an ISO day, as an ISO day. */
 const daysAfter = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
-const issuable = (templateId: string) => (MANUAL_INVOICE_TEMPLATES as readonly string[]).includes(templateId);
+const issuable = (templateId: string) => (MANUAL_INVOICE_TEMPLATES as readonly string[]).includes(templateId) || isOwnTemplate(templateId);
 /** The client chosen in the select when the quote is for someone who is not a creditor yet. */
 const PROSPECT = 'prospect';
 const EMPTY_PROSPECT = { name: '', address: '', siren: '', signer: '' };
@@ -237,7 +239,7 @@ export function BillingPage() {
       number: 'Brouillon',
       client: draft.client,
       idLine: 'sans numéro, visible de vous seul',
-      subject: TYPES[type].templates.find((item) => item.id === draft.templateId)?.label ?? '',
+      subject: TYPES[type].templates.find((item) => item.id === draft.templateId)?.label ?? listed?.find((item) => item.id === draft.templateId)?.name ?? '',
       date: draft.updatedAt.slice(0, 10),
       amount: draft.amount,
       duration: null,
@@ -333,6 +335,7 @@ export function BillingPage() {
         {data && creating && (
           <Creator
             hiddenModels={hiddenModels}
+            templates={listed}
             key={`${seed.key}`}
             data={data}
             seed={seed}
@@ -539,12 +542,14 @@ function Creator({
   data,
   seed,
   hiddenModels,
+  templates,
   onClose,
   onIssued,
 }: {
   data: BillingData;
   seed: Seed;
   hiddenModels: Set<string>;
+  templates: z.infer<typeof templatesData>['items'] | undefined;
   onClose: () => void;
   onIssued: () => void;
 }) {
@@ -559,6 +564,7 @@ function Creator({
         reason={seed.reason}
         commission={seed.commission}
         draft={seed.draft}
+        templates={ownTemplates(templates, 'CREDIT_NOTE')}
         onClose={onClose}
         onIssued={onIssued}
       />
@@ -568,6 +574,7 @@ function Creator({
       key={type}
       data={data}
       type={type}
+      own={ownTemplates(templates, type)}
       copy={type === seed.type ? seed.copy : undefined}
       resume={type === seed.type ? seed.resume : undefined}
       hiddenModels={hiddenModels}
@@ -583,11 +590,14 @@ function DocumentCreator({
   copy,
   resume,
   hiddenModels,
+  own,
   picker,
   onClose,
 }: {
   data: BillingData;
   type: BillingType;
+  /** The templates the firm added for this type. */
+  own: Template[];
   copy?: Copy;
   resume?: BillingDraft;
   hiddenModels: Set<string>;
@@ -599,7 +609,8 @@ function DocumentCreator({
   const toast = useToast();
   const definition = TYPES[type];
   // A model hidden in Paramètres › Modèles is not offered; each type keeps at least one (the commission invoice is never hidden).
-  const models = definition.templates.filter((item) => !hiddenModels.has(`${type}:${item.id}`));
+  // Those of the firm come after the catalogue's (24/12/2026).
+  const models = [...definition.templates.filter((item) => !hiddenModels.has(`${type}:${item.id}`)), ...own];
   // An invoice typed by hand starts from a template that may be issued here: the commission comes from the remittances.
   const [templateId, setTemplateId] = useState(
     resume?.templateId ?? (type === 'INVOICE' ? (models.find((item) => issuable(item.id)) ?? models[0]!).id : models[0]!.id),
@@ -613,7 +624,12 @@ function DocumentCreator({
   const toProspect = quote && clientId === PROSPECT;
   const prospectSiren = prospect.siren.replace(/\s/gu, '');
   const prospectWrong = toProspect && prospectSiren !== '' && !/^\d{9}$/u.test(prospectSiren) ? 'Le SIREN compte 9 chiffres.' : undefined;
-  const template = models.find((item) => item.id === templateId) ?? TYPES[type].templates.find((item) => item.id === templateId) ?? models[0]!;
+  const template =
+    models.find((item) => item.id === templateId) ??
+    TYPES[type].templates.find((item) => item.id === templateId) ??
+    // A draft whose template was hidden or removed since: the first one that may be issued.
+    models.find((item) => type !== 'INVOICE' || issuable(item.id)) ??
+    models[0]!;
   const [lines, setLines] = useState<BillingLine[]>(
     resume
       ? resume.lines.map((line) => ({ label: line.label, quantity: String(line.quantity).replace('.', ','), unitPrice: typedAmount(line.unitPrice) }))
@@ -913,6 +929,12 @@ function DocumentCreator({
           </div>
         </div>
         <div className={css.paper}>
+          {isOwnTemplate(template.id) && (
+            <span className={layout.hint}>
+              Les textes de « {template.label} » s’ajoutent sur le PDF.{' '}
+              <Bouton variant="link" size="sm" label="Voir le modèle" href={`/parametres/modeles/${template.id}`} />
+            </span>
+          )}
           <article aria-label="Aperçu du document" tabIndex={0} className={css.sheet}>
             <header className={css.docHead}>
               <span className={layout.text}>

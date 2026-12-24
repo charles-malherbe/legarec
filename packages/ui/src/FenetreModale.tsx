@@ -2,6 +2,7 @@ import { Portal } from 'radix-ui';
 import { PiegeFocus } from './hooks';
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Bouton } from './Bouton';
+import { TexteIdentifiants } from './Identifiant';
 import css from './FenetreModale.module.css';
 
 export interface FenetreModaleProps {
@@ -45,9 +46,9 @@ function FenetreModaleBody({ title, description, size = 'page', onClose, childre
             <div className={css.head}>
               <div className={css.text}>
                 <h2 id={titleId} className={css.title}>
-                  {title}
+                  <TexteIdentifiants text={title} />
                 </h2>
-                {description && <p className={css.description}>{description}</p>}
+                {description && <p className={css.description}>{typeof description === 'string' ? <TexteIdentifiants text={description} /> : description}</p>}
               </div>
               <Bouton variant="ghost" size="sm" icon="x" label="Fermer" iconOnly onPress={onClose} />
             </div>

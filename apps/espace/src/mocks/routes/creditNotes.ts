@@ -14,6 +14,7 @@ import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { done, guarded, notFound } from '../http';
 import { firmText } from './settings';
+import { ownBillingTemplate } from './templates';
 
 type Info = { request: Request; params: Record<string, string | readonly string[] | undefined> };
 const PLACEHOLDER = /\[[A-ZÀ-ÖØ-Þ][^[\]]{2,}\]/u;
@@ -193,6 +194,7 @@ export const creditNoteHandlers = [
     guarded<Info>(canAccessBilling, async ({ request }, session) => {
       const parsed = creditNoteIssue.safeParse(await request.json());
       if (!parsed.success) return invalid();
+      if (parsed.data.templateId && !ownBillingTemplate(parsed.data.templateId, 'CREDIT_NOTE')) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
       const body = parsed.data;
       const firm = data(session).firm;
       // The value between brackets, or the name of the field left empty.
@@ -253,12 +255,21 @@ export const creditNoteHandlers = [
     guarded<Info>(canAccessBilling, async ({ request }, session) => {
       const parsed = creditNoteDraftBody.safeParse(await request.json());
       if (!parsed.success) return invalid();
+      if (parsed.data.templateId && !ownBillingTemplate(parsed.data.templateId, 'CREDIT_NOTE')) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
       const source = INVOICES.find((item) => item.id === parsed.data.invoiceId);
       if (!source) return notFound();
       if (parsed.data.lines.some((item) => !source.lines.some((entry) => entry.id === item.lineId))) return invalid();
       const id = crypto.randomUUID();
       drafts = [
-        { ...parsed.data, id, invoice: source.number, client: source.client.name, updatedAt: new Date().toISOString(), author: session.userId },
+        {
+          ...parsed.data,
+          templateId: parsed.data.templateId ?? null,
+          id,
+          invoice: source.number,
+          client: source.client.name,
+          updatedAt: new Date().toISOString(),
+          author: session.userId,
+        },
         ...drafts,
       ];
       return HttpResponse.json({ id });
@@ -269,9 +280,12 @@ export const creditNoteHandlers = [
     guarded<Info>(canAccessBilling, async ({ request, params }, session) => {
       const parsed = creditNoteDraftBody.safeParse(await request.json());
       if (!parsed.success) return invalid();
+      if (parsed.data.templateId && !ownBillingTemplate(parsed.data.templateId, 'CREDIT_NOTE')) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
       const draft = mine(session).find((item) => item.id === params.id && item.invoiceId === parsed.data.invoiceId);
       if (!draft) return notFound();
-      drafts = drafts.map((item) => (item === draft ? { ...item, ...parsed.data, updatedAt: new Date().toISOString() } : item));
+      drafts = drafts.map((item) =>
+        item === draft ? { ...item, ...parsed.data, templateId: parsed.data.templateId ?? null, updatedAt: new Date().toISOString() } : item,
+      );
       return done();
     }),
   ),

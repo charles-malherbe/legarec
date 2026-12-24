@@ -195,9 +195,9 @@ describe('the amounts of the debtor page (17/12/2026)', () => {
         .getAllByRole('menuitem', { hidden: true })
         .map((item) => item.textContent),
     ).toEqual(['Proposer un échéancier', 'Envoyer une relance', 'Envoyer un lien de paiement', 'Modifier le débiteur', 'Suspendre à la demande du créancier']);
-    // The facts of the case, each under its label.
+    // The number of the case is in the subtitle (24/12/2026), the other facts each under its label.
+    expect(within(header).getByText('LGR-2026-00142')).toBeVisible();
     const facts = within(header).getByText('Gestionnaire').closest('dl')!;
-    expect(within(facts).getByText('Dossier').nextElementSibling).toHaveTextContent('LGR-2026-00142');
     expect(within(facts).getByText('Réf. créancier').nextElementSibling).toHaveTextContent('CLI-08812');
   });
 });

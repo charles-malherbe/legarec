@@ -1,57 +1,5 @@
-/* The header of the case page (17/12/2026, « Améliorer entête page débiteur »): identity, then actions, then the facts in
-   labelled pairs; the main actions stay visible, the others go into « Plus d'actions » under 1680 px. */
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-4);
-  align-items: center;
-}
-/* The name keeps room for itself: the actions go under it rather than squeeze it. */
-.identity {
-  flex: 1 1 18rem;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-4);
-  min-width: 0;
-}
-.title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-1) var(--sp-3);
-  min-width: 0;
-}
-.actions {
-  flex: 0 1 auto;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: var(--sp-2);
-}
 .narrow {
   display: none;
-}
-/* Each fact with its label above it, side by side, wrapping as whole pairs. */
-.facts {
-  flex-basis: 100%;
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2) var(--sp-6);
-}
-.facts > div {
-  min-width: 0;
-}
-.facts dt {
-  font-size: var(--fs-2xs);
-  color: var(--text-3);
-}
-.facts dd {
-  margin: 0;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  overflow-wrap: anywhere;
 }
 /* Phones and addresses with their checks, one per line. */
 .contacts {
@@ -123,28 +71,10 @@
     display: inline-flex;
   }
 }
-@media (max-width: 599px) {
-  .facts {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--sp-2) var(--sp-3);
-  }
-}
 /* A phone or an address is a target of 24 px at least (WCAG 2.5.8), one under the other on a phone. */
 .contactList a,
 .contactList button {
   min-height: var(--sp-6);
   display: inline-flex;
   align-items: center;
-}
-@media (max-width: 767px) {
-  .actions {
-    flex-basis: 100%;
-    justify-content: flex-start;
-  }
-  /* They fill their line, as on the other pages (23/12/2026). */
-  .actions > *,
-  .actions > .narrow > * {
-    flex: 1 1 auto;
-  }
 }

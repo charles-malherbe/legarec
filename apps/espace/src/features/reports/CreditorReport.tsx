@@ -238,7 +238,7 @@ function Draft({ creditor, creditorName, month, path, report }: { creditor: stri
       <div className={layout.inline}>
         {current.available && (
           <Bouton
-            variant="secondary"
+            variant="ai"
             size="sm"
             icon="sparkle"
             label={last ? 'Proposer une autre rédaction' : 'Proposer une rédaction'}

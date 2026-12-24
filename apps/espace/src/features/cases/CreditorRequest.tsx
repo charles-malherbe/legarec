@@ -234,7 +234,7 @@ function RequestAssistant({
       <div className={layout.tightStack}>
         <span>
           <Bouton
-            variant="secondary"
+            variant="ai"
             size="sm"
             icon="sparkle"
             label={last ? 'Proposer un autre texte' : 'Rédiger avec l’IA'}
