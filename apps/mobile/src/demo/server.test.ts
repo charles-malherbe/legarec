@@ -1,13 +1,20 @@
 import {
   accessCodeResponse,
+  caseCheckResult,
+  caseChoices,
   caseCommentCreated,
   caseComments,
   caseDetail,
   caseList,
+  caseOpened,
   creditorDetail,
+  depositsData,
   documentList,
   importedDocument,
+  importReport,
+  newCase,
   planSimulation,
+  reminderScenarios,
   plansData,
   creditorListItem,
   dashboard,
@@ -94,6 +101,57 @@ describe('demonstration', () => {
         file: { bytes: new TextEncoder().encode('%PDF-1.4 essai'), type: 'application/pdf' },
       });
       expect((await list()).found).toBe(found + 1);
+    });
+    it('opens a case, and finds it in the list', async () => {
+      const choices = await api(caseChoices, '/cases/choices');
+      const found = await Promise.all(
+        choices.creditors.map(async ({ id }) => ({
+          id,
+          ...(await api(caseCheckResult, '/cases/check', { method: 'POST', body: { creditorId: id, number: '' } })),
+        })),
+      );
+      const { id: creditorId, mandate } = found.find((item) => item.mandate)!;
+      const body = newCase.parse({
+        creditorId,
+        mandateId: mandate!.id,
+        externalReference: '',
+        kind: 'INDIVIDUAL',
+        number: '',
+        name: 'Essai Mobile',
+        nameConfirmed: true,
+        legalForm: '',
+        address: '1 rue de la Paix',
+        postalCode: '75002',
+        city: 'Paris',
+        contactName: '',
+        contactTitle: '',
+        contacts: [],
+        invoices: [{ number: 'M-1', externalRef: '', issuedOn: '2026-10-01', dueOn: '2026-11-01', amount: 12_000, left: 12_000 }],
+        scenario: mandate!.scenario,
+        scenarioId: mandate!.scenarioId,
+        toMe: true,
+        expected: { principal: 12_000, invoices: 1 },
+      });
+      const { id } = await api(caseOpened, '/cases', { method: 'POST', body });
+      const listed = await api(caseList, '/cases/search?creditor=all&status=all&age=all&officer=all&page=1&size=25', {
+        method: 'POST',
+        body: { query: 'Essai Mobile' },
+      });
+      expect(listed.items.map((item) => item.id)).toEqual([id]);
+    });
+    it('gives what the list of debtors asks for: deposits, scenarios, export', async () => {
+      await api(depositsData, '/deposits');
+      await api(reminderScenarios, '/reminder-scenarios');
+      expect((await download('/cases/export?creditor=all&status=all&age=all&officer=all', { query: '' })).bytes.length).toBeGreaterThan(0);
+    });
+    it('reads a file of invoices for a creditor', async () => {
+      await signIn('Directeur');
+      const { creditors } = await api(caseChoices, '/cases/choices');
+      const csv =
+        'debiteur;siret;email;telephone;adresse;code_postal;ville;numero_facture;date_emission;date_echeance;montant_ttc\r\nAcme;;;;1 rue A;75001;Paris;F1;01/10/2026;01/11/2026;120,00\r\n';
+      const file = { bytes: new TextEncoder().encode(csv), type: 'text/csv' };
+      expect((await api(importReport, `/imports/creditors/${creditors[0]!.id}`, { method: 'POST', file })).lines).toBeGreaterThan(0);
+      await signIn('Responsable du recouvrement');
     });
     it('locks, opens again with its code, and signs out', async () => {
       await api(nothing, '/auth/lock', { method: 'POST' });

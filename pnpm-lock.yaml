@@ -488,6 +488,9 @@ importers:
       '@legarec/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@legarec/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
       '@react-native-community/datetimepicker':
         specifier: 9.2.1
         version: 9.2.1(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.13(supports-color@10.2.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.13(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)

@@ -84,6 +84,9 @@ function Pages() {
       <Stack.Screen name="recherche" options={{ title: 'Rechercher' }} />
       <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
       <Stack.Screen name="debiteurs/[id]" options={{ title: 'Débiteur' }} />
+      <Stack.Screen name="debiteurs/nouveau" options={{ title: 'Nouveau débiteur' }} />
+      <Stack.Screen name="debiteurs/import" options={{ title: 'Importer des factures' }} />
+      <Stack.Screen name="depots" options={{ title: 'Dépôts à valider' }} />
       <Stack.Screen name="creanciers/[id]" options={{ title: 'Créancier' }} />
     </Stack>
   );
