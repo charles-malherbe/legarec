@@ -49,7 +49,7 @@ class DemoRequest {
   }
   text = async () => (typeof this.init.body === 'string' ? this.init.body : '');
   json = async (): Promise<unknown> => JSON.parse((await this.text()) || 'null');
-  arrayBuffer = async () => (this.init.body instanceof Uint8Array ? this.init.body.slice().buffer : new ArrayBuffer(0));
+  arrayBuffer = async () => (typeof this.init.body === 'object' ? this.init.body.slice().buffer : new ArrayBuffer(0));
   clone = () => this;
 }
 type Resolver = (info: { request: DemoRequest; params: Record<string, string> }) => HttpResponse | undefined | Promise<HttpResponse | undefined>;

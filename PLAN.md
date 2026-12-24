@@ -406,7 +406,7 @@ Réponses à la page « Questions du cabinet » dont la suite n'est pas construi
 ## Application Android de l'espace (24/12/2026)
 Demande de l'utilisateur : une application Android reliée au serveur, puis iPhone ; la première version publiée contient tout l'espace. React Native et Expo, `apps/mobile`. Une PR par lot. Détail et règles : `docs/application-mobile.md`.
 - [x] Lot 1, socle et consultation (`lot/application-android`) : connexion, deuxième étape, verrouillage, accueil, recherche, notifications, débiteurs, fiche débiteur, créanciers, fiche créancier, menu, appel, démonstration
-- [ ] Lot 2, agir sur un dossier : note, commentaires, relance, paiement reçu, contestation, suspension, échéancier du dossier, lien de paiement, documents (lecture et partage des PDF), demande au créancier, preuve d'identité redemandée
+- [x] Lot 2, agir sur un dossier (`lot/mobile-dossiers`) : note, commentaires, relance, paiement reçu, contestation, suspension, échéancier du dossier, lien de paiement, documents (lecture et partage des PDF), demande au créancier, preuve d'identité redemandée
 - [ ] Lot 3, travail du jour : Relances, Échéanciers, Appels (file et résultat), E-mails, SMS, Contentieux
 - [ ] Lot 4, portefeuille : filtres et actions groupées des débiteurs, nouveau débiteur, import, dépôts à valider, créer et modifier un créancier, convention, Documents, Rédiger, Courriers
 - [ ] Lot 5, pilotage : Rapports, Équipe, Facturation, Trésorerie, Enrichissement
