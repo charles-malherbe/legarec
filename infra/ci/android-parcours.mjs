@@ -80,6 +80,15 @@ const back = () => shell('input', 'keyevent', '4');
 const picture = (name) => writeFileSync(`${screens}/${kind}-${name}.png`, adb('exec-out', 'screencap', '-p'));
 const start = () => shell('am', 'start', '-W', '-n', `${app}/${kind === 'demo' ? 'fr.legarec.espace.demo' : 'fr.legarec.espace'}.MainActivity`);
 
+/** Another application has taken the screen. */
+const gone = async () => {
+  for (let tries = 0; tries < 20; tries += 1) {
+    if (!/mCurrentFocus=.*fr\.legarec/u.test(shell('dumpsys', 'window'))) return;
+    await wait(500);
+  }
+  throw new Error('No other application came in front.');
+};
+
 const STEPS = {
   demo: [
     [
@@ -112,6 +121,20 @@ const STEPS = {
         await tap('SIRET 512');
         await see('Reste à payer');
         await see('Appeler le');
+      },
+    ],
+    [
+      // The dialler opens with the number; back from it, the application offers to write what was said.
+      'apres-appel',
+      async () => {
+        await tap('Appeler le');
+        await gone();
+        start();
+        await see('Noter l’appel');
+        await see('Ajouter une note');
+        picture('noter-appel');
+        await tap('Rien à noter');
+        await see('Reste à payer');
       },
     ],
     [
@@ -397,6 +420,83 @@ const STEPS = {
         await see('Planifier une relance');
         back();
         await see('Bonjour Camille');
+      },
+    ],
+    [
+      // As a shortcut of the icon does: Android starts the task again, and the page waits behind the lock.
+      'raccourci',
+      async () => {
+        const known = shell('dumpsys', 'shortcut', app);
+        for (const id of ['rechercher', 'relances', 'appels', 'document'])
+          if (!known.includes(`id=${id},`)) throw new Error(`Android does not know the shortcut « ${id} ».`);
+        await choose('Verrouiller');
+        await see('Votre session est verrouillée');
+        shell('am', 'start', '-f', '0x1000c000', '-a', 'android.intent.action.VIEW', '-d', 'legarec-demo://relances', '-n', `${app}/${app}.MainActivity`);
+        await wait(3000);
+        await see('Votre session est verrouillée');
+        type('2580');
+        await see('Planifier une relance');
+        back();
+        await see('Bonjour Camille');
+      },
+    ],
+    [
+      // A picture handed over by the gallery, as « Partager » does.
+      'partage',
+      async () => {
+        shell('mkdir', '-p', '/sdcard/Pictures');
+        shell('screencap', '-p', '/sdcard/Pictures/courrier-recu.png');
+        shell('content', 'call', '--uri', 'content://media', '--method', 'scan_volume', '--arg', 'external_primary');
+        const row = shell('content', 'query', '--uri', 'content://media/external/images/media', '--projection', '_id:_display_name');
+        const id = /_id=(\d+), _display_name=courrier-recu\.png/u.exec(row)?.[1];
+        if (!id) throw new Error(`The picture is not in the gallery: ${row.slice(0, 300)}`);
+        const uri = `content://media/external/images/media/${id}`;
+        shell(
+          'am',
+          'start',
+          '-a',
+          'android.intent.action.SEND',
+          '-t',
+          'image/png',
+          '--eu',
+          'android.intent.extra.STREAM',
+          uri,
+          '--grant-read-uri-permission',
+          app,
+        );
+        await see('Documents (1)');
+        await see('courrier-recu.png');
+      },
+    ],
+    [
+      'depot',
+      async () => {
+        await tap('Débiteur, SIRET ou référence');
+        type('batiplus');
+        await tap('Rattacher à');
+        await see('Changer de dossier');
+        picture('depot-dossier');
+        back();
+        await tap('Déposer dans le dossier');
+        await see('Déposer 1 fichier dans ce dossier');
+        picture('depot-confirmation');
+        await tap('Annuler');
+      },
+    ],
+    [
+      // The camera of the phone, without its first questions.
+      'photo',
+      async () => {
+        shell('pm', 'grant', app, 'android.permission.CAMERA');
+        await tap('Photographier une autre page');
+        await gone();
+        await wait(4000);
+        shell('input', 'keyevent', '27');
+        await wait(4000);
+        picture('appareil-photo');
+        await tap('Done');
+        await see('Documents (2)');
+        await see('Photo de');
       },
     ],
     [

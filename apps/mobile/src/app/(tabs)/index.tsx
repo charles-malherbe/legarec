@@ -12,6 +12,7 @@ import { Badge, Card, Chips, css, Empty, Failure, Icon, Loading, Row, Stat, Txt 
 import type { IconName } from '../../ui/icons';
 import { useGutter } from '../../ui/gutter';
 import { useColors, type Tone } from '../../ui/theme';
+import { Mark } from '../../ui/Mark';
 import { Disc, Tiles } from '../../ui/tiles';
 
 type Period = keyof Dashboard['periods'];
@@ -97,6 +98,7 @@ export default function Home() {
                 />
               )}
             </Pressable>
+            <Mark />
           </View>
           <Pressable
             accessibilityRole="search"

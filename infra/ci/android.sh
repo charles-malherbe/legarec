@@ -15,7 +15,7 @@ mkdir -p "$screens" "$ANDROID_AVD_HOME"
 sudo chmod 666 /dev/kvm
 sdkmanager --install "$image" emulator platform-tools >/dev/null
 echo no | avdmanager create avd --force --name phone --package "$image" --device pixel_6
-emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"$screens/emulator.log" 2>&1 &
+emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back emulated >"$screens/emulator.log" 2>&1 &
 timeout 180 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
 # Without animations a screen is still as soon as it is drawn, and can be read.
 for scale in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$scale" 0; done

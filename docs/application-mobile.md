@@ -18,6 +18,8 @@ Routes dans `src/app` (Expo Router), éléments communs dans `src/ui/kit.tsx`, c
 
 La clé de sécurité n'est pas lue par l'application : à la connexion, prendre le code de l'application d'authentification ou un code de secours.
 
+La barre bleue porte « L. » à droite (`src/ui/Mark.tsx`) : une signature, jamais un bouton, ignorée des lecteurs d'écran.
+
 Le menu (`src/lib/menu.ts`) reprend les groupes, les libellés et l'ordre du site. Une page s'y ouvre dans l'application dès qu'elle est dans `PAGES` (`src/lib/cases.ts`) ; sinon elle porte l'icône de lien extérieur et s'ouvre dans le navigateur, après confirmation.
 
 ## Modifier
@@ -64,6 +66,11 @@ Y restent sur le site :
 - **Empreinte ou visage** (`src/lib/biometrics.ts`) : proposé sur l'écran de verrouillage, jamais imposé. Le code à 4 chiffres, une fois accepté par l'API, est gardé chiffré dans le coffre d'Android (Keystore) et rendu seulement à l'empreinte ou au visage de la personne. L'API vérifie toujours le code. Il est effacé à la déconnexion, à la fin de la session, si le code a changé, ou depuis Menu › Session. Ajouter une empreinte au téléphone le rend illisible : le code est redemandé.
 - **Liens des e-mails** (`app.config.ts`, `src/app/+native-intent.ts`) : seulement vers les pages que l'application possède, sans leurs paramètres ; jamais l'activation d'un compte ni un nouveau mot de passe. Android ne les confie à l'application qu'une fois `https://espace.legarec.fr/.well-known/assetlinks.json` en ligne, avec l'empreinte de la clé de Google Play (lot 8) ; d'ici là, ils s'ouvrent dans le navigateur.
 - **Tablette et téléphone couché** (`src/ui/gutter.ts`) : le contenu reste au milieu, sur 760 points au plus.
+- **Raccourcis de l'icône** (`withShortcuts`, `app.config.ts`) : appui long sur l'icône, puis Rechercher, Relances, Appels ou Ajouter un document. Ils s'ouvrent comme un lien ; si l'application est verrouillée, la page demandée attend le déverrouillage, 5 minutes au plus (`src/lib/asked.ts`).
+- **Recevoir un fichier** : dans une autre application, « Partager », puis Legarec, pour un PDF ou une image (10 Mo et 10 fichiers au plus). `src/features/Arrivals.tsx` le reçoit une fois la session ouverte et ouvre « Ajouter un document » (`src/app/documents/ajouter.tsx`), où l'on choisit le dossier et confirme. Un texte, une adresse ou un chemin vers les fichiers de l'application est refusé (`src/lib/handed.ts`).
+- **Photographier un document** : l'appareil photo du téléphone, autorisé au premier usage. La photo reste en mémoire, sans le lieu, l'appareil ni l'heure (`src/lib/photo.ts`) ; sa copie est effacée aussitôt.
+- **Après un appel** passé depuis un dossier, l'application propose de noter le résultat (`src/features/cases/AfterCall.tsx`) : fiche d'appel si le débiteur est à appeler aujourd'hui, note, échéancier ou paiement. Android ne dit pas si l'appel a eu lieu : rien n'est écrit sans la personne.
+- **Vibration légère** à la fin d'une action, à un refus et à la sélection par appui long (`src/lib/feel.ts`), selon les réglages du téléphone et sans autorisation.
 - **Notifications** : pas encore. Il faut un projet Firebase au nom du cabinet.
 
 ## Démonstration

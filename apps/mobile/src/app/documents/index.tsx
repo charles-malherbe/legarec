@@ -22,6 +22,7 @@ import { DocumentSheet } from '../../features/documents/DocumentSheet';
 import { CATEGORY_TONE, useDocumentActions, useImportDocuments } from '../../features/documents/useDocuments';
 import { PagedList } from '../../features/PagedList';
 import { count } from '../../lib/cases';
+import { feel } from '../../lib/feel';
 import { useApi, usePages } from '../../lib/data';
 import { counted } from '../../lib/groups';
 import { useUser } from '../../lib/session';
@@ -63,7 +64,7 @@ export default function Documents() {
     setSelected(null);
   };
   const active = (filters.state === 'all' ? 0 : 1) + (filters.creditor === 'all' ? 0 : 1);
-  const leave = (path: '/documents/rediger' | '/documents/courriers' | '/documents/corbeille') => {
+  const leave = (path: '/documents/ajouter' | '/documents/rediger' | '/documents/courriers' | '/documents/corbeille') => {
     setPanel(null);
     router.push(path);
   };
@@ -155,6 +156,7 @@ export default function Documents() {
         <Sheet title="Documents" onClose={() => setPanel(null)}>
           <Button icon="edit" label="Nouveau courrier" onPress={() => leave('/documents/rediger')} />
           <Button look="secondary" icon="mail" label="Suivi des courriers" onPress={() => leave('/documents/courriers')} />
+          <Button look="secondary" icon="camera" label="Ajouter un document à un dossier" onPress={() => leave('/documents/ajouter')} />
           <Button
             look="secondary"
             icon="upload"
@@ -222,7 +224,13 @@ const DocumentLine = memo(function DocumentLine(props: {
       accessibilityState={selected === null ? undefined : { checked: selected }}
       accessibilityLabel={[item.name, DOCUMENT_CATEGORIES[item.category], companyName(item.debtor), item.status].join(', ')}
       onPress={() => onPress(item.id)}
-      onLongPress={onSelect && (() => onSelect(item.id))}
+      onLongPress={
+        onSelect &&
+        (() => {
+          feel('held');
+          onSelect(item.id);
+        })
+      }
       android_ripple={{ color: colors['surface-3'] }}
       style={[css.card, { gap: 6, backgroundColor: colors[selected ? 'info-bg' : 'surface'], borderColor: colors[selected ? 'marine-text' : 'border'] }]}
     >

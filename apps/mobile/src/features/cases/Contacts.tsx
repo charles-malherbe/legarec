@@ -10,7 +10,6 @@ import {
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useChange } from '../../lib/data';
-import { call } from '../../lib/links';
 import { Sheet, useConfirm, useToast } from '../../ui/feedback';
 import { Badge, Button, Card, css, Icon, Row, Txt } from '../../ui/kit';
 import { caseOf } from './shared';
@@ -18,7 +17,7 @@ import { caseOf } from './shared';
 type Contact = CaseDetail['contacts'][number];
 const written = (item: Pick<Contact, 'kind' | 'value'>) => (item.kind === 'PHONE' ? formatPhone(item.value) : item.value);
 
-export function Contacts({ data }: { data: CaseDetail }) {
+export function Contacts({ data, dial }: { data: CaseDetail; dial: (phone: string) => void }) {
   const [chosen, setChosen] = useState<Contact | null>(null);
   const { mainContact } = data;
   return (
@@ -67,12 +66,13 @@ export function Contacts({ data }: { data: CaseDetail }) {
           </Txt>
         ))}
       </Card>
-      {chosen && <ContactActions caseId={data.id} contact={chosen} onClose={() => setChosen(null)} />}
+      {chosen && <ContactActions caseId={data.id} contact={chosen} dial={dial} onClose={() => setChosen(null)} />}
     </>
   );
 }
 
-function ContactActions({ caseId, contact, onClose }: { caseId: string; contact: Contact; onClose: () => void }) {
+function ContactActions(props: { caseId: string; contact: Contact; dial: (phone: string) => void; onClose: () => void }) {
+  const { caseId, contact, dial, onClose } = props;
   const change = useChange();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -95,7 +95,8 @@ function ContactActions({ caseId, contact, onClose }: { caseId: string; contact:
         disabled={busy}
         onPress={() => {
           onClose();
-          void (phone ? call(contact.value) : Linking.openURL(`mailto:${contact.value}`));
+          if (phone) dial(contact.value);
+          else void Linking.openURL(`mailto:${contact.value}`);
         }}
       />
       {!contact.primary && (

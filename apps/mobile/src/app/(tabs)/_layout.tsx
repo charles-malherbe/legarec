@@ -8,6 +8,7 @@ import { useUser } from '../../lib/session';
 import type { IconName } from '../../ui/icons';
 import { useGutter } from '../../ui/gutter';
 import { Icon } from '../../ui/kit';
+import { Mark } from '../../ui/Mark';
 import { useColors } from '../../ui/theme';
 
 const TABS: [name: string, title: string, icon: IconName][] = [
@@ -28,6 +29,8 @@ export default function TabsLayout() {
         headerStyle: { backgroundColor: colors.nuit },
         headerTintColor: '#FFFFFF',
         headerTitleStyle: { fontWeight: '700' },
+        headerRight: Mark,
+        headerRightContainerStyle: { paddingRight: 16 },
         tabBarHideOnKeyboard: true,
         tabBarIconStyle: css.pill,
         tabBarStyle: { height: 72 + bottom, paddingTop: 4, backgroundColor: colors.surface, borderTopColor: colors.border },
