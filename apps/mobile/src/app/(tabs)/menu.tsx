@@ -1,13 +1,15 @@
 import { personName, ROLE_LABELS, shellData } from '@legarec/contracts';
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, RefreshControl, ScrollView, View } from 'react-native';
 import { VERSION } from '../../lib/api';
+import * as biometrics from '../../lib/biometrics';
 import { troubleOf } from '../../lib/client';
 import { useApi } from '../../lib/data';
 import { creationsOf, menuOf } from '../../lib/menu';
 import { open } from '../../lib/open';
 import { useAuth, useUser } from '../../lib/session';
+import { useToast } from '../../ui/feedback';
 import type { IconName } from '../../ui/icons';
 import { Card, css, Row, Txt } from '../../ui/kit';
 import { Counter, Disc, Initials, Tiles } from '../../ui/tiles';
@@ -15,11 +17,19 @@ import { Counter, Disc, Initials, Tiles } from '../../ui/tiles';
 export default function Menu() {
   const user = useUser();
   const auth = useAuth();
+  const toast = useToast();
   const shell = useApi(shellData, '/shell');
   const unread = shell.data?.notifications.filter((item) => item.unread).length ?? 0;
   const groups = menuOf(user, shell.data?.counts);
   const creations = creationsOf(user);
   const name = personName(user.firstName, user.lastName);
+  const [finger, setFinger] = useState(false);
+  useEffect(() => void biometrics.enabled().then(setFinger), []);
+  const stopFinger = async () => {
+    await biometrics.forget();
+    setFinger(false);
+    toast({ message: 'L’application se déverrouille de nouveau avec le code.' });
+  };
   const [busy, setBusy] = useState(false);
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -69,6 +79,7 @@ export default function Menu() {
         <Card style={{ paddingVertical: 4 }}>
           <View>
             {user.unlockCode && <Line icon="lock" label="Verrouiller" disabled={busy} onPress={() => void run(auth.lock)} />}
+            {finger && <Line icon="finger" label="Ne plus utiliser l’empreinte ou le visage" disabled={busy} onPress={() => void run(stopFinger)} />}
             <Line icon="signOut" label="Se déconnecter" tone="danger" disabled={busy} onPress={() => void run(auth.signOut)} last />
           </View>
         </Card>

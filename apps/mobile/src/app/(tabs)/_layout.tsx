@@ -6,6 +6,7 @@ import { useApi } from '../../lib/data';
 import { hasActions, menuOf } from '../../lib/menu';
 import { useUser } from '../../lib/session';
 import type { IconName } from '../../ui/icons';
+import { useGutter } from '../../ui/gutter';
 import { Icon } from '../../ui/kit';
 import { useColors } from '../../ui/theme';
 
@@ -17,6 +18,7 @@ const TABS: [name: string, title: string, icon: IconName][] = [
 ];
 export default function TabsLayout() {
   const colors = useColors();
+  const gutter = useGutter();
   const { bottom } = useSafeAreaInsets();
   const user = useUser();
   const waiting = hasActions(menuOf(user, useApi(shellData, '/shell').data?.counts));
@@ -26,7 +28,6 @@ export default function TabsLayout() {
         headerStyle: { backgroundColor: colors.nuit },
         headerTintColor: '#FFFFFF',
         headerTitleStyle: { fontWeight: '700' },
-        sceneStyle: { backgroundColor: colors['surface-2'] },
         tabBarHideOnKeyboard: true,
         tabBarIconStyle: css.pill,
         tabBarStyle: { height: 72 + bottom, paddingTop: 4, backgroundColor: colors.surface, borderTopColor: colors.border },
@@ -41,6 +42,8 @@ export default function TabsLayout() {
             options={{
               title,
               headerShown: name !== 'index',
+              // The head of the home page goes from one edge to the other.
+              sceneStyle: { backgroundColor: colors['surface-2'], paddingHorizontal: name === 'index' ? 0 : gutter },
               tabBarAccessibilityLabel: dot ? `${title}, des actions vous attendent` : title,
               tabBarIcon: ({ focused }) => (
                 <View style={[css.pill, focused && { backgroundColor: colors['bleu-pale'] }]}>

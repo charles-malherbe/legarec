@@ -12,6 +12,7 @@ import { SignIn } from '../features/SignIn';
 import { isLocked, queryClient, SessionProvider, useSession } from '../lib/session';
 import { FeedbackProvider } from '../ui/feedback';
 import { css, Failure } from '../ui/kit';
+import { useGutter } from '../ui/gutter';
 import { ThemeProvider, useColors } from '../ui/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -82,6 +83,7 @@ function Unreachable({ error, retry }: { error: unknown; retry: () => void }) {
 
 function Pages() {
   const colors = useColors();
+  const gutter = useGutter();
   return (
     <Stack
       screenOptions={{
@@ -89,10 +91,10 @@ function Pages() {
         headerTintColor: '#FFFFFF',
         headerTitleStyle: { fontWeight: '700' },
         headerBackButtonDisplayMode: 'minimal',
-        contentStyle: { backgroundColor: colors['surface-2'] },
+        contentStyle: { backgroundColor: colors['surface-2'], paddingHorizontal: gutter },
       }}
     >
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: { backgroundColor: colors['surface-2'] } }} />
       <Stack.Screen name="recherche" options={{ title: 'Rechercher' }} />
       <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
       <Stack.Screen name="debiteurs/[id]" options={{ title: 'Débiteur' }} />

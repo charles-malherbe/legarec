@@ -47,6 +47,12 @@ Pilotage (Rapports, Équipe, Facturation, Trésorerie, Enrichissement) :
 
 Restent sur le site pour le pilotage : calendrier d'activité d'un collaborateur (l'application donne six mois, mois par mois), écoute des enregistrements d'appels, contrôle de l'adresse e-mail d'un invité, objectifs de l'équipe, journal d'audit, délégations (Paramètres), aperçu d'un document de facturation pendant la saisie, virements d'exemple à pointer quand la banque est en mode « Simulé ».
 
+## Fonctions du téléphone
+- **Empreinte ou visage** (`src/lib/biometrics.ts`) : proposé sur l'écran de verrouillage, jamais imposé. Le code à 4 chiffres, une fois accepté par l'API, est gardé chiffré dans le coffre d'Android (Keystore) et rendu seulement à l'empreinte ou au visage de la personne. L'API vérifie toujours le code. Il est effacé à la déconnexion, à la fin de la session, si le code a changé, ou depuis Menu › Session. Ajouter une empreinte au téléphone le rend illisible : le code est redemandé.
+- **Liens des e-mails** (`app.config.ts`, `src/app/+native-intent.ts`) : seulement vers les pages que l'application possède, sans leurs paramètres ; jamais l'activation d'un compte ni un nouveau mot de passe. Android ne les confie à l'application qu'une fois `https://espace.legarec.fr/.well-known/assetlinks.json` en ligne, avec l'empreinte de la clé de Google Play (lot 8) ; d'ici là, ils s'ouvrent dans le navigateur.
+- **Tablette et téléphone couché** (`src/ui/gutter.ts`) : le contenu reste au milieu, sur 760 points au plus.
+- **Notifications** : pas encore. Il faut un projet Firebase au nom du cabinet.
+
 ## Démonstration
 `EXPO_PUBLIC_DEMO=1` construit « Legarec démo » (`fr.legarec.espace.demo`), qui s'installe à côté de la vraie : le serveur simulé de l'espace (`apps/espace/src/mocks`) tourne dans l'application, avec des dossiers inventés, sans réseau. Il est absent de la vraie application (`metro.config.cjs`). Code de verrouillage : 2580.
 

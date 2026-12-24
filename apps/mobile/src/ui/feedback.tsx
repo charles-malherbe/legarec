@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError, OfflineError, troubleOf } from '../lib/client';
 import { RefusedError } from '../lib/refusals';
 import { Toggle } from './forms';
+import { READABLE } from './gutter';
 import { Button, css, Fact, Field, Icon, Problem, Txt } from './kit';
 import { useColors } from './theme';
 
@@ -206,7 +207,7 @@ function ToastBar({ message, tone = 'success', undo, onClose }: ToastMessage & {
 
 const sheet = StyleSheet.create({
   over: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,27,77,0.5)' },
-  box: { flexShrink: 1, borderTopLeftRadius: 16, borderTopRightRadius: 16, overflow: 'hidden' },
+  box: { width: '100%', maxWidth: READABLE, alignSelf: 'center', flexShrink: 1, borderTopLeftRadius: 16, borderTopRightRadius: 16, overflow: 'hidden' },
   head: { paddingLeft: 16, paddingRight: 4, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   scroll: { flexGrow: 0, flexShrink: 1 },
   content: { padding: 16, gap: 16 },

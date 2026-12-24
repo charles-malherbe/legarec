@@ -313,6 +313,16 @@ const STEPS = {
       },
     ],
     [
+      // As a link of an e-mail does.
+      'lien',
+      async () => {
+        shell('am', 'start', '-a', 'android.intent.action.VIEW', '-d', 'legarec-demo:///relances', app);
+        await see('Planifier une relance');
+        back();
+        await see('Bonjour Camille');
+      },
+    ],
+    [
       'sortie',
       async () => {
         await tap('Menu');
