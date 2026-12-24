@@ -1,11 +1,11 @@
+// @ts-expect-error -- the file of one flag has no types of its own: a string, as in the whole set below.
+import FRANCE from 'country-flag-icons/string/3x2/FR';
 import { useEffect, useState } from 'react';
 import css from './Drapeau.module.css';
 
 type Flags = Record<string, string>;
-/** France is in every phone field: drawn here, so that no other file is read for it. */
-const FRANCE =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"><path fill="#fff" d="M0 0h3v2H0z"/><path fill="#00318a" d="M0 0h1v2H0z"/><path fill="#d80027" d="M2 0h1v2H2z"/></svg>';
-let flags: Flags = { FR: FRANCE };
+/** France is in every phone field: read with the page, so that no other file is asked for it. */
+let flags: Flags = { FR: FRANCE as string };
 let loading: Promise<Flags> | undefined;
 /** The flags of the other countries (24/12/2026): one file apart, read the first time a flag other than France is shown. */
 const loadFlags = () => (loading ??= import('country-flag-icons/string/3x2').then((all) => (flags = { ...all })));
