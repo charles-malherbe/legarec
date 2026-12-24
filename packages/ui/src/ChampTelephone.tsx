@@ -1,10 +1,11 @@
 import { checkedPhone, formatPhone, phoneCountries, phoneE164 } from '@legarec/contracts';
-import { AsYouType, getCountryCallingCode, type CountryCode } from 'libphonenumber-js/min';
+import { AsYouType, getCountryCallingCode, parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js/min';
 import { Popover } from 'radix-ui';
-import { Fragment, useId, useMemo, useRef, useState } from 'react';
+import { Fragment, useId, useMemo, useRef, useState, type CSSProperties, type HTMLInputAutoCompleteAttribute } from 'react';
 import { CadreChamp, describedByOf } from './CadreChamp';
-import { Champ } from './Champ';
 import { filtrerChoix } from './ChampChoix';
+import { Drapeau } from './Drapeau';
+import { Icone } from './Icone';
 import { useListe } from './liste';
 import css from './Champ.module.css';
 import phone from './ChampTelephone.module.css';
@@ -27,6 +28,9 @@ export interface ChampTelephoneProps extends LayoutProps {
   autoFocus?: boolean;
   /** Countries offered, ISO codes (« fr »): France alone where the contract takes only a number of France. */
   countries?: string[];
+  /** Any number, typed whole: no country to pick, the flag follows the number (the keypad of Appels). */
+  free?: boolean;
+  autocomplete?: HTMLInputAutoCompleteAttribute;
   fieldId?: string;
 }
 
@@ -71,13 +75,25 @@ const dialOf = (iso2: string) => {
     return '';
   }
 };
+const codeOf = (iso2: string) => iso2.toUpperCase() as CountryCode;
+const isInternational = (text: string) => /^\s*(\+|00)/u.test(text);
 /** The country of a number complete and valid (« +32 2 123 45 67 » → « be »), else null. */
 const countryOf = (value: string) => checkedPhone(value)?.country.toLowerCase() || null;
+/** The number as its country writes it at home, beside its indicative (« +32 2 123 45 67 » → « 02 123 45 67 »). */
+const nationalText = (value: string) => {
+  const number = parsePhoneNumberFromString(value.replace(/\(0\)/u, ''), 'FR');
+  return number?.isValid() ? number.formatNational() : value;
+};
+/** The number typed in a country, « +32… »; null when its numbering plan does not know it. */
+const e164In = (text: string, country: string) => {
+  const number = parsePhoneNumberFromString(text, codeOf(country));
+  return number?.isValid() ? number.number : null;
+};
 
 /**
- * A phone number with its country (19/12/2026: our own field and a Radix popover, in place of Mantine's PhoneInput),
- * France by default: the country is picked in a list searched in French, or found from an indicative typed whole; the
- * number is kept as the contracts expect it, « 06 12 34 56 78 » for France.
+ * A phone number after the flag and the indicative of its country (24/12/2026), France by default: the country is picked in
+ * a list searched in French, or found from an indicative typed whole. The number is typed as it is said at home, and kept
+ * as the contracts expect it: « 06 12 34 56 78 » for France, « +32 2 123 45 67 » abroad.
  */
 export function ChampTelephone(props: ChampTelephoneProps) {
   const auto = useId();
@@ -93,61 +109,127 @@ export function ChampTelephone(props: ChampTelephoneProps) {
     );
     return [...PREFERRED, ...all.filter((country) => !PREFERRED.includes(country))];
   }, [order]);
-  const [country, setCountry] = useState(() => countryOf(props.value) ?? props.countries?.[0] ?? 'fr');
+  // One country, or any number typed whole: nothing to pick, and the value is the text as it is typed.
+  const plain = props.free || props.countries?.length === 1;
+  const first = props.countries?.[0] ?? 'fr';
+  const [picked, setCountry] = useState(() => countryOf(props.value) ?? first);
+  const [text, setText] = useState(() => nationalText(props.value));
+  // The last number given to the page: another one coming back (a file opened, a form emptied) replaces the text.
+  const [given, setGiven] = useState(props.value);
+  if (!plain && phoneRaw(props.value) !== phoneRaw(given)) {
+    setGiven(props.value);
+    setText(nationalText(props.value));
+    setCountry(countryOf(props.value) ?? picked);
+  }
+  const typedCountry = props.free && isInternational(props.value) ? (countryOf(props.value) ?? '') : first;
+  const country = plain ? typedCountry : picked;
+  const dial = dialOf(country);
   const [search, setSearch] = useState('');
-  const anchor = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const give = (value: string) => {
+    setGiven(value);
+    props.onChange(value);
+  };
+  /** The text typed in a country; written in its groups while the caret is at its end, so that it never jumps. */
+  const type = (typed: string, inCountry: string, atEnd: boolean) => {
+    if (isInternational(typed)) {
+      // An indicative typed, or a number pasted with it: the number as it is, then its country once it is complete.
+      const digits = typed.replace(/\D/gu, '');
+      const raw = `+${typed.trim().startsWith('00') ? digits.slice(2) : digits}`;
+      const found = countryOf(raw);
+      const known = found !== null && sorted.includes(found);
+      if (known) setCountry(found);
+      setText(known ? nationalText(raw) : typed);
+      give(phoneValue(raw));
+      return;
+    }
+    const digits = typed.replace(/\D/gu, '');
+    setText(atEnd ? new AsYouType(codeOf(inCountry)).input(typed) : typed);
+    const local = digits.replace(/^0/u, '');
+    give(phoneValue(e164In(typed, inCountry) ?? (local ? `+${dialOf(inCountry)}${local}` : '')));
+  };
   const choices = filtrerChoix(
     sorted.map((iso2) => ({ value: iso2, label: countryName({ iso2, name: iso2 }), hint: `+${dialOf(iso2)}` })),
     search,
   );
   const choose = (index: number) => {
-    const picked = choices[index];
-    if (picked) {
-      setCountry(picked.value);
+    const next = choices[index];
+    if (next && next.value !== country) {
+      setCountry(next.value);
+      // The indicative shown is that of the number kept: the digits already typed follow the country.
+      if (text && !isInternational(text)) type(text, next.value, true);
     }
     liste.close();
     setSearch('');
     input.current?.focus();
   };
   const liste = useListe({ count: choices.length, onPick: choose, current: choices.findIndex((choice) => choice.value === country) });
-  // France alone: no country to pick, a plain phone field, written as the firm writes it (« 06 12 34 56 78 »).
-  if (props.countries?.length === 1 && props.countries[0] === 'fr')
-    return (
-      <Champ
-        label={label}
-        type="tel"
-        value={props.value}
-        onChange={props.onChange}
-        onBlur={() => {
-          props.onChange(formatPhone(props.value) ?? props.value);
-          props.onBlur?.();
-        }}
-        help={help}
-        error={error}
-        required={props.required}
-        optional={props.optional}
-        disabled={props.disabled}
-        readOnly={props.readOnly}
-        hideLabel={props.hideLabel}
-        autoFocus={props.autoFocus}
-        autocomplete="tel"
-        fieldId={id}
-        layout={props.layout}
-      />
-    );
-  const dial = dialOf(country);
-  const type = (text: string) => {
-    const trimmed = text.trim();
-    // An indicative typed: the number as it is, its country once it is complete; else, the digits in the country chosen.
-    const international = trimmed.startsWith('+') || trimmed.startsWith('00');
-    const digits = trimmed.replace(/\D/gu, '');
-    const raw = !trimmed ? '' : international ? `+${trimmed.startsWith('00') ? digits.slice(2) : digits}` : `+${dial}${digits.replace(/^0/u, '')}`;
-    const found = international ? countryOf(raw) : null;
-    if (found && found !== country && sorted.includes(found)) setCountry(found);
-    props.onChange(phoneValue(raw));
+  const blur = () => {
+    if (plain) {
+      const written = formatPhone(props.value.trim());
+      if (props.value.trim() && !props.readOnly && written !== props.value) props.onChange(written);
+    } else if (props.value && indicativeOnly(props.value)) {
+      setText('');
+      give('');
+    } else if (phoneE164(props.value)) setText(nationalText(props.value));
+    props.onBlur?.();
   };
   const searchable = !props.countries || props.countries.length > 6;
+  // The indicative, unless the number typed already begins with one.
+  const indicative = props.free && isInternational(props.value) ? '' : `+${dial}`;
+  const field = (
+    <input
+      ref={input}
+      id={id}
+      className={`${css.input} ${phone.input}`}
+      type="tel"
+      value={plain ? props.value : text}
+      onChange={(event) => {
+        const { value, selectionStart } = event.currentTarget;
+        if (plain) props.onChange(value);
+        else type(value, country, selectionStart === null || selectionStart === value.length);
+      }}
+      onBlur={blur}
+      autoComplete={props.autocomplete ?? 'tel'}
+      disabled={props.disabled}
+      readOnly={props.readOnly}
+      required={props.required}
+      autoFocus={props.autoFocus}
+      aria-label={props.hideLabel ? label : undefined}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={describedBy}
+      data-autofocus={props.autoFocus || undefined}
+      data-invalid={error ? true : undefined}
+      data-size={size}
+      data-readonly={props.readOnly || undefined}
+    />
+  );
+  // Room for the flag and the indicative, as many characters as it has (« +33 », « +353 »).
+  const room = { '--indicative': indicative.length } as CSSProperties;
+  if (plain)
+    return (
+      <CadreChamp
+        id={id}
+        label={label}
+        hideLabel={props.hideLabel}
+        required={props.required}
+        optional={props.optional}
+        help={help}
+        error={error}
+        layout={props.layout}
+      >
+        <div className={css.row}>
+          <div className={`${css.wrapper} ${phone.wrapper}`} style={room}>
+            {/* Said by nobody else: the field takes the number whole, with or without its indicative. */}
+            <span aria-hidden className={`${phone.section} ${phone.fixed}`}>
+              <Drapeau country={country} />
+              {indicative}
+            </span>
+            {field}
+          </div>
+        </div>
+      </CadreChamp>
+    );
   return (
     <CadreChamp
       id={id}
@@ -162,43 +244,22 @@ export function ChampTelephone(props: ChampTelephoneProps) {
       <div className={css.row}>
         <Popover.Root open={liste.open} onOpenChange={(next) => (next ? liste.show() : (liste.close(), setSearch('')))}>
           <Popover.Anchor asChild>
-            <div ref={anchor} className={`${css.wrapper} ${phone.wrapper}`}>
+            <div className={`${css.wrapper} ${phone.wrapper} ${phone.choice}`} style={room}>
               <div className={phone.section}>
                 <Popover.Trigger
                   type="button"
                   className={phone.country}
                   disabled={props.disabled || props.readOnly}
-                  // Holds what it shows, its code, outside parentheses (axe drops them; WCAG 2.5.3): « France, FR, +33 ».
-                  aria-label={`${countryName({ iso2: country, name: country })}, ${country.toUpperCase()}, +${dial}`}
+                  // Holds what it shows, its indicative, outside parentheses (axe drops them; WCAG 2.5.3): « France, +33 ».
+                  aria-label={`${countryName({ iso2: country, name: country })}, ${indicative}`}
                   title="Choisir le pays"
                 >
-                  {country.toUpperCase()}
+                  <Drapeau country={country} />
+                  {indicative}
+                  <Icone icon="chevron-down" size={14} />
                 </Popover.Trigger>
               </div>
-              <input
-                ref={input}
-                id={id}
-                className={`${css.input} ${phone.input}`}
-                type="tel"
-                // Written as it is typed, with its indicative (« +33 6 12 34 56 78 »), as the field always showed it.
-                value={new AsYouType().input(phoneRaw(props.value))}
-                onChange={(event) => type(event.currentTarget.value)}
-                onBlur={() => {
-                  if (props.value && indicativeOnly(props.value)) props.onChange('');
-                  props.onBlur?.();
-                }}
-                autoComplete="tel"
-                disabled={props.disabled}
-                readOnly={props.readOnly}
-                required={props.required}
-                autoFocus={props.autoFocus}
-                aria-label={props.hideLabel ? label : undefined}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={describedBy}
-                data-invalid={error ? true : undefined}
-                data-size={size}
-                data-readonly={props.readOnly || undefined}
-              />
+              {field}
             </div>
           </Popover.Anchor>
           <Popover.Content
@@ -235,7 +296,10 @@ export function ChampTelephone(props: ChampTelephoneProps) {
                     {!search && !props.countries && index === PREFERRED.length && <div aria-hidden className={phone.divider} />}
                     <div {...liste.optionProps(index)} aria-selected={choice.value === country} className={css.option}>
                       <span className={phone.option}>
-                        <span>{choice.label}</span>
+                        <span className={phone.name}>
+                          <Drapeau country={choice.value} />
+                          {choice.label}
+                        </span>
                         <span className={phone.dial}>{choice.hint}</span>
                       </span>
                     </div>

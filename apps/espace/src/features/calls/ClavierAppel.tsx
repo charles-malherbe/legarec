@@ -1,6 +1,6 @@
 import { checkedPhone, formatPhone } from '@legarec/contracts';
 import { startCall } from '@legarec/platform';
-import { Bouton, Carte, Champ, useShortcut } from '@legarec/ui';
+import { Bouton, Carte, ChampTelephone, useShortcut } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useId, useState, type FormEvent } from 'react';
 import css from './ClavierAppel.module.css';
@@ -41,15 +41,14 @@ export function ClavierAppel({ down }: { down: boolean }) {
   return (
     <Carte title="Composer un numéro" description="L’appel part de votre application 3CX.">
       <form className={layout.stack} onSubmit={call} noValidate>
-        <Champ
+        <ChampTelephone
+          free
           fieldId={fieldId}
           label="Numéro à appeler"
-          type="tel"
           size="lg"
           autocomplete="off"
           value={number}
           onChange={change}
-          onBlur={() => setNumber(written(number))}
           error={refused ? 'Saisissez un numéro complet, par exemple 06 12 34 56 78.' : undefined}
         />
         <div role="group" aria-label="Clavier téléphonique" className={css.keys}>
