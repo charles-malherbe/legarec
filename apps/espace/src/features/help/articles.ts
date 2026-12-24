@@ -2706,6 +2706,7 @@ export const ARTICLES: Article[] = [
               '« Voir » ouvre l’accès : « Copier » copie l’identifiant ou le mot de passe, « Afficher » montre le mot de passe, masqué de nouveau après 30 secondes.',
               'Si votre dernière preuve d’identité date de plus de 10 minutes, Legarec redemande votre mot de passe ou votre double authentification avant « Voir » et « Modifier ».',
               'Un mot de passe copié reste dans le presse-papiers de l’ordinateur : sur un poste partagé, copiez ensuite un autre texte.',
+              'Dans l’application Android : Menu › Mon compte › Coffre, touchez l’accès, puis « Voir le mot de passe ». Il se masque aussi dès que vous changez d’application.',
             ],
           },
         ],

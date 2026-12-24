@@ -6,6 +6,7 @@ import { Activity } from '../features/account/Activity';
 import { Profile } from '../features/account/Profile';
 import { Security } from '../features/account/Security';
 import { Notifications, Preferences } from '../features/account/Settings';
+import { Vault } from '../features/account/Vault';
 import { useApi } from '../lib/data';
 import { useUser } from '../lib/session';
 import { FormPage } from '../ui/FormPage';
@@ -16,6 +17,7 @@ const TABS = [
   { value: 'profil', label: 'Profil' },
   { value: 'activite', label: 'Activité' },
   { value: 'securite', label: 'Sécurité et connexion' },
+  { value: 'coffre', label: 'Coffre' },
   { value: 'notifications', label: 'Notifications' },
   { value: 'preferences', label: 'Préférences' },
 ] as const satisfies Choice<string>[];
@@ -46,6 +48,7 @@ export default function Account() {
           {tab === 'profil' && <Profile data={data} />}
           {tab === 'activite' && <Activity path="/account/activity" />}
           {tab === 'securite' && <Security data={data} />}
+          {tab === 'coffre' && <Vault />}
           {tab === 'notifications' && <Notifications data={data} />}
           {tab === 'preferences' && <Preferences />}
         </>

@@ -24,6 +24,7 @@ describe('links of the server', () => {
     ['/documents', '/documents'],
     ['/compte', '/compte'],
     ['/compte?onglet=securite', '/compte?onglet=securite'],
+    ['/compte?onglet=coffre', '/compte?onglet=coffre'],
     ['/parametres', '/parametres'],
     ['/parametres/roles', '/parametres/roles'],
     ['/parametres/techniques', '/parametres/techniques'],

@@ -301,6 +301,44 @@ const STEPS = {
       },
     ],
     [
+      'coffre',
+      async () => {
+        // The sections go on to the right.
+        const { y } = await see('Sécurité et connexion');
+        for (let tries = 0; tries < 4 && !shows('Coffre'); tries += 1) {
+          shell('input', 'swipe', '800', String(Math.round(y)), '300', String(Math.round(y)), '400');
+          await wait(800);
+        }
+        await tap('Coffre');
+        await tap('Annonces légales');
+        await tap('Voir le mot de passe');
+        await tap('Copier le mot de passe');
+        await see('Mot de passe copié');
+        await tap('Afficher le mot de passe');
+        await see('exemple-fictif-1');
+      },
+    ],
+    [
+      'coffre-generateur',
+      async () => {
+        back();
+        await tap('Ajouter un accès');
+        await tap('Générer un mot de passe');
+        await tap('Afficher le mot de passe');
+        await see('Masquer le mot de passe');
+      },
+    ],
+    [
+      'coffre-ajout',
+      async () => {
+        await tap('Impôts, Infogreffe');
+        type('Essai');
+        await tap('Enregistrer');
+        await see('Accès ajouté au coffre');
+        await see('Essai');
+      },
+    ],
+    [
       'aide',
       async () => {
         await choose('Aide');

@@ -1,5 +1,6 @@
 import { randomUUID } from 'expo-crypto';
 import type { Sent } from '../lib/client';
+import '../lib/random';
 
 /**
  * What the simulated server of the web portal uses of MSW, for a phone: MSW itself asks for things that only a browser has
@@ -10,9 +11,7 @@ type Body = string | Uint8Array | null;
 type Init = { status?: number; headers?: Record<string, string> };
 
 // The simulation draws its identifiers from the browser's generator; nothing here is secret.
-globalThis.crypto ??= {} as Crypto;
 globalThis.crypto.randomUUID ??= randomUUID as Crypto['randomUUID'];
-globalThis.crypto.getRandomValues ??= ((bytes: Uint8Array) => bytes.map(() => Math.floor(Math.random() * 256))) as Crypto['getRandomValues'];
 
 class Names {
   private readonly values: Map<string, string>;
