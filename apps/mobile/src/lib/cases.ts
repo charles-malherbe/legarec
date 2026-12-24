@@ -42,10 +42,11 @@ const PAGES = new Set([
   '/e-mails',
   '/sms',
   '/contentieux',
+  '/aide',
   '/compte',
 ]);
 /** Their address says which part to show: kept, the anchor under the name `ancre`. */
-const WITH_PARTS = /^\/compte$/u;
+const WITH_PARTS = /^\/(?:compte|aide(?:\/[\w-]+)?)$/u;
 /** Where a link of the server leads in the application; null for a page that only the web portal has. */
 export function routeOf(href: string): string | null {
   const [path = ''] = href.split(/[?#]/u);

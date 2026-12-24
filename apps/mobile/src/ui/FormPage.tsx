@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { css } from './kit';
@@ -8,11 +8,14 @@ import { useColors } from './theme';
 export function FormPage({
   children,
   foot,
+  scroll,
   refreshing = false,
   onRefresh,
 }: {
   children: ReactNode;
   foot?: ReactNode;
+  /** To lead the page to one of its parts. */
+  scroll?: Ref<ComponentRef<typeof ScrollView>>;
   refreshing?: boolean;
   onRefresh?: () => void;
 }) {
@@ -21,6 +24,7 @@ export function FormPage({
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={88} style={css.grow}>
       <ScrollView
+        ref={scroll}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[css.page, !foot && { paddingBottom: bottom + 24 }]}
         refreshControl={onRefresh && <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}

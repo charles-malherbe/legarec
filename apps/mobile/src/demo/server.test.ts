@@ -46,9 +46,11 @@ import {
   reminderTargets,
   searchHit,
   sendingOutcome,
+  servicesStatus,
   shellData,
   smsData,
   staffSessionAnswer,
+  ticketSent,
   totpSetup,
   uncertainSendings,
 } from '@legarec/contracts';
@@ -412,6 +414,15 @@ describe('demonstration', () => {
       expect((await api(delegationsData, '/delegations')).manager.administrative).toBe(false);
       await put('/delegations/manager/administrative', { active: true });
       await expect(put('/account/role', { role: 'CLAIMS_OFFICER' })).rejects.toMatchObject({ code: 'LAST_DIRECTOR' });
+    });
+  });
+  describe('help', () => {
+    beforeAll(() => signIn('Gestionnaire de créances'));
+    it('reads the state of the services, and writes to the support', async () => {
+      const { services } = await api(servicesStatus, '/services-status');
+      expect(services.map(({ id }) => id)).toContain('MAILBOXES');
+      const body = { subject: 'Accès et compte', message: 'Une question sur mon compte.' };
+      expect((await api(ticketSent, '/support-tickets', { method: 'POST', body })).number).toBeTruthy();
     });
   });
 });

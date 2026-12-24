@@ -108,6 +108,8 @@ function Pages() {
       <Stack.Screen name="contentieux/index" options={{ title: 'Contentieux' }} />
       <Stack.Screen name="contentieux/[id]" options={{ title: 'Procédure' }} />
       <Stack.Screen name="compte" options={{ title: 'Mon compte' }} />
+      <Stack.Screen name="aide/index" options={{ title: 'Aide' }} />
+      <Stack.Screen name="aide/[slug]" options={{ title: 'Aide' }} />
     </Stack>
   );
 }

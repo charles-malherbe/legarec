@@ -50,7 +50,7 @@ export function menuOf(user: Actor, counts?: ShellData['counts']): MenuGroup[] {
     ...(canAccessBilling(user)
       ? [{ title: 'Finances', items: [item('Facturation', '/facturation', 'wallet'), item('Trésorerie', '/tresorerie', 'bank')] }]
       : []),
-    { title: 'Cabinet', items: [item('Rapports', '/rapports', 'chart'), item('Paramètres', '/parametres', 'settings')] },
+    { title: 'Cabinet', items: [item('Rapports', '/rapports', 'chart'), item('Paramètres', '/parametres', 'settings'), item('Aide', '/aide', 'help')] },
   ];
 }
 
