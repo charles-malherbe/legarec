@@ -70,8 +70,8 @@ const STEPS = {
     [
       'accueil',
       async () => {
-        await tap('Directeur');
-        await see('Bonjour Marie');
+        await tap('Responsable du recouvrement');
+        await see('Bonjour Camille');
         await see('Encours');
       },
     ],
@@ -112,7 +112,7 @@ const STEPS = {
         back();
         await see('SIRET 512');
         back();
-        await see('Bonjour Marie');
+        await see('Bonjour Camille');
         await tap('Débiteurs');
         await see('encours du portefeuille');
       },
@@ -144,7 +144,7 @@ const STEPS = {
       'deverrouille',
       async () => {
         type('2580');
-        await see('Bonjour Marie');
+        await see('Bonjour Camille');
         await see('Encours');
       },
     ],
