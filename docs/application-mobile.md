@@ -65,7 +65,7 @@ Y restent sur le site :
 ## Fonctions du téléphone
 - **Empreinte ou visage** (`src/lib/biometrics.ts`) : proposé sur l'écran de verrouillage, jamais imposé. Le code à 4 chiffres, une fois accepté par l'API, est gardé chiffré dans le coffre d'Android (Keystore) et rendu seulement à l'empreinte ou au visage de la personne. L'API vérifie toujours le code. Il est effacé à la déconnexion, à la fin de la session, si le code a changé, ou depuis Menu › Session. Ajouter une empreinte au téléphone le rend illisible : le code est redemandé.
 - **Liens des e-mails** (`app.config.ts`, `src/app/+native-intent.ts`) : seulement vers les pages que l'application possède, sans leurs paramètres ; jamais l'activation d'un compte ni un nouveau mot de passe. Android ne les confie à l'application qu'une fois `https://espace.legarec.fr/.well-known/assetlinks.json` en ligne, avec l'empreinte de la clé de Google Play (lot 8) ; d'ici là, ils s'ouvrent dans le navigateur.
-- **Tablette et téléphone couché** (`src/ui/gutter.ts`) : le contenu reste au milieu, sur 760 points au plus.
+- **Tablette et téléphone couché** (`src/ui/gutter.ts`) : le contenu reste au milieu, sur 760 points au plus. Le parcours de GitHub Actions se termine à la taille d'une tablette, debout puis couchée.
 - **Raccourcis de l'icône** (`withShortcuts`, `app.config.ts`) : appui long sur l'icône, puis Rechercher, Relances, Appels ou Ajouter un document. Ils s'ouvrent comme un lien ; si l'application est verrouillée, la page demandée attend le déverrouillage, 5 minutes au plus (`src/lib/asked.ts`).
 - **Recevoir un fichier** : dans une autre application, « Partager », puis Legarec, pour un PDF ou une image (10 Mo et 10 fichiers au plus). `src/features/Arrivals.tsx` le reçoit une fois la session ouverte et ouvre « Ajouter un document » (`src/app/documents/ajouter.tsx`), où l'on choisit le dossier et confirme. Un texte, une adresse ou un chemin vers les fichiers de l'application est refusé (`src/lib/handed.ts`).
 - **Photographier un document** : l'appareil photo du téléphone, autorisé au premier usage. La photo reste en mémoire, sans le lieu, l'appareil ni l'heure (`src/lib/photo.ts`) ; sa copie est effacée aussitôt.
@@ -93,14 +93,14 @@ puis `./gradlew :app:assembleRelease` dans `apps/mobile/android`. Icône : `node
 Rien n'est envoyé à Google sans l'accord du cabinet. L'application vise Android 16 (niveau 36), exigé par Google Play depuis le 31/08/2026.
 
 ### Ce que fait le cabinet, une seule fois
-1. **Compte développeur** au nom du cabinet, de type organisation, sur `play.google.com/console` : numéro D-U-N-S et frais d'inscription.
+1. **Compte développeur** au nom du cabinet, de type organisation, sur `play.google.com/console` : numéro D-U-N-S (gratuit chez Dun & Bradstreet, jusqu'à 30 jours) et frais d'inscription. Le nom et l'adresse doivent être les mêmes que chez Dun & Bradstreet, et l'adresse e-mail une adresse du cabinet.
 2. **Clé d'importation**, sur l'ordinateur d'un Directeur ou du Développeur, avec une copie en lieu sûr. Jamais dans Git, GitHub Actions ni sur le serveur :
 
 ```bash
 keytool -genkeypair -keystore legarec-importation.jks -alias legarec -keyalg RSA -keysize 4096 -validity 10000
 ```
 
-3. Dans la Play Console : créer l'application « Legarec », accepter la signature par Google Play, puis inviter les collaborateurs au **test interne** (100 personnes au plus, question 531).
+3. Dans la Play Console : créer l'application « Legarec », accepter la signature par Google Play, puis inviter les collaborateurs au **test interne** (100 personnes au plus, décision du 24/12/2026).
 
 ### À chaque version
 1. Augmenter `versionCode` (et `version`) dans `apps/mobile/app.config.ts`.

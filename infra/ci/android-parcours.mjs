@@ -506,6 +506,50 @@ const STEPS = {
         await see('Démonstration');
       },
     ],
+    [
+      // The size of a 10-inch tablet, upright: 800 by 1280 points.
+      'tablette',
+      async () => {
+        shell('am', 'force-stop', app);
+        shell('wm', 'size', '1600x2560');
+        shell('wm', 'density', '320');
+        await wait(3000);
+        start();
+        await see('Démonstration', 60);
+        await tap('Responsable du recouvrement');
+        await see('Bonjour Camille');
+        await see('Encours');
+      },
+    ],
+    [
+      'tablette-debiteurs',
+      async () => {
+        await tap('Débiteurs');
+        await see('Bâtiplus SAS');
+      },
+    ],
+    [
+      'tablette-fiche',
+      async () => {
+        await tap('Bâtiplus SAS');
+        await see('Reste à payer');
+      },
+    ],
+    [
+      // Laid flat, the same page stays open.
+      'tablette-couchee',
+      async () => {
+        shell('settings', 'put', 'system', 'accelerometer_rotation', '0');
+        shell('settings', 'put', 'system', 'user_rotation', '1');
+        await wait(4000);
+        await see('Appeler le');
+        picture('tablette-couchee-fiche');
+        back();
+        await see('248 débiteurs');
+        await tap('Menu');
+        await see('Mon compte');
+      },
+    ],
   ],
   real: [
     // Only the public page is read: nobody signs in, nothing is sent but « who is there? ».
