@@ -23,11 +23,16 @@ export const onCentsSeparator = (listener: (separator: CentsSeparator) => void) 
  * The session is a cookie that the phone keeps for the API alone, HttpOnly: no line of this application ever reads it, and
  * nothing of a case is written on the phone.
  */
-export const { api, onSessionLost, onSessionLocked } = client({
+export const { api, download, onSessionLost, onSessionLocked, onProofRequired } = client({
   send: (path, init) =>
     demoFetch
       ? demoFetch(path, init)
-      : fetch(API + path, { ...init, credentials: 'include', headers: { ...init.headers, Origin: ORIGIN, 'User-Agent': AGENT } }),
+      : fetch(API + path, {
+          ...init,
+          body: init.body as BodyInit | undefined,
+          credentials: 'include',
+          headers: { ...init.headers, Origin: ORIGIN, 'User-Agent': AGENT },
+        }),
   key: randomUUID,
   answered: (headers) => {
     const separator = headers.get('x-cents-separator');

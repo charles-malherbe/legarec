@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import { z } from 'zod';
 import { api, onCentsSeparator, onSessionLocked, onSessionLost } from './api';
 import { ApiError, OfflineError } from './client';
+import { forgetFiles } from './files';
 
 const SESSION = ['session'];
 type Known = Session | LockedSession | null;
@@ -49,7 +50,9 @@ export function useSession() {
   // Closed or locked: nothing of what was read stays behind the sign-in or the lock screen.
   const closed = query.data === null || isLocked(query.data);
   useEffect(() => {
-    if (closed) client.removeQueries(everythingElse);
+    if (!closed) return;
+    client.removeQueries(everythingElse);
+    forgetFiles();
   }, [client, closed]);
   return query;
 }

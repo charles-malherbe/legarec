@@ -88,25 +88,40 @@ export function Badge({ label, tone }: { label: string; tone: Tone }) {
   );
 }
 
-type Look = 'primary' | 'secondary' | 'link' | 'dark';
-export function Button(props: { label: string; onPress: () => void; icon?: IconName; look?: Look; busy?: boolean; style?: StyleProp<ViewStyle> }) {
-  const { label, onPress, icon, look = 'primary', busy = false, style } = props;
+type Look = 'primary' | 'secondary' | 'link' | 'dark' | 'danger';
+export function Button(props: {
+  label: string;
+  onPress: () => void;
+  icon?: IconName;
+  look?: Look;
+  busy?: boolean;
+  disabled?: boolean;
+  hint?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const { label, onPress, icon, look = 'primary', busy = false, disabled = false, hint, style } = props;
   const colors = useColors();
   const LOOKS = {
     primary: { bg: colors.marine, border: colors.marine, fg: 'on-primary' },
     secondary: { bg: colors.surface, border: colors['border-strong'], fg: 'marine-text' },
     link: { bg: 'transparent', border: 'transparent', fg: 'marine-text' },
+    danger: { bg: colors['danger-bg'], border: colors['danger-fg'], fg: 'danger-fg' },
     dark: { bg: 'transparent', border: colors['border-strong'], fg: 'on-primary' },
   } satisfies Record<Look, { bg: string; border: string; fg: Color }>;
   const { bg, border, fg } = LOOKS[look];
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ busy, disabled: busy }}
-      disabled={busy}
+      accessibilityState={{ busy, disabled: busy || disabled }}
+      accessibilityHint={hint}
+      disabled={busy || disabled}
       onPress={onPress}
       android_ripple={{ color: 'rgba(125,141,161,0.25)' }}
-      style={({ pressed }) => [css.button, { backgroundColor: bg, borderColor: border, opacity: busy || (pressed && Platform.OS === 'ios') ? 0.7 : 1 }, style]}
+      style={({ pressed }) => [
+        css.button,
+        { backgroundColor: bg, borderColor: border, opacity: disabled ? 0.45 : busy || (pressed && Platform.OS === 'ios') ? 0.7 : 1 },
+        style,
+      ]}
     >
       {busy ? <ActivityIndicator size="small" color={colors[fg]} /> : icon && <Icon name={icon} size={20} color={fg} />}
       <Txt kind="strong" color={fg}>
@@ -194,8 +209,8 @@ export function Chips<T extends string>({ label, value, choices, onChange }: { l
   );
 }
 
-export function Field(props: TextInputProps & { label: string; error?: string; secret?: boolean; ref?: Ref<ComponentRef<typeof TextInput>> }) {
-  const { label, error, secret = false, style, ref, ...input } = props;
+export function Field(props: TextInputProps & { label: string; error?: string; help?: string; secret?: boolean; ref?: Ref<ComponentRef<typeof TextInput>> }) {
+  const { label, error, help, secret = false, style, ref, ...input } = props;
   const colors = useColors();
   const [shown, setShown] = useState(false);
   return (
@@ -211,7 +226,7 @@ export function Field(props: TextInputProps & { label: string; error?: string; s
           selectionColor={colors['marine-text']}
           secureTextEntry={secret && !shown}
           {...input}
-          style={[css.typed, { color: colors.text }, style]}
+          style={[css.typed, input.multiline && css.long, { color: input.editable === false ? colors['text-2'] : colors.text }, style]}
         />
         {secret && (
           <Pressable
@@ -224,6 +239,7 @@ export function Field(props: TextInputProps & { label: string; error?: string; s
           </Pressable>
         )}
       </View>
+      {!!help && !error && <Txt kind="small">{help}</Txt>}
       {!!error && <Problem text={error} />}
     </View>
   );
@@ -355,6 +371,7 @@ export const css = StyleSheet.create({
   input: { minHeight: TARGET, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 8 },
   search: { paddingLeft: 12 },
   typed: { flex: 1, minHeight: TARGET, paddingHorizontal: 12, fontSize: 16 },
+  long: { minHeight: 112, paddingVertical: 12, textAlignVertical: 'top' },
   eye: { width: TARGET, height: TARGET, alignItems: 'center', justifyContent: 'center' },
   notice: { flexDirection: 'row', gap: 10, padding: 14, borderRadius: 12 },
   state: { alignItems: 'center', justifyContent: 'center', gap: 12, paddingVertical: 48, paddingHorizontal: 24 },

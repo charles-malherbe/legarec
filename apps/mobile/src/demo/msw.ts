@@ -1,4 +1,5 @@
 import { randomUUID } from 'expo-crypto';
+import type { Sent } from '../lib/client';
 
 /**
  * What the simulated server of the web portal uses of MSW, for a phone: MSW itself asks for things that only a browser has
@@ -34,19 +35,21 @@ export class HttpResponse {
   }
   static json = (value: unknown, init?: Init) => new HttpResponse(JSON.stringify(value), init);
   text = async () => (typeof this.body === 'string' ? this.body : '');
+  arrayBuffer = async () =>
+    (typeof this.body === 'string' ? Uint8Array.from(this.body, (char) => char.charCodeAt(0)) : (this.body ?? new Uint8Array()).slice()).buffer;
 }
 class DemoRequest {
   readonly headers: Names;
   constructor(
     readonly url: string,
     readonly method: string,
-    private readonly init: { headers?: Record<string, string>; body?: string },
+    private readonly init: Sent,
   ) {
     this.headers = new Names(init.headers);
   }
-  text = async () => this.init.body ?? '';
-  json = async (): Promise<unknown> => JSON.parse(this.init.body ?? 'null');
-  arrayBuffer = async () => new ArrayBuffer(0);
+  text = async () => (typeof this.init.body === 'string' ? this.init.body : '');
+  json = async (): Promise<unknown> => JSON.parse((await this.text()) || 'null');
+  arrayBuffer = async () => (this.init.body instanceof Uint8Array ? this.init.body.slice().buffer : new ArrayBuffer(0));
   clone = () => this;
 }
 type Resolver = (info: { request: DemoRequest; params: Record<string, string> }) => HttpResponse | undefined | Promise<HttpResponse | undefined>;
@@ -68,11 +71,7 @@ export const http = { all: on(null), get: on('GET'), post: on('POST'), put: on('
 
 const ORIGIN = 'https://demo.legarec.invalid';
 /** The first handler that answers, in their order. */
-export async function answer(
-  handlers: HttpHandler[],
-  path: string,
-  init: { method: string; headers?: Record<string, string>; body?: string },
-): Promise<HttpResponse> {
+export async function answer(handlers: HttpHandler[], path: string, init: Sent): Promise<HttpResponse> {
   const request = new DemoRequest(ORIGIN + path, init.method, init);
   const pathname = path.split('?')[0]!;
   for (const handler of handlers) {

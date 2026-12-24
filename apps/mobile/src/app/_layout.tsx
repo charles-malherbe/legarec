@@ -5,9 +5,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { ProofOfIdentity } from '../features/ProofOfIdentity';
 import { LockScreen } from '../features/LockScreen';
 import { SignIn } from '../features/SignIn';
 import { isLocked, queryClient, SessionProvider, useSession } from '../lib/session';
+import { FeedbackProvider } from '../ui/feedback';
 import { css, Failure } from '../ui/kit';
 import { ThemeProvider, useColors } from '../ui/theme';
 
@@ -37,7 +39,10 @@ function Gate() {
       <StatusBar style="light" />
       {session ? (
         <SessionProvider session={session}>
-          <Pages key={session.userId} />
+          <FeedbackProvider key={session.userId}>
+            <Pages />
+            <ProofOfIdentity />
+          </FeedbackProvider>
         </SessionProvider>
       ) : locked ? (
         <LockScreen locked={locked} />

@@ -2,6 +2,7 @@ import { ROLE_LABELS, personName } from '@legarec/contracts';
 import { ACCOUNTS, DEMO_PASSWORD } from '../../../espace/src/mocks/accounts';
 import { handlers } from '../../../espace/src/mocks/handlers';
 import { setAccount, state } from '../../../espace/src/mocks/state';
+import type { Sent } from '../lib/client';
 import { answer, type HttpHandler } from './msw';
 
 /** The demonstration starts signed out, with the lock code of the web demonstration. */
@@ -17,5 +18,4 @@ export const DEMO_ACCOUNTS = ACCOUNTS.filter((account) => !account.twoFactorEnab
 }));
 
 /** Read by `client` as an answer of the network: its status, its headers and its text. */
-export const demoFetch = async (path: string, init: { method: string; headers?: Record<string, string>; body?: string }) =>
-  (await answer(handlers as unknown as HttpHandler[], `/api${path}`, init)) as unknown as Response;
+export const demoFetch = async (path: string, init: Sent) => (await answer(handlers as unknown as HttpHandler[], `/api${path}`, init)) as unknown as Response;
