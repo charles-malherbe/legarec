@@ -99,14 +99,7 @@ export function MediaKit() {
                 <span className={layout.hint}>{use}</span>
               </div>
               <div className={layout.inline}>
-                <Bouton
-                  variant="secondary"
-                  size="xs"
-                  icon="download"
-                  label="PNG"
-                  ariaLabel={`PNG : ${name}`}
-                  onPress={() => openExternal(iconUrl(file))}
-                />
+                <Bouton variant="secondary" size="xs" icon="download" label="PNG" ariaLabel={`PNG : ${name}`} onPress={() => openExternal(iconUrl(file))} />
                 <Bouton variant="ghost" size="xs" label="Copier l’URL" ariaLabel={`Copier l’URL : ${name}`} onPress={() => void copy(iconUrl(file))} />
               </div>
             </article>

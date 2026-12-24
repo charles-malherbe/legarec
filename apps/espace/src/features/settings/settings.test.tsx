@@ -320,7 +320,7 @@ describe('media kit', () => {
     const opened = vi.spyOn(window, 'open').mockReturnValue(null);
     openAs('cl', '/compte?onglet=kit-media');
     const previews = await screen.findAllByRole('img', { name: /, (couleur|négatif)$/ });
-    for (const button of screen.getAllByRole('button', { name: /^PNG / })) await userEvent.click(button);
+    for (const button of screen.getAllByRole('button', { name: /^PNG [^:]/ })) await userEvent.click(button);
     await userEvent.click(screen.getByRole('button', { name: 'Télécharger le kit (.zip)' }));
     // The folder of the copy, listed without loading it.
     const kept = Object.keys(import.meta.glob('../../../../../infra/media/marque/*')).map((path) => `https://media.legarec.fr/marque/${path.split('/').pop()}`);
