@@ -1,0 +1,63 @@
+import { worker } from '@legarec/espace/src/mocks/browser';
+import { emit } from '@tauri-apps/api/event';
+import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
+
+/**
+ * Development only: the screens of the application in a browser, over the simulated API of the portal. `?fenetre=appel`
+ * plays another window, `?mac` the other system. `window.tauri` holds what was asked of the native side, and says its events.
+ */
+export async function simulate(): Promise<void> {
+  const asked = new URLSearchParams(window.location.search);
+  mockWindows(asked.get('fenetre') ?? 'main', 'recherche', 'appel');
+  await worker.start({ onUnhandledFrame: 'bypass', quiet: true });
+  const calls: { command: string; args: unknown }[] = [];
+  const mac = asked.has('mac');
+  let call: unknown = null;
+  mockIPC(
+    (command, args) => {
+      calls.push({ command, args });
+      if (command === 'about') return { version: '1.0.0', mac, preferences: { doNotDisturb: false, startup: true } };
+      if (command === 'current_call') return call;
+      if (command === 'check_update') return null;
+      if (command === 'notify') return true;
+      if (command === 'save_file') return 'document.pdf';
+      if (command === 'plugin:window|is_maximized') return false;
+      return null;
+    },
+    { shouldMockEvents: true },
+  );
+  // The mock hides the headers of a request, which hold its path and its method: answered before it.
+  const mocked = window.__TAURI_INTERNALS__.invoke;
+  window.__TAURI_INTERNALS__.invoke = (async (command: string, args: unknown, options?: { headers: Record<string, string> }) => {
+    if (command !== 'request') return mocked(command, args as Record<string, unknown>, options);
+    const headers = options?.headers ?? {};
+    const method = headers['x-method'] ?? 'GET';
+    const response = await fetch(`/api${headers['x-path']}`, {
+      method,
+      headers: { ...(headers['x-kind'] && { 'content-type': headers['x-kind'] }), ...(headers['x-key'] && { 'idempotency-key': headers['x-key'] }) },
+      ...(method === 'GET' ? {} : { body: args as Uint8Array<ArrayBuffer> }),
+    });
+    const head = new TextEncoder().encode(JSON.stringify({ status: response.status, headers: [...response.headers] }));
+    const body = new Uint8Array(await response.arrayBuffer());
+    const answer = new Uint8Array(4 + head.length + body.length);
+    new DataView(answer.buffer).setUint32(0, head.length, true);
+    answer.set(head, 4);
+    answer.set(body, 4 + head.length);
+    return answer.buffer;
+  }) as typeof mocked;
+  Object.assign(window, {
+    tauri: {
+      calls,
+      say: (event: string, payload: unknown) => {
+        if (event === 'call') call = payload;
+        return emit(event, payload);
+      },
+    },
+  });
+}
+
+declare global {
+  interface Window {
+    __TAURI_INTERNALS__: { invoke: (command: string, args?: Record<string, unknown>, options?: { headers: Record<string, string> }) => Promise<unknown> };
+  }
+}

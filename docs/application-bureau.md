@@ -1,0 +1,40 @@
+# Application de bureau (Windows et Mac)
+
+`apps/desktop` : l'espace des collaborateurs dans une application pour ordinateur (`fr.legarec.bureau`), faite avec Tauri 2, d'après la maquette « Application de bureau (Tauri) ». Elle affiche **les mêmes écrans que l'espace** (`apps/espace`, le vrai `App`) : tout changement du site y arrive avec la version suivante.
+
+## Qui fait quoi
+- **Partie écran** (`apps/desktop/src`) : la fenêtre (barre de titre, menu, volet du dossier, barre d'état), la recherche rapide, la fenêtre d'appel, la mise à jour. Elle entoure l'espace par `HostContext` (`apps/espace/src/app/host.tsx`) ; le site, lui, n'a pas d'hôte et ne change pas.
+- **Partie native** (`apps/desktop/src-tauri`, Rust) : réseau, session, notifications, fenêtres, menus, zone de notification, fichiers, mises à jour. Les règles sans système (adresses permises, cookie, noms de fichiers, nouveautés) sont dans `core`, avec leurs tests.
+
+## Lien avec le serveur
+- Une seule adresse : `https://api.legarec.fr/staff` (`net.rs`). La page ne parle jamais elle-même à l'API : elle demande à la partie native, qui refuse toute autre adresse.
+- **Session** : le cookie de l'API reste dans la partie native, jamais lisible par la page. En mémoire, donc oublié à la fermeture ; avec « Rester connecté », dans le gestionnaire d'identification de Windows ou le trousseau de macOS. Durées et verrouillage du site.
+- Chaque requête porte `LegarecDesktop/<version>` : la session s'appelle « Application Legarec · Windows » ou « · macOS » dans Mon compte.
+- **Version minimale** : `DESKTOP_MINIMUM` (`packages/contracts/src/desktop.ts`) ; une version plus ancienne reçoit 426. À augmenter après la mise à disposition de la nouvelle version, jamais avant.
+
+## Une application, pas un site
+- **Notifications** : celles du système (centre de notifications de Windows, de macOS), au nom et à l'icône de Legarec. Un clic, ou « Ouvrir le dossier », ouvre la page, même plus tard. « Ne pas déranger » les range sans bruit. Retirées à la déconnexion et au verrouillage.
+- Pastille du nombre de notifications sur l'icône de la barre des tâches ou du Dock.
+- Fermer la fenêtre laisse Legarec dans la zone de notification ; « Quitter Legarec » arrête l'application.
+- Ni menu du navigateur au clic droit, ni zoom, ni rechargement de page, ni adresse au survol, ni sélection des menus et des boutons. Clic droit : menu du système (Copier, Coller, ou « Ouvrir le dossier » sur une ligne). F5 ou Ctrl+R relit les données.
+- Un fichier est écrit dans Téléchargements, sans remplacer un fichier du même nom. Un lien extérieur s'ouvre dans le navigateur.
+- Tout ce que la page demande au système passe par `apps/desktop/src/native/bridge.ts` : c'est la seule liste des commandes natives.
+
+## Limites connues
+- **Clé de sécurité** : non proposée. À la connexion, prendre le code de l'application d'authentification ou un code de secours.
+- **Fenêtre d'appel** : elle dépend de l'API de 3CX, que la licence actuelle ne donne pas. « Muet » et « Attente » de la maquette n'existent pas dans l'API : absents. Le montant et le retard de l'appelant non plus : la fenêtre montre la référence et le créancier.
+- Après 30 minutes sans activité, la session se ferme comme sur le site : ni appel ni notification jusqu'à la reconnexion (question 533).
+- **Windows et macOS avertissent à l'installation** tant que les fichiers ne sont pas signés par un certificat du cabinet (question 532).
+
+## Travailler dessus
+- Écrans sans Rust : `pnpm --filter @legarec/desktop exec vite` (http://localhost:5176), partie native et API simulées ; `?fenetre=recherche` et `?fenetre=appel` pour les petites fenêtres, `?mac` pour l'aspect de macOS.
+- Application réelle, sur un poste Windows ou Mac avec Rust : `pnpm --filter @legarec/desktop tauri build`.
+- Icônes : `node scripts/icones-bureau.mjs` les redessine depuis l'emblème du kit.
+- GitHub Actions (`.github/workflows/bureau.yml`) construit les deux applications, les installe, les ouvre et garde une image de l'écran. Fichiers à prendre dans l'exécution, `legarec-windows` et `legarec-mac`, pendant 14 jours. Aucun secret.
+
+## Publier une version
+1. Augmenter `version` dans `tauri.conf.json`, `Cargo.toml` et `package.json`.
+2. Prendre les deux fichiers de l'exécution GitHub et les mettre dans une version (« release ») GitHub.
+3. Mettre leurs adresses dans `DESKTOP` (`apps/espace/src/features/application/ApplicationPage.tsx`) : les boutons de `/app` s'activent.
+
+**Mises à jour automatiques** : éteintes tant que `src-tauri/update-key.pub` est vide. Le cabinet crée la paire de clés sur son propre ordinateur (`pnpm --filter @legarec/desktop tauri signer generate`), garde la clé privée et son mot de passe hors de Git, de GitHub et du serveur, et met la clé publique dans ce fichier. Chaque version est alors signée sur cet ordinateur, et décrite par `latest.json` dans la version GitHub `bureau`. La clé perdue, les postes déjà installés ne se mettent plus à jour seuls.

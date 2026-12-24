@@ -413,3 +413,9 @@ Demande de l'utilisateur : une application Android reliée au serveur, puis iPho
 - [x] Lot 6, réglages (`lot/mobile-reglages`) : Mon compte, Aide, Paramètres du cabinet, Paramètres techniques (sans les clés ni les mots de passe), modèles, e-mails transactionnels, champs de fusion
 - [ ] Lot 7, téléphone (`lot/mobile-telephone`) : empreinte ou visage, liens des e-mails (côté application) et tablette faits ; restent les notifications (projet Firebase du cabinet)
 - [ ] Lot 8, Google Play (`lot/mobile-play`) : fichier `.aab`, signature hors de GitHub et textes de la fiche préparés ; restent le compte Google Play et la clé du cabinet (questions 530 et 531), le test interne, `assetlinks.json`, puis l'iPhone
+
+## Application de bureau Windows et Mac (24/12/2026)
+Demande de l'utilisateur, d'après la maquette Tauri. Détail et règles : `docs/application-bureau.md`.
+- [x] Lot 1 (`lot/application-bureau`) : application complète, notifications du système, construction et essai d'ouverture sur GitHub
+- [ ] Lot 2 : essai par le cabinet sur un vrai poste Windows et un vrai Mac, puis première version publiée et boutons de `/app` activés
+- [ ] Lot 3 : certificats (question 532), clé des mises à jour automatiques créée par le cabinet

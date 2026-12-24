@@ -1,0 +1,96 @@
+.root {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3h);
+  width: 336px;
+  overflow: auto;
+  padding: var(--sp-4) var(--sp-5);
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+  font-size: var(--fs-sm);
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+.title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.root h2 {
+  margin: 0 0 var(--sp-0h);
+  color: var(--marine-text);
+  font-size: var(--fs-lg);
+  line-height: 1.25;
+}
+.root h3 {
+  margin: 0 0 var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.soft {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.amounts {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-3h);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.amounts > div {
+  display: flex;
+  flex-direction: column;
+}
+.amounts > div:last-child {
+  text-align: right;
+}
+.amount {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+.late {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+.facts {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 9px var(--sp-3);
+  margin: 0;
+}
+.facts dt {
+  color: var(--text-3);
+}
+.facts dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.root section {
+  padding-top: var(--sp-3h);
+  border-top: 1px solid var(--border);
+}
+.root p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+/* The list keeps its columns: beside it, the pane only where there is room. */
+@media (max-width: 1023px) {
+  .root {
+    display: none;
+  }
+}

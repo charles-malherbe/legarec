@@ -1,0 +1,100 @@
+import { api, setNativeHost } from '@legarec/platform';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+import { answerOf, answers, asked, forgetNative, say } from '../testing/native';
+import { WindowChannel } from './channel';
+import { caseOf, menuFor } from './feel';
+import { installHost, onSaved } from './host';
+import { linkNow, send } from './transport';
+
+vi.mock('@tauri-apps/api/core', async () => ({ invoke: (await import('../testing/native')).invoke }));
+vi.mock('@tauri-apps/api/webviewWindow', async () => {
+  const { windowOf } = await import('../testing/native');
+  const main = windowOf('main');
+  return { getCurrentWebviewWindow: () => main };
+});
+const browserChannel = globalThis.BroadcastChannel;
+afterEach(() => {
+  forgetNative();
+  setNativeHost(null);
+  globalThis.BroadcastChannel = browserChannel;
+});
+
+describe('the network, by the native side', () => {
+  it('sends a change of a screen with its key, and reads the answer', async () => {
+    installHost();
+    let headers: Record<string, string> = {};
+    answers.request = (_, options) => {
+      headers = options!.headers;
+      return answerOf(200, { name: 'Bâtiplus' });
+    };
+    await expect(api(z.object({ name: z.string() }), '/cases/1?x=é', { method: 'POST', body: { a: 1 } })).resolves.toEqual({ name: 'Bâtiplus' });
+    expect(headers).toMatchObject({ 'x-method': 'POST', 'x-path': '/cases/1?x=%C3%A9', 'x-kind': 'application/json' });
+    expect(headers['x-key']).toMatch(/^[0-9a-f-]{36}$/u);
+    expect(headers).not.toHaveProperty('x-quiet');
+    expect(new TextDecoder().decode(asked[0]!.args as Uint8Array)).toBe('{"a":1}');
+    expect(linkNow().online).toBe(true);
+  });
+  it('reads an answer without a body, and one come as numbers', async () => {
+    answers.request = () => answerOf(204);
+    expect((await send('/x', {})).status).toBe(204);
+    answers.request = () => [...new Uint8Array(answerOf(200, [1]))];
+    await expect((await send('/x', {})).json()).resolves.toEqual([1]);
+  });
+  it('fails as a browser does without a network, and says so', async () => {
+    answers.request = () => Promise.reject(new Error('NETWORK'));
+    await expect(send('/x', {})).rejects.toThrow(TypeError);
+    expect(linkNow().online).toBe(false);
+  });
+  it('lets go of a request nobody waits for any more', async () => {
+    answers.request = () => new Promise(() => undefined);
+    const left = new AbortController();
+    const waiting = send('/x', { signal: left.signal });
+    left.abort();
+    await expect(waiting).rejects.toMatchObject({ name: 'AbortError' });
+  });
+});
+
+describe('the windows between them', () => {
+  it('hears the other windows, never itself', () => {
+    const channel = new WindowChannel('legarec-session');
+    const heard = vi.fn();
+    channel.onmessage = heard;
+    say('channel', ['main', 'legarec-session']);
+    say('channel', ['dossier-1', 'legarec-activity']);
+    expect(heard).not.toHaveBeenCalled();
+    say('channel', ['dossier-1', 'legarec-session']);
+    expect(heard).toHaveBeenCalledOnce();
+    channel.postMessage();
+    expect(asked).toContainEqual({ command: 'tell', args: { channel: 'legarec-session' } });
+  });
+});
+
+describe('files', () => {
+  it('are written by the system, which gives the name taken', async () => {
+    installHost();
+    answers.save_file = () => 'export (1).csv';
+    const taken = new Promise((resolve) => onSaved(resolve));
+    const { saveFile } = await import('@legarec/platform');
+    saveFile(new Blob(['a']), 'export.csv');
+    await expect(taken).resolves.toBe('export (1).csv');
+  });
+});
+
+describe('a right click', () => {
+  const page = document.createElement('div');
+  page.innerHTML =
+    '<input id="field"><p id="text">Texte</p><table><tr><td><a href="/debiteurs/0193-ab">Bâtiplus</a></td><td id="cell">1</td></tr></table><a id="new" href="/debiteurs/nouveau">Nouveau</a>';
+  it.each([
+    ['#field', '', ['edit']],
+    ['#text', 'Texte', ['text']],
+    ['#text', '', null],
+    ['#cell', '', ['case', '0193-ab']],
+    ['#new', '', null],
+  ])('%s « %s »', (selector, selection, menu) => expect(menuFor(page.querySelector(selector)!, selection)).toEqual(menu));
+  it('knows the page of a case', () => {
+    expect(caseOf('/debiteurs/51233487100088')).toBe('51233487100088');
+    expect(caseOf('/debiteurs')).toBeUndefined();
+    expect(caseOf('/debiteurs/import')).toBeUndefined();
+  });
+});

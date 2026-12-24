@@ -1,0 +1,53 @@
+import { invoke } from '@tauri-apps/api/core';
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
+
+/** The commands of the native side (src-tauri/src/commands.rs, update.rs), in one place. */
+export interface About {
+  version: string;
+  mac: boolean;
+  preferences: Preferences;
+}
+export interface Preferences {
+  doNotDisturb: boolean;
+  startup: boolean;
+}
+export interface Call {
+  caseId: string;
+  name: string;
+  company: string;
+  phone: string;
+  reference: string;
+  creditor: string;
+  last: string;
+}
+
+/** Nothing here waits for an answer that a screen would show: a refusal is that of the system, already said by it. */
+const tell = (command: string, args?: Record<string, unknown>) => void invoke(command, args).catch(() => undefined);
+
+export const native = {
+  about: () => invoke<About>('about'),
+  saveFile: (name: string, content: Uint8Array) => invoke<string>('save_file', content, { headers: { 'x-name': encodeURIComponent(name) } }),
+  openFile: (name: string) => tell('open_file', { name }),
+  openExternal: (url: string) => tell('open_external', { url }),
+  notify: (title: string, body: string) => invoke<boolean>('notify', { title, body }),
+  openCase: (key: string) => tell('open_case', { key }),
+  openPage: (page: string) => tell('open_page', { page }),
+  dismiss: () => tell('dismiss'),
+  fit: (height: number) => tell('fit', { height }),
+  tellWindows: (channel: string) => tell('tell', { channel }),
+  contextMenu: (kind: 'text' | 'edit' | 'case', key?: string) => tell('context_menu', { kind, key }),
+  currentCall: () => invoke<Call | null>('current_call'),
+  takeCall: (answered: boolean) => invoke('take_call', { answered }),
+  endCall: () => tell('end_call'),
+  checkUpdate: () => invoke<{ version: string } | null>('check_update'),
+  downloadUpdate: () => invoke('download_update'),
+  installUpdate: () => invoke('install_update'),
+};
+
+export const appWindow = () => getCurrentWebviewWindow();
+
+/** Listens to what the native side says to this window, or to all of them; never to what it says to another one. */
+export function onNative<T>(event: string, listener: (payload: T) => void): () => void {
+  const listening = appWindow().listen<T>(event, ({ payload }) => listener(payload));
+  return () => void listening.then((stop) => stop()).catch(() => undefined);
+}

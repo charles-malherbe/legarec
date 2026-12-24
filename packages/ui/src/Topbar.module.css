@@ -754,3 +754,87 @@
 .bellLabel {
   order: 1;
 }
+
+/* The title bar of the desktop application (24/12/2026): on navy, the search in its middle. The breadcrumb, « Créer » and
+   the help are in the menus of the application and in the search. */
+.wrap[data-desktop] {
+  flex: none;
+}
+.wrap[data-desktop] .root {
+  position: relative;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  gap: 0;
+  border: 0;
+  background: var(--surface-dark);
+  color: var(--on-dark);
+  user-select: none;
+}
+.wrap[data-desktop] :is(.crumbs, .divider, .help, .create, .accountName, .account .chevron) {
+  display: none;
+}
+.wrap[data-desktop] .searchBox {
+  position: absolute;
+  left: 50%;
+  width: 420px;
+  max-width: 45%;
+  transform: translateX(-50%);
+}
+.wrap[data-desktop] .search {
+  width: 100%;
+  height: 30px;
+  justify-content: flex-start;
+  padding: 0 var(--sp-2h);
+  border-color: var(--border-dark);
+  border-radius: var(--r-sm);
+  background: var(--surface-dark-2);
+  color: var(--on-dark-2);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.wrap[data-desktop] .search:hover {
+  border-color: var(--on-dark-muted);
+}
+.wrap[data-desktop] .searchText {
+  display: block;
+  color: var(--on-dark-2);
+}
+.wrap[data-desktop] .searchMore {
+  display: inline;
+}
+.wrap[data-desktop] .searchKbd {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--on-dark-2);
+  font-weight: 400;
+}
+.wrap[data-desktop] .searchKbd::before {
+  content: attr(data-keys);
+}
+.wrap[data-desktop] .tools {
+  margin-left: auto;
+  padding: 0 var(--sp-3);
+}
+.wrap[data-desktop] :is(.iconButton, .account) {
+  width: auto;
+  min-width: 36px;
+  height: 36px;
+  color: var(--on-dark);
+}
+.wrap[data-desktop] :is(.iconButton, .account):is(:hover, [aria-expanded='true']) {
+  background: var(--veil-18);
+  color: var(--on-dark);
+}
+.wrap[data-desktop] .account .initials {
+  width: 28px;
+  height: 28px;
+  background: var(--on-dark-2);
+  color: var(--brand-marine);
+  font-size: var(--fs-xs);
+}
+.wrap[data-desktop] .unread {
+  border-color: var(--surface-dark);
+}

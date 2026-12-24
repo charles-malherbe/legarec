@@ -1,0 +1,76 @@
+.root {
+  --target: 34px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3h);
+  padding: var(--sp-4) 18px;
+  border: 1px solid var(--border-dark);
+  border-radius: var(--r-lg);
+  background: var(--surface-dark);
+  color: var(--on-dark);
+  font-size: var(--fs-sm);
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.kind {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-weight: 600;
+}
+/* Gold marks what waits for someone; the text stays white. */
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--or);
+}
+.clock {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0h);
+  overflow-wrap: anywhere;
+  color: var(--on-dark-2);
+}
+.who strong {
+  color: var(--on-dark);
+  font-size: var(--fs-lg);
+}
+.muted {
+  color: var(--on-dark-muted);
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+.announce {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  color: var(--on-dark-2);
+  font-size: var(--fs-xs);
+}
+.announce input {
+  width: 16px;
+  min-width: 0;
+  height: 16px;
+  margin: 0;
+}
+.failed {
+  margin: 0;
+  color: var(--danger-on-dark);
+}
+/* Narrow without being a phone: the sizes of touch screens (tokens.css, under 768 px) are not for the mouse. */
+.root :is(button, input) {
+  min-height: 0;
+}

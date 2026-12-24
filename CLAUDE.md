@@ -27,6 +27,7 @@ apps/espace        → espace.legarec.fr       (collaborateurs)
 apps/partenaires   → partenaires.legarec.fr  (créanciers)
 apps/paiement      → paiement.legarec.fr     (débiteurs)
 apps/mobile        → application Android (puis iPhone) de l'espace, React Native et Expo, reliée à l'API (docs/application-mobile.md)
+apps/desktop       → application Windows et Mac de l'espace, Tauri 2 : mêmes écrans, réseau et session en Rust (docs/application-bureau.md)
 apps/api           → api.legarec.fr          (NestJS, seule porte d'accès aux données)
 packages/tokens    → tokens.css + thème Tailwind, polices locales
 packages/ui        → composants Legarec (noms français, props en anglais)

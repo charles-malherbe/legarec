@@ -100,6 +100,8 @@ import {
   IconMaximize,
   IconMinimize,
   IconRotateClockwise,
+  IconSquare,
+  IconSquares,
   IconZoomIn,
 } from '@tabler/icons-react';
 
@@ -193,6 +195,8 @@ export const ICONS = {
   'search-plus': IconZoomIn,
   // The toolbar of the document viewer (VisionneuseMoteur).
   rotate: IconRotateClockwise,
+  'window-maximize': IconSquare,
+  'window-restore': IconSquares,
   maximize: IconMaximize,
   minimize: IconMinimize,
   'fit-width': IconArrowsHorizontal,
@@ -305,6 +309,8 @@ export const ICON_FAMILIES: { label: string; icons: IconName[] }[] = [
       'chart',
       'search-plus',
       'rotate',
+      'window-maximize',
+      'window-restore',
       'maximize',
       'minimize',
       'fit-width',

@@ -1,0 +1,47 @@
+import type { CaseListItem } from '@legarec/contracts';
+import { Sidebar, Topbar, type SidebarProps, type TopbarProps } from '@legarec/ui';
+import { createContext, type ComponentType, type ReactNode } from 'react';
+import css from './Shell.module.css';
+
+export interface FrameProps {
+  sidebar: SidebarProps;
+  topbar: TopbarProps;
+  density: string;
+  /** The page itself, with its `<main>`. */
+  children: ReactNode;
+}
+
+/** What holds the pages in a browser: the menu on the left, the bar above the page. */
+function WebFrame({ sidebar, topbar, density, children }: FrameProps) {
+  return (
+    <div className={css.root} data-density={density}>
+      <a href="#contenu" className={css.skip}>
+        Aller au contenu
+      </a>
+      <Sidebar {...sidebar} />
+      <div className={css.main}>
+        <Topbar {...topbar} />
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * What holds the portal: the browser, or the desktop application (apps/desktop, 24/12/2026), which runs these same screens
+ * in its own window. Every screen, its rights and its rules stay here; only what surrounds them changes.
+ */
+export interface PortalHost {
+  Frame: ComponentType<FrameProps>;
+  /** The class of `<main>`: its margins follow the frame. */
+  pageClassName?: string;
+  /** Beside the list of the debtors, the one chosen: the list then keeps the columns of the mock-up of the application. */
+  CasePane?: ComponentType<{ row: CaseListItem; name: string; chosen: boolean }>;
+  /** The window of an incoming call is drawn by the application, above the other ones. */
+  ownIncomingCall?: boolean;
+  /** A window that is not the main one: what has just been received is said there. */
+  quiet?: boolean;
+}
+
+export const WEB: PortalHost = { Frame: WebFrame, pageClassName: css.page };
+export const HostContext = createContext<PortalHost>(WEB);

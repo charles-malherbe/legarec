@@ -1,5 +1,7 @@
 /** Only module allowed to open phone calls, system notifications, generated files and external links. */
 
+import { nativeHost } from './host';
+
 /** « 01 87 88 02 98 » → tel:+33187880298; « 0033 1… » and « +32 2 123 45 67 » keep their country. */
 export const toTelHref = (phone: string): string =>
   `tel:${phone
@@ -10,10 +12,14 @@ export const toTelHref = (phone: string): string =>
 
 /** Click-to-call through the 3CX client registered for tel: links. */
 export function startCall(phone: string): void {
+  const native = nativeHost();
+  if (native) return native.startCall(phone);
   window.location.assign(toTelHref(phone));
 }
 
 export async function notify(title: string, body: string): Promise<boolean> {
+  const native = nativeHost();
+  if (native) return native.notify(title, body);
   if (!('Notification' in window)) return false;
   const permission = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
   if (permission !== 'granted') return false;
@@ -25,6 +31,8 @@ export async function notify(title: string, body: string): Promise<boolean> {
 const SAVED_MS = 60_000;
 /** File names must be generated identifiers: no personal data, no access code. */
 export function saveFile(blob: Blob, fileName: string): void {
+  const native = nativeHost();
+  if (native) return native.saveFile(blob, fileName);
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -88,8 +96,11 @@ export function openExternal(url: string): void {
   // The other portal of a development machine.
   const local = import.meta.env.DEV && protocol === 'http:' && hostname === 'localhost';
   if (protocol !== 'https:' && !local) throw new Error('Only https links can be opened');
+  const native = nativeHost();
+  if (native) return native.openExternal(url);
   window.open(url, '_blank', 'noopener,noreferrer');
 }
+export * from './host';
 export * from './http';
 export * from './session';
 export * from './simulation';

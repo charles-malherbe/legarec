@@ -1,0 +1,213 @@
+//! What a screen may ask of the native side. Each command checks what it is given: a screen shows texts written by others.
+use crate::{
+    menus,
+    net::{self, Ask, Refusal},
+    notices::{self, Notice},
+    preferences::{self, Shown},
+    state::{App, lock},
+    windows,
+};
+use legarec_core::{
+    addresses::is_external,
+    files::{numbered, safe_name},
+    signals::Call,
+};
+use serde::Serialize;
+use std::{fs::OpenOptions, io::Write};
+use tauri::{
+    AppHandle, Emitter, Manager, WebviewWindow,
+    ipc::{InvokeBody, Request, Response},
+};
+use tauri_plugin_opener::OpenerExt;
+
+fn header(request: &Request<'_>, name: &str) -> Option<String> {
+    request.headers().get(name)?.to_str().ok().map(str::to_owned)
+}
+fn bytes(request: &Request<'_>) -> Vec<u8> {
+    match request.body() {
+        InvokeBody::Raw(bytes) => bytes.clone(),
+        // The way Tauri falls back on when its own protocol is refused: an array of numbers.
+        InvokeBody::Json(value) => serde_json::from_value(value.clone()).unwrap_or_default(),
+    }
+}
+
+/// A request to the API. The answer: the length of its head on four bytes, its head, then its body as it came.
+#[tauri::command]
+pub async fn request(app: AppHandle, request: Request<'_>) -> Result<Response, &'static str> {
+    let ask = Ask {
+        method: header(&request, "x-method").unwrap_or_else(|| "GET".into()),
+        path: header(&request, "x-path").ok_or("ADDRESS")?,
+        kind: header(&request, "x-kind"),
+        key: header(&request, "x-key"),
+        background: header(&request, "x-quiet").is_some(),
+        body: bytes(&request),
+    };
+    let (head, body) = net::ask(&app, ask).await.map_err(|refusal| match refusal {
+        Refusal::Address => "ADDRESS",
+        Refusal::Network => "NETWORK",
+    })?;
+    let head = serde_json::to_vec(&head).map_err(|_| "NETWORK")?;
+    let mut answer = Vec::with_capacity(4 + head.len() + body.len());
+    answer.extend(u32::try_from(head.len()).map_err(|_| "NETWORK")?.to_le_bytes());
+    answer.extend(head);
+    answer.extend(body);
+    Ok(Response::new(answer))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct About {
+    version: String,
+    mac: bool,
+    preferences: Shown,
+}
+#[tauri::command]
+pub fn about(app: AppHandle) -> About {
+    About { version: app.package_info().version.to_string(), mac: cfg!(target_os = "macos"), preferences: preferences::shown(&app) }
+}
+
+/// Writes a file of the API in « Téléchargements », never over another one. The name it took.
+#[tauri::command]
+pub async fn save_file(app: AppHandle, request: Request<'_>) -> Result<String, &'static str> {
+    let name = safe_name(&decoded(&header(&request, "x-name").unwrap_or_default()));
+    let content = bytes(&request);
+    let folder = app.path().download_dir().map_err(|_| "FOLDER")?;
+    for number in 0..1000 {
+        let name = numbered(&name, number);
+        let path = folder.join(&name);
+        match OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(mut file) => {
+                file.write_all(&content).map_err(|_| "DISK")?;
+                lock(&app.state::<App>().files).insert(name.clone(), path);
+                return Ok(name);
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(_) => return Err("DISK"),
+        }
+    }
+    Err("DISK")
+}
+
+/// A header holds only ASCII: the name comes as `encodeURIComponent` writes it.
+fn decoded(text: &str) -> String {
+    let source = text.as_bytes();
+    let mut out = Vec::with_capacity(source.len());
+    let mut at = 0;
+    while at < source.len() {
+        let pair = (source[at] == b'%').then(|| text.get(at + 1..at + 3).and_then(|pair| u8::from_str_radix(pair, 16).ok())).flatten();
+        out.push(pair.unwrap_or(source[at]));
+        at += if pair.is_some() { 3 } else { 1 };
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// Opens a file written since the start, and no other.
+#[tauri::command]
+pub fn open_file(app: AppHandle, name: String) {
+    let path = lock(&app.state::<App>().files).get(&name).cloned();
+    if let Some(path) = path.and_then(|path| path.to_str().map(str::to_owned)) {
+        let _ = app.opener().open_path(path, None::<&str>);
+    }
+}
+
+pub fn open_outside(app: &AppHandle, url: &str) {
+    if is_external(url) {
+        let _ = app.opener().open_url(url, None::<&str>);
+    }
+}
+#[tauri::command]
+pub fn open_external(app: AppHandle, url: String) {
+    open_outside(&app, &url);
+}
+
+#[tauri::command]
+pub fn notify(app: AppHandle, title: String, body: String) -> bool {
+    notices::show(&app, &Notice { title, body, page: None, silent: false })
+}
+
+#[tauri::command]
+pub fn open_case(app: AppHandle, key: String) {
+    // Built from another thread: on Windows, a window built inside a command would wait for itself.
+    tauri::async_runtime::spawn(async move { windows::open_case(&app, &key) });
+}
+
+/// Opens a page in the main window, and leaves the small one that asked for it.
+#[tauri::command]
+pub fn open_page(app: AppHandle, window: WebviewWindow, page: String) {
+    if window.label() == windows::SEARCH {
+        let _ = window.hide();
+    }
+    windows::go(&app, &page);
+}
+
+#[tauri::command]
+pub fn dismiss(window: WebviewWindow) {
+    if window.label() == windows::SEARCH {
+        let _ = window.hide();
+    }
+}
+
+#[tauri::command]
+pub fn fit(window: WebviewWindow, height: f64) {
+    windows::fit(&window, height);
+}
+
+/// Says something to the other windows of the application: the session closed, someone still there (BroadcastChannel).
+#[tauri::command]
+pub fn tell(app: AppHandle, window: WebviewWindow, channel: String) {
+    let _ = app.emit("channel", (window.label(), channel));
+}
+
+#[tauri::command]
+pub fn current_call(app: AppHandle) -> Option<Call> {
+    lock(&app.state::<App>().signals).call.clone()
+}
+
+/// « Décrocher » keeps the window until the result of the call; « Refuser » closes it.
+#[tauri::command]
+pub async fn take_call(app: AppHandle, answered: bool) -> Result<(), &'static str> {
+    {
+        let state = app.state::<App>();
+        let mut signals = lock(&state.signals);
+        signals.answered = answered;
+        if !answered {
+            signals.call = None;
+        }
+    }
+    if !answered {
+        windows::hide(&app, windows::CALL);
+        let _ = app.emit("call", None::<Call>);
+    }
+    let body = if answered { br#"{"answered":true}"#.to_vec() } else { br#"{"answered":false}"#.to_vec() };
+    let ask = Ask { method: "PUT".into(), path: "/calls/incoming".into(), kind: Some("application/json".into()), body, ..Ask::default() };
+    match net::ask(&app, ask).await {
+        Ok((head, _)) if head.status < 400 => Ok(()),
+        _ => Err("FAILED"),
+    }
+}
+#[tauri::command]
+pub fn end_call(app: AppHandle) {
+    {
+        let state = app.state::<App>();
+        let mut signals = lock(&state.signals);
+        signals.answered = false;
+        signals.call = None;
+    }
+    let _ = app.emit("call", None::<Call>);
+    windows::hide(&app, windows::CALL);
+}
+
+#[tauri::command]
+pub fn toggle_quiet(app: AppHandle) {
+    preferences::toggle_quiet(&app);
+}
+#[tauri::command]
+pub fn toggle_startup(app: AppHandle) {
+    preferences::toggle_startup(&app);
+}
+
+/// The menu of a right click, that of the system: on a text, in a field, or on a case.
+#[tauri::command]
+pub fn context_menu(window: WebviewWindow, kind: String, key: Option<String>) {
+    let _ = menus::context(&window, &kind, key.as_deref());
+}

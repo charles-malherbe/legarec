@@ -61,6 +61,8 @@ export interface TopbarProps {
   onLock?: () => void;
   /** Without a code yet, the same entry leads where it is chosen (13/12/2026). */
   lockHref?: string;
+  /** The title bar of the desktop application (24/12/2026): on navy, the search in its middle, no breadcrumb. */
+  desktop?: { lead: ReactNode; searchKeys: string };
 }
 const PRESENCE = {
   dispo: ['Disponible', 'Reçoit les appels de la file'],
@@ -196,8 +198,9 @@ export function Topbar(props: TopbarProps) {
   }, [onGoTo, openPalette]);
 
   return (
-    <div ref={root} className={css.wrap}>
-      <header className={css.root}>
+    <div ref={root} className={css.wrap} data-desktop={props.desktop ? '' : undefined}>
+      <header className={css.root} data-tauri-drag-region={props.desktop ? '' : undefined}>
+        {props.desktop?.lead}
         <nav aria-label="Fil d'Ariane" className={css.crumbs}>
           <ol>
             {props.trail.map((step, index) => {
@@ -231,7 +234,7 @@ export function Topbar(props: TopbarProps) {
             <span className={css.searchText}>
               Débiteur, SIRET<span className={css.searchMore}>, SIREN, facture…</span>
             </span>
-            <kbd aria-hidden className={css.searchKbd} />
+            <kbd aria-hidden className={css.searchKbd} data-keys={props.desktop?.searchKeys} />
           </button>
         </div>
         <div className={css.tools}>

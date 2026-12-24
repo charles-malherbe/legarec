@@ -1,4 +1,4 @@
-import { openExternal } from '@legarec/platform';
+import { openExternal, portalOrigin } from '@legarec/platform';
 import { Bouton, Carte, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import type { CSSProperties } from 'react';
@@ -21,7 +21,7 @@ const VERSIONS = [
 // The one icon the kit offers (12/12/2026): the adaptive icon that each portal serves at its root (packages/tokens/vite-icons.ts,
 // file of packages/ui/src/marque), the emblem on night blue with its margin. The favicon and the other icons stay served, not offered.
 const ICONS = [['Icône adaptative', 'PNG 512 × 512 px avec marge · Android, toutes formes de découpe', 'icon-maskable-512.png']] as const;
-const iconUrl = (file: string) => new URL(`/${file}`, window.location.origin).href;
+const iconUrl = (file: string) => new URL(`/${file}`, portalOrigin()).href;
 // Brand values published in the kit: content to copy, shown as they are in both themes, not styles of the app.
 const COLORS = [
   ['Marine', '#002B74', 'rgb(0, 43, 116)', 'Couleur dominante : fonds, titres, logo'],

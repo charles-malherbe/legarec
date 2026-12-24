@@ -7,9 +7,8 @@ dist/
 *.log
 
 # Tauri
-apps/bureau/src-tauri/target/
-apps/bureau/src-tauri/gen/
-apps/espace/dist-bureau/
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
 .turbo/
 *.tsbuildinfo
 playwright-report/

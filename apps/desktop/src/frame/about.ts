@@ -1,0 +1,34 @@
+import { createContext, use, useEffect, useState, useSyncExternalStore } from 'react';
+import { native, onNative, type About, type Call, type Preferences } from '../native/bridge';
+import { linkNow, onLink } from '../native/transport';
+
+export const AboutContext = createContext<About>({ version: '', mac: false, preferences: { doNotDisturb: false, startup: false } });
+
+/** « Ne pas déranger » and « Lancer au démarrage », as the menu of the notification area leaves them. */
+export function usePreferences(): Preferences {
+  const { preferences } = use(AboutContext);
+  const [now, setNow] = useState(preferences);
+  useEffect(() => onNative<Preferences>('preferences', setNow), []);
+  return now;
+}
+
+/** The ringing call, or the one answered here, as the native side knows it. */
+export function useCall(): Call | null {
+  const [call, setCall] = useState<Call | null>(null);
+  useEffect(() => {
+    // What is told meanwhile is newer than the answer to this question.
+    let asking = true;
+    void native.currentCall().then((found) => asking && setCall(found));
+    const stop = onNative<Call | null>('call', (told) => {
+      asking = false;
+      setCall(told);
+    });
+    return () => {
+      asking = false;
+      stop();
+    };
+  }, []);
+  return call;
+}
+
+export const useLink = () => useSyncExternalStore(onLink, linkNow);

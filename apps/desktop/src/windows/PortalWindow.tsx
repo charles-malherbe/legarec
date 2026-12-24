@@ -1,0 +1,40 @@
+import { App } from '@legarec/espace/src/app/App';
+import { HostContext, type PortalHost } from '@legarec/espace/src/app/host';
+import { useMemo } from 'react';
+import { BrowserRouter } from 'react-router';
+import { CasePane } from '../frame/CasePane';
+import { CaseFrame, DesktopFrame } from '../frame/DesktopFrame';
+import frame from '../frame/Frame.module.css';
+import { WindowControls } from '../frame/WindowControls';
+import { AboutContext } from '../frame/about';
+import type { About } from '../native/bridge';
+import { UpdateWindow } from './UpdateWindow';
+
+/** The portal itself, every screen of it, in the frame of the application; `detached`: a case in its own window. */
+export function PortalWindow({ about, detached }: { about: About; detached: boolean }) {
+  const host = useMemo<PortalHost>(
+    () => ({
+      Frame: detached ? CaseFrame : DesktopFrame,
+      pageClassName: frame.page,
+      ...(detached ? {} : { CasePane }),
+      ownIncomingCall: true,
+      // The notifications of the system say it, whatever window is in front.
+      quiet: true,
+    }),
+    [detached],
+  );
+  return (
+    <AboutContext value={about}>
+      <BrowserRouter>
+        <HostContext value={host}>
+          {/* The sign-in, lock and error pages have no frame: they scroll here. */}
+          <div className={frame.window}>
+            <App />
+          </div>
+        </HostContext>
+      </BrowserRouter>
+      <WindowControls mac={about.mac} />
+      {!detached && <UpdateWindow />}
+    </AboutContext>
+  );
+}

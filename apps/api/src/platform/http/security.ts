@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express';
-import { isOutdatedApp } from '@legarec/contracts';
+import { isOutdatedApp, isOutdatedDesktop } from '@legarec/contracts';
 import type { Config } from '../config/config';
 import { acceptsOrigin, originOfPortal, portalOf } from './origin';
 
@@ -50,9 +50,10 @@ export function portalsOnly(config: Config): RequestHandler {
   };
 }
 
-/** A phone application too old to read the answers is told to update, rather than left to misread them (24/12/2026). */
+/** A phone or desktop application too old to read the answers is told to update, rather than left to misread them (24/12/2026). */
 export const currentAppOnly: RequestHandler = (request, response, next) => {
-  if (!isOutdatedApp(request.headers['user-agent'] ?? '')) return next();
+  const agent = request.headers['user-agent'] ?? '';
+  if (!isOutdatedApp(agent) && !isOutdatedDesktop(agent)) return next();
   response.status(426).json({ code: 'UPDATE_REQUIRED' });
 };
 

@@ -1,5 +1,5 @@
 import { proofError, proofNeeded, SENSITIVE_ACTIONS, sensitiveAction, webauthnOptions } from '@legarec/contracts';
-import { api, ApiError, onProofRequired } from '@legarec/platform';
+import { api, ApiError, onProofRequired, securityKeysAvailable } from '@legarec/platform';
 import { Portal } from 'radix-ui';
 import { PiegeFocus } from './hooks';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -72,7 +72,8 @@ export function Reauthentification({ children, onClosed }: { children: ReactNode
 
 function Fenetre({ request, onEnd, onClosed }: { request: Request; onEnd: (given: boolean) => void; onClosed: () => void }) {
   const { methods } = request;
-  const [byKey, setByKey] = useState(methods.includes('WEBAUTHN') && !methods.includes('TOTP'));
+  const keys = methods.includes('WEBAUTHN') && securityKeysAvailable();
+  const [byKey, setByKey] = useState(keys && !methods.includes('TOTP'));
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -204,7 +205,7 @@ function Fenetre({ request, onEnd, onClosed }: { request: Request; onEnd: (given
                 <div className={css.foot}>
                   <span className={css.hint}>Échap pour annuler</span>
                   <Bouton variant="secondary" label="Annuler" disabled={busy} onPress={() => onEnd(false)} />
-                  {methods.includes('WEBAUTHN') && (
+                  {keys && (
                     <Bouton
                       variant="link"
                       label={byKey ? 'Utiliser un code' : 'Utiliser ma clé'}

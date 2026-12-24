@@ -1,0 +1,30 @@
+/**
+ * What the desktop application (apps/desktop, Tauri) does in place of the browser: the network, whose session stays in the
+ * native side, the phone, the notifications, the files and the links. Nothing is set on the portals: the browser does it all.
+ */
+export interface NativeHost {
+  /** Sends a request to the API; `path` starts with « / ». The answer is that of `fetch`, without its cookies. */
+  send: (path: string, init: RequestInit) => Promise<Response>;
+  startCall: (phone: string) => void;
+  notify: (title: string, body: string) => Promise<boolean>;
+  saveFile: (blob: Blob, fileName: string) => void;
+  openExternal: (url: string) => void;
+  /** The address of the portal, for the links given to someone else: the page itself is served by the application. */
+  portalOrigin: string;
+}
+
+let host: NativeHost | null = null;
+/** Once, before the first screen; null gives the browser back (tests). */
+export function setNativeHost(value: NativeHost | null): void {
+  host = value;
+}
+export const nativeHost = (): NativeHost | null => host;
+
+/** The address of the portal, to write a link that another person opens. */
+export const portalOrigin = (): string => host?.portalOrigin ?? window.location.origin;
+
+/**
+ * A security key signs for the address of the page: that of the portal, never that of an application. There, the code of the
+ * authentication application and the backup codes stay.
+ */
+export const securityKeysAvailable = (): boolean => host === null;

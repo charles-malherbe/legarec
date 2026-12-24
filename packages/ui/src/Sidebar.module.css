@@ -421,3 +421,70 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+/* The desktop application (24/12/2026, mock-up of 24/12/2026): beside the page, under the title bar that holds the brand. */
+.root[data-desktop] {
+  flex: none;
+  min-height: 0;
+  background: var(--surface-2);
+}
+.root[data-desktop] .nav {
+  position: relative;
+  width: 204px;
+  height: 100%;
+  min-height: 0;
+  padding: var(--sp-2);
+  background: var(--surface-2);
+  --frame: 220px;
+  --link: clamp(24px, (100dvh - var(--frame)) / var(--rows), 30px);
+}
+.root[data-desktop] .nav[data-collapsed] {
+  width: 56px;
+}
+:global(:root[data-text-size='150']) .root[data-desktop] .nav:not([data-collapsed]) {
+  width: 17rem;
+}
+.root[data-desktop] .head {
+  display: none;
+}
+.root[data-desktop] .groups {
+  background: none;
+}
+.root[data-desktop] [data-slot='sidebar-menu-button'] {
+  font-size: var(--fs-sm);
+  font-weight: 400;
+}
+.root[data-desktop] [data-slot='sidebar-menu-button'][data-active='true'] {
+  font-weight: 600;
+}
+.root[data-desktop] [data-slot='sidebar-group-label'] {
+  font-weight: 400;
+}
+.root[data-desktop] .switch {
+  min-height: var(--control-md);
+  padding: var(--sp-1);
+}
+.root[data-desktop] .badge {
+  width: 28px;
+  height: 28px;
+}
+.root[data-desktop] .switchName {
+  font-size: var(--fs-sm);
+}
+.root[data-desktop] .menu {
+  top: auto;
+  bottom: calc(100% + var(--sp-1));
+}
+@media (max-width: 1023px) {
+  .root[data-desktop] {
+    width: 100%;
+  }
+  .root[data-desktop] .nav[data-open] {
+    position: fixed;
+    width: 300px;
+    height: auto;
+  }
+  .root[data-desktop] .nav[data-open] .head {
+    display: flex;
+  }
+}

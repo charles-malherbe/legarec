@@ -45,6 +45,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { ZodType } from 'zod';
 import { useApi, useChange } from '../../app/data';
+import { securityKeysAvailable } from '@legarec/platform';
 import { ApiError } from '../../app/api';
 import { SESSION_KEY, useCurrentUser, useUpdatePreferences } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
@@ -553,7 +554,9 @@ function TwoFactor({ data }: { data: AccountData }) {
               label={twoFactor.enabled ? 'Changer d’application' : 'Utiliser une application'}
               onPress={() => void startTotp()}
             />
-            <Bouton variant="secondary" size="sm" icon="key" label="Utiliser une clé de sécurité" onPress={() => void startKey()} />
+            {securityKeysAvailable() && (
+              <Bouton variant="secondary" size="sm" icon="key" label="Utiliser une clé de sécurité" onPress={() => void startKey()} />
+            )}
             {twoFactor.enabled && !twoFactor.mandatory && <Bouton variant="danger-outline" size="sm" label="Désactiver" onPress={disable} />}
           </div>
         )}

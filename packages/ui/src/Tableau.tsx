@@ -8,7 +8,7 @@ import {
   type ColumnDef,
   type RowSelectionState,
 } from '@tanstack/react-table';
-import { useWindowVirtualizer } from '@tanstack/react-virtual';
+import { useVirtualizer, useWindowVirtualizer } from '@tanstack/react-virtual';
 import { Fragment, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Badge } from './Badge';
 import { Case } from './Case';
@@ -75,6 +75,8 @@ export interface TableauProps<Row> extends LayoutProps {
   emptyTitle?: string;
   activeRowId?: string;
   onRow?: (row: Row) => void;
+  /** A double click on a row, where one click only chooses it (the desktop application, 24/12/2026). */
+  onRowOpen?: (row: Row) => void;
   /** The key of the column whose link or button opens the row: a click anywhere on the row does the same (22/12/2026). */
   opens?: string;
   /** What opens under a row, over the whole width (22/12/2026): null while it is closed. Not drawn in a virtual table. */
@@ -122,22 +124,30 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
   const empty = rows.length === 0 || !!state;
   const virtual = !empty && body.length >= TABLEAU_VIRTUAL_FROM;
   // Where the table starts in the page: the page scrolls, not the table (sticky headers).
+  // In the desktop application, the page scrolls inside its window (`data-scroll-root`), under the title bar.
   const [top, setTop] = useState(0);
+  const [frame, setFrame] = useState<HTMLElement | null>(null);
   const place = useCallback(
     (node: HTMLDivElement | null) => {
-      if (node && virtual) setTop(node.getBoundingClientRect().top + window.scrollY);
+      if (!node || !virtual) return;
+      const inside = node.closest<HTMLElement>('[data-scroll-root]');
+      setFrame(inside);
+      setTop(node.getBoundingClientRect().top + (inside ? inside.scrollTop - inside.getBoundingClientRect().top : window.scrollY));
     },
     [virtual],
   );
-  const virtualizer = useWindowVirtualizer({
+  const options = {
     count: virtual ? body.length : 0,
-    enabled: virtual,
     estimateSize: () => (props.dense ? 41 : 53),
     // A row that is not laid out (hidden tab, test) keeps its estimate.
-    measureElement: (row) => row.getBoundingClientRect().height || (props.dense ? 41 : 53),
+    measureElement: (row: Element) => row.getBoundingClientRect().height || (props.dense ? 41 : 53),
     overscan: 20,
     scrollMargin: top,
-  });
+  };
+  const ofPage = useWindowVirtualizer({ ...options, enabled: virtual && !frame });
+  // eslint-disable-next-line react-hooks/incompatible-library -- React Compiler is not used here; the rows are read at each render.
+  const ofFrame = useVirtualizer({ ...options, enabled: virtual && !!frame, getScrollElement: () => frame });
+  const virtualizer = frame ? ofFrame : ofPage;
   const drawn = virtual ? virtualizer.getVirtualItems() : [];
   const before = drawn[0] ? drawn[0].start - virtualizer.options.scrollMargin : 0;
   const after = drawn.length > 0 ? virtualizer.getTotalSize() - ((drawn.at(-1)?.end ?? 0) - virtualizer.options.scrollMargin) : 0;
@@ -224,6 +234,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
                     data-striped={(striped && index % 2 === 1) || undefined}
                     data-clickable={onRow ? true : undefined}
                     {...(props.opens ? ligneCliquable : { onClick: onRow ? () => onRow(row.original) : undefined })}
+                    onDoubleClick={props.onRowOpen ? () => props.onRowOpen?.(row.original) : undefined}
                   >
                     {selection && (
                       <td className={css.check} onClick={(event) => event.stopPropagation()}>

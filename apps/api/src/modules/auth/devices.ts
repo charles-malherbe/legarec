@@ -1,4 +1,4 @@
-import { MOBILE_AGENT } from '@legarec/contracts';
+import { DESKTOP_AGENT, MOBILE_AGENT } from '@legarec/contracts';
 
 export interface Device {
   label: string;
@@ -27,6 +27,8 @@ export function deviceOf(userAgent: string): Device {
   // The phone application (24/12/2026) says its own name: « Application Legarec · Android ».
   const phone = MOBILE_AGENT.exec(userAgent)?.[4];
   if (phone) return { label: `Application Legarec · ${phone}`, mobile: true };
+  const computer = DESKTOP_AGENT.exec(userAgent)?.[4];
+  if (computer) return { label: `Application Legarec · ${computer === 'Windows' ? 'Windows' : 'macOS'}`, mobile: false };
   const browser = BROWSERS.find(([pattern]) => pattern.test(userAgent))?.[1] ?? 'Navigateur';
   const system = SYSTEMS.find(([pattern]) => pattern.test(userAgent));
   return { label: `${browser} · ${system?.[1] ?? 'appareil inconnu'}`, mobile: system?.[2] ?? false };
