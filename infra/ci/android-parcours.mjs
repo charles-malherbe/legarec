@@ -64,8 +64,11 @@ const choose = async (wanted) => {
     await wait(800);
   }
   await tap('Menu');
-  shell('input', 'swipe', '500', '600', '500', '1900');
-  await see('Recouvrement');
+  // The first card of the menu: one gesture does not always go all the way up.
+  for (let tries = 0; tries < 6 && !shows('Mon compte'); tries += 1) {
+    shell('input', 'swipe', '500', '600', '500', '1900');
+    await wait(800);
+  }
   for (let tries = 0; tries < 8 && !shows(wanted); tries += 1) {
     shell('input', 'swipe', '500', '1500', '500', '1000', '400');
     await wait(800);
@@ -387,7 +390,9 @@ const STEPS = {
       async () => {
         shell('am', 'force-stop', app);
         shell('cmd', 'connectivity', 'airplane-mode', 'enable');
-        await wait(5000);
+        // Said by Android itself: the network goes a few seconds after it was asked.
+        for (let tries = 0; tries < 30 && !shell('dumpsys', 'connectivity').includes('Active default network: none'); tries += 1) await wait(1000);
+        await wait(2000);
         start();
         await see('Connexion impossible', 60);
       },
