@@ -17,6 +17,7 @@ import { failureText, useConfirm, useToast } from '../../ui/feedback';
 import { DateField, Select, Toggle } from '../../ui/forms';
 import { Button, Card, css, Field, Problem, Txt } from '../../ui/kit';
 import { useAct } from '../useAct';
+import { useKeepTyped } from '../useKeepTyped';
 import {
   asksCreditor,
   newDraft,
@@ -46,16 +47,21 @@ interface PartProps {
 }
 
 /** The result of a call, as the colleague heard it: saved at once, or after a confirmation when something leaves with it. */
-export function CallSheet({ target, onSaved }: { target: CallTarget; onSaved: () => void }) {
+export function CallSheet({ target }: { target: CallTarget }) {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
   const { act } = useAct();
   const [draft, setDraft] = useState(() => newDraft(target, todayInParis()));
+  const [touched, setTouched] = useState(false);
+  const leave = useKeepTyped(touched);
   const [tried, setTried] = useState(false);
   const [failed, setFailed] = useState('');
   const [busy, setBusy] = useState(false);
-  const set = (part: Partial<Draft>) => setDraft({ ...draft, ...part });
+  const set = (part: Partial<Draft>) => {
+    setDraft({ ...draft, ...part });
+    setTouched(true);
+  };
   const problems = tried ? problemsOf(draft) : {};
   const blocked = recapBlocked(draft, target);
   const recapTo = recapAddress(target);
@@ -69,7 +75,7 @@ export function CallSheet({ target, onSaved }: { target: CallTarget; onSaved: ()
     const label = outcomeLabel(draft.outcome);
     const store = async () => {
       await explained(change(path, { body: sheet }), (reason) => `La fiche n’a pas été enregistrée : ${reason}. Vos saisies sont conservées.`, SHEET_REFUSALS);
-      onSaved();
+      leave();
       toast({
         message: `Fiche enregistrée pour ${companyName(target.debtor)} : ${label.toLowerCase()}.`,
         // A message that left cannot be taken back.

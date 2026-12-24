@@ -14,6 +14,7 @@ describe('links of the server', () => {
     ['/relances', '/relances'],
     ['/echeanciers?onglet=clos', '/echeanciers'],
     ['/appels', '/appels'],
+    ['/e-mails', '/e-mails'],
     ['/documents', null],
     ['https://ailleurs.example/debiteurs/demo', null],
   ])('%s opens %s', (href, route) => expect(routeOf(href)).toBe(route));

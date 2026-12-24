@@ -1,5 +1,5 @@
 import { callsData, companyName, formatCents, formatDate, fullName, siretText, type CallTarget } from '@legarec/contracts';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { CallSheet } from '../../features/calls/CallSheet';
@@ -38,7 +38,7 @@ export default function Call() {
         </Card>
         {target.doneOutcome && <Notice tone="success" text={`Appel déjà qualifié : ${outcomeLabel(target.doneOutcome)}.`} />}
         <Numbers target={target} main={phoneOf(target)?.id} />
-        <CallSheet key={target.caseId} target={target} onSaved={() => router.back()} />
+        <CallSheet key={target.caseId} target={target} />
         <Help target={target} />
       </ScrollView>
     </KeyboardAvoidingView>

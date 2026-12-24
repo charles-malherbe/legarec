@@ -12,11 +12,15 @@ import {
   creditorListItem,
   dashboard,
   documentList,
+  forwardRecipients,
   importedDocument,
   loginResponse,
+  mailboxData,
+  mailboxRefreshed,
   plansData,
   planSignatureProof,
   planSimulation,
+  recipientSuggestions,
   reminderPlanned,
   reminderTargets,
   searchHit,
@@ -64,6 +68,7 @@ describe('demonstration', () => {
       ['/sendings/uncertain', uncertainSendings],
       ['/cases/demo/comments', caseComments],
       ['/payment-plans', plansData],
+      ['/emails', mailboxData],
       ['/calls', callsData],
       ['/calls/campaigns', callCampaigns],
     ])('answers every screen: %s', async (path, schema) => expect(await api(schema as z.ZodType, path)).toBeTruthy());
@@ -172,6 +177,29 @@ describe('demonstration', () => {
       await expect(post('/calls/campaigns', body)).rejects.toMatchObject({ status: 409 });
       await put(`/calls/campaigns/${id}`, { archived: true });
       expect((await api(callCampaigns, '/calls/campaigns')).campaigns.some((item) => item.id === id)).toBe(false);
+    });
+    it('reads, answers, archives and forwards an e-mail, and writes a new one from a draft', async () => {
+      const read = () => api(mailboxData, '/emails');
+      const { threads } = await read();
+      const mail = threads.find((item) => item.unread && item.source === 'EMAIL')!;
+      const again = async () => (await read()).threads.find((item) => item.id === mail.id);
+      await post(`/emails/${mail.id}/read`);
+      await put(`/emails/${mail.id}/archive`, { archived: true });
+      expect(await again()).toMatchObject({ unread: false, archived: true });
+      await post(`/emails/${mail.id}/replies`, { text: 'Bonjour, bien reçu.', statement: false });
+      expect((await again())?.replies.at(-1)).toMatchObject({ text: 'Bonjour, bien reçu.', status: 'SENT' });
+      const { items } = await api(forwardRecipients, `/emails/${mail.id}/forward-recipients`);
+      await post(`/emails/${mail.id}/forward`, { to: items[0]!.id, note: 'Pour information' });
+      await expect(post(`/emails/${mail.id}/forward`, { address: mail.email })).rejects.toMatchObject({ code: 'DEBTOR_ADDRESS' });
+      const found = await api(recipientSuggestions, '/emails/recipients', { method: 'POST', body: { query: 'batiplus' } });
+      const known = found.items.find((item) => item.kind === 'DEBTOR')!;
+      const message = { to: known.email, subject: 'Votre dossier', caseId: known.caseId };
+      const { id } = await api(z.object({ id: z.string() }), '/emails/drafts', { method: 'POST', body: { ...message, text: 'Bonjour', creditorId: null } });
+      expect((await read()).drafts.find((item) => item.id === id)).toMatchObject({ to: known.email, recipient: { reference: known.reference } });
+      await post('/emails/messages', { ...message, paragraphs: ['Bonjour'], creditorId: null, statement: true });
+      await api(nothing, `/emails/drafts/${id}`, { method: 'DELETE' });
+      expect((await read()).drafts).toEqual([]);
+      expect(await api(mailboxRefreshed, '/emails/refresh', { method: 'POST' })).toEqual({ queued: true });
     });
   });
 });
