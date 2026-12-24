@@ -20,9 +20,7 @@ const HERE: [label: string, path: Href, icon: IconName][] = [
   ['Notifications', '/notifications', 'bell'],
 ];
 /** Pages of the web portal that the application does not have yet (docs/application-mobile.md, « Écrans »). */
-const WEB: [label: string, path: string, icon: IconName][] = [
-  ['Documents', '/documents', 'file'],
-];
+const WEB: [label: string, path: string, icon: IconName][] = [['Documents', '/documents', 'file']];
 export default function Menu() {
   const user = useUser();
   const auth = useAuth();
@@ -53,7 +51,7 @@ export default function Menu() {
         </View>
       </Card>
       <Card title="Dans l’espace web">
-        <Txt kind="small">Ces pages s’ouvrent dans le navigateur, avec leur propre connexion, en attendant d’être dans l’application.</Txt>
+        <Txt kind="small">Cette page s’ouvre dans le navigateur, avec sa propre connexion, en attendant d’être dans l’application.</Txt>
         <View>
           {WEB.map(([label, path, icon], index) => (
             <Line
