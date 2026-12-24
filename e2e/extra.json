@@ -154,5 +154,6 @@
   },
   "ComptabiliteBanque": { "app": "espace", "route": "/tresorerie?onglet=banque", "account": "ad" },
   "CompteCoffre": { "app": "espace", "route": "/compte?onglet=coffre" },
-  "CompteKitMedia": { "app": "espace", "route": "/compte?onglet=kit-media" }
+  "CompteKitMedia": { "app": "espace", "route": "/compte?onglet=kit-media" },
+  "Application": { "app": "espace", "route": "/app" }
 }
