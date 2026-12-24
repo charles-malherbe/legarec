@@ -28,7 +28,8 @@ export default function TabsLayout() {
         headerTitleStyle: { fontWeight: '700' },
         sceneStyle: { backgroundColor: colors['surface-2'] },
         tabBarHideOnKeyboard: true,
-        tabBarStyle: { height: 68 + bottom, paddingTop: 8, backgroundColor: colors.surface, borderTopColor: colors.border },
+        tabBarIconStyle: css.pill,
+        tabBarStyle: { height: 72 + bottom, paddingTop: 4, backgroundColor: colors.surface, borderTopColor: colors.border },
       }}
     >
       {TABS.map(([name, title, icon]) => {
