@@ -138,7 +138,7 @@ const STEPS = {
         picture('volet');
         // Touched, it opens the page, and the phone no longer shows it.
         await tap('Les notifications sont activées');
-        await see('Tout marquer comme lu');
+        await see('Non lue');
         picture('notifications-ouvertes');
         await wait(1500);
         shell('cmd', 'statusbar', 'expand-notifications');

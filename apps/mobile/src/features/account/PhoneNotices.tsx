@@ -44,7 +44,7 @@ function usePhoneNotices() {
     decline: () => void run(() => push.decline(userId)),
   };
 }
-const NEUTRAL = 'Elles arrivent même quand l’application est fermée, sans nom, dossier ni montant.';
+const NEUTRAL = 'Les notifications arrivent même quand l’application est fermée, sans nom, dossier ni montant.';
 
 /** « Mon compte » › Notifications: this phone alone. What is told, and when, follows the choices below it. */
 export function PhoneNotices() {
