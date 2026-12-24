@@ -109,7 +109,7 @@ export function ImportColumns({ report, onRead }: { report: ImportReport & { hea
         />
         {report.aiColumns && (
           <div>
-            <Bouton variant="secondary" size="sm" icon="sparkle" label="Proposer avec l’IA" loading={asking} onPress={() => void ask()} />
+            <Bouton variant="ai" size="sm" icon="sparkle" label="Proposer avec l’IA" loading={asking} onPress={() => void ask()} />
           </div>
         )}
         {asking && (

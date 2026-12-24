@@ -12,7 +12,11 @@ export const soonText = (soon: true | string) => `Bientôt disponible${soon === 
 
 export interface BoutonProps extends LayoutProps {
   label: string;
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-outline' | 'success' | 'dark' | 'link';
+  /**
+   * `ai`: asks the assistant for something, in its violet (24/12/2026); `ai-solid`: the main action of a window of the
+   * assistant (« Appliquer »). Nothing else takes them: the violet says « l’IA » at a glance.
+   */
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-outline' | 'success' | 'dark' | 'link' | 'ai' | 'ai-solid';
   size?: 'xs' | 'sm' | 'md' | 'lg';
   icon?: IconName;
   iconRight?: IconName;

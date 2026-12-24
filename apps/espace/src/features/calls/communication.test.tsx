@@ -329,7 +329,7 @@ describe('e-mails', () => {
     expect(screen.getByText(/^7 messages · 7 plus récents sur 128$/)).toBeVisible();
     // An amount or a reference in a subject stays whole, on several lines if need be.
     for (const text of ['Re: Relance – factures F-2026-0712, 0745, 0790', 'Avis de virement – 12 500 €']) {
-      const subject = list.getByText(text);
+      const subject = list.getByText(figureText(text));
       expect(subject).not.toHaveAttribute('data-excerpt');
       expect(subject).not.toHaveClass('ellipsis');
     }

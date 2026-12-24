@@ -307,13 +307,18 @@ function Content({ data }: { data: BillingData }): ReactElement {
     return (
       <>
         <ObjectBox paragraphs={zones.objet ?? []} />
+        <Paragraphs paragraphs={zones.introduction ?? []} />
         <h2>{oneLine(zones.detail)}</h2>
         <LinesTable lines={data.lines} />
         <Totals data={data} grand="Total TTC" />
         <BillingMentions bloc={data.bloc} />
+        <Paragraphs paragraphs={zones.mention ?? []} />
         <Signatures data={data} client="Bon pour accord, pour le client" />
       </>
     );
+  // The words around the lines, in a template of the firm (24/12/2026): a credit note printed with the template of the
+  // invoice it corrects does not repeat those of the invoice.
+  const credit = data.bloc.avoir;
   return (
     <>
       {/* The sentence of a commission, for the period it covers: none for an invoice typed by hand, nor a credit note. */}
@@ -322,10 +327,12 @@ function Content({ data }: { data: BillingData }): ReactElement {
           <Paragraphs paragraphs={zones.commission} />
         </div>
       )}
+      <Paragraphs paragraphs={(credit ? zones.introduction_avoir : zones.introduction) ?? []} />
       <h2>{oneLine(zones.detail)}</h2>
       <LinesTable lines={data.lines} />
       <Totals data={data} grand={values['document.facture_corrigee'] ? 'Total de l’avoir TTC' : 'Net à payer TTC'} />
       <BillingMentions bloc={data.bloc} />
+      <Paragraphs paragraphs={(credit ? zones.mention_avoir : zones.mention) ?? []} />
     </>
   );
 }

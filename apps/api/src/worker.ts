@@ -52,7 +52,7 @@ import { BodaccClient, BodaccRecords, SimulatedBodacc } from './insolvency/bodac
 import { SIMULATED_DEBTORS } from './insolvency/bodacc.debtors.sample';
 import { SimulatedContacts, SocieteContactsClient } from './companies/societe-contacts';
 import { companyContactJobs, purgeCompanyContacts } from './modules/companies/company-contacts.jobs';
-import { companyRecordJobs, sweepCompanyRecords } from './modules/companies/company-records.jobs';
+import { companyRecordJobs, completeFromRegister, sweepCompanyRecords } from './modules/companies/company-records.jobs';
 import { bodaccDebtorJobs, sweepBodaccDebtors, type BodaccDebtorParts } from './modules/insolvency/bodacc-debtors.jobs';
 import { bodaccJobs, queueBodaccRead } from './modules/insolvency/bodacc.jobs';
 import { MySendingBoxClient, ProofDownloader, SimulatedLetterList } from './letters/mysendingbox';
@@ -538,6 +538,9 @@ async function main() {
         await purgeCompanyContacts((work) => database.run({ kind: 'worker', job: 'company-records-sweep' }, work));
         const queued = await sweepCompanyRecords((work) => database.run({ kind: 'worker', job: 'company-records-sweep' }, work));
         if (queued) logger.info({ count: queued }, 'company readings queued');
+        // Then the blanks of the debtors and of the creditors, from the readings kept (23/12/2026).
+        const completed = await completeFromRegister((work) => database.run({ kind: 'worker', job: 'company-records-sweep' }, work));
+        if (completed) logger.info({ count: completed }, 'records completed from the register');
       },
     },
     ai: {

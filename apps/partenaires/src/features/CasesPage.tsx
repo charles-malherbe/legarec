@@ -14,7 +14,7 @@ import {
   type PortalStatus,
 } from '@legarec/contracts';
 import { saveFile } from '@legarec/platform';
-import { Alerte, Badge, Bouton, EtatListe, Identifiant, Tableau, usePages, type Tone } from '@legarec/ui';
+import { Alerte, Badge, Bouton, EtatListe, Identifiant, Tableau, usePages, type Tone, PageHeader } from '@legarec/ui';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import css from '../app/Portal.module.css';
@@ -133,18 +133,17 @@ export function CasesPage() {
   const all = Object.values(data?.counts ?? {}).reduce((sum, count) => sum + count, 0);
   return (
     <>
-      <div className={css.heading}>
-        <div>
-          <h1>Mes dossiers</h1>
-          <p>Vous ne voyez que les dossiers de {companyName(user.creditor.name)}.</p>
-        </div>
-        <Bouton
-          variant="secondary"
-          label="Exporter (CSV)"
-          disabled={items.length === 0}
-          onPress={() => saveFile(new Blob(['﻿', toCsv(items)], { type: 'text/csv;charset=utf-8' }), 'dossiers.csv')}
-        />
-      </div>
+      <PageHeader
+        title="Mes dossiers"
+        description={`Dossiers confiés par ${companyName(user.creditor.name)}`}
+        actions={[
+          {
+            label: 'Exporter (CSV)',
+            disabled: items.length === 0,
+            onPress: () => saveFile(new Blob(['\uFEFF', toCsv(items)], { type: 'text/csv;charset=utf-8' }), 'dossiers.csv'),
+          },
+        ]}
+      />
       {!data ? (
         <div className={css.panel}>
           <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />

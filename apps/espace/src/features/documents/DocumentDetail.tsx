@@ -11,7 +11,7 @@ import {
   type DocumentItem,
 } from '@legarec/contracts';
 import { ApiError, download, saveFile } from '@legarec/platform';
-import { Alerte, Badge, Bouton, EtatListe, useConfirm, useFenetre, usePages, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, EtatListe, useConfirm, useFenetre, usePages, useToast, TexteIdentifiants } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState, type Ref } from 'react';
 import { Link } from 'react-router';
@@ -269,7 +269,9 @@ function HistoryButton({ id }: { id: string }) {
                   <li key={`${item.at}:${index}`}>
                     <span aria-hidden className={layout.dot} data-tone={item.tone === 'neutral' ? undefined : item.tone} />
                     <span className={layout.text}>
-                      <strong className={layout.strong}>{item.title}</strong>
+                      <strong className={layout.strong}>
+                        <TexteIdentifiants text={item.title} />
+                      </strong>
                       {item.detail && <span>{item.detail}</span>}
                       <span className={layout.hint}>
                         {formatDateTime(item.at)}

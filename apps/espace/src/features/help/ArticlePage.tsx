@@ -38,7 +38,7 @@ export function ArticlePage() {
     return (
       <>
         <Bouton label="Centre d’aide" icon="arrow-left" variant="link" size="sm" href="/aide" layout={{ alignSelf: 'flex-start' }} />
-        <PageHeader title="Article introuvable" />
+        <PageHeader title="Article introuvable" description="Cherchez-le dans le centre d’aide" />
         <div className={layout.card}>
           <EtatListe
             kind="empty"

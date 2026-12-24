@@ -7,6 +7,8 @@ export interface CommercialPrint {
   id: string;
   kind: 'QUOTE' | 'CONTRACT';
   templateId: string;
+  /** The name of the template of the firm it was written from (24/12/2026); null for one of the catalogue. */
+  topic: string | null;
   number: string;
   issuedOn: string;
   validUntil: string | null;
@@ -80,7 +82,7 @@ export function commercialView(print: CommercialPrint, current: Record<string, s
       signer: client.signer ?? '',
     },
     // What it is about, by its template: « Recouvrement amiable », « Convention de recouvrement amiable ».
-    topic: COMMERCIAL_SUBJECTS[print.templateId] ?? '',
+    topic: print.topic ?? COMMERCIAL_SUBJECTS[print.templateId] ?? '',
     lines: print.lines.map((line) => ({ label: line.label, detail: line.detail ?? '', net: money(line.net), vat: money(line.vat), gross: money(line.gross) })),
     totals: quote
       ? { net: money(print.net ?? 0), vat: money(print.vat ?? 0), vatRate: vatRate(print.net ?? 0, print.vat ?? 0), gross: money(print.gross ?? 0) }

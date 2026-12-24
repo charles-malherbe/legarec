@@ -103,7 +103,7 @@ describe('a click made twice', () => {
 
 it('asks for the identifier or the address, and sends the link to the address of the account', async () => {
   open('/mot-de-passe-oublie');
-  expect(await screen.findByText('Nous envoyons un lien de réinitialisation, valable 1 heure, à l’adresse e-mail de votre compte.')).toBeVisible();
+  expect(await screen.findByText('Recevez par e-mail un lien valable 1 heure')).toBeVisible();
   await userEvent.type(await screen.findByLabelText(/Identifiant/), 'camille.laurent');
   await userEvent.click(screen.getByRole('button', { name: 'Envoyer le lien' }));
   expect(await screen.findByText('Si un compte correspond, un lien vient d’être envoyé à son adresse e-mail.')).toBeVisible();

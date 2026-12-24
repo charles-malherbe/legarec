@@ -106,7 +106,7 @@ function MessageHeading({ mail }: { mail: EmailThread }) {
     <div className={css.heading}>
       {/* Focusable by the screen only: where the pane replaces the list, the reading starts here. */}
       <h2 id={SUBJECT_ID} tabIndex={-1} className={css.subject}>
-        {mail.subject}
+        <TexteIdentifiants text={mail.subject} />
       </h2>
       <div className={css.sender}>
         {/* The name follows in text: the initials are only a mark. */}

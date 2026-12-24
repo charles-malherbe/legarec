@@ -1,6 +1,6 @@
 import { withCentsMark } from '@legarec/contracts';
 import { saveFile } from '@legarec/platform';
-import { Carte, EtatListe, PageHeader, Tableau, Toolbar } from '@legarec/ui';
+import { Carte, EtatListe, PageHeader, Tableau, Toolbar, TexteIdentifiants } from '@legarec/ui';
 import { useState } from 'react';
 import layout from '@legarec/ui/layout.module.css';
 import { matches } from '../../shared/listState';
@@ -43,7 +43,7 @@ export function MergeFieldsPage() {
               { key: 'code', label: 'Champ', width: '26%', render: (row) => <code>{`{{${row.code}}}`}</code> },
               { key: 'label', label: 'Description', width: '34%', render: (row) => row.label },
               // An amount of the example as the firm writes it (« Séparateur des centimes », 14/12/2026).
-              { key: 'example', label: 'Exemple', width: '20%', render: (row) => withCentsMark(row.example) },
+              { key: 'example', label: 'Exemple', width: '20%', render: (row) => <TexteIdentifiants text={withCentsMark(row.example)} /> },
               { key: 'scope', label: 'Utilisable dans', width: '20%', render: (row) => row.scope },
             ]}
           />

@@ -17,6 +17,7 @@ import {
   billingStatisticsQuery,
   billingTotals,
   COMMERCIAL_SUBJECTS,
+  isOwnTemplate,
   commercialStatus,
   formatCents,
   type CommercialRead,
@@ -72,6 +73,7 @@ import { personalMobileOf } from './account';
 import dashboardData from '../dashboard.json';
 import { correctedStatus, creditNotesIssued, leftOnInvoice } from './creditNotes';
 import { firmText } from './settings';
+import { ownBillingTemplate } from './templates';
 import { audit } from '../audit';
 import { exportResponse, done, forbidden, guarded, notFound, staffWithCases } from '../http';
 import { addMailboxRequest, closeMailboxRequestOf } from '../mailboxRequests';
@@ -740,7 +742,9 @@ function offer(body: {
   const quote = body.type === 'QUOTE';
   const templates: readonly string[] = quote ? QUOTE_TEMPLATES : CONTRACT_TEMPLATES;
   const prospect = body.prospect ?? null;
-  if (!templates.includes(body.templateId) || (body.clientId === null) === (prospect === null) || (!quote && !body.clientId))
+  const own = ownBillingTemplate(body.templateId, body.type);
+  if (isOwnTemplate(body.templateId) && !own) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+  if ((!own && !templates.includes(body.templateId)) || (body.clientId === null) === (prospect === null) || (!quote && !body.clientId))
     return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
   const client = body.clientId ? CLIENTS.find((item) => item.id === body.clientId) : null;
   if (body.clientId && !client) return notFound();
@@ -788,13 +792,25 @@ function offer(body: {
   const { status, tone, duration, decidable } = commercialStatus(read, today);
   billingDrafts = billingDrafts.filter((item) => item.id !== body.draftId);
   documents = [
-    doc(number, read.kind, name, client?.siren ?? '', COMMERCIAL_SUBJECTS[body.templateId] ?? '', today, quote ? totals.gross : null, duration, status, tone, {
-      validUntil,
-      decidable,
-      ...(prospect
-        ? { idLine: ['Prospect', prospect.siren ? `SIREN ${prospect.siren.replace(/(\d{3})(?=\d)/gu, '$1 ')}` : ''].filter(Boolean).join(' · ') }
-        : {}),
-    }),
+    doc(
+      number,
+      read.kind,
+      name,
+      client?.siren ?? '',
+      own ?? COMMERCIAL_SUBJECTS[body.templateId] ?? '',
+      today,
+      quote ? totals.gross : null,
+      duration,
+      status,
+      tone,
+      {
+        validUntil,
+        decidable,
+        ...(prospect
+          ? { idLine: ['Prospect', prospect.siren ? `SIREN ${prospect.siren.replace(/(\d{3})(?=\d)/gu, '$1 ')}` : ''].filter(Boolean).join(' · ') }
+          : {}),
+      },
+    ),
     ...documents,
   ];
   return HttpResponse.json({ id: number, number });
@@ -1678,7 +1694,9 @@ export const steeringHandlers = [
         expectedGross?: number;
       };
       if (body.type !== 'INVOICE') return offer(body);
-      if (!(MANUAL_INVOICE_TEMPLATES as readonly string[]).includes(body.templateId))
+      if (isOwnTemplate(body.templateId)) {
+        if (!ownBillingTemplate(body.templateId, 'INVOICE')) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      } else if (!(MANUAL_INVOICE_TEMPLATES as readonly string[]).includes(body.templateId))
         return HttpResponse.json({ code: 'COMMISSION_BY_REMITTANCE' }, { status: 409 });
       const client = CLIENTS.find((item) => item.id === body.clientId && item.siren);
       if (!client) return notFound();

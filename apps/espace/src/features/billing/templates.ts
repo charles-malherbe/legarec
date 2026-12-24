@@ -1,6 +1,7 @@
-import { monthText, todayInParis, type BillingLine, type BillingType } from '@legarec/contracts';
+import { monthText, todayInParis, type BillingLine, type BillingModelKind, type BillingType, type templatesData } from '@legarec/contracts';
+import type { z } from 'zod';
 
-interface Template {
+export interface Template {
   id: string;
   label: string;
   hint: string;
@@ -83,6 +84,14 @@ export const TYPES: Record<BillingType, { label: string; hint: string; issue: st
     ],
   },
 };
+/**
+ * The templates the firm added for this kind of document (24/12/2026): published, and neither hidden nor removed, as PostgreSQL
+ * checks it again at the issuance. One line to fill in, named as the template.
+ */
+export const ownTemplates = (items: z.infer<typeof templatesData>['items'] | undefined, kind: BillingModelKind): Template[] =>
+  (items ?? [])
+    .filter((item) => item.custom && item.ready && !item.hidden && item.billing === kind)
+    .map((item) => ({ id: item.id, label: item.name, hint: 'Modèle ajouté par le cabinet', lines: kind === 'CONTRACT' ? [] : [line(item.name, '1', '0')] }));
 export const CONTRACT_TERMS = [
   ['rate', 'Taux de commission', '8 % HT'],
   ['fee', 'Frais d’ouverture par dossier', '15 € HT'],

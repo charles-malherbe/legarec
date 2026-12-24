@@ -928,3 +928,13 @@ it('lets the keyboard reach a row of figures as soon as they overflow, without a
   expect(screen.getByRole('region', { name: 'Chiffres clés' })).toHaveAttribute('tabindex', '0');
   wide.mockRestore();
 });
+
+it('sets what comes from the assistant apart: its violet, on its own buttons only (24/12/2026)', () => {
+  renderUi(
+    <SuggestionIA title="Brouillon IA" onApply={() => {}} onIgnore={() => {}}>
+      Texte
+    </SuggestionIA>,
+  );
+  expect(screen.getByRole('button', { name: 'Appliquer' })).toHaveAttribute('data-variant', 'ai-solid');
+  expect(screen.getByRole('button', { name: 'Ignorer' })).toHaveAttribute('data-variant', 'ghost');
+});

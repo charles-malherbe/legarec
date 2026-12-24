@@ -20,6 +20,14 @@ const failureOf = (error: unknown) =>
   error instanceof ProviderRefused || (error instanceof Error && /^PROVIDER_[A-Z_]+$/u.test(error.message)) ? (error as Error).message : 'PROVIDER_FAILED';
 const asDate = (day: string | null) => (day ? new Date(`${day}T00:00:00Z`) : null);
 
+/**
+ * The records with a blank SIRET or address, completed from the readings already kept (request of 23/12/2026): the head
+ * office of an active company of the same name, never in place of what was typed. PostgreSQL decides which ones and writes
+ * the line in the history of the case. The number completed.
+ */
+export const completeFromRegister = (run: Run): Promise<number> =>
+  run(async (tx) => (await tx.$queryRaw<{ completed: number }[]>`SELECT app.complete_from_register() AS completed`)[0]?.completed ?? 0);
+
 /** What is kept of a reading: the managers of a company debtor only. */
 const columns = (read: RegisterRead | null, debtor: boolean) => ({
   checkedAt: new Date(),
@@ -42,7 +50,7 @@ const columns = (read: RegisterRead | null, debtor: boolean) => ({
 export const companyRecordJobs = ({ directory, logger }: CompanyRecordParts): Record<string, JobDefinition> => ({
   /**
    * One company debtor or one creditor: its SIREN alone leaves; a failure of the register is tried again later. Nothing
-   * of the debtor nor of the creditor is changed.
+   * of the debtor nor of the creditor is changed here: `completeFromRegister` fills their blanks afterwards.
    */
   'company-record': {
     from: ['SYSTEM'],

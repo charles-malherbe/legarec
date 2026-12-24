@@ -54,7 +54,7 @@ import { useState, type ReactNode } from 'react';
 import css from './LibraryPage.module.css';
 
 const TONES: Tone[] = ['neutral', 'marine', 'info', 'success', 'warning', 'danger', 'violet', 'teal', 'or'];
-const VARIANTS = ['primary', 'secondary', 'ghost', 'danger', 'danger-outline', 'success', 'dark', 'link'] as const;
+const VARIANTS = ['primary', 'secondary', 'ghost', 'danger', 'danger-outline', 'success', 'dark', 'link', 'ai', 'ai-solid'] as const;
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (

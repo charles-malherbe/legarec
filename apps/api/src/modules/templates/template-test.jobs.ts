@@ -1,4 +1,4 @@
-import { sirenGroups, type Zones } from '@legarec/contracts';
+import { sirenGroups, type CustomTemplateKind, type Zones } from '@legarec/contracts';
 import { customTemplate, sampleClaim, TEMPLATE_CATALOGUE, type StoredTemplate } from '@legarec/contracts/templateCatalogue';
 import { plainTextOf, type ClaimInvoice } from '@legarec/documents';
 import { EMAIL_LOGO } from '../../emails/config';
@@ -28,7 +28,7 @@ export async function servedTemplate(
   if (!item) {
     const row = await tx.customTemplate.findFirst({ where: { code: id, removedAt: null }, select: { id: true, code: true, name: true, kind: true } });
     if (!row) return null;
-    item = customTemplate({ code: row.code, name: row.name, kind: row.kind as 'LETTER' | 'EMAIL' | 'SMS', date: '' });
+    item = customTemplate({ code: row.code, name: row.name, kind: row.kind as CustomTemplateKind, date: '' });
     task = { custom: row.id };
   }
   const published = await tx.templateVersion.findFirst({ where: { templateCode: item.id, state: 'PUBLISHED' }, select: { source: true, format: true } });

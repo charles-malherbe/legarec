@@ -31,6 +31,8 @@ export interface CellValue {
    * extension whatever its shape, digits alone included (14/12/2026).
    */
   identifier?: boolean;
+  /** Numbers of digits alone known to be in `sub` (a cheque, an invoice): shown as text, never as a call link (24/12/2026). */
+  subIdentifiers?: readonly string[];
   type?: 'text' | 'badge' | 'status';
 }
 export interface TableauColumn<Row> {
@@ -54,6 +56,8 @@ export interface TableauProps<Row> extends LayoutProps {
   sticky?: boolean;
   bordered?: boolean;
   dense?: boolean;
+  /** One row in two on light grey (24/12/2026), as a table or as cards: for a long list read across. */
+  striped?: boolean;
   /** Narrow inner gutters and a minimum width, for tables with many columns. « fit »: without the minimum width. */
   tight?: boolean | 'fit';
   /**
@@ -148,6 +152,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
       className={css.root}
       data-bordered={props.bordered !== false || undefined}
       data-dense={props.dense || undefined}
+      data-striped={props.striped || undefined}
       data-tight={props.tight === 'fit' ? 'fit' : props.tight || undefined}
       data-narrow-cards={props.narrowCards && !virtual ? (props.narrowCards === true ? '' : props.narrowCards) : undefined}
       // From 150 % of text, a table of a few rows becomes one card per row (styles below); a long one keeps scrolling.
@@ -209,6 +214,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
                     ref={virtual ? virtualizer.measureElement : undefined}
                     aria-rowindex={virtual ? index + 2 : undefined}
                     data-active={row.id === props.activeRowId || undefined}
+                    data-striped={(props.striped && index % 2 === 1) || undefined}
                     data-clickable={onRow ? true : undefined}
                     {...(props.opens ? ligneCliquable : { onClick: onRow ? () => onRow(row.original) : undefined })}
                   >
@@ -264,7 +270,7 @@ function Cell({ value, type = 'text' }: { value: CellValue | string; type?: Cell
       </span>
       {cell.sub && (
         <span className={css.sub}>
-          <TexteIdentifiants text={cell.sub} />
+          <TexteIdentifiants text={cell.sub} values={cell.subIdentifiers} />
         </span>
       )}
     </span>

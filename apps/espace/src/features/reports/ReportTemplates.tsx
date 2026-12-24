@@ -274,7 +274,7 @@ function TemplateAssistant({ onApply, onClose }: { onApply: (template: ReportTem
   const decide = (decision: 'ACCEPTED' | 'IGNORED' | 'PENDING') => change(`/report-templates/ai/${asked!.id}`, { method: 'PUT', body: { decision } });
 
   return (
-    <div className={layout.stack}>
+    <div className={`${layout.stack} ${layout.assistant}`}>
       <Champ
         label="Décrivez le rapport souhaité"
         type="textarea"
@@ -288,6 +288,7 @@ function TemplateAssistant({ onApply, onClose }: { onApply: (template: ReportTem
       <div className={layout.end}>
         <Bouton variant="secondary" label="Fermer" onPress={onClose} />
         <Bouton
+          variant="ai-solid"
           icon="sparkle"
           label={last ? 'Proposer un autre modèle' : 'Proposer un modèle'}
           disabled={request.trim().length < 10}
@@ -380,7 +381,7 @@ export function ReportTemplates({ templates, ai }: { templates: ReportTemplate[]
           <TemplateAssistant onApply={(template) => setOpen({ kind: 'form', initial: template })} onClose={() => setOpen(null)} />
         ) : ai ? (
           <span>
-            <Bouton variant="secondary" size="sm" icon="sparkle" label="Créer un modèle avec l’IA" onPress={() => setOpen({ kind: 'ai' })} />
+            <Bouton variant="ai" size="sm" icon="sparkle" label="Créer un modèle avec l’IA" onPress={() => setOpen({ kind: 'ai' })} />
           </span>
         ) : (
           <p className={layout.muted}>L’assistant IA est désactivé pour les modèles de rapport : créez le modèle vous-même avec « Nouveau modèle ».</p>

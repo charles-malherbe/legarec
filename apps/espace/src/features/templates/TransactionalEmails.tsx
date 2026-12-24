@@ -10,7 +10,7 @@ import {
   type TransactionalEmailGroup,
   directs,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, EtatListe, FenetreModale, Icone, type IconName } from '@legarec/ui';
+import { Alerte, Badge, Bouton, EtatListe, FenetreModale, Icone, type IconName, TexteIdentifiants } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { ApiError } from '../../app/api';
@@ -115,9 +115,13 @@ export function TransactionalEmails({ onReminders }: { onReminders: () => void }
                       {item.version > 1 && <Badge label={`Version ${item.version} du cabinet`} tone="success" />}
                       {STATES[item.status] && <Badge label={STATES[item.status]!.label} tone={STATES[item.status]!.tone} />}
                     </span>
-                    <span className={layout.hint}>{item.trigger}</span>
+                    <span className={layout.hint}>
+                      <TexteIdentifiants text={item.trigger} />
+                    </span>
                     {item.from !== AUTOMATIC_SENDER && <span className={layout.hint}>De : {item.from}</span>}
-                    <span className={layout.hint}>Objet : {item.subject}</span>
+                    <span className={layout.hint}>
+                      Objet : <TexteIdentifiants text={item.subject} />
+                    </span>
                   </span>
                   <Bouton variant="secondary" size="sm" icon="eye" label="Aperçu" ariaLabel={`Aperçu : ${item.name}`} onPress={() => setShown(item.id)} />
                   {item.editable && (

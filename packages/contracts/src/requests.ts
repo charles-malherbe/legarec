@@ -55,6 +55,7 @@ import { insolvencyRestoreBody } from './bodacc';
 import { letterImportAsk, letterImportDecision } from './letterImports';
 import { debtorAccess, debtorIdentifier, debtorMessage, debtorRequest, limitedMessage, planAcceptance, planSignature, planSignatureCode } from './debtor';
 import { PLACEHOLDER } from './format';
+import { CUSTOM_TEMPLATE_KINDS } from './templates';
 import { depositAcceptance, depositRefusal } from './deposits';
 import { batchTemplate, composeChannel, installmentReminderBody, letterTemplate, REMINDER_BATCH_MAX, sendingSettlementBody } from './documents';
 import { bankAccountChange, bankAccountConfirmation, creditorChanges, mandateAmendment, newCreditor } from './creditors';
@@ -351,7 +352,7 @@ export const autoReplyBody = z.object({ text: line(2000), until: z.iso.date().nu
 /** Beyond the size of a template the API answers 413; beyond this, nothing is read. */
 export const templateCreateBody = z.object({
   name: z.string().trim().min(2).max(80),
-  kind: z.enum(['LETTER', 'EMAIL', 'SMS']),
+  kind: z.enum(CUSTOM_TEMPLATE_KINDS),
 });
 export const templateImportBody = z.object({ source: z.string().max(1_000_000), fileName: z.string().max(200) });
 /** The example of the preview a PDF is written with (`TEMPLATE_SAMPLES`): never a real case. */

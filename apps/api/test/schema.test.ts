@@ -744,8 +744,10 @@ describe('rights of the roles inside', () => {
       'claim_deposits UPDATE (*)',
       'call_transcripts SELECT (call_id, case_id, id, text_cipher)',
       'creditor_reports SELECT (creditor_id, id, month, sent_at, sent_by, status)',
-      'creditors SELECT (address, city, id, legal_name, name, portal_enabled, postal_code, report_notice_month, siren, status, vat_number)',
-      'creditors UPDATE (report_notice_month)',
+      // complete_from_register (23/12/2026): blank fields only, from the readings of the register.
+      'company_records SELECT (active, city, found, name, postal_code, siren, siret, street)',
+      'creditors SELECT (address, city, id, legal_name, name, portal_enabled, postal_code, report_notice_month, siren, siret, status, vat_number, version)',
+      'creditors UPDATE (address, city, postal_code, report_notice_month, siret, updated_at, version)',
       // ask_creditor, cancel_creditor_request and answer_creditor_request (07/12/2026).
       'creditor_request_attachments INSERT (*)',
       'creditor_request_attachments SELECT (*)',
@@ -908,7 +910,7 @@ describe('rights of the roles inside', () => {
       'credit_note_drafts DELETE (*)',
       'credit_note_drafts INSERT (*)',
       'credit_note_drafts SELECT (*)',
-      'credit_note_drafts UPDATE (follow_up, lines, reason, scope, updated_at)',
+      'credit_note_drafts UPDATE (follow_up, lines, reason, scope, template_id, updated_at)',
       'credit_note_refunds INSERT (*)',
       'credit_note_refunds SELECT (*)',
       'credit_note_refunds UPDATE (remittance_id)',
@@ -1396,7 +1398,9 @@ describe('rights on the functions', () => {
     ['archived_template_codes', ['staff']],
     ...['template_converter', 'text_template_source'].map((name) => [name, []] as [string, string[]]),
     // The version of its template a document keeps at its issuance (13/12/2026): by the triggers and the functions of the billing.
-    ...['pin_billing_template', 'pin_commercial_template', 'template_in_service', 'kept_template'].map((name) => [name, []] as [string, string[]]),
+    ...['pin_billing_template', 'pin_commercial_template', 'template_in_service', 'kept_template', 'own_billing_template'].map(
+      (name) => [name, []] as [string, string[]],
+    ),
     ...['invoice_lines', 'invoice_lines_left', 'invoice_left', 'invoice_settled_on', 'check_credit_lines'].map((name) => [name, []] as [string, string[]]),
     ['planned_contacts', ['staff']],
     ['sent_contacts', ['staff']],
@@ -1461,6 +1465,9 @@ describe('rights on the functions', () => {
     ['lift_sms_stop', ['staff']],
     ['queue_scheduled_reports', ['worker']],
     ['queue_report_notices', ['worker']],
+    // The blanks of the records, from the register (23/12/2026).
+    ['complete_from_register', ['worker']],
+    ['same_company', []],
     ['forget_case_messages', []],
     ['tell_sending_failed', ['worker']],
     ['tell_email_trouble', ['worker']],
@@ -1578,6 +1585,8 @@ describe('rights on the functions', () => {
       'queue_scheduled_reports',
       // « Votre rapport mensuel est disponible » (proposition 13): the clock notes the month told.
       'queue_report_notices',
+      // The blanks of the records, from the register (23/12/2026).
+      'complete_from_register same_company',
       'purge_remittances purge_invoices purge_payments purge_accounting_documents forget_remittances forget_lone_invoices forget_bounced_payments forget_accounting_documents',
       'purge_waiting_files forget_waiting_files purge_old_history forget_case_story forget_old_history',
       'forget_payments forget_invoices invoice_batches accounting_cutoff',
@@ -1603,7 +1612,7 @@ describe('rights on the functions', () => {
       'remittance_draft_lines partner_document partner_billing remittance_recipients remittance_mail remittance_clawback_list',
       'invoice_lines save_invoice_draft delete_invoice_draft issue_invoice settle_invoice',
       'check_commercial save_commercial_draft delete_billing_draft issue_commercial decide_commercial commercial_overview keep_commercial_issued commercial_print',
-      'pin_billing_template pin_commercial_template template_in_service kept_template',
+      'pin_billing_template pin_commercial_template template_in_service kept_template own_billing_template',
       // The end of Handlebars (15/12/2026).
       'text_template_source template_converter legacy_template_versions convert_template_version archive_template_version tell_templates_archived archived_template_codes',
       'billing_to_freeze frozen_billing_pdf freeze_billing_pdf',
