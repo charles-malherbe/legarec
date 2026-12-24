@@ -23,7 +23,7 @@ export function ApplicationPage() {
         { icon: 'search', title: 'Débiteurs et créanciers', text: 'Recherche par nom, SIRET ou numéro de facture' },
         { icon: 'phone', title: 'Appel depuis la fiche', text: 'Le numéro s’ouvre dans le téléphone, prêt à composer' },
       ]}
-      pills={['Données hébergées en France', 'Aucun dossier gardé sur le téléphone']}
+      pills={['Connexion chiffrée', 'Aucun dossier gardé sur le téléphone']}
       tools={
         <>
           <Bouton variant="secondary" size="sm" icon="screen" label="espace.legarec.fr" href={ESPACE} />
