@@ -340,7 +340,7 @@ describe('media kit', () => {
     const opened = vi.spyOn(window, 'open').mockReturnValue(null);
     openAs('cl', '/compte?onglet=kit-media');
     const card = (await screen.findByRole('heading', { name: 'Icône adaptative' })).closest('section') ?? document.body;
-    const buttons = within(card as HTMLElement).getAllByRole('button', { name: /^Télécharger : / });
+    const buttons = within(card as HTMLElement).getAllByRole('button', { name: /^PNG : / });
     expect(buttons).toHaveLength(1);
     await userEvent.click(buttons[0]!);
     // The file of packages/ui/src/marque that vite-icons.ts serves, listed without loading it.

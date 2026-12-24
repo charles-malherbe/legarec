@@ -104,7 +104,7 @@ export function MediaKit() {
                   size="xs"
                   icon="download"
                   label="PNG"
-                  ariaLabel={`Télécharger : ${name}`}
+                  ariaLabel={`PNG : ${name}`}
                   onPress={() => openExternal(iconUrl(file))}
                 />
                 <Bouton variant="ghost" size="xs" label="Copier l’URL" ariaLabel={`Copier l’URL : ${name}`} onPress={() => void copy(iconUrl(file))} />
