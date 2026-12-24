@@ -1,7 +1,6 @@
 import type { CaseDetail } from '@legarec/contracts';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { call } from '../../lib/links';
 import { formatPhone } from '@legarec/contracts';
 import { Sheet } from '../../ui/feedback';
 import type { IconName } from '../../ui/icons';
@@ -34,7 +33,8 @@ export function CasePanel({ data, panel, onClose, onPlanned }: { data: CaseDetai
 }
 
 /** « Appeler » and « Enregistrer un paiement » under the thumb; the others in a list. */
-export function CaseActions({ data, phone, open }: { data: CaseDetail; phone: string | undefined; open: (panel: Panel) => void }) {
+export function CaseActions(props: { data: CaseDetail; phone: string | undefined; dial: (phone: string) => void; open: (panel: Panel) => void }) {
+  const { data, phone, dial, open } = props;
   const [listed, setListed] = useState(false);
   const others: [Panel, string, IconName][] = [
     ['reminder', 'Envoyer une relance', 'send'],
@@ -49,7 +49,7 @@ export function CaseActions({ data, phone, open }: { data: CaseDetail; phone: st
   ];
   return (
     <>
-      {!!phone && <Button icon="phone" label={`Appeler le ${formatPhone(phone)}`} onPress={() => void call(phone)} />}
+      {!!phone && <Button icon="phone" label={`Appeler le ${formatPhone(phone)}`} onPress={() => dial(phone)} />}
       <Button look="secondary" icon="euro" label="Enregistrer un paiement" onPress={() => open('payment')} />
       <Button look="secondary" icon="more" label="Autres actions" onPress={() => setListed(true)} />
       {listed && (

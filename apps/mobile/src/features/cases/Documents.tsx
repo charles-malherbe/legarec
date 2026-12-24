@@ -1,34 +1,22 @@
-import { DOCUMENT_CATEGORIES, documentList, formatDate, importedDocument, type CaseDetail, type DocumentItem } from '@legarec/contracts';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { DOCUMENT_CATEGORIES, documentList, formatDate, type CaseDetail, type DocumentItem } from '@legarec/contracts';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { api } from '../../lib/api';
 import { ApiError } from '../../lib/client';
-import { openFile, pickFiles, weight, type PickedFile } from '../../lib/files';
-import { failureText, useConfirm, useToast } from '../../ui/feedback';
+import { openFile, photograph, pickFiles } from '../../lib/files';
+import { CASE_FILES } from '../../lib/handed';
+import { useConfirm, useToast } from '../../ui/feedback';
 import { Badge, Button, Card, css, Empty, Failure, Icon, Loading, Row, Txt } from '../../ui/kit';
 import { caseOf } from './shared';
-
-const MAX_BYTES = 10 * 1024 * 1024;
-const TYPES = ['application/pdf', 'image/png', 'image/jpeg'];
-/** Why the API refused a file dropped in the case. */
-const REFUSALS: Partial<Record<number, string>> = {
-  403: 'vous n’agissez pas sur ce dossier',
-  404: 'dossier introuvable',
-  409: 'le dossier est clos',
-  413: 'fichier trop lourd',
-  415: 'format non accepté',
-  422: 'fichier vide ou trop lourd',
-};
-const files = (count: number) => `${count} fichier${count > 1 ? 's' : ''}`;
+import { useCaseFiles } from './useCaseFiles';
 
 export function Documents({ data }: { data: CaseDetail }) {
   const toast = useToast();
   const confirm = useConfirm();
-  const queries = useQueryClient();
   const [size, setSize] = useState(25);
   const [reading, setReading] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
+  const { sending, propose } = useCaseFiles();
   const path = `/documents/search?${new URLSearchParams({ case: data.id, category: 'all', page: '1', size: String(size) }).toString()}`;
   const {
     data: found,
@@ -65,46 +53,24 @@ export function Documents({ data }: { data: CaseDetail }) {
           onConfirm: () => read(item),
         })
       : void read(item);
-  const send = async (batch: PickedFile[]) => {
-    setSending(true);
-    let done = 0;
-    let reason = '';
-    // One after the other: a refused file never stops the others.
-    for (const file of batch) {
-      try {
-        await api(importedDocument, `/documents/import?${new URLSearchParams({ caseId: data.id }).toString()}`, { method: 'POST', file: await file.read() });
-        done += 1;
-      } catch (failure) {
-        reason = (failure instanceof ApiError && REFUSALS[failure.status]) || failureText(failure);
-      }
-    }
-    if (done > 0) await queries.invalidateQueries({ predicate: ({ queryKey }) => queryKey[0] !== 'session' });
-    setSending(false);
-    const missed = batch.length - done;
-    toast(
-      missed === 0
-        ? { message: `${files(done)} dans le dossier.` }
-        : { tone: 'danger', message: `${files(missed)} non déposé${missed > 1 ? 's' : ''} sur ${batch.length} : ${reason}` },
-    );
-  };
+  const target = { id: data.id, label: caseOf(data) };
   const drop = async () => {
-    const picked = await pickFiles(TYPES, true);
-    if (!picked.length) return;
-    if (picked.some((file) => file.size > MAX_BYTES)) return toast({ tone: 'danger', message: 'Un fichier dépasse 10 Mo : retirez-le, puis recommencez.' });
-    confirm({
-      title: `Déposer ${files(picked.length)} dans ce dossier ?`,
-      body: `Chaque fichier va dans ce dossier seulement ; il s’ouvre une fois analysé par l’antivirus. S’il cite une seule facture du dossier, il est classé dans « ${DOCUMENT_CATEGORIES.INVOICE} » et le débiteur peut le télécharger dans son espace ; sinon, dans « ${DOCUMENT_CATEGORIES.EVIDENCE} ».`,
-      confirmLabel: 'Déposer',
-      details: [{ k: 'Dossier', v: caseOf(data) }, ...picked.map((file) => ({ k: 'Fichier', v: `${file.name} · ${weight(file.size)}` }))],
-      onConfirm: () => send(picked),
-    });
+    const picked = await pickFiles(CASE_FILES, true);
+    if (picked.length) propose(target, picked);
+  };
+  const shoot = async () => {
+    const photo = await photograph();
+    if (photo) propose(target, [photo]);
   };
   if (!found) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <Loading />;
   return (
     <>
       {/* A settled or lost case takes no more file. */}
       {data.canAct && data.status !== 'SETTLED' && data.status !== 'LOST' && (
-        <Button look="secondary" icon="upload" label="Déposer un fichier" busy={sending} hint="PDF ou images, 10 Mo au plus" onPress={() => void drop()} />
+        <>
+          <Button look="secondary" icon="camera" label="Photographier un document" disabled={sending} onPress={() => void shoot()} />
+          <Button look="secondary" icon="upload" label="Déposer un fichier" busy={sending} hint="PDF ou images, 10 Mo au plus" onPress={() => void drop()} />
+        </>
       )}
       {found.items.length === 0 ? (
         <Empty icon="folder" title="Aucun document" text="Les courriers envoyés, les pièces reçues et les quittances de ce dossier apparaîtront ici." />

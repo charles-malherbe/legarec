@@ -6,6 +6,7 @@ import { Chosen } from '../../features/Chosen';
 import { PagedList } from '../../features/PagedList';
 import { useGroupActions } from '../../features/portfolio/useGroupActions';
 import { count, debtorName, euros, late, STATUS_TONE } from '../../lib/cases';
+import { feel } from '../../lib/feel';
 import { useApi, usePages } from '../../lib/data';
 import { openFile } from '../../lib/files';
 import { counted } from '../../lib/groups';
@@ -276,7 +277,13 @@ const CaseLine = memo(function CaseLine(props: {
       accessibilityLabel={[name, euros(item.amount), item.statusLabel, delay].filter(Boolean).join(', ')}
       disabled={disabled}
       onPress={() => (selected === null ? router.push({ pathname: '/debiteurs/[id]', params: { id: item.id } }) : onSelect?.(item.id))}
-      onLongPress={onSelect && (() => onSelect(item.id))}
+      onLongPress={
+        onSelect &&
+        (() => {
+          feel('held');
+          onSelect(item.id);
+        })
+      }
       android_ripple={{ color: colors['surface-3'] }}
       style={[
         css.card,

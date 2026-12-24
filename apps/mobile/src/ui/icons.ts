@@ -8,6 +8,7 @@ import IconBook from '@tabler/icons-react-native/IconBook';
 import IconBuilding from '@tabler/icons-react-native/IconBuilding';
 import IconBuildingBank from '@tabler/icons-react-native/IconBuildingBank';
 import IconCalendar from '@tabler/icons-react-native/IconCalendar';
+import IconCamera from '@tabler/icons-react-native/IconCamera';
 import IconChartBar from '@tabler/icons-react-native/IconChartBar';
 import IconCheck from '@tabler/icons-react-native/IconCheck';
 import IconChevronDown from '@tabler/icons-react-native/IconChevronDown';
@@ -71,6 +72,7 @@ export const ICONS = {
   book: IconBook,
   building: IconBuilding,
   calendar: IconCalendar,
+  camera: IconCamera,
   chart: IconChartBar,
   check: IconCheck,
   clock: IconClock,

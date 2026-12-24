@@ -18,6 +18,8 @@ Routes dans `src/app` (Expo Router), éléments communs dans `src/ui/kit.tsx`, c
 
 La clé de sécurité n'est pas lue par l'application : à la connexion, prendre le code de l'application d'authentification ou un code de secours.
 
+La barre bleue porte « L. » à droite (`src/ui/Mark.tsx`) : une signature, jamais un bouton, ignorée des lecteurs d'écran.
+
 Le menu (`src/lib/menu.ts`) reprend les groupes, les libellés et l'ordre du site. Une page s'y ouvre dans l'application dès qu'elle est dans `PAGES` (`src/lib/cases.ts`) ; sinon elle porte l'icône de lien extérieur et s'ouvre dans le navigateur, après confirmation.
 
 ## Modifier
@@ -63,7 +65,12 @@ Y restent sur le site :
 ## Fonctions du téléphone
 - **Empreinte ou visage** (`src/lib/biometrics.ts`) : proposé sur l'écran de verrouillage, jamais imposé. Le code à 4 chiffres, une fois accepté par l'API, est gardé chiffré dans le coffre d'Android (Keystore) et rendu seulement à l'empreinte ou au visage de la personne. L'API vérifie toujours le code. Il est effacé à la déconnexion, à la fin de la session, si le code a changé, ou depuis Menu › Session. Ajouter une empreinte au téléphone le rend illisible : le code est redemandé.
 - **Liens des e-mails** (`app.config.ts`, `src/app/+native-intent.ts`) : seulement vers les pages que l'application possède, sans leurs paramètres ; jamais l'activation d'un compte ni un nouveau mot de passe. Android ne les confie à l'application qu'une fois `https://espace.legarec.fr/.well-known/assetlinks.json` en ligne, avec l'empreinte de la clé de Google Play (lot 8) ; d'ici là, ils s'ouvrent dans le navigateur.
-- **Tablette et téléphone couché** (`src/ui/gutter.ts`) : le contenu reste au milieu, sur 760 points au plus.
+- **Tablette et téléphone couché** (`src/ui/gutter.ts`) : le contenu reste au milieu, sur 760 points au plus. Le parcours de GitHub Actions se termine à la taille d'une tablette, debout puis couchée.
+- **Raccourcis de l'icône** (`withShortcuts`, `app.config.ts`) : appui long sur l'icône, puis Rechercher, Relances, Appels ou Ajouter un document. Ils s'ouvrent comme un lien ; si l'application est verrouillée, la page demandée attend le déverrouillage, 5 minutes au plus (`src/lib/asked.ts`).
+- **Recevoir un fichier** : dans une autre application, « Partager », puis Legarec, pour un PDF ou une image (10 Mo et 10 fichiers au plus). `src/features/Arrivals.tsx` le reçoit une fois la session ouverte et ouvre « Ajouter un document » (`src/app/documents/ajouter.tsx`), où l'on choisit le dossier et confirme. Un texte, une adresse ou un chemin vers les fichiers de l'application est refusé (`src/lib/handed.ts`).
+- **Photographier un document** : l'appareil photo du téléphone, autorisé au premier usage. La photo reste en mémoire, sans le lieu, l'appareil ni l'heure (`src/lib/photo.ts`) ; sa copie est effacée aussitôt.
+- **Après un appel** passé depuis un dossier, l'application propose de noter le résultat (`src/features/cases/AfterCall.tsx`) : fiche d'appel si le débiteur est à appeler aujourd'hui, note, échéancier ou paiement. Android ne dit pas si l'appel a eu lieu : rien n'est écrit sans la personne.
+- **Vibration légère** à la fin d'une action, à un refus et à la sélection par appui long (`src/lib/feel.ts`), selon les réglages du téléphone et sans autorisation.
 - **Notifications** : pas encore. Il faut un projet Firebase au nom du cabinet.
 
 ## Démonstration
@@ -86,20 +93,27 @@ puis `./gradlew :app:assembleRelease` dans `apps/mobile/android`. Icône : `node
 Rien n'est envoyé à Google sans l'accord du cabinet. L'application vise Android 16 (niveau 36), exigé par Google Play depuis le 31/08/2026.
 
 ### Ce que fait le cabinet, une seule fois
-1. **Compte développeur** au nom du cabinet, de type organisation, sur `play.google.com/console` : numéro D-U-N-S et frais d'inscription.
+1. **Compte développeur** au nom du cabinet, de type organisation, sur `play.google.com/console` : numéro D-U-N-S (gratuit chez Dun & Bradstreet, jusqu'à 30 jours) et frais d'inscription. Le nom et l'adresse doivent être les mêmes que chez Dun & Bradstreet, et l'adresse e-mail une adresse du cabinet.
 2. **Clé d'importation**, sur l'ordinateur d'un Directeur ou du Développeur, avec une copie en lieu sûr. Jamais dans Git, GitHub Actions ni sur le serveur :
 
 ```bash
 keytool -genkeypair -keystore legarec-importation.jks -alias legarec -keyalg RSA -keysize 4096 -validity 10000
 ```
 
-3. Dans la Play Console : créer l'application « Legarec », accepter la signature par Google Play, puis inviter les collaborateurs au **test interne** (100 personnes au plus, question 531).
+3. Dans la Play Console : créer l'application « Legarec », accepter la signature par Google Play, puis inviter les collaborateurs au **test interne** (100 personnes au plus, décision du 24/12/2026).
 
 ### À chaque version
 1. Augmenter `versionCode` (et `version`) dans `apps/mobile/app.config.ts`.
 2. GitHub › Actions › `android-play` › Run workflow, puis télécharger `legarec-play`.
 3. Le signer sur l'ordinateur qui a la clé (`scripts/signer-android.sh legarec-play.aab legarec-importation.jks`, JDK 17 ou plus).
 4. Déposer `legarec-play-signe.aab` dans le test interne.
+
+Sous Windows, sans le script : `winget install EclipseAdoptium.Temurin.21.JDK`, puis, dans une nouvelle fenêtre PowerShell et le dossier de la clé, les deux commandes ci-dessous. Le fichier est signé sur place ; c'est lui qui est déposé.
+
+```powershell
+jarsigner -keystore legarec-importation.jks -sigalg SHA256withRSA -digestalg SHA-256 legarec-play.aab legarec
+jarsigner -verify legarec-play.aab
+```
 
 ### Liens des e-mails
 La Play Console donne l'empreinte SHA-256 de la clé de signature (Intégrité de l'application). Elle va dans `apps/espace/public/.well-known/assetlinks.json`, à créer à ce moment-là : l'adresse existe seulement une fois le fichier en ligne.

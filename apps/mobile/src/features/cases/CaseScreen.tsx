@@ -9,6 +9,7 @@ import type { IconName } from '../../ui/icons';
 import { Badge, Button, Card, Chips, css, Empty, Fact, Failure, Icon, Loading, Row, Txt } from '../../ui/kit';
 import { AccessCode } from './AccessCode';
 import { CaseActions, CasePanel, type Panel } from './Actions';
+import { AfterCall, useCallBack } from './AfterCall';
 import { CaseAlerts } from './Alerts';
 import { CasePlans } from './CasePlans';
 import { Comments } from './Comments';
@@ -31,6 +32,7 @@ export default function Case() {
 function CaseView({ data, refreshing, refresh }: { data: CaseDetail; refreshing: boolean; refresh: () => void }) {
   const [tab, setTab] = useState<Tab>('overview');
   const [panel, setPanel] = useState<Panel | null>(null);
+  const { back, forget, dial } = useCallBack();
   const phones = data.contacts.filter((item) => item.kind === 'PHONE');
   const phone = (phones.find((item) => item.primary) ?? phones[0])?.value ?? data.mainContact.phone;
   const delay = late(data.daysLate);
@@ -49,7 +51,7 @@ function CaseView({ data, refreshing, refresh }: { data: CaseDetail; refreshing:
           </View>
         </View>
         <CaseAlerts data={data} open={setPanel} />
-        {data.canAct && <CaseActions data={data} phone={phone} open={setPanel} />}
+        {data.canAct && <CaseActions data={data} phone={phone} dial={dial} open={setPanel} />}
       </View>
       <Chips
         label="Sections du dossier"
@@ -79,8 +81,10 @@ function CaseView({ data, refreshing, refresh }: { data: CaseDetail; refreshing:
         {tab === 'documents' && <Documents data={data} />}
         {tab === 'exchanges' && <Exchanges items={data.exchanges} />}
         {tab === 'history' && <History items={data.history} />}
-        {tab === 'contacts' && <Contacts data={data} />}
+        {tab === 'contacts' && <Contacts data={data} dial={dial} />}
       </View>
+      {/* Read only: there is nothing to write. */}
+      {back && data.canAct && <AfterCall data={data} onClose={forget} open={setPanel} />}
       <CasePanel
         data={data}
         panel={panel}

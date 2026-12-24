@@ -80,6 +80,29 @@ const back = () => shell('input', 'keyevent', '4');
 const picture = (name) => writeFileSync(`${screens}/${kind}-${name}.png`, adb('exec-out', 'screencap', '-p'));
 const start = () => shell('am', 'start', '-W', '-n', `${app}/${kind === 'demo' ? 'fr.legarec.espace.demo' : 'fr.legarec.espace'}.MainActivity`);
 
+/** Another application has taken the screen. */
+const gone = async () => {
+  for (let tries = 0; tries < 20; tries += 1) {
+    if (!/mCurrentFocus=.*fr\.legarec/u.test(shell('dumpsys', 'window'))) return;
+    await wait(500);
+  }
+  throw new Error('No other application came in front.');
+};
+
+/**
+ * Hands over the last picture of the gallery. What Android answers is written down: it says why when nothing arrives.
+ * An application that shares gives the right to read the file along with it. `am` gives it only for the address in `-d`,
+ * not for the one in the extras, which is the one that the application reads: hence both.
+ */
+const share = () => {
+  const row = shell('content', 'query', '--uri', 'content://media/external/images/media', '--projection', '_id:_display_name');
+  const id = /_id=(\d+), _display_name=courrier-recu\.png/u.exec(row)?.[1];
+  if (!id) throw new Error(`The picture is not in the gallery: ${row.slice(0, 300)}`);
+  const uri = `content://media/external/images/media/${id}`;
+  const file = ['-d', uri, '-t', 'image/png', '--eu', 'android.intent.extra.STREAM', uri, '--grant-read-uri-permission'];
+  console.log(shell('am', 'start', '-W', '-a', 'android.intent.action.SEND', ...file, app).trim());
+};
+
 const STEPS = {
   demo: [
     [
@@ -112,6 +135,20 @@ const STEPS = {
         await tap('SIRET 512');
         await see('Reste à payer');
         await see('Appeler le');
+      },
+    ],
+    [
+      // The dialler opens with the number; back from it, the application offers to write what was said.
+      'apres-appel',
+      async () => {
+        await tap('Appeler le');
+        await gone();
+        start();
+        await see('Noter l’appel');
+        await see('Ajouter une note');
+        picture('noter-appel');
+        await tap('Rien à noter');
+        await see('Reste à payer');
       },
     ],
     [
@@ -400,10 +437,129 @@ const STEPS = {
       },
     ],
     [
+      // As a shortcut of the icon does: Android starts the task again, and the page waits behind the lock.
+      'raccourci',
+      async () => {
+        const known = shell('dumpsys', 'shortcut', app);
+        for (const id of ['rechercher', 'relances', 'appels', 'document'])
+          if (!known.includes(`id=${id},`)) throw new Error(`Android does not know the shortcut « ${id} ».`);
+        await choose('Verrouiller');
+        await see('Votre session est verrouillée');
+        shell('am', 'start', '-f', '0x1000c000', '-a', 'android.intent.action.VIEW', '-d', 'legarec-demo://relances', '-n', `${app}/${app}.MainActivity`);
+        await wait(3000);
+        await see('Votre session est verrouillée');
+        type('2580');
+        await see('Planifier une relance');
+        back();
+        await see('Bonjour Camille');
+      },
+    ],
+    [
+      // A picture handed over by another application, as « Partager » does in the gallery.
+      'partage',
+      async () => {
+        shell('mkdir', '-p', '/sdcard/Pictures');
+        shell('screencap', '-p', '/sdcard/Pictures/courrier-recu.png');
+        shell('content', 'call', '--uri', 'content://media', '--method', 'scan_volume', '--arg', 'external_primary');
+        shell('input', 'keyevent', '3');
+        await gone();
+        share();
+        await see('Documents (1)');
+        await see('courrier-recu.png');
+      },
+    ],
+    [
+      'depot',
+      async () => {
+        await tap('Débiteur, SIRET ou référence');
+        type('batiplus');
+        // The page brings the cases found above the keyboard: once it no longer moves, one of them can be touched.
+        await see('Rattacher à');
+        await wait(1500);
+        picture('depot-recherche');
+        await tap('Rattacher à');
+        await see('Changer de dossier');
+        picture('depot-dossier');
+        if (/mInputShown=true/u.test(shell('dumpsys', 'input_method'))) back();
+        await tap('Déposer dans le dossier');
+        await see('Déposer 1 fichier dans ce dossier');
+        picture('depot-confirmation');
+        await tap('Annuler');
+      },
+    ],
+    [
+      // The camera of the phone, without its first questions.
+      'photo',
+      async () => {
+        shell('pm', 'grant', app, 'android.permission.CAMERA');
+        await tap('Photographier une autre page');
+        await gone();
+        await wait(4000);
+        shell('input', 'keyevent', '27');
+        await wait(4000);
+        picture('appareil-photo');
+        await tap('Done');
+        await see('Documents (2)');
+        await see('Photo de');
+      },
+    ],
+    [
+      // Two applications side by side: this one is already on the screen, and is told all the same.
+      'partage-ouverte',
+      async () => {
+        share();
+        await see('Documents (3)');
+      },
+    ],
+    [
       'sortie',
       async () => {
         await choose('Se déconnecter');
         await see('Démonstration');
+      },
+    ],
+    [
+      // The size of a 10-inch tablet, upright: 800 by 1280 points.
+      'tablette',
+      async () => {
+        shell('am', 'force-stop', app);
+        shell('wm', 'size', '1600x2560');
+        shell('wm', 'density', '320');
+        await wait(3000);
+        start();
+        await see('Démonstration', 60);
+        await tap('Responsable du recouvrement');
+        await see('Bonjour Camille');
+        await see('Encours');
+      },
+    ],
+    [
+      'tablette-debiteurs',
+      async () => {
+        await tap('Débiteurs');
+        await see('Bâtiplus SAS');
+      },
+    ],
+    [
+      'tablette-fiche',
+      async () => {
+        await tap('Bâtiplus SAS');
+        await see('Reste à payer');
+      },
+    ],
+    [
+      // Laid flat, the same page stays open.
+      'tablette-couchee',
+      async () => {
+        shell('settings', 'put', 'system', 'accelerometer_rotation', '0');
+        shell('settings', 'put', 'system', 'user_rotation', '1');
+        await wait(4000);
+        await see('Appeler le');
+        picture('tablette-couchee-fiche');
+        back();
+        await see('248 débiteurs');
+        await tap('Menu');
+        await see('Mon compte');
       },
     ],
   ],

@@ -1,6 +1,7 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { feel } from '../lib/feel';
 import { ApiError, OfflineError, troubleOf } from '../lib/client';
 import { RefusedError } from '../lib/refusals';
 import { Toggle } from './forms';
@@ -87,6 +88,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const confirm = useCallback((ask: ConfirmRequest) => setRequest((last) => ({ id: (last?.id ?? 0) + 1, ask })), []);
   const toast = useCallback((message: ToastMessage) => {
     setShown(message);
+    if (message.tone !== 'info') feel(message.tone === 'danger' ? 'failed' : 'done');
     AccessibilityInfo.announceForAccessibility(message.message);
   }, []);
   useEffect(() => {

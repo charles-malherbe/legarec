@@ -1,11 +1,18 @@
+import { ask } from '../lib/asked';
 import { routeOf } from '../lib/cases';
 
+/** Pages of this application alone, that its shortcuts open. */
+const OWN = new Set(['/recherche', '/documents/ajouter']);
 /**
- * What another application, or a link of an e-mail, asks this one to open: only a page this application has, home
+ * What another application, a link of an e-mail or a shortcut asks this one to open: only a page this application has, home
  * otherwise. The parameters are left out: nothing outside chooses more than a page.
  */
-export function redirectSystemPath({ path }: { path: string; initial: boolean }): string {
-  const asked = path.replace(/^https:\/\/espace\.legarec\.fr/u, '').replace(/^legarec(?:-demo)?:\/{2,3}/u, '/');
-  const [page = '/'] = asked.split(/[?#]/u);
-  return routeOf(page) ?? '/';
+export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }): string | null {
+  const found = path.replace(/^https:\/\/espace\.legarec\.fr/u, '').replace(/^legarec(?:-demo)?:\/{2,3}/u, '/');
+  const [page = '/'] = found.split(/[?#]/u);
+  // Files handed over by another application (expo-sharing): `Arrivals` opens their page; the one in front stays under it.
+  if (page === '/expo-sharing') return initial ? '/' : null;
+  const route = OWN.has(page) ? page : (routeOf(page) ?? '/');
+  ask(route);
+  return route;
 }

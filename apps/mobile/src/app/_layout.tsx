@@ -6,16 +6,21 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { Arrivals } from '../features/Arrivals';
 import { ProofOfIdentity } from '../features/ProofOfIdentity';
 import { LockScreen } from '../features/LockScreen';
 import { SignIn } from '../features/SignIn';
 import { isLocked, queryClient, SessionProvider, useSession } from '../lib/session';
 import { FeedbackProvider } from '../ui/feedback';
 import { css, Failure } from '../ui/kit';
+import { Mark } from '../ui/Mark';
 import { useGutter } from '../ui/gutter';
 import { ThemeProvider, useColors } from '../ui/theme';
 
 void SplashScreen.preventAutoHideAsync();
+
+/** Opened by a link or a shortcut, a page has the home page under it: « Retour » leads there. */
+export const unstable_settings = { initialRouteName: '(tabs)' };
 
 export default function Root() {
   return (
@@ -47,6 +52,7 @@ function Gate() {
         <SessionProvider session={session}>
           <FeedbackProvider key={session.userId}>
             <Pages />
+            <Arrivals />
             <ProofOfIdentity />
           </FeedbackProvider>
         </SessionProvider>
@@ -91,6 +97,7 @@ function Pages() {
         headerTintColor: '#FFFFFF',
         headerTitleStyle: { fontWeight: '700' },
         headerBackButtonDisplayMode: 'minimal',
+        headerRight: Mark,
         contentStyle: { backgroundColor: colors['surface-2'], paddingHorizontal: gutter },
       }}
     >
@@ -101,6 +108,7 @@ function Pages() {
       <Stack.Screen name="debiteurs/nouveau" options={{ title: 'Nouveau débiteur' }} />
       <Stack.Screen name="debiteurs/import" options={{ title: 'Importer des factures' }} />
       <Stack.Screen name="documents/index" options={{ title: 'Documents' }} />
+      <Stack.Screen name="documents/ajouter" options={{ title: 'Ajouter un document' }} />
       <Stack.Screen name="documents/rediger" options={{ title: 'Rédiger un courrier' }} />
       <Stack.Screen name="documents/courriers" options={{ title: 'Suivi des courriers' }} />
       <Stack.Screen name="documents/corbeille" options={{ title: 'Corbeille' }} />
