@@ -95,6 +95,8 @@ function Pages() {
       <Stack.Screen name="e-mails/nouveau" options={{ title: 'Nouveau message' }} />
       <Stack.Screen name="sms/index" options={{ title: 'SMS' }} />
       <Stack.Screen name="sms/[id]" options={{ title: 'Conversation' }} />
+      <Stack.Screen name="contentieux/index" options={{ title: 'Contentieux' }} />
+      <Stack.Screen name="contentieux/[id]" options={{ title: 'Procédure' }} />
     </Stack>
   );
 }

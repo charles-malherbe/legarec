@@ -14,6 +14,7 @@ import {
   documentList,
   forwardRecipients,
   importedDocument,
+  litigationData,
   loginResponse,
   mailboxData,
   mailboxRefreshed,
@@ -34,6 +35,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { newDraft, sheetOf } from '../features/calls/sheet';
 import { composed } from '../features/sms/threads';
+import { nextStage, outcomeOf } from '../features/litigation/procedure';
 import { client } from '../lib/client';
 import { DEMO_ACCOUNTS, demoFetch } from './server';
 
@@ -70,6 +72,7 @@ describe('demonstration', () => {
       ['/sendings/uncertain', uncertainSendings],
       ['/cases/demo/comments', caseComments],
       ['/payment-plans', plansData],
+      ['/litigation', litigationData],
       ['/sms', smsData],
       ['/emails', mailboxData],
       ['/calls', callsData],
@@ -221,6 +224,19 @@ describe('demonstration', () => {
       const unknown = threads.find((item) => !item.linked)!;
       await post(`/sms/${unknown.id}/link`, { caseId: 'demo' });
       expect(await now(unknown.id)).toMatchObject({ linked: true, caseId: 'demo' });
+    });
+    it('describes a procedure, moves it on and closes it', async () => {
+      const read = async (id: string) => (await api(litigationData, '/litigation')).cases.find((item) => item.id === id)!;
+      const { cases } = await api(litigationData, '/litigation');
+      const file = cases.find((item) => item.canAct && nextStage(item))!;
+      await put(`/litigation/${file.id}`, { court: 'Tribunal de commerce de Lyon', partnerName: '', version: file.version });
+      // The version shown before no longer stands.
+      await expect(post(`/litigation/${file.id}/consent`, { version: file.version })).rejects.toMatchObject({ code: 'CHANGED' });
+      await post(`/litigation/${file.id}/stage`, { stage: nextStage(file)!.code, version: file.version + 1 });
+      const moved = await read(file.id);
+      expect(moved).toMatchObject({ stage: file.stage + 1, court: 'Tribunal de commerce de Lyon', partnerName: '' });
+      await post(`/litigation/${file.id}/stage`, { stage: 'CLOSED', expectedOutcome: outcomeOf(moved), version: moved.version });
+      expect(await read(file.id)).toMatchObject({ canAct: false, stage: 3 });
     });
   });
 });
