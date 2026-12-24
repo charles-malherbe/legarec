@@ -2,8 +2,10 @@ import {
   accessCodeResponse,
   accountData,
   agenda,
+  aiJournal,
   backupCodes,
   bankAccountForm,
+  bankData,
   callCampaigns,
   callsData,
   caseCheckResult,
@@ -14,6 +16,7 @@ import {
   caseExchangeList,
   caseList,
   caseOpened,
+  commissionSwitch,
   composeData,
   creditorAgreement,
   creditorCreated,
@@ -26,27 +29,38 @@ import {
   documentHistory,
   documentList,
   documentTrash,
+  firmSignature,
   forwardRecipients,
-  importReport,
+  gdprErasure,
+  gdprRegistry,
   importedDocument,
+  importReport,
+  interestRates,
   letterImports,
   litigationData,
   loginResponse,
   mailboxData,
+  mailboxesData,
   mailboxRefreshed,
   memberActivity,
+  membersData,
   newCase,
   newCreditor,
+  plansData,
   planSignatureProof,
   planSimulation,
-  plansData,
   recipientSuggestions,
   reminderPlanned,
+  reminderScenarioCreated,
   reminderScenarios,
   reminderTargets,
   searchHit,
+  secretsData,
   sendingOutcome,
+  serviceAccountsData,
   servicesStatus,
+  settingsHub,
+  settingsSection,
   shellData,
   smsData,
   staffSessionAnswer,
@@ -63,6 +77,8 @@ import { letterText } from '../features/documents/letter';
 import { newDraft, sheetOf } from '../features/calls/sheet';
 import { composed } from '../features/sms/threads';
 import { nextStage, outcomeOf } from '../features/litigation/procedure';
+import { attempt } from '../features/settings/mailboxes';
+import { checkedScenario, draftOf, stepOf } from '../features/settings/scenarios';
 import { client } from '../lib/client';
 import { DEMO_ACCOUNTS, demoFetch } from './server';
 
@@ -423,6 +439,98 @@ describe('demonstration', () => {
       expect(services.map(({ id }) => id)).toContain('MAILBOXES');
       const body = { subject: 'Accès et compte', message: 'Une question sur mon compte.' };
       expect((await api(ticketSent, '/support-tickets', { method: 'POST', body })).number).toBeTruthy();
+    });
+  });
+  describe('settings', () => {
+    const hub = (scope: string) => api(settingsHub, `/settings/${scope}`);
+    const read = (path: string) => api(settingsSection, `/settings/${path}`);
+    const fieldOf = async (path: string, id: string) => (await read(path)).blocks.flatMap(({ fields }) => fields).find((field) => field.id === id)!;
+    it('opens every section that its hub lists', async () => {
+      await signIn('Directeur');
+      for (const scope of ['firm', 'techniques']) {
+        const tiles = (await hub(scope)).groups.flatMap((group) => group.tiles);
+        expect(tiles.length).toBeGreaterThan(5);
+        for (const { id } of tiles) expect((await read(`${scope}/${id}`)).id).toBe(id);
+      }
+    });
+    it.each([
+      ['/firm-signature', firmSignature],
+      ['/interest-rates', interestRates],
+      ['/accounting/switch', commissionSwitch],
+      ['/accounting/bank', bankData],
+      ['/reminder-scenarios', reminderScenarios],
+      ['/gdpr/requests', gdprRegistry],
+      ['/members', membersData],
+      ['/secrets', secretsData],
+      ['/service-accounts', serviceAccountsData],
+      ['/mailboxes', mailboxesData],
+      ['/ai/journal?page=1&size=25', aiJournal],
+    ])('reads what its cards show: %s', async (path, schema) => expect(await api(schema as z.ZodType, path)).toBeTruthy());
+    it('saves the settings of a section with its version, and gives them back', async () => {
+      const { version } = await read('firm/regles');
+      const field = (await read('firm/regles')).blocks.flatMap(({ fields }) => fields).find((item) => item.kind === 'switch' && !item.locked)!;
+      await put(`/settings/firm/regles?version=${version}`, { [field.id]: !field.checked });
+      expect((await fieldOf('firm/regles', field.id)).checked).toBe(!field.checked);
+      await expect(put(`/settings/firm/regles?version=${version}`, { [field.id]: field.checked })).rejects.toMatchObject({ status: 409 });
+      await put(`/settings/firm/regles?version=${(await read('firm/regles')).version}`, { [field.id]: field.checked });
+      expect((await fieldOf('firm/regles', field.id)).checked).toBe(field.checked);
+    });
+    it('keeps the rates, and removes only the one that was shown', async () => {
+      const rate = { kind: 'LEGAL_INDIVIDUAL', validFrom: '2027-01-01', rateBp: 712 };
+      await put('/interest-rates', { ...rate, expected: null });
+      const removal = (expected: number) => post('/interest-rates/removal', { kind: rate.kind, validFrom: rate.validFrom, expected });
+      await expect(removal(700)).rejects.toMatchObject({ status: 409 });
+      await removal(712);
+      expect((await api(interestRates, '/interest-rates')).items.some((item) => item.validFrom === rate.validFrom && item.kind === rate.kind)).toBe(false);
+    });
+    it('writes a scenario, hides it and offers it again', async () => {
+      const body = checkedScenario({ ...draftOf(null), name: 'Relances douces', steps: [{ ...stepOf(), day: '+7', title: 'Premier rappel' }] }).body!;
+      const { id } = await api(reminderScenarioCreated, '/reminder-scenarios', { method: 'POST', body });
+      const now = async () => (await api(reminderScenarios, '/reminder-scenarios')).items.find((item) => item.id === id)!;
+      await put(`/reminder-scenarios/${id}/visibility`, { version: 1, hidden: true });
+      expect(await now()).toMatchObject({ hidden: true, version: 2 });
+      await put(`/reminder-scenarios/${id}/visibility`, { version: 2, hidden: false });
+      const steps = [{ day: 10, channel: 'EMAIL', title: 'Rappel', active: true }];
+      await put(`/reminder-scenarios/${id}`, { name: 'Relances douces', audience: 'BUSINESS', steps, version: 3 });
+      expect((await now()).steps).toEqual(steps);
+    });
+    it('chooses who signs and when the commission is invoiced', async () => {
+      const { directors, signer } = await api(firmSignature, '/firm-signature');
+      const next = directors.find((item) => item.id !== signer?.id) ?? directors[0]!;
+      await put('/firm-signature/signer', { directorId: next.id, current: signer!.id });
+      expect((await api(firmSignature, '/firm-signature')).signer).toMatchObject({ id: next.id, chosen: true });
+      const { switchOn } = await api(commissionSwitch, '/accounting/switch');
+      await put('/accounting/switch', { switchOn: '2026-11-03', expected: switchOn });
+      expect((await api(commissionSwitch, '/accounting/switch')).switchOn).toBe('2026-11-03');
+      await put('/accounting/switch', { switchOn, expected: '2026-11-03' });
+    });
+    it('changes a mailbox, never showing a password', async () => {
+      const boxes = async () => (await api(mailboxesData, '/mailboxes')).items;
+      const box = (await boxes()).find((item) => !item.protected && item.connection !== 'REMOVING')!;
+      const now = async () => (await boxes()).find((item) => item.id === box.id)!;
+      await post(`/mailboxes/${box.id}/redirections`, { to: 'accueil@exemple.fr' });
+      const added = (await now()).redirections.at(-1)!;
+      expect(added.to).toBe('accueil@exemple.fr');
+      await api(nothing, `/mailboxes/${box.id}/redirections/${added.id}`, { method: 'DELETE' });
+      await put(`/mailboxes/${box.id}/auto-reply`, { text: 'Absent', until: null });
+      expect((await now()).autoReply).toEqual({ text: 'Absent', until: null });
+      await expect(attempt(post(`/mailboxes/${box.id}/remove`, { address: 'autre@legarec.fr' }))).rejects.toThrow(/adresse saisie|encore actif/u);
+    });
+    it('answers a request of the registry, and shows what an erasure would do', async () => {
+      const items = async () => (await api(gdprRegistry, '/gdpr/requests')).items;
+      await signIn('Responsable du recouvrement');
+      await post('/gdpr/requests', { caseId: 'demo', kind: 'ERASURE', origin: 'Courrier' });
+      await signIn('Directeur');
+      const erasure = (await items()).find((item) => item.kind === 'ERASURE' && item.status === 'OPEN')!;
+      expect(await api(gdprErasure, `/gdpr/requests/${erasure.id}/erasure`)).toBeTruthy();
+      await put(`/gdpr/requests/${erasure.id}`, { status: 'REFUSED', reason: 'Créance à recouvrer' });
+      expect((await items()).find((item) => item.id === erasure.id)).toMatchObject({ status: 'REFUSED' });
+    });
+    it('keeps the technical settings from the other roles, and the firm’s in reading', async () => {
+      await signIn('Gestionnaire de créances');
+      await expect(hub('techniques')).rejects.toMatchObject({ status: 403 });
+      expect((await hub('firm')).canEdit).toBe(false);
+      await expect(api(secretsData, '/secrets')).rejects.toMatchObject({ status: 403 });
     });
   });
 });

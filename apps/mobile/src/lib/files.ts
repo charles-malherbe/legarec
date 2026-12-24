@@ -14,12 +14,16 @@ export function forgetFiles() {
 /** Reads a file of the API, then lets the phone open it, print it or hand it over: the system asks where it goes. */
 export async function openFile(path: string, body?: unknown) {
   const { bytes, name, type } = await download(path, body);
+  await shareFile(name, type, bytes);
+}
+/** The same for a file that the application writes itself. */
+export async function shareFile(name: string, type: string, content: Uint8Array | string) {
   forgetFiles();
   const box = folder();
   box.create({ intermediates: true });
   const file = new File(box, name.replace(/[^\w.-]/gu, '_'));
   file.create();
-  file.write(bytes);
+  file.write(content);
   await shareAsync(file.uri, { mimeType: type, dialogTitle: 'Ouvrir ou partager' });
 }
 

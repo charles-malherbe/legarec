@@ -110,6 +110,10 @@ function Pages() {
       <Stack.Screen name="compte" options={{ title: 'Mon compte' }} />
       <Stack.Screen name="aide/index" options={{ title: 'Aide' }} />
       <Stack.Screen name="aide/[slug]" options={{ title: 'Aide' }} />
+      <Stack.Screen name="parametres/index" options={{ title: 'Paramètres' }} />
+      <Stack.Screen name="parametres/[section]" options={{ title: 'Paramètres' }} />
+      <Stack.Screen name="parametres/techniques/index" options={{ title: 'Paramètres techniques' }} />
+      <Stack.Screen name="parametres/techniques/[section]" options={{ title: 'Paramètres techniques' }} />
     </Stack>
   );
 }

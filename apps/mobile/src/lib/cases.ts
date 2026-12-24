@@ -47,12 +47,14 @@ const PAGES = new Set([
 ]);
 /** Their address says which part to show: kept, the anchor under the name `ancre`. */
 const WITH_PARTS = /^\/(?:compte|aide(?:\/[\w-]+)?)$/u;
+/** Paramètres, a section of it, and the same for Paramètres techniques. */
+const SETTINGS = /^\/parametres(?:\/techniques)?(?:\/(?!techniques$|modeles$|champs-de-fusion$)[\w-]+)?$/u;
 /** Where a link of the server leads in the application; null for a page that only the web portal has. */
 export function routeOf(href: string): string | null {
   const [path = ''] = href.split(/[?#]/u);
   if (WITH_PARTS.test(path)) return partsOf(href);
   if (/^\/(?:debiteurs|creanciers)\/(?!nouveau$|import$|modifier$)[\w-]+$/u.test(path)) return path;
-  return PAGES.has(path) ? path : null;
+  return PAGES.has(path) || SETTINGS.test(path) ? path : null;
 }
 function partsOf(href: string) {
   const [page = '', anchor] = href.split('#');

@@ -21,6 +21,10 @@ describe('links of the server', () => {
     ['/documents', '/documents'],
     ['/compte', '/compte'],
     ['/compte?onglet=securite', '/compte?onglet=securite'],
+    ['/parametres', '/parametres'],
+    ['/parametres/roles', '/parametres/roles'],
+    ['/parametres/techniques', '/parametres/techniques'],
+    ['/parametres/techniques/boites', '/parametres/techniques/boites'],
     ['/rapports', null],
     ['https://ailleurs.example/debiteurs/demo', null],
   ])('%s opens %s', (href, route) => expect(routeOf(href)).toBe(route));
