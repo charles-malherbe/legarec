@@ -10,6 +10,7 @@ import { failureText, useConfirm, useToast } from '../../ui/feedback';
 import { FormPage } from '../../ui/FormPage';
 import { Badge, Button, Card, Empty, Failure, Loading, Notice, Txt } from '../../ui/kit';
 import { ForDirector } from '../ForDirector';
+import { TemplatesCard } from '../templates/TemplatesCard';
 import { useKeepTyped } from '../useKeepTyped';
 import { AiJournalCard } from './AiJournalCard';
 import { AiSection } from './AiSection';
@@ -154,6 +155,7 @@ function Parts({ scope, id, data, form }: PartsProps) {
       {technical && <ServiceState page={id} data={data} />}
       {!technical && id === 'users' && <Accounts />}
       {!technical && id === 'kit' && <MediaKit />}
+      {!technical && id === 'modeles' && <TemplatesCard />}
       {technical && id === 'secrets' && <SecretsCard />}
       {technical && id === 'integrations' && <ServiceAccountsCard />}
       {technical && id === 'boites' && (
@@ -193,7 +195,7 @@ function Parts({ scope, id, data, form }: PartsProps) {
   );
 }
 /** The sections made of their own cards alone. */
-const KNOWN = new Set(['users', 'kit', 'boites', 'facturation']);
+const KNOWN = new Set(['users', 'kit', 'modeles', 'boites', 'facturation']);
 
 function BlockPart({ scope, id, block, form }: { scope: Scope; id: string; block: Block; form: SectionForm }) {
   if (block.id === 'call-hours' || block.id === 'send-hours') return <HoursCard block={block} form={form} />;

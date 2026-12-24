@@ -25,6 +25,10 @@ describe('links of the server', () => {
     ['/parametres/roles', '/parametres/roles'],
     ['/parametres/techniques', '/parametres/techniques'],
     ['/parametres/techniques/boites', '/parametres/techniques/boites'],
+    ['/parametres/champs-de-fusion', '/parametres/champs-de-fusion'],
+    ['/parametres/modeles?onglet=masques', '/parametres/modeles?onglet=masques'],
+    ['/parametres/modeles/amiable', '/parametres/modeles/amiable'],
+    ['/parametres/modeles/e-mails/password-reset', '/parametres/modeles/e-mails/password-reset'],
     ['/rapports', null],
     ['https://ailleurs.example/debiteurs/demo', null],
   ])('%s opens %s', (href, route) => expect(routeOf(href)).toBe(route));

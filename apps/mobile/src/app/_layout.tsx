@@ -112,6 +112,9 @@ function Pages() {
       <Stack.Screen name="aide/[slug]" options={{ title: 'Aide' }} />
       <Stack.Screen name="parametres/index" options={{ title: 'Paramètres' }} />
       <Stack.Screen name="parametres/[section]" options={{ title: 'Paramètres' }} />
+      <Stack.Screen name="parametres/champs-de-fusion" options={{ title: 'Champs de fusion' }} />
+      <Stack.Screen name="parametres/modeles/[id]" options={{ title: 'Modèle' }} />
+      <Stack.Screen name="parametres/modeles/e-mails/[id]" options={{ title: 'E-mail transactionnel' }} />
       <Stack.Screen name="parametres/techniques/index" options={{ title: 'Paramètres techniques' }} />
       <Stack.Screen name="parametres/techniques/[section]" options={{ title: 'Paramètres techniques' }} />
     </Stack>

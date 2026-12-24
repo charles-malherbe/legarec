@@ -64,8 +64,17 @@ import {
   shellData,
   smsData,
   staffSessionAnswer,
+  templateCreated,
+  templateDetail,
+  templateDraft,
+  templatePreviewAsked,
+  templateRender,
+  templatesData,
   ticketSent,
   totpSetup,
+  transactionalEmailDetail,
+  transactionalEmailPreview,
+  transactionalEmailsData,
   uncertainSendings,
 } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
@@ -79,6 +88,7 @@ import { composed } from '../features/sms/threads';
 import { nextStage, outcomeOf } from '../features/litigation/procedure';
 import { attempt } from '../features/settings/mailboxes';
 import { checkedScenario, draftOf, stepOf } from '../features/settings/scenarios';
+import { nextFileName, wordsOf, zonesOf } from '../features/templates/text';
 import { client } from '../lib/client';
 import { DEMO_ACCOUNTS, demoFetch } from './server';
 
@@ -531,6 +541,65 @@ describe('demonstration', () => {
       await expect(hub('techniques')).rejects.toMatchObject({ status: 403 });
       expect((await hub('firm')).canEdit).toBe(false);
       await expect(api(secretsData, '/secrets')).rejects.toMatchObject({ status: 403 });
+    });
+  });
+  describe('templates', () => {
+    const list = async () => (await api(templatesData, '/templates')).items;
+    const read = (id: string) => api(templateDetail, `/templates/${id}`);
+    it('reads every template and its preview', async () => {
+      await signIn('Gestionnaire de créances');
+      for (const { id } of await list()) {
+        const item = await read(id);
+        expect(item.canImport).toBe(false);
+        const render = await api(templateRender, `/templates/${id}/render?version=current&sample=${item.samples[0]!.id}&highlight=0`);
+        expect(render.segments.length > 0 || wordsOf(render.html)).toBeTruthy();
+      }
+      await expect(post('/templates/amiable/hide')).rejects.toMatchObject({ status: 403 });
+    });
+    it('writes a text, submits it, then publishes it', async () => {
+      await signIn('Responsable du recouvrement');
+      const item = await read('amiable');
+      const [zone] = item.zones.filter(({ singleLine }) => !singleLine);
+      const zones = { ...zonesOf(item), [zone!.name]: `${zone!.text}\n\nMerci de votre attention.` };
+      const sample = item.samples[0]!.id;
+      const draft = await api(templateDraft, '/templates/amiable/draft', { method: 'POST', body: { zones, sample, highlight: false } });
+      expect(wordsOf(draft.render!.html)).toContain('Merci de votre attention.');
+      await post('/templates/amiable/import', { fileName: nextFileName(item), zones });
+      expect(await read('amiable')).toMatchObject({ status: 'IMPORTED', pending: { accepted: true, fileName: nextFileName(item) } });
+      await api(nothing, '/templates/amiable/import', { method: 'DELETE' });
+      await post('/templates/amiable/import/undo');
+      await post('/templates/amiable/submit', { acknowledged: true });
+      expect((await read('amiable')).status).toBe('WAITING');
+      await signIn('Directeur');
+      await post('/templates/amiable/review', { approved: true, reason: '' });
+      expect(await read('amiable')).toMatchObject({ status: 'PUBLISHED', version: item.version + 1 });
+      expect(zonesOf(await read('amiable'))[zone!.name]).toContain('Merci de votre attention.');
+      const { id } = await api(templatePreviewAsked, '/templates/amiable/preview', { method: 'POST', body: { sample } });
+      expect((await download(`/templates/previews/${id}/file`)).type).toContain('pdf');
+    });
+    it('adds a template, hides it, shows it again and removes it', async () => {
+      const { id } = await api(templateCreated, '/templates', { method: 'POST', body: { name: 'Relance après appel', kind: 'SMS' } });
+      await expect(post('/templates', { name: 'relance après appel', kind: 'SMS' })).rejects.toMatchObject({ status: 409 });
+      await post(`/templates/${id}/hide`);
+      expect((await list()).find((item) => item.id === id)).toMatchObject({ hidden: true, custom: true });
+      await post(`/templates/${id}/show`);
+      await api(nothing, `/templates/${id}`, { method: 'DELETE' });
+      expect((await list()).some((item) => item.id === id)).toBe(false);
+    });
+    it('reads the e-mails that Legarec sends on its own, and brings the kit back', async () => {
+      const { items } = await api(transactionalEmailsData, '/transactional-emails');
+      const editable = items.find((item) => item.editable)!;
+      const path = `/transactional-emails/${editable.id}`;
+      expect(wordsOf((await api(transactionalEmailPreview, `${path}/preview`)).html).length).toBeGreaterThan(50);
+      const { source, version } = await api(transactionalEmailDetail, path);
+      await post(`${path}/import`, { fileName: 'essai.hbs', source });
+      expect((await api(transactionalEmailDetail, path)).status).toBe('IMPORTED');
+      await post(`${path}/submit`, { acknowledged: true });
+      await post(`${path}/review`, { approved: true, reason: '' });
+      expect((await api(transactionalEmailDetail, path)).version).toBe(version + 1);
+      await post(`${path}/restore`, {});
+      expect((await api(transactionalEmailDetail, path)).status).toBe('RESTORED');
+      await api(nothing, `${path}/import`, { method: 'DELETE' });
     });
   });
 });
