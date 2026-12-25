@@ -1977,7 +1977,7 @@ dependencies = [
 
 [[package]]
 name = "legarec-core"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -1986,7 +1986,7 @@ dependencies = [
 
 [[package]]
 name = "legarec-desktop"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "arboard",
  "keyring",

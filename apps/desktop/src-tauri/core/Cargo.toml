@@ -1,6 +1,6 @@
 [package]
 name = "legarec-core"
-version = "1.0.1"
+version = "1.0.2"
 description = "What the desktop application decides without a window: tested on any computer"
 edition.workspace = true
 rust-version.workspace = true

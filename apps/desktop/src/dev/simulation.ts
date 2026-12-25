@@ -16,7 +16,7 @@ export async function simulate(): Promise<void> {
   mockIPC(
     (command, args) => {
       calls.push({ command, args });
-      if (command === 'about') return { version: '1.0.1', mac, preferences: { doNotDisturb: false, startup: true } };
+      if (command === 'about') return { version: '1.0.2', mac, preferences: { doNotDisturb: false, startup: true } };
       if (command === 'current_call') return call;
       if (command === 'check_update') return null;
       if (command === 'notify') return true;
