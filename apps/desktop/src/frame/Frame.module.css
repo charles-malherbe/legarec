@@ -31,6 +31,10 @@
   padding: 0 var(--sp-3h);
   border: 0 !important;
 }
+/* The title bar keeps its height at every size of text: so does the brand. */
+:global(html[data-text-size]:not([data-text-size='100'])) .brand > * {
+  font-size: 16px;
+}
 /* After the three buttons of macOS. */
 .brand[data-mac] {
   padding-left: 84px;

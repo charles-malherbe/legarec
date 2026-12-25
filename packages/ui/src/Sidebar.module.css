@@ -479,6 +479,15 @@
   .root[data-desktop] {
     width: 100%;
   }
+  /* The title bar already has the brand; the bar grows with a large text. */
+  .root[data-desktop] .mobile {
+    height: auto;
+    min-height: 44px;
+    padding-block: var(--sp-1);
+  }
+  .root[data-desktop] .mobile .brand {
+    display: none;
+  }
   .root[data-desktop] .nav[data-open] {
     position: fixed;
     width: 300px;
