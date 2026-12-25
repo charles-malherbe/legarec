@@ -32,7 +32,7 @@ import { matches } from '../../lib/text';
 import { Sheet, failureText, useConfirm, useToast } from '../../ui/feedback';
 import { FormPage } from '../../ui/FormPage';
 import { Select, Toggle } from '../../ui/forms';
-import { Button, Card, Chips, Empty, Fact, Failure, Loading, Notice, Row, SearchField, Txt, css } from '../../ui/kit';
+import { Button, Card, Chips, css, Empty, Fact, Failure, Notice, PageOutline, Row, SearchField, Txt } from '../../ui/kit';
 
 type Data = z.infer<typeof composeData>;
 const HINTS: Record<ComposedChannel, string> = {
@@ -58,7 +58,7 @@ export default function Compose() {
   const [last, setLast] = useState(data);
   if (data && data !== last) setLast(data);
   const shown = data ?? last;
-  if (!shown) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <Loading />;
+  if (!shown) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <PageOutline />;
   if (!shown.recipients.length)
     return <Empty icon="file" title="Aucun dossier à traiter" text="Les courriers se rédigent depuis les dossiers qui vous sont attribués." />;
   return <Editor data={shown} group={group} onGroup={setGroup} fresh={!!data} failed={!!error} retry={() => void refetch()} />;

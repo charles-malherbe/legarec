@@ -20,7 +20,7 @@ import { openFile, type PickedFile } from '../lib/files';
 import { counted } from '../lib/groups';
 import { Progress } from '../ui/charts';
 import { useConfirm, useToast } from '../ui/feedback';
-import { Badge, Button, Card, css, Empty, Fact, Failure, Loading, Notice, Txt } from '../ui/kit';
+import { Badge, Button, Card, css, Empty, Fact, Failure, Notice, PageOutline, Txt } from '../ui/kit';
 
 const JOBS = '/enrichment/jobs';
 /** While a file is worked on, the page asks again; it never does otherwise. */
@@ -49,7 +49,7 @@ function Enrichment() {
   if (running !== following) setFollowing(running);
   const queries = useQueryClient();
   const toast = useToast();
-  if (!data) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <Loading />;
+  if (!data) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <PageOutline />;
   const send = async (file: PickedFile) => {
     try {
       const job = await api(enrichmentStarted, JOBS, { method: 'POST', file: await file.read() });

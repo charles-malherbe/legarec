@@ -72,6 +72,8 @@ Y restent sur le site :
 - **Après un appel** passé depuis un dossier, l'application propose de noter le résultat (`src/features/cases/AfterCall.tsx`) : fiche d'appel si le débiteur est à appeler aujourd'hui, note, échéancier ou paiement. Android ne dit pas si l'appel a eu lieu : rien n'est écrit sans la personne.
 - **Vibration légère** à la fin d'une action, à un refus et à la sélection par appui long (`src/lib/feel.ts`), selon les réglages du téléphone et sans autorisation.
 - **Notifications** (`src/lib/push.ts`) : proposées une fois sur la page Notifications, puis réglées dans Mon compte › Notifications, « Sur ce téléphone ». Elles arrivent même application fermée, et disent ce qui s'est passé, jamais qui, quel dossier ni combien. Toucher l'une d'elles ouvre la page Notifications, après le verrouillage s'il y a lieu. Elles suivent « Dans l'app » et « Ne pas déranger », et s'arrêtent dès que la session est fermée, ici ou depuis « Sessions actives ». **Rien n'arrive tant que le cabinet n'a pas de projet Firebase** : voir « Firebase » plus bas.
+- **Gestes** (`src/ui/SwipeRow.tsx`, `Sheet` dans `src/ui/feedback.tsx`) : une ligne de Débiteurs ou d'Appels glissée vers la gauche montre « Appeler » ; il faut encore le toucher. Le téléphone s'ouvre, avec le dossier ou la fiche d'appel dessous. Glisser ne déclenche jamais rien par lui-même, et un raccourci n'est jamais un envoi, un paiement ou un changement d'état. Un lecteur d'écran propose la même action sur la ligne. Une fenêtre se ferme en tirant son titre vers le bas.
+- **Vitesse** : React Compiler (`experiments.reactCompiler`) ne redessine que ce qui change ; il laisse de côté, sans le dire, un composant qui contient `try … finally` ou une valeur par défaut calculée. Une fiche ouverte depuis Débiteurs montre aussitôt ce que la liste sait déjà (`knownCase`), puis la forme du reste (`Outline`). **Un dossier n'est jamais lu avant d'être ouvert** : le serveur note qui le consulte.
 - **Hors connexion** (`src/features/Offline.tsx`) : un bandeau le dit ; au retour du réseau, ce qui est à l'écran est relu tout seul. Les compteurs et la cloche sont relus chaque minute quand l'application est devant, sans prolonger la session (`useShell`).
 
 ## Démonstration
@@ -80,7 +82,7 @@ Y restent sur le site :
 ## Construire
 `android/` est écrit par Expo à partir de `app.config.ts` : jamais modifié à la main, jamais dans Git.
 
-GitHub Actions (`.github/workflows/android.yml`) construit les deux applications sur chaque pull request qui touche `apps/mobile`, puis les parcourt sur un téléphone simulé (`infra/ci/android-parcours.mjs`). Artefacts : `legarec-real` et `legarec-demo` (à installer), `ecrans-…` (images). La vraie application n'y lit que la page de connexion : personne ne s'y connecte.
+GitHub Actions (`.github/workflows/android.yml`) construit les deux applications sur chaque pull request qui touche `apps/mobile`, puis les parcourt sur un téléphone simulé (`infra/ci/android-parcours.mjs`). Le travail `mesures` compare la démonstration à celle de la branche de départ, tour à tour sur la même machine (`infra/ci/android-mesures.mjs`) : ouverture, liste, recherche et fiche. Le tableau est sur la page de l'exécution ; il compare deux versions et ne dit rien d'un vrai téléphone. Artefacts : `legarec-real` et `legarec-demo` (à installer), `ecrans-…` (images). La vraie application n'y lit que la page de connexion : personne ne s'y connecte.
 
 Sur un poste avec Android Studio :
 

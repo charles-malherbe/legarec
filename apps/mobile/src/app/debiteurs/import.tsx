@@ -10,7 +10,7 @@ import { pickFiles, type PickedFile } from '../../lib/files';
 import { counted } from '../../lib/groups';
 import { failureText, useConfirm, useToast } from '../../ui/feedback';
 import { Select } from '../../ui/forms';
-import { Button, Card, css, Failure, Loading, Notice, Problem, Txt } from '../../ui/kit';
+import { Button, Card, css, Failure, Notice, PageOutline, Problem, Txt } from '../../ui/kit';
 
 /** The columns of the model, as the Director reads them. */
 const COLUMN_LABELS: Record<ImportColumn, string> = {
@@ -51,7 +51,7 @@ export default function ImportPage() {
   const [failed, setFailed] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ created: number; pending: number } | null>(null);
-  if (!data) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <Loading />;
+  if (!data) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <PageOutline />;
   const creditorId = data.creditors.find(({ id }) => id === chosen)?.id ?? '';
   const creditor = companyName(data.creditors.find(({ id }) => id === creditorId)?.name);
   const analyse = async (next: PickedFile | null, forCreditor: string) => {

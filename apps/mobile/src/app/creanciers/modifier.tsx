@@ -22,7 +22,7 @@ import { useApi, useChange } from '../../lib/data';
 import { Sheet, failureText, useConfirm, useToast } from '../../ui/feedback';
 import { FormPage } from '../../ui/FormPage';
 import { Toggle } from '../../ui/forms';
-import { Button, Card, Failure, Loading, Notice, Txt } from '../../ui/kit';
+import { Button, Card, Failure, Notice, PageOutline, Txt } from '../../ui/kit';
 
 const contactsOf = (file: CreditorFile): ContactText[] => (file.contacts.length ? file.contacts : [{ ...EMPTY_CONTACT, isMain: true }]);
 const digits = (siren: string) => siren.replace(/\s/gu, '');
@@ -33,7 +33,7 @@ export default function ChangeCreditorPage() {
   const file = useApi(creditorFile, `/creditors/${encodeURIComponent(id)}/file`);
   const error = choices.error ?? file.error;
   if (choices.data && file.data) return <Change key={file.data.id} file={file.data} managers={choices.data.managers} />;
-  if (!error) return <Loading />;
+  if (!error) return <PageOutline />;
   const retry = () => {
     void choices.refetch();
     void file.refetch();

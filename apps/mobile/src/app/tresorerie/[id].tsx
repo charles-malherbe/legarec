@@ -11,17 +11,17 @@ import {
 } from '@legarec/contracts';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
 import { Payments } from '../../features/accounting/Payments';
 import { RemittanceFacts, RemittanceRowLine } from '../../features/accounting/RemittanceLines';
 import { dayOfBatch, isMade } from '../../features/accounting/treasury';
 import { handOver } from '../../features/billing/handOver';
 import { Allowed, Page } from '../../features/Page';
+import { Shortened } from '../../features/Shortened';
 import { useApi, useChange } from '../../lib/data';
 import { counted } from '../../lib/groups';
 import { usePreparedPdf } from '../../lib/usePreparedPdf';
 import { Sheet, useConfirm, useToast } from '../../ui/feedback';
-import { Badge, Button, Card, Fact, Failure, Loading } from '../../ui/kit';
+import { Badge, Button, Card, Fact, Failure, PageOutline } from '../../ui/kit';
 
 export default function BatchPage() {
   return (
@@ -41,7 +41,7 @@ function Batch() {
   const toast = useToast();
   const { prepare, pending } = usePreparedPdf();
   const [opened, setOpened] = useState('');
-  if (!data) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <Loading />;
+  if (!data) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <PageOutline />;
   const open = data.rows.find((row) => row.creditorId === opened);
   const index = all.findIndex((item) => item.id === id);
   const statement = (row: RemittanceRow) => {
@@ -94,11 +94,10 @@ function Batch() {
         {!paid && <Button icon="check" label="Marquer comme versés" onPress={markPaid} />}
       </Card>
       <Card title="Créanciers">
-        <View>
-          {data.rows.map((row, position) => (
-            <RemittanceRowLine key={row.creditorId} row={row} last={position === data.rows.length - 1} onPress={() => setOpened(row.creditorId)} />
-          ))}
-        </View>
+        <Shortened
+          items={data.rows}
+          row={(row, last) => <RemittanceRowLine key={row.creditorId} row={row} last={last} onPress={() => setOpened(row.creditorId)} />}
+        />
       </Card>
       {open && (
         <Sheet

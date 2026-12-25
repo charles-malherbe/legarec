@@ -9,7 +9,7 @@ import { useShell } from '../lib/data';
 import { open } from '../lib/open';
 import { clear } from '../lib/push';
 import { PhoneNoticesOffer } from '../features/account/PhoneNotices';
-import { Badge, Button, Card, css, Empty, Failure, Icon, Loading, Row, Txt } from '../ui/kit';
+import { Badge, Button, Card, css, Empty, Failure, Icon, PageOutline, Row, Txt } from '../ui/kit';
 import type { IconName } from '../ui/icons';
 
 const ICON: Record<Notification['kind'], IconName> = { PAYMENT: 'euro', MESSAGE: 'message', DEADLINE: 'scale', CREDITOR: 'building', SYSTEM: 'bell' };
@@ -22,7 +22,7 @@ export default function Notifications() {
     mutationFn: (ids: string[]) => api(z.undefined(), '/notifications/read', { method: 'POST', body: { ids } }),
     onSettled: () => client.invalidateQueries({ queryKey: ['/shell'] }),
   });
-  if (isPending) return <Loading />;
+  if (isPending) return <PageOutline />;
   if (!data) return <Failure error={error} onRetry={() => void refetch()} />;
   const unread = data.notifications.filter((item) => item.unread).map((item) => item.id);
   return (

@@ -36,7 +36,7 @@ import { useDebounced } from '../../lib/useDebounced';
 import { useConfirm, useToast } from '../../ui/feedback';
 import { FormPage } from '../../ui/FormPage';
 import { DateField, Select, Toggle } from '../../ui/forms';
-import { Button, Card, Empty, Fact, Failure, Field, Loading, Notice, Problem, Txt } from '../../ui/kit';
+import { Button, Card, Empty, Fact, Failure, Field, Notice, PageOutline, Problem, Txt } from '../../ui/kit';
 
 type Kind = NewCase['kind'];
 type Errors = Record<string, string | undefined>;
@@ -77,7 +77,7 @@ const errorsOf = (issues: readonly { path: readonly PropertyKey[]; message: stri
 /** Opens a case: a debtor, their coordinates and their unpaid invoices (validated proposal 2). */
 export default function NewCasePage() {
   const { data, error, refetch } = useApi(caseChoices, '/cases/choices');
-  if (!data) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <Loading />;
+  if (!data) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <PageOutline />;
   if (!data.creditors.length) return <Empty icon="building" title="Aucun créancier" text="Ajoutez un créancier pour lui confier des dossiers." />;
   return <Form choices={data} />;
 }

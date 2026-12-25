@@ -8,7 +8,7 @@ import { PlanSheet } from '../../features/plans/PlanSheet';
 import { Signature } from '../../features/plans/SignatureProof';
 import { usePlanActions } from '../../features/plans/usePlanActions';
 import { useApi } from '../../lib/data';
-import { Badge, Button, Card, css, Empty, Fact, Failure, Loading, Row, Txt } from '../../ui/kit';
+import { Badge, Button, Card, css, Empty, Fact, Failure, PageOutline, Row, Txt } from '../../ui/kit';
 
 /** What a plan says of its life: the version it replaced, its expiry before signature, its end. */
 const factsOf = (plan: PaymentPlan) =>
@@ -26,7 +26,7 @@ export default function Plan() {
   const { data, error, isPending, isRefetching, refetch } = useApi(plansData, '/payment-plans');
   const { remind, notify, cancel, discard } = usePlanActions();
   const [revising, setRevising] = useState(false);
-  if (isPending) return <Loading />;
+  if (isPending) return <PageOutline />;
   if (!data) return <Failure error={error} onRetry={() => void refetch()} />;
   const plan = data.plans.find((item) => item.id === id);
   if (!plan) return <Empty title="Échéancier introuvable" text="Il a été supprimé ou n’est plus suivi par vous." />;

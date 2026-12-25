@@ -2,6 +2,7 @@ import { canAccessBilling, caseChoices, caseList, depositsData, directs, fullNam
 import { router, useLocalSearchParams } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { openCase } from '../../features/cases/open';
 import { Chosen } from '../../features/Chosen';
 import { PagedList } from '../../features/PagedList';
 import { useGroupActions } from '../../features/portfolio/useGroupActions';
@@ -15,6 +16,7 @@ import { useDebounced } from '../../lib/useDebounced';
 import { failureText, Sheet, useToast } from '../../ui/feedback';
 import { Select } from '../../ui/forms';
 import { Badge, Button, Chips, css, Icon, Notice, SearchField, Txt } from '../../ui/kit';
+import { spokenShortcut, SwipeRow, type Shortcut } from '../../ui/SwipeRow';
 import { useColors } from '../../ui/theme';
 
 const FILTERS: { value: CaseFilter; label: string }[] = [
@@ -101,13 +103,9 @@ export default function Cases() {
   const exportList = async (format: 'xlsx' | 'csv') => {
     setPanel(null);
     setExporting(true);
-    try {
-      await openFile(`/cases/export?${new URLSearchParams(asked).toString()}${format === 'csv' ? '&format=csv' : ''}`, { query: search });
-    } catch (error) {
-      toast({ tone: 'danger', message: failureText(error) });
-    } finally {
-      setExporting(false);
-    }
+    const path = `/cases/export?${new URLSearchParams(asked).toString()}${format === 'csv' ? '&format=csv' : ''}`;
+    await openFile(path, { query: search }).catch((error: unknown) => toast({ tone: 'danger', message: failureText(error) }));
+    setExporting(false);
   };
   const go = (path: '/debiteurs/nouveau' | '/debiteurs/import' | '/depots') => {
     setPanel(null);
@@ -274,13 +272,16 @@ const CaseLine = memo(function CaseLine(props: {
   const colors = useColors();
   const name = debtorName(item);
   const delay = late(item.daysLate);
-  return (
+  const shortcut: Shortcut | undefined =
+    selected === null && item.canAct ? { label: 'Appeler', icon: 'phone', onPress: () => openCase(item.id, { call: true }) } : undefined;
+  const line = (
     <Pressable
+      {...spokenShortcut(shortcut)}
       accessibilityRole={selected === null ? 'button' : 'checkbox'}
       accessibilityState={selected === null ? undefined : { checked: selected, disabled }}
       accessibilityLabel={[name, euros(item.amount), item.statusLabel, delay].filter(Boolean).join(', ')}
       disabled={disabled}
-      onPress={() => (selected === null ? router.push({ pathname: '/debiteurs/[id]', params: { id: item.id } }) : onSelect?.(item.id))}
+      onPress={() => (selected === null ? openCase(item.id) : onSelect?.(item.id))}
       onLongPress={
         onSelect &&
         (() => {
@@ -317,4 +318,5 @@ const CaseLine = memo(function CaseLine(props: {
       </View>
     </Pressable>
   );
+  return shortcut ? <SwipeRow shortcut={shortcut}>{line}</SwipeRow> : line;
 });

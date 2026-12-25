@@ -8,13 +8,13 @@ import { SmsComposer } from '../../features/sms/SmsComposer';
 import { STATUS } from '../../features/sms/threads';
 import { useApi, useChange } from '../../lib/data';
 import { useConfirm, useToast } from '../../ui/feedback';
-import { Badge, Button, Card, css, Empty, Fact, Failure, Loading, Notice, Txt } from '../../ui/kit';
+import { Badge, Button, Card, css, Empty, Fact, Failure, Notice, PageOutline, Txt } from '../../ui/kit';
 import { useColors } from '../../ui/theme';
 
 export default function SmsConversation() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, error, isPending, refetch } = useApi(smsData, '/sms');
-  if (isPending) return <Loading />;
+  if (isPending) return <PageOutline />;
   if (!data) return <Failure error={error} onRetry={() => void refetch()} />;
   const thread = data.threads.find((item) => item.id === id);
   if (!thread) return <Empty title="Conversation introuvable" text="Elle ne fait plus partie des conversations récentes." />;

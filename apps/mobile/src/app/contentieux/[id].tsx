@@ -7,14 +7,14 @@ import { EditProcedure } from '../../features/litigation/EditProcedure';
 import { CONSENT, nameOf, nextStage, stageLabel } from '../../features/litigation/procedure';
 import { useProcedure } from '../../features/litigation/useProcedure';
 import { useApi } from '../../lib/data';
-import { Button, Card, css, Empty, Fact, Failure, Loading, Txt } from '../../ui/kit';
+import { Button, Card, css, Empty, Fact, Failure, PageOutline, Txt } from '../../ui/kit';
 
 export default function Procedure() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, error, isPending, refetch } = useApi(litigationData, '/litigation');
   const { advance, close, consent } = useProcedure();
   const [editing, setEditing] = useState(false);
-  if (isPending) return <Loading />;
+  if (isPending) return <PageOutline />;
   if (!data) return <Failure error={error} onRetry={() => void refetch()} />;
   const item = data.cases.find((entry) => entry.id === id);
   if (!item) return <Empty title="Procédure introuvable" text="Ce dossier n’est plus en contentieux." />;

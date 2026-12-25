@@ -1,12 +1,14 @@
-import { caseDetail, DELIVERY_LABELS, fullName, type CaseDetail, type Exchange, type exchangeChannel } from '@legarec/contracts';
+import { caseDetail, DELIVERY_LABELS, fullName, type CaseDetail, type CaseListItem, type Exchange, type exchangeChannel } from '@legarec/contracts';
+import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import type { z } from 'zod';
 import { debtorName, late, STATUS_TONE } from '../../lib/cases';
 import { useApi } from '../../lib/data';
 import type { IconName } from '../../ui/icons';
-import { Badge, Button, Card, Chips, css, Empty, Fact, Failure, Icon, Loading, Row, Txt } from '../../ui/kit';
+import { useToast } from '../../ui/feedback';
+import { Badge, Button, Card, Chips, css, Empty, Fact, Failure, Icon, Outline, PageOutline, Row, Txt } from '../../ui/kit';
 import { AccessCode } from './AccessCode';
 import { CaseActions, CasePanel, type Panel } from './Actions';
 import { AfterCall, useCallBack } from './AfterCall';
@@ -16,6 +18,7 @@ import { Comments } from './Comments';
 import { Contacts, CreditorRequests } from './Contacts';
 import { Documents } from './Documents';
 import { Invoices, Payments } from './Money';
+import { knownCase, takeCall } from './open';
 import { exact } from './shared';
 
 type Tab = 'overview' | 'invoices' | 'plan' | 'exchanges' | 'comments' | 'documents' | 'history' | 'contacts';
@@ -23,10 +26,42 @@ type Tab = 'overview' | 'invoices' | 'plan' | 'exchanges' | 'comments' | 'docume
 export default function Case() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, isPending, isRefetching, error, refetch } = useApi(caseDetail, `/cases/${encodeURIComponent(id)}`);
-  if (isPending) return <Loading />;
+  const client = useQueryClient();
+  const [known] = useState(() => knownCase(client, id));
+  // Left before it was read: nothing is dialled later.
+  useEffect(() => () => void takeCall(id), [id]);
+  if (isPending)
+    return known ? (
+      <View style={[css.page, { paddingHorizontal: 0 }]}>
+        <View style={{ paddingHorizontal: 16 }}>
+          <Heading item={known} />
+        </View>
+        <Outline />
+      </View>
+    ) : (
+      <PageOutline />
+    );
   if (!data) return <Failure error={error} onRetry={() => void refetch()} />;
   // Another debtor is another view: no tab follows from one to the next.
   return <CaseView key={data.id} data={data} refreshing={isRefetching} refresh={() => void refetch()} />;
+}
+
+/** Who it is about: known from the list, then from the case. */
+function Heading({ item }: { item: CaseListItem }) {
+  const delay = late(item.daysLate);
+  return (
+    <View style={{ gap: 6 }}>
+      <Txt kind="title">{debtorName(item)}</Txt>
+      <Txt kind="small" selectable>
+        {item.reference} · {item.identifier}
+      </Txt>
+      <View style={css.wrap}>
+        <Badge label={item.statusLabel} tone={STATUS_TONE[item.status]} />
+        {item.companyCeased && <Badge label="Entreprise cessée" tone="danger" />}
+        {delay && <Txt kind="small">{delay}</Txt>}
+      </View>
+    </View>
+  );
 }
 
 function CaseView({ data, refreshing, refresh }: { data: CaseDetail; refreshing: boolean; refresh: () => void }) {
@@ -35,21 +70,17 @@ function CaseView({ data, refreshing, refresh }: { data: CaseDetail; refreshing:
   const { back, forget, dial } = useCallBack();
   const phones = data.contacts.filter((item) => item.kind === 'PHONE');
   const phone = (phones.find((item) => item.primary) ?? phones[0])?.value ?? data.mainContact.phone;
-  const delay = late(data.daysLate);
+  const toast = useToast();
+  const callAsked = useEffectEvent(() => {
+    if (!takeCall(data.id) || !data.canAct) return;
+    if (phone) dial(phone);
+    else toast({ tone: 'info', message: 'Aucun numéro de téléphone dans ce dossier.' });
+  });
+  useEffect(() => callAsked(), []);
   return (
     <ScrollView contentContainerStyle={[css.page, { paddingHorizontal: 0 }]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
       <View style={{ paddingHorizontal: 16, gap: 12 }}>
-        <View style={{ gap: 6 }}>
-          <Txt kind="title">{debtorName(data)}</Txt>
-          <Txt kind="small" selectable>
-            {data.reference} · {data.identifier}
-          </Txt>
-          <View style={css.wrap}>
-            <Badge label={data.statusLabel} tone={STATUS_TONE[data.status]} />
-            {data.companyCeased && <Badge label="Entreprise cessée" tone="danger" />}
-            {delay && <Txt kind="small">{delay}</Txt>}
-          </View>
-        </View>
+        <Heading item={data} />
         <CaseAlerts data={data} open={setPanel} />
         {data.canAct && <CaseActions data={data} phone={phone} dial={dial} open={setPanel} />}
       </View>
