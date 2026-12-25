@@ -77,6 +77,15 @@ pub fn ready(window: WebviewWindow) {
     windows::ready(&window);
 }
 
+/// Where the button « Agrandir » is drawn, in pixels of the screen: Windows 11 offers its arrangements of windows there.
+#[tauri::command]
+pub fn place_maximize(window: WebviewWindow, place: [i32; 4]) {
+    #[cfg(windows)]
+    crate::snap::place(&window, place);
+    #[cfg(not(windows))]
+    let _ = (window, place);
+}
+
 /// The colour of the page, seen for an instant while a window grows: that of the theme, never white.
 #[tauri::command]
 pub fn paint(window: WebviewWindow, red: u8, green: u8, blue: u8) {

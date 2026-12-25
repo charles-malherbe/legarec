@@ -7,6 +7,8 @@ mod notices;
 mod preferences;
 mod shortcuts;
 mod signals;
+#[cfg(windows)]
+mod snap;
 mod state;
 mod update;
 mod vault;
@@ -66,6 +68,7 @@ pub fn run() {
             commands::open_file,
             commands::show_file,
             commands::print_page,
+            commands::place_maximize,
             commands::open_external,
             commands::notify,
             commands::open_case,

@@ -24,6 +24,48 @@ if ($app.HasExited) { throw "The application closed by itself ($($app.ExitCode))
 if (-not $app.Responding) { throw 'The application does not respond' }
 if ($app.MainWindowTitle -notlike '*Legarec*') { throw "Unexpected window: « $($app.MainWindowTitle) »" }
 
+# Windows 11: the button « Agrandir » of the page is known by the system, which offers its arrangements of windows over it.
+Add-Type @'
+using System; using System.Text; using System.Runtime.InteropServices;
+public static class Desk {
+  [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
+  [StructLayout(LayoutKind.Sequential)] public struct Point { public int X, Y; }
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Rect rect);
+  [DllImport("user32.dll")] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string kind, string name);
+  [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(Point point);
+  [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr window);
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, uint data, UIntPtr extra);
+}
+'@
+if ([Environment]::OSVersion.Version.Build -ge 22000) {
+  [Desk]::SetProcessDPIAware() | Out-Null
+  [Desk]::SetForegroundWindow($app.MainWindowHandle) | Out-Null
+  $over = [Desk]::FindWindowEx($app.MainWindowHandle, [IntPtr]::Zero, 'LEGAREC_MAXIMIZE', $null)
+  if ($over -eq [IntPtr]::Zero) { throw 'Windows does not know the button « Agrandir »' }
+  $place = New-Object Desk+Rect
+  [Desk]::GetWindowRect($over, [ref]$place) | Out-Null
+  $middle = New-Object Desk+Point
+  $middle.X = ($place.Left + $place.Right) / 2
+  $middle.Y = ($place.Top + $place.Bottom) / 2
+  Write-Host "« Agrandir »: $($place.Left), $($place.Top), $($place.Right), $($place.Bottom)"
+  [Desk]::SetCursorPos($middle.X - 200, $middle.Y + 200) | Out-Null
+  Start-Sleep -Milliseconds 300
+  foreach ($step in 6..0) { [Desk]::SetCursorPos($middle.X - $step, $middle.Y) | Out-Null; [Desk]::mouse_event(1, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60 }
+  Start-Sleep -Seconds 2
+  Save-Screen 'dispositions'
+  if ([Desk]::WindowFromPoint($middle) -ne $over) { Write-Host '::warning::Another window lies over the button « Agrandir »' }
+  $before = [Desk]::IsZoomed($app.MainWindowHandle)
+  [Desk]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+  Start-Sleep -Milliseconds 80
+  [Desk]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+  Start-Sleep -Seconds 2
+  Save-Screen 'agrandie'
+  if ([Desk]::IsZoomed($app.MainWindowHandle) -eq $before) { throw 'A click on « Agrandir » does nothing' }
+}
+
 # A second start brings the first one forward and leaves.
 $second = Start-Process $program.FullName -PassThru
 if (-not $second.WaitForExit(15000)) { throw 'A second copy stays open' }

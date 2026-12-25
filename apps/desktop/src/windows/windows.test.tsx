@@ -12,6 +12,7 @@ import { CasePane } from '../frame/CasePane';
 import { DesktopFrame } from '../frame/DesktopFrame';
 import { hasCasePane } from '../frame/pane';
 import { SidePane } from '../frame/SidePane';
+import { WindowControls } from '../frame/WindowControls';
 import { installHost } from '../native/host';
 import { answerOf, answers, asked, forgetNative, say } from '../testing/native';
 import { CallWindow } from './CallWindow';
@@ -121,6 +122,21 @@ describe('the pages of the application', () => {
     });
     expect(screen.queryByRole('complementary', { name: 'Suivi du dossier' })).toBeNull();
     expect(screen.getByText('Historique de la procédure')).toBeVisible();
+  });
+});
+
+describe('the button « Agrandir » on Windows 11', () => {
+  it('is known by the system, which says what the mouse does there', () => {
+    render(<WindowControls mac={false} />);
+    expect(commands('place_maximize')[0]).toEqual({ place: [0, 0, 0, 0] });
+    act(() => say('maximize', 'hover'));
+    expect(screen.getByRole('button', { name: 'Agrandir' })).toHaveAttribute('data-mouse', 'hover');
+    act(() => say('maximize', ''));
+    expect(screen.getByRole('button', { name: 'Agrandir' })).not.toHaveAttribute('data-mouse');
+  });
+  it('is that of macOS on a Mac', () => {
+    render(<WindowControls mac />);
+    expect(commands('place_maximize')).toHaveLength(0);
   });
 });
 

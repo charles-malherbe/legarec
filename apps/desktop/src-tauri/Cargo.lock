@@ -2008,6 +2008,7 @@ dependencies = [
  "tauri-plugin-window-state",
  "tokio",
  "windows",
+ "windows-version",
 ]
 
 [[package]]

@@ -32,6 +32,7 @@ const tell = (command: string, args?: Record<string, unknown>) => void invoke(co
 export const native = {
   about: () => invoke<About>('about'),
   ready: () => tell('ready'),
+  placeMaximize: (place: [number, number, number, number]) => tell('place_maximize', { place }),
   paint: ([red, green, blue]: [number, number, number]) => tell('paint', { red, green, blue }),
   /** Null when the person gives up in « Enregistrer sous ». */
   saveFile: (name: string, content: Uint8Array) => invoke<Saved | null>('save_file', content, { headers: { 'x-name': encodeURIComponent(name) } }),
