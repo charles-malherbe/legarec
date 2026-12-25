@@ -51,4 +51,9 @@ Les écrans restent ceux de l'espace ; le site n'est pas modifié. Quatre moyens
 2. Prendre les deux fichiers de l'exécution GitHub et les mettre dans une version (« release ») GitHub.
 3. Mettre leurs adresses dans `DESKTOP` (`apps/espace/src/features/application/ApplicationPage.tsx`) : les boutons de `/app` s'activent.
 
-**Mises à jour automatiques** : éteintes tant que `src-tauri/update-key.pub` est vide. Le cabinet crée la paire de clés sur son propre ordinateur (`pnpm --filter @legarec/desktop tauri signer generate`), garde la clé privée et son mot de passe hors de Git, de GitHub et du serveur, et met la clé publique dans ce fichier. Chaque version est alors signée sur cet ordinateur, et décrite par `latest.json` dans la version GitHub `bureau`. La clé perdue, les postes déjà installés ne se mettent plus à jour seuls.
+**Mises à jour automatiques** : éteintes tant que `src-tauri/update-key.pub` est vide. Chaque poste lit `latest.json` dans la version GitHub `bureau`, vingt secondes après l'ouverture puis toutes les six heures, et n'installe qu'un fichier signé par la clé du cabinet pour ce numéro de version exact (`requireSignedVersion`) : personne ne peut faire passer une ancienne version pour une nouvelle.
+1. **Une seule fois**, sur l'ordinateur du cabinet (Node nécessaire) : `npx @tauri-apps/cli@2.13.1 signer generate -w legarec-mises-a-jour.key`. Garder le fichier `.key` et son mot de passe hors de Git, de GitHub et du serveur, avec une copie sûre. Seul le contenu de `legarec-mises-a-jour.key.pub` va dans `src-tauri/update-key.pub`.
+2. **À chaque version**, une fois ses fichiers publiés dans `bureau-v<version>` : `node signer-bureau.mjs <version> legarec-mises-a-jour.key` (`scripts/signer-bureau.mjs`, à copier seul sur cet ordinateur). Il télécharge les fichiers publiés, les signe et écrit `latest.json`, sans aucun secret.
+3. Mettre ce `latest.json` dans la version GitHub `bureau` : les postes se voient proposer la mise à jour.
+
+Une version installée avant la clé ne se met pas à jour seule : chaque poste installe une dernière fois l'application à la main. La clé perdue, les postes déjà installés ne se mettent plus à jour seuls.

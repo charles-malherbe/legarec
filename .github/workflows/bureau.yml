@@ -46,7 +46,9 @@ jobs:
             runner: macos-15-intel
             targets: aarch64-apple-darwin x86_64-apple-darwin
             options: --target universal-apple-darwin --bundles app,dmg
-            files: apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+            files: |
+              apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+              apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.app.tar.gz
     defaults:
       run:
         shell: bash
@@ -62,6 +64,13 @@ jobs:
       - run: rustup toolchain install stable --profile minimal --component clippy && rustup default stable && rustup target add ${{ matrix.targets }}
       - run: pnpm install --frozen-lockfile --filter '@legarec/desktop...'
       - run: pnpm --filter @legarec/desktop exec tauri build --ci ${{ matrix.options }} -- --locked
+      # What an update installs on a Mac: the application itself, without its disk image. Signed later, on the computer of
+      # the firm (scripts/signer-bureau.mjs).
+      - if: matrix.system == 'mac'
+        working-directory: apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle
+        run: |
+          image=$(basename dmg/*.dmg .dmg)
+          COPYFILE_DISABLE=1 tar -czf "dmg/$image.app.tar.gz" -C macos Legarec.app
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: legarec-${{ matrix.system }}

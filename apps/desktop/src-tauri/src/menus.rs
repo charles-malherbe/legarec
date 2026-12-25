@@ -45,7 +45,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
         .separator()
         .items(&[&quiet, &startup])
         .separator()
-        .item(&entry(app, "quit", "Quitter Legarec")?)
+        .items(&[&entry(app, "do:update", "Rechercher une mise à jour…")?, &entry(app, "quit", "Quitter Legarec")?])
         .build()?;
     TrayIconBuilder::with_id(TRAY)
         .icon(tray_picture()?)
