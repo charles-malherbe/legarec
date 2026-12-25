@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="legarec_widget_name">À traiter</string>
+  <string name="legarec_widget_description">Les relances du jour et les dépôts à valider, sans nom ni montant.</string>
+  <string name="legarec_widget_read">Lu à %1$s</string>
+  <string name="legarec_widget_open">Ouvrez Legarec pour lire les chiffres du jour.</string>
+  <plurals name="legarec_widget_reminders">
+    <item quantity="one">relance du jour</item>
+    <item quantity="other">relances du jour</item>
+  </plurals>
+  <plurals name="legarec_widget_deposits">
+    <item quantity="one">dépôt à valider</item>
+    <item quantity="other">dépôts à valider</item>
+  </plurals>
+  <!-- nuit, marine and or of packages/tokens, held equal by widget.test.ts. -->
+  <color name="legarec_widget_nuit">#001B4D</color>
+  <color name="legarec_widget_marine">#002B74</color>
+  <color name="legarec_widget_or">#FCBE03</color>
+  <dimen name="legarec_widget_radius">20dp</dimen>
+</resources>

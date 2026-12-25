@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- nuit and bleu-pale of the dark theme. -->
+  <color name="legarec_widget_nuit">#071028</color>
+  <color name="legarec_widget_marine">#1B2A4A</color>
+</resources>
