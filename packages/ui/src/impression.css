@@ -1,0 +1,32 @@
+/* The paper: only the pages made ready by impression.ts, each one alone on its sheet, without the margins of the browser. */
+[data-print] {
+  display: none;
+}
+@media print {
+  @page {
+    margin: 0;
+  }
+  html:has([data-print]),
+  html:has([data-print]) body {
+    height: auto !important;
+    overflow: visible !important;
+    background: none !important;
+  }
+  body:has(> [data-print]) > :not([data-print]) {
+    display: none !important;
+  }
+  [data-print] {
+    display: block;
+  }
+  [data-print] img {
+    display: block;
+    /* A hair under the sheet: a page rounded up would push a blank one after it. */
+    width: 99%;
+    margin: 0 auto;
+    break-inside: avoid;
+    break-after: page;
+  }
+  [data-print] img:last-child {
+    break-after: auto;
+  }
+}

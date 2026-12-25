@@ -445,6 +445,13 @@ export function LibraryPage() {
           }
         />
         <Bouton variant="secondary" label="Afficher un toast" onPress={() => toast({ message: 'Exemple de message.', undo: () => undefined })} />
+        <Bouton
+          variant="secondary"
+          label="Afficher un toast à deux actions"
+          onPress={() =>
+            toast({ message: 'Exemple de fichier.', action: { label: 'Ouvrir', run: () => undefined }, more: { label: 'Afficher', run: () => undefined } })
+          }
+        />
       </Group>
       <SuggestionIA
         title="Suggestion de l’IA"

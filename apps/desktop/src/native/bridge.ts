@@ -11,6 +11,11 @@ export interface Preferences {
   doNotDisturb: boolean;
   startup: boolean;
 }
+/** A file just written, known by its place among the others: a screen never handles a path. */
+export interface Saved {
+  id: number;
+  downloads: boolean;
+}
 export interface Call {
   caseId: string;
   name: string;
@@ -27,13 +32,18 @@ const tell = (command: string, args?: Record<string, unknown>) => void invoke(co
 export const native = {
   about: () => invoke<About>('about'),
   ready: () => tell('ready'),
+  placeMaximize: (place: [number, number, number, number]) => tell('place_maximize', { place }),
   paint: ([red, green, blue]: [number, number, number]) => tell('paint', { red, green, blue }),
-  saveFile: (name: string, content: Uint8Array) => invoke<string>('save_file', content, { headers: { 'x-name': encodeURIComponent(name) } }),
-  openFile: (name: string) => tell('open_file', { name }),
+  /** Null when the person gives up in « Enregistrer sous ». */
+  saveFile: (name: string, content: Uint8Array) => invoke<Saved | null>('save_file', content, { headers: { 'x-name': encodeURIComponent(name) } }),
+  openFile: (id: number) => tell('open_file', { id }),
+  showFile: (id: number) => tell('show_file', { id }),
+  print: () => invoke<void>('print_page'),
   openExternal: (url: string) => tell('open_external', { url }),
   notify: (title: string, body: string) => invoke<boolean>('notify', { title, body }),
   openCase: (key: string) => tell('open_case', { key }),
   openPage: (page: string) => tell('open_page', { page }),
+  takePage: () => invoke<string | null>('take_page'),
   dismiss: () => tell('dismiss'),
   fit: (height: number) => tell('fit', { height }),
   tellWindows: (channel: string) => tell('tell', { channel }),

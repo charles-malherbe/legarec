@@ -34,10 +34,17 @@ fn changed(app: &AppHandle) {
 }
 
 pub fn toggle_quiet(app: &AppHandle) {
+    keep(app, |preferences| preferences.do_not_disturb = !preferences.do_not_disturb);
+}
+pub fn toggle_ask_where(app: &AppHandle) {
+    keep(app, |preferences| preferences.ask_where = !preferences.ask_where);
+}
+
+fn keep(app: &AppHandle, change: impl FnOnce(&mut Preferences)) {
     let kept = {
         let state = app.state::<App>();
         let mut preferences = lock(&state.preferences);
-        preferences.do_not_disturb = !preferences.do_not_disturb;
+        change(&mut preferences);
         *preferences
     };
     if let (Some(path), Ok(text)) = (file(app), serde_json::to_vec(&kept)) {

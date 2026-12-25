@@ -74,10 +74,14 @@ function useSavedFiles(): void {
   const toast = useToast();
   useEffect(
     () =>
-      onSaved((name) =>
+      onSaved((file) =>
         toast(
-          name
-            ? { message: 'Fichier enregistré dans Téléchargements.', action: { label: 'Ouvrir', run: () => native.openFile(name) } }
+          file
+            ? {
+                message: file.downloads ? 'Fichier enregistré dans Téléchargements.' : 'Fichier enregistré.',
+                action: { label: 'Ouvrir', run: () => native.openFile(file.id) },
+                more: { label: 'Afficher dans le dossier', run: () => native.showFile(file.id) },
+              }
             : { message: 'Le fichier n’a pas pu être enregistré. Vérifiez l’espace libre du disque.', tone: 'danger' },
         ),
       ),
@@ -116,7 +120,16 @@ function useMenus(refresh: () => void): void {
     };
   });
   useEffect(() => onNative<string>('do', (action) => act.current(action)), []);
-  useEffect(() => onNative<string>('go', (page) => void navigate(page)), [navigate]);
+  // Asked before this window could listen (a link that starts the application, a sign-in still to do), the page waited.
+  useEffect(() => {
+    const take = () =>
+      void native.takePage().then(
+        (page) => page && void navigate(page),
+        () => undefined,
+      );
+    take();
+    return onNative('go', take);
+  }, [navigate]);
 }
 
 /** The window of the mock-up: the title bar with the search, the menu, the page, what is chosen beside it, the status bar. */

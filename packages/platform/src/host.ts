@@ -9,6 +9,8 @@ export interface NativeHost {
   notify: (title: string, body: string) => Promise<boolean>;
   saveFile: (blob: Blob, fileName: string) => void;
   openExternal: (url: string) => void;
+  /** Opens the print window of the system for what the page shows in print (`@media print`). */
+  print: () => Promise<void>;
   /** The address of the portal, for the links given to someone else: the page itself is served by the application. */
   portalOrigin: string;
 }

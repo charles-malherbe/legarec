@@ -4,7 +4,7 @@ use crate::{
     state::{App, lock},
     windows,
 };
-use legarec_core::addresses::is_case_key;
+use legarec_core::addresses::{PORTAL, is_case_key};
 use tauri::{
     AppHandle, Emitter, Manager, WebviewWindow,
     menu::{CheckMenuItem, CheckMenuItemBuilder, Menu, MenuBuilder, MenuEvent, MenuItem, MenuItemBuilder},
@@ -18,6 +18,7 @@ pub const TRAY: &str = "legarec";
 pub struct Switches {
     quiet: CheckMenuItem<tauri::Wry>,
     startup: CheckMenuItem<tauri::Wry>,
+    ask_where: CheckMenuItem<tauri::Wry>,
 }
 
 fn entry(app: &AppHandle, id: &str, text: &str) -> tauri::Result<MenuItem<tauri::Wry>> {
@@ -40,12 +41,14 @@ fn tray_picture() -> tauri::Result<tauri::image::Image<'static>> {
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let quiet = CheckMenuItemBuilder::with_id("quiet", "Ne pas déranger").checked(lock(&app.state::<App>().preferences).do_not_disturb).build(app)?;
     let startup = CheckMenuItemBuilder::with_id("startup", "Lancer au démarrage").checked(app.autolaunch().is_enabled().unwrap_or(false)).build(app)?;
+    let ask_where =
+        CheckMenuItemBuilder::with_id("where", "Demander où enregistrer les fichiers").checked(lock(&app.state::<App>().preferences).ask_where).build(app)?;
     let menu = MenuBuilder::new(app)
         .items(&[&entry(app, "open", "Ouvrir Legarec")?, &entry(app, "quick", "Recherche rapide")?])
         .separator()
-        .items(&[&quiet, &startup])
+        .items(&[&quiet, &ask_where, &startup])
         .separator()
-        .item(&entry(app, "quit", "Quitter Legarec")?)
+        .items(&[&entry(app, "do:update", "Rechercher une mise à jour…")?, &entry(app, "quit", "Quitter Legarec")?])
         .build()?;
     TrayIconBuilder::with_id(TRAY)
         .icon(tray_picture()?)
@@ -61,7 +64,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
         })
         .build(app)?;
     app.on_menu_event(chosen);
-    app.manage(Switches { quiet, startup });
+    app.manage(Switches { quiet, startup, ask_where });
     #[cfg(target_os = "macos")]
     app.set_menu(bar(app)?)?;
     Ok(())
@@ -73,6 +76,8 @@ pub fn context(window: &WebviewWindow, kind: &str, key: Option<&str>) -> tauri::
     let menu = match (kind, key) {
         ("case", Some(key)) if is_case_key(key) => MenuBuilder::new(app)
             .items(&[&entry(app, &format!("go:/debiteurs/{key}"), "Ouvrir le dossier")?, &entry(app, &format!("case:{key}"), "Ouvrir dans sa propre fenêtre")?])
+            .separator()
+            .item(&entry(app, &format!("copy:{key}"), "Copier le lien")?)
             .build()?,
         ("edit", _) => MenuBuilder::new(app)
             .cut_with_text("Couper")
@@ -90,8 +95,18 @@ pub fn context(window: &WebviewWindow, kind: &str, key: Option<&str>) -> tauri::
 /// The switches follow what is true, wherever it was changed.
 pub fn refresh(app: &AppHandle) {
     let Some(switches) = app.try_state::<Switches>() else { return };
-    let _ = switches.quiet.set_checked(lock(&app.state::<App>().preferences).do_not_disturb);
+    let preferences = *lock(&app.state::<App>().preferences);
+    let _ = switches.quiet.set_checked(preferences.do_not_disturb);
+    let _ = switches.ask_where.set_checked(preferences.ask_where);
     let _ = switches.startup.set_checked(app.autolaunch().is_enabled().unwrap_or(false));
+}
+
+/// Pasted in an e-mail or a document, two links, the second for whoever has no application; pasted as a text, the address of
+/// the portal. Neither says whose case it is.
+fn copy_link(key: &str) {
+    let address = format!("{PORTAL}/debiteurs/{key}");
+    let links = format!("<a href=\"legarec://debiteurs/{key}\">Ouvrir le dossier dans Legarec</a> · <a href=\"{address}\">dans le navigateur</a>");
+    let _ = arboard::Clipboard::new().and_then(|mut clipboard| clipboard.set_html(links, Some(address)));
 }
 
 fn chosen(app: &AppHandle, event: MenuEvent) {
@@ -99,14 +114,19 @@ fn chosen(app: &AppHandle, event: MenuEvent) {
         "open" => windows::show_main(app),
         "quick" => windows::toggle_search(app),
         "quiet" => preferences::toggle_quiet(app),
+        "where" => preferences::toggle_ask_where(app),
         "startup" => preferences::toggle_startup(app),
         "quit" => app.exit(0),
         "site" => commands::open_outside(app, "https://espace.legarec.fr"),
         id => {
-            if let Some(page) = id.strip_prefix("go:") {
+            if id.starts_with("legarec:") {
+                windows::follow(app, id);
+            } else if let Some(page) = id.strip_prefix("go:") {
                 windows::go(app, page);
             } else if let Some(key) = id.strip_prefix("case:") {
                 windows::open_case(app, key);
+            } else if let Some(key) = id.strip_prefix("copy:") {
+                copy_link(key);
             } else if let Some(action) = id.strip_prefix("do:") {
                 windows::show_main(app);
                 let _ = app.emit_to(windows::MAIN, "do", action);

@@ -1,10 +1,10 @@
 import { setNativeHost, toTelHref } from '@legarec/platform';
-import { native } from './bridge';
+import { native, type Saved } from './bridge';
 import { WindowChannel } from './channel';
 import { send } from './transport';
 
-/** Told once a file is written in « Téléchargements », under the name it took; null when the disk refused it. */
-type SavedListener = (name: string | null) => void;
+/** Told once a file is written; null when the disk refused it. Nothing is said when the person gave up. */
+type SavedListener = (file: Saved | null) => void;
 const saved = new Set<SavedListener>();
 export function onSaved(listener: SavedListener): () => void {
   saved.add(listener);
@@ -23,10 +23,14 @@ export function installHost(): void {
       void blob
         .arrayBuffer()
         .then((content) => native.saveFile(name, new Uint8Array(content)))
-        .catch(() => null)
-        .then((taken) => {
-          for (const tell of saved) tell(taken);
+        .then(
+          (file) => file && [file],
+          () => [null],
+        )
+        .then((said) => {
+          for (const file of said ?? []) for (const tell of saved) tell(file);
         }),
+    print: native.print,
   });
   window.BroadcastChannel = WindowChannel as unknown as typeof BroadcastChannel;
 }

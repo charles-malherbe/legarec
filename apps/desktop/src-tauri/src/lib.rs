@@ -5,7 +5,10 @@ mod menus;
 mod net;
 mod notices;
 mod preferences;
+mod shortcuts;
 mod signals;
+#[cfg(windows)]
+mod snap;
 mod state;
 mod update;
 mod vault;
@@ -19,6 +22,13 @@ use tauri_plugin_window_state::StateFlags;
 /// Given by « Lancer au démarrage »: the application waits in the notification area.
 const DISCREET: &str = "--discret";
 
+const HOME: &str = "legarec:";
+
+/// The link that started the application: on Windows, the system gives it as an argument.
+fn link_of(arguments: impl IntoIterator<Item = String>) -> Option<String> {
+    arguments.into_iter().skip(1).find(|argument| argument.starts_with(HOME))
+}
+
 /// Starts the application and returns once it is closed.
 ///
 /// # Panics
@@ -29,8 +39,9 @@ pub fn run() {
     let search = Shortcut::new(Some(Modifiers::ALT | if cfg!(target_os = "macos") { Modifiers::SUPER } else { Modifiers::CONTROL }), Code::KeyL);
     tauri::Builder::default()
         // First: a second start only brings the window of the first one back.
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| windows::show_main(app)))
+        .plugin(tauri_plugin_single_instance::init(|app, arguments, _| windows::follow(app, link_of(arguments).as_deref().unwrap_or(HOME))))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![DISCREET])))
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
@@ -55,10 +66,14 @@ pub fn run() {
             commands::paint,
             commands::save_file,
             commands::open_file,
+            commands::show_file,
+            commands::print_page,
+            commands::place_maximize,
             commands::open_external,
             commands::notify,
             commands::open_case,
             commands::open_page,
+            commands::take_page,
             commands::dismiss,
             commands::fit,
             commands::tell,
@@ -80,8 +95,12 @@ pub fn run() {
             // Taken by another application: the search stays in the menus.
             let _ = app.global_shortcut().register(search);
             menus::build(handle)?;
+            shortcuts::build(handle);
             windows::build(handle, std::env::args().any(|argument| argument == DISCREET))?;
             signals::watch(handle.clone());
+            if let Some(link) = link_of(std::env::args()) {
+                windows::follow(handle, &link);
+            }
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -89,8 +108,10 @@ pub fn run() {
         .run(|app, event| {
             // A click on the icon of the Dock, once the window is closed.
             #[cfg(target_os = "macos")]
-            if let RunEvent::Reopen { .. } = event {
-                windows::show_main(app);
+            match &event {
+                RunEvent::Reopen { .. } => windows::show_main(app),
+                RunEvent::Opened { urls } => urls.iter().for_each(|url| windows::follow(app, url.as_str())),
+                _ => {}
             }
             let _ = (app, &event as &RunEvent);
         });
