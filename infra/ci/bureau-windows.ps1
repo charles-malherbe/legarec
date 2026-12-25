@@ -27,6 +27,15 @@ if ($app.MainWindowTitle -notlike '*Legarec*') { throw "Unexpected window: « $(
 # A second start brings the first one forward and leaves.
 $second = Start-Process $program.FullName -PassThru
 if (-not $second.WaitForExit(15000)) { throw 'A second copy stays open' }
+
+# A legarec:// link is given to the copy already open.
+$command = (Get-Item 'HKCU:\Software\Classes\legarec\shell\open\command').GetValue('')
+if ($command -notlike "*$($program.Name)*") { throw "The links are not those of the application: $command" }
+Start-Process 'legarec://relances'
+Start-Sleep -Seconds 5
+$app.Refresh()
+if ($app.HasExited) { throw 'A link closed the application' }
+if (@(Get-Process -Name $program.BaseName).Count -ne 1) { throw 'A link opened a second copy' }
 Stop-Process -Id $app.Id
 
 # A notification under the name of the installed application, then the notification centre that holds it.

@@ -48,6 +48,8 @@ pub struct App {
     pub files: Mutex<HashMap<String, PathBuf>>,
     pub update: Mutex<Option<(Update, Option<Vec<u8>>)>>,
     pub told_still_active: Mutex<bool>,
+    /// The page asked by a menu, a link or a notification, until the main window takes it: once signed in, at the latest.
+    pub page: Mutex<Option<String>>,
     /// The main window, then the quick search, asked for before their first screen was drawn: shown as soon as it is.
     pub main_awaited: AtomicBool,
     pub search_awaited: AtomicBool,
@@ -63,6 +65,7 @@ impl App {
             files: Mutex::default(),
             update: Mutex::default(),
             told_still_active: Mutex::default(),
+            page: Mutex::default(),
             main_awaited: AtomicBool::default(),
             search_awaited: AtomicBool::default(),
         }

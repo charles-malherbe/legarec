@@ -4,7 +4,7 @@ use crate::{
     notices::{self, Notice},
     state::{App, lock},
 };
-use legarec_core::addresses::{is_case_key, is_page};
+use legarec_core::addresses::{Link, is_case_key, is_page, link};
 use std::{sync::atomic::Ordering, time::Duration};
 use tauri::{
     AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, Url, UserAttentionType, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
@@ -182,11 +182,21 @@ pub fn show_main(app: &AppHandle) {
     }
 }
 
-/// Opens a page of the portal in the main window.
+/// Opens a page of the portal in the main window, which takes it at once, or as soon as somebody is signed in.
 pub fn go(app: &AppHandle, page: &str) {
     if is_page(page) {
+        *lock(&app.state::<App>().page) = Some(page.to_owned());
         show_main(app);
-        let _ = app.emit_to(MAIN, "go", page);
+        let _ = app.emit_to(MAIN, "go", ());
+    }
+}
+
+/// A `legarec://` link, from another application, the taskbar or the Dock.
+pub fn follow(app: &AppHandle, url: &str) {
+    match link(url) {
+        Some(Link::Page(page)) => go(app, &page),
+        Some(Link::Search) => toggle_search(app),
+        None => show_main(app),
     }
 }
 

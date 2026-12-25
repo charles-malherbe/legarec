@@ -50,6 +50,7 @@
     "macOS": { "minimumSystemVersion": "12.0", "signingIdentity": "-", "hardenedRuntime": true }
   },
   "plugins": {
+    "deep-link": { "desktop": { "schemes": ["legarec"] } },
     "updater": { "pubkey": "", "endpoints": [], "requireSignedVersion": true }
   }
 }

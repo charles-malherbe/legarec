@@ -34,6 +34,7 @@ export const native = {
   notify: (title: string, body: string) => invoke<boolean>('notify', { title, body }),
   openCase: (key: string) => tell('open_case', { key }),
   openPage: (page: string) => tell('open_page', { page }),
+  takePage: () => invoke<string | null>('take_page'),
   dismiss: () => tell('dismiss'),
   fit: (height: number) => tell('fit', { height }),
   tellWindows: (channel: string) => tell('tell', { channel }),

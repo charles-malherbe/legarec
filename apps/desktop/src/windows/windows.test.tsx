@@ -25,6 +25,12 @@ vi.mock('@tauri-apps/api/webviewWindow', async () => {
   return { getCurrentWebviewWindow: () => main };
 });
 mockApi();
+/** A menu, a notification or a link asks for a page: it waits on the native side until the window takes it. */
+const lead = (page: string) => {
+  const pages = [page];
+  answers.take_page = () => pages.shift() ?? null;
+  act(() => say('go'));
+};
 const commands = (command: string) => asked.filter((item) => item.command === command).map((item) => item.args);
 beforeEach(() => setAccount('cl'));
 afterEach(() => {
@@ -66,10 +72,19 @@ describe('the main window', () => {
   it('goes where a notification or a menu leads', async () => {
     openApplication('/debiteurs');
     await screen.findByRole('heading', { level: 1, name: 'Débiteurs' });
-    act(() => say('go', '/creanciers'));
+    lead('/creanciers');
     expect(await screen.findByRole('heading', { level: 1, name: 'Créanciers' })).toBeVisible();
     act(() => say('do', 'search'));
     expect(await screen.findByRole('dialog')).toBeVisible();
+  });
+});
+
+describe('a link that starts the application', () => {
+  it('opens its page once the window is there to show it', async () => {
+    const pages = ['/creanciers'];
+    answers.take_page = () => pages.shift() ?? null;
+    openApplication('/debiteurs');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Créanciers' })).toBeVisible();
   });
 });
 
@@ -113,7 +128,7 @@ describe('the keys of a software, on Windows', () => {
   it('go back and forth, open the preferences and close the window', async () => {
     openApplication('/debiteurs');
     await screen.findByRole('heading', { level: 1, name: 'Débiteurs' });
-    act(() => say('go', '/creanciers'));
+    lead('/creanciers');
     await screen.findByRole('heading', { level: 1, name: 'Créanciers' });
     await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}');
     expect(await screen.findByRole('heading', { level: 1, name: 'Débiteurs' })).toBeVisible();

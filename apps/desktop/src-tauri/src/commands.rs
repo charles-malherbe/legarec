@@ -8,7 +8,7 @@ use crate::{
     windows,
 };
 use legarec_core::{
-    addresses::is_external,
+    addresses::{is_external, portal_page},
     files::{numbered, safe_name},
     signals::Call,
 };
@@ -125,7 +125,9 @@ pub fn open_file(app: AppHandle, name: String) {
 }
 
 pub fn open_outside(app: &AppHandle, url: &str) {
-    if is_external(url) {
+    if let Some(page) = portal_page(url) {
+        windows::go(app, page);
+    } else if is_external(url) {
         let _ = app.opener().open_url(url, None::<&str>);
     }
 }
@@ -152,6 +154,12 @@ pub fn open_page(app: AppHandle, window: WebviewWindow, page: String) {
         let _ = window.hide();
     }
     windows::go(&app, &page);
+}
+
+/// The page asked for, once.
+#[tauri::command]
+pub fn take_page(app: AppHandle) -> Option<String> {
+    lock(&app.state::<App>().page).take()
 }
 
 #[tauri::command]

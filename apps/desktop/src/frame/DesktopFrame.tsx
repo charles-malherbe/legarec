@@ -116,7 +116,16 @@ function useMenus(refresh: () => void): void {
     };
   });
   useEffect(() => onNative<string>('do', (action) => act.current(action)), []);
-  useEffect(() => onNative<string>('go', (page) => void navigate(page)), [navigate]);
+  // Asked before this window could listen (a link that starts the application, a sign-in still to do), the page waited.
+  useEffect(() => {
+    const take = () =>
+      void native.takePage().then(
+        (page) => page && void navigate(page),
+        () => undefined,
+      );
+    take();
+    return onNative('go', take);
+  }, [navigate]);
 }
 
 /** The window of the mock-up: the title bar with the search, the menu, the page, what is chosen beside it, the status bar. */

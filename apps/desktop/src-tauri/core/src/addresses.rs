@@ -34,6 +34,42 @@ pub fn is_external(url: &str) -> bool {
             || url.strip_prefix("mailto:").is_some_and(|rest| rest.contains('@')))
 }
 
+/// The address of the portal, whose pages the application shows itself.
+pub const PORTAL: &str = "https://espace.legarec.fr";
+const SCHEME: &str = "legarec:";
+
+/// The page behind an address of the portal: `https://espace.legarec.fr/debiteurs/…`, met in an e-mail or a note.
+pub fn portal_page(url: &str) -> Option<&str> {
+    url.strip_prefix(PORTAL).filter(|page| is_page(page))
+}
+
+/// What a `legarec://` link asks for. Anyone may write one, in an e-mail or on a web page: it opens a page, and does nothing.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Link {
+    Page(String),
+    Search,
+}
+
+/// `legarec://debiteurs/<identifier>`, `legarec://relances`. No parameter but the acknowledgment to show: a page filled in
+/// beforehand by someone else would look like the work of whoever opens it.
+pub fn link(url: &str) -> Option<Link> {
+    let rest = url.get(..SCHEME.len()).filter(|scheme| scheme.eq_ignore_ascii_case(SCHEME)).and(url.get(SCHEME.len()..))?;
+    if rest.len() > 200 {
+        return None;
+    }
+    let (path, query) = rest.split_once('?').map_or((rest, None), |(path, query)| (path, Some(query)));
+    let path = path.trim_matches('/');
+    let plain = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-');
+    if !path.is_empty() && !path.split('/').all(plain) {
+        return None;
+    }
+    match query {
+        None if path == "rechercher" => Some(Link::Search),
+        None => Some(Link::Page(format!("/{path}"))),
+        Some(query) => query.strip_prefix("accuse=").filter(|key| plain(key)).map(|key| Link::Page(format!("/{path}?accuse={key}"))),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -62,6 +98,36 @@ mod tests {
         assert!(is_case_key("51233487100088"));
         for key in ["", "nouveau", "../x", "a/b", "Bâtiplus"] {
             assert!(!is_case_key(key), "{key}");
+        }
+    }
+
+    #[test]
+    fn follows_a_link_to_a_page() {
+        let page = |page: &str| Some(Link::Page(page.into()));
+        assert_eq!(link("legarec://debiteurs/0193b1f2-7c1a"), page("/debiteurs/0193b1f2-7c1a"));
+        assert_eq!(link("LEGAREC://relances/"), page("/relances"));
+        assert_eq!(link("legarec://"), page("/"));
+        assert_eq!(link("legarec://documents/courriers?accuse=0193b1f2"), page("/documents/courriers?accuse=0193b1f2"));
+        assert_eq!(link("legarec://rechercher"), Some(Link::Search));
+        for url in [
+            "https://a.fr",
+            "legarec",
+            "legarec://a/../b",
+            "legarec://a//b",
+            "legarec://documents/rediger?objet=x",
+            "legarec://a%2fb",
+            "legarec://é",
+            "legarec://a#b",
+        ] {
+            assert_eq!(link(url), None, "{url}");
+        }
+    }
+
+    #[test]
+    fn keeps_the_pages_of_the_portal() {
+        assert_eq!(portal_page("https://espace.legarec.fr/debiteurs/a?onglet=notes"), Some("/debiteurs/a?onglet=notes"));
+        for url in ["https://espace.legarec.fr", "https://espace.legarec.fr.evil.example/a", "https://partenaires.legarec.fr/a", "http://espace.legarec.fr/a"] {
+            assert_eq!(portal_page(url), None, "{url}");
         }
     }
 
