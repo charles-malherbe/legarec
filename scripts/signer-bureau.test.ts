@@ -23,3 +23,12 @@ test('the signature names its version, and the application asks for it', () => {
   const { plugins } = JSON.parse(readFileSync('apps/desktop/src-tauri/tauri.conf.json', 'utf8'));
   expect(plugins.updater.requireSignedVersion).toBe(true);
 });
+
+test('the key kept in this public repository is the public half, or nothing', () => {
+  const key = readFileSync(new URL('../apps/desktop/src-tauri/update-key.pub', import.meta.url), 'utf8').trim();
+  if (!key) return;
+  const [comment, value] = Buffer.from(key, 'base64').toString('utf8').split('\n');
+  expect(comment).toMatch(/^untrusted comment: minisign public key/);
+  const bytes = Buffer.from(value ?? '', 'base64');
+  expect([bytes.length, bytes.subarray(0, 2).toString()]).toEqual([42, 'Ed']);
+});
