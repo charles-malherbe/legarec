@@ -233,6 +233,8 @@ const STEPS = {
         await see('Reste à payer');
         back();
         await see('encours du portefeuille');
+        picture('ligne-refermee');
+        if (shows('Appeler')) throw new Error('The shortcut is still under the line once closed.');
       },
     ],
     [

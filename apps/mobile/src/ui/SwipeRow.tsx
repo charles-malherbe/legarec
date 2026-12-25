@@ -23,13 +23,17 @@ let closeLast: (() => void) | null = null;
  */
 export function SwipeRow({ shortcut, children }: { shortcut: Shortcut; children: ReactNode }) {
   const colors = useColors();
-  /** Drawn once the line is pulled: a long list does not carry one more button per line. */
+  /** Drawn only while the line is pulled: a long list does not carry one more button per line, nor a closed line its corners. */
   const [shown, setShown] = useState(false);
   const [open, setOpen] = useState(false);
   const x = useSharedValue(0);
   const from = useSharedValue(0);
   const close = () => {
-    x.set(withTiming(0));
+    x.set(
+      withTiming(0, undefined, (finished) => {
+        if (finished) scheduleOnRN(setShown, false);
+      }),
+    );
     setOpen(false);
   };
   const begin = () => {
@@ -59,7 +63,11 @@ export function SwipeRow({ shortcut, children }: { shortcut: Shortcut; children:
     onDeactivate: (event) => {
       'worklet';
       const stays = x.get() + event.velocityX * 0.1 < -WIDTH / 2;
-      x.set(withTiming(stays ? -WIDTH : 0));
+      x.set(
+        withTiming(stays ? -WIDTH : 0, undefined, (finished) => {
+          if (finished && !stays) scheduleOnRN(setShown, false);
+        }),
+      );
       scheduleOnRN(end, stays);
     },
   });
