@@ -137,7 +137,8 @@ p.soft {
   width: 18px;
   height: 18px;
   flex-shrink: 0;
-  margin: 0;
+  /* Centred on the first line, which is lower than the box. */
+  margin: calc(var(--sp-0h) * -1) 0 0;
   accent-color: var(--or);
 }
 .script {

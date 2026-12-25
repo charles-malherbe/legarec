@@ -33,12 +33,13 @@ select.selection.selection:disabled {
   }
   select.selection.selection {
     align-items: center;
-    gap: var(--sp-2);
+    /* The chevron, turned, is wider than its box: with less, it touched the words. */
+    gap: var(--sp-2h);
     /* A long choice goes on to a second line, rather than out of the field. */
     height: auto;
     min-height: var(--selection-height, var(--control-md));
     padding-block: var(--sp-1);
-    padding-right: var(--sp-3);
+    padding-right: var(--sp-2h);
     background-image: none;
   }
   select.selection.selection::picker-icon {

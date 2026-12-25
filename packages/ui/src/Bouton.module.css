@@ -102,6 +102,8 @@
   --c-bd: transparent;
   --b-h: auto;
   --b-px: 0;
+  /* No edge: its first letter stands exactly under the text above. */
+  border: 0;
   /* A target of 24 px at least (WCAG 2.5.8, 23/12/2026). */
   min-height: 24px;
 }

@@ -45,6 +45,11 @@
   line-height: 1.5;
   color: var(--text-3);
 }
+/* The state of the service stands clear of the buttons above it, without moving the subtitle. */
+.under > :not(.description) {
+  position: relative;
+  top: var(--sp-1);
+}
 /* An amount is never cut for who reads larger, nor at 320 px (a page zoomed to 400 %): it wraps there. */
 :root:is([data-a11y='malvoyant'], [data-text-size]:not([data-text-size='100'])) .description {
   white-space: normal;
