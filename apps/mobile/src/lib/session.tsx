@@ -8,6 +8,7 @@ import { forget } from './biometrics';
 import { ApiError, OfflineError } from './client';
 import { forgetFiles } from './files';
 import { clear } from './push';
+import { clearWidget } from './widget';
 
 const SESSION = ['session'];
 type Known = Session | LockedSession | null;
@@ -62,6 +63,7 @@ export function useSession() {
     if (!signedOut) return;
     void forget();
     void clear();
+    clearWidget();
   }, [signedOut]);
   return query;
 }

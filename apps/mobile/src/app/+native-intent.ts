@@ -1,8 +1,8 @@
 import { ask } from '../lib/asked';
 import { routeOf } from '../lib/cases';
 
-/** Pages of this application alone, that its shortcuts open. */
-const OWN = new Set(['/recherche', '/documents/ajouter']);
+/** Pages of this application alone, that its shortcuts and its widget open. */
+const OWN = new Set(['/recherche', '/documents/ajouter', '/depots']);
 /**
  * What another application, a link of an e-mail or a shortcut asks this one to open: only a page this application has, home
  * otherwise. The parameters are left out: nothing outside chooses more than a page.

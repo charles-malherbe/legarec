@@ -5,6 +5,7 @@ import { useAuth, useUser } from '../../lib/session';
 import { Select, Toggle } from '../../ui/forms';
 import { Button, Card, Empty, Fact, Txt } from '../../ui/kit';
 import { open } from '../../lib/open';
+import { HomeWidgetCard } from '../HomeWidget';
 import { useAct } from '../useAct';
 import { PhoneNotices } from './PhoneNotices';
 
@@ -83,6 +84,7 @@ export function Preferences() {
           <Fact label="Fuseau horaire" value="Europe/Paris" />
         </View>
       </Card>
+      <HomeWidgetCard />
       <Card title="Affichage">
         <Txt color="text-2">
           Ici, la taille du texte, le contraste et les animations suivent les réglages d’accessibilité de votre téléphone. La densité des tableaux, le « Mode

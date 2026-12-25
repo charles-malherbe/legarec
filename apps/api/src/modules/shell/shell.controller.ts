@@ -20,6 +20,7 @@ import { CreditorsService, initialsOf } from '../creditors/creditors.service';
 import type { StaffActor } from '../account/account.service';
 import { LitigationService } from '../litigation/litigation.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { RemindersService } from '../reminders/reminders.service';
 
 const bodies = REQUEST_BODIES.staff;
 /** Of each kind, under the search box. */
@@ -38,13 +39,14 @@ export class ShellController {
     @Inject(CreditorsService) private readonly creditors: CreditorsService,
     @Inject(NotificationsService) private readonly notifications: NotificationsService,
     @Inject(LitigationService) private readonly litigation: LitigationService,
+    @Inject(RemindersService) private readonly reminders: RemindersService,
   ) {}
 
   @Get('shell')
   @ApiOkResponse({ standardSchema: shellData })
   async shell(): Promise<ShellData> {
     const bell = (await this.notifications.list(BELL)).map(({ id, text, meta, href, unread }) => ({ id, kind: 'SYSTEM' as const, text, meta, href, unread }));
-    // Reminders, calls and messages: with their own modules.
+    // Calls and messages: with their own modules.
     const counts = { teamOnline: 0, remindersToday: 0, litigationUrgent: 0, callQueue: 0, unreadEmails: 0, unreadSms: 0 };
     if (this.withoutCases()) return { creditors: [], counts, notifications: bell, recentCases: [] };
     const creditors = (await this.creditors.list()).map(({ id, name, initials, siren, debtors }) => ({ id, name, initials, siren, count: debtors }));
@@ -54,7 +56,12 @@ export class ShellController {
     return {
       creditors: [{ id: 'all', name: 'Tous les créanciers', initials: '', count: creditors.reduce((total, item) => total + item.count, 0) }, ...creditors],
       // Litigation: the cases awaiting the agreement of their creditor, on which this person acts.
-      counts: { ...counts, teamOnline: online, litigationUrgent: await this.litigation.waiting(currentActor() as StaffActor) },
+      counts: {
+        ...counts,
+        teamOnline: online,
+        remindersToday: await this.reminders.toDoToday(),
+        litigationUrgent: await this.litigation.waiting(currentActor() as StaffActor),
+      },
       notifications: bell,
       recentCases: (await this.cases.recent()).map(debtorHit),
     };

@@ -26,6 +26,23 @@ const choose = async (wanted) => {
   }
   await tap(wanted);
 };
+/** A choice of a row that slides sideways, pulled until it shows. */
+const swipeTo = async (wanted) => {
+  for (let tries = 0; tries < 6 && !shows(wanted); tries += 1) {
+    const { y } = await see('Profil');
+    shell('input', 'swipe', '900', String(Math.round(y)), '300', String(Math.round(y)), '400');
+    await wait(800);
+  }
+  await tap(wanted);
+};
+/** The home screen of the phone, on its first page or the next one. */
+const home = async (wanted) => {
+  for (let tries = 0; tries < 3 && !shows(wanted); tries += 1) {
+    shell('input', 'swipe', '900', '1000', '150', '1000', '200');
+    await wait(1500);
+  }
+  await see(wanted);
+};
 const type = (text) => shell('input', 'text', text);
 const back = () => shell('input', 'keyevent', '4');
 const picture = (name) => writeFileSync(`${screens}/${kind}-${name}.png`, adb('exec-out', 'screencap', '-p'));
@@ -544,10 +561,49 @@ const STEPS = {
       },
     ],
     [
+      // The launcher of the phone asks, in its own language, then puts it on the home screen.
+      'widget',
+      async () => {
+        await choose('Mon compte');
+        await swipeTo('Préférences');
+        for (let tries = 0; tries < 6 && !shows('Ajouter le widget'); tries += 1) {
+          shell('input', 'swipe', '500', '1500', '500', '900', '400');
+          await wait(800);
+        }
+        picture('widget-propose');
+        await tap('Ajouter le widget');
+        await tap('Add to home screen');
+        await wait(2000);
+        shell('input', 'keyevent', '3');
+        await gone();
+        await home('relances du jour');
+        await see('dépôts à valider');
+        await see('Lu à');
+        picture('widget-accueil');
+        await tap('relances du jour');
+        await see('Planifier une relance');
+        shell('input', 'keyevent', '3');
+        await gone();
+        await home('dépôts à valider');
+        await tap('dépôts à valider');
+        await see('Dépôts à valider');
+      },
+    ],
+    [
       'sortie',
       async () => {
         await choose('Se déconnecter');
         await see('Démonstration');
+      },
+    ],
+    [
+      // Signed out, the numbers leave the home screen too.
+      'widget-vide',
+      async () => {
+        shell('input', 'keyevent', '3');
+        await gone();
+        await home('Ouvrez Legarec');
+        if (shows('relances du jour')) throw new Error('The numbers are still there once signed out.');
       },
     ],
     [
