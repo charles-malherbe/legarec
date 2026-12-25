@@ -7,8 +7,8 @@ import { deviceOf } from './device';
 /** The page of the application in Google Play, for the button and for the QR code. */
 export const GOOGLE_PLAY = 'https://play.google.com/store/apps/details?id=fr.legarec.espace';
 /** The installers of the desktop application, in the version published on GitHub (docs/application-bureau.md). */
-const RELEASE = 'https://github.com/charles-malherbe/legarec/releases/download/bureau-v1.0.1';
-export const DESKTOP = { windows: `${RELEASE}/Legarec_1.0.1_x64-setup.exe`, mac: `${RELEASE}/Legarec_1.0.1_universal.dmg` };
+const RELEASE = 'https://github.com/charles-malherbe/legarec/releases/download/bureau-v1.0.2';
+export const DESKTOP = { windows: `${RELEASE}/Legarec_1.0.2_x64-setup.exe`, mac: `${RELEASE}/Legarec_1.0.2_universal.dmg` };
 const SUPPORT = 'support@legarec.fr';
 
 /** /app (24/12/2026): where a member of the team gets the applications of Legarec. No account asked, no data. */
@@ -84,7 +84,7 @@ function Desktop({ mine, macFirst }: { mine: boolean; macFirst: boolean }) {
   const windows = <Installer key="windows" icon="windows" system="Windows" href={DESKTOP.windows} />;
   const mac = <Installer key="mac" icon="apple" system="Mac" href={DESKTOP.mac} />;
   return (
-    <Card icon="screen" title="Ordinateur" text="Windows 10 et 11, macOS 12 et plus" mine={mine}>
+    <Card icon="screen" title="Ordinateur" text="Windows 10 et 11, macOS 12.3 et plus" mine={mine}>
       <div className={css.systems}>{macFirst ? [mac, windows] : [windows, mac]}</div>
       {/* The installers have no certificate of the firm yet (question 532): what each system says, and where to click. */}
       <p>« Windows a protégé votre ordinateur » : cliquez sur « Informations complémentaires », puis « Exécuter quand même ».</p>
