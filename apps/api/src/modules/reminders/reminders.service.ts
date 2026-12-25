@@ -152,6 +152,11 @@ export class RemindersService {
     return { today, items, weekly: { emails: sent('EMAIL'), sms: 0, letters: sent('LETTER', 'REGISTERED_LETTER') } };
   }
 
+  /** « Aujourd'hui, à faire » of the page: the counter of the menu, and the widget of the phones. */
+  toDoToday(): Promise<number> {
+    return this.database.tx.plannedReminder.count({ where: { dueOn: new Date(`${dayOf(new Date())}T00:00:00Z`), doneAt: null } });
+  }
+
   /** The cases one may plan a reminder on: those one acts on. */
   async targets(actor: StaffActor): Promise<z.infer<typeof reminderTargets>> {
     const rows = await this.database.tx.case.findMany({

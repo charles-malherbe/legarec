@@ -1,4 +1,4 @@
-import { CENTS_SEPARATOR_OPTIONS, notificationItem, searchHit, shellData } from '@legarec/contracts';
+import { agenda, CENTS_SEPARATOR_OPTIONS, notificationItem, searchHit, shellData } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -169,6 +169,27 @@ describe('the frame of the screens', () => {
     await rows("UPDATE users SET last_seen_at = now() - interval '4 minutes' WHERE id IN ($1, $2)", [test.s.officerA, test.s.developer]);
     await rows("UPDATE users SET last_seen_at = now() - interval '6 minutes' WHERE id = $1", [test.s.officerB]);
     expect((await shell('manager')).counts.teamOnline).toBe(1);
+  });
+  it('counts the reminders of the day still to do, as the page « Relances » does (25/12/2026)', async () => {
+    const counted = async (as: string) => (await shell(as)).counts.remindersToday;
+    const before = { officerA: await counted('officerA'), officerB: await counted('officerB') };
+    for (const [days, done] of [
+      [0, false],
+      [0, false],
+      [0, true],
+      [-1, false],
+      [1, false],
+    ] as const)
+      await rows(
+        `INSERT INTO planned_reminders (case_id, creditor_id, kind, due_on, title, created_by, done_at)
+         VALUES ($1, $2, 'CALL', (now() AT TIME ZONE 'Europe/Paris')::date + $3::int, 'Rappeler', $4, CASE WHEN $5 THEN now() END)`,
+        [mine, creditor, days, test.s.manager, done],
+      );
+    expect(await counted('officerA')).toBe(before.officerA + 2);
+    // Not on the cases of this person.
+    expect(await counted('officerB')).toBe(before.officerB);
+    const { items, today } = agenda.parse((await call('officerA', 'GET', '/reminders')).body);
+    expect(items.filter((item) => item.date === today && !item.done && !item.automatic)).toHaveLength(await counted('officerA'));
   });
   it('rings for what is not read, and no longer once it is', async () => {
     await assign('director', [mine], test.s.officerB);

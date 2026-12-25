@@ -15,11 +15,15 @@ import { z } from 'zod';
 import { AnyStaff } from '../../platform/access/access';
 import { Database } from '../../platform/database/database';
 import { currentActor } from '../../platform/http/context';
+import { CallsService } from '../calls/calls.service';
 import { CasesService } from '../cases/cases.service';
 import { CreditorsService, initialsOf } from '../creditors/creditors.service';
 import type { StaffActor } from '../account/account.service';
+import { unreadEmails } from '../emails/unread';
 import { LitigationService } from '../litigation/litigation.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { RemindersService } from '../reminders/reminders.service';
+import { unreadSms } from '../sms/unread';
 
 const bodies = REQUEST_BODIES.staff;
 /** Of each kind, under the search box. */
@@ -38,23 +42,32 @@ export class ShellController {
     @Inject(CreditorsService) private readonly creditors: CreditorsService,
     @Inject(NotificationsService) private readonly notifications: NotificationsService,
     @Inject(LitigationService) private readonly litigation: LitigationService,
+    @Inject(RemindersService) private readonly reminders: RemindersService,
+    @Inject(CallsService) private readonly calls: CallsService,
   ) {}
 
   @Get('shell')
   @ApiOkResponse({ standardSchema: shellData })
   async shell(): Promise<ShellData> {
     const bell = (await this.notifications.list(BELL)).map(({ id, text, meta, href, unread }) => ({ id, kind: 'SYSTEM' as const, text, meta, href, unread }));
-    // Reminders, calls and messages: with their own modules.
     const counts = { teamOnline: 0, remindersToday: 0, litigationUrgent: 0, callQueue: 0, unreadEmails: 0, unreadSms: 0 };
     if (this.withoutCases()) return { creditors: [], counts, notifications: bell, recentCases: [] };
+    const actor = currentActor() as StaffActor;
     const creditors = (await this.creditors.list()).map(({ id, name, initials, siren, debtors }) => ({ id, name, initials, siren, count: debtors }));
     const online = await this.database.tx.user.count({
       where: { status: 'ACTIVE', role: { in: ['DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER'] }, lastSeenAt: { gt: new Date(Date.now() - ONLINE_MS) } },
     });
     return {
       creditors: [{ id: 'all', name: 'Tous les créanciers', initials: '', count: creditors.reduce((total, item) => total + item.count, 0) }, ...creditors],
-      // Litigation: the cases awaiting the agreement of their creditor, on which this person acts.
-      counts: { ...counts, teamOnline: online, litigationUrgent: await this.litigation.waiting(currentActor() as StaffActor) },
+      // Each one counts as its page does. Litigation: the cases awaiting the agreement of their creditor, on which this person acts.
+      counts: {
+        teamOnline: online,
+        remindersToday: await this.reminders.toDoToday(),
+        litigationUrgent: await this.litigation.waiting(actor),
+        callQueue: await this.calls.waiting(actor),
+        unreadEmails: await unreadEmails(this.database.tx),
+        unreadSms: await unreadSms(this.database.tx),
+      },
       notifications: bell,
       recentCases: (await this.cases.recent()).map(debtorHit),
     };
