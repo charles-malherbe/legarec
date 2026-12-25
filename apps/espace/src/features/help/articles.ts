@@ -336,8 +336,10 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Paiements et messages arrivent dans le centre de notifications de Windows ou de macOS. Cliquez sur la notification, ou sur « Ouvrir le dossier », pour aller à la page.',
-              'Fermer la fenêtre ne quitte pas Legarec : l’icône reste dans la zone de notification, en bas à droite sur Windows, en haut sur Mac. Son menu porte « Recherche rapide », « Ne pas déranger », « Lancer au démarrage » et « Quitter Legarec ».',
+              'Fermer la fenêtre ne quitte pas Legarec : l’icône reste dans la zone de notification, en bas à droite sur Windows, en haut sur Mac. Son menu porte « Recherche rapide », « Ne pas déranger », « Demander où enregistrer les fichiers », « Lancer au démarrage », « Rechercher une mise à jour… » et « Quitter Legarec ».',
               '« Ne pas déranger » range les notifications sans bruit ni bannière.',
+              '« Me le rappeler dans 10 minutes » fait revenir une notification plus tard (sur Mac, dans son menu « Options »). Elle ne revient pas si vous vous êtes déconnecté ou si l’écran a été verrouillé entre-temps.',
+              'Un clic droit sur l’icône de Legarec, dans la barre des tâches ou le Dock, mène à « Rechercher », « Nouveau débiteur », « Appels » et « Relances ».',
             ],
           },
         ],
@@ -354,8 +356,23 @@ export const ARTICLES: Article[] = [
               'Dans [Contentieux](/contentieux), le suivi du dossier choisi s’affiche à droite quand la fenêtre est assez large, sinon sous le tableau.',
               'Ce qui attend tient sur une ligne en haut de la page : son bouton l’ouvre, « Masquer » le referme. À partir de trois filtres, ils sont réunis sous « Filtres ».',
               'Ctrl + Alt + L (⌥ ⌘ L sur Mac) ouvre la recherche rapide depuis n’importe quelle application.',
-              'F5 relit les données de la page. Un fichier exporté va dans votre dossier Téléchargements.',
+              'F5 relit les données de la page.',
               'Sur Windows : Alt + ← et Alt + → pour la page précédente ou suivante, Ctrl + W pour fermer la fenêtre, Ctrl + , pour vos préférences. Sur Mac, ces commandes sont dans la barre des menus.',
+              'Sur Windows 11, laissez la souris sur le bouton « Agrandir » pour placer la fenêtre à côté d’une autre.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'fichiers',
+        title: 'Enregistrer, imprimer et partager',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Un fichier va dans votre dossier Téléchargements : le message propose « Ouvrir » et « Afficher dans le dossier ». Pour choisir l’endroit à chaque fois, cochez « Demander où enregistrer les fichiers » dans le menu de l’icône, près de l’horloge.',
+              'Pour imprimer un document affiché, cliquez sur l’imprimante de sa barre d’outils, ou appuyez sur Ctrl + P (⌘ P sur Mac). Aucun fichier n’est gardé sur l’ordinateur.',
+              'Dans [Débiteurs](/debiteurs), clic droit sur une ligne puis « Copier le lien » : collé dans un e-mail, il ouvre le dossier dans l’application, ou dans le navigateur pour qui ne l’a pas. Il n’ouvre le dossier qu’à une personne connectée qui y a accès.',
             ],
           },
         ],

@@ -22,8 +22,17 @@
 - La barre des tâches et Alt + Tab portent le nom de la page ; l'icône signale un appel et l'avancée d'une mise à jour.
 - Touches sur Windows : Alt + ← et → (page précédente, suivante), Ctrl + W (fermer la fenêtre), Ctrl + , (préférences). Sur Mac, elles sont dans la barre des menus.
 - Edge ne garde ni ne propose ce qui est tapé dans un formulaire.
-- Un fichier est écrit dans Téléchargements, sans remplacer un fichier du même nom. Un lien extérieur s'ouvre dans le navigateur.
+- Un fichier est écrit dans Téléchargements, sans remplacer un fichier du même nom, puis « Ouvrir » ou « Afficher dans le dossier » ; « Demander où enregistrer les fichiers » (menu de l'icône) ouvre « Enregistrer sous ». Un lien extérieur s'ouvre dans le navigateur, une adresse de l'espace dans l'application.
 - Tout ce que la page demande au système passe par `apps/desktop/src/native/bridge.ts` : c'est la seule liste des commandes natives.
+
+## Améliorations natives (25/12/2026)
+- **Liens `legarec://`** : `legarec://debiteurs/<identifiant>`, `legarec://relances`, `legarec://rechercher`. N'importe qui peut en écrire un : il ouvre une page et ne fait rien d'autre, sans paramètre (sauf `accuse`), règles dans `core/src/addresses.rs`. Déclarés par l'installateur (`plugins.deep-link` de `tauri.conf.json`), donnés à l'application déjà ouverte ; une page demandée avant la connexion attend dans `App.page`, puis `take_page`.
+- **Copier le lien** (clic droit sur un dossier) : le lien de l'application et l'adresse de l'espace, sans aucun nom.
+- **Menu de l'icône** (`shortcuts.rs`) : quatre liens `legarec://`, dans les « Tâches » de la barre des tâches et dans le menu du Dock.
+- **Rappel d'une notification** : dix minutes, dans la mémoire de l'application seulement ; oublié à la déconnexion et au verrouillage. Le rappel intégré de Windows n'est pas employé : il montrerait la notification après la déconnexion.
+- **Impression** : « Imprimer » de `VisionneuseDocument`, seulement quand l'hôte natif donne `print`. Les pages sont dessinées à 200 points par pouce dans `[data-print]` (`packages/ui/src/impression.ts`), seules visibles sur le papier, puis la fenêtre d'impression du système s'ouvre. Rien n'est écrit sur le disque.
+- **Dispositions de Windows 11** (`snap.rs`) : une fenêtre sans dessin, posée sur « Agrandir », dit au système que c'est le bouton. Rien ne change sur Windows 10.
+- **Processeurs ARM** : construite et ouverte sur un vrai Windows 11 ARM. **Sans connexion** : un second installateur (`-hors-connexion-setup.exe`, environ 200 Mo) contient WebView2. GitHub ne peut pas l'essayer, WebView2 y étant déjà installé.
 
 ## Pages dans l'application (25/12/2026)
 **Référence visuelle**, choisie par l'utilisateur le 25/12/2026 : [`application-bureau-reference.png`](application-bureau-reference.png) (Débiteurs, 1280 × 800, données de démonstration). En cas de doute ou de défaut d'affichage, revenir à elle : une seule barre et un seul logo, menu à gauche, liste au centre, dossier choisi à droite, barre d'état en bas. Sous 1024 px (à la taille du texte), faute de place, le menu se replie derrière son bouton et le volet du dossier disparaît.
@@ -44,11 +53,11 @@ Les écrans restent ceux de l'espace ; le site n'est pas modifié. Quatre moyens
 - Écrans sans Rust : `pnpm --filter @legarec/desktop exec vite` (http://localhost:5176), partie native et API simulées ; `?fenetre=recherche` et `?fenetre=appel` pour les petites fenêtres, `?mac` pour l'aspect de macOS.
 - Application réelle, sur un poste Windows ou Mac avec Rust : `pnpm --filter @legarec/desktop tauri build`.
 - Icônes : `node scripts/icones-bureau.mjs` les redessine depuis l'emblème du kit.
-- GitHub Actions (`.github/workflows/bureau.yml`) construit les deux applications, les installe, les ouvre et garde une image de l'écran. Fichiers à prendre dans l'exécution, `legarec-windows` et `legarec-mac`, pendant 14 jours. Aucun secret.
+- GitHub Actions (`.github/workflows/bureau.yml`) construit les deux applications, les installe, les ouvre et garde une image de l'écran. Fichiers à prendre dans l'exécution pendant 14 jours : `legarec-windows`, `legarec-windows-arm`, `legarec-mac`, et les installateurs sans connexion. Aucun secret.
 
 ## Publier une version
 1. Augmenter `version` dans `tauri.conf.json`, `Cargo.toml` et `package.json`.
-2. Prendre les deux fichiers de l'exécution GitHub et les mettre dans une version (« release ») GitHub.
+2. Prendre les fichiers de l'exécution GitHub (Windows x64 et ARM, avec et sans connexion ; Mac, `.dmg` et `.app.tar.gz`) et les mettre dans une version (« release ») GitHub.
 3. Mettre leurs adresses dans `DESKTOP` (`apps/espace/src/features/application/ApplicationPage.tsx`) : les boutons de `/app` s'activent.
 
 **Mises à jour automatiques** : éteintes tant que `src-tauri/update-key.pub` est vide. Chaque poste lit `latest.json` dans la version GitHub `bureau`, vingt secondes après l'ouverture puis toutes les six heures, et n'installe qu'un fichier signé par la clé du cabinet pour ce numéro de version exact (`requireSignedVersion`) : personne ne peut faire passer une ancienne version pour une nouvelle.
