@@ -10,11 +10,14 @@ export interface ToastProps {
   tone?: ToastTone;
   actionLabel?: string;
   onAction?: () => void;
+  /** A second action, under the message with the first. */
+  moreLabel?: string;
+  onMore?: () => void;
   onClose?: () => void;
 }
 const ICON = { success: 'check-circle', danger: 'alert', info: 'info' } as const;
 
-export function Toast({ open, message, tone = 'success', actionLabel, onAction, onClose }: ToastProps) {
+export function Toast({ open, message, tone = 'success', actionLabel, onAction, moreLabel, onMore, onClose }: ToastProps) {
   if (!open) return null;
   return (
     <div className={css.wrap}>
@@ -24,8 +27,18 @@ export function Toast({ open, message, tone = 'success', actionLabel, onAction, 
         </span>
         <span className={css.message}>
           <TexteIdentifiants text={message} />
+          {actionLabel && moreLabel && (
+            <span className={css.actions}>
+              <button type="button" className={css.action} onClick={onAction}>
+                {actionLabel}
+              </button>
+              <button type="button" className={css.action} onClick={onMore}>
+                {moreLabel}
+              </button>
+            </span>
+          )}
         </span>
-        {actionLabel && (
+        {actionLabel && !moreLabel && (
           <button type="button" className={css.action} onClick={onAction}>
             {actionLabel}
           </button>
@@ -44,6 +57,8 @@ export interface ToastRequest {
   undo?: () => void;
   /** Another action than « Annuler »: « Ouvrir » on a notification just received. Never with `undo`. */
   action?: { label: string; run: () => void };
+  /** A second one beside `action`: « Afficher dans le dossier » after « Ouvrir ». */
+  more?: { label: string; run: () => void };
 }
 const ToastContext = createContext<((request: ToastRequest) => void) | null>(null);
 /** Messages on screen at once. */
@@ -88,6 +103,11 @@ function ShownToast({ shown, duration, onClose }: { shown: Shown; duration: numb
         actionLabel={button?.label}
         onAction={() => {
           button?.run();
+          onClose(id);
+        }}
+        moreLabel={button && request.more?.label}
+        onMore={() => {
+          request.more?.run();
           onClose(id);
         }}
         onClose={() => onClose(id)}

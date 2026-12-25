@@ -38,6 +38,7 @@ pub fn run() {
         // First: a second start only brings the window of the first one back.
         .plugin(tauri_plugin_single_instance::init(|app, arguments, _| windows::follow(app, link_of(arguments).as_deref().unwrap_or(HOME))))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![DISCREET])))
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
@@ -62,6 +63,8 @@ pub fn run() {
             commands::paint,
             commands::save_file,
             commands::open_file,
+            commands::show_file,
+            commands::print_page,
             commands::open_external,
             commands::notify,
             commands::open_case,

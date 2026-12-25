@@ -20,7 +20,7 @@ export async function simulate(): Promise<void> {
       if (command === 'current_call') return call;
       if (command === 'check_update') return null;
       if (command === 'notify') return true;
-      if (command === 'save_file') return 'document.pdf';
+      if (command === 'save_file') return { id: 0, downloads: true };
       if (command === 'plugin:window|is_maximized') return false;
       return null;
     },

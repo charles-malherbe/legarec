@@ -1,3 +1,4 @@
+import { nativeHost } from '@legarec/platform';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { EventBus, PDFFindController, PDFViewer } from 'pdfjs-dist/web/pdf_viewer.mjs';
 import 'pdfjs-dist/web/pdf_viewer.css';
@@ -6,6 +7,8 @@ import worker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Bouton } from './Bouton';
 import { Champ } from './Champ';
+import { clearPrint, printImage, printPdf } from './impression';
+import './impression.css';
 import css from './VisionneuseDocument.module.css';
 
 /** Nothing else is fetched: no WebAssembly, font, CMap or colour profile from an address (the policy of the site refuses them). */
@@ -73,6 +76,47 @@ function Toolbar({ children, root }: { children?: React.ReactNode; root: React.R
   );
 }
 
+/** « Imprimer », in the desktop application only: its print window is that of the system. Ctrl + P, ⌘ P on a Mac. */
+function Print({ run }: { run: (print: () => Promise<void>) => Promise<void> }) {
+  const print = nativeHost()?.print;
+  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
+  const start = useRef(() => undefined as void);
+  useEffect(() => {
+    start.current = () => {
+      if (!print || state === 'busy') return;
+      setState('busy');
+      run(print).then(
+        () => setState('idle'),
+        () => setState('failed'),
+      );
+    };
+  });
+  useEffect(() => {
+    if (!print) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'p') return;
+      event.preventDefault();
+      start.current();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      clearPrint();
+    };
+  }, [print]);
+  if (!print) return null;
+  return (
+    <>
+      <Bouton variant="ghost" size="sm" iconOnly icon="print" label="Imprimer" loading={state === 'busy'} onPress={() => start.current()} />
+      {state === 'failed' && (
+        <span role="alert" className={css.found}>
+          L’impression n’a pas pu être préparée. Réessayez.
+        </span>
+      )}
+    </>
+  );
+}
+
 function Zoom({ scale, onScale, onFit }: { scale: number; onScale: (scale: number) => void; onFit?: (mode: 'page-width' | 'page-fit') => void }) {
   const smaller = [...ZOOMS].reverse().find((zoom) => zoom < scale - 0.01);
   const larger = ZOOMS.find((zoom) => zoom > scale + 0.01);
@@ -108,6 +152,7 @@ function Image({ url, name, onError }: VisionneuseMoteurProps & { url: string })
       <Toolbar root={root}>
         <Zoom scale={scale} onScale={setScale} />
         <Bouton variant="ghost" size="sm" iconOnly icon="rotate" label="Tourner" onPress={() => setTurn((now) => (now + 90) % 360)} />
+        <Print run={(print) => printImage(url, print)} />
       </Toolbar>
       <div className={css.pages} role="document" aria-label={name}>
         <img src={url} alt={name} className={css.image} style={{ transform: `rotate(${turn}deg) scale(${scale})` }} onError={onError} />
@@ -267,6 +312,7 @@ function Pdf({ bytes, name, onError }: VisionneuseMoteurProps) {
             label="Rechercher dans le document"
             onPress={() => setSearch((now) => ({ ...now, open: !now.open }))}
           />
+          <Print run={(print) => (tools.current ? printPdf(tools.current.doc, print) : Promise.reject(new Error('closed')))} />
         </Toolbar>
       )}
       {state === 'ready' && search.open && (

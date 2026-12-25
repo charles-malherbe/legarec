@@ -13,11 +13,16 @@ use legarec_core::{
     signals::Call,
 };
 use serde::Serialize;
-use std::{fs::OpenOptions, io::Write};
+use std::{
+    fs::OpenOptions,
+    io::Write,
+    path::{Path, PathBuf},
+};
 use tauri::{
     AppHandle, Emitter, Manager, WebviewWindow,
     ipc::{InvokeBody, Request, Response},
 };
+use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
 fn header(request: &Request<'_>, name: &str) -> Option<String> {
@@ -80,23 +85,48 @@ pub fn paint(window: WebviewWindow, red: u8, green: u8, blue: u8) {
     }
 }
 
-/// Writes a file of the API in « Téléchargements », never over another one. The name it took.
+/// A file just written: its place among the others, and whether it went to « Téléchargements ».
+#[derive(Serialize)]
+pub struct Saved {
+    id: usize,
+    downloads: bool,
+}
+
+/// Writes a file of the API in « Téléchargements », never over another one, or where the person says; none when they give up.
 #[tauri::command]
-pub async fn save_file(app: AppHandle, request: Request<'_>) -> Result<String, &'static str> {
+pub async fn save_file(app: AppHandle, window: WebviewWindow, request: Request<'_>) -> Result<Option<Saved>, &'static str> {
     let name = safe_name(&decoded(&header(&request, "x-name").unwrap_or_default()));
     let content = bytes(&request);
     let folder = app.path().download_dir().map_err(|_| "FOLDER")?;
+    let ask = lock(&app.state::<App>().preferences).ask_where;
+    let path = if ask {
+        let (answer, chosen) = tokio::sync::oneshot::channel();
+        let mut dialog = app.dialog().file().set_parent(&window).set_title("Enregistrer sous").set_directory(&folder).set_file_name(&name);
+        if let Some((_, extension)) = name.rsplit_once('.') {
+            dialog = dialog.add_filter(extension.to_uppercase(), &[extension]);
+        }
+        dialog.save_file(move |path| drop(answer.send(path)));
+        let Some(path) = chosen.await.ok().flatten().and_then(|path| path.into_path().ok()) else { return Ok(None) };
+        // The system has asked before writing over another file.
+        std::fs::write(&path, &content).map_err(|_| "DISK")?;
+        path
+    } else {
+        write_beside(&folder, &name, &content)?
+    };
+    let downloads = path.parent() == Some(folder.as_path());
+    let state = app.state::<App>();
+    let mut files = lock(&state.files);
+    files.push(path);
+    Ok(Some(Saved { id: files.len() - 1, downloads }))
+}
+
+fn write_beside(folder: &Path, name: &str, content: &[u8]) -> Result<PathBuf, &'static str> {
     for number in 0..1000 {
-        let name = numbered(&name, number);
-        let path = folder.join(&name);
+        let path = folder.join(numbered(name, number));
         match OpenOptions::new().write(true).create_new(true).open(&path) {
-            Ok(mut file) => {
-                file.write_all(&content).map_err(|_| "DISK")?;
-                lock(&app.state::<App>().files).insert(name.clone(), path);
-                return Ok(name);
-            }
+            Ok(mut file) => return file.write_all(content).map(|()| path).map_err(|_| "DISK"),
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
-            Err(_) => return Err("DISK"),
+            Err(_) => break,
         }
     }
     Err("DISK")
@@ -117,11 +147,26 @@ fn decoded(text: &str) -> String {
 
 /// Opens a file written since the start, and no other.
 #[tauri::command]
-pub fn open_file(app: AppHandle, name: String) {
-    let path = lock(&app.state::<App>().files).get(&name).cloned();
+pub fn open_file(app: AppHandle, id: usize) {
+    let path = lock(&app.state::<App>().files).get(id).cloned();
     if let Some(path) = path.and_then(|path| path.to_str().map(str::to_owned)) {
         let _ = app.opener().open_path(path, None::<&str>);
     }
+}
+
+/// The same file, chosen in its folder: the Explorer, the Finder.
+#[tauri::command]
+pub async fn show_file(app: AppHandle, id: usize) {
+    let path = lock(&app.state::<App>().files).get(id).cloned();
+    if let Some(path) = path {
+        let _ = app.opener().reveal_item_in_dir(path);
+    }
+}
+
+/// The print window of the system, for the pages the screen has made ready.
+#[tauri::command]
+pub fn print_page(window: WebviewWindow) -> Result<(), &'static str> {
+    window.print().map_err(|_| "FAILED")
 }
 
 pub fn open_outside(app: &AppHandle, url: &str) {

@@ -73,11 +73,23 @@ describe('the windows between them', () => {
 describe('files', () => {
   it('are written by the system, which gives the name taken', async () => {
     installHost();
-    answers.save_file = () => 'export (1).csv';
+    answers.save_file = () => ({ id: 3, downloads: true });
     const taken = new Promise((resolve) => onSaved(resolve));
     const { saveFile } = await import('@legarec/platform');
     saveFile(new Blob(['a']), 'export.csv');
-    await expect(taken).resolves.toBe('export (1).csv');
+    await expect(taken).resolves.toEqual({ id: 3, downloads: true });
+  });
+  it('say it when the disk refuses, and nothing when the person gives up', async () => {
+    installHost();
+    const said: unknown[] = [];
+    onSaved((file) => said.push(file));
+    const { saveFile } = await import('@legarec/platform');
+    answers.save_file = () => null;
+    saveFile(new Blob(['a']), 'export.csv');
+    await vi.waitFor(() => expect(asked.filter(({ command }) => command === 'save_file')).toHaveLength(1));
+    answers.save_file = () => Promise.reject('DISK');
+    saveFile(new Blob(['a']), 'export.csv');
+    await vi.waitFor(() => expect(said).toEqual([null]));
   });
 });
 

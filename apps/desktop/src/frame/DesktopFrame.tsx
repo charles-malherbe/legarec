@@ -74,10 +74,14 @@ function useSavedFiles(): void {
   const toast = useToast();
   useEffect(
     () =>
-      onSaved((name) =>
+      onSaved((file) =>
         toast(
-          name
-            ? { message: 'Fichier enregistré dans Téléchargements.', action: { label: 'Ouvrir', run: () => native.openFile(name) } }
+          file
+            ? {
+                message: file.downloads ? 'Fichier enregistré dans Téléchargements.' : 'Fichier enregistré.',
+                action: { label: 'Ouvrir', run: () => native.openFile(file.id) },
+                more: { label: 'Afficher dans le dossier', run: () => native.showFile(file.id) },
+              }
             : { message: 'Le fichier n’a pas pu être enregistré. Vérifiez l’espace libre du disque.', tone: 'danger' },
         ),
       ),

@@ -5,18 +5,20 @@ use legarec_core::{
 };
 use serde::{Deserialize, Serialize};
 use std::{
-    collections::HashMap,
     path::PathBuf,
     sync::{Mutex, MutexGuard, PoisonError, atomic::AtomicBool},
     time::{Instant, SystemTime, UNIX_EPOCH},
 };
 use tauri_plugin_updater::Update;
 
-/// Kept from one start to the next: two switches of the menu, nothing else.
+/// Kept from one start to the next: the switches of the menu, nothing else.
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 pub struct Preferences {
     #[serde(default)]
     pub do_not_disturb: bool,
+    /// Each file asks where it goes, in place of « Téléchargements ».
+    #[serde(default)]
+    pub ask_where: bool,
 }
 
 #[derive(Default)]
@@ -44,8 +46,8 @@ pub struct App {
     pub session: Mutex<Session>,
     pub signals: Mutex<Signals>,
     pub preferences: Mutex<Preferences>,
-    /// The files written since the start, by the name shown: only those may be opened again.
-    pub files: Mutex<HashMap<String, PathBuf>>,
+    /// The files written since the start: only those may be opened or shown again, by their place here.
+    pub files: Mutex<Vec<PathBuf>>,
     pub update: Mutex<Option<(Update, Option<Vec<u8>>)>>,
     pub told_still_active: Mutex<bool>,
     /// The page asked by a menu, a link or a notification, until the main window takes it: once signed in, at the latest.

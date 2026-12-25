@@ -18,6 +18,7 @@ pub const TRAY: &str = "legarec";
 pub struct Switches {
     quiet: CheckMenuItem<tauri::Wry>,
     startup: CheckMenuItem<tauri::Wry>,
+    ask_where: CheckMenuItem<tauri::Wry>,
 }
 
 fn entry(app: &AppHandle, id: &str, text: &str) -> tauri::Result<MenuItem<tauri::Wry>> {
@@ -40,10 +41,12 @@ fn tray_picture() -> tauri::Result<tauri::image::Image<'static>> {
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let quiet = CheckMenuItemBuilder::with_id("quiet", "Ne pas déranger").checked(lock(&app.state::<App>().preferences).do_not_disturb).build(app)?;
     let startup = CheckMenuItemBuilder::with_id("startup", "Lancer au démarrage").checked(app.autolaunch().is_enabled().unwrap_or(false)).build(app)?;
+    let ask_where =
+        CheckMenuItemBuilder::with_id("where", "Demander où enregistrer les fichiers").checked(lock(&app.state::<App>().preferences).ask_where).build(app)?;
     let menu = MenuBuilder::new(app)
         .items(&[&entry(app, "open", "Ouvrir Legarec")?, &entry(app, "quick", "Recherche rapide")?])
         .separator()
-        .items(&[&quiet, &startup])
+        .items(&[&quiet, &ask_where, &startup])
         .separator()
         .items(&[&entry(app, "do:update", "Rechercher une mise à jour…")?, &entry(app, "quit", "Quitter Legarec")?])
         .build()?;
@@ -61,7 +64,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
         })
         .build(app)?;
     app.on_menu_event(chosen);
-    app.manage(Switches { quiet, startup });
+    app.manage(Switches { quiet, startup, ask_where });
     #[cfg(target_os = "macos")]
     app.set_menu(bar(app)?)?;
     Ok(())
@@ -92,7 +95,9 @@ pub fn context(window: &WebviewWindow, kind: &str, key: Option<&str>) -> tauri::
 /// The switches follow what is true, wherever it was changed.
 pub fn refresh(app: &AppHandle) {
     let Some(switches) = app.try_state::<Switches>() else { return };
-    let _ = switches.quiet.set_checked(lock(&app.state::<App>().preferences).do_not_disturb);
+    let preferences = *lock(&app.state::<App>().preferences);
+    let _ = switches.quiet.set_checked(preferences.do_not_disturb);
+    let _ = switches.ask_where.set_checked(preferences.ask_where);
     let _ = switches.startup.set_checked(app.autolaunch().is_enabled().unwrap_or(false));
 }
 
@@ -109,6 +114,7 @@ fn chosen(app: &AppHandle, event: MenuEvent) {
         "open" => windows::show_main(app),
         "quick" => windows::toggle_search(app),
         "quiet" => preferences::toggle_quiet(app),
+        "where" => preferences::toggle_ask_where(app),
         "startup" => preferences::toggle_startup(app),
         "quit" => app.exit(0),
         "site" => commands::open_outside(app, "https://espace.legarec.fr"),

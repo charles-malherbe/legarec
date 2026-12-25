@@ -58,6 +58,12 @@
   font-size: var(--fs-sm);
   line-height: 1.45;
 }
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
 .action {
   height: var(--control-xs);
   padding: 0 var(--sp-2h);
