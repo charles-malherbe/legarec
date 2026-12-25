@@ -7,6 +7,9 @@ if ($install.ExitCode -ne 0) { throw "The installer ended with $($install.ExitCo
 $program = Get-ChildItem "$env:LOCALAPPDATA/Legarec/*.exe" | Where-Object Name -NotLike 'uninstall*' | Select-Object -First 1
 if (-not $program) { throw 'The program was not installed' }
 
+# The ARM computers of GitHub open on the welcome screen of Windows, over everything.
+Get-Process WWAHost, CloudExperienceHostBroker, UserOOBEBroker -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+
 $app = Start-Process $program.FullName -PassThru
 Start-Sleep -Seconds 25
 $app.Refresh()
@@ -35,6 +38,7 @@ public static class Desk {
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Rect rect);
   [DllImport("user32.dll")] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string kind, string name);
   [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(Point point);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
   [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr window);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, uint data, UIntPtr extra);
@@ -56,14 +60,23 @@ if ([Environment]::OSVersion.Version.Build -ge 22000) {
   foreach ($step in 6..0) { [Desk]::SetCursorPos($middle.X - $step, $middle.Y) | Out-Null; [Desk]::mouse_event(1, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60 }
   Start-Sleep -Seconds 2
   Save-Screen 'dispositions'
-  if ([Desk]::WindowFromPoint($middle) -ne $over) { Write-Host '::warning::Another window lies over the button « Agrandir »' }
-  $before = [Desk]::IsZoomed($app.MainWindowHandle)
-  [Desk]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
-  Start-Sleep -Milliseconds 80
-  [Desk]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
-  Start-Sleep -Seconds 2
-  Save-Screen 'agrandie'
-  if ([Desk]::IsZoomed($app.MainWindowHandle) -eq $before) { throw 'A click on « Agrandir » does nothing' }
+  $found = [Desk]::WindowFromPoint($middle)
+  $owner = [uint32]0
+  [Desk]::GetWindowThreadProcessId($found, [ref]$owner) | Out-Null
+  if ($found -ne $over -and $owner -ne $app.Id) {
+    # Something of the computer itself: nothing to learn here.
+    Write-Host "::warning::« $((Get-Process -Id $owner -ErrorAction SilentlyContinue).Name) » hides the application: the click on « Agrandir » is not tried"
+  } else {
+    if ($found -ne $over) { throw 'The page lies over the button « Agrandir »' }
+    $before = [Desk]::IsZoomed($app.MainWindowHandle)
+    [Desk]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 80
+    [Desk]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Seconds 2
+    Save-Screen 'agrandie'
+    if ([Desk]::IsZoomed($app.MainWindowHandle) -eq $before) { throw 'A click on « Agrandir » does nothing' }
+    Write-Host 'A click on « Agrandir » works'
+  }
 }
 
 # A second start brings the first one forward and leaves.
