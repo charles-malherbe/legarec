@@ -278,6 +278,8 @@
   top: calc(var(--control-md) + var(--sp-2));
   right: 0;
   max-width: calc(100vw - var(--sp-8));
+  /* Its own: the bar of the desktop application writes in white. */
+  color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-md);

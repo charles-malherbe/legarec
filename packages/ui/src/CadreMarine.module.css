@@ -1,0 +1,212 @@
+/* In place of the whole page: nothing of what was on screen stays behind it. Laid out as the brand screens: the navy of
+   the sign-in all around (13/12/2026); on a wide screen, the brand, the time and the date on the left as on the sign-in
+   page, the card on the right (14/12/2026). Narrower, the brand and the time over the card, as wide as it. */
+.root {
+  /* The card: as wide as eleven controls, so that it grows with the text size. */
+  --card: calc(var(--control-lg) * 11);
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-6);
+  padding: var(--sp-10) var(--sp-6);
+  /* « Encre » (17/12/2026), lit like the sign-in screens (18/12/2026). */
+  background:
+    radial-gradient(120% 70% at 0% 0%, var(--encre-glow) 0%, transparent 65%), radial-gradient(80% 50% at 100% 100%, var(--encre-glow-2) 0%, transparent 70%),
+    var(--encre);
+  color: var(--text);
+}
+/* On navy (data-dark), the media kit in negative, the time in white. */
+.side {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--card);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3) var(--sp-6);
+  color: var(--on-dark);
+}
+/* Dark mode frames the navy surfaces: this one is the page itself. */
+:global(:root[data-theme='dark']) .side[data-dark] {
+  border: 0;
+}
+.moment {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--sp-1);
+  text-align: end;
+}
+.kicker {
+  display: none;
+}
+.clock {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-3xl);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--on-dark);
+}
+.today {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  color: var(--on-dark-accent);
+}
+.panel {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  padding: var(--sp-8);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+/* The sign-in screens of the desktop application: the card, and under it, on the navy, the help and the rules. */
+.place {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  width: 100%;
+  max-width: var(--card);
+}
+.place[data-wide] {
+  max-width: calc(var(--control-lg) * 15);
+}
+.place > .panel {
+  max-width: none;
+}
+.foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  text-align: center;
+  color: var(--on-dark-2);
+}
+:global(:root[data-theme='dark']) .foot[data-dark] {
+  border: 0;
+}
+.foot p {
+  margin: 0;
+}
+.foot .rules {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1h);
+  color: var(--on-dark-accent);
+}
+.foot svg {
+  flex: none;
+}
+.foot a {
+  font-weight: 600;
+  color: var(--on-dark);
+}
+/* Wide: two columns on the navy, as the sign-in page, held together in the middle of the page: on the left, the brand,
+   the portal, the time and the date in large; on the right, the card. */
+@media (min-width: 960px) {
+  .root {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) minmax(0, var(--card));
+    justify-content: center;
+    align-items: center;
+    column-gap: calc(var(--sp-12) * 2);
+    padding: var(--sp-10) var(--sp-12);
+  }
+  .side {
+    max-width: none;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: var(--sp-12);
+  }
+  .moment {
+    align-items: flex-start;
+    gap: var(--sp-3);
+    text-align: start;
+  }
+  /* As on the sign-in page: a gold rule (never gold text), then the portal. */
+  .kicker {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2h);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--on-dark-accent);
+  }
+  .kicker::before {
+    content: '';
+    flex-shrink: 0;
+    width: var(--sp-6);
+    height: var(--sp-0h);
+    background: var(--or);
+  }
+  .clock {
+    font-size: calc(var(--fs-3xl) * 2.25);
+  }
+  .today {
+    font-size: var(--fs-lg);
+  }
+}
+/* Phone: a thin band with the brand and the time, then the card at once, so that the boxes stay in view above the
+   keyboard. */
+@media (max-width: 767px) {
+  .root {
+    justify-content: flex-start;
+    gap: var(--sp-4);
+    padding: var(--sp-4) var(--sp-3) var(--sp-6);
+  }
+  .clock {
+    font-size: var(--fs-xl);
+  }
+  .today {
+    display: none;
+  }
+  .panel {
+    gap: var(--sp-5);
+    padding: var(--sp-5) var(--sp-4);
+  }
+}
+/* A window does not scroll as a page does: taller than it (the help, a large text), the card scrolls by itself. */
+@media (min-width: 960px) {
+  .root:has(> .place) {
+    grid-template-rows: minmax(0, 1fr);
+    height: 100vh;
+    height: 100dvh;
+  }
+  .place {
+    max-height: 100%;
+  }
+  .place > .panel {
+    min-height: 0;
+    overflow: auto;
+  }
+}
+@media (min-width: 960px) and (max-height: 719px) {
+  .root:has(> .place) {
+    padding-block: var(--sp-6);
+  }
+  .place {
+    gap: var(--sp-3);
+  }
+  .place > .panel {
+    padding: var(--sp-6);
+  }
+}

@@ -40,12 +40,18 @@ pub fn toggle_ask_where(app: &AppHandle) {
     keep(app, |preferences| preferences.ask_where = !preferences.ask_where);
 }
 
+/// Never longer than an address, nor anything but one line: it comes back in a field.
+pub fn keep_identifier(app: &AppHandle, identifier: Option<String>) {
+    let identifier = identifier.filter(|text| !text.is_empty() && text.len() <= 254 && !text.contains(char::is_control));
+    keep(app, |preferences| preferences.identifier = identifier);
+}
+
 fn keep(app: &AppHandle, change: impl FnOnce(&mut Preferences)) {
     let kept = {
         let state = app.state::<App>();
         let mut preferences = lock(&state.preferences);
         change(&mut preferences);
-        *preferences
+        preferences.clone()
     };
     if let (Some(path), Ok(text)) = (file(app), serde_json::to_vec(&kept)) {
         if let Some(folder) = path.parent() {

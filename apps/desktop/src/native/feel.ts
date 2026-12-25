@@ -1,3 +1,4 @@
+import { deviceDisplay } from '@legarec/tokens';
 import { native } from './bridge';
 
 const FIELD = 'input:not([type=checkbox], [type=radio], [type=button], [type=file]), textarea, [contenteditable]:not([contenteditable=false])';
@@ -29,6 +30,28 @@ export function paintTheWindow(): void {
   };
   paint();
   new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+}
+
+/**
+ * « Clair », « Sombre » or « Système », as chosen once signed in: the menus and the windows of the system take it too. With
+ * « Système », the application follows Windows or macOS at once, when it turns dark in the evening.
+ */
+export function followTheTheme(): void {
+  const root = document.documentElement;
+  const chosen = () => deviceDisplay().theme ?? 'system';
+  const dark = window.matchMedia('(prefers-color-scheme: dark)');
+  let told: string | undefined;
+  const tell = () => {
+    const choice = chosen();
+    if (choice !== told) native.theme(choice);
+    told = choice;
+  };
+  const follow = () => {
+    if (chosen() === 'system') root.dataset.theme = dark.matches ? 'dark' : 'light';
+  };
+  tell();
+  new MutationObserver(tell).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  dark.addEventListener('change', follow);
 }
 
 /**

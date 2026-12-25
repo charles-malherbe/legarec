@@ -12,9 +12,16 @@ export function onSaved(listener: SavedListener): () => void {
 }
 
 /** To be called before the first screen: the network, the phone, the files and the links go through the system. */
-export function installHost(): void {
+export function installHost(known: string | null = null): void {
+  let identifier = known;
   setNativeHost({
     send,
+    identifier: () => identifier,
+    keepIdentifier: (value) => {
+      if (value === identifier) return;
+      identifier = value;
+      native.keepIdentifier(value);
+    },
     portalOrigin: 'https://espace.legarec.fr',
     startCall: (phone) => native.openExternal(toTelHref(phone)),
     notify: (title, body) => native.notify(title, body).catch(() => false),

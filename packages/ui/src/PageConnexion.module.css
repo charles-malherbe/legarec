@@ -21,35 +21,6 @@
   justify-content: space-between;
   gap: var(--sp-10);
 }
-/* The sign-in of the desktop application: one card on the navy of the firm. */
-.application {
-  box-sizing: border-box;
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-6);
-  padding: var(--sp-10) var(--sp-6) var(--sp-6);
-  background: radial-gradient(120% 70% at 0% 0%, var(--encre-glow) 0%, transparent 65%), var(--encre);
-  color: var(--text);
-}
-.sheet {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 428px;
-  padding: var(--sp-6);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-lg);
-}
-.sheet[data-wide] {
-  max-width: 720px;
-}
-.application .tools,
-.application .tools a {
-  color: var(--on-dark-2);
-}
 .pitch {
   display: flex;
   flex-direction: column;
@@ -245,7 +216,7 @@
   gap: var(--sp-1h);
   align-items: flex-start;
 }
-:is(.root, .application) .heading h1 {
+:is(.root, [data-application]) .heading h1 {
   margin: 0;
   font-size: var(--fs-2xl);
   letter-spacing: -0.02em;
@@ -321,6 +292,7 @@
 }
 .rules li {
   display: flex;
+  align-items: center;
   gap: var(--sp-2);
 }
 .rules li[data-ok] {
@@ -353,6 +325,54 @@
   font-size: var(--fs-sm);
   color: var(--text-2);
   line-height: 1.5;
+}
+/* « Mot de passe oublié » once sent, in the desktop application: what to do next, in order. */
+.sent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-lg);
+  height: var(--control-lg);
+  margin-bottom: var(--sp-2);
+  border-radius: var(--r-full);
+  background: var(--bleu-pale);
+  color: var(--marine-text);
+}
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.steps li {
+  display: flex;
+  gap: var(--sp-3);
+  counter-increment: step;
+}
+.steps li::before {
+  content: counter(step);
+  box-sizing: border-box;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--sp-6);
+  height: var(--sp-6);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-full);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--marine-text);
+}
+.after {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2h);
 }
 .note {
   margin: 0;

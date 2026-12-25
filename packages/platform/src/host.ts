@@ -11,6 +11,9 @@ export interface NativeHost {
   openExternal: (url: string) => void;
   /** Opens the print window of the system for what the page shows in print (`@media print`). */
   print: () => Promise<void>;
+  /** « Rester connecté »: the « Identifiant » to propose at the next sign-in on this computer; null forgets it. */
+  identifier: () => string | null;
+  keepIdentifier: (value: string | null) => void;
   /** The address of the portal, for the links given to someone else: the page itself is served by the application. */
   portalOrigin: string;
 }

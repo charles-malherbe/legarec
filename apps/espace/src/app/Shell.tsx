@@ -18,6 +18,7 @@ import {
   AnnonceDePage,
   BandeauMaintenance,
   ChargementDePage,
+  affichageVisible,
   useAffichageProfil,
   useIdle,
   SessionExpiry,
@@ -283,6 +284,7 @@ export function Shell() {
   });
 
   // The display of the profile, on every device; the one chosen on the sign-in page, while the profile has none yet.
+  const shownDisplay = affichageVisible(user.preferences.display);
   useAffichageProfil(user.preferences, ({ display }) => void updatePreferences({ display }));
 
   const confirm = useConfirm();
@@ -534,8 +536,8 @@ export function Shell() {
     },
     accountLinks: [{ label: 'Mon profil', href: '/compte?onglet=profil', icon: 'user' }],
     display: {
-      value: { theme: user.preferences.theme, display: user.preferences.display },
-      onChange: ({ theme, display }) => void updatePreferences({ theme, display }),
+      value: { theme: user.preferences.theme, display: shownDisplay },
+      onChange: ({ theme, display }) => void updatePreferences({ theme, display: display === shownDisplay ? user.preferences.display : display }),
     },
     delegation:
       acting && (holdsDelegation(user, 'TECHNICAL') || holdsDelegation(user, 'ADMINISTRATIVE'))

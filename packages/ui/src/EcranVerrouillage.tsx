@@ -1,12 +1,12 @@
-import { formatDate, formatTime } from '@legarec/contracts';
+import { formatDate } from '@legarec/contracts';
 import { PiegeFocus } from './hooks';
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { titreDePage } from './AnnonceDePage';
 import { Avatar } from './Avatar';
 import { Bouton } from './Bouton';
 import { Icone } from './Icone';
-import { Marque } from './Marque';
-import { PORTAILS } from './PageConnexion';
+import { CadreMarine, timeText, useNow } from './CadreMarine';
+import cadre from './CadreMarine.module.css';
 import css from './EcranVerrouillage.module.css';
 
 /** What the API answered to a code: opened, refused with the attempts left, or closed by the fifth wrong code. */
@@ -30,12 +30,6 @@ const refusal = (answer: Exclude<ReponseDeverrouillage, { ok: true }>) =>
   answer.attemptsLeft === undefined
     ? 'Le code n’a pas pu être vérifié. Réessayez.'
     : `Code incorrect. ${answer.attemptsLeft} essai${answer.attemptsLeft > 1 ? 's' : ''} restant${answer.attemptsLeft > 1 ? 's' : ''} avant la déconnexion.`;
-/** « 03 h 05 », as the other sentences of the portals write a time, never cut between its figures. */
-const timeText = (iso: string) => formatTime(iso).replace(':', '\u00a0h\u00a0');
-const dayText = (time: number) => {
-  const day = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }).format(time);
-  return day.charAt(0).toUpperCase() + day.slice(1);
-};
 /** « il y a moins d’une minute », « il y a 27 min », « il y a 1 h 05 »: how long ago the espace was locked. */
 const sinceText = (from: string, now: number) => {
   const minutes = Math.max(0, Math.floor((now - Date.parse(from)) / 60_000));
@@ -44,31 +38,6 @@ const sinceText = (from: string, now: number) => {
   const rest = minutes % 60;
   return `il y a ${Math.floor(minutes / 60)}\u00a0h${rest ? `\u00a0${String(rest).padStart(2, '0')}` : ''}`;
 };
-
-/**
- * The time, again at each new minute and when the tab is shown again (a hidden tab slows its timers): the clock and
- * « il y a 27 min » follow it, without a word to screen readers.
- */
-function useNow() {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    let timer = 0;
-    const tick = () => {
-      setNow(Date.now());
-      timer = window.setTimeout(tick, 60_000 - (Date.now() % 60_000));
-    };
-    timer = window.setTimeout(tick, 60_000 - (Date.now() % 60_000));
-    const shown = () => {
-      if (document.visibilityState === 'visible') setNow(Date.now());
-    };
-    document.addEventListener('visibilitychange', shown);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', shown);
-    };
-  }, []);
-  return now;
-}
 
 /**
  * Lock screen of the espace (12/12/2026): shown in place of the whole page, which is unmounted and whose data are
@@ -157,20 +126,10 @@ export function EcranVerrouillage({ firstName, initials, lockedAt, onUnlock, onS
   };
   const describedBy = error ? ids.error : `${ids.intro} ${busy ? ids.busy : ids.hint}`;
   return (
-    <div data-brand className={css.root}>
-      <header className={css.side} data-dark>
-        <Marque size="lg" />
-        <div className={css.moment}>
-          <span className={css.kicker}>{PORTAILS.espace.kicker}</span>
-          <p className={css.clock}>
-            <time dateTime={new Date(now).toISOString()}>{timeText(new Date(now).toISOString())}</time>
-          </p>
-          <p className={css.today}>{dayText(now)}</p>
-        </div>
-      </header>
+    <CadreMarine>
       {/* Nothing else is left on the page: Tab goes round the card, from the code to « Se déconnecter ». */}
       <PiegeFocus>
-        <main className={css.panel} aria-labelledby={ids.title}>
+        <main className={cadre.panel} aria-labelledby={ids.title}>
           <div className={css.intro}>
             <div className={css.head}>
               <span className={css.avatar}>
@@ -282,6 +241,6 @@ export function EcranVerrouillage({ firstName, initials, lockedAt, onUnlock, onS
           </div>
         </main>
       </PiegeFocus>
-    </div>
+    </CadreMarine>
   );
 }
