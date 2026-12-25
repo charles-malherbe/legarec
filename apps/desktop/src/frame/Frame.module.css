@@ -36,8 +36,20 @@
   font-size: 16px;
 }
 /* After the three buttons of macOS. */
+.root[data-mac] {
+  --title-lead: 84px;
+}
 .brand[data-mac] {
   padding-left: 84px;
+}
+/* Narrow for its text, the menu folds behind a button, drawn here by `Sidebar`: the brand leaves it its place. */
+@media (max-width: 1023px) {
+  .brand {
+    padding-left: 48px;
+  }
+  .brand[data-mac] {
+    padding-left: 128px;
+  }
 }
 /* Before the three buttons of Windows. */
 .root:not([data-mac]) > :global([data-desktop]) header {
@@ -47,17 +59,6 @@
   display: flex;
   flex: 1;
   min-height: 0;
-}
-/* Narrow for its text (a large size, 25/12/2026), the menu is a bar with its drawer: above the page, never beside it. */
-@media (max-width: 1023px) {
-  .body {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .body > :first-child {
-    grid-column: 1 / -1;
-  }
 }
 .column {
   display: flex;

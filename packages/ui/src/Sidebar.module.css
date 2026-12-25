@@ -476,17 +476,32 @@
   bottom: calc(100% + var(--sp-1));
 }
 @media (max-width: 1023px) {
+  /* One bar only (25/12/2026): the button of the menu stands in the title bar, before the brand; the drawer has the creditor. */
   .root[data-desktop] {
-    width: 100%;
+    flex: none;
+    width: 0;
+    border: 0;
   }
-  /* The title bar already has the brand; the bar grows with a large text. */
   .root[data-desktop] .mobile {
-    height: auto;
-    min-height: 44px;
-    padding-block: var(--sp-1);
+    position: fixed;
+    top: 0;
+    left: var(--title-lead, 0);
+    height: 44px;
+    padding: 0 0 0 var(--sp-1);
+    background: none;
   }
-  .root[data-desktop] .mobile .brand {
+  .root[data-desktop] .mobile > :not(.burger) {
     display: none;
+  }
+  .root[data-desktop] .burger {
+    width: 36px;
+    height: 36px;
+    border-color: transparent;
+    background: transparent;
+    color: var(--on-dark);
+  }
+  .root[data-desktop] .burger:hover {
+    background: var(--surface-dark-2);
   }
   .root[data-desktop] .nav[data-open] {
     position: fixed;

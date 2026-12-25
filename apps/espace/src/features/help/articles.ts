@@ -349,7 +349,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Dans [Débiteurs](/debiteurs), un clic sur une ligne montre le dossier à droite ; un double-clic l’ouvre. Le bouton en haut du volet, ou le clic droit sur la ligne, l’ouvre dans sa propre fenêtre. Avec un texte très agrandi, le volet n’a plus la place : un clic ouvre le dossier.',
+              'Dans [Débiteurs](/debiteurs), un clic sur une ligne montre le dossier à droite ; un double-clic l’ouvre. Le bouton en haut du volet, ou le clic droit sur la ligne, l’ouvre dans sa propre fenêtre. Avec un texte très agrandi, le volet n’a plus la place : un clic ouvre le dossier, et le menu s’ouvre par le bouton à gauche du logo.',
               'E-mails, SMS, appels, courriers et modèles remplissent la fenêtre : chaque volet défile seul, et la conversation ou l’aperçu reste visible.',
               'Dans [Contentieux](/contentieux), le suivi du dossier choisi s’affiche à droite quand la fenêtre est assez large, sinon sous le tableau.',
               'Ce qui attend tient sur une ligne en haut de la page : son bouton l’ouvre, « Masquer » le referme. À partir de trois filtres, ils sont réunis sous « Filtres ».',
