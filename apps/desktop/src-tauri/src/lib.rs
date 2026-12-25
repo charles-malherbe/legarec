@@ -5,6 +5,7 @@ mod menus;
 mod net;
 mod notices;
 mod preferences;
+mod shortcuts;
 mod signals;
 mod state;
 mod update;
@@ -91,6 +92,7 @@ pub fn run() {
             // Taken by another application: the search stays in the menus.
             let _ = app.global_shortcut().register(search);
             menus::build(handle)?;
+            shortcuts::build(handle);
             windows::build(handle, std::env::args().any(|argument| argument == DISCREET))?;
             signals::watch(handle.clone());
             if let Some(link) = link_of(std::env::args()) {

@@ -119,7 +119,9 @@ fn chosen(app: &AppHandle, event: MenuEvent) {
         "quit" => app.exit(0),
         "site" => commands::open_outside(app, "https://espace.legarec.fr"),
         id => {
-            if let Some(page) = id.strip_prefix("go:") {
+            if id.starts_with("legarec:") {
+                windows::follow(app, id);
+            } else if let Some(page) = id.strip_prefix("go:") {
                 windows::go(app, page);
             } else if let Some(key) = id.strip_prefix("case:") {
                 windows::open_case(app, key);

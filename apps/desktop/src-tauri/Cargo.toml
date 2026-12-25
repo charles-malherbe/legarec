@@ -48,12 +48,24 @@ tokio = { version = "1.55.0", features = ["time", "sync"] }
 [target.'cfg(target_os = "macos")'.dependencies]
 keyring = { version = "3.6.3", default-features = false, features = ["apple-native"] }
 mac-notification-sys = "0.6.16"
+# The very version of Tauri: its handler tells the entries of the Dock with those of the other menus.
+muda = { version = "0.22", default-features = false }
 objc2 = "0.6"
 
 [target.'cfg(windows)'.dependencies]
 keyring = { version = "3.6.3", default-features = false, features = ["windows-native"] }
 # « windows » is the name of our own module: the crate of Microsoft takes another one here.
-windows-api = { package = "windows", version = "0.62.2", features = ["Data_Xml_Dom", "Foundation", "UI_Notifications", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-api = { package = "windows", version = "0.62.2", features = [
+    "Data_Xml_Dom",
+    "Foundation",
+    "UI_Notifications",
+    "Win32_Storage_EnhancedStorage",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Variant",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_UI_WindowsAndMessaging",
+] }
 
 [profile.release]
 codegen-units = 1

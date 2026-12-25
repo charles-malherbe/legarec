@@ -1,8 +1,23 @@
 //! The notifications of the system itself (24/12/2026): the notification centre of Windows, that of macOS, with the name and
 //! the icon of Legarec. A click, or their button, opens the page they tell of. Signed out or locked, they are taken back.
-use crate::windows;
-use tauri::AppHandle;
+use crate::{
+    state::{App, lock},
+    windows,
+};
+use std::{
+    sync::atomic::{AtomicU64, Ordering},
+    time::Duration,
+};
+use tauri::{AppHandle, Manager};
 
+/// « Me le rappeler dans 10 minutes »
+const LATER: Duration = Duration::from_secs(10 * 60);
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+const LATER_LABEL: &str = "Me le rappeler dans 10 minutes";
+/// Counts the times the notifications were taken back: what waited since before is no longer said.
+static ROUND: AtomicU64 = AtomicU64::new(0);
+
+#[derive(Clone)]
 pub struct Notice {
     pub title: String,
     pub body: String,
@@ -24,9 +39,21 @@ fn open(app: &AppHandle, page: Option<&str>) {
     }
 }
 
+/// Said again later, unless the session was closed or locked meanwhile: nothing of a debtor shows for whoever comes next.
+fn remind(app: &AppHandle, notice: Notice) {
+    let (app, round) = (app.clone(), ROUND.load(Ordering::Relaxed));
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(LATER).await;
+        if ROUND.load(Ordering::Relaxed) == round {
+            let silent = lock(&app.state::<App>().preferences).do_not_disturb;
+            show(&app, &Notice { silent, ..notice });
+        }
+    });
+}
+
 #[cfg(windows)]
 mod system {
-    use super::{Notice, action, open};
+    use super::{Notice, action, open, remind};
     use crate::state::lock;
     use legarec_core::toast;
     use std::sync::Mutex;
@@ -47,12 +74,14 @@ mod system {
     }
 
     pub fn show(app: &AppHandle, notice: &Notice) -> Result<()> {
-        let toast = toast::draw(&notice.title, &notice.body, action(notice.page.as_deref()), notice.silent)?;
-        let (app_, page) = (app.clone(), notice.page.clone());
+        let toast = toast::draw(&notice.title, &notice.body, action(notice.page.as_deref()), notice.page.is_some(), notice.silent)?;
+        let (app_, said) = (app.clone(), notice.clone());
         toast.Activated(&TypedEventHandler::new(move |_, asked: windows_api::core::Ref<'_, windows_api::core::IInspectable>| {
             let asked = asked.as_ref().and_then(|asked| asked.cast::<ToastActivatedEventArgs>().ok()?.Arguments().ok());
-            if asked.is_none_or(|asked| asked != "dismiss") {
-                open(&app_, page.as_deref());
+            match asked {
+                Some(asked) if asked == "dismiss" => {}
+                Some(asked) if asked == "later" => remind(&app_, said.clone()),
+                _ => open(&app_, said.page.as_deref()),
             }
             Ok(())
         }))?;
@@ -80,28 +109,28 @@ mod system {
 
 #[cfg(target_os = "macos")]
 mod system {
-    use super::{Notice, action, open};
+    use super::{LATER_LABEL, Notice, action, open, remind};
     use mac_notification_sys::{MainButton, Notification, NotificationResponse, error::NotificationResult, get_bundle_identifier_or_default, set_application};
     use objc2::{class, msg_send, runtime::AnyObject};
     use tauri::AppHandle;
 
     #[allow(clippy::unnecessary_wraps)]
     pub fn show(app: &AppHandle, notice: &Notice) -> NotificationResult<()> {
-        let (app, title, body, page, silent) = (app.clone(), notice.title.clone(), notice.body.clone(), notice.page.clone(), notice.silent);
+        let (app, notice) = (app.clone(), notice.clone());
         // Its thread waits for the click, or for the notification to leave the notification centre.
         std::thread::spawn(move || {
             let mut notification = Notification::new();
-            notification
-                .title(&title)
-                .message(&body)
-                .main_button(MainButton::SingleAction(action(page.as_deref())))
-                .close_button("Ignorer")
-                .wait_for_click(true);
-            if !silent {
+            let choices = [action(notice.page.as_deref()), LATER_LABEL];
+            // A click on the notification itself opens it, whatever its button.
+            let button = if notice.page.is_some() { MainButton::DropdownActions("Options", &choices) } else { MainButton::SingleAction(choices[0]) };
+            notification.title(&notice.title).message(&notice.body).main_button(button).close_button("Ignorer").wait_for_click(true);
+            if !notice.silent {
                 notification.default_sound();
             }
-            if let Ok(NotificationResponse::Click | NotificationResponse::ActionButton(_)) = notification.send() {
-                open(&app, page.as_deref());
+            match notification.send() {
+                Ok(NotificationResponse::ActionButton(chosen)) if chosen == LATER_LABEL => remind(&app, notice.clone()),
+                Ok(NotificationResponse::Click | NotificationResponse::ActionButton(_)) => open(&app, notice.page.as_deref()),
+                _ => {}
             }
         });
         Ok(())
@@ -124,18 +153,24 @@ mod system {
 
 #[cfg(not(any(windows, target_os = "macos")))]
 mod system {
-    use super::{Notice, action, open};
+    use super::{Notice, action, open, remind};
     use tauri::AppHandle;
 
     pub fn show(_: &AppHandle, _: &Notice) -> Result<(), ()> {
-        let _ = (action, open);
+        let _ = (action, open, remind);
         Err(())
     }
     pub fn clear(_: &AppHandle) {}
     pub fn identify(_: &str) {}
 }
 
-pub use system::{clear, identify};
+pub use system::identify;
+
+/// Takes back what was said, and what was to be said again.
+pub fn clear(app: &AppHandle) {
+    ROUND.fetch_add(1, Ordering::Relaxed);
+    system::clear(app);
+}
 
 /// False when the system refused it.
 pub fn show(app: &AppHandle, notice: &Notice) -> bool {

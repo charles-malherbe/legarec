@@ -1992,6 +1992,7 @@ dependencies = [
  "keyring",
  "legarec-core",
  "mac-notification-sys",
+ "muda",
  "objc2",
  "reqwest",
  "serde",
