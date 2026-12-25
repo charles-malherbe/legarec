@@ -10,6 +10,10 @@
   align-items: center;
   gap: var(--sp-3);
 }
+/* The name of the file keeps its line; the buttons go under it where the card is narrow (25/12/2026). */
+.file > :nth-child(2) {
+  flex: 1 1 14rem;
+}
 .checks {
   list-style: none;
   margin: 0;
@@ -220,5 +224,27 @@
 @media (max-width: 1100px) {
   .editor {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* In the desktop application (25/12/2026), the template and its preview each scroll in a window they fill. */
+@media (min-width: 1280px) {
+  :global(html[data-frame]) .columns {
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  :global(html[data-frame]) .columns > * {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  :global(html[data-frame]) .columns > * > * {
+    flex: none;
+  }
+  :global(html[data-frame]) .columns > .preview {
+    overflow: hidden;
+  }
+  :global(html[data-frame]) .preview > .paper {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
   }
 }

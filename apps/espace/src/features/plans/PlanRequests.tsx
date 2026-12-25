@@ -1,7 +1,7 @@
 import { companyName, type plansData } from '@legarec/contracts';
-import { Badge, Bouton, Carte, useConfirm, useToast } from '@legarec/ui';
+import { AffichageCompact, Avis, Badge, Bouton, Carte, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
-import { useState } from 'react';
+import { use, useState } from 'react';
 import { Link } from 'react-router';
 import type { z } from 'zod';
 import { useChange } from '../../app/data';
@@ -20,6 +20,7 @@ export function PlanRequests({ data, onPropose }: { data: Data; onPropose: (case
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
+  const compact = use(AffichageCompact);
   const [all, setAll] = useState(false);
   const answers = (request: Request) => !request.decision && (request.kind === 'DEBTOR' ? request.canAct : data.canValidate);
   const waiting = data.requests.filter((request) => !request.decision).length;
@@ -53,8 +54,8 @@ export function PlanRequests({ data, onPropose }: { data: Data; onPropose: (case
     });
   };
   if (!data.requests.length) return null;
-  return (
-    <Carte title="Demandes à valider" badge={waiting ? `${waiting} en attente` : undefined} badgeTone="warning" padding="none">
+  const list = (
+    <>
       <ul className={layout.list}>
         {shown.map((request) => (
           <li key={request.id} style={{ flexWrap: 'wrap' }}>
@@ -84,6 +85,21 @@ export function PlanRequests({ data, onPropose }: { data: Data; onPropose: (case
           />
         </div>
       )}
+    </>
+  );
+  if (compact)
+    return (
+      <Avis
+        title={waiting ? `${waiting} demande${waiting > 1 ? 's' : ''} à valider` : 'Demandes à valider'}
+        text={[...new Set(sorted.map((request) => companyName(request.debtor)))].slice(0, SHOWN).join(', ')}
+        actionLabel="Voir les demandes"
+      >
+        {list}
+      </Avis>
+    );
+  return (
+    <Carte title="Demandes à valider" badge={waiting ? `${waiting} en attente` : undefined} badgeTone="warning" padding="none">
+      {list}
     </Carte>
   );
 }

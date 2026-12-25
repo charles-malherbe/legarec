@@ -3,12 +3,15 @@ import { HostContext } from '@legarec/espace/src/app/host';
 import { setAccount } from '@legarec/espace/src/mocks/state';
 import { mockApi } from '@legarec/espace/src/testing';
 import { setNativeHost } from '@legarec/platform';
+import { AffichageCompact } from '@legarec/ui';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CasePane } from '../frame/CasePane';
 import { DesktopFrame } from '../frame/DesktopFrame';
+import { hasCasePane } from '../frame/pane';
+import { SidePane } from '../frame/SidePane';
 import { installHost } from '../native/host';
 import { answerOf, answers, asked, forgetNative, say } from '../testing/native';
 import { CallWindow } from './CallWindow';
@@ -32,8 +35,10 @@ afterEach(() => {
 const openApplication = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <HostContext value={{ Frame: DesktopFrame, CasePane, ownIncomingCall: true, quiet: true }}>
-        <App />
+      <HostContext value={{ Frame: DesktopFrame, CasePane, SidePane, hasCasePane, ownIncomingCall: true, quiet: true }}>
+        <AffichageCompact value>
+          <App />
+        </AffichageCompact>
       </HostContext>
     </MemoryRouter>,
   );
@@ -65,6 +70,42 @@ describe('the main window', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Créanciers' })).toBeVisible();
     act(() => say('do', 'search'));
     expect(await screen.findByRole('dialog')).toBeVisible();
+  });
+});
+
+describe('the pages of the application', () => {
+  const width = window.innerWidth;
+  afterEach(() => {
+    window.innerWidth = width;
+  });
+  it('keeps what waits on one line above the calendar, opened on demand', async () => {
+    openApplication('/relances');
+    await userEvent.click(await screen.findByRole('button', { name: 'Vérifier' }));
+    expect(screen.getByRole('button', { name: 'Masquer' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('link', { name: 'Voir les limites' })).toHaveAttribute('href', '/parametres/relances');
+  });
+  it('opens the case itself when the window has no room for the pane', async () => {
+    window.innerWidth = 900;
+    openApplication('/debiteurs');
+    await userEvent.click(await screen.findByRole('link', { name: 'Groupe Hélio' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Groupe Hélio' })).toBeVisible();
+  });
+  it('groups the filters of the payment plans', async () => {
+    openApplication('/echeanciers');
+    await userEvent.click(await screen.findByRole('button', { name: 'Filtres' }));
+    expect(within(screen.getByRole('dialog', { name: 'Filtres' })).getByRole('combobox', { name: 'Gestionnaire' })).toBeVisible();
+  });
+  it('follows a procedure beside the board in a wide window, under it otherwise', async () => {
+    window.innerWidth = 1600;
+    openApplication('/contentieux');
+    const pane = await screen.findByRole('complementary', { name: 'Suivi du dossier' });
+    expect(within(pane).getByText('Historique de la procédure')).toBeVisible();
+    act(() => {
+      window.innerWidth = 1280;
+      window.dispatchEvent(new Event('resize'));
+    });
+    expect(screen.queryByRole('complementary', { name: 'Suivi du dossier' })).toBeNull();
+    expect(screen.getByText('Historique de la procédure')).toBeVisible();
   });
 });
 

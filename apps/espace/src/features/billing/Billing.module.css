@@ -271,3 +271,17 @@
   color: var(--text-2);
   font-size: var(--fs-sm);
 }
+/* As tall as the card beside it (25/12/2026): no blank under the bars. */
+.chart {
+  position: relative;
+  flex: 1;
+  min-height: 220px;
+}
+.chart > * {
+  position: absolute;
+  inset: 0;
+}
+div:has(> .chart) {
+  display: flex;
+  flex-direction: column;
+}

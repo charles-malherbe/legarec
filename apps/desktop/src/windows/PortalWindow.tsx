@@ -1,11 +1,14 @@
 import { App } from '@legarec/espace/src/app/App';
 import { HostContext, type PortalHost } from '@legarec/espace/src/app/host';
+import { AffichageCompact } from '@legarec/ui';
 import { useMemo } from 'react';
 import { BrowserRouter } from 'react-router';
 import { CasePane } from '../frame/CasePane';
 import { CaseFrame, DesktopFrame } from '../frame/DesktopFrame';
 import frame from '../frame/Frame.module.css';
 import { WindowControls } from '../frame/WindowControls';
+import { hasCasePane } from '../frame/pane';
+import { SidePane } from '../frame/SidePane';
 import { AboutContext } from '../frame/about';
 import type { About } from '../native/bridge';
 import { UpdateWindow } from './UpdateWindow';
@@ -16,7 +19,7 @@ export function PortalWindow({ about, detached }: { about: About; detached: bool
     () => ({
       Frame: detached ? CaseFrame : DesktopFrame,
       pageClassName: frame.page,
-      ...(detached ? {} : { CasePane }),
+      ...(detached ? {} : { CasePane, SidePane, hasCasePane }),
       ownIncomingCall: true,
       // The notifications of the system say it, whatever window is in front.
       quiet: true,
@@ -29,7 +32,9 @@ export function PortalWindow({ about, detached }: { about: About; detached: bool
         <HostContext value={host}>
           {/* The sign-in, lock and error pages have no frame: they scroll here. */}
           <div className={frame.window}>
-            <App />
+            <AffichageCompact value>
+              <App />
+            </AffichageCompact>
           </div>
         </HostContext>
       </BrowserRouter>

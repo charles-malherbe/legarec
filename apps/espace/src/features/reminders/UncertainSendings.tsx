@@ -1,8 +1,10 @@
 import { companyName, formatDate, UNCERTAIN_SETTLE_DAYS, uncertainSendings, type UncertainSendings as Items } from '@legarec/contracts';
-import { Bouton, Carte, useConfirm, useToast } from '@legarec/ui';
+import { AffichageCompact, Avis, Bouton, Carte, useConfirm, useToast } from '@legarec/ui';
+import { use } from 'react';
 import { Link } from 'react-router';
 import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
+import css from './Reminders.module.css';
 
 type Item = Items['items'][number];
 const LETTERS = { FRIENDLY: 'relance amiable', FIRM: 'relance ferme', FORMAL_NOTICE: 'mise en demeure' } as const;
@@ -24,6 +26,7 @@ export function UncertainSendings() {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
+  const compact = use(AffichageCompact);
   if (!data || data.items.length === 0) return null;
   const settle = (item: Item, sent: boolean) =>
     confirm({
@@ -50,35 +53,44 @@ export function UncertainSendings() {
         toast({ message: sent ? `Envoi à ${companyName(item.debtor)} noté comme parti.` : `Envoi à ${companyName(item.debtor)} noté comme non parti.` });
       },
     });
+  const title = `${data.items.length} envoi${data.items.length > 1 ? 's' : ''} incertain${data.items.length > 1 ? 's' : ''}`;
+  const why = `Remis à Resend ou à MySendingBox sans réponse claire, et sans nouvelle depuis 48 heures. Vérifiez chez le prestataire, puis notez ce qui s’est passé. Sans décision, un e-mail est noté parti ${UNCERTAIN_SETTLE_DAYS} jours après la demande.`;
+  const list = (
+    <ul className={layout.list}>
+      {data.items.map((item) => (
+        <li key={item.id}>
+          <span className={layout.grow}>
+            <Link to={`/debiteurs/${item.caseId}`}>{companyName(item.debtor)}</Link> · {item.reference} · {stepOf(item)} · demandé le{' '}
+            {formatDate(item.askedAt.slice(0, 10))}
+          </span>
+          <Bouton
+            variant="secondary"
+            size="sm"
+            label="Partie"
+            ariaLabel={`Partie : ${companyName(item.debtor)}, ${stepOf(item)}`}
+            onPress={() => settle(item, true)}
+          />
+          <Bouton
+            variant="secondary"
+            size="sm"
+            label="Non partie"
+            ariaLabel={`Non partie : ${companyName(item.debtor)}, ${stepOf(item)}`}
+            onPress={() => settle(item, false)}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+  if (compact)
+    return (
+      <Avis title={title} text="Sans nouvelle depuis 48 heures" actionLabel="Vérifier">
+        <p className={css.why}>{why}</p>
+        {list}
+      </Avis>
+    );
   return (
-    <Carte
-      title={`${data.items.length} envoi${data.items.length > 1 ? 's' : ''} incertain${data.items.length > 1 ? 's' : ''}`}
-      description={`Remis à Resend ou à MySendingBox sans réponse claire, et sans nouvelle depuis 48 heures. Vérifiez chez le prestataire, puis notez ce qui s’est passé. Sans décision, un e-mail est noté parti ${UNCERTAIN_SETTLE_DAYS} jours après la demande.`}
-    >
-      <ul className={layout.list}>
-        {data.items.map((item) => (
-          <li key={item.id}>
-            <span className={layout.grow}>
-              <Link to={`/debiteurs/${item.caseId}`}>{companyName(item.debtor)}</Link> · {item.reference} · {stepOf(item)} · demandé le{' '}
-              {formatDate(item.askedAt.slice(0, 10))}
-            </span>
-            <Bouton
-              variant="secondary"
-              size="sm"
-              label="Partie"
-              ariaLabel={`Partie : ${companyName(item.debtor)}, ${stepOf(item)}`}
-              onPress={() => settle(item, true)}
-            />
-            <Bouton
-              variant="secondary"
-              size="sm"
-              label="Non partie"
-              ariaLabel={`Non partie : ${companyName(item.debtor)}, ${stepOf(item)}`}
-              onPress={() => settle(item, false)}
-            />
-          </li>
-        ))}
-      </ul>
+    <Carte title={title} description={why}>
+      {list}
     </Carte>
   );
 }

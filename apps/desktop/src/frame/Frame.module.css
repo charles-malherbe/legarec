@@ -44,9 +44,27 @@
   flex: 1;
   min-height: 0;
 }
+/* Narrow for its text (a large size, 25/12/2026), the menu is a bar with its drawer: above the page, never beside it. */
+@media (max-width: 1023px) {
+  .body {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .body > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+.column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
 .scroll {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   overflow: auto;
   background: var(--surface);
 }
@@ -73,6 +91,33 @@
   border-width: 1px 0 0;
   border-radius: 0;
   box-shadow: none;
+}
+/*
+ * Panes side by side (25/12/2026) fill the window, each with its own scroll, as in a mail software: `any` whatever the
+ * window, `wide` only where the panes stand beside each other. A window too low for them gives them their smallest height,
+ * and the page scrolls.
+ */
+.page:has(> [data-panes='any']) {
+  height: 100%;
+}
+.page:has(> [data-panes='any']) > * {
+  flex-shrink: 0;
+}
+.page > [data-panes='any'] {
+  flex: 1 0 24rem;
+  min-height: 0;
+}
+@media (min-width: 1280px) {
+  .page:has(> [data-panes='wide']) {
+    height: 100%;
+  }
+  .page:has(> [data-panes='wide']) > * {
+    flex-shrink: 0;
+  }
+  .page > [data-panes='wide'] {
+    flex: 1 0 24rem;
+    min-height: 0;
+  }
 }
 .page h1 {
   font-size: 1.375rem;

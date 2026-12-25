@@ -9,7 +9,23 @@ import {
   type ReminderType,
   directs,
 } from '@legarec/contracts';
-import { ligneCliquable, Alerte, Badge, Bouton, Carte, Champ, EtatListe, Icone, PageHeader, Toolbar, useConfirm, useToast, type Tone } from '@legarec/ui';
+import {
+  ligneCliquable,
+  AffichageCompact,
+  Alerte,
+  Avis,
+  Badge,
+  Bouton,
+  Carte,
+  Champ,
+  EtatListe,
+  Icone,
+  PageHeader,
+  Toolbar,
+  useConfirm,
+  useToast,
+  type Tone,
+} from '@legarec/ui';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/react/daygrid';
 import interactionPlugin from '@fullcalendar/react/interaction';
@@ -20,7 +36,7 @@ import classicTheme from '@fullcalendar/react/themes/classic';
 import '@fullcalendar/react/skeleton.css';
 import '@fullcalendar/react/themes/classic/palette.css';
 import '@fullcalendar/react/themes/classic/theme.css';
-import { useMemo, useState } from 'react';
+import { use, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useCreditorScope } from '../../app/creditorScope';
 import { useExport } from '../../app/exportFile';
@@ -91,6 +107,7 @@ export function RemindersPage() {
 }
 
 function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; weekly: { emails: number; sms: number; letters: number } }) {
+  const Notice = use(AffichageCompact) ? Avis : Alerte;
   const scope = useCreditorScope();
   const user = useCurrentUser();
   const change = useChange();
@@ -295,7 +312,7 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
       {/* The manager and the Director, and the Developer for the Director under the administrative delegation (question 410). */}
       {(directs(user.role) || handlesAsManager(user)) && <UncertainSendings />}
       {limits.length > 0 && (
-        <Alerte
+        <Notice
           tone="warning"
           title={`${limits.length} relance${limits.length > 1 ? 's' : ''} hors des limites de contact`}
           text={limits.map((item) => `${companyName(item.debtor)} : ${item.limit}`).join(' · ')}

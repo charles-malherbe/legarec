@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKe
 import { Link, useLocation, useNavigate } from 'react-router';
 import type { Affichage } from './affichage';
 import { Badge } from './Badge';
+import { BandeauDelegation } from './BandeauDelegation';
 import { Bouton } from './Bouton';
 import { Icone } from './Icone';
 import { PaletteRecherche, type SearchHit } from './PaletteRecherche';
@@ -525,15 +526,7 @@ export function Topbar(props: TopbarProps) {
           </div>
         </div>
       </header>
-      {props.delegation && (
-        <div role="status" className={css.delegation}>
-          <Icone icon="users" size={16} />
-          <strong>Pour le compte du Directeur</strong>
-          <span>
-            {fullName(props.delegation.directorName)} · délégation {props.delegation.kinds}. Vos deux noms sont notés dans l’historique.
-          </span>
-        </div>
-      )}
+      {props.delegation && <BandeauDelegation {...props.delegation} />}
       {props.offline && (
         <div role="status" className={css.offline}>
           <strong>Connexion perdue.</strong>

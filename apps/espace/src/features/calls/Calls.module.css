@@ -435,3 +435,24 @@ p.soft {
     max-height: none;
   }
 }
+
+/* The desktop application (25/12/2026): the queue, the call and its sheet each scroll in a window they fill. */
+@media (min-width: 1280px) {
+  :global(html[data-frame]) .workspace {
+    grid-template-rows: minmax(0, 1fr);
+    gap: var(--sp-4);
+    align-items: stretch;
+  }
+  :global(html[data-frame]) .workspace > * {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  :global(html[data-frame]) .workspace > .panel {
+    overflow: hidden;
+  }
+  :global(html[data-frame]) .panelBody {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+}

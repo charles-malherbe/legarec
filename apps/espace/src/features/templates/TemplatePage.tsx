@@ -17,6 +17,7 @@ import {
 } from '@legarec/contracts';
 import { download as downloadFile, saveFile } from '@legarec/platform';
 import {
+  AffichageCompact,
   Alerte,
   Badge,
   Bouton,
@@ -33,7 +34,7 @@ import {
   PageA4,
   useToast,
 } from '@legarec/ui';
-import { useState } from 'react';
+import { use, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
@@ -162,6 +163,7 @@ function Template({ item }: { item: TemplateDetail }) {
   const openWindow = useFenetre();
   const [sampleId, setSampleId] = useState(item.samples[0]?.id ?? '');
   const [highlight, setHighlight] = useState(true);
+  const compact = use(AffichageCompact);
   const [acknowledged, setAcknowledged] = useState(false);
   const [fileError, setFileError] = useState('');
   const [lastImport, setLastImport] = useState<{ fileName: string; source?: string; zones?: Zones } | null>(null);
@@ -394,7 +396,7 @@ function Template({ item }: { item: TemplateDetail }) {
           onClose={() => setEditing(null)}
         />
       ) : (
-        <div className={css.columns}>
+        <div data-panes="wide" className={css.columns}>
           <div className={layout.stack}>
             <Carte title="Modèle">
               <div className={layout.stack}>
@@ -553,14 +555,14 @@ function Template({ item }: { item: TemplateDetail }) {
               </ol>
             </Carte>
           </div>
-          <section aria-labelledby="apercu-titre" className={layout.stack}>
+          <section aria-labelledby="apercu-titre" className={`${layout.stack} ${css.preview}`}>
             <div className={layout.between}>
               <h2 id="apercu-titre" className={css.previewTitle}>
                 Aperçu
               </h2>
               {previewTools}
             </div>
-            <div className={css.paper}>
+            <div className={css.paper} tabIndex={compact ? 0 : undefined}>
               <Apercu
                 item={item}
                 version={item.pending?.accepted ? 'pending' : 'current'}

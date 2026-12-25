@@ -1,5 +1,6 @@
 import { companyName, formatCents, handlesAsManager, measureSms, PLACEHOLDER, smsData, type SmsThread } from '@legarec/contracts';
 import {
+  AffichageCompact,
   Alerte,
   Avatar,
   Badge,
@@ -16,7 +17,7 @@ import {
   type Tone,
   TexteIdentifiants,
 } from '@legarec/ui';
-import { useEffect, useState } from 'react';
+import { use, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../app/api';
 import { useLocation } from 'react-router';
 import { Link } from 'react-router';
@@ -206,6 +207,12 @@ export function SmsPage() {
     document.getElementById(DRAFT_ID)?.focus();
     if (erased.trim()) toast({ message: 'Message effacé.', undo: () => setDraft(erased) });
   };
+  const compact = use(AffichageCompact);
+  const thread = useRef<HTMLOListElement>(null);
+  const last = current?.messages.at(-1)?.id;
+  useEffect(() => {
+    if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
+  }, [current?.id, last]);
   const s = data?.stats;
   return (
     <>
@@ -256,7 +263,7 @@ export function SmsPage() {
         }}
       />
       {/* Without a conversation to show, the frame is as tall as its message (24/12/2026). */}
-      <div className={css.shell} data-empty={(state && state.kind !== 'loading') || undefined}>
+      <div data-panes="any" className={css.shell} data-empty={(state && state.kind !== 'loading') || undefined}>
         <section aria-label="Conversations" className={css.list}>
           {rows.length > 0 && (
             <div className={css.head}>
@@ -338,7 +345,8 @@ export function SmsPage() {
                   )}
                 </div>
               )}
-              <ol className={css.thread}>
+              {/* In the application the exchange scrolls by itself: the last SMS is the one to read. */}
+              <ol ref={thread} className={css.thread} tabIndex={compact ? 0 : undefined}>
                 {current.messages.map((message) => (
                   <li key={message.id} data-out={message.direction === 'OUT' || undefined}>
                     {message.automatic && <span className={layout.hint}>{message.automatic}</span>}

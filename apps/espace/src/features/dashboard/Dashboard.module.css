@@ -285,3 +285,15 @@
     align-items: flex-start;
   }
 }
+/* The desktop application (25/12/2026): the feed scrolls beside the priorities rather than leave a blank under them. */
+@container board (min-width: 56rem) {
+  .today > .card:has(> .feed[data-scrolls]) {
+    height: 0;
+    min-height: 100%;
+  }
+  .feed[data-scrolls] {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}

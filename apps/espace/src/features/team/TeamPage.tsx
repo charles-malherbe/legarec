@@ -319,7 +319,9 @@ function Activity({ sections }: { sections?: ReactNode }) {
                       align: 'right' as const,
                       value: (row: Agent) => (row.cashed ? formatCents(row.cashed, { decimals: 'never' }) : '—'),
                     },
-                    ...(!telephony ? [] : [{ key: 'average', label: 'Durée moy.', align: 'right' as const, value: (row: Agent) => row.average }]),
+                    ...(!telephony
+                      ? []
+                      : [{ key: 'average', label: 'Durée moy.', align: 'right' as const, value: (row: Agent) => row.average.replaceAll(' ', '\u00a0') }]),
                   ]}
                 />
               </Carte>

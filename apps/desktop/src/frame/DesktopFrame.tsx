@@ -1,7 +1,7 @@
 import { caseDetail } from '@legarec/contracts';
 import { useApi } from '@legarec/espace/src/app/data';
 import type { FrameProps } from '@legarec/espace/src/app/host';
-import { Logo, Sidebar, Topbar, useToast } from '@legarec/ui';
+import { BandeauDelegation, Logo, Sidebar, Topbar, useToast } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
@@ -122,6 +122,7 @@ function useMenus(refresh: () => void): void {
 /** The window of the mock-up: the title bar with the search, the menu, the page, what is chosen beside it, the status bar. */
 export function DesktopFrame({ sidebar, topbar, density, children }: FrameProps) {
   const { mac } = use(AboutContext);
+  const { delegation, ...bar } = topbar;
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useFrame(44);
   useMenus(useRefresh());
@@ -137,11 +138,15 @@ export function DesktopFrame({ sidebar, topbar, density, children }: FrameProps)
       <a href="#contenu" className={css.skip}>
         Aller au contenu
       </a>
-      <Topbar {...topbar} desktop={{ lead, searchKeys: mac ? '⌘ K' : 'Ctrl K' }} />
+      <Topbar {...bar} desktop={{ lead, searchKeys: mac ? '⌘ K' : 'Ctrl K' }} />
       <div className={css.body}>
         <Sidebar {...sidebar} desktop />
         <PaneSlot value={slot}>
-          <Page>{children}</Page>
+          {/* Above the page alone: the menu never moves from one page to another. */}
+          <div className={css.column}>
+            {delegation && <BandeauDelegation {...delegation} />}
+            <Page>{children}</Page>
+          </div>
         </PaneSlot>
         <div ref={setSlot} className={css.slot} />
       </div>

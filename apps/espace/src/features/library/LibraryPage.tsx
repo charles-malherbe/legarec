@@ -1,6 +1,9 @@
 import { formatCents } from '@legarec/contracts';
 import {
+  AffichageCompact,
   Alerte,
+  Avis,
+  BandeauDelegation,
   Avatar,
   Badge,
   Bouton,
@@ -182,6 +185,21 @@ export function LibraryPage() {
         <Onglets label="Exemple souligné" variant="underline" items={tabs} />
         <Pagination page={page} size={25} total={248} onPage={setPage} onSize={() => undefined} />
       </Group>
+      <Carte title="Avis, BandeauDelegation et affichage compact" description="Dans l’application de bureau">
+        <div className={layout.stack}>
+          <BandeauDelegation directorName="Marie Dubreuil" kinds="administrative" />
+          <Avis title="2 envois incertains" text="Sans nouvelle depuis 48 heures" actionLabel="Vérifier">
+            Le détail s’ouvre sous la ligne.
+          </Avis>
+          <Avis tone="info" title="2 créances déposées à valider" actionLabel="Voir les dépôts" actionHref="/debiteurs" />
+          <AffichageCompact value>
+            <Toolbar
+              label="Filtres compacts"
+              filters={['Échéance', 'Gestionnaire', 'Mode'].map((label) => ({ label, value: 'Tous', options: ['Tous'], onChange: () => undefined }))}
+            />
+          </AffichageCompact>
+        </div>
+      </Carte>
       <div className={layout.grid}>
         <Tuile title="Tuile" description="Accès à une rubrique" icon="sliders" status="À jour" href="/parametres" />
         <Indicateur label="Indicateur" value="54 %" sub="sur 30 jours" bar={54} />

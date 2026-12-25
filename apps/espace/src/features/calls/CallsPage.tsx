@@ -413,7 +413,7 @@ function Workspace({
           onReset: scope.id === 'all' ? undefined : () => scope.setId('all'),
         }}
       />
-      <div className={css.workspace} data-collapsed={collapsed || undefined}>
+      <div data-panes="wide" className={css.workspace} data-collapsed={collapsed || undefined}>
         {collapsed ? (
           <button
             type="button"
@@ -426,7 +426,7 @@ function Workspace({
             <strong>{rows.length}</strong>
           </button>
         ) : (
-          <section aria-labelledby="file-titre" className={layout.card}>
+          <section aria-labelledby="file-titre" className={`${layout.card} ${css.queue}`}>
             <div className={layout.between} style={{ padding: 'var(--sp-3) var(--sp-4)', borderBottom: '1px solid var(--border)' }}>
               <h2 id="file-titre" className={css.h2}>
                 File d&apos;appels

@@ -1,0 +1,14 @@
+.root {
+  box-sizing: border-box;
+  width: 23rem;
+  overflow: auto;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+}
+/* The card of the page, without its frame: the pane is one. */
+.root > *,
+.root > div > * {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}

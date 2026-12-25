@@ -1,9 +1,12 @@
 import { companyName } from '@legarec/contracts';
-import { useRef, type ReactNode } from 'react';
+import { Popover } from 'radix-ui';
+import { use, useRef, type ReactNode } from 'react';
 import { Bouton } from './Bouton';
+import { AffichageCompact } from './compact';
 import { Icone } from './Icone';
 import { Onglets, type OngletItem } from './Onglets';
 import { useShortcut } from './shortcuts';
+import boutons from './Bouton.module.css';
 import css from './Toolbar.module.css';
 import selection from './Selection.module.css';
 
@@ -33,6 +36,43 @@ export interface ToolbarProps {
   fluid?: boolean;
 }
 
+/** Compact, from three filters on: behind one button, which counts those in use. */
+const GROUPED_FROM = 3;
+
+const optionsOf = (filter: ToolbarFilter) =>
+  filter.options.map((option) => {
+    const { value, label } = typeof option === 'string' ? { value: option, label: option } : option;
+    return (
+      <option key={value} value={value}>
+        {label}
+      </option>
+    );
+  });
+/** Its first choice is the one that filters nothing. */
+const inUse = ({ value, options: [first] }: ToolbarFilter) => first !== undefined && value !== (typeof first === 'string' ? first : first.value);
+
+function GroupedFilters({ filters }: { filters: ToolbarFilter[] }) {
+  const count = filters.filter(inUse).length;
+  return (
+    <Popover.Root>
+      <Popover.Trigger className={boutons.root} data-variant="secondary" data-size="md">
+        <Icone icon="filter" size={16} />
+        <span>Filtres{count > 0 && ` (${count})`}</span>
+      </Popover.Trigger>
+      <Popover.Content className={css.grouped} aria-label="Filtres" align="end" sideOffset={4} collisionPadding={8} style={{ zIndex: 300 }}>
+        {filters.map((filter) => (
+          <label key={filter.label} className={css.groupedFilter}>
+            {filter.label}
+            <select value={filter.value} className={`${css.select} ${selection.selection}`} onChange={(event) => filter.onChange(event.currentTarget.value)}>
+              {optionsOf(filter)}
+            </select>
+          </label>
+        ))}
+      </Popover.Content>
+    </Popover.Root>
+  );
+}
+
 export function Toolbar({
   label = 'Filtres',
   tabs = [],
@@ -51,6 +91,8 @@ export function Toolbar({
   fluid,
 }: ToolbarProps) {
   const input = useRef<HTMLInputElement>(null);
+  const compact = use(AffichageCompact);
+  const grouped = compact && filters.length >= GROUPED_FROM;
   useShortcut((event) => {
     if (event.key.toLowerCase() === 'f' && input.current) {
       event.preventDefault();
@@ -65,7 +107,7 @@ export function Toolbar({
     }
   });
   const bar = (
-    <div role="toolbar" aria-label={label} className={css.root}>
+    <div role="toolbar" aria-label={label} className={css.root} data-compact={compact || undefined}>
       {period && (
         <div className={css.group}>
           <Bouton variant="secondary" icon="chevron-left" iconOnly label={period.prevLabel ?? 'Période précédente'} onPress={period.prev} />
@@ -96,17 +138,20 @@ export function Toolbar({
       )}
       {children}
       <div className={css.right}>
-        {scope && (
-          <span
-            className={css.scope}
-            title="Périmètre défini par le sélecteur « Créancier actif » du menu latéral"
-            data-reset={scope.onReset ? true : undefined}
-          >
-            Créancier : <strong>{companyName(scope.name)}</strong>
-            {scope.onReset && <Bouton label="Revenir à tous les créanciers" icon="x" iconOnly variant="ghost" size="xs" onPress={scope.onReset} />}
-          </span>
-        )}
-        {filters.map((filter) => (
+        {
+          /* Compact, no pill while every creditor is shown: the menu says it. */ scope && (scope.onReset || !compact) && (
+            <span
+              className={css.scope}
+              title="Périmètre défini par le sélecteur « Créancier actif » du menu latéral"
+              data-reset={scope.onReset ? true : undefined}
+            >
+              Créancier : <strong>{companyName(scope.name)}</strong>
+              {scope.onReset && <Bouton label="Revenir à tous les créanciers" icon="x" iconOnly variant="ghost" size="xs" onPress={scope.onReset} />}
+            </span>
+          )
+        }
+        {grouped && <GroupedFilters filters={filters} />}
+        {(grouped ? [] : filters).map((filter) => (
           <select
             key={filter.label}
             aria-label={filter.label}
@@ -114,15 +159,7 @@ export function Toolbar({
             className={`${css.select} ${selection.selection}`}
             onChange={(event) => filter.onChange(event.currentTarget.value)}
           >
-            {filter.options.map((option) =>
-              typeof option === 'string' ? (
-                <option key={option}>{option}</option>
-              ) : (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ),
-            )}
+            {optionsOf(filter)}
           </select>
         ))}
         {note && <span className={css.note}>{note}</span>}

@@ -27,6 +27,7 @@ import {
   type ComposedTemplate,
 } from '@legarec/contracts';
 import {
+  AffichageCompact,
   Alerte,
   Bouton,
   Carte,
@@ -46,7 +47,7 @@ import {
   type IconName,
 } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Fragment, useState, type KeyboardEvent } from 'react';
+import { Fragment, use, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import type { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
@@ -187,6 +188,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
   const [pay, setPay] = useState(true);
   const [indemnity, setIndemnity] = useState(true);
   const [marked, setMarked] = useState(true);
+  const compact = use(AffichageCompact);
   const [done, setDone] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const batch = mode === 'batch' && data.batch;
@@ -343,7 +345,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
           </span>
         </Alerte>
       )}
-      <div className={css.compose}>
+      <div data-panes="wide" className={css.compose}>
         <div className={layout.stack}>
           <Carte>
             <StepTitle number={1} label="Modèle" />
@@ -650,7 +652,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
             </span>
             <Case label="Surligner les champs remplis automatiquement" checked={marked} onToggle={setMarked} />
           </div>
-          <div className={css.paper}>
+          <div className={css.paper} tabIndex={compact ? 0 : undefined}>
             {examples.length === 0 ? (
               <Alerte tone="info" compact text="Aucun exemple à afficher pour cette sélection." />
             ) : (
