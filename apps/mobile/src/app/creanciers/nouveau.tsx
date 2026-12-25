@@ -27,11 +27,11 @@ import { useUser } from '../../lib/session';
 import { useConfirm, useToast } from '../../ui/feedback';
 import { FormPage } from '../../ui/FormPage';
 import { Toggle } from '../../ui/forms';
-import { Button, Card, Failure, Field, Loading, Notice, Txt } from '../../ui/kit';
+import { Button, Card, Failure, Field, Notice, PageOutline, Txt } from '../../ui/kit';
 
 export default function NewCreditorPage() {
   const { data, error, refetch } = useApi(creditorChoices, '/creditors/choices');
-  if (!data) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <Loading />;
+  if (!data) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <PageOutline />;
   return <Form choices={data} />;
 }
 

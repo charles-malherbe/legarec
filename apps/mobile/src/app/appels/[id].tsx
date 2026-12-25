@@ -8,12 +8,12 @@ import { outcomeLabel, phoneOf, scriptOf } from '../../features/calls/sheet';
 import { CaseName } from '../../features/CaseName';
 import { late } from '../../lib/cases';
 import { useApi } from '../../lib/data';
-import { Button, Card, css, Empty, Fact, Failure, Loading, Notice, Txt } from '../../ui/kit';
+import { Button, Card, css, Empty, Fact, Failure, Notice, PageOutline, Txt } from '../../ui/kit';
 
 export default function Call() {
   const { id, campagne } = useLocalSearchParams<{ id: string; campagne?: string }>();
   const { data, error, isPending, refetch } = useApi(callsData, campagne ? `/calls?campaign=${encodeURIComponent(campagne)}` : '/calls');
-  if (isPending) return <Loading />;
+  if (isPending) return <PageOutline />;
   if (!data) return <Failure error={error} onRetry={() => void refetch()} />;
   const target = data.targets.find((item) => item.caseId === id);
   if (!target) return <Empty title="Appel sorti de la file" text="Ce débiteur n’est plus à appeler aujourd’hui." />;

@@ -3,11 +3,12 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { CampaignSheet } from '../../features/calls/CampaignSheet';
-import { KIND, outcomeLabel, PRIORITY } from '../../features/calls/sheet';
+import { KIND, outcomeLabel, phoneOf, PRIORITY } from '../../features/calls/sheet';
 import { Line } from '../../features/Line';
 import { PagedList } from '../../features/PagedList';
 import { count, euros, late } from '../../lib/cases';
 import { useApi } from '../../lib/data';
+import { call } from '../../lib/links';
 import { matches } from '../../lib/text';
 import { Badge, Button, Chips, css, Notice, SearchField, Stat, Txt } from '../../ui/kit';
 
@@ -96,6 +97,8 @@ function CallLine({ target, campaign }: { target: CallTarget; campaign: string |
   const debtor = companyName(target.debtor);
   const kind = KIND[target.kind];
   const done = target.doneOutcome && outcomeLabel(target.doneOutcome);
+  const phone = phoneOf(target)?.value;
+  const open = () => router.push({ pathname: '/appels/[id]', params: { id: target.caseId, ...(campaign ? { campagne: campaign } : {}) } });
   return (
     <Line
       label={[
@@ -110,7 +113,20 @@ function CallLine({ target, campaign }: { target: CallTarget; campaign: string |
         .filter(Boolean)
         .join(', ')}
       hint="Ouvre l’appel et sa fiche"
-      onPress={() => router.push({ pathname: '/appels/[id]', params: { id: target.caseId, ...(campaign ? { campagne: campaign } : {}) } })}
+      onPress={open}
+      // The sheet opens under the phone: it is there to be filled in once the call is over.
+      shortcut={
+        phone && !done
+          ? {
+              label: 'Appeler',
+              icon: 'phone',
+              onPress: () => {
+                open();
+                void call(phone);
+              },
+            }
+          : undefined
+      }
     >
       <View style={css.between}>
         <Txt kind="strong" style={css.grow}>

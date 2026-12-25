@@ -8,7 +8,7 @@ import { useApi, useChange } from '../../lib/data';
 import { useConfirm, useToast } from '../../ui/feedback';
 import { FormPage } from '../../ui/FormPage';
 import { Select } from '../../ui/forms';
-import { Button, Card, Failure, Field, Loading, Notice } from '../../ui/kit';
+import { Button, Card, Failure, Field, Notice, PageOutline } from '../../ui/kit';
 
 export default function NewMemberPage() {
   return (
@@ -19,7 +19,7 @@ export default function NewMemberPage() {
 }
 function Loaded() {
   const { data, error, refetch } = useApi(membersData, '/members');
-  if (!data) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <Loading />;
+  if (!data) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <PageOutline />;
   if (!data.canInvite) return <Failure error={new ApiError(403, null)} onRetry={() => void refetch()} />;
   return <Form creditors={data.creditors} />;
 }

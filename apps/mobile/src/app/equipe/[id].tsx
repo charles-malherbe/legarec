@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { Allowed, Page } from '../../features/Page';
 import { MemberScreen } from '../../features/team/MemberScreen';
 import { useApi } from '../../lib/data';
-import { Empty, Failure, Loading } from '../../ui/kit';
+import { Empty, Failure, PageOutline } from '../../ui/kit';
 
 export default function MemberPage() {
   return (
@@ -16,7 +16,7 @@ export default function MemberPage() {
 function Account() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, error, isRefetching, refetch } = useApi(membersData, '/members');
-  if (!data) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <Loading />;
+  if (!data) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <PageOutline />;
   const item = data.members.find((entry) => entry.id === id);
   return (
     <Page director refreshing={isRefetching} onRefresh={() => void refetch()}>

@@ -45,14 +45,16 @@ interface TxtProps {
   style?: StyleProp<TextStyle>;
   children: ReactNode;
 }
-export function Txt({ kind = 'body', color = kind === 'small' ? 'text-3' : 'text', lines, heading, selectable, style, children }: TxtProps) {
+// React Compiler leaves alone a function whose default values are computed: here and in `Row`, they are not.
+export function Txt({ kind = 'body', color, lines, heading, selectable, style, children }: TxtProps) {
   const colors = useColors();
+  const ink = color ?? (kind === 'small' ? 'text-3' : 'text');
   return (
     <Text
       numberOfLines={lines}
       selectable={selectable}
       accessibilityRole={(heading ?? (kind === 'title' || kind === 'heading')) ? 'header' : undefined}
-      style={[KINDS[kind], { color: colors[color] }, style]}
+      style={[KINDS[kind], { color: colors[ink] }, style]}
     >
       {children}
     </Text>
@@ -136,7 +138,7 @@ export function Button(props: {
 
 /** One line that opens something: the whole width is pressed, and read as one. */
 export function Row(props: { children: ReactNode; onPress?: () => void; label?: string; hint?: string; last?: boolean; chevron?: boolean }) {
-  const { children, onPress, label, hint, last = false, chevron = onPress !== undefined } = props;
+  const { children, onPress, label, hint, last = false, chevron = true } = props;
   const colors = useColors();
   const look = [css.row, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }];
   if (!onPress) return <View style={look}>{children}</View>;
@@ -339,6 +341,31 @@ export function Loading() {
     </View>
   );
 }
+/** The shape of what is being read, in place of a wheel: nothing jumps when it arrives. Still, for whoever wants no motion. */
+export function Outline({ cards = 5 }: { cards?: number }) {
+  const colors = useColors();
+  const bar = (width: `${number}%`, height: number) => <View style={{ width, height, borderRadius: 6, backgroundColor: colors['surface-3'] }} />;
+  return (
+    <View accessible accessibilityLabel="Chargement" accessibilityRole="progressbar" style={{ paddingHorizontal: 16, gap: 10 }}>
+      {Array.from({ length: cards }, (_, index) => (
+        <View key={index} style={[css.card, { gap: 10, backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={css.between}>
+            {bar(index % 2 ? '45%' : '55%', 16)}
+            {bar('20%', 16)}
+          </View>
+          {bar(index % 2 ? '70%' : '60%', 12)}
+          {bar('35%', 20)}
+        </View>
+      ))}
+    </View>
+  );
+}
+/** A whole page being read. */
+export const PageOutline = () => (
+  <View style={{ paddingTop: 16 }}>
+    <Outline />
+  </View>
+);
 export function Empty({ title, text, icon = 'inbox', children }: { title: string; text?: string; icon?: IconName; children?: ReactNode }) {
   return (
     <View style={css.state}>

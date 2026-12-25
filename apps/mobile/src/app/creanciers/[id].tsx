@@ -24,7 +24,7 @@ import { useApi } from '../../lib/data';
 import { call } from '../../lib/links';
 import { useUser } from '../../lib/session';
 import { usePreparedPdf } from '../../lib/usePreparedPdf';
-import { Badge, Button, Card, Chips, css, Empty, Fact, Failure, Loading, Row, Stat, Txt } from '../../ui/kit';
+import { Badge, Button, Card, Chips, css, Empty, Fact, Failure, PageOutline, Row, Stat, Txt } from '../../ui/kit';
 import { toneColors, useColors } from '../../ui/theme';
 
 type Tab = 'portfolio' | 'payouts' | 'activity' | 'mandate';
@@ -42,7 +42,7 @@ export default function Creditor() {
   const pdf = usePreparedPdf();
   const [tab, setTab] = useState<Tab>('portfolio');
   const { data, isPending, isRefetching, error, refetch } = useApi(creditorDetail, `/creditors/${encodeURIComponent(id)}`);
-  if (isPending) return <Loading />;
+  if (isPending) return <PageOutline />;
   if (!data) return <Failure error={error} onRetry={() => void refetch()} />;
   const canChange = directs(user.role) || user.role === 'COLLECTION_MANAGER';
   // The last whole month, as the portal serves it (question 274).

@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
-import { css, Empty, Failure, Loading } from '../ui/kit';
+import { css, Empty, Failure, Outline } from '../ui/kit';
 import { useColors } from '../ui/theme';
 
 interface Props<T> {
@@ -24,7 +24,7 @@ export function PagedList<T extends { id: string }>({ items, header, row, pendin
       keyExtractor={(item) => item.id}
       renderItem={({ item }) => <View style={{ paddingHorizontal: 16, paddingBottom: 10 }}>{row(item)}</View>}
       ListHeaderComponent={header}
-      ListEmptyComponent={pending ? <Loading /> : error ? <Failure error={error} onRetry={onRefresh} /> : <Empty {...empty} />}
+      ListEmptyComponent={pending ? <Outline /> : error ? <Failure error={error} onRetry={onRefresh} /> : <Empty {...empty} />}
       ListFooterComponent={more ? <ActivityIndicator style={css.page} color={colors['marine-text']} /> : undefined}
       onEndReached={onMore}
       onEndReachedThreshold={0.6}

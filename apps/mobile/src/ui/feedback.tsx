@@ -1,6 +1,9 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 import { feel } from '../lib/feel';
 import { ApiError, OfflineError, troubleOf } from '../lib/client';
 import { RefusedError } from '../lib/refusals';
@@ -10,8 +13,8 @@ import { Button, css, Fact, Field, Icon, Problem, Txt } from './kit';
 import { useColors } from './theme';
 
 /**
- * A window over the page, from the bottom of the screen: a form, a choice, a confirmation. « Retour » closes it unless it
- * is `busy`.
+ * A window over the page, from the bottom of the screen: a form, a choice, a confirmation. « Retour » closes it, or its
+ * title pulled down, unless it is `busy`.
  */
 export function Sheet(props: { title: string; description?: string; onClose: () => void; busy?: boolean; children: ReactNode; foot?: ReactNode }) {
   const { title, description, onClose, busy = false, children, foot } = props;
@@ -20,29 +23,67 @@ export function Sheet(props: { title: string; description?: string; onClose: () 
   const close = () => {
     if (!busy) onClose();
   };
+  const { height } = useWindowDimensions();
+  const y = useSharedValue(0);
+  const pulledAway = () => {
+    close();
+    // Its owner may keep it open: it comes back up.
+    y.set(withDelay(400, withTiming(0)));
+  };
+  const pull = usePanGesture({
+    enabled: !busy,
+    activeOffsetY: 8,
+    onUpdate: (event) => {
+      'worklet';
+      y.set(Math.max(0, event.translationY));
+    },
+    onDeactivate: (event) => {
+      'worklet';
+      if (y.get() < PULLED && event.velocityY < THROWN) y.set(withTiming(0));
+      else
+        y.set(
+          withTiming(height, { duration: 180 }, (finished) => {
+            if (finished) scheduleOnRN(pulledAway);
+          }),
+        );
+    },
+  });
+  const moved = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
   return (
     <Modal transparent animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={close}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={sheet.over}>
-        <Pressable accessibilityLabel="Fermer" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={close} />
-        <View accessibilityViewIsModal style={[sheet.box, { backgroundColor: colors.surface, marginTop: insets.top + 24 }]}>
-          <View style={[css.between, sheet.head, { borderBottomColor: colors.border }]}>
-            <View style={css.grow}>
-              <Txt kind="heading">{title}</Txt>
-              {!!description && <Txt kind="small">{description}</Txt>}
-            </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Fermer" disabled={busy} onPress={close} style={css.eye}>
-              <Icon name="close" />
-            </Pressable>
-          </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={sheet.content} style={sheet.scroll}>
-            {children}
-          </ScrollView>
-          <View style={[sheet.foot, { paddingBottom: insets.bottom + 12, borderTopColor: colors.border }]}>{foot}</View>
-        </View>
-      </KeyboardAvoidingView>
+      {/* A window of its own for Android: the gestures of the page do not reach it. */}
+      <GestureHandlerRootView style={css.grow}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={sheet.over}>
+          <Pressable accessibilityLabel="Fermer" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={close} />
+          <Animated.View accessibilityViewIsModal style={[sheet.box, { backgroundColor: colors.surface, marginTop: insets.top + 24 }, moved]}>
+            <GestureDetector gesture={pull}>
+              <View collapsable={false} style={[sheet.head, { borderBottomColor: colors.border }]}>
+                <View style={[sheet.grip, { backgroundColor: colors['border-strong'] }]} />
+                <View style={css.between}>
+                  <View style={css.grow}>
+                    <Txt kind="heading">{title}</Txt>
+                    {!!description && <Txt kind="small">{description}</Txt>}
+                  </View>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Fermer" disabled={busy} onPress={close} style={css.eye}>
+                    <Icon name="close" />
+                  </Pressable>
+                </View>
+              </View>
+            </GestureDetector>
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={sheet.content} style={sheet.scroll}>
+              {children}
+            </ScrollView>
+            <View style={[sheet.foot, { paddingBottom: insets.bottom + 12, borderTopColor: colors.border }]}>{foot}</View>
+          </Animated.View>
+        </KeyboardAvoidingView>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
+
+/** How far, in points, or how fast, in points a second, the title is pulled for the window to close. */
+const PULLED = 120;
+const THROWN = 900;
 
 export interface ConfirmRequest {
   title: string;
@@ -210,7 +251,8 @@ function ToastBar({ message, tone = 'success', undo, onClose }: ToastMessage & {
 const sheet = StyleSheet.create({
   over: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,27,77,0.5)' },
   box: { width: '100%', maxWidth: READABLE, alignSelf: 'center', flexShrink: 1, borderTopLeftRadius: 16, borderTopRightRadius: 16, overflow: 'hidden' },
-  head: { paddingLeft: 16, paddingRight: 4, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+  head: { paddingLeft: 16, paddingRight: 4, paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+  grip: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, marginTop: 8, marginRight: 12 },
   scroll: { flexGrow: 0, flexShrink: 1 },
   content: { padding: 16, gap: 16 },
   foot: { paddingHorizontal: 16, paddingTop: 12, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },

@@ -8,7 +8,7 @@ import { useApi, useShell } from '../../lib/data';
 import { menuOf } from '../../lib/menu';
 import { open } from '../../lib/open';
 import { useUser } from '../../lib/session';
-import { Badge, Card, Chips, css, Empty, Failure, Icon, Loading, Row, Stat, Txt } from '../../ui/kit';
+import { Badge, Card, Chips, css, Empty, Failure, Icon, Outline, Row, Stat, Txt } from '../../ui/kit';
 import type { IconName } from '../../ui/icons';
 import { useGutter } from '../../ui/gutter';
 import { useColors, type Tone } from '../../ui/theme';
@@ -120,7 +120,7 @@ export default function Home() {
             </View>
           )}
           {home.isPending ? (
-            <Loading />
+            <Outline cards={3} />
           ) : !data ? (
             <Failure error={home.error} onRetry={again} />
           ) : (

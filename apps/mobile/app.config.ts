@@ -176,6 +176,8 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'automatic',
   icon: './assets/icon.png',
   platforms: ['android', 'ios'],
+  // A screen draws again only what has changed, without a word in the code: the rules of ESLint keep it possible.
+  experiments: { reactCompiler: true },
   android: {
     // Never changes after the first sending to Google Play (question 530).
     package: demo ? 'fr.legarec.espace.demo' : 'fr.legarec.espace',

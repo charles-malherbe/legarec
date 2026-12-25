@@ -1,58 +1,9 @@
-// Walks through the application on the emulator, as a finger would: what is on the screen is read from Android itself
-// (uiautomator), and a picture is kept of each step. Usage: node infra/ci/android-parcours.mjs demo|real <directory>
-import { execFileSync } from 'node:child_process';
+// Walks through the application on the emulator, as a finger would, and keeps a picture of each step. Usage: node infra/ci/android-parcours.mjs demo|real <directory>
 import { writeFileSync } from 'node:fs';
+import { adb, look, see, shell, tap, wait } from './android-ecran.mjs';
 
 const [, , kind, screens] = process.argv;
 const app = kind === 'demo' ? 'fr.legarec.espace.demo' : 'fr.legarec.espace';
-const adb = (...args) => execFileSync('adb', args, { maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
-const shell = (...args) => adb('shell', ...args).toString();
-const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-const decode = (text) =>
-  text
-    .replace(/&#(\d+);/gu, (_, code) => String.fromCodePoint(Number(code)))
-    .replace(/&quot;/gu, '"')
-    .replace(/&apos;/gu, "'")
-    .replace(/&lt;/gu, '<')
-    .replace(/&gt;/gu, '>')
-    .replace(/&amp;/gu, '&');
-
-/** Everything written on the screen, or said by a screen reader, with its place. */
-function look() {
-  let xml;
-  try {
-    xml = adb('exec-out', 'uiautomator', 'dump', '/dev/tty').toString();
-  } catch {
-    return [];
-  }
-  return [...xml.matchAll(/<node [^>]*>/gu)].flatMap(([node]) => {
-    const of = (name) => decode(new RegExp(` ${name}="([^"]*)"`, 'u').exec(node)?.[1] ?? '');
-    const text = [of('text'), of('content-desc')].filter(Boolean).join(' | ');
-    const [x1, y1, x2, y2] = (of('bounds').match(/\d+/gu) ?? []).map(Number);
-    return text ? [{ text, x: (x1 + x2) / 2, y: (y1 + y2) / 2 }] : [];
-  });
-}
-async function see(wanted, seconds = 25) {
-  const end = Date.now() + seconds * 1000;
-  let seen = [];
-  while (Date.now() < end) {
-    seen = look();
-    const found = seen.find(({ text }) => text.includes(wanted));
-    if (found) return found;
-    await wait(700);
-  }
-  throw new Error(
-    `« ${wanted} » is not on the screen. Seen: ${seen
-      .map(({ text }) => text)
-      .join(' / ')
-      .slice(0, 1500)}`,
-  );
-}
-const tap = async (wanted) => {
-  const { x, y } = await see(wanted);
-  shell('input', 'tap', String(Math.round(x)), String(Math.round(y)));
-  await wait(600);
-};
 const shows = (...wanted) => {
   const seen = look();
   return wanted.every((words) => seen.some(({ text }) => text.includes(words)));
@@ -262,6 +213,44 @@ const STEPS = {
         back();
         await see('Bonjour Camille');
         await tap('Débiteurs');
+        await see('encours du portefeuille');
+      },
+    ],
+    [
+      // Pulled to the left, a line shows « Appeler »: pulling alone calls nobody. Its case opens, then the dialler.
+      'glisser-ligne',
+      async () => {
+        const { y } = await see('Bâtiplus SAS');
+        const at = String(Math.round(y));
+        shell('input', 'swipe', '850', at, '450', at, '300');
+        await see('Appeler');
+        picture('ligne-glissee');
+        await tap('Appeler');
+        await gone();
+        start();
+        await see('Noter l’appel');
+        await tap('Rien à noter');
+        await see('Reste à payer');
+        back();
+        await see('encours du portefeuille');
+        picture('ligne-refermee');
+        if (shows('Appeler')) throw new Error('The shortcut is still under the line once closed.');
+      },
+    ],
+    [
+      // The title of a window pulled down: a little, it stays; further, it closes.
+      'glisser-fenetre',
+      async () => {
+        await tap('Filtres');
+        const { y } = await see('Filtrer les débiteurs');
+        const pull = (by) => shell('input', 'swipe', '400', String(Math.round(y)), '400', String(Math.round(y + by)), '600');
+        pull(120);
+        await wait(1000);
+        await see('Filtrer les débiteurs');
+        picture('fenetre');
+        pull(700);
+        await wait(1500);
+        if (shows('Filtrer les débiteurs')) throw new Error('The window is still there once pulled down.');
         await see('encours du portefeuille');
       },
     ],

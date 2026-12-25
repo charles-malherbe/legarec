@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Runs the application on an emulator of the runner (.github/workflows/android.yml) and walks through it.
+# Runs the application on an emulator of the runner (.github/workflows/android.yml) and walks through it, or measures it.
 # Usage: infra/ci/android.sh demo|real <application.apk>
+#        infra/ci/android.sh mesures <application.apk> [<the one before.apk>]
 set -euo pipefail
 kind="$1"
 apk="$2"
@@ -19,6 +20,11 @@ emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftsh
 timeout 180 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
 # Without animations a screen is still as soon as it is drawn, and can be read.
 for scale in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$scale" 0; done
+if [ "$kind" = mesures ]; then
+  # The processor time of an application is read by the administrator of the phone alone.
+  adb root && adb wait-for-device
+  exec node infra/ci/android-mesures.mjs "${@:2}"
+fi
 adb install "$apk"
 status=0
 node infra/ci/android-parcours.mjs "$kind" "$screens" | tee "$screens/$kind-parcours.txt" || status=1
