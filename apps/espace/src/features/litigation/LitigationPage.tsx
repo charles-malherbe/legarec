@@ -1,9 +1,10 @@
 import { companyName, formatCents, formatDate, fullName, LITIGATION_STAGES, litigationData, type LitigationCase } from '@legarec/contracts';
 import { Badge, Bouton, Carte, Champ, EtatListe, PageHeader, Pagination, Tableau, TexteIdentifiants, Toolbar, useConfirm, useToast } from '@legarec/ui';
-import { useState } from 'react';
+import { use, useRef, useState } from 'react';
 import { useCreditorScope } from '../../app/creditorScope';
 import { ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
+import { HostContext } from '../../app/host';
 import layout from '@legarec/ui/layout.module.css';
 import { pageOf } from '../../shared/paging';
 import { listState, matches } from '../../shared/listState';
@@ -42,6 +43,7 @@ function FollowUp({ item, onSave }: { item: LitigationCase; onSave: (court: stri
 
 export function LitigationPage() {
   const scope = useCreditorScope();
+  const { SidePane } = use(HostContext);
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
@@ -81,6 +83,12 @@ export function LitigationPage() {
     onRetry: () => void refetch(),
     onClear: () => setQuery(''),
   });
+  const under = useRef<HTMLDivElement>(null);
+  const pick = (id: string) => {
+    setSelected(id);
+    // In the application, where a narrow window draws it under the board: brought into view once drawn.
+    if (SidePane) requestAnimationFrame(() => under.current?.scrollIntoView({ block: 'nearest' }));
+  };
   const labelOf = (index: number) => LITIGATION_STAGES[index]?.label ?? '';
   const summary = (item: LitigationCase) => [
     { k: 'Débiteur', v: `${debtorName(item)} · ${item.identifier}` },
@@ -160,6 +168,75 @@ export function LitigationPage() {
     count: data?.stageTotals[index]?.count ?? 0,
     amount: data?.stageTotals[index]?.amount ?? 0,
   })).filter((item) => stage < 0 || item.index === stage);
+  const followed = current && data && (
+    <Carte
+      title={debtorName(current)}
+      description={`${labelOf(current.stage)} depuis le ${formatDate(current.stageSince)} · ${current.identifier}`}
+      actionLabel="Ouvrir le dossier"
+      actionIcon="arrow-right"
+      actionHref={`/debiteurs/${current.caseId}`}
+    >
+      <div className={layout.stack}>
+        <dl className={css.facts}>
+          <div>
+            <dt>Créancier</dt>
+            <dd>{companyName(current.creditor)}</dd>
+          </div>
+          <div>
+            <dt>Montant</dt>
+            <dd>{formatCents(current.amount)}</dd>
+          </div>
+          <div>
+            <dt>Accord du créancier</dt>
+            <dd>{current.consent === 'WAITING' ? 'Attendu' : current.consent === 'RECEIVED' ? 'Reçu' : 'Non exigé par le mandat'}</dd>
+          </div>
+          {!current.canAct && (
+            <>
+              <div>
+                <dt>Juridiction</dt>
+                <dd>{current.court || '—'}</dd>
+              </div>
+              <div>
+                <dt>Intervenant</dt>
+                <dd>{current.partnerName || '—'}</dd>
+              </div>
+            </>
+          )}
+        </dl>
+        {current.canAct && (
+          <FollowUp key={`${current.id}:${current.version}`} item={current} onSave={(court, partnerName) => describe(current, court, partnerName)} />
+        )}
+        <h3 className={css.subtitle}>Historique de la procédure</h3>
+        <ol className={layout.timeline}>
+          {current.events.map((event, index) => (
+            <li key={`${event.title}:${event.date}:${index}`}>
+              <span aria-hidden className={layout.dot} data-tone={index === current.events.length - 1 ? 'info' : 'success'} />
+              <span className={layout.text}>
+                <strong className={layout.strong}>
+                  <TexteIdentifiants text={event.title} />
+                </strong>
+                <span className={layout.hint}>
+                  {formatDate(event.date)} · {event.who}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ol>
+        {current.canAct && (
+          <div className={layout.inline}>
+            {current.consent === 'WAITING' ? (
+              <Bouton label="Noter l’accord du créancier" onPress={() => noteConsent(current)} />
+            ) : (
+              LITIGATION_STAGES[current.stage + 1]?.code !== 'CLOSED' && (
+                <Bouton label={`Passer à : ${labelOf(current.stage + 1)}`} onPress={() => advance(current)} />
+              )
+            )}
+            <Bouton variant="secondary" label="Clore la procédure" onPress={() => close(current)} />
+          </div>
+        )}
+      </div>
+    </Carte>
+  );
   return (
     <>
       {transferring && (
@@ -211,7 +288,7 @@ export function LitigationPage() {
         ]}
       />
       {view === 'board' ? (
-        <Carte title="Avancement des procédures" description="Sélectionnez un dossier pour afficher son suivi ci-dessous" padding="none">
+        <Carte title="Avancement des procédures" description={`Sélectionnez un dossier pour afficher son suivi${SidePane ? '' : ' ci-dessous'}`} padding="none">
           {state ? (
             <EtatListe {...state} />
           ) : (
@@ -232,7 +309,7 @@ export function LitigationPage() {
                       </div>
                       <div className={css.cards}>
                         {cards.map((row) => (
-                          <button key={row.id} type="button" className={css.card} aria-pressed={row.id === current?.id} onClick={() => setSelected(row.id)}>
+                          <button key={row.id} type="button" className={css.card} aria-pressed={row.id === current?.id} onClick={() => pick(row.id)}>
                             <span className={layout.between}>
                               <strong>{debtorName(row)}</strong>
                               <strong className={layout.num}>{formatCents(row.amount, { decimals: 'never' })}</strong>
@@ -278,7 +355,7 @@ export function LitigationPage() {
                 key: 'debtor',
                 label: 'Débiteur',
                 render: (row) => (
-                  <button type="button" aria-pressed={row.id === current?.id} className={css.rowButton} onClick={() => setSelected(row.id)}>
+                  <button type="button" aria-pressed={row.id === current?.id} className={css.rowButton} onClick={() => pick(row.id)}>
                     <span className={layout.strong}>{debtorName(row)}</span>
                     <span className={layout.hint}>
                       {companyName(row.creditor)} · <TexteIdentifiants text={row.identifier} />
@@ -316,75 +393,14 @@ export function LitigationPage() {
           )}
         </Carte>
       )}
-      {current && data && (
-        <Carte
-          title={debtorName(current)}
-          description={`${labelOf(current.stage)} depuis le ${formatDate(current.stageSince)} · ${current.identifier}`}
-          actionLabel="Ouvrir le dossier"
-          actionIcon="arrow-right"
-          actionHref={`/debiteurs/${current.caseId}`}
-        >
-          <div className={layout.stack}>
-            <dl className={css.facts}>
-              <div>
-                <dt>Créancier</dt>
-                <dd>{companyName(current.creditor)}</dd>
-              </div>
-              <div>
-                <dt>Montant</dt>
-                <dd>{formatCents(current.amount)}</dd>
-              </div>
-              <div>
-                <dt>Accord du créancier</dt>
-                <dd>{current.consent === 'WAITING' ? 'Attendu' : current.consent === 'RECEIVED' ? 'Reçu' : 'Non exigé par le mandat'}</dd>
-              </div>
-              {!current.canAct && (
-                <>
-                  <div>
-                    <dt>Juridiction</dt>
-                    <dd>{current.court || '—'}</dd>
-                  </div>
-                  <div>
-                    <dt>Intervenant</dt>
-                    <dd>{current.partnerName || '—'}</dd>
-                  </div>
-                </>
-              )}
-            </dl>
-            {current.canAct && (
-              <FollowUp key={`${current.id}:${current.version}`} item={current} onSave={(court, partnerName) => describe(current, court, partnerName)} />
-            )}
-            <h3 className={css.subtitle}>Historique de la procédure</h3>
-            <ol className={layout.timeline}>
-              {current.events.map((event, index) => (
-                <li key={`${event.title}:${event.date}:${index}`}>
-                  <span aria-hidden className={layout.dot} data-tone={index === current.events.length - 1 ? 'info' : 'success'} />
-                  <span className={layout.text}>
-                    <strong className={layout.strong}>
-                      <TexteIdentifiants text={event.title} />
-                    </strong>
-                    <span className={layout.hint}>
-                      {formatDate(event.date)} · {event.who}
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-            {current.canAct && (
-              <div className={layout.inline}>
-                {current.consent === 'WAITING' ? (
-                  <Bouton label="Noter l’accord du créancier" onPress={() => noteConsent(current)} />
-                ) : (
-                  LITIGATION_STAGES[current.stage + 1]?.code !== 'CLOSED' && (
-                    <Bouton label={`Passer à : ${labelOf(current.stage + 1)}`} onPress={() => advance(current)} />
-                  )
-                )}
-                <Bouton variant="secondary" label="Clore la procédure" onPress={() => close(current)} />
-              </div>
-            )}
-          </div>
-        </Carte>
-      )}
+      {followed &&
+        (SidePane ? (
+          <SidePane label="Suivi du dossier">
+            <div ref={under}>{followed}</div>
+          </SidePane>
+        ) : (
+          followed
+        ))}
     </>
   );
 }

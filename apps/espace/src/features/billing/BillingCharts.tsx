@@ -11,21 +11,22 @@ export default function BillingCharts({ data, onCreditor }: { data: BillingStati
   const largest = top[0]?.invoiced ?? 0;
   const empty = data.months.every((item) => item.invoiced === 0 && item.collected === 0);
   return (
-    <div className={layout.columns}>
+    <div className={`${layout.columns} ${layout.even}`}>
       <div className={layout.wide}>
-        <Carte title="Facturé et encaissé par mois" description="Montants TTC, avoirs déduits · douze mois">
+        <Carte fill title="Facturé et encaissé par mois" description="Montants TTC, avoirs déduits · douze mois">
           {empty ? (
             <p className={layout.body}>Aucune facture sur ces douze mois.</p>
           ) : (
             <>
               <div
                 role="img"
+                className={css.chart}
                 aria-label={`Facturé et encaissé par mois : ${data.months
                   .filter((item) => item.invoiced !== 0 || item.collected !== 0)
                   .map((item) => `${monthText(item.month)} ${euros(item.invoiced)} et ${euros(item.collected)}`)
                   .join(', ')}`}
               >
-                <ResponsiveContainer width="100%" height={220}>
+                <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={data.months.map((item) => ({
                       label: `${item.month.slice(5, 7)}/${item.month.slice(2, 4)}`,

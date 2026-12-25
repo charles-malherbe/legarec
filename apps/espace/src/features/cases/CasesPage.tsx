@@ -63,6 +63,8 @@ const TABS: [CaseFilter, string][] = [
   ['dispute', 'Contestés / bloqués'],
   ['settled', 'Réglés'],
 ];
+/** Beside the debtor chosen, the shorter words of the mock-up of the application: the tabs hold on one line. */
+const SHORT: Partial<Record<CaseFilter, string>> = { promise: 'Promesse', dispute: 'Contestés' };
 type Tab = CaseFilter | 'deposits';
 /** The tabs in the address: `/debiteurs?onglet=en-retard`. */
 const SLUGS: Record<Tab, string> = {
@@ -153,7 +155,7 @@ export function CasesPage() {
   const [size, setSize] = useState(25);
   const [selected, setSelected] = useState<string[]>([]);
   // The desktop application shows the debtor chosen beside the list (24/12/2026): one click chooses, two open the page.
-  const { CasePane } = use(HostContext);
+  const { CasePane, hasCasePane = () => true } = use(HostContext);
   const navigate = useNavigate();
   const [chosenId, setChosenId] = useState<string | null>(null);
   // A tab picked, or opened by a link, starts on its first page with nothing selected.
@@ -184,6 +186,7 @@ export function CasesPage() {
     ...(manages && (data?.counts.unassigned || tab === 'unassigned') ? [...TABS, ['unassigned', 'Sans gestionnaire'] as [CaseFilter, string]] : TABS),
     ...(validates && (deposits.data?.count || tab === 'deposits') ? [['deposits', 'Dépôts à valider'] as ['deposits', string]] : []),
   ];
+  const countOf = (id: Tab) => (id === 'deposits' ? (deposits.data?.count ?? '') : (data?.counts[id] ?? ''));
   const state = listState({
     pending: isPending,
     error,
@@ -353,9 +356,9 @@ export function CasesPage() {
           setPage(1);
           setSelected([]);
         }}
-        tabs={tabs.map(([id, label]) => ({
-          label,
-          count: id === 'deposits' ? (deposits.data?.count ?? '') : (data?.counts[id] ?? ''),
+        tabs={(CasePane ? TABS : tabs).map(([id, label]) => ({
+          label: CasePane && id !== 'deposits' ? (SHORT[id] ?? label) : label,
+          count: countOf(id),
           selected: id === tab,
           pick: () => setTab(id),
         }))}
@@ -369,7 +372,14 @@ export function CasesPage() {
           { label: 'Fiche', value: missing, options: GAPS, onChange: narrow(setMissing) },
           ...(validates ? [{ label: 'Gestionnaire', value: officer, options: officers, onChange: narrow(setOfficer) }] : []),
         ]}
-      />
+      >
+        {CasePane &&
+          tabs.slice(TABS.length).map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={id === tab} className={layout.chip} onClick={() => setTab(id === tab ? 'all' : id)}>
+              {label} <span className={layout.hint}>{countOf(id)}</span>
+            </button>
+          ))}
+      </Toolbar>
       {tab === 'deposits' && <DepositsTab data={deposits.data} pending={deposits.isPending} error={deposits.error} onRetry={() => void deposits.refetch()} />}
       <section aria-label="Liste des dossiers" className={layout.card} data-flush={CasePane ? '' : undefined} hidden={tab === 'deposits'}>
         <Tableau
@@ -377,7 +387,7 @@ export function CasesPage() {
           {...(CasePane
             ? {
                 activeRowId: beside?.id,
-                onRow: (row: CaseListItem) => setChosenId(row.id),
+                onRow: (row: CaseListItem) => (hasCasePane() ? setChosenId(row.id) : void navigate(`/debiteurs/${row.id}`)),
                 onRowOpen: (row: CaseListItem) => void navigate(`/debiteurs/${row.id}`),
               }
             : { opens: 'name' })}
@@ -409,7 +419,7 @@ export function CasesPage() {
                     {...(CasePane && {
                       // The mouse chooses the row, the keyboard opens its page (a click it makes counts none).
                       onClick: (event: MouseEvent) => {
-                        if (event.detail === 0 || event.ctrlKey || event.metaKey) return;
+                        if (event.detail === 0 || event.ctrlKey || event.metaKey || !hasCasePane()) return;
                         event.preventDefault();
                         setChosenId(row.id);
                       },

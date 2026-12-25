@@ -116,3 +116,66 @@
   font-weight: 500;
   text-decoration: none;
 }
+
+/* The desktop application (25/12/2026): the panes fill the window; the exchange scrolls, the answer stays under it. */
+:global(html[data-frame]) .shell {
+  flex-wrap: nowrap;
+  min-height: 0;
+}
+:global(html[data-frame]) .shell > * {
+  min-height: 0;
+  overflow-y: auto;
+}
+:global(html[data-frame]) .list {
+  flex: 0 1 300px;
+}
+:global(html[data-frame]) .list > [role='group'] {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+:global(html[data-frame]) .shell[data-empty] > .list {
+  flex: 1;
+}
+:global(html[data-frame]) .conversation {
+  flex: 1 1 380px;
+}
+:global(html[data-frame]) .context {
+  flex: 0 1 240px;
+}
+:global(html[data-frame]) .thread {
+  flex: 1 0 9rem;
+  overflow-y: auto;
+}
+:global(html[data-frame]) .thread > li {
+  flex: none;
+}
+/* The quick answers slide on one line beside « Brouillon IA »: « Envoyer » stays in sight. */
+:global(html[data-frame]) .composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+}
+:global(html[data-frame]) .composer > * {
+  grid-column: 1 / -1;
+}
+:global(html[data-frame]) .composer > :first-child:not(:last-child) {
+  grid-column: 1;
+  flex-wrap: nowrap;
+  align-items: center;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-right: var(--sp-5);
+  mask-image: linear-gradient(to left, transparent, black var(--sp-5));
+}
+:global(html[data-frame]) .composer > :first-child > * {
+  flex: none;
+}
+:global(html[data-frame]) .composer > :first-child + span {
+  grid-column: 2;
+}
+:global(html[data-frame]) .composer textarea {
+  height: 4rem;
+  min-height: 4rem;
+}

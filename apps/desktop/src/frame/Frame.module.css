@@ -31,9 +31,25 @@
   padding: 0 var(--sp-3h);
   border: 0 !important;
 }
+/* The title bar keeps its height at every size of text: so does the brand. */
+:global(html[data-text-size]:not([data-text-size='100'])) .brand > * {
+  font-size: 16px;
+}
 /* After the three buttons of macOS. */
+.root[data-mac] {
+  --title-lead: 84px;
+}
 .brand[data-mac] {
   padding-left: 84px;
+}
+/* Narrow for its text, the menu folds behind a button, drawn here by `Sidebar`: the brand leaves it its place. */
+@media (max-width: 1023px) {
+  .brand {
+    padding-left: 48px;
+  }
+  .brand[data-mac] {
+    padding-left: 128px;
+  }
 }
 /* Before the three buttons of Windows. */
 .root:not([data-mac]) > :global([data-desktop]) header {
@@ -44,9 +60,16 @@
   flex: 1;
   min-height: 0;
 }
+.column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
 .scroll {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   overflow: auto;
   background: var(--surface);
 }
@@ -73,6 +96,33 @@
   border-width: 1px 0 0;
   border-radius: 0;
   box-shadow: none;
+}
+/*
+ * Panes side by side (25/12/2026) fill the window, each with its own scroll, as in a mail software: `any` whatever the
+ * window, `wide` only where the panes stand beside each other. A window too low for them gives them their smallest height,
+ * and the page scrolls.
+ */
+.page:has(> [data-panes='any']) {
+  height: 100%;
+}
+.page:has(> [data-panes='any']) > * {
+  flex-shrink: 0;
+}
+.page > [data-panes='any'] {
+  flex: 1 0 24rem;
+  min-height: 0;
+}
+@media (min-width: 1280px) {
+  .page:has(> [data-panes='wide']) {
+    height: 100%;
+  }
+  .page:has(> [data-panes='wide']) > * {
+    flex-shrink: 0;
+  }
+  .page > [data-panes='wide'] {
+    flex: 1 0 24rem;
+    min-height: 0;
+  }
 }
 .page h1 {
   font-size: 1.375rem;

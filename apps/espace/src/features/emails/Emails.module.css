@@ -475,3 +475,35 @@ ul.rows > li {
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+/* The desktop application (25/12/2026): folders, list and message each scroll in a window they fill. */
+:global(html[data-frame]) .grid {
+  grid-template-rows: minmax(0, 1fr);
+}
+:global(html[data-frame]) .grid > * {
+  min-height: 0;
+  overflow-y: auto;
+}
+:global(html[data-frame]) .grid > .listPane {
+  position: static;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+:global(html[data-frame]) .listPane > .messages {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+:global(html[data-frame]) .readerBar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+@media (max-width: 1279px) {
+  :global(html[data-frame]) .grid:not([data-reading]) {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+}

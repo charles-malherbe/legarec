@@ -234,7 +234,12 @@ export function EmailsPage() {
           onClose={() => setComposer(null)}
         />
       )}
-      <div className={css.grid} data-wide={!isThreadFolder(folder) || undefined} data-reading={(reading && !!current && current.id === selected) || undefined}>
+      <div
+        data-panes="any"
+        className={css.grid}
+        data-wide={!isThreadFolder(folder) || undefined}
+        data-reading={(reading && !!current && current.id === selected) || undefined}
+      >
         <FolderNav
           folder={folder}
           counts={{ inbox: data?.folders.inbox, drafts: data?.folders.drafts, auto: data?.folders.automatic }}

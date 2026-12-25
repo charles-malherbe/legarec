@@ -25,6 +25,15 @@
 - Un fichier est écrit dans Téléchargements, sans remplacer un fichier du même nom. Un lien extérieur s'ouvre dans le navigateur.
 - Tout ce que la page demande au système passe par `apps/desktop/src/native/bridge.ts` : c'est la seule liste des commandes natives.
 
+## Pages dans l'application (25/12/2026)
+**Référence visuelle**, choisie par l'utilisateur le 25/12/2026 : [`application-bureau-reference.png`](application-bureau-reference.png) (Débiteurs, 1280 × 800, données de démonstration). En cas de doute ou de défaut d'affichage, revenir à elle : une seule barre et un seul logo, menu à gauche, liste au centre, dossier choisi à droite, barre d'état en bas. Sous 1024 px (à la taille du texte), faute de place, le menu se replie derrière son bouton et le volet du dossier disparaît.
+
+Les écrans restent ceux de l'espace ; le site n'est pas modifié. Quatre moyens, à reprendre pour un nouvel écran :
+- `AffichageCompact` (`packages/ui`), vrai dans l'application : `Toolbar` réunit trois filtres ou plus sous « Filtres » et ne répète pas « Tous les créanciers » ; `Pagination` n'écrit que le compte quand tout tient sur une page ; une page y choisit `Avis` (une ligne) à la place d'une grande alerte.
+- `data-panes` sur le conteneur des volets d'une page : ils remplissent la fenêtre et défilent chacun (`any` : toujours ; `wide` : à partir de 1280 px). Les styles de la page sont sous `:global(html[data-frame])`.
+- `SidePane` de l'hôte : le détail d'une ligne au bord de la fenêtre dès 87,5rem, à sa place dans la page sinon.
+- Bandeau « Pour le compte du Directeur » : au-dessus de la page, le menu ne descend plus.
+
 ## Limites connues
 - **Clé de sécurité** : non proposée. À la connexion, prendre le code de l'application d'authentification ou un code de secours.
 - **Fenêtre d'appel** : elle dépend de l'API de 3CX, que la licence actuelle ne donne pas. « Muet » et « Attente » de la maquette n'existent pas dans l'API : absents. Le montant et le retard de l'appelant non plus : la fenêtre montre la référence et le créancier.

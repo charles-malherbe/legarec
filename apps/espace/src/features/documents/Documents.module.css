@@ -604,3 +604,29 @@
   gap: var(--sp-1);
   white-space: nowrap;
 }
+
+/* « Rédiger un courrier » in the desktop application (25/12/2026): the steps and the letter each scroll in the window. */
+@media (min-width: 1280px) {
+  :global(html[data-frame]) .compose {
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  :global(html[data-frame]) .compose > * {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  :global(html[data-frame]) .compose > :first-child > * {
+    flex: none;
+  }
+  :global(html[data-frame]) .compose > .preview {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  :global(html[data-frame]) .preview > .paper {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}

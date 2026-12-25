@@ -189,3 +189,57 @@
     margin-left: 0;
   }
 }
+/* In the desktop application: a narrower search leaves the filters on its line. */
+.root[data-compact] .search {
+  flex-basis: 140px;
+  max-width: 280px;
+}
+.right:empty {
+  display: none;
+}
+.grouped {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  box-sizing: border-box;
+  width: 280px;
+  max-width: calc(100vw - 2 * var(--sp-2));
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
+  padding: var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+.groupedFilter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+.groupedFilter .select {
+  max-width: none;
+  font-weight: 400;
+}
+/* Too narrow for its key and its words: the words. */
+.root[data-compact] .search {
+  container-type: inline-size;
+}
+@container (max-width: 170px) {
+  .root[data-compact] .kbd {
+    display: none;
+  }
+}
+/* Without the pill of the creditor, a box of 36rem holds the search, two filters and the views. */
+@container toolbar (min-width: 36rem) {
+  .root[data-compact] .search {
+    flex: 1 1 140px;
+    max-width: 280px;
+  }
+  .root[data-compact] .right {
+    width: auto;
+  }
+}

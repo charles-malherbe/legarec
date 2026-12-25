@@ -37,6 +37,10 @@ export interface PortalHost {
   pageClassName?: string;
   /** Beside the list of the debtors, the one chosen: the list then keeps the columns of the mock-up of the application. */
   CasePane?: ComponentType<{ row: CaseListItem; name: string; chosen: boolean }>;
+  /** Whether the window has room for that pane now: without it, a click on a row opens the case. */
+  hasCasePane?: () => boolean;
+  /** What is chosen in a page, beside it where the window is wide enough, else where the page draws it. */
+  SidePane?: ComponentType<{ label: string; children: ReactNode }>;
   /** The window of an incoming call is drawn by the application, above the other ones. */
   ownIncomingCall?: boolean;
   /** A window that is not the main one: what has just been received is said there. */

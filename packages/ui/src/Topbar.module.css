@@ -551,7 +551,6 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-.delegation,
 .offline {
   padding: var(--sp-2h) var(--sp-8);
   display: flex;
@@ -559,11 +558,6 @@
   align-items: center;
   gap: var(--sp-2) var(--sp-3);
   font-size: var(--fs-sm);
-}
-.delegation {
-  background: var(--bleu-pale);
-  border-bottom: 1px solid var(--bleu-200);
-  color: var(--marine-text);
 }
 .offline {
   background: var(--warning-bg);
@@ -728,7 +722,6 @@
     justify-content: flex-start;
     padding: 0 var(--sp-2h);
   }
-  .delegation,
   .offline {
     padding: var(--sp-2h) var(--sp-4);
   }

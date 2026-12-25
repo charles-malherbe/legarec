@@ -322,3 +322,37 @@
     font-size: var(--fs-2xl);
   }
 }
+
+/* In the desktop application (25/12/2026), the help opens as any other page: its title, the search, then the themes. */
+:global(html[data-frame]) .hero {
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  font-size: var(--fs-base);
+}
+:global(html[data-frame]) .hero h1 {
+  color: var(--marine-text);
+}
+:global(html[data-frame]) .hero p {
+  margin-top: calc(-1 * var(--sp-2));
+  color: var(--text-3);
+}
+:global(html[data-frame]) .frequent {
+  justify-content: flex-start;
+}
+:global(html[data-frame]) .popular {
+  border-color: var(--border-strong);
+}
+:global(html[data-frame]) .category {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-3);
+}
+:global(html[data-frame]) .category > :first-child {
+  grid-row: 1 / span 2;
+}

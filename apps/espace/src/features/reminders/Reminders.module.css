@@ -144,3 +144,8 @@
   flex-wrap: wrap;
   gap: var(--sp-2);
 }
+.why {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-5);
+  color: var(--text-3);
+}

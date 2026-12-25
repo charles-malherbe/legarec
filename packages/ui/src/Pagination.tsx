@@ -1,6 +1,7 @@
 import { UnstyledButton } from './shadcn/unstyled-button';
-import { useState, type ReactNode } from 'react';
+import { use, useState, type ReactNode } from 'react';
 import { Bouton } from './Bouton';
+import { AffichageCompact } from './compact';
 import css from './Pagination.module.css';
 import selection from './Selection.module.css';
 
@@ -24,38 +25,50 @@ export function Pagination({ total, page: rawPage, size, unit = 'éléments', la
   const page = Math.min(count, Math.max(1, rawPage));
   const numbers = [...new Set([1, page - 1, page, page + 1, count])].filter((n) => n >= 1 && n <= count).sort((a, b) => a - b);
   const from = (page - 1) * size + 1;
+  // Nothing to turn nor to resize: the count alone.
+  const alone = use(AffichageCompact) && total <= (sizes[0] ?? size);
   return (
     <nav aria-label={label} className={css.root}>
       <span aria-live="polite" className={css.range}>
         {total === 0 ? `Aucun ${unit}` : `${fr(from)}–${fr(Math.min(total, page * size))} sur ${fr(total)} ${unit}`}
       </span>
-      <div className={css.right}>
-        <label className={css.size}>
-          Lignes par page
-          <select value={size} onChange={(event) => onSize(Number(event.currentTarget.value))} className={`${css.select} ${selection.selection}`}>
-            {sizes.map((n) => (
-              <option key={n}>{n}</option>
-            ))}
-          </select>
-        </label>
-        <div className={css.nav}>
-          <Bouton variant="secondary" size="sm" icon="chevron-left" iconOnly label="Page précédente" disabled={page <= 1} onPress={() => onPage(page - 1)} />
-          <span className={css.pages}>
-            {numbers.map((n, index) => (
-              <span key={n} className={css.nav}>
-                {index > 0 && n - (numbers[index - 1] ?? 0) > 1 && <span className={css.gap}>…</span>}
-                <UnstyledButton aria-label={`Page ${n}`} aria-current={n === page ? 'page' : undefined} className={css.page} onClick={() => onPage(n)}>
-                  {n}
-                </UnstyledButton>
-              </span>
-            ))}
-          </span>
-          <span className={css.compact}>
-            Page {page} / {count}
-          </span>
-          <Bouton variant="secondary" size="sm" icon="chevron-right" iconOnly label="Page suivante" disabled={page >= count} onPress={() => onPage(page + 1)} />
+      {!alone && (
+        <div className={css.right}>
+          <label className={css.size}>
+            Lignes par page
+            <select value={size} onChange={(event) => onSize(Number(event.currentTarget.value))} className={`${css.select} ${selection.selection}`}>
+              {sizes.map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+            </select>
+          </label>
+          <div className={css.nav}>
+            <Bouton variant="secondary" size="sm" icon="chevron-left" iconOnly label="Page précédente" disabled={page <= 1} onPress={() => onPage(page - 1)} />
+            <span className={css.pages}>
+              {numbers.map((n, index) => (
+                <span key={n} className={css.nav}>
+                  {index > 0 && n - (numbers[index - 1] ?? 0) > 1 && <span className={css.gap}>…</span>}
+                  <UnstyledButton aria-label={`Page ${n}`} aria-current={n === page ? 'page' : undefined} className={css.page} onClick={() => onPage(n)}>
+                    {n}
+                  </UnstyledButton>
+                </span>
+              ))}
+            </span>
+            <span className={css.compact}>
+              Page {page} / {count}
+            </span>
+            <Bouton
+              variant="secondary"
+              size="sm"
+              icon="chevron-right"
+              iconOnly
+              label="Page suivante"
+              disabled={page >= count}
+              onPress={() => onPage(page + 1)}
+            />
+          </div>
         </div>
-      </div>
+      )}
     </nav>
   );
 }

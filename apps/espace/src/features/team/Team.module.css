@@ -110,3 +110,8 @@ button.figure[aria-pressed='true'] {
   align-items: center;
   gap: var(--sp-3);
 }
+/* In the desktop application, the name of a colleague on one line. */
+:global(html[data-frame]) .pick strong,
+:global(html[data-frame]) .pick span > span:first-child {
+  white-space: nowrap;
+}
