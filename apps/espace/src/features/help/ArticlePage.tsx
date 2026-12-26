@@ -1,4 +1,4 @@
-import { Bouton, Carte, EtatListe, Icone, PageHeader } from '@legarec/ui';
+import { Bouton, Carte, EtatListe, Icone, PageHeader, BoutonLibre } from '@legarec/ui';
 import { Fragment, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import layout from '@legarec/ui/layout.module.css';
@@ -233,10 +233,10 @@ function Faq({ items }: { items: [string, string][] }) {
     <div className={css.box}>
       {items.map(([question, answer], index) => (
         <div key={question} className={css.question}>
-          <button type="button" aria-expanded={open === index} onClick={() => setOpen(open === index ? null : index)}>
+          <BoutonLibre aria-expanded={open === index} onClick={() => setOpen(open === index ? null : index)}>
             {question}
             <Icone icon={open === index ? 'minus' : 'chevron-down'} size={16} />
-          </button>
+          </BoutonLibre>
           {open === index && (
             <p>
               <RichText text={answer} />

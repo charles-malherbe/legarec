@@ -11,7 +11,7 @@ import {
   type DebtorBodacc,
 } from '@legarec/contracts';
 import { openExternal } from '@legarec/platform';
-import { Badge, Bouton, Carte, Jauge, useToast } from '@legarec/ui';
+import { Badge, Bouton, Carte, Jauge, useToast, Depliant } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import css from './BodaccCard.module.css';
@@ -145,10 +145,7 @@ export function BodaccCard({ data }: { data: Pick<CaseDetail, 'id' | 'bodacc'> }
             <span className={layout.muted}>Aucun signe de risque publié.</span>
           )}
           {quiet.length > 0 && (
-            <details className={css.quiet}>
-              <summary>
-                {quiet.length} facteur{quiet.length > 1 ? 's' : ''} sans point
-              </summary>
+            <Depliant className={css.quiet} title={`${quiet.length} facteur${quiet.length > 1 ? 's' : ''} sans point`}>
               <ul className={css.factors}>
                 {quiet.map((row) => (
                   <li key={row.factor}>
@@ -160,7 +157,7 @@ export function BodaccCard({ data }: { data: Pick<CaseDetail, 'id' | 'bodacc'> }
                   </li>
                 ))}
               </ul>
-            </details>
+            </Depliant>
           )}
         </section>
       )}

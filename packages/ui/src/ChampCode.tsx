@@ -1,5 +1,6 @@
 import { useId, useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { CadreChamp, describedByOf } from './CadreChamp';
+import { Input } from './shadcn/input';
 import css from './ChampCode.module.css';
 import type { LayoutProps } from './types';
 
@@ -93,7 +94,8 @@ export function ChampCode(props: ChampCodeProps) {
       <div ref={root} id={id} role="group" aria-labelledby={`${id}-label`} aria-describedby={describedBy} className={css.row}>
         {Array.from({ length }, (_, index) => (
           <div key={index} className={css.cell}>
-            <input
+            <Input
+              bare
               className={css.box}
               value={code[index] ?? ''}
               onChange={(event) => type(index, event.currentTarget.value)}

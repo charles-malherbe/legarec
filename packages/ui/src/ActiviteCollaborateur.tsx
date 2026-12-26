@@ -1,6 +1,7 @@
 import { ACTIVITY_LABELS, formatCents, formatDate, GOAL_LABELS, type ActivityGoal, type ActivityKind, type MemberActivity } from '@legarec/contracts';
 import { Suspense } from 'react';
 import css from './ActiviteCollaborateur.module.css';
+import { Depliant } from './Depliant';
 import { Carte } from './Carte';
 import { EtatListe } from './EtatListe';
 import layout from './layout.module.css';
@@ -52,8 +53,7 @@ export function ActiviteCollaborateur({ activity }: { activity: MemberActivity }
                 </div>
               ))}
             </dl>
-            <details className={layout.details}>
-              <summary>Voir les données</summary>
+            <Depliant className={layout.details} title="Voir les données">
               <Tableau
                 caption="Activité jour par jour"
                 hideCaption
@@ -71,7 +71,7 @@ export function ActiviteCollaborateur({ activity }: { activity: MemberActivity }
                 rows={[...rows].reverse()}
                 rowId={(row) => row.day}
               />
-            </details>
+            </Depliant>
           </>
         )}
       </Carte>

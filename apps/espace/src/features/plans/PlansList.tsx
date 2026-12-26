@@ -9,7 +9,7 @@ import {
   type PaymentPlan,
   type SendingOutcome,
 } from '@legarec/contracts';
-import { Badge, Bouton, Icone, Pagination, Progression, Tableau, TexteIdentifiants, useConfirm, useToast, type EtatListeProps } from '@legarec/ui';
+import { Badge, Bouton, Icone, Pagination, Progression, Tableau, TexteIdentifiants, useConfirm, useToast, type EtatListeProps, BoutonLibre } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { useChange } from '../../app/data';
@@ -134,8 +134,7 @@ export function PlansList({
             key: 'debtor',
             label: 'Débiteur',
             render: (row) => (
-              <button
-                type="button"
+              <BoutonLibre
                 className={css.debtor}
                 aria-expanded={row.id === open}
                 aria-controls={row.id === open ? `plan-${row.id}` : undefined}
@@ -148,7 +147,7 @@ export function PlansList({
                     {companyName(row.creditor)} · <TexteIdentifiants text={row.identifier} />
                   </span>
                 </span>
-              </button>
+              </BoutonLibre>
             ),
           },
           {

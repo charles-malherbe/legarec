@@ -1,7 +1,7 @@
-import { Switch } from 'radix-ui';
 import type { CSSProperties } from 'react';
 import { Icone } from './Icone';
 import css from './Interrupteur.module.css';
+import { Switch } from './shadcn/switch';
 import type { LayoutProps } from './types';
 
 export interface InterrupteurProps extends LayoutProps {
@@ -23,8 +23,9 @@ export function Interrupteur({ checked, label, labelPosition = 'none', disabled,
   return (
     <label className={css.root} data-size={size} data-locked={locked || undefined} style={layout as CSSProperties}>
       {labelPosition === 'start' && text}
-      <Switch.Root
+      <Switch
         className={css.track}
+        thumbClass={css.thumb}
         checked={checked}
         onCheckedChange={(next) => {
           if (!locked) onToggle?.(next);
@@ -35,8 +36,8 @@ export function Interrupteur({ checked, label, labelPosition = 'none', disabled,
         disabled={disabled}
         title={locked ? (checked ? 'Toujours actif : obligation légale ou de sécurité' : 'Désactivé par décision du cabinet') : undefined}
       >
-        <Switch.Thumb className={css.thumb}>{locked && <Icone icon="lock" size={12} />}</Switch.Thumb>
-      </Switch.Root>
+        {locked && <Icone icon="lock" size={12} />}
+      </Switch>
       {labelPosition === 'end' && text}
     </label>
   );

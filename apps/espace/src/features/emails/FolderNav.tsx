@@ -1,3 +1,4 @@
+import { BoutonLibre } from '@legarec/ui';
 import { EMAIL_CATEGORIES } from '@legarec/contracts';
 import css from './Emails.module.css';
 import { FOLDERS, isThreadFolder, LABELS, TONE, type Folder } from './mailbox';
@@ -19,19 +20,19 @@ export function FolderNav({ folder, counts, label, onFolder, onLabel }: FolderNa
   return (
     <nav aria-label="Dossiers de messagerie" className={css.folders}>
       {FOLDERS.map((item) => (
-        <button key={item.id} type="button" className={css.folder} aria-current={item.id === folder} onClick={() => onFolder(item.id)}>
+        <BoutonLibre key={item.id} className={css.folder} aria-current={item.id === folder} onClick={() => onFolder(item.id)}>
           {item.label}
           {!!counts[item.id] && <span className={css.count}>{counts[item.id]}</span>}
-        </button>
+        </BoutonLibre>
       ))}
       {isThreadFolder(folder) && (
         <>
           <span className={css.labels}>Étiquettes</span>
           {LABELS.map((value) => (
-            <button key={value} type="button" className={css.label} aria-pressed={label === value} onClick={() => onLabel(label === value ? 'all' : value)}>
+            <BoutonLibre key={value} className={css.label} aria-pressed={label === value} onClick={() => onLabel(label === value ? 'all' : value)}>
               <span aria-hidden className={css.dot} data-tone={TONE[value]} />
               {EMAIL_CATEGORIES[value].tag}
-            </button>
+            </BoutonLibre>
           ))}
         </>
       )}

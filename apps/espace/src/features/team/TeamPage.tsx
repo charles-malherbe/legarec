@@ -13,6 +13,7 @@ import {
   Tableau,
   type AvatarProps,
   type Tone,
+  BoutonLibre,
 } from '@legarec/ui';
 import { useState, type ReactNode } from 'react';
 import { Link, Navigate } from 'react-router';
@@ -251,8 +252,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
                       key: 'name',
                       label: 'Gestionnaire',
                       render: (row) => (
-                        <button
-                          type="button"
+                        <BoutonLibre
                           aria-pressed={row.id === current?.id}
                           className={css.pick}
                           onClick={() => {
@@ -265,7 +265,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
                             <span className={layout.strong}>{fullName(row.name)}</span>
                             <span className={layout.hint}>{row.scope}</span>
                           </span>
-                        </button>
+                        </BoutonLibre>
                       ),
                     },
                     // Without 3CX, what Legarec knows by itself rather than columns of dashes (06/12/2026).
@@ -399,9 +399,9 @@ function Activity({ sections }: { sections?: ReactNode }) {
         >
           <div role="group" aria-label="Gestionnaire affiché" className={layout.chips} style={{ padding: 'var(--sp-3) var(--sp-5)' }}>
             {[{ id: 'all', name: 'Tous' }, ...agents.filter((item) => item.calls)].map((item) => (
-              <button key={item.id} type="button" className={layout.chip} aria-pressed={who === item.id} onClick={() => setWho(item.id)}>
+              <BoutonLibre key={item.id} className={layout.chip} aria-pressed={who === item.id} onClick={() => setWho(item.id)}>
                 {firstNameCase(item.name.split(' ')[0] ?? '')}
-              </button>
+              </BoutonLibre>
             ))}
           </div>
           {heardCall && (

@@ -8,7 +8,7 @@ import {
   formatDate,
   type DocumentItem,
 } from '@legarec/contracts';
-import { Badge, Bouton, Tableau, useConfirm, useToast, type EtatListeProps, TexteIdentifiants } from '@legarec/ui';
+import { Badge, Bouton, Tableau, useConfirm, useToast, type EtatListeProps, TexteIdentifiants, BoutonLibre } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { ApiError } from '../../app/api';
 import { useState } from 'react';
@@ -96,14 +96,7 @@ export function DocumentList({ items, view, state, current, onPick, selection, i
     return (
       <div className={css.tiles}>
         {items.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={css.tile}
-            data-document={item.id}
-            aria-pressed={item.id === current?.id}
-            onClick={() => onPick(item.id)}
-          >
+          <BoutonLibre key={item.id} className={css.tile} data-document={item.id} aria-pressed={item.id === current?.id} onClick={() => onPick(item.id)}>
             <span aria-hidden className={css.thumb}>
               <Badge label={item.kind} tone={CATEGORY_TONE[item.category]} />
             </span>
@@ -113,7 +106,7 @@ export function DocumentList({ items, view, state, current, onPick, selection, i
             <span className={layout.hint}>
               {companyName(item.debtor)} · {formatDate(item.date)}
             </span>
-          </button>
+          </BoutonLibre>
         ))}
       </div>
     );
@@ -138,7 +131,7 @@ export function DocumentList({ items, view, state, current, onPick, selection, i
           width: '38%',
           card: 'title',
           render: (row) => (
-            <button type="button" className={css.pick} data-document={row.id} aria-pressed={row.id === current?.id} onClick={() => onPick(row.id)}>
+            <BoutonLibre className={css.pick} data-document={row.id} aria-pressed={row.id === current?.id} onClick={() => onPick(row.id)}>
               <Badge label={row.kind} tone={CATEGORY_TONE[row.category]} />
               <span className={layout.text}>
                 <span className={layout.strong}>
@@ -148,7 +141,7 @@ export function DocumentList({ items, view, state, current, onPick, selection, i
                   {DOCUMENT_CATEGORIES[row.category]} · {row.size}
                 </span>
               </span>
-            </button>
+            </BoutonLibre>
           ),
         },
         inCase

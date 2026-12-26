@@ -1,4 +1,4 @@
-import { Popover } from 'radix-ui';
+import { Popover, PopoverContent, PopoverTrigger } from './shadcn/popover';
 import type { ReactNode } from 'react';
 import { TexteIdentifiants } from './Identifiant';
 import css from './Bulle.module.css';
@@ -21,19 +21,17 @@ export interface BulleProps {
  */
 export function Bulle({ label, ariaLabel, title, children, onOpenChange }: BulleProps) {
   return (
-    <Popover.Root onOpenChange={onOpenChange}>
-      <Popover.Trigger className={css.trigger} aria-label={ariaLabel}>
+    <Popover onOpenChange={onOpenChange}>
+      <PopoverTrigger className={css.trigger} aria-label={ariaLabel}>
         {label}
         <Icone icon="chevron-down" size={14} />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content className={css.content} align="start" sideOffset={6} collisionPadding={12} aria-label={title}>
-          <strong className={css.title}>
-            <TexteIdentifiants text={title} />
-          </strong>
-          {children}
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+      </PopoverTrigger>
+      <PopoverContent className={css.content} align="start" sideOffset={6} collisionPadding={12} aria-label={title}>
+        <strong className={css.title}>
+          <TexteIdentifiants text={title} />
+        </strong>
+        {children}
+      </PopoverContent>
+    </Popover>
   );
 }

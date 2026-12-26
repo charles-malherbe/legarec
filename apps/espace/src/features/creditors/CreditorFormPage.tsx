@@ -33,6 +33,8 @@ import {
   useConfirm,
   useToast,
   ChampEmail,
+  BoutonRadio,
+  GroupeRadio,
 } from '@legarec/ui';
 import { checkEmail } from '../../app/emailCheck';
 import { vatNumberOf } from '@legarec/platform';
@@ -214,15 +216,16 @@ function ContactFields({ value, onChange, errors }: { value: Contact[]; onChange
               />
             </div>
             <div className={layout.between}>
-              <label className={css.radio}>
-                <input
-                  type="radio"
-                  name="main-contact"
-                  checked={contact.isMain}
-                  onChange={() => onChange(value.map((item, position) => ({ ...item, isMain: position === index })))}
-                />
-                Interlocuteur principal
-              </label>
+              <GroupeRadio
+                label={`Interlocuteur principal : ${index + 1}`}
+                value={contact.isMain ? 'main' : ''}
+                onChange={() => onChange(value.map((item, position) => ({ ...item, isMain: position === index })))}
+              >
+                <label className={css.radio}>
+                  <BoutonRadio value="main" />
+                  Interlocuteur principal
+                </label>
+              </GroupeRadio>
               {value.length > 1 && (
                 <Bouton
                   variant="ghost"

@@ -15,6 +15,8 @@ import {
   Toolbar,
   useToast,
   type PageAction,
+  BoutonLibre,
+  CaseSeule,
 } from '@legarec/ui';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -415,16 +417,10 @@ function Workspace({
       />
       <div data-panes="wide" className={css.workspace} data-collapsed={collapsed || undefined}>
         {collapsed ? (
-          <button
-            type="button"
-            className={css.rail}
-            aria-expanded={false}
-            aria-label={`${rows.length} Afficher la file d'appels`}
-            onClick={() => setCollapsed(false)}
-          >
+          <BoutonLibre className={css.rail} aria-expanded={false} aria-label={`${rows.length} Afficher la file d'appels`} onClick={() => setCollapsed(false)}>
             <Icone icon="chevron-right" size={16} />
             <strong>{rows.length}</strong>
-          </button>
+          </BoutonLibre>
         ) : (
           <section aria-labelledby="file-titre" className={`${layout.card} ${css.queue}`}>
             <div className={layout.between} style={{ padding: 'var(--sp-3) var(--sp-4)', borderBottom: '1px solid var(--border)' }}>
@@ -451,9 +447,8 @@ function Workspace({
               />
             ) : (
               rows.map(({ item, index }) => (
-                <button
+                <BoutonLibre
                   key={item.caseId}
-                  type="button"
                   className={layout.rowButton}
                   aria-current={index === state.index}
                   onClick={() => dispatch({ type: 'pick', index })}
@@ -485,7 +480,7 @@ function Workspace({
                       </span>
                     )}
                   </span>
-                </button>
+                </BoutonLibre>
               ))
             )}
           </section>
@@ -727,7 +722,7 @@ function Workspace({
               </div>
             )}
             <label className={css.announce}>
-              <input type="checkbox" checked={state.announced} onChange={announce} />
+              <CaseSeule checked={state.announced} onToggle={announce} />
               <span>
                 Annonce de l’enregistrement faite au débiteur{' '}
                 <span className={css.muted}>

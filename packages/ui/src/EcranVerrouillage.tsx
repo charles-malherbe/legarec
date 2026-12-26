@@ -1,5 +1,6 @@
 import { formatDate } from '@legarec/contracts';
 import { PiegeFocus } from './hooks';
+import { Input } from './shadcn/input';
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { titreDePage } from './AnnonceDePage';
 import { Avatar } from './Avatar';
@@ -172,7 +173,8 @@ export function EcranVerrouillage({ firstName, initials, lockedAt, onUnlock, onS
             <div role="group" aria-labelledby={ids.label} aria-describedby={describedBy} className={css.pin} data-busy={busy || undefined}>
               {Array.from({ length: LENGTH }, (_, index) => (
                 <span key={index} className={css.cell} data-filled={code[index] ? true : undefined}>
-                  <input
+                  <Input
+                    bare
                     ref={(element) => {
                       boxes.current[index] = element;
                     }}

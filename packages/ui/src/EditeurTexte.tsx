@@ -4,6 +4,7 @@ import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table
 import StarterKit from '@tiptap/starter-kit';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Bouton } from './Bouton';
+import { Button } from './shadcn/button';
 import { Champ } from './Champ';
 import { Icone } from './Icone';
 import type { IconName } from './icons';
@@ -274,9 +275,9 @@ export function EditeurTexte({ label, value, onChange, help, error, required, di
               {group.map((control) => {
                 const active = editor?.isActive(control.active) ?? false;
                 return (
-                  <button
+                  <Button
+                    variant="bare"
                     key={control.label}
-                    type="button"
                     className={css.control}
                     aria-label={control.label}
                     title={control.label}
@@ -288,14 +289,15 @@ export function EditeurTexte({ label, value, onChange, help, error, required, di
                     onClick={() => editor && control.run(editor)}
                   >
                     <Icone icon={control.icon} size={16} />
-                  </button>
+                  </Button>
                 );
               })}
             </div>
           ))}
           <div className={css.group}>
-            <button
-              type="button"
+            <Button
+              variant="bare"
+
               className={css.control}
               aria-label="Lien"
               title="Lien"
@@ -307,7 +309,7 @@ export function EditeurTexte({ label, value, onChange, help, error, required, di
               onClick={openLink}
             >
               <Icone icon="link" size={16} />
-            </button>
+            </Button>
           </div>
         </div>
         {link && !disabled && (
@@ -358,16 +360,16 @@ export function EditeurTexte({ label, value, onChange, help, error, required, di
         {editor && !disabled && editor.isActive('table') && (
           <div role="toolbar" aria-label={`Tableau : ${label}`} className={css.toolbar}>
             {TABLE_CONTROLS.map((control) => (
-              <button
+              <Button
+                variant="bare"
                 key={control.label}
-                type="button"
                 className={`${css.control} ${css.words}`}
                 disabled={control.full?.(sizeOf(editor))}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => control.run(editor)}
               >
                 {control.label}
-              </button>
+              </Button>
             ))}
           </div>
         )}

@@ -9,7 +9,7 @@ import {
   type MessageTemplate,
   caseLabel,
 } from '@legarec/contracts';
-import { Alerte, Bouton, Carte, Case, Champ, EditeurTexte, useConfirm, useToast, useDebouncedValue } from '@legarec/ui';
+import { Alerte, Bouton, Carte, Case, Champ, EditeurTexte, useConfirm, useToast, useDebouncedValue, BoutonLibre } from '@legarec/ui';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { api } from '../../app/api';
@@ -292,14 +292,14 @@ export function StaffMessageForm({ sender, recipient, templates = [], subjectAi 
             <span className={layout.strong}>Modèles proposés</span>
             <div className={layout.chips}>
               {offered.map((item) => (
-                <button key={item.id} type="button" className={layout.chip} aria-pressed={template === item.id} onClick={() => pick(item.id)}>
+                <BoutonLibre key={item.id} className={layout.chip} aria-pressed={template === item.id} onClick={() => pick(item.id)}>
                   {item.name}
-                </button>
+                </BoutonLibre>
               ))}
               {caseId && (
-                <button type="button" className={layout.chip} disabled={recapping} onClick={() => void addRecap()}>
+                <BoutonLibre className={layout.chip} disabled={recapping} onClick={() => void addRecap()}>
                   {RECAP.name}
-                </button>
+                </BoutonLibre>
               )}
             </div>
             {!audience && <span className={layout.hint}>{RECAP.name} : choisissez d’abord un débiteur, ses montants se remplissent seuls.</span>}

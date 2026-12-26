@@ -1,5 +1,5 @@
 import { companyName, fullName, handlesAsManager, phoneText, type CallTarget, directs, caseLabel } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Champ, Information, SuggestionIA, Tableau, Toolbar, useToast, TexteIdentifiants } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Champ, Information, SuggestionIA, Tableau, Toolbar, useToast, TexteIdentifiants, BoutonLibre } from '@legarec/ui';
 import { useEffect, useRef, useState } from 'react';
 import layout from '@legarec/ui/layout.module.css';
 import { useCurrentUser } from '../../app/session';
@@ -201,10 +201,10 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
                 key: 'time',
                 label: 'Heure',
                 render: (row) => (
-                  <button type="button" className={css.pick} aria-pressed={row.id === selected?.id} onClick={() => choose(row.id)}>
+                  <BoutonLibre className={css.pick} aria-pressed={row.id === selected?.id} onClick={() => choose(row.id)}>
                     <strong>{row.time}</strong>
                     <span className={layout.hint}>{[row.direction === 'OUT' ? 'sortant' : 'entrant', dayOf(row)].filter(Boolean).join(' · ')}</span>
-                  </button>
+                  </BoutonLibre>
                 ),
               },
               { key: 'extension', label: 'Poste', value: (row) => ({ text: `Poste ${row.extension}`, sub: extensionName(row.extension) }) },

@@ -10,7 +10,7 @@ import {
   type CallTarget,
   type Coordinate,
 } from '@legarec/contracts';
-import { Badge, Bouton, Case, Champ, ChampTelephone, useConfirm, useToast, type Tone, ChampEmail } from '@legarec/ui';
+import { Badge, Bouton, Case, Champ, ChampTelephone, useConfirm, useToast, type Tone, ChampEmail, Depliant } from '@legarec/ui';
 import { checkEmail } from '../../app/emailCheck';
 import { useContext, useEffect, useState } from 'react';
 import { CallsNoApi, useCallsChange } from './callsDemo';
@@ -270,8 +270,7 @@ export function Coordinates({
         </div>
       ))}
       {openPhone && !edit && <Bouton variant="secondary" size="sm" label="Saisir le bon numéro" onPress={() => start('PHONE', null)} />}
-      <details>
-        <summary className={layout.muted}>Historique des coordonnées ({target.coordinateHistory.length})</summary>
+      <Depliant title={`Historique des coordonnées (${target.coordinateHistory.length})`}>
         <ul className={layout.list}>
           {target.coordinateHistory.map((item) => (
             <li key={`${item.when}${item.text}`} style={{ paddingInline: 0 }}>
@@ -280,7 +279,7 @@ export function Coordinates({
             </li>
           ))}
         </ul>
-      </details>
+      </Depliant>
     </section>
   );
 }

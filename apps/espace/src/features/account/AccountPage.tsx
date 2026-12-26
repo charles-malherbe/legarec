@@ -41,6 +41,8 @@ import {
   Tableau,
   useConfirm,
   useToast,
+  BoutonRadio,
+  GroupeRadio,
 } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -772,14 +774,16 @@ function Preferences() {
 
 function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (value: T) => void }) {
   return (
-    <fieldset className={css.choice}>
+    <fieldset role="presentation" className={css.choice}>
       <legend>{label}</legend>
-      {options.map(([id, text]) => (
-        <label key={id} data-checked={id === value || undefined}>
-          <input type="radio" name={label} checked={id === value} onChange={() => onChange(id)} />
-          {text}
-        </label>
-      ))}
+      <GroupeRadio label={label} value={value} onChange={onChange}>
+        {options.map(([id, text]) => (
+          <label key={id} data-checked={id === value || undefined}>
+            <BoutonRadio value={id} />
+            {text}
+          </label>
+        ))}
+      </GroupeRadio>
     </fieldset>
   );
 }

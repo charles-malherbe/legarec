@@ -1,4 +1,4 @@
-import { DropdownMenu } from 'radix-ui';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from './shadcn/dropdown-menu';
 import { UnstyledButton } from './shadcn/unstyled-button';
 import { Icone } from './Icone';
 import css from './Pastille.module.css';
@@ -35,29 +35,26 @@ export interface ChoixPastilleProps<T extends string> {
 export function ChoixPastille<T extends string>({ label, value, options, onChange }: ChoixPastilleProps<T>) {
   const current = options.find((option) => option.value === value) ?? options[0]!;
   return (
-    <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger
+    <DropdownMenu>
+      <DropdownMenuTrigger
         className={`${tones.tone} ${css.root} ${css.button} ${css.choice}`}
         data-tone={current.tone}
         aria-label={`${label} : ${current.label}`}
       >
         <span className={css.label}>{current.label}</span>
         <Icone icon="chevron-down" size={14} />
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Content className={css.menu} align="start" sideOffset={4} collisionPadding={8} style={{ zIndex: 300 }}>
-        <DropdownMenu.RadioGroup value={value} onValueChange={(next) => next !== value && onChange(next as T)}>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className={css.menu} align="start">
+        <DropdownMenuRadioGroup value={value} onValueChange={(next) => next !== value && onChange(next as T)}>
           {options.map((option) => (
-            <DropdownMenu.RadioItem key={option.value} value={option.value} className={css.item}>
+            <DropdownMenuRadioItem key={option.value} value={option.value} className={css.item} indicator={css.tick}>
               <span aria-hidden className={`${tones.tone} ${css.dot}`} data-tone={option.tone} />
               <span className={css.itemLabel}>{option.label}</span>
-              <DropdownMenu.ItemIndicator className={css.tick}>
-                <Icone icon="check" size={16} />
-              </DropdownMenu.ItemIndicator>
-            </DropdownMenu.RadioItem>
+            </DropdownMenuRadioItem>
           ))}
-        </DropdownMenu.RadioGroup>
-      </DropdownMenu.Content>
-    </DropdownMenu.Root>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

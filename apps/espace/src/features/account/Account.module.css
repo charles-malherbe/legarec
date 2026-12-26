@@ -42,14 +42,6 @@
   background: var(--bleu-pale);
   color: var(--marine-text);
 }
-.choice input {
-  flex: none;
-  width: 1em;
-  height: 1em;
-  /* The browser's own margins pushed the circle down and to the right. */
-  margin: 0;
-  accent-color: var(--marine);
-}
 /* A password needs no more room than this: longer lines would push « Afficher » away from what it shows. */
 .password {
   display: flex;

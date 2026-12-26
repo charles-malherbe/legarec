@@ -34,6 +34,7 @@ import {
   type ChiffresClesProps,
   type PageAction,
   type ToolbarProps,
+  BoutonLibre,
 } from '@legarec/ui';
 import { checkEmail } from '../../app/emailCheck';
 import { useState, type ReactNode } from 'react';
@@ -277,9 +278,9 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
           <div className={css.figures}>
             {figures.map(({ opens, ...figure }) =>
               opens ? (
-                <button key={figure.label} type="button" className={css.figure} aria-pressed={kind === opens} onClick={() => show(opens)}>
+                <BoutonLibre key={figure.label} className={css.figure} aria-pressed={kind === opens} onClick={() => show(opens)}>
                   <Indicateur variant="cell" {...figure} />
-                </button>
+                </BoutonLibre>
               ) : (
                 <div key={figure.label} className={css.figure}>
                   <Indicateur variant="cell" {...figure} />

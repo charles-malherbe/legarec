@@ -17,7 +17,7 @@ import {
   type CallTarget,
   type CallDisputeReason,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Case, Champ, ChampNombre, Identifiant, SuggestionIA, useConfirm } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Case, Champ, ChampNombre, Identifiant, SuggestionIA, useConfirm, BoutonLibre } from '@legarec/ui';
 import { useContext, useImperativeHandle, useState, type Dispatch, type Ref } from 'react';
 import { ApiError } from '../../app/api';
 import { CallsDemo, CallsNoApi, useCallsChange } from './callsDemo';
@@ -412,10 +412,10 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
           </legend>
           <div className={css.outcomes}>
             {CALL_OUTCOMES.map((item, index) => (
-              <button key={item.code} type="button" aria-pressed={state.outcome === item.code} className={css.outcome} onClick={() => pick(index)}>
+              <BoutonLibre key={item.code} aria-pressed={state.outcome === item.code} className={css.outcome} onClick={() => pick(index)}>
                 <kbd>{index + 1}</kbd>
                 <span>{item.label}</span>
-              </button>
+              </BoutonLibre>
             ))}
           </div>
         </fieldset>
@@ -435,16 +435,16 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
             </div>
             <div className={layout.chips}>
               {first && (
-                <button type="button" className={layout.chip} onClick={() => setPromise(typedAmount(first.amount))}>
+                <BoutonLibre className={layout.chip} onClick={() => setPromise(typedAmount(first.amount))}>
                   Facture <Identifiant value={first.number} /> · {formatCents(first.amount)}
-                </button>
+                </BoutonLibre>
               )}
-              <button type="button" className={layout.chip} onClick={() => setPromise(typedAmount(Math.round(target.amount / 2)))}>
+              <BoutonLibre className={layout.chip} onClick={() => setPromise(typedAmount(Math.round(target.amount / 2)))}>
                 La moitié · {formatCents(Math.round(target.amount / 2))}
-              </button>
-              <button type="button" className={layout.chip} onClick={() => setPromise(typedAmount(target.amount))}>
+              </BoutonLibre>
+              <BoutonLibre className={layout.chip} onClick={() => setPromise(typedAmount(target.amount))}>
                 Totalité · {formatCents(target.amount)}
-              </button>
+              </BoutonLibre>
             </div>
             <Champ
               label="Moyen de paiement"
@@ -487,9 +487,9 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
           <div className={css.box2}>
             <div className={layout.chips}>
               {RECALLS.map(([id, label]) => (
-                <button key={id} type="button" className={layout.chip} aria-pressed={recall === id} onClick={() => setRecall(id)}>
+                <BoutonLibre key={id} className={layout.chip} aria-pressed={recall === id} onClick={() => setRecall(id)}>
                   {label}
-                </button>
+                </BoutonLibre>
               ))}
             </div>
             <span>
