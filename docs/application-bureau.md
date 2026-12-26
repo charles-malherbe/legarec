@@ -54,6 +54,7 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 - **Appel sortant** depuis un dossier : `startCall(numéro, dossier)` ouvre `tel:` puis la fenêtre d'appel, son chronomètre et son résultat. La page Appels garde les siens.
 - **Réglages** : clic sur « 3CX » dans la barre d'état (Mac : menu Appel). `phone.rs` lit l'application qui ouvre `tel:` ; « Essayer » suit le même chemin qu'un vrai appel.
 - Les notifications sont silencieuses pendant un appel suivi par Legarec.
+- **Résultat de l'appel** (`CallSheet.tsx`) : les huit résultats se notent dans la fenêtre d'appel, par clic ou par leur touche, avec la même route que la page « Appels ». Les factures d'une promesse sont lues dans le dossier. Aucun envoi depuis cette fenêtre.
 - **Page « Appels »** (réécrite) : l'appel en cours en haut, la fiche à droite sur toute la hauteur, la file et le script dessous. L'état suit le débiteur par son dossier, jamais par sa place dans une file relue pendant l'appel ; la fin du compte à rebours compose vraiment le numéro ; quitter une fiche non enregistrée demande une confirmation. Clic droit de la file : menu du système (`nativeHost().menu`).
 - Le nom exact des réglages de 3CX reste à vérifier sur un vrai poste.
 

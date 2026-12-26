@@ -123,6 +123,7 @@ export function qualificationErrors(state: CallState, draft: QualificationDraft)
   }
   if (state.outcome === 'ALREADY_PAID' && !draft.paymentReference.trim()) errors.push('indiquer la référence du paiement annoncé');
   if (draft.editing) errors.push('terminer ou annuler la modification des coordonnées en cours');
-  if (state.secs > 0 && !state.announced) errors.push('confirmer que l’annonce de l’enregistrement a été faite');
+  // Nobody answered: there was no one to announce it to (26/12/2026).
+  if (state.secs > 0 && !state.announced && state.outcome !== 'NO_ANSWER') errors.push('confirmer que l’annonce de l’enregistrement a été faite');
   return errors;
 }

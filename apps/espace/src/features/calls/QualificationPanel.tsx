@@ -18,7 +18,7 @@ import {
   type CallDisputeReason,
 } from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Case, Champ, ChampNombre, Identifiant, SuggestionIA, useConfirm } from '@legarec/ui';
-import { useContext, useImperativeHandle, useState, type Dispatch, type Ref } from 'react';
+import { useContext, useEffect, useImperativeHandle, useRef, useState, type Dispatch, type Ref } from 'react';
 import { ApiError } from '../../app/api';
 import { CallsDemo, CallsNoApi, useCallsChange } from './callsDemo';
 import layout from '@legarec/ui/layout.module.css';
@@ -144,6 +144,11 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
           : null;
   const recapping = recap && !recapBlocked && !!recapTo;
 
+  const details = useRef<HTMLFieldSetElement>(null);
+  // What the result asks for is under it: in sight at once, also when it is chosen by its key.
+  useEffect(() => {
+    if (state.outcome) details.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+  }, [state.outcome]);
   const pick = (index: number) => {
     const item = CALL_OUTCOMES[index];
     if (!item) return;
@@ -401,7 +406,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
           onChange={setWho}
         />
         {who === 'other' && <Champ label="Nom de l'interlocuteur" value={otherName} placeholder="Nom et prénom" onChange={setOtherName} />}
-        <fieldset className={css.fieldset}>
+        <fieldset ref={details} className={css.fieldset}>
           <legend>
             2. Résultat de l&apos;appel <span className={layout.hint}>· touches 1 à 8</span>
           </legend>
@@ -539,6 +544,17 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
           <strong>Prochaine action :</strong> {state.outcome ? next[state.outcome] : 'choisissez un résultat (touches 1 à 8) pour afficher l’action suivante.'}
         </p>
         <Champ label="Notes d'appel" type="textarea" rows={3} value={notes} onChange={setNotes} />
+        <Case
+          label={
+            state.outcome === 'PROMISE_TO_PAY'
+              ? 'Envoyer l’e-mail de confirmation de promesse avec le lien de l’espace paiement'
+              : 'Envoyer un récapitulatif de l’échange par e-mail'
+          }
+          checked={recapping}
+          disabled={!!recapBlocked}
+          description={recapBlocked ?? (recapTo ? `Depuis votre boîte e-mail, à ${emailText(recapTo)}, après confirmation.` : undefined)}
+          onToggle={setRecap}
+        />
         {!noKey && aiMode === 'waiting' && (
           <SuggestionIA title="Assistant IA · après l’appel" note="Proposé par l’IA, à vérifier. Rien n’est enregistré sans votre validation.">
             <p className={layout.body}>Une fois l’appel terminé, « Résumer » demande sa transcription et son résumé à l’assistant.</p>
@@ -564,17 +580,6 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
               ? `Récapitulatif : ${outcome.label.toLowerCase()} · ${shownContact} · durée ${clock(state.secs)} · code 3CX ${TCX_CODES[outcome.code]}`
               : 'Le résumé et le code 3CX apparaissent ici une fois le résultat choisi.'}
         </span>
-        <Case
-          label={
-            state.outcome === 'PROMISE_TO_PAY'
-              ? 'Envoyer l’e-mail de confirmation de promesse avec le lien de l’espace paiement'
-              : 'Envoyer un récapitulatif de l’échange par e-mail'
-          }
-          checked={recapping}
-          disabled={!!recapBlocked}
-          description={recapBlocked ?? (recapTo ? `Depuis votre boîte e-mail, à ${emailText(recapTo)}, après confirmation.` : undefined)}
-          onToggle={setRecap}
-        />
         <Bouton size="lg" full label="Enregistrer et appel suivant" kbd="Ctrl Entrée" loading={saving} onPress={() => void save()} />
       </div>
     </section>

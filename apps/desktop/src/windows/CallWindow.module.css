@@ -78,3 +78,43 @@
 .root :is(button, input) {
   min-height: 0;
 }
+/* The result of the call: a sheet, on the ground of the theme. */
+.root[data-light] {
+  outline: 0;
+  border-color: var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+.root[data-light] :is(.who, .announce) {
+  color: var(--text-2);
+}
+.root[data-light] .who strong {
+  color: var(--text);
+}
+.root[data-light] .muted {
+  color: var(--text-3);
+}
+.root[data-light] .failed {
+  color: var(--danger);
+}
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.sheet p {
+  margin: 0;
+}
+/* A case with many invoices: they scroll, « Enregistrer » stays in sight. */
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  max-height: 380px;
+  overflow-y: auto;
+}
+.invoices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1h);
+}
