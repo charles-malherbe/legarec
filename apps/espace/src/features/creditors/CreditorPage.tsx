@@ -266,8 +266,8 @@ export function CreditorPage() {
                               for a person, or while the SIRET is missing (26/12/2026). */}
                           <span className={layout.hint}>
                             <TexteIdentifiants text={caseLabel(row.identifier, row.reference)} />
+                            {row.identifier && caseLabel(row.identifier, '') === '' && ` · ${row.identifier}`}
                           </span>
-                          {row.identifier && caseLabel(row.identifier, '') === '' && <span className={layout.hint}>{row.identifier}</span>}
                         </span>
                       ),
                     },

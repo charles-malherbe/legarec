@@ -416,22 +416,25 @@ export function CasesPage() {
               sortValue: (row) => row.name,
               render: (row) => (
                 <span className={layout.text}>
-                  <Link
-                    to={`/debiteurs/${row.id}`}
-                    className={layout.strong}
-                    {...(CasePane && {
-                      // The mouse chooses the row, the keyboard opens its page (a click it makes counts none).
-                      onClick: (event: MouseEvent) => {
-                        if (event.detail === 0 || event.ctrlKey || event.metaKey || !hasCasePane()) return;
-                        event.preventDefault();
-                        setChosenId(row.id);
-                      },
-                      onFocus: () => setChosenId(row.id),
-                    })}
-                  >
-                    {debtorName(row)}
-                  </Link>
-                  {row.companyCeased && <Badge label="Entreprise cessée" tone="danger" layout={{ alignSelf: 'flex-start' }} />}
+                  {/* Beside the name, not under it: one height for every row. */}
+                  <span className={layout.inline}>
+                    <Link
+                      to={`/debiteurs/${row.id}`}
+                      className={layout.strong}
+                      {...(CasePane && {
+                        // The mouse chooses the row, the keyboard opens its page (a click it makes counts none).
+                        onClick: (event: MouseEvent) => {
+                          if (event.detail === 0 || event.ctrlKey || event.metaKey || !hasCasePane()) return;
+                          event.preventDefault();
+                          setChosenId(row.id);
+                        },
+                        onFocus: () => setChosenId(row.id),
+                      })}
+                    >
+                      {debtorName(row)}
+                    </Link>
+                    {row.companyCeased && <Badge label="Entreprise cessée" tone="danger" layout={{ marginBlock: 'calc(-1 * var(--sp-1))' }} />}
+                  </span>
                   {/* The name, then the SIRET; the number of the case for a person, or while the SIRET is missing (26/12/2026). */}
                   {CasePane ? (
                     <span className={layout.hint}>

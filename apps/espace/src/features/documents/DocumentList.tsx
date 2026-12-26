@@ -214,7 +214,7 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
                 </span>
                 {/* The last sending of a letter, where it was only in the preview. */}
                 {!inCase && row.tracking !== '—' && (
-                  <span className={layout.hint}>
+                  <span className={`${layout.hint} ${layout.oneLine}`} title={row.tracking}>
                     <TexteSuivi text={row.tracking} />
                   </span>
                 )}

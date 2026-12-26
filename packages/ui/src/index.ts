@@ -6,6 +6,7 @@ export * from './Avis';
 export * from './Badge';
 export * from './compact';
 export * from './EcranApplication';
+export * from './lignesEgales';
 export * from './Statut';
 export * from './Legende';
 export * from './LigneChiffres';

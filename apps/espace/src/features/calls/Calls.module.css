@@ -438,3 +438,16 @@
     max-height: none;
   }
 }
+/* The kind, the time and the priority of a call hold on one line of the queue: a long time is cut, its title says it. */
+@media (min-width: 768px) {
+  .when,
+  .when > :first-child {
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  .when > :first-child > :last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

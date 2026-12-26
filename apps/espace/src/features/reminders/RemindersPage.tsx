@@ -13,6 +13,7 @@ import {
   Faits,
   ligneCliquable,
   AffichageCompact,
+  useLignesEgales,
   Alerte,
   Avis,
   Badge,
@@ -110,6 +111,7 @@ export function RemindersPage() {
 
 function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; weekly: { emails: number; sms: number; letters: number } }) {
   const Notice = use(AffichageCompact) ? Avis : Alerte;
+  const lines = useLignesEgales<HTMLUListElement>();
   const scope = useCreditorScope();
   const user = useCurrentUser();
   const change = useChange();
@@ -405,7 +407,7 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
             {ofDay.length === 0 ? (
               <p className={layout.body}>Aucune relance prévue ce jour-là.</p>
             ) : (
-              <ul className={`${layout.list} ${layout.stack}`}>
+              <ul ref={lines} className={`${layout.list} ${layout.stack}`}>
                 {ofDay.map((item) => (
                   <li key={item.id} className={css.item} {...ligneCliquable}>
                     <span className={layout.between}>
