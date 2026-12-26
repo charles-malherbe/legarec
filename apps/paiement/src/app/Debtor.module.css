@@ -282,11 +282,11 @@
   width: 40px;
   height: 40px;
   border-radius: var(--r-full);
-  color: var(--marine);
+  color: var(--marine-text);
   background: var(--surface-2);
 }
 .who label[data-checked] .whoIcon {
-  color: var(--surface);
+  color: var(--on-primary);
   background: var(--marine);
 }
 .whoText {
@@ -315,7 +315,7 @@
   width: 22px;
   height: 22px;
   border-radius: var(--r-full);
-  color: var(--surface);
+  color: var(--on-primary);
   background: var(--marine);
 }
 .who label[data-checked] .whoCheck {
