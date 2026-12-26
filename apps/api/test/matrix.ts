@@ -658,6 +658,10 @@ const signIn = (portal: 'staff' | 'partner'): Record<string, MatrixEntry> => {
 /** Every route of the API, with the answer expected for every caller. A route missing here fails `pnpm verifier`. */
 export const MATRIX: Record<string, MatrixEntry> = {
   'GET /health': { expect: everyone(200) },
+  // The legal notice (26/12/2026), open to whoever is there.
+  'GET /staff/legal-notice': { expect: everyone(200) },
+  'GET /partner/legal-notice': { expect: everyone(200) },
+  'GET /debtor/legal-notice': { expect: everyone(200) },
 
   // Nobody signs in: without the signature of Resend, the same refusal for all (`resend-events.test.ts`).
   'POST /hooks/resend': { body: () => ({ type: 'email.delivered' }), expect: everyone(401) },

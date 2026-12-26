@@ -1,5 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { legalNoticeOf } from '@legarec/contracts';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -261,8 +263,57 @@ describe('Champ, password', () => {
 });
 
 describe('PageLegale', () => {
+  const notice = (answer: () => Response, path?: string) => {
+    const asked = vi.fn((_url: string) => Promise.resolve(answer()));
+    vi.stubGlobal('fetch', asked);
+    return {
+      asked,
+      ...renderUi(
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <PageLegale page="mentions" noticePath={path} />
+        </QueryClientProvider>,
+      ),
+    };
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('says who publishes the site from the settings of the firm, and keeps between brackets what is missing', async () => {
+    const { container, asked } = notice(
+      () =>
+        Response.json(
+          legalNoticeOf({
+            name: 'EXEMPLE',
+            legalForm: 'SARL au capital de [MONTANT DU CAPITAL] €',
+            address: '1 rue de l’Exemple, 75001 Paris',
+            siren: '732829320',
+            rcs: 'RCS Paris 732 829 320',
+            vat: 'FR44732829320',
+            publisher: 'Camille Exemple, gérant',
+            host: '[NOM DE L’HÉBERGEUR]',
+          }),
+        ),
+      '/debtor/legal-notice',
+    );
+    expect(await screen.findByText('Camille Exemple, gérant.')).toBeVisible();
+    expect(asked.mock.calls[0]?.[0]).toMatch(/\/debtor\/legal-notice$/u);
+    const text = container.textContent;
+    expect(text).toContain('EXEMPLE, SARL au capital de [MONTANT DU CAPITAL] €, cabinet de recouvrement amiable');
+    expect(text).toContain('Siège : 1 rue de l’Exemple, 75001 Paris. SIREN : 732 829 320. RCS Paris 732 829 320. TVA intracommunautaire : FR 44 732 829 320.');
+    expect(text).toContain('[NOM DE L’HÉBERGEUR], [ADRESSE DE L’HÉBERGEUR]. Téléphone : [TÉLÉPHONE DE L’HÉBERGEUR].');
+    // Out of reach of the click-to-call extension of the firm.
+    expect(container.querySelectorAll('code')).toHaveLength(3);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('says so when the notice cannot be read, instead of an empty one', async () => {
+    notice(() => Response.json({ code: 'UNAVAILABLE' }, { status: 503 }));
+    expect(await screen.findByText(/Ces informations ne peuvent pas être affichées pour le moment/u)).toBeVisible();
+    expect(screen.queryByText(/\[SIREN\]/u)).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'Activité' })).toBeVisible();
+  });
+
   it('credits the creator of the site in the legal notice, and nowhere else', async () => {
-    const { container, unmount } = renderUi(<PageLegale page="mentions" />);
+    const { container, unmount } = notice(() => Response.json(legalNoticeOf({})));
     expect(container.textContent).toContain(`© ${new Date().getFullYear()} Tous droits réservés | Site réalisé par Charles MALHERBE`);
     // No link while the address of the creator does not answer (request of the user, 26/12/2026).
     expect(screen.queryByRole('link', { name: /MALHERBE/ })).toBeNull();

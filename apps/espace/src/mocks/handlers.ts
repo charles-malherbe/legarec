@@ -5,6 +5,7 @@ import {
   hasDelegation,
   isDirectorField,
   isServiceMode,
+  legalNoticeOf,
   turnsOn,
   normalizeSignInId,
   staffForgotPasswordBody,
@@ -396,6 +397,7 @@ export const handlers: HttpHandler[] = [
     for (const id of ((await request.json()) as { ids: string[] }).ids) state.readNotifications.add(id);
     return done();
   }),
+  http.get('/api/legal-notice', () => HttpResponse.json(legalNoticeOf({}))),
   http.post('/api/search', async ({ request }) => {
     const session = currentSession();
     if (!session) return unauthorized();
