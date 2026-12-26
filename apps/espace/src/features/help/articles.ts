@@ -381,7 +381,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Une fois connecté, cliquez sur vos initiales en haut à droite, puis sur « Clair », « Sombre » ou « Système ». L’écran de connexion garde le dernier choix fait sur cet ordinateur.',
               'Avec « Système », l’application suit Windows ou macOS, même quand il change pendant la journée. Les menus de l’application prennent le même thème.',
-              'Les textes de l’application sont un peu plus grands que sur l’application web. Pour des gros caractères partout, activez « Mode malvoyant » dans le menu ouvert par votre avatar, ou dans [Mon compte › Préférences](/compte?onglet=preferences). « Taille du texte », sous « Réglages détaillés », permet d’ajuster.',
+              '« Mode malvoyant » n’existe que dans l’application web. Ici, la taille du texte, le contraste et les repères se choisissent un par un dans [Mon compte › Préférences](/compte?onglet=preferences), sous « Réglages détaillés ».',
             ],
           },
         ],
@@ -582,7 +582,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Activé, il applique en un clic un affichage complet : thème clair, texte à 110 %, contraste renforcé, espacement standard, police très lisible, liens soulignés, focus renforcé, icônes avec libellé, messages persistants et animations réduites. Vous pouvez ensuite ajuster chaque réglage dans Mon compte › Préférences, qui indique combien ont été modifiés, thème compris. Le retirer revient à l’affichage standard, sans changer le thème.',
+            text: 'Activé, il applique en un clic un affichage complet : thème clair, texte à 130 %, contraste renforcé, espacement standard, police très lisible, liens soulignés, focus renforcé, icônes avec libellé, messages persistants et animations réduites. Vous pouvez ensuite ajuster chaque réglage dans Mon compte › Préférences, qui indique combien ont été modifiés, thème compris. Le retirer revient à l’affichage standard, sans changer le thème.',
           },
           {
             kind: 'p',

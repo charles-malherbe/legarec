@@ -34,7 +34,7 @@ for (const [name, screen] of Object.entries(screens)) {
             // The preset of « Mode malvoyant » (LOW_VISION_PRESET, 13/12/2026), one attribute per setting of the panel
             // « Affichage »; its theme, « Clair », is the one set above.
             const preset = {
-              textSize: '110',
+              textSize: '130',
               contrast: 'enhanced',
               spacing: 'standard',
               font: 'legible',

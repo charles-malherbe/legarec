@@ -2,6 +2,7 @@ import { emailText, fullName } from '@legarec/contracts';
 import { Button } from './shadcn/button';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
+import { nativeHost } from '@legarec/platform';
 import type { Affichage } from './affichage';
 import { Badge } from './Badge';
 import { BandeauDelegation } from './BandeauDelegation';
@@ -445,22 +446,24 @@ export function Topbar(props: TopbarProps) {
                 )}
                 <div className={css.section}>
                   <span className={css.panelTitle}>Affichage</span>
-                  <Button
-                    variant="bare"
+                  {!nativeHost() && (
+                    <Button
+                      variant="bare"
 
-                    className={css.entry}
-                    aria-pressed={display.value.display.lowVision}
-                    onClick={() => display.onChange(toggledLowVision(display.value))}
-                  >
-                    <Icone icon="eye" size={18} color="var(--text-3)" />
-                    <span className={css.grow}>
-                      <span>Mode malvoyant</span>
-                      <span className={css.hint}>
-                        {display.value.display.lowVision ? 'Activé : un clic revient à l’affichage standard' : 'Contraste renforcé, police très lisible'}
+                      className={css.entry}
+                      aria-pressed={display.value.display.lowVision}
+                      onClick={() => display.onChange(toggledLowVision(display.value))}
+                    >
+                      <Icone icon="eye" size={18} color="var(--text-3)" />
+                      <span className={css.grow}>
+                        <span>Mode malvoyant</span>
+                        <span className={css.hint}>
+                          {display.value.display.lowVision ? 'Activé : un clic revient à l’affichage standard' : 'Contraste renforcé, police très lisible'}
+                        </span>
                       </span>
-                    </span>
-                    {display.value.display.lowVision && <Icone icon="check" size={16} stroke={2.5} color="var(--marine-text)" />}
-                  </Button>
+                      {display.value.display.lowVision && <Icone icon="check" size={16} stroke={2.5} color="var(--marine-text)" />}
+                    </Button>
+                  )}
                   <div role="radiogroup" aria-label="Thème" className={css.themes}>
                     {(Object.keys(THEMES) as (keyof typeof THEMES)[]).map((theme) => (
                       <Button

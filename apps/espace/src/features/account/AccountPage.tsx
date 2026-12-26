@@ -36,6 +36,7 @@ import {
   PageHeader,
   Reglage,
   ReglagesAffichage,
+  affichageVisible,
   ReglesMotDePasse,
   Tableau,
   useConfirm,
@@ -736,6 +737,7 @@ function Notifications({ data }: { data: AccountData }) {
 
 function Preferences() {
   const { preferences } = useCurrentUser();
+  const shown = affichageVisible(preferences.display);
   const update = useUpdatePreferences();
   const toast = useToast();
   const set = (next: Partial<typeof preferences>) => {
@@ -763,7 +765,11 @@ function Preferences() {
       </Carte>
       <Carte title="Affichage">
         {/* The same settings as the panel of « Aa », in full page (DECISIONS.md, 28/11/2026). */}
-        <ReglagesAffichage layout="page" value={{ theme: preferences.theme, display: preferences.display }} onChange={set} />
+        <ReglagesAffichage
+          layout="page"
+          value={{ theme: preferences.theme, display: shown }}
+          onChange={({ theme, display }) => set({ theme, display: display === shown ? preferences.display : display })}
+        />
       </Carte>
     </>
   );

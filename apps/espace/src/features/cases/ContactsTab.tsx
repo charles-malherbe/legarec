@@ -29,6 +29,8 @@ import {
   Statut,
   Tableau,
   useToast,
+  ElementListe,
+  ListeElements,
 } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useQuery } from '@tanstack/react-query';
@@ -356,18 +358,18 @@ function Suggestions({ data }: { data: CaseDetail }) {
     <Carte title="Contacts proposés">
       <div className={layout.stack}>
         {rows.length > 0 && (
-          <ul className={layout.list} aria-label="Contacts proposés">
+          <ListeElements framed dense label="Contacts proposés">
             {rows.map((row) => (
-              <li key={row.value} className={css.line}>
-                <div className={css.proposal}>
-                  <span className={layout.text}>
-                    <span className={layout.inline}>
-                      <Icone icon={row.kind === 'PHONE' ? 'phone' : 'mail'} size={14} />
-                      <strong>{shown(row.kind, row.value)}</strong>
-                      {row.main && <Statut label="Suggéré par défaut" tone="info" />}
-                    </span>
-                    {row.kind === 'EMAIL' && <Who data={data} kind="EMAIL" value={row.value} label="" />}
-                  </span>
+              <ElementListe
+                key={row.value}
+                icon={row.kind === 'PHONE' ? 'phone' : 'mail'}
+                tone="info"
+                title={<strong>{shown(row.kind, row.value)}</strong>}
+                description={[
+                  row.main && <Statut key="main" label="Suggéré par défaut" tone="info" />,
+                  row.kind === 'EMAIL' && <Who key="who" data={data} kind="EMAIL" value={row.value} label="" />,
+                ]}
+                actions={
                   <Bouton
                     variant="secondary"
                     size="sm"
@@ -376,10 +378,10 @@ function Suggestions({ data }: { data: CaseDetail }) {
                     loading={busy === row.value}
                     onPress={() => void add(row.kind, row.value)}
                   />
-                </div>
-              </li>
+                }
+              />
             ))}
-          </ul>
+          </ListeElements>
         )}
         {text && (
           <p role="status" className={layout.muted}>

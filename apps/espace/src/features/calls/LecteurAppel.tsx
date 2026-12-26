@@ -52,8 +52,8 @@ export function LecteurAppel({ name, caption, playing, position, seconds, rate, 
         </span>
       </div>
       <div className={css.tools}>
-        <Bouton variant="ghost" size="xs" label="Reculer 10 s" ariaLabel="Reculer de 10 secondes" disabled={at <= 0} onPress={() => move(-STEP)} />
-        <Bouton variant="ghost" size="xs" label="Avancer 10 s" ariaLabel="Avancer de 10 secondes" disabled={at >= seconds} onPress={() => move(STEP)} />
+        <Bouton variant="ghost" size="xs" label="Reculer 10 s" disabled={at <= 0} onPress={() => move(-STEP)} />
+        <Bouton variant="ghost" size="xs" label="Avancer 10 s" disabled={at >= seconds} onPress={() => move(STEP)} />
         <Bouton
           variant="ghost"
           size="xs"

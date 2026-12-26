@@ -526,8 +526,8 @@ describe('dashboard', () => {
     const button = await screen.findByRole('button', { name: /^Mode malvoyant/ });
     expect(button).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(button);
-    // The preset of 13/12/2026 (light theme, text at 110 %, very legible font…), kept in the profile and on the device.
-    await waitFor(() => expect(document.documentElement.dataset.textSize).toBe('110'));
+    // The preset of 13/12/2026 (light theme, text at 130 % since 26/12/2026, very legible font…), kept in the profile and on the device.
+    await waitFor(() => expect(document.documentElement.dataset.textSize).toBe('130'));
     expect(document.documentElement.dataset.contrast).toBe('enhanced');
     expect(document.documentElement.dataset.font).toBe('legible');
     expect(document.documentElement.dataset.theme).toBe('light');
@@ -543,7 +543,7 @@ describe('dashboard', () => {
     open();
     await screen.findByRole('heading', { name: 'Bonjour Camille' });
     await waitFor(() => expect(state.preferences.get(currentSession()!.userId)).toMatchObject({ display: LOW_VISION_PRESET, displayChosen: true }));
-    expect(document.documentElement.dataset.textSize).toBe('110');
+    expect(document.documentElement.dataset.textSize).toBe('130');
   });
   it('has no « Aa » button; the account menu chooses the theme and turns « Mode malvoyant » on, never with a switch', async () => {
     setAccount('cl');

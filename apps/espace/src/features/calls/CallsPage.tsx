@@ -18,6 +18,10 @@ import {
   type PageAction,
   BoutonLibre,
   CaseSeule,
+  Carte,
+  Chronologie,
+  ElementChoix,
+  ListeElements,
 } from '@legarec/ui';
 import { use, useCallback, useEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent as KeyPress, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -104,18 +108,18 @@ export function CallsPage() {
     return (
       <>
         <PageHeader title="Appels" description="File d’appels du jour" />
-        <div className={layout.card}>
+        <Carte padding="none">
           <EtatListe kind="loading" />
-        </div>
+        </Carte>
       </>
     );
   if (error || !data)
     return (
       <>
         <PageHeader title="Appels" description="File d’appels du jour" />
-        <div className={layout.card}>
+        <Carte padding="none">
           <EtatListe kind="error" onAction={() => void refetch()} />
-        </div>
+        </Carte>
       </>
     );
   if (data.targets.length === 0)
@@ -704,16 +708,17 @@ function Workspace({
             <strong>{rows.length}</strong>
           </BoutonLibre>
         ) : (
-          <section aria-labelledby="file-titre" className={layout.card} onKeyDown={onQueueKey}>
-            <div className={layout.between} style={{ padding: 'var(--sp-3) var(--sp-4)', borderBottom: '1px solid var(--border)' }}>
-              <h2 id="file-titre" className={css.h2}>
-                File d&apos;appels
-              </h2>
-              <span className={layout.inline}>
+          <Carte
+            region
+            title="File d'appels"
+            padding="none"
+            tools={
+              <>
                 <Badge label={`${rows.length} affichés`} tone="marine" />
                 <Bouton label="Réduire la file d'appels" icon="chevron-left" iconOnly variant="ghost" size="xs" onPress={() => setCollapsed(true)} />
-              </span>
-            </div>
+              </>
+            }
+          >
             {queueState ? (
               // The queue has calls (an empty one never comes here): the way back to them, never a dead end.
               <EtatListe
@@ -728,27 +733,24 @@ function Workspace({
                 })}
               />
             ) : (
-              rows.map((item) => (
-                <BoutonLibre
-                  key={item.caseId}
-                  data-line
-                  className={`${layout.rowButton} ${css.entry}`}
-                  aria-current={item.caseId === current.caseId}
-                  onClick={() => pick(item.caseId)}
-                  onContextMenu={
-                    queueMenu
-                      ? (event) => {
-                          event.preventDefault();
-                          void queueMenu(item);
-                        }
-                      : undefined
-                  }
-                >
-                  <span className={`${layout.text} ${layout.grow}`}>
-                    <span className={layout.between}>
-                      <strong>{companyName(item.debtor)}</strong>
-                      <strong className={layout.num}>{formatCents(item.amount, { decimals: 'never' })}</strong>
-                    </span>
+              <ListeElements onKeyDown={onQueueKey}>
+                {rows.map((item) => (
+                  <ElementChoix
+                    key={item.caseId}
+                    data-line
+                    aria-current={item.caseId === current.caseId}
+                    onClick={() => pick(item.caseId)}
+                    onContextMenu={
+                      queueMenu
+                        ? (event) => {
+                            event.preventDefault();
+                            void queueMenu(item);
+                          }
+                        : undefined
+                    }
+                    title={companyName(item.debtor)}
+                    aside={<strong className={layout.num}>{formatCents(item.amount, { decimals: 'never' })}</strong>}
+                  >
                     <span className={layout.muted}>{companyName(item.creditor)}</span>
                     <span className={layout.muted}>{item.reason}</span>
                     <span className={layout.between}>
@@ -765,11 +767,11 @@ function Workspace({
                         <span className={item.priority === 'HIGH' ? layout.danger : layout.hint}>{PRIORITY[item.priority]}</span>
                       )}
                     </span>
-                  </span>
-                </BoutonLibre>
-              ))
+                  </ElementChoix>
+                ))}
+              </ListeElements>
             )}
-          </section>
+          </Carte>
         )}
         <section aria-label="Outils d'appel" className={layout.card}>
           <div className={layout.tabs}>
@@ -788,8 +790,9 @@ function Workspace({
           </div>
           <div style={{ padding: 'var(--sp-5)' }}>
             {tool === 'script' && (
-              <ol className={css.script}>
-                {[
+              <Chronologie
+                label="Script de l’appel"
+                items={[
                   [
                     'Se présenter',
                     `Au nom de Legarec, pour le compte de ${companyName(current.creditor)}. Vérifier que l’on parle à ${fullName(current.contact)} et annoncer l’enregistrement.`,
@@ -801,31 +804,28 @@ function Workspace({
                   ['Vérifier les coordonnées', 'Confirmer le numéro et l’adresse e-mail. Corriger dans « Coordonnées du débiteur » en cas d’erreur.'],
                   ['Obtenir un engagement', 'Une date et un montant précis. Sinon, proposer un échéancier (6 mois maximum sans validation).'],
                   ['Conclure', 'Reformuler l’engagement et annoncer l’e-mail de confirmation avec le lien de l’espace paiement.'],
-                ].map(([title, text], index) => (
-                  <li key={title}>
-                    <span aria-hidden className={layout.step}>
-                      {index + 1}
-                    </span>
-                    <span>
-                      <strong>{title}.</strong> {text}
-                    </span>
-                  </li>
-                ))}
-              </ol>
+                ].map(([title, text], index) => ({
+                  id: title!,
+                  number: index + 1,
+                  title,
+                  lines: [
+                    <span key="text" className={layout.muted}>
+                      {text}
+                    </span>,
+                  ],
+                }))}
+              />
             )}
             {tool === 'history' && (
               <div className={layout.stack}>
-                <ul className={layout.list}>
-                  {current.history.map((item) => (
-                    <li key={item.text} style={{ paddingInline: 0 }}>
-                      <Badge label={item.channel} />
-                      <span className={layout.grow}>
-                        <TexteIdentifiants text={item.text} />
-                      </span>
-                      <span className={layout.hint}>{item.when}</span>
-                    </li>
-                  ))}
-                </ul>
+                <Chronologie
+                  label="Derniers échanges"
+                  items={current.history.map((item) => ({
+                    id: item.text,
+                    title: item.channel,
+                    lines: [<TexteIdentifiants key="text" text={item.text} />, item.when],
+                  }))}
+                />
                 <Link to={`/debiteurs/${current.caseId}`} className={layout.link}>
                   Ouvrir la fiche complète →
                 </Link>

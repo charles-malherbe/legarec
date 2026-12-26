@@ -39,6 +39,7 @@ import {
   useDebouncedValue,
   BoutonRadio,
   GroupeRadio,
+  Faits,
 } from '@legarec/ui';
 import { checkEmail } from '../../app/emailCheck';
 import layout from '@legarec/ui/layout.module.css';
@@ -322,18 +323,7 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
             {field('externalReference', 'Réf. créancier', { optional: true, help: 'Numéro de client chez le créancier' })}
           </div>
           {mandate && (
-            <dl className={layout.facts}>
-              <div>
-                <dt>Mandat</dt>
-                <dd>Actif depuis le {formatDate(mandate.since)}</dd>
-              </div>
-              {mandate.terms.map((term) => (
-                <div key={term.label}>
-                  <dt>{term.label}</dt>
-                  <dd>{term.value}</dd>
-                </div>
-              ))}
-            </dl>
+            <Faits items={[['Mandat', `Actif depuis le ${formatDate(mandate.since)}`], ...mandate.terms.map((term) => [term.label, term.value] as const)]} />
           )}
           {mandate && !mandate.hasContract && (
             <Alerte
@@ -636,22 +626,15 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
         </Carte>
       )}
       <Carte title="Récapitulatif">
-        <dl className={layout.facts}>
-          {(
-            [
-              ['Factures', String(invoices.length)],
-              ['Principal', formatCents(principal, { decimals: 'always' })],
-              [`Indemnités (${indemnity / 4000} × 40 €)`, formatCents(indemnity, { decimals: 'always' })],
-              ['Retard max.', `${daysLate} j`],
-              ['Total hors intérêts', formatCents(principal + indemnity, { decimals: 'always' })],
-            ] as const
-          ).map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <Faits
+          items={[
+            ['Factures', String(invoices.length)],
+            ['Principal', formatCents(principal, { decimals: 'always' })],
+            [`Indemnités (${indemnity / 4000} × 40 €)`, formatCents(indemnity, { decimals: 'always' })],
+            ['Retard max.', `${daysLate} j`],
+            ['Total hors intérêts', formatCents(principal + indemnity, { decimals: 'always' })],
+          ]}
+        />
       </Carte>
       <div className={css.bar}>
         <span>Dossier non enregistré</span>

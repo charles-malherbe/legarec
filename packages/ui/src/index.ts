@@ -9,6 +9,8 @@ export * from './Statut';
 export * from './Legende';
 export * from './LigneChiffres';
 export * from './ListeElements';
+export * from './Faits';
+export * from './Chronologie';
 export * from './Droit';
 export * from './Matrice';
 export * from './Avatar';

@@ -10,6 +10,7 @@
 .root[data-bordered] {
   border: 1px solid var(--border);
 }
+/* 14 px, as the tables of shadcn/ui: a larger text would scroll the last column away (26/12/2026). */
 .table {
   width: 100%;
   border-collapse: collapse;
@@ -143,10 +144,6 @@
 }
 .root[data-tight] th {
   white-space: normal;
-}
-
-.root[data-tight] td {
-  font-size: var(--fs-base);
 }
 
 /* Room of the rows not drawn in a long table. */
@@ -408,6 +405,12 @@
   }
 }
 
+/* The buttons of a row take a whole line of its card (26/12/2026). */
+@container tableau (min-width: 30rem) and (max-width: 56rem) {
+  .root[data-narrow-cards] .table td[data-label='Actions'] {
+    grid-column: 1 / -1;
+  }
+}
 /* Beside its checkbox, what the row is about takes the room of two pairs (24/12/2026). */
 @container tableau (min-width: 30rem) and (max-width: 44rem) {
   .root[data-narrow-cards] .table td.check + td {

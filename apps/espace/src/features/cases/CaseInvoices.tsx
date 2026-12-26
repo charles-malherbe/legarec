@@ -23,6 +23,7 @@ import {
   useConfirm,
   useToast,
   type LigneTicket,
+  Faits,
 } from '@legarec/ui';
 import { useState, type ReactNode } from 'react';
 import { ApiError } from '../../app/api';
@@ -95,14 +96,7 @@ function InvoiceDetail({ rows, id, onPick, onClose }: { rows: Invoice[]; id: str
         <span>
           <Pastille label={INVOICE_STATE_LABELS[invoice.state]} tone={INVOICE_STATE_TONES[invoice.state]} />
         </span>
-        <dl className={layout.facts}>
-          {facts.map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <Faits items={facts} />
         {paid > 0 && (
           <div className={layout.tightStack}>
             <span className={layout.between}>
@@ -213,7 +207,9 @@ export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: 
                 <strong>
                   <Identifiant value={row.number} />
                 </strong>
-                <span className={`${layout.hint} ${css.reference}`}>Réf. facture {invoiceReferenceText(row.reference)}</span>
+                <span className={layout.hint}>
+                  Réf. facture <span className={css.reference}>{invoiceReferenceText(row.reference)}</span>
+                </span>
                 {comments && <span>{comments(row)}</span>}
               </span>
             ),

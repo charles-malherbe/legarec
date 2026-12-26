@@ -18,7 +18,7 @@ import {
   type ReportTemplateBody,
   type ReportTemplateSheet,
 } from '@legarec/contracts';
-import { Bouton, Carte, Case, Champ, SuggestionIA, useConfirm, useToast } from '@legarec/ui';
+import { ListeElements, ElementListe, Bouton, Carte, Case, Champ, SuggestionIA, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -389,32 +389,30 @@ export function ReportTemplates({ templates, ai }: { templates: ReportTemplate[]
         {templates.length === 0 ? (
           <p className={layout.muted}>Aucun modèle : le PDF et l’export Excel suivent le rapport standard.</p>
         ) : (
-          <ul className={layout.list}>
+          <ListeElements framed>
             {templates.map((item) => (
-              <li key={item.id}>
-                <span className={`${layout.text} ${layout.grow}`}>
-                  <strong className={layout.strong}>{item.name}</strong>
-                  <span className={layout.hint}>
-                    {PERIOD_LABELS[item.period]} · PDF : {item.sections.length} partie{item.sections.length > 1 ? 's' : ''} · Excel : {item.sheets.length}{' '}
-                    feuille
-                    {item.sheets.length > 1 ? 's' : ''} · modifié par {item.updatedBy} le {item.updated}
-                  </span>
-                </span>
-                {item.editable && open === null && (
-                  <>
-                    <Bouton
-                      size="sm"
-                      variant="ghost"
-                      label="Modifier"
-                      ariaLabel={`Modifier le modèle ${item.name}`}
-                      onPress={() => setOpen({ kind: 'form', id: item.id, initial: item })}
-                    />
-                    <Bouton size="sm" variant="ghost" label="Supprimer" ariaLabel={`Supprimer le modèle ${item.name}`} onPress={() => remove(item)} />
-                  </>
-                )}
-              </li>
+              <ElementListe
+                key={item.id}
+                title={item.name}
+                description={`${PERIOD_LABELS[item.period]} · PDF : ${item.sections.length} partie${item.sections.length > 1 ? 's' : ''} · Excel : ${item.sheets.length} feuille${item.sheets.length > 1 ? 's' : ''} · modifié par ${item.updatedBy} le ${item.updated}`}
+                actions={
+                  item.editable &&
+                  open === null && (
+                    <>
+                      <Bouton
+                        size="sm"
+                        variant="ghost"
+                        label="Modifier"
+                        ariaLabel={`Modifier le modèle ${item.name}`}
+                        onPress={() => setOpen({ kind: 'form', id: item.id, initial: item })}
+                      />
+                      <Bouton size="sm" variant="ghost" label="Supprimer" ariaLabel={`Supprimer le modèle ${item.name}`} onPress={() => remove(item)} />
+                    </>
+                  )
+                }
+              />
             ))}
-          </ul>
+          </ListeElements>
         )}
       </div>
     </Carte>

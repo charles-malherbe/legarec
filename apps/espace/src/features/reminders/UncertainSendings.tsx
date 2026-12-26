@@ -1,5 +1,5 @@
 import { companyName, formatDate, UNCERTAIN_SETTLE_DAYS, uncertainSendings, type UncertainSendings as Items, caseLabel } from '@legarec/contracts';
-import { AffichageCompact, Avis, Bouton, Carte, useConfirm, useToast, TexteIdentifiants } from '@legarec/ui';
+import { ListeElements, ElementListe, AffichageCompact, Avis, Bouton, Carte, useConfirm, useToast, TexteIdentifiants } from '@legarec/ui';
 import { use } from 'react';
 import { Link } from 'react-router';
 import { useApi, useChange } from '../../app/data';
@@ -56,30 +56,39 @@ export function UncertainSendings() {
   const title = `${data.items.length} envoi${data.items.length > 1 ? 's' : ''} incertain${data.items.length > 1 ? 's' : ''}`;
   const why = `Remis à Resend ou à MySendingBox sans réponse claire, et sans nouvelle depuis 48 heures. Vérifiez chez le prestataire, puis notez ce qui s’est passé. Sans décision, un e-mail est noté parti ${UNCERTAIN_SETTLE_DAYS} jours après la demande.`;
   const list = (
-    <ul className={layout.list}>
+    <ListeElements>
       {data.items.map((item) => (
-        <li key={item.id}>
-          <span className={layout.grow}>
-            <Link to={`/debiteurs/${item.caseId}`}>{companyName(item.debtor)}</Link> · <TexteIdentifiants text={caseLabel(item.siret, item.reference)} /> ·{' '}
-            {stepOf(item)} · demandé le {formatDate(item.askedAt.slice(0, 10))}
-          </span>
-          <Bouton
-            variant="secondary"
-            size="sm"
-            label="Partie"
-            ariaLabel={`Partie : ${companyName(item.debtor)}, ${stepOf(item)}`}
-            onPress={() => settle(item, true)}
-          />
-          <Bouton
-            variant="secondary"
-            size="sm"
-            label="Non partie"
-            ariaLabel={`Non partie : ${companyName(item.debtor)}, ${stepOf(item)}`}
-            onPress={() => settle(item, false)}
-          />
-        </li>
+        <ElementListe
+          key={item.id}
+          title={
+            <Link to={`/debiteurs/${item.caseId}`} className={layout.strong}>
+              {companyName(item.debtor)}
+            </Link>
+          }
+          description={
+            <TexteIdentifiants text={`${caseLabel(item.siret, item.reference)} · ${stepOf(item)} · demandé le ${formatDate(item.askedAt.slice(0, 10))}`} />
+          }
+          actions={
+            <>
+              <Bouton
+                variant="secondary"
+                size="sm"
+                label="Partie"
+                ariaLabel={`Partie : ${companyName(item.debtor)}, ${stepOf(item)}`}
+                onPress={() => settle(item, true)}
+              />
+              <Bouton
+                variant="secondary"
+                size="sm"
+                label="Non partie"
+                ariaLabel={`Non partie : ${companyName(item.debtor)}, ${stepOf(item)}`}
+                onPress={() => settle(item, false)}
+              />
+            </>
+          }
+        />
       ))}
-    </ul>
+    </ListeElements>
   );
   if (compact)
     return (
@@ -89,7 +98,7 @@ export function UncertainSendings() {
       </Avis>
     );
   return (
-    <Carte title={title} description={why}>
+    <Carte title={title} description={why} padding="none">
       {list}
     </Carte>
   );

@@ -1,5 +1,6 @@
+import { Fragment } from 'react';
 import { type BillingStatistics, companyName, monthText } from '@legarec/contracts';
-import { Bouton, Carte, Progression, Tableau, Depliant } from '@legarec/ui';
+import { Faits, Bouton, Carte, Progression, Tableau, Depliant } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, XAxis, YAxis } from 'recharts';
@@ -135,23 +136,24 @@ export default function BillingCharts({ data, onCreditor }: { data: BillingStati
                 />
               </Depliant>
             )}
-            <dl className={`${layout.facts} ${css.periodFacts}`}>
-              <div>
-                <dt>Avoirs émis</dt>
-                <dd>{data.creditNotes.count > 0 ? `${data.creditNotes.count} · ${euros(data.creditNotes.net)} HT` : 'Aucun'}</dd>
-              </div>
-              <div>
-                <dt>Délai moyen de paiement</dt>
-                <dd>
-                  {data.delay.days === null ? '—' : plural(data.delay.days, 'jour', 'jours')}
-                  <span className={layout.hint}>
-                    {data.delay.days === null
-                      ? ' aucune facture saisie à la main réglée'
-                      : ` sur ${plural(data.delay.count, 'facture', 'factures')} saisies à la main`}
-                  </span>
-                </dd>
-              </div>
-            </dl>
+            <div className={css.periodFacts}>
+              <Faits
+                items={[
+                  ['Avoirs émis', data.creditNotes.count > 0 ? `${data.creditNotes.count} · ${euros(data.creditNotes.net)} HT` : 'Aucun'],
+                  [
+                    'Délai moyen de paiement',
+                    <Fragment key="delai">
+                      {data.delay.days === null ? '—' : plural(data.delay.days, 'jour', 'jours')}
+                      <span className={layout.hint}>
+                        {data.delay.days === null
+                          ? ' aucune facture saisie à la main réglée'
+                          : ` sur ${plural(data.delay.count, 'facture', 'factures')} saisies à la main`}
+                      </span>
+                    </Fragment>,
+                  ],
+                ]}
+              />
+            </div>
           </div>
         </Carte>
       </aside>

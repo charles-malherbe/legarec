@@ -26,6 +26,7 @@ import {
   Champ,
   ChampChoix,
   EtatListe,
+  Faits,
   Icone,
   Onglets,
   PageHeader,
@@ -103,18 +104,18 @@ export function ComposePage() {
     return (
       <>
         {header}
-        <div className={layout.card}>
+        <Carte padding="none">
           <EtatListe kind={error ? 'error' : isPending ? 'loading' : 'empty'} onAction={() => void refetch()} />
-        </div>
+        </Carte>
       </>
     );
   if (shown.recipients.length === 0)
     return (
       <>
         {header}
-        <div className={layout.card}>
+        <Carte padding="none">
           <EtatListe kind="empty" title="Aucun dossier à traiter" text="Les courriers se rédigent depuis les dossiers qui vous sont attribués." />
-        </div>
+        </Carte>
       </>
     );
   return (
@@ -443,24 +444,24 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                       setDone(null);
                     }}
                   />
-                  <dl hidden={lost} className={`${layout.facts} ${css.addressed}`} aria-label="Destinataire choisi">
-                    <div>
-                      <dt>Adressé à</dt>
-                      <dd>{[contactName(recipient.contact), ...recipient.address].filter(Boolean).join(', ') || 'Adresse non renseignée'}</dd>
-                    </div>
-                    <div>
-                      <dt>Premier courrier</dt>
-                      <dd>
-                        <TexteIdentifiants
-                          text={recipient.firstLetter ? `${recipient.firstLetter.reference} du ${formatDate(recipient.firstLetter.date)}` : 'Aucun enregistré'}
-                        />
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Dernière relance</dt>
-                      <dd>{recipient.lastReminder ? formatDate(recipient.lastReminder) : 'Aucune'}</dd>
-                    </div>
-                  </dl>
+                  <div hidden={lost} className={css.addressed}>
+                    <Faits
+                      label="Destinataire choisi"
+                      items={[
+                        ['Adressé à', [contactName(recipient.contact), ...recipient.address].filter(Boolean).join(', ') || 'Adresse non renseignée'],
+                        [
+                          'Premier courrier',
+                          <TexteIdentifiants
+                            key="premier"
+                            text={
+                              recipient.firstLetter ? `${recipient.firstLetter.reference} du ${formatDate(recipient.firstLetter.date)}` : 'Aucun enregistré'
+                            }
+                          />,
+                        ],
+                        ['Dernière relance', recipient.lastReminder ? formatDate(recipient.lastReminder) : 'Aucune'],
+                      ]}
+                    />
+                  </div>
                 </>
               )}
             </div>
@@ -511,21 +512,17 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
           <Carte>
             <StepTitle number={4} label="Vérifier et envoyer" />
             <div className={layout.stack}>
-              <dl className={layout.facts} aria-label="Récapitulatif">
-                {[
+              <Faits
+                label="Récapitulatif"
+                items={[
                   { k: 'Modèle', v: definition.label },
                   { k: 'Destinataire', v: batch ? `${count} débiteurs sélectionnés` : lost ? 'À choisir' : debtorName(recipient) },
                   ...selection,
                   { k: 'Envoi', v: channel },
                   ...options,
                   ...(batch || lost ? [] : [{ k: 'Montant réclamé', v: formatCents(amount) }]),
-                ].map((line) => (
-                  <div key={line.k}>
-                    <dt>{line.k}</dt>
-                    <dd>{line.v}</dd>
-                  </div>
-                ))}
-              </dl>
+                ].map((line) => [line.k, line.v] as const)}
+              />
               <div ref={reasons} />
               {lost && !seeking && <Alerte tone="danger" compact text="Choisissez d’abord un débiteur." />}
               {refusal && <Alerte tone="danger" compact text={refusalText(refusal)} />}

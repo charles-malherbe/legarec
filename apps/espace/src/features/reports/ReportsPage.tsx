@@ -12,6 +12,8 @@ import {
   writesCreditorReports,
 } from '@legarec/contracts';
 import {
+  ListeElements,
+  ElementListe,
   Bouton,
   Carte,
   Case,
@@ -224,9 +226,9 @@ function RecoveryReports({ sections, performance }: { sections?: ReactNode; perf
       }}
     >
       {error || !data ? (
-        <div className={layout.card}>
+        <Carte padding="none">
           <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
-        </div>
+        </Carte>
       ) : performance ? (
         <TeamPerformance data={data} period={period} description={current?.text ?? ''} />
       ) : (
@@ -320,37 +322,40 @@ function RecoveryReports({ sections, performance }: { sections?: ReactNode; perf
                       <span className={layout.hint}>Un rapport part par e-mail aux collaborateurs choisis, avec ses chiffres en CSV.</span>
                     </p>
                   )}
-                  <ul className={layout.list}>
+                  <ListeElements>
                     {data.scheduled.map((item) =>
                       editing === item.id && item.frequency && item.recipients ? (
-                        <li key={item.id}>
+                        <ElementListe key={item.id} title={item.title}>
                           <ScheduledForm
                             recipients={data.scheduledRecipients ?? []}
                             templates={templates?.templates ?? []}
                             item={item}
                             onDone={() => setEditing(null)}
                           />
-                        </li>
+                        </ElementListe>
                       ) : (
-                        <li key={item.id}>
-                          <span className={`${layout.text} ${layout.grow}`}>
-                            <strong className={layout.strong}>{item.title}</strong>
-                            <span className={layout.hint}>{item.meta}</span>
-                          </span>
-                          {item.frequency && editing === null && (
-                            <Bouton
-                              size="sm"
-                              variant="ghost"
-                              label="Modifier"
-                              ariaLabel={`Modifier le rapport ${item.title}`}
-                              onPress={() => setEditing(item.id)}
-                            />
-                          )}
-                          <Interrupteur label={`Activer le rapport ${item.title}`} checked={item.active} onToggle={(next) => void toggle(item.id, next)} />
-                        </li>
+                        <ElementListe
+                          key={item.id}
+                          title={item.title}
+                          description={item.meta}
+                          actions={
+                            <>
+                              {item.frequency && editing === null && (
+                                <Bouton
+                                  size="sm"
+                                  variant="ghost"
+                                  label="Modifier"
+                                  ariaLabel={`Modifier le rapport ${item.title}`}
+                                  onPress={() => setEditing(item.id)}
+                                />
+                              )}
+                              <Interrupteur label={`Activer le rapport ${item.title}`} checked={item.active} onToggle={(next) => void toggle(item.id, next)} />
+                            </>
+                          }
+                        />
                       ),
                     )}
-                  </ul>
+                  </ListeElements>
                 </Carte>
               </aside>
             )}

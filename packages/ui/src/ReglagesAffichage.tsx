@@ -48,7 +48,7 @@ const isStandard = (display: DisplaySettings) => KEYS.every((key) => display[key
  * The display settings (docs/propositions/malvoyants.md, 3.1), in Mon compte › Préférences. Simplified on 13/12/2026:
  * « Mode malvoyant », which applies its preset in one click, and « Thème » stay in sight; each setting goes under
  * « Réglages détaillés », opened by itself when the display differs from the standard one and from the preset. The desktop
- * application writes the mode in larger letters still (26/12/2026, `natif.css`).
+ * application has no « Mode malvoyant » (25/12/2026).
  */
 export function ReglagesAffichage({ value, onChange, layout = 'panel' }: ReglagesAffichageProps) {
   const { display, theme } = value;
@@ -58,26 +58,28 @@ export function ReglagesAffichage({ value, onChange, layout = 'panel' }: Reglage
   const custom = !isStandard(display) && !(display.lowVision && presetChanges(display) === 0);
   return (
     <div className={css.root} data-layout={layout}>
-      <div className={css.preset}>
-        {/* Two buttons, « Activé » and « Désactivé », like « Densité des tableaux » (17/12/2026), rather than a switch. */}
-        <Choix
-          size="md"
-          label="Mode malvoyant"
-          value={display.lowVision ? 'on' : 'off'}
-          options={[
-            ['on', 'Activé'],
-            ['off', 'Désactivé'],
-          ]}
-          onChange={(on) => onChange(on === 'on' ? { theme: LOW_VISION_THEME, display: LOW_VISION_PRESET } : { theme, display: STANDARD_DISPLAY })}
-        />
-        <span className={css.hint} aria-live="polite">
-          {display.lowVision
-            ? changes > 0
-              ? `Mode malvoyant · ${changes} réglage${changes > 1 ? 's' : ''} modifié${changes > 1 ? 's' : ''}`
-              : `Thème clair, ${nativeHost() ? 'gros caractères' : 'texte à 110 %'}, contraste renforcé, police très lisible, repères, messages persistants et animations réduites.`
-            : 'Applique en un clic un affichage complet, à ajuster ensuite.'}
-        </span>
-      </div>
+      {!nativeHost() && (
+        <div className={css.preset}>
+          {/* Two buttons, « Activé » and « Désactivé », like « Densité des tableaux » (17/12/2026), rather than a switch. */}
+          <Choix
+            size="md"
+            label="Mode malvoyant"
+            value={display.lowVision ? 'on' : 'off'}
+            options={[
+              ['on', 'Activé'],
+              ['off', 'Désactivé'],
+            ]}
+            onChange={(on) => onChange(on === 'on' ? { theme: LOW_VISION_THEME, display: LOW_VISION_PRESET } : { theme, display: STANDARD_DISPLAY })}
+          />
+          <span className={css.hint} aria-live="polite">
+            {display.lowVision
+              ? changes > 0
+                ? `Mode malvoyant · ${changes} réglage${changes > 1 ? 's' : ''} modifié${changes > 1 ? 's' : ''}`
+                : 'Thème clair, texte à 130 %, contraste renforcé, police très lisible, repères, messages persistants et animations réduites.'
+              : 'Applique en un clic un affichage complet, à ajuster ensuite.'}
+          </span>
+        </div>
+      )}
       <Choix size="md" label="Thème" value={theme} options={THEMES} onChange={(next) => onChange({ theme: next, display })} />
       <Depliant
         className={css.details}

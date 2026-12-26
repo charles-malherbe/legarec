@@ -11,7 +11,7 @@ import {
   type DocumentItem,
 } from '@legarec/contracts';
 import { ApiError, download, saveFile } from '@legarec/platform';
-import { Alerte, Badge, Bouton, EtatListe, useConfirm, useFenetre, usePages, useToast, TexteIdentifiants } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Chronologie, EtatListe, Faits, useConfirm, useFenetre, usePages, useToast, TexteIdentifiants } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState, type Ref } from 'react';
 import { Link } from 'react-router';
@@ -116,53 +116,30 @@ export function DocumentDetail({ item, onBack, ref, under }: Props) {
             <Badge label={item.status} tone={item.tone} />
           </span>
         </div>
-        <dl className={css.facts}>
-          <div>
-            <dt>Dossier</dt>
-            <dd>
-              {item.caseId ? (
+        <Faits
+          items={[
+            [
+              'Dossier',
+              item.caseId ? (
                 <Link to={`/debiteurs/${item.caseId}`} className={layout.link}>
                   {companyName(item.debtor)}
                 </Link>
               ) : (
                 'À classer : aucun dossier'
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Créancier</dt>
-            <dd>{companyName(item.creditor)}</dd>
-          </div>
-          {/* The last sending of the document, once there is one. */}
-          {item.tracking !== '—' && (
-            <div>
-              <dt>Suivi</dt>
-              <dd>
-                <TexteSuivi text={item.tracking} />
-              </dd>
-            </div>
-          )}
-          <div>
-            <dt>Partage</dt>
-            <dd>{[item.sharedOn && `Créancier${on(item.sharedOn)}`, item.visibleToDebtor && 'Débiteur'].filter(Boolean).join(', ') || 'Non partagé'}</dd>
-          </div>
-          <div>
-            <dt>Ajouté</dt>
-            <dd>
-              {formatDate(item.date)} · {item.author}
-            </dd>
-          </div>
-          <div>
-            <dt>Antivirus</dt>
-            <dd>{item.state === 'SCANNING' ? 'Analyse en cours' : `${item.state === 'BLOCKED' ? 'Fichier bloqué' : 'Aucune menace'}${on(item.scannedOn)}`}</dd>
-          </div>
-          {item.creditorFile && (
-            <div>
-              <dt>Commentaires</dt>
-              <dd>{creditorFileComments(item.creditorFile.comments)}</dd>
-            </div>
-          )}
-        </dl>
+              ),
+            ],
+            ['Créancier', companyName(item.creditor)],
+            // The last sending of the document, once there is one.
+            item.tracking !== '—' && ['Suivi', <TexteSuivi key="suivi" text={item.tracking} />],
+            ['Partage', [item.sharedOn && `Créancier${on(item.sharedOn)}`, item.visibleToDebtor && 'Débiteur'].filter(Boolean).join(', ') || 'Non partagé'],
+            ['Ajouté', `${formatDate(item.date)} · ${item.author}`],
+            [
+              'Antivirus',
+              item.state === 'SCANNING' ? 'Analyse en cours' : `${item.state === 'BLOCKED' ? 'Fichier bloqué' : 'Aucune menace'}${on(item.scannedOn)}`,
+            ],
+            item.creditorFile && ['Commentaires', creditorFileComments(item.creditorFile.comments)],
+          ]}
+        />
         {why && <p className={css.why}>{why}</p>}
         <div className={css.buttons}>
           {item.state !== 'BLOCKED' && open && (
@@ -258,27 +235,18 @@ function HistoryButton({ id }: { id: string }) {
             <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} compact />
           ) : (
             <>
-              <ol className={layout.timeline} aria-label="Historique du document">
-                {pages.shown.map((item, index) => (
-                  <li key={`${item.at}:${index}`}>
-                    <span aria-hidden className={layout.dot} data-tone={item.tone === 'neutral' ? undefined : item.tone} />
-                    <span className={layout.text}>
-                      <strong className={layout.strong}>
-                        <TexteIdentifiants text={item.title} />
-                      </strong>
-                      {item.detail && (
-                        <span>
-                          <TexteIdentifiants text={item.detail} />
-                        </span>
-                      )}
-                      <span className={layout.hint}>
-                        {formatDateTime(item.at)}
-                        {item.who ? ` · ${item.who}` : ''}
-                      </span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
+              <Chronologie
+                label="Historique du document"
+                items={pages.shown.map((item, index) => ({
+                  id: `${item.at}:${index}`,
+                  tone: item.tone === 'neutral' ? undefined : item.tone,
+                  title: <TexteIdentifiants text={item.title} />,
+                  lines: [
+                    item.detail && <TexteIdentifiants key="detail" text={item.detail} />,
+                    `${formatDateTime(item.at)}${item.who ? ` · ${item.who}` : ''}`,
+                  ],
+                }))}
+              />
               {pages.bar}
             </>
           )}

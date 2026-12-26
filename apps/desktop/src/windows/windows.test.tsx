@@ -288,21 +288,20 @@ describe('the display, once signed in', () => {
     };
     openApplication(path);
   };
-  it('has « Mode malvoyant », of the profile and from the account menu, with the theme (26/12/2026)', async () => {
+  it('has the theme, without « Mode malvoyant », and leaves the one of the profile as it is', async () => {
     const { userId } = currentSession()!;
     const mine = { ...currentSession()!.preferences, theme: 'light' as const, display: LOW_VISION_PRESET, displayChosen: true };
     state.preferences.set(userId, mine);
     await open('/compte?onglet=preferences');
-    const mode = within(await screen.findByRole('radiogroup', { name: 'Mode malvoyant' }));
-    expect(mode.getByRole('radio', { name: 'Activé' })).toBeChecked();
-    expect(screen.getByText(/^Thème clair, gros caractères/u)).toBeVisible();
-    // What `natif.css` reads to write in larger letters.
-    expect(document.documentElement.dataset).toMatchObject({ lowVision: 'true', textSize: '110' });
+    const theme = within(await screen.findByRole('radiogroup', { name: 'Thème' }));
+    expect(screen.queryByText('Mode malvoyant')).toBeNull();
+    expect(document.documentElement.dataset.textSize).toBe('100');
+    await userEvent.click(theme.getByRole('radio', { name: 'Sombre' }));
+    await waitFor(() => expect(state.preferences.get(userId)).toMatchObject({ theme: 'dark', display: LOW_VISION_PRESET }));
+    expect(document.documentElement.dataset.theme).toBe('dark');
     await userEvent.click(screen.getByRole('button', { name: /^Compte de/u }));
-    const menu = within(screen.getByRole('region', { name: 'Compte' }));
-    expect(menu.getByRole('radiogroup', { name: 'Thème' })).toBeVisible();
-    await userEvent.click(menu.getByRole('button', { name: /^Mode malvoyant/u }));
-    await waitFor(() => expect(document.documentElement.dataset).toMatchObject({ lowVision: 'false', textSize: '100' }));
+    expect(within(screen.getByRole('region', { name: 'Compte' })).getByRole('radiogroup', { name: 'Thème' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Mode malvoyant/u })).toBeNull();
   });
 });
 

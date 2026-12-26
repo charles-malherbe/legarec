@@ -62,8 +62,7 @@ it('draws « Mode malvoyant » of 13/12/2026 before the page: the former « Aa �
   };
   const preset = {
     'data-theme': 'light',
-    'data-low-vision': 'true',
-    'data-text-size': '110',
+    'data-text-size': '130',
     'data-contrast': 'enhanced',
     'data-spacing': 'standard',
     'data-font': 'legible',
@@ -85,6 +84,9 @@ it('draws « Mode malvoyant » of 13/12/2026 before the page: the former « Aa �
   };
   expect(draw({ 'lg-login-a11y': 'true', 'lg-login-dark': 'true' })).toEqual(preset);
   expect(draw({ 'lg-display': JSON.stringify({ theme: 'light', display: former }) })).toEqual(preset);
+  // The preset at 110 %, until 26/12/2026.
+  const recent = { ...former, textSize: 110, spacing: 'standard', font: 'legible', motion: 'reduced' };
+  expect(draw({ 'lg-display': JSON.stringify({ theme: 'light', display: recent }) })).toEqual(preset);
   // Each one keeps the theme chosen, and a display adjusted since stays as it is.
   expect(draw({ 'lg-display': JSON.stringify({ theme: 'dark', display: former }) })).toEqual({ ...preset, 'data-theme': 'dark' });
   expect(draw({ 'lg-display': JSON.stringify({ theme: 'light', display: { ...former, textSize: 140 } }) })).toMatchObject({

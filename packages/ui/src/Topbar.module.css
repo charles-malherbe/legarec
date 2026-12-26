@@ -730,9 +730,9 @@
 .bellLabel {
   order: 1;
 }
-/* The pill of the bell stands out of its corner: the word leaves it its place. */
-.indicator:has([data-corner]) {
-  :global(:root[data-icon-labels='true']) & {
+/* Its count does not cover the first letters of the word (26/12/2026). */
+@media (min-width: 768px) {
+  :global(:root[data-icon-labels='true']) .bellLabel + .indicator {
     margin-right: var(--sp-3);
   }
 }

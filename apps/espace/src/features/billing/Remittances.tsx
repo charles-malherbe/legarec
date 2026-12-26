@@ -186,6 +186,7 @@ function PaymentsDetail({ path, creditor, onClose }: { path: string; creditor: s
         hideCaption
         dense
         tight
+        narrowCards="wide"
         rows={lines.map((line, index) => ({ ...line, key: `${index}` }))}
         rowId={(line) => line.key}
         state={
@@ -260,6 +261,7 @@ function Clawbacks() {
         hideCaption
         dense
         tight
+        narrowCards="wide"
         rows={items}
         rowId={(item) => item.id}
         columns={[
@@ -488,6 +490,7 @@ export function Remittances({ retained, setRetained }: { retained: Retained; set
               rowId={(row) => row.creditorId}
               dense
               tight
+              narrowCards="wide"
               state={
                 draft.error
                   ? { kind: 'error', onAction: () => void draft.refetch() }
@@ -613,6 +616,7 @@ function BatchCard({ id, period, onPaid }: { id: string; period: { from: string;
           rowId={(row) => row.creditorId}
           dense
           tight
+          narrowCards="wide"
         />
       </Carte>
       {detailOf && data.rows.some((row) => row.creditorId === detailOf) && (

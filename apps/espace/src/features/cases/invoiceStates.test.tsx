@@ -18,7 +18,7 @@ describe('the statuses of the invoices (17/12/2026)', () => {
     const table = await screen.findByRole('table', { name: 'Factures du dossier' });
     const before = await detailOf('cl');
     const first = before.invoices[0]!;
-    expect(within(table).getByText(`Réf. facture ${invoiceReferenceText(first.reference)}`)).toBeVisible();
+    expect(within(table).getByText(invoiceReferenceText(first.reference))).toBeVisible();
     // The pill of its status opens a menu of those it can be given, the current one ticked (20/12/2026).
     await userEvent.click(within(table).getByRole('button', { name: `Statut de la facture ${first.number} : Promesse de paiement` }));
     const menu = await screen.findByRole('menu', { name: new RegExp(`^Statut de la facture ${first.number}`, 'u') });

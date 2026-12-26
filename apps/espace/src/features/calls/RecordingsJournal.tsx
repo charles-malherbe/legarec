@@ -1,5 +1,5 @@
 import { companyName, fullName, handlesAsManager, phoneText, type CallTarget, directs, caseLabel } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Champ, Information, SuggestionIA, Tableau, Toolbar, useToast, TexteIdentifiants, BoutonLibre } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Champ, Information, SuggestionIA, Tableau, Toolbar, useToast, TexteIdentifiants, BoutonLibre, Carte } from '@legarec/ui';
 import { useEffect, useRef, useState } from 'react';
 import layout from '@legarec/ui/layout.module.css';
 import { useCurrentUser } from '../../app/session';
@@ -178,7 +178,7 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
         ]}
       />
       <div className={css.journal}>
-        <section aria-label="Liste des appels enregistrés" className={layout.card}>
+        <Carte region title="Liste des appels enregistrés" padding="none">
           <Tableau
             caption="Appels enregistrés"
             hideCaption
@@ -283,7 +283,7 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
               },
             ]}
           />
-        </section>
+        </Carte>
         {selected && (
           <aside aria-labelledby="appel-choisi" className={`${layout.card} ${css.chosen}`}>
             <div className={css.chosenHead}>
