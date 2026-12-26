@@ -6,6 +6,11 @@
   --font-title: Roboto, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
   --font-text: Roboto, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
   --font-brand: Roboto, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  /* The brand charter knows one family (26/12/2026): numbers, codes to type and merge fields are in the font of the text
+     too, and follow the very legible one. The fixed-width font stays where a letter must never be taken for another or
+     where lines must match: a password shown, recovery codes, the source of a template. */
+  --font-mono: var(--font-text);
+  --font-code: ui-monospace, SFMono-Regular, Menlo, monospace;
   /* Ink of the sign-in and lock screens (DECISIONS.md, 17/12/2026), not in the mockup. */
   --encre: #16233b;
   /* Sign-in and lock screens (18/12/2026): the navy of the logo lights the ink from the top left, the gold of the

@@ -375,6 +375,8 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
                 ) : null;
               }}
               dayHeaderInnerClass={css.dayHeader}
+              dayCellTopInnerClass={css.dayNumber}
+              moreLinkInnerClass={css.dayNumber}
               dayCellClass={(info) => (info.date.toISOString().slice(0, 10) === selected ? (css.selected ?? '') : '')}
               dateClick={(info) => setSelected(info.dateStr.slice(0, 10))}
               eventClick={(info) => {

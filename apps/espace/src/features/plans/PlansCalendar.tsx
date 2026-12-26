@@ -79,6 +79,8 @@ export function PlansCalendar({ plans, onPick }: { plans: PaymentPlan[]; onPick:
           </span>
         )}
         dayHeaderInnerClass={css.dayHeader}
+        dayCellTopInnerClass={css.dayNumber}
+        moreLinkInnerClass={css.dayNumber}
         eventClick={(info) => onPick(info.event.extendedProps.plan as string)}
       />
       <p className={css.legend}>
