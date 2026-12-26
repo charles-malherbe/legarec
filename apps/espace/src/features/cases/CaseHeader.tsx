@@ -1,6 +1,6 @@
 import { companyName, emailText, fullName, type CaseDetail } from '@legarec/contracts';
 import { startCall, type CallCase } from '@legarec/platform';
-import { LigneChiffres, Badge, Bouton, Icone, LienTelephone, MenuActions, Statut, Identifiant, TexteIdentifiants } from '@legarec/ui';
+import { LigneChiffres, Badge, Bouton, Icone, LienTelephone, MenuActions, Statut, Identifiant, TexteIdentifiants, lignesEgales } from '@legarec/ui';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ready } from '../../app/features';
@@ -226,13 +226,15 @@ export function DebtorContacts({ data, writeEmail }: { data: CaseDetail; writeEm
       {phones.length > 0 && (
         <div className={css.contactGroup}>
           <span className={css.contactKind}>Téléphones</span>
-          <ul className={css.contactList}>{phones.map(line)}</ul>
+          <ul ref={lignesEgales} className={css.contactList}>
+            {phones.map(line)}
+          </ul>
         </div>
       )}
       {(emails.length > 0 || data.invalidEmails.length > 0) && (
         <div className={css.contactGroup}>
           <span className={css.contactKind}>E-mails</span>
-          <ul className={css.contactList}>
+          <ul ref={lignesEgales} className={css.contactList}>
             {emails.map(line)}
             {/* Marked as wrong after Resend (question 224), or by Hunter.io before it was removed (19/12/2026): no reminder leaves for it, shown aside. */}
             {data.invalidEmails.map((contact) => (

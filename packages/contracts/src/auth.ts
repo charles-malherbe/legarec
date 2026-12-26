@@ -122,7 +122,7 @@ export const SENSITIVE_ACTIONS = {
   'PUT /account/unlock-code': 'Choisir un code de verrouillage',
   'PUT /account/role': 'Changer mon propre rôle',
   'DELETE /account/unlock-code': 'Retirer le code de verrouillage',
-  'POST /account/vault/:id/reveal': 'Ouvrir un mot de passe du coffre',
+  'POST /account/vault/:id/reveal': 'Ouvrir un élément du coffre',
   'POST /account/two-factor/totp': 'Ajouter une application d’authentification',
   'POST /account/two-factor/totp/verify': 'Ajouter une application d’authentification',
   'POST /account/two-factor/webauthn': 'Ajouter une clé de sécurité',
@@ -140,6 +140,8 @@ export const SENSITIVE_ACTIONS = {
   'POST /secrets/:id/rotate': 'Renouveler un secret',
   'POST /secrets/:id/revoke': 'Révoquer un secret',
   'POST /service-accounts': 'Créer un compte de service',
+  'POST /api-keys': 'Créer une clé d’API',
+  'POST /api-keys/:id/revoke': 'Révoquer une clé d’API',
   'POST /service-accounts/:id/renew': 'Renouveler le jeton d’un compte de service',
   'POST /service-accounts/:id/revoke': 'Révoquer un compte de service',
   // Comptabilité (17/12/2026): what changes where the money of the commission comes from, and who reads the account.

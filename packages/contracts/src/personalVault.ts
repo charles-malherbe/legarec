@@ -1,12 +1,44 @@
 import { z } from 'zod';
 import { atMost, NAME_MAX } from './limits';
 
-/** « Coffre » of Mon compte (24/12/2026): the sign-ins of the sites a member of the team uses, theirs alone. */
+/** « Coffre » of Mon compte (24/12/2026): what a member of the team must keep, sign-ins, codes and notes, theirs alone. */
 export const VAULT_ENTRIES_MAX = 300;
 const SITE_MAX = 500;
 const LOGIN_MAX = 254;
 const SECRET_MAX = 500;
-const NOTE_MAX = 1000;
+// Four bytes a character at most, six in JSON: the encrypted value stays under the 16 384 bytes the table takes.
+const NOTE_MAX = 2000;
+
+/** What an entry is (26/12/2026): a site and its password, a code on its own, or a text. */
+export const VAULT_KINDS = ['LOGIN', 'CODE', 'NOTE'] as const;
+export type VaultKind = (typeof VAULT_KINDS)[number];
+/** The words of each kind, the same on the web, on the computer and on the phone. */
+export const VAULT_WORDS: Record<VaultKind, { one: string; many: string; hint: string; example: string; login: string; password: string }> = {
+  LOGIN: {
+    one: 'Site ou logiciel',
+    many: 'Sites et logiciels',
+    hint: 'Adresse, identifiant et mot de passe',
+    example: 'Impôts, Infogreffe…',
+    login: 'Identifiant',
+    password: 'Mot de passe',
+  },
+  CODE: {
+    one: 'Code ou licence',
+    many: 'Codes et licences',
+    hint: 'Code d’accès, Wi-Fi, clé de licence',
+    example: 'Wi-Fi du cabinet, alarme…',
+    login: 'Numéro',
+    password: 'Code',
+  },
+  NOTE: {
+    one: 'Note importante',
+    many: 'Notes',
+    hint: 'Un texte à garder pour vous',
+    example: 'Contact d’urgence, codes de secours…',
+    login: 'Identifiant',
+    password: 'Mot de passe',
+  },
+};
 
 /** An address of the web, and nothing that signs in inside it (`https://name:password@…`). */
 const isSite = (value: string) => {
@@ -21,25 +53,42 @@ export const siteAddress = (typed: string) => {
 };
 
 /** A line of the list: never the password nor the note. */
-export const vaultEntry = z.object({ id: z.string(), name: z.string(), site: z.string(), login: z.string(), updatedOn: z.string() });
+export const vaultEntry = z.object({
+  id: z.string(),
+  // Absent from an API older than the application installed on a computer: all it holds are sign-ins.
+  kind: z.enum(VAULT_KINDS).default('LOGIN'),
+  name: z.string(),
+  site: z.string(),
+  login: z.string(),
+  updatedOn: z.string(),
+});
 export type VaultEntry = z.infer<typeof vaultEntry>;
 export const vaultEntries = z.object({ items: z.array(vaultEntry) });
 /** Given after a proof of identity, one entry at a time, and noted in the audit log. */
 export const vaultSecret = z.object({ password: z.string(), note: z.string() });
 export type VaultSecretValue = z.infer<typeof vaultSecret>;
 
-export const vaultEntryBody = z.object({
-  name: z.string().trim().min(1, { error: 'Donnez un nom, par exemple celui du site.' }).max(NAME_MAX, atMost(NAME_MAX)),
-  site: z
-    .string()
-    .trim()
-    .max(SITE_MAX, atMost(SITE_MAX))
-    .refine((value) => value === '' || isSite(value), { error: 'Cette adresse n’est pas valide. Exemple : www.impots.gouv.fr' }),
-  login: z.string().trim().max(LOGIN_MAX, atMost(LOGIN_MAX)),
-  // Kept as typed: a space may be part of it.
-  password: z.string().min(1, { error: 'Saisissez le mot de passe.' }).max(SECRET_MAX, atMost(SECRET_MAX)),
-  note: z.string().trim().max(NOTE_MAX, atMost(NOTE_MAX)),
-});
+export const vaultEntryBody = z
+  .object({
+    // Left out by an application installed before the kinds: the entry keeps its own, a new one is a sign-in.
+    kind: z.enum(VAULT_KINDS).optional(),
+    name: z.string().trim().min(1, { error: 'Donnez un nom, par exemple celui du site.' }).max(NAME_MAX, atMost(NAME_MAX)),
+    site: z
+      .string()
+      .trim()
+      .max(SITE_MAX, atMost(SITE_MAX))
+      .refine((value) => value === '' || isSite(value), { error: 'Cette adresse n’est pas valide. Exemple : www.impots.gouv.fr' }),
+    login: z.string().trim().max(LOGIN_MAX, atMost(LOGIN_MAX)),
+    // Kept as typed: a space may be part of it.
+    password: z.string().max(SECRET_MAX, atMost(SECRET_MAX)),
+    note: z.string().trim().max(NOTE_MAX, atMost(NOTE_MAX)),
+  })
+  .superRefine(({ kind, password, note }, context) => {
+    if (kind === 'NOTE') {
+      if (!note) context.addIssue({ code: 'custom', path: ['note'], message: 'Écrivez la note.' });
+    } else if (!password)
+      context.addIssue({ code: 'custom', path: ['password'], message: kind === 'CODE' ? 'Saisissez le code.' : 'Saisissez le mot de passe.' });
+  });
 export type VaultEntryBody = z.infer<typeof vaultEntryBody>;
 
 const SETS = ['abcdefghijkmnopqrstuvwxyz', 'ABCDEFGHJKLMNPQRSTUVWXYZ', '23456789', '!#$%&*+-=?@_'] as const;

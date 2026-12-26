@@ -17,7 +17,7 @@ import { EtatListe, type EtatListeProps } from './EtatListe';
 import { Icone } from './Icone';
 import { Identifiant, TexteIdentifiants } from './Identifiant';
 import { ligneCliquable } from './ligneCliquable';
-import { useLignesEgales } from './lignesEgales';
+import { lignesEgales } from './lignesEgales';
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from './shadcn/table';
 import { Statut } from './Statut';
 import css from './Tableau.module.css';
@@ -126,7 +126,6 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
   const body = table.getRowModel().rows;
   const empty = rows.length === 0 || !!state;
   const virtual = !empty && body.length >= TABLEAU_VIRTUAL_FROM;
-  const lines = useLignesEgales<HTMLTableSectionElement>(virtual);
   // Where the table starts in the page: the page scrolls, not the table (sticky headers).
   // In the desktop application, the page scrolls inside its window (`data-scroll-root`), under the title bar.
   const [top, setTop] = useState(0);
@@ -224,9 +223,9 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
         </TableRow>
       </TableHeader>
       {!empty && (
-        <TableBody ref={lines}>
+        <TableBody ref={lignesEgales} data-virtual={virtual || undefined}>
           {before > 0 && (
-            <TableRow aria-hidden className={css.spacer}>
+            <TableRow aria-hidden data-free className={css.spacer}>
               <TableCell colSpan={span} style={{ height: before }} />
             </TableRow>
           )}
@@ -269,7 +268,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
                   ))}
                 </TableRow>
                 {detail && (
-                  <TableRow data-hors-ligne className={css.detailRow}>
+                  <TableRow data-free className={css.detailRow}>
                     <TableCell colSpan={span} className={css.detail}>
                       {detail}
                     </TableCell>
@@ -279,7 +278,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
             );
           })}
           {after > 0 && (
-            <TableRow aria-hidden className={css.spacer}>
+            <TableRow aria-hidden data-free className={css.spacer}>
               <TableCell colSpan={span} style={{ height: after }} />
             </TableRow>
           )}

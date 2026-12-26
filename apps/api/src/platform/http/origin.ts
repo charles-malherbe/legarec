@@ -8,6 +8,10 @@ export const PREFIX = {
   public: '/public',
   hook: '/hooks',
   service: '/service',
+  /** A tool of the firm, with an API key (26/12/2026): read only, never a browser. */
+  open: '/open',
+  /** What `/open` answers, described for anyone. */
+  docs: '/docs',
   health: '/health',
 } as const;
 export type Portal = keyof typeof PREFIX;
@@ -28,6 +32,8 @@ export function originOfPortal(portal: Portal, config: Config): string | null {
 
 /** Exactly the origin of the portal, and present for any change: no other page can read an answer or send an order. */
 export function acceptsOrigin(portal: Portal, method: string, origin: string | undefined, config: Config): boolean {
+  // No page of a browser may hold an API key: a request that names an origin is refused.
+  if (portal === 'open') return origin === undefined;
   const expected = originOfPortal(portal, config);
   if (expected === null) return true;
   return origin === undefined ? SAFE.has(method) : origin === expected;

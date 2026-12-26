@@ -15,17 +15,12 @@
   gap: var(--sp-3) var(--sp-4);
   padding: var(--sp-3h) var(--sp-5);
 }
-/* As tall as the tallest of its list (lignesEgales.ts). */
 .item {
   box-sizing: border-box;
   min-width: 0;
-  min-height: var(--ligne, 0);
   /* In a list that scrolls, a row never gives up a line of its text. */
   flex-shrink: 0;
   border-top: 1px solid var(--border);
-}
-.item > :is(.link, .choice) {
-  align-self: stretch;
 }
 .list[data-framed] > .item:first-child {
   border-top: 0;
@@ -39,6 +34,7 @@
 }
 /* The whole line is the link: its gutters are inside it. */
 .item:has(> .link) {
+  align-items: stretch;
   padding: 0;
 }
 .link {
@@ -155,6 +151,7 @@
 /* A row to pick: the button is the whole of it, its gutters inside. */
 .pick {
   flex-wrap: nowrap;
+  align-items: stretch;
   padding: 0;
 }
 .pick:first-child {

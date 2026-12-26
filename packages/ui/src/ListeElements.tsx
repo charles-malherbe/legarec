@@ -4,8 +4,8 @@ import { BoutonLibre } from './Bouton';
 import { cn } from './cn';
 import { Icone } from './Icone';
 import type { IconName } from './icons';
-import { useLignesEgales } from './lignesEgales';
 import css from './ListeElements.module.css';
+import { lignesEgales } from './lignesEgales';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from './shadcn/item';
 import type { Tone } from './types';
 
@@ -23,10 +23,9 @@ export interface ListeElementsProps {
 }
 /** A list of things to read or to do: shadcn's « Item », one row in two on light grey (26/12/2026). */
 export function ListeElements({ label, framed, dense, scrolls, onKeyDown, className, children }: ListeElementsProps) {
-  const lines = useLignesEgales<HTMLUListElement>();
   return (
     <ItemGroup
-      ref={lines}
+      ref={lignesEgales}
       aria-label={label}
       className={cn(css.list, className)}
       data-framed={framed || undefined}
@@ -79,7 +78,7 @@ export function ElementListe({ icon, tone = 'neutral', media, title, description
     </>
   );
   return (
-    <Item className={css.item} data-hors-ligne={children ? '' : undefined} data-unread={unread || undefined} data-done={done || undefined}>
+    <Item className={css.item} data-free={children ? '' : undefined} data-unread={unread || undefined} data-done={done || undefined}>
       {href ? (
         <Link to={href} className={css.link}>
           {content}

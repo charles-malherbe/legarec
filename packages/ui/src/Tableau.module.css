@@ -62,11 +62,6 @@
 .table :is(th, td)[data-align='center'] {
   text-align: center;
 }
-/* As tall as the tallest of its table (lignesEgales.ts): `height` for a row, which it never cuts, `min-height` for a card. */
-.table tbody > tr:not([data-hors-ligne]) {
-  box-sizing: border-box;
-  height: var(--ligne, auto);
-}
 .table tr[data-clickable] {
   cursor: pointer;
 }

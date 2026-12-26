@@ -9,6 +9,7 @@ import { ApiError } from '../../platform/errors/api-error';
 import { cookies, isBackground, requestFacts, userAgent } from '../../platform/http/context';
 import { Accounts } from './accounts';
 import { deviceOf } from './devices';
+import { ApiKeys } from './api-keys';
 import { AuthKeys } from './keys';
 import { ServiceTokens } from './service-tokens';
 
@@ -208,12 +209,15 @@ export class SessionResolver implements ActorResolver {
     @Inject(Sessions) private readonly sessions: Sessions,
     @Inject(DebtorSignIn) private readonly debtors: DebtorSignIn,
     @Inject(ServiceTokens) private readonly services: ServiceTokens,
+    @Inject(ApiKeys) private readonly apiKeys: ApiKeys,
   ) {}
 
   async resolve(portal: Portal, request: { headers: Record<string, unknown> }, access?: AccessRule): Promise<Actor | null> {
     if (portal === 'debtor') return this.debtors.current();
     // n8n (lot X): its token, never a cookie.
     if (portal === 'service') return this.services.resolve(request.headers.authorization);
+    // A tool of the firm (26/12/2026): its API key, never a cookie.
+    if (portal === 'open') return this.apiKeys.resolve(request.headers.authorization);
     if (portal !== 'staff' && portal !== 'partner') return null;
     const session = await this.sessions.current(portal);
     const actor = session && actorOf(session);

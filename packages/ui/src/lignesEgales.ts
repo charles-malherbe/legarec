@@ -1,39 +1,44 @@
-import { useEffect, useLayoutEffect, useState, type RefCallback } from 'react';
-
-/** Under it, a row is a card on a phone: as tall as what it holds, rather than blank on a small screen. */
-const WIDE = '(min-width: 768px)';
-
-/** The rows of the list; not what opens under one of them, nor the room of the rows a long table does not draw. */
-const rowsOf = (list: HTMLElement) =>
-  [...list.children].filter((row): row is HTMLElement => row instanceof HTMLElement && !row.hasAttribute('data-hors-ligne') && row.ariaHidden !== 'true');
-
-function equalise(list: HTMLElement, keep: boolean): void {
-  const rows = rowsOf(list);
-  const before = list.style.getPropertyValue('--ligne');
-  // Each row at its own height first, or the list would never get shorter; a long table, whose rows come and go, only grows.
-  if (!keep) list.style.removeProperty('--ligne');
-  const heights = rows.length > 1 && window.matchMedia?.(WIDE).matches ? rows.map((row) => row.getBoundingClientRect().height) : [];
-  const tallest = Math.max(0, ...heights);
-  const next = tallest - Math.min(tallest, ...heights) > 0.5 ? `${Math.ceil(tallest)}px` : keep ? before : '';
-  if (next) list.style.setProperty('--ligne', next);
-  else list.style.removeProperty('--ligne');
-}
-
 /**
- * Every row of a list is as tall as its tallest one (26/12/2026, request of the user). CSS alone cannot say it of a table,
- * nor of a list that scrolls. The rows read `--ligne`: `height` in a table, `min-height` elsewhere.
+ * Every line of a list as high as its highest (user's request, 26/12/2026): a name on two lines no longer makes a list look
+ * uneven, and no text is cut for it. Given as the `ref` of the `ul`, the `ol`, the `tbody`, or the `table`
+ * when its rows are in several groups.
+ *
+ * What opens under a line, or fills the room of the rows not drawn, carries `data-free`: it neither gives nor takes the
+ * height. A long table (`data-virtual`) only knows the rows drawn: its height grows while it scrolls, and never shrinks
+ * under the reader, except when the width changes.
  */
-export function useLignesEgales<Element extends HTMLElement>(keep = false): RefCallback<Element> {
-  const [list, setList] = useState<Element | null>(null);
-  // At each drawing: another filter, another page, a text that changed.
-  useLayoutEffect(() => {
-    if (list) equalise(list, keep);
+export function lignesEgales(list: HTMLElement | null) {
+  if (!list) return undefined;
+  let height = 0;
+  let width = 0;
+  const level = () => {
+    const children = list instanceof HTMLTableElement ? [...list.tBodies].flatMap((group) => [...group.rows]) : [...list.children];
+    const rows = children.filter((row): row is HTMLElement => row instanceof HTMLElement && !row.hasAttribute('data-free'));
+    // A row of a table takes `height` for its minimum; anything else needs `min-height`, or a longer text would overflow.
+    const property = rows[0] && getComputedStyle(rows[0]).display === 'table-row' ? 'height' : 'minHeight';
+    const give = (value: string) => rows.forEach((row) => Object.assign(row.style, { height: '', minHeight: '', [property]: value }));
+    give('');
+    width = list.clientWidth;
+    height = Math.max(list.hasAttribute('data-virtual') ? height : 0, ...rows.map((row) => row.getBoundingClientRect().height));
+    if (rows.length > 1 && height > 0) give(`${height}px`);
+  };
+  level();
+  // The rows and their texts change: before the next drawing, so nothing jumps.
+  const content = new MutationObserver(level);
+  content.observe(list, { childList: true, subtree: true, characterData: true });
+  // The width or the size of the text changes. In a frame of its own: it changes the very box observed.
+  let frame = 0;
+  const box = new ResizeObserver(() => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      if (list.clientWidth !== width) height = 0;
+      level();
+    });
   });
-  useEffect(() => {
-    if (!list || typeof ResizeObserver === 'undefined') return undefined;
-    const observer = new ResizeObserver(() => equalise(list, keep));
-    observer.observe(list);
-    return () => observer.disconnect();
-  }, [list, keep]);
-  return setList;
+  box.observe(list);
+  return () => {
+    cancelAnimationFrame(frame);
+    content.disconnect();
+    box.disconnect();
+  };
 }

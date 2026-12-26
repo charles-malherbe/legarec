@@ -66,6 +66,7 @@ import {
   secretsData,
   sendingOutcome,
   serviceAccountsData,
+  apiKeysData,
   servicesStatus,
   settingsHub,
   settingsSection,
@@ -718,6 +719,7 @@ describe('demonstration', () => {
       ['/members', membersData],
       ['/secrets', secretsData],
       ['/service-accounts', serviceAccountsData],
+      ['/api-keys', apiKeysData],
       ['/mailboxes', mailboxesData],
       ['/ai/journal?page=1&size=25', aiJournal],
     ])('reads what its cards show: %s', async (path, schema) => expect(await api(schema as z.ZodType, path)).toBeTruthy());

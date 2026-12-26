@@ -98,7 +98,6 @@
 .list li.item,
 .item {
   box-sizing: border-box;
-  min-height: var(--ligne, 0);
   flex-shrink: 0;
   display: flex !important;
   flex-direction: column;
