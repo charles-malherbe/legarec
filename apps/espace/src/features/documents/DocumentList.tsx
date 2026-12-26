@@ -36,6 +36,15 @@ interface Props {
 }
 
 /** « Télécharger » on the line (22/12/2026): the file itself, once the antivirus has read it. */
+/**
+ * « Avisée le 14/11/2026 », from « Lettre recommandée n° … · avisée le 14/11/2026, en instance au bureau de poste »: whole in
+ * its column, dates being never cut. The detail says the rest.
+ */
+function lastStep(tracking: string): string {
+  const step = /[^·]* le \d{2}\/\d{2}\/\d{4}/u.exec(tracking.slice(tracking.lastIndexOf('·') + 1))?.[0].trim() ?? tracking;
+  return step.charAt(0).toUpperCase() + step.slice(1);
+}
+
 function DownloadButton({ item }: { item: DocumentItem }) {
   const { save } = useDocumentActions();
   const [busy, setBusy] = useState(false);
@@ -214,8 +223,8 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
                 </span>
                 {/* The last sending of a letter, where it was only in the preview. */}
                 {!inCase && row.tracking !== '—' && (
-                  <span className={`${layout.hint} ${layout.oneLine}`} title={row.tracking}>
-                    <TexteSuivi text={row.tracking} />
+                  <span className={layout.hint} title={row.tracking}>
+                    {lastStep(row.tracking)}
                   </span>
                 )}
               </span>
