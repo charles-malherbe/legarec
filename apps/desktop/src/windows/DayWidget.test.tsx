@@ -18,6 +18,8 @@ vi.mock('@tauri-apps/api/webviewWindow', async () => {
 const server = mockApi();
 const preferences: Preferences = {
   doNotDisturb: false,
+  quietUntil: null,
+  notices: { ways: {}, sound: true, details: true, later: 10 },
   startup: true,
   lockAfter: 30,
   locksWithComputer: true,
