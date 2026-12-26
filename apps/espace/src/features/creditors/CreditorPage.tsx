@@ -191,7 +191,7 @@ export function CreditorPage() {
             )}
           </dl>
         </div>
-        <LigneChiffres label="Chiffres du créancier" className={layout.framed}>
+        <LigneChiffres label="Chiffres du créancier" cards>
           <dl className={layout.figures}>
             {(
               [

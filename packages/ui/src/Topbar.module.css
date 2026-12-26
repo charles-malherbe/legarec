@@ -187,9 +187,10 @@
 }
 .unread {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  transform: translate(50%, -50%);
+  top: 0;
+  right: 0;
+  /* Beside the bell more than over it: its drawing stays whole. */
+  transform: translate(65%, -45%);
   box-sizing: border-box;
   min-width: 18px;
   height: 18px;
@@ -197,10 +198,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--surface);
+  /* Pastel, as every pill (26/12/2026); a ring of the bar around it sets it apart from the bell. */
+  border: 1px solid var(--danger-border);
   border-radius: var(--r-full);
-  background: var(--solid-danger);
-  color: var(--on-primary);
+  background: var(--danger-bg);
+  box-shadow: 0 0 0 2px var(--surface);
+  color: var(--danger-fg);
   font-size: var(--fs-2xs);
   font-weight: 700;
   line-height: 1;

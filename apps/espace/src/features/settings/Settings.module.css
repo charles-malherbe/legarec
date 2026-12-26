@@ -140,10 +140,6 @@
 }
 
 /* Figures above the mailboxes, as those of Équipe. */
-.figures {
-  gap: 1px;
-  background: var(--surface-3);
-}
 .figure {
   min-width: 0;
   background: var(--surface);
