@@ -25,8 +25,9 @@ for (const [name, [icon, colour]] of Object.entries(KINDS)) {
   const { __iconNode: nodes } = await import(pathToFileURL(new URL(`Icon${icon}.mjs`, ICONS).pathname).href);
   const lines = nodes
     .map(
-      ([tag, { key: _, ...given }]) =>
+      ([tag, given]) =>
         `<${tag} ${Object.entries(given)
+          .filter(([at]) => at !== 'key')
           .map(([at, value]) => `${at}="${value}"`)
           .join(' ')}/>`,
     )
