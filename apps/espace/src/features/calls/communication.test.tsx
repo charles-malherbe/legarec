@@ -186,8 +186,8 @@ describe('e-mails', () => {
   it('composes with a signature without any mobile number', async () => {
     openAs('cl', '/e-mails');
     await userEvent.click(await screen.findByRole('button', { name: /Rédiger/ }));
-    const signature = within(screen.getByRole('group', { name: 'Aperçu de la signature' }));
-    expect(signature.getByText(/01 87 88 02 98 · poste 101/)).toBeVisible();
+    const signature = within(await screen.findByRole('group', { name: 'Signature ajoutée à la fin du message' }));
+    expect(signature.getByText('01 87 88 02 98, poste 101')).toBeVisible();
     expect(signature.queryByText(/06 |07 /)).toBeNull();
   });
   it('finds a known address in « Destinataire » and files the message with its case or its creditor (07/12/2026)', async () => {

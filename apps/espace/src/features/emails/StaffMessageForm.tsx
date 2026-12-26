@@ -1,14 +1,4 @@
-import {
-  companyName,
-  emailText,
-  fullName,
-  phoneText,
-  recipientSuggestions,
-  type EmailDraft,
-  type mailboxData,
-  type MessageTemplate,
-  caseLabel,
-} from '@legarec/contracts';
+import { companyName, emailText, fullName, recipientSuggestions, type EmailDraft, type mailboxData, type MessageTemplate, caseLabel } from '@legarec/contracts';
 import { Alerte, Bouton, Carte, Case, Champ, EditeurTexte, useConfirm, useToast, useDebouncedValue, BoutonLibre } from '@legarec/ui';
 import { useEffect, useState } from 'react';
 import type { z } from 'zod';
@@ -21,6 +11,7 @@ import css from './Emails.module.css';
 import { RECAP, withRecap } from './recap';
 import { refusalText } from './refusals';
 import { sendWithKeys } from './sendKeys';
+import { SignedEnd } from './SignedEnd';
 import { SubjectAssistant, type SubjectDraft } from './SubjectAssistant';
 import { draftSaved, useDraft } from './useDraft';
 
@@ -347,6 +338,16 @@ export function StaffMessageForm({
             <span role="status" className={css.said}>
               {nothing}
             </span>
+            <EditeurTexte
+              label="Message"
+              required
+              value={text}
+              help={`Votre signature est ajoutée d’office.${caseId ? ' Les mentions du recouvrement amiable (article L111-8) suivent, en bas du message.' : ''} Ctrl + Entrée envoie.`}
+              onChange={setText}
+              end={<SignedEnd sender={sender} />}
+            />
+          </div>
+          <aside aria-label="Aides et pièce jointe" className={css.beside}>
             {offered.length > 0 && (
               <div role="group" aria-label="Modèles proposés" className={layout.tightStack}>
                 <span className={layout.strong}>Modèles proposés</span>
@@ -365,15 +366,6 @@ export function StaffMessageForm({
                 {!audience && <span className={layout.hint}>{RECAP.name} : choisissez d’abord un débiteur, ses montants se remplissent seuls.</span>}
               </div>
             )}
-            <EditeurTexte
-              label="Message"
-              required
-              value={text}
-              help="Gras, italique, listes, tableau et lien avec la barre d’outils ; Entrée commence un nouveau paragraphe, Ctrl + Entrée envoie."
-              onChange={setText}
-            />
-          </div>
-          <aside aria-label="Ce qui part avec le message" className={css.beside}>
             {/* The account statement of the case the message is filed with (question 240). */}
             {(attachment || caseId) && (
               <div role="group" aria-label="Pièce jointe" className={layout.tightStack}>
@@ -385,23 +377,6 @@ export function StaffMessageForm({
                 )}
               </div>
             )}
-            <div className={`${layout.notice} ${css.softNotice}`} aria-label="Aperçu de la signature" role="group">
-              <strong>{fullName(sender.name)}</strong>
-              <span className={layout.muted}>{sender.roleLabel}</span>
-              <span className={layout.muted}>
-                {/* A preview of the signature, not a contact to reach: text, formatted as it is sent. */}
-                {emailText(sender.address)} · {phoneText(sender.phone)}
-                {sender.extension && ` · poste ${sender.extension}`}
-              </span>
-              <span className={layout.muted}>
-                {sender.firmAddress} · {sender.website}
-              </span>
-              <span className={layout.hint}>
-                {caseId
-                  ? 'Les mentions du recouvrement amiable (article L111-8) sont ajoutées en bas du message.'
-                  : 'Vous pouvez répondre directement à ce message.'}
-              </span>
-            </div>
             {!attachment && <SubjectAssistant on={subjectAi} caseId={caseId} text={text} subject={subject} onSubject={setSubject} onDraft={setSubjectDraft} />}
           </aside>
         </div>

@@ -234,10 +234,6 @@
   max-width: 100%;
   text-decoration: inherit;
 }
-.softNotice {
-  background: var(--surface-2);
-  border-color: var(--border);
-}
 .body {
   white-space: pre-line;
   line-height: 1.7;
@@ -516,8 +512,22 @@
 .writingFrame {
   container-type: inline-size;
 }
-/* The text has the room: a letter is seen whole while it is written. */
+/* The text and the signature under it scroll in one frame: « Envoyer » stays in sight on a screen 768 px high. */
+.writing {
+  --editor-max: clamp(14rem, 100dvh - 32rem, 40rem);
+}
 .writing [role='textbox'][aria-multiline='true'] {
-  /* « Envoyer » stays in sight on a screen 768 px high. */
-  min-height: clamp(10rem, 100dvh - 37rem, 28rem);
+  min-height: clamp(5rem, 100dvh - 47rem, 16rem);
+}
+.signedEnd {
+  padding: 0 var(--sp-3) var(--sp-2);
+}
+.signedEnd > p {
+  margin: 0;
+}
+/* Drawn on white, as in the mailbox of who receives it. */
+.signedDrawing {
+  max-width: max-content;
+  background: var(--brand-blanc);
+  border-radius: var(--r-sm);
 }
