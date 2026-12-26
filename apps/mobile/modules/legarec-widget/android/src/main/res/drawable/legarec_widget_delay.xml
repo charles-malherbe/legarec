@@ -7,13 +7,13 @@
   android:viewportHeight="24">
   <path
     android:pathData="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"
-    android:strokeColor="@color/legarec_widget_marine_text"
+    android:strokeColor="@color/legarec_widget_warning"
     android:strokeLineCap="round"
     android:strokeLineJoin="round"
     android:strokeWidth="2" />
   <path
     android:pathData="M12 7v5l3 3"
-    android:strokeColor="@color/legarec_widget_marine_text"
+    android:strokeColor="@color/legarec_widget_warning"
     android:strokeLineCap="round"
     android:strokeLineJoin="round"
     android:strokeWidth="2" />

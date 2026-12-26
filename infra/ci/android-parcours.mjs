@@ -35,7 +35,8 @@ const evenLines = async (name, wanted) => {
   }
   picture(`lignes-${name}`);
   // A line is pressed whole, and read as one: « Bâtiplus SAS, 48 200 €, En retard ».
-  const lines = look().filter(({ text, pressed, height }) => pressed && height > 150 && text.includes(', '));
+  // The bar at the bottom reads « Menu, des actions vous attendent »: it is no line.
+  const lines = look().filter(({ text, pressed, height }) => pressed && height > 150 && text.includes(', ') && !text.startsWith('Menu, '));
   const highest = Math.max(...lines.map(({ height }) => height));
   const uneven = lines.filter(({ height }, index) => highest - height > 2 && index > 0 && index < lines.length - 1);
   if (lines.length < 3 || uneven.length > 0)
@@ -130,8 +131,15 @@ const STEPS = {
         picture('volet');
         // Touched, it opens the page, and the phone no longer shows it.
         await tap('Les notifications sont activées');
+        await see('Aujourd’hui');
+        await see('Toutes ·');
         await see('Non lue');
         picture('notifications-ouvertes');
+        // One subject alone: « Messages » is written on its choice only, a line says « Message ».
+        await tap('Messages ·');
+        await wait(1500);
+        if (shows('Nordis Logistique')) throw new Error('A payment is still there among the messages.');
+        picture('notifications-messages');
         await wait(1500);
         shell('cmd', 'statusbar', 'expand-notifications');
         await wait(2000);
@@ -742,6 +750,10 @@ const STEPS = {
         await tap('Accueil');
         await see('Bonjour');
         picture('sombre-accueil');
+        await tap('Notifications');
+        await see('Aujourd’hui');
+        picture('sombre-notifications');
+        back();
         await tap('Débiteurs');
         await see('Bâtiplus SAS');
         picture('sombre-debiteurs');

@@ -71,7 +71,7 @@
       android:layout_width="0dp"
       android:layout_height="match_parent"
       android:layout_weight="1"
-      android:background="@drawable/legarec_widget_tile_waiting"
+      android:background="@drawable/legarec_widget_tile_warning"
       android:gravity="center_vertical"
       android:orientation="vertical"
       android:paddingStart="14dp"
@@ -96,12 +96,14 @@
           android:includeFontPadding="false"
           android:maxLines="1"
           android:text="7"
-          android:textColor="@color/legarec_widget_text"
+          android:textColor="@color/legarec_widget_warning"
           android:textStyle="bold" />
         <ImageView
-          android:layout_width="22dp"
-          android:layout_height="22dp"
+          android:layout_width="34dp"
+          android:layout_height="34dp"
+          android:background="@drawable/legarec_widget_disc"
           android:importantForAccessibility="no"
+          android:padding="7dp"
           android:src="@drawable/legarec_widget_reminders" />
       </LinearLayout>
       <TextView
@@ -120,7 +122,7 @@
       android:layout_height="match_parent"
       android:layout_weight="1"
       android:layout_marginStart="8dp"
-      android:background="@drawable/legarec_widget_tile_waiting"
+      android:background="@drawable/legarec_widget_tile_creditor"
       android:gravity="center_vertical"
       android:orientation="vertical"
       android:paddingStart="14dp"
@@ -145,12 +147,14 @@
           android:includeFontPadding="false"
           android:maxLines="1"
           android:text="2"
-          android:textColor="@color/legarec_widget_text"
+          android:textColor="@color/legarec_widget_marine_text"
           android:textStyle="bold" />
         <ImageView
-          android:layout_width="22dp"
-          android:layout_height="22dp"
+          android:layout_width="34dp"
+          android:layout_height="34dp"
+          android:background="@drawable/legarec_widget_disc"
           android:importantForAccessibility="no"
+          android:padding="7dp"
           android:src="@drawable/legarec_widget_deposits" />
       </LinearLayout>
       <TextView
@@ -185,10 +189,12 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
         <ImageView
-          android:layout_width="18dp"
-          android:layout_height="18dp"
-          android:layout_marginEnd="5dp"
+          android:layout_width="26dp"
+          android:layout_height="26dp"
+          android:layout_marginEnd="6dp"
+          android:background="@drawable/legarec_widget_mark_info"
           android:importantForAccessibility="no"
+          android:padding="5dp"
           android:src="@drawable/legarec_widget_calls" />
         <TextView
           android:id="@+id/legarec_widget_calls_count"
@@ -223,10 +229,12 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
         <ImageView
-          android:layout_width="18dp"
-          android:layout_height="18dp"
-          android:layout_marginEnd="5dp"
+          android:layout_width="26dp"
+          android:layout_height="26dp"
+          android:layout_marginEnd="6dp"
+          android:background="@drawable/legarec_widget_mark_info"
           android:importantForAccessibility="no"
+          android:padding="5dp"
           android:src="@drawable/legarec_widget_emails" />
         <TextView
           android:id="@+id/legarec_widget_emails_count"
@@ -261,10 +269,12 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
         <ImageView
-          android:layout_width="18dp"
-          android:layout_height="18dp"
-          android:layout_marginEnd="5dp"
+          android:layout_width="26dp"
+          android:layout_height="26dp"
+          android:layout_marginEnd="6dp"
+          android:background="@drawable/legarec_widget_mark_info"
           android:importantForAccessibility="no"
+          android:padding="5dp"
           android:src="@drawable/legarec_widget_sms" />
         <TextView
           android:id="@+id/legarec_widget_sms_count"
@@ -299,10 +309,12 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
         <ImageView
-          android:layout_width="18dp"
-          android:layout_height="18dp"
-          android:layout_marginEnd="5dp"
+          android:layout_width="26dp"
+          android:layout_height="26dp"
+          android:layout_marginEnd="6dp"
+          android:background="@drawable/legarec_widget_mark_danger"
           android:importantForAccessibility="no"
+          android:padding="5dp"
           android:src="@drawable/legarec_widget_litigation" />
         <TextView
           android:id="@+id/legarec_widget_litigation_count"

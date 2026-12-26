@@ -55,7 +55,7 @@
     android:layout_width="match_parent"
     android:layout_height="0dp"
     android:layout_weight="1"
-    android:background="@drawable/legarec_widget_tile"
+    android:background="@drawable/legarec_widget_tile_success"
     android:orientation="vertical"
     android:paddingHorizontal="12dp"
     android:paddingVertical="6dp">
@@ -78,7 +78,7 @@
         android:includeFontPadding="false"
         android:maxLines="1"
         android:text="62 %"
-        android:textColor="@color/legarec_widget_text"
+        android:textColor="@color/legarec_widget_success"
         android:textStyle="bold" />
       <TextView
         android:id="@+id/legarec_widget_month_label"
@@ -131,10 +131,12 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
         <ImageView
-          android:layout_width="18dp"
-          android:layout_height="18dp"
-          android:layout_marginEnd="5dp"
+          android:layout_width="26dp"
+          android:layout_height="26dp"
+          android:layout_marginEnd="6dp"
+          android:background="@drawable/legarec_widget_mark_creditor"
           android:importantForAccessibility="no"
+          android:padding="5dp"
           android:src="@drawable/legarec_widget_outstanding" />
         <TextView
           android:id="@+id/legarec_widget_outstanding_value"
@@ -170,10 +172,12 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
         <ImageView
-          android:layout_width="18dp"
-          android:layout_height="18dp"
-          android:layout_marginEnd="5dp"
+          android:layout_width="26dp"
+          android:layout_height="26dp"
+          android:layout_marginEnd="6dp"
+          android:background="@drawable/legarec_widget_mark_danger"
           android:importantForAccessibility="no"
+          android:padding="5dp"
           android:src="@drawable/legarec_widget_late" />
         <TextView
           android:id="@+id/legarec_widget_late_value"
@@ -209,10 +213,12 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
         <ImageView
-          android:layout_width="18dp"
-          android:layout_height="18dp"
-          android:layout_marginEnd="5dp"
+          android:layout_width="26dp"
+          android:layout_height="26dp"
+          android:layout_marginEnd="6dp"
+          android:background="@drawable/legarec_widget_mark_warning"
           android:importantForAccessibility="no"
+          android:padding="5dp"
           android:src="@drawable/legarec_widget_delay" />
         <TextView
           android:id="@+id/legarec_widget_delay_value"

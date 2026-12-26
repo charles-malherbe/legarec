@@ -71,6 +71,14 @@ describe('the widget of the home screen', () => {
       marine_text: from['marine-text'],
       track: from.border,
       success: from['success-fg'],
+      success_bg: from['success-bg'],
+      warning: from['warning-fg'],
+      warning_bg: from['warning-bg'],
+      info: from['info-fg'],
+      info_bg: from['info-bg'],
+      danger: from['danger-fg'],
+      danger_bg: from['danger-bg'],
+      creditor_bg: from['bleu-pale'],
     });
     expect(colours('values')).toEqual({ ...shared(light), tile: light['surface-2'], or: light.or });
     expect(colours('values-night')).toEqual({ ...shared(dark), tile: dark['surface-3'] });

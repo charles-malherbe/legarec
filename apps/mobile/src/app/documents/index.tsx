@@ -200,6 +200,15 @@ export default function Documents() {
   );
 }
 
+/**
+ * « Lettre recommandée n° … · avisée le 14/11/2026, en instance au bureau de poste »: here « Avisée le 14/11/2026 », on
+ * one row, so that one letter does not make every line higher. The whole of it is in the window of the document.
+ */
+const stateOf = (tracking: string) => {
+  const [state = ''] = (tracking.split(' · ').at(-1) ?? '').split(/, | \(/u);
+  return state.charAt(0).toUpperCase() + state.slice(1);
+};
+
 const DocumentLine = memo(function DocumentLine(props: {
   item: DocumentItem;
   /** Null: nobody is choosing. */
@@ -240,7 +249,7 @@ const DocumentLine = memo(function DocumentLine(props: {
         <View style={css.wrap}>
           <Badge label={item.status} tone={item.tone} />
           <Txt kind="small" short style={css.fit}>
-            {item.tracking === '—' ? `${formatDate(item.date)} · ${item.size}` : item.tracking}
+            {item.tracking === '—' ? `${formatDate(item.date)} · ${item.size}` : stateOf(item.tracking)}
           </Txt>
         </View>
       </View>

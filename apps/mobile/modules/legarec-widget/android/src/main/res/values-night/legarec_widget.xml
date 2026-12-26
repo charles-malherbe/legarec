@@ -6,6 +6,14 @@
   <color name="legarec_widget_round">#1A2438</color>
   <color name="legarec_widget_track">#26324A</color>
   <color name="legarec_widget_success">#6EE7B7</color>
+  <color name="legarec_widget_warning">#FCD34D</color>
+  <color name="legarec_widget_warning_bg">#3A2F0A</color>
+  <color name="legarec_widget_info">#7DD3FC</color>
+  <color name="legarec_widget_info_bg">#0B2540</color>
+  <color name="legarec_widget_danger">#FDA4AF</color>
+  <color name="legarec_widget_danger_bg">#3B0D17</color>
+  <color name="legarec_widget_success_bg">#0B2E22</color>
+  <color name="legarec_widget_creditor_bg">#1B2A4A</color>
   <color name="legarec_widget_text">#E6ECF5</color>
   <color name="legarec_widget_text_2">#C3CEDD</color>
   <color name="legarec_widget_text_3">#9AA9BD</color>
