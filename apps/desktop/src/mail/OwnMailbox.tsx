@@ -1,9 +1,10 @@
 import { useCurrentUser } from '@legarec/espace/src/app/session';
-import { Alerte, Bouton, Champ, EtatListe, Onglets, PageHeader, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Avatar, Bouton, Champ, EtatListe, Onglets, PageHeader, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
 import { native, type MailAccount, type MailMessage, type MailRow } from '../native/bridge';
 import { savedHere } from '../native/host';
+import { MailSettings } from './MailSettings';
 import css from './OwnMailbox.module.css';
 import { isMicrosoft, providerOf, troubleText } from './providers';
 
@@ -15,6 +16,32 @@ const when = (seconds: number | null) => {
   const date = new Date(seconds * 1000);
   return date.toDateString() === new Date().toDateString() ? today.format(date) : day.format(date);
 };
+/** The heading a message stands under in the list. */
+const periodOf = (seconds: number | null) => {
+  if (seconds === null) return 'Sans date';
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const days = Math.ceil((start.getTime() - seconds * 1000) / 86_400_000);
+  return days <= 0 ? 'Aujourd’hui' : days === 1 ? 'Hier' : days < 7 ? 'Ces derniers jours' : 'Plus ancien';
+};
+/** The rows as they come, cut where the heading changes. */
+const byPeriod = (rows: MailRow[]) => {
+  const groups: { period: string; rows: MailRow[] }[] = [];
+  for (const row of rows) {
+    const period = periodOf(row.date);
+    if (groups.at(-1)?.period === period) groups.at(-1)!.rows.push(row);
+    else groups.push({ period, rows: [row] });
+  }
+  return groups;
+};
+/** « Hélène Martin »: HM; an address alone: its first letter. */
+const initialsOf = (from: string) => {
+  const words = from.replace(/@.*$/u, '').match(/[\p{L}\d]+/gu) ?? [];
+  return (words.length > 1 ? words[0]![0]! + words.at(-1)![0]! : (words[0]?.[0] ?? '?')).toUpperCase();
+};
+/** What a mailbox adds under a message, above the one answered. */
+const signed = (account: MailAccount | undefined, answering: boolean) =>
+  account?.signature && (!answering || account.signReplies) ? `\n\n${account.signature}` : '';
 const sizeText = (bytes: number) =>
   bytes < 1_000_000
     ? `${Math.max(1, Math.round(bytes / 1000)).toLocaleString('fr-FR')} Ko`
@@ -62,13 +89,17 @@ export function OwnMailbox() {
     };
   }, [userId]);
   if (!accounts) return null;
+  const change = (next: MailAccount) => setAccounts(accounts.map((account) => (account.address === next.address ? next : account)));
   const others = (address: string) => accounts.filter((account) => account.address !== address);
   return accounts.length === 0 || adding ? (
     <AddAccount
       owner={userId}
       known={accounts}
       onAdded={(account) => {
-        setAccounts(others(account.address).length === accounts.length ? [...accounts, account] : accounts);
+        // Already there, it keeps its signature.
+        if (accounts.some((known) => known.address === account.address))
+          change({ ...accounts.find((known) => known.address === account.address)!, ...account });
+        else setAccounts([...accounts, { ...account, signature: '', signReplies: false }]);
         setAdded(account.address);
         setAdding(false);
       }}
@@ -80,6 +111,7 @@ export function OwnMailbox() {
       accounts={accounts}
       start={accounts.find((account) => account.address === added) ?? accounts[0]!}
       onAdd={() => setAdding(true)}
+      onChanged={change}
       onRemoved={(address) => setAccounts(others(address))}
     />
   );
@@ -88,7 +120,7 @@ export function OwnMailbox() {
 interface AddAccountProps {
   owner: string;
   known: MailAccount[];
-  onAdded: (account: MailAccount) => void;
+  onAdded: (account: Pick<MailAccount, 'address' | 'name' | 'imap' | 'smtp'>) => void;
   onClose: () => void;
 }
 function AddAccount({ owner, known, onAdded, onClose }: AddAccountProps) {
@@ -112,9 +144,9 @@ function AddAccount({ owner, known, onAdded, onClose }: AddAccountProps) {
     if (!ready || pending) return;
     setFailure(null);
     setPending(true);
-    const account = { address: address.trim().toLowerCase(), name: name.trim() };
+    const account = { address: address.trim().toLowerCase(), name: name.trim(), imap: imap.trim().toLowerCase(), smtp: smtp.trim().toLowerCase() };
     try {
-      await native.mailAdd(owner, { ...account, password: password.trim(), imap: imap.trim().toLowerCase(), smtp: smtp.trim().toLowerCase() });
+      await native.mailAdd(owner, { ...account, password: password.trim() });
       onAdded(account);
     } catch (error) {
       setFailure(troubleText(error));
@@ -165,10 +197,11 @@ interface BoxesProps {
   accounts: MailAccount[];
   start: MailAccount;
   onAdd: () => void;
+  onChanged: (account: MailAccount) => void;
   onRemoved: (address: string) => void;
 }
 /** One mailbox read at a time, chosen by its address when there are several. */
-function Boxes({ owner, accounts, start, onAdd, onRemoved }: BoxesProps) {
+function Boxes({ owner, accounts, start, onAdd, onChanged, onRemoved }: BoxesProps) {
   const confirm = useConfirm();
   const toast = useToast();
   const [address, setAddress] = useState(start.address);
@@ -179,6 +212,7 @@ function Boxes({ owner, accounts, start, onAdd, onRemoved }: BoxesProps) {
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<number | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [setting, setSetting] = useState(false);
   /** Whether something was typed in the message under way: it is never dropped without asking. */
   const typed = useRef(false);
   /** The last question asked: an answer that comes after another question is left. */
@@ -252,11 +286,29 @@ function Boxes({ owner, accounts, start, onAdd, onRemoved }: BoxesProps) {
       onConfirm: async () => {
         if (!(await native.mailRemove(owner, address))) throw new Error('vault');
         toast({ message: 'Boîte personnelle retirée.' });
+        setSetting(false);
         const next = accounts.find((account) => account.address !== address);
         if (next) leave(() => open(next.address), true);
         onRemoved(address);
       },
     });
+  const account = accounts.find((known) => known.address === address);
+  if (setting && account)
+    return (
+      <MailSettings
+        owner={owner}
+        account={account}
+        onSaved={(next) => {
+          onChanged(next);
+          setSetting(false);
+          toast({ message: 'Réglages de la boîte enregistrés.' });
+          // Other servers may hold other messages.
+          if (next.imap !== account.imap) open(address);
+        }}
+        onRemove={remove}
+        onClose={() => setSetting(false)}
+      />
+    );
   return (
     <>
       <PageHeader
@@ -265,7 +317,7 @@ function Boxes({ owner, accounts, start, onAdd, onRemoved }: BoxesProps) {
         actions={[
           { label: 'Actualiser', icon: 'refresh', loading: loading && rows !== null, onPress: () => load(1) },
           ...(accounts.length < MOST ? [{ label: 'Ajouter une boîte', icon: 'plus' as const, onPress: () => leave(onAdd) }] : []),
-          { label: 'Retirer cette boîte', onPress: remove },
+          { label: 'Réglages de la boîte', icon: 'sliders', onPress: () => leave(() => setSetting(true)) },
           { label: 'Rédiger', primary: true, kbd: 'N', onPress: () => setDraft((current) => current ?? BLANK) },
         ]}
       />
@@ -289,28 +341,41 @@ function Boxes({ owner, accounts, start, onAdd, onRemoved }: BoxesProps) {
             <EtatListe title="Boîte vide" text="Aucun message pour le moment." />
           ) : (
             <>
-              <ul>
-                {rows.map((row) => (
-                  <li key={row.uid}>
-                    <button
-                      type="button"
-                      className={css.row}
-                      aria-current={row.uid === selected && !draft}
-                      data-unread={row.unread || undefined}
-                      onClick={() => leave(() => read(row.uid))}
-                    >
-                      <span className={css.head}>
-                        <strong>
-                          {row.from}
-                          {row.unread && <span className={layout.hidden}> (non lu)</span>}
-                        </strong>
-                        <span className={layout.hint}>{when(row.date)}</span>
-                      </span>
-                      <span>{subjectOf(row.subject)}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              {byPeriod(rows).map((group) => (
+                <section key={`${group.period} ${String(group.rows[0]!.uid)}`} aria-label={group.period}>
+                  <h2 className={css.period}>{group.period}</h2>
+                  <ul>
+                    {group.rows.map((row) => (
+                      <li key={row.uid}>
+                        <button
+                          type="button"
+                          className={css.row}
+                          aria-current={row.uid === selected && !draft}
+                          data-unread={row.unread || undefined}
+                          onClick={() => leave(() => read(row.uid))}
+                        >
+                          <span aria-hidden>
+                            <Avatar title={row.from} initials={initialsOf(row.from)} size={32} tone="neutral" />
+                          </span>
+                          <span className={css.lines}>
+                            <span className={css.head}>
+                              <strong>
+                                {row.from}
+                                {row.unread && <span className={layout.hidden}> (non lu)</span>}
+                              </strong>
+                              <span className={layout.hint}>{when(row.date)}</span>
+                            </span>
+                            <span className={css.subject}>
+                              {subjectOf(row.subject)}
+                              {row.unread && <span aria-hidden className={css.dot} />}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
               {rows.length < total && (
                 <div className={css.more}>
                   <Bouton variant="secondary" size="sm" label="Messages plus anciens" loading={loading} onPress={() => load(page + 1)} />
@@ -392,11 +457,16 @@ function Read({ owner, address, uid, onAnswer }: { owner: string; address: strin
         <h2>{subjectOf(mail.subject)}</h2>
         <Bouton variant="secondary" size="sm" label="Répondre" onPress={() => onAnswer(mail)} />
       </header>
-      <p className={layout.muted}>
-        {mail.from}
-        {mail.address !== mail.from && ` · ${mail.address}`}
-        {mail.date !== null && ` · ${full.format(mail.date * 1000)}`}
-      </p>
+      <div className={css.sender}>
+        <span aria-hidden>
+          <Avatar title={mail.from} initials={initialsOf(mail.from)} size={40} tone="neutral" />
+        </span>
+        <p>
+          <strong>{mail.from}</strong>
+          {mail.address !== mail.from && <span className={layout.muted}>{mail.address}</span>}
+        </p>
+        {mail.date !== null && <time className={layout.hint}>{full.format(mail.date * 1000)}</time>}
+      </div>
       {mail.pieces.length > 0 && (
         <ul className={css.pieces} aria-label="Pièces jointes">
           {mail.pieces.map((piece, at) => (
@@ -442,9 +512,31 @@ function Write({
   const [from, setFrom] = useState(address);
   const [to, setTo] = useState(draft.to);
   const [subject, setSubject] = useState(draft.subject);
-  const [text, setText] = useState(draft.text);
+  const answering = draft.inReplyTo !== null || draft.text !== '';
+  const signatureOf = (sender: string) =>
+    signed(
+      accounts.find((account) => account.address === sender),
+      answering,
+    );
+  const [text, setText] = useState(() => signatureOf(address) + draft.text);
+  const form = useRef<HTMLFormElement>(null);
+  // Ready to type: whom to write to, or the top of the answer, over the signature and the message answered.
+  useEffect(() => {
+    const area = form.current?.querySelector('textarea');
+    if (!answering) return form.current?.querySelector('input')?.focus();
+    area?.focus();
+    area?.setSelectionRange(0, 0);
+    if (area) area.scrollTop = 0;
+  }, [answering]);
+  /** Another mailbox signs otherwise: its signature takes the place of the first one, unless that one was rewritten. */
+  const sendFrom = (next: string) => {
+    const [before, after] = [signatureOf(from), signatureOf(next)];
+    setFrom(next);
+    if (before && text.includes(before)) setText(text.replace(before, () => after));
+    else if (!before && after && text.endsWith(draft.text)) setText(text.slice(0, text.length - draft.text.length) + after + draft.text);
+  };
   const [failure, setFailure] = useState<{ sure: boolean; text: string } | null>(null);
-  const ready = !!providerOf(to) && !!subject.trim() && !!text.trim();
+  const ready = !!providerOf(to) && !!subject.trim() && !!text.replace(signatureOf(from), '').trim();
   const send = () =>
     confirm({
       title: 'Envoyer ce message ?',
@@ -473,6 +565,7 @@ function Write({
   };
   return (
     <form
+      ref={form}
       className={css.reader}
       aria-label="Nouveau message personnel"
       onSubmit={(event) => {
@@ -480,7 +573,8 @@ function Write({
         if (ready) send();
       }}
     >
-      {accounts.length > 1 && <Champ label="De" type="select" value={from} options={accounts.map((account) => account.address)} onChange={setFrom} />}
+      <h2 className={css.heading}>{answering ? 'Répondre' : 'Nouveau message'}</h2>
+      {accounts.length > 1 && <Champ label="De" type="select" value={from} options={accounts.map((account) => account.address)} onChange={sendFrom} />}
       <Champ label="Destinataire" type="email" required value={to} onChange={change(setTo)} autocomplete="off" />
       <Champ label="Objet" required value={subject} maxLength={250} onChange={change(setSubject)} />
       <Champ label="Message" type="textarea" rows={12} required value={text} onChange={change(setText)} />

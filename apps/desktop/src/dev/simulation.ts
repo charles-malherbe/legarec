@@ -78,9 +78,14 @@ export async function simulate(): Promise<void> {
 
 /** Personal mailboxes that keep nothing: `?boite` starts with one, `?boite=3` with three; the password « refus » is refused. */
 function mailbox(count: number) {
-  let accounts = ['camille.laurent@exemple.fr', 'famille.laurent@exemple.org', 'association@exemple.net']
-    .slice(0, count)
-    .map((address) => ({ address, name: 'Camille Laurent' }));
+  let accounts = ['camille.laurent@exemple.fr', 'famille.laurent@exemple.org', 'association@exemple.net'].slice(0, count).map((address) => ({
+    address,
+    name: 'Camille Laurent',
+    imap: `imap.${address.split('@')[1]!}`,
+    smtp: `smtp.${address.split('@')[1]!}`,
+    signature: 'Camille Laurent\n06 00 00 00 00',
+    signReplies: false,
+  }));
   const now = Math.round(Date.now() / 1000);
   const people = ['Hélène Martin', 'Bibliothèque du quartier', 'Paul Renaud', 'Club de randonnée', 'Agence des Lilas'];
   const subjects = ['Dimanche midi', 'Votre réservation est prête', 'Photos du week-end', 'Sortie de samedi : horaires', 'Attestation annuelle'];
@@ -97,9 +102,18 @@ function mailbox(count: number) {
       case 'mail_accounts':
         return accounts;
       case 'mail_add': {
-        const asked = args.account as { address: string; name: string; password: string };
+        const asked = args.account as { address: string; name: string; password: string; imap: string; smtp: string };
         if (asked.password === 'refus') throw 'REFUSED';
-        accounts = [...accounts.filter((known) => known.address !== asked.address), { address: asked.address, name: asked.name }];
+        accounts = [
+          ...accounts.filter((known) => known.address !== asked.address),
+          { address: asked.address, name: asked.name, imap: asked.imap, smtp: asked.smtp, signature: '', signReplies: false },
+        ];
+        return null;
+      }
+      case 'mail_change': {
+        const { password, ...change } = args.change as (typeof accounts)[number] & { password: string | null };
+        if (password === 'refus') throw 'REFUSED';
+        accounts = accounts.map((known) => (known.address === args.address ? { ...known, ...change } : known));
         return null;
       }
       case 'mail_remove':

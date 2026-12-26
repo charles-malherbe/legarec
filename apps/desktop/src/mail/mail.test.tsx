@@ -17,6 +17,15 @@ const show = () =>
       </ConfirmProvider>
     </ToastProvider>,
   );
+const account = (address: string, more: object = {}) => ({
+  address,
+  name: 'Camille Laurent',
+  imap: `imap.${address.split('@')[1]!}`,
+  smtp: `smtp.${address.split('@')[1]!}`,
+  signature: '',
+  signReplies: false,
+  ...more,
+});
 const row = (uid: number, unread = false) => ({
   uid,
   from: `Personne ${String(uid)}`,
@@ -46,7 +55,7 @@ describe('the providers', () => {
 describe('the personal mailbox', () => {
   beforeEach(() => {
     forgetNative();
-    answers.mail_accounts = () => [{ address: 'moi@exemple.fr', name: 'Camille Laurent' }];
+    answers.mail_accounts = () => [account('moi@exemple.fr')];
     answers.mail_page = ({ page }: { page: number }) => (page === 2 ? { total: 3, rows: [row(8), row(7)] } : { total: 3, rows: [row(9, true), row(8)] });
     answers.mail_message = () => message;
   });
@@ -122,7 +131,7 @@ describe('the personal mailbox', () => {
   });
 
   it('holds several: the one to read is chosen, and the one that sends', async () => {
-    answers.mail_accounts = () => ['moi@exemple.fr', 'asso@exemple.org'].map((address) => ({ address, name: 'Camille Laurent' }));
+    answers.mail_accounts = () => ['moi@exemple.fr', 'asso@exemple.org'].map((address) => account(address));
     answers.mail_page = ({ address }: { address: string }) => ({ total: 1, rows: [row(address === 'moi@exemple.fr' ? 9 : 4)] });
     answers.mail_remove = () => true;
     show();
@@ -143,6 +152,7 @@ describe('the personal mailbox', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Envoyer' }));
     await waitFor(() => expect(asked('mail_send')).toMatchObject([{ owner: 'u-1', address: 'moi@exemple.fr' }]));
     // Taken away, the other one opens.
+    await userEvent.click(screen.getByRole('button', { name: 'Réglages de la boîte' }));
     await userEvent.click(screen.getByRole('button', { name: 'Retirer cette boîte' }));
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Retirer' }));
     expect(await screen.findByText('Objet 9')).toBeVisible();
@@ -171,5 +181,62 @@ describe('the personal mailbox', () => {
     const dialog = await screen.findByRole('alertdialog');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Continuer à écrire' }));
     expect(screen.getByLabelText(/Objet/)).toHaveValue('Vacances');
+  });
+
+  it('signs what each mailbox writes, the answers only when asked', async () => {
+    answers.mail_accounts = () => [
+      account('moi@exemple.fr', { signature: 'Camille\n06 00 00 00 00' }),
+      account('asso@exemple.org', { signature: 'La trésorière', signReplies: true }),
+    ];
+    show();
+    await screen.findByText('Objet 9');
+    await userEvent.click(screen.getByRole('button', { name: /^Rédiger/ }));
+    const text = () => screen.getByRole('textbox', { name: /Message/ });
+    expect(text()).toHaveValue('\n\nCamille\n06 00 00 00 00');
+    await userEvent.type(screen.getByLabelText(/Destinataire/), 'ami@exemple.fr');
+    await userEvent.type(screen.getByLabelText(/Objet/), 'Dimanche');
+    // A signature alone is not a message.
+    expect(screen.getByRole('button', { name: 'Envoyer' })).toBeDisabled();
+    await userEvent.type(text(), 'À midi.', { initialSelectionStart: 0, initialSelectionEnd: 0 });
+    await userEvent.selectOptions(screen.getByLabelText('De'), 'asso@exemple.org');
+    expect(text()).toHaveValue('À midi.\n\nLa trésorière');
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Fermer sans envoyer' }));
+    await userEvent.click(screen.getByRole('button', { name: /Personne 9/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Répondre' }));
+    expect((text() as HTMLTextAreaElement).value).not.toContain('06 00 00 00 00');
+    await userEvent.selectOptions(screen.getByLabelText('De'), 'asso@exemple.org');
+    expect((text() as HTMLTextAreaElement).value).toMatch(/^\n\nLa trésorière\n\nLe .* a écrit :/u);
+  });
+
+  it('keeps the settings of a mailbox, its password staying where it is unless another is typed', async () => {
+    let refused = true;
+    answers.mail_change = () => {
+      if (refused) throw 'REFUSED';
+      return null;
+    };
+    show();
+    await screen.findByText('Objet 9');
+    await userEvent.click(screen.getByRole('button', { name: 'Réglages de la boîte' }));
+    expect(screen.queryByRole('button', { name: 'Reprendre les serveurs proposés' })).toBeNull();
+    await userEvent.type(screen.getByLabelText(/^Signature/), 'Camille');
+    await userEvent.click(screen.getByLabelText('Ajouter aussi la signature aux réponses'));
+    await userEvent.clear(screen.getByLabelText(/Serveur d’envoi/));
+    await userEvent.type(screen.getByLabelText(/Serveur d’envoi/), 'Mail.exemple.fr');
+    expect(screen.getByRole('button', { name: 'Reprendre les serveurs proposés' })).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText(/est refusé par votre fournisseur/)).toBeVisible();
+    refused = false;
+    await userEvent.type(screen.getByLabelText(/Nouveau mot de passe/), 'abcd');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Objet 9')).toBeVisible();
+    const change = { name: 'Camille Laurent', imap: 'imap.exemple.fr', smtp: 'mail.exemple.fr', signature: 'Camille', signReplies: true };
+    expect(asked('mail_change')).toEqual([
+      { owner: 'u-1', address: 'moi@exemple.fr', change: { ...change, password: null } },
+      { owner: 'u-1', address: 'moi@exemple.fr', change: { ...change, password: 'abcd' } },
+    ]);
+    // What was kept serves at once.
+    await userEvent.click(screen.getByRole('button', { name: /^Rédiger/ }));
+    expect(screen.getByRole('textbox', { name: /Message/ })).toHaveValue('\n\nCamille');
   });
 });

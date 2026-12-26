@@ -8,7 +8,7 @@ use crate::{
 };
 use legarec_core::files::safe_name;
 use legarec_mail::{Account, Inbox, Mailbox, Message, Outgoing, Secure, Trouble, check, open, send};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, WebviewWindow};
 
 /// Whose mailbox is open, which one, and the line to its server, kept between two questions.
@@ -20,9 +20,55 @@ pub struct Line {
 
 /// What the screens know of the account: never its password.
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Shown {
     address: String,
     name: String,
+    imap: String,
+    smtp: String,
+    #[serde(flatten)]
+    signature: Signature,
+}
+
+/// What a person signs the messages of a mailbox with, set beside its account in the vault, under a name of its own: the
+/// one of Windows takes 1 280 characters a name.
+#[derive(Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Signature {
+    signature: String,
+    /// In the answers too, above the message answered.
+    sign_replies: bool,
+}
+
+/// `SIGNATURE` of the screens.
+const SIGNATURE: usize = 800;
+
+impl Signature {
+    fn name(entry: &str) -> String {
+        format!("{entry}:signature")
+    }
+    fn of(entry: &str) -> Self {
+        vault::text(&Self::name(entry)).and_then(|kept| serde_json::from_str(&kept).ok()).unwrap_or_default()
+    }
+    fn is_valid(&self) -> bool {
+        self.signature.encode_utf16().count() <= SIGNATURE && !self.signature.contains(|letter: char| letter.is_control() && letter != '\n')
+    }
+    fn keep(&self, entry: &str) -> bool {
+        let text = if self.signature.is_empty() { None } else { serde_json::to_string(self).ok() };
+        vault::keep(&Self::name(entry), text.as_deref())
+    }
+}
+
+/// The settings of a mailbox, as the screen gives them: no password, the one kept stays.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Change {
+    name: String,
+    imap: String,
+    smtp: String,
+    password: Option<String>,
+    #[serde(flatten)]
+    signature: Signature,
 }
 
 /// How many mailboxes one person may add (`MOST` of the screens): the vault takes a short text under each name, not a list.
@@ -98,7 +144,8 @@ fn ask<T>(app: &AppHandle, owner: &str, address: &str, question: impl Fn(&mut In
 
 #[tauri::command]
 pub async fn mail_accounts(owner: String) -> Vec<Shown> {
-    accounts(&owner).map(|(_, Account { address, name, .. })| Shown { address, name }).collect()
+    let shown = |(entry, Account { address, name, imap, smtp, .. }): (String, Account)| Shown { address, name, imap, smtp, signature: Signature::of(&entry) };
+    accounts(&owner).map(shown).collect()
 }
 
 /// Both servers are tried before anything is kept. An address already there takes the new password.
@@ -120,11 +167,41 @@ pub async fn mail_add(app: AppHandle, owner: String, account: Account) -> Result
     .await
 }
 
+/// The servers are tried again only when they or the password change: a name or a signature is kept without a network.
+#[tauri::command]
+pub async fn mail_change(app: AppHandle, owner: String, address: String, change: Change) -> Result<(), Trouble> {
+    away(&app, move |app| {
+        let (entry, known) = accounts(&owner).find(|(_, known)| known.address == address).ok_or(Trouble::Invalid)?;
+        let Change { name, imap, smtp, password, signature } = change;
+        let moved = password.is_some() || imap != known.imap || smtp != known.smtp;
+        let account = Account { name, imap, smtp, password: password.unwrap_or_else(|| known.password.clone()), address: known.address.clone() };
+        if !account.is_valid() || !signature.is_valid() {
+            return Err(Trouble::Invalid);
+        }
+        let inbox = if moved { Some(open(&account)?) } else { None };
+        if moved {
+            check(&account)?;
+        }
+        let text = serde_json::to_string(&account).map_err(|_| Trouble::Failed)?;
+        if !signature.keep(&entry) || !vault::keep(&entry, Some(&text)) {
+            return Err(Trouble::Failed);
+        }
+        if let Some(inbox) = inbox {
+            hang_up(taken(app, &owner, &address).into_iter().collect());
+            lock(&app.state::<App>().mail).push(Line { owner, address, inbox });
+        }
+        Ok(())
+    })
+    .await
+}
+
 /// Forgotten here; the messages stay with the provider.
 #[tauri::command]
 pub async fn mail_remove(app: AppHandle, owner: String, address: String) -> bool {
     hang_up(taken(&app, &owner, &address).into_iter().collect());
-    accounts(&owner).find(|(_, account)| account.address == address).is_some_and(|(entry, _)| vault::keep(&entry, None))
+    accounts(&owner)
+        .find(|(_, account)| account.address == address)
+        .is_some_and(|(entry, _)| vault::keep(&Signature::name(&entry), None) && vault::keep(&entry, None))
 }
 
 #[tauri::command]
