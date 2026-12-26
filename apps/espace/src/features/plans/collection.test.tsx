@@ -45,7 +45,7 @@ describe('payment plans', () => {
     expect(await screen.findByText(/Signé le 28\/09\/2026 à 10:42:17 par Hélène Martin · code par SMS/)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Vérifier la signature' }));
     expect(await screen.findByText(/Signature vérifiée/)).toBeVisible();
-    expect(screen.getByText('Par SMS au 06 •• •• •• 42')).toBeVisible();
+    expect(screen.getByText('Par SMS au 06 12 34 56 42')).toBeVisible();
   });
   it('shows the installments in a calendar, and back to the list', async () => {
     openAs('cl', '/echeanciers');

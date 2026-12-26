@@ -7,7 +7,7 @@ import { Vault } from '../vault/vault';
 
 /**
  * The code of signature of a plan (question 449), typed by its debtor: counted before it is compared, in a transaction of
- * its own, so that a wrong code stays counted although the request ends in an error. The fifth wrong one closes it.
+ * its own, so that a wrong code stays counted although the request ends in an error. The tenth wrong one closes it.
  */
 @Injectable()
 export class PlanCodeCheck {

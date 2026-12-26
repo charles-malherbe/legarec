@@ -7,6 +7,7 @@ import {
   OPEN_PLAN_STATES,
   PLAN_STATE_LABELS,
   planNotice,
+  phoneText,
   planSignatureProof,
   sendingOutcome,
   todayInParis,
@@ -373,7 +374,7 @@ function SignatureProof({ planId }: { planId: string }) {
         items={[
           ['Signataire', data.signer],
           ['Date et heure', signedText(data.signedAt)],
-          ['Code reçu', `${data.channel === 'SMS' ? 'Par SMS' : 'Par e-mail'} au ${data.destination}`],
+          ['Code reçu', `${data.channel === 'SMS' ? 'Par SMS' : 'Par e-mail'} au ${data.phone ? phoneText(data.phone) : data.destination}`],
           ['Adresse IP', data.ip ?? 'Non relevée'],
           ['Navigateur', data.userAgent || 'Non relevé'],
           ['Engagement coché', `« ${data.consentText} » (version du ${formatDate(data.consentVersion)})`],

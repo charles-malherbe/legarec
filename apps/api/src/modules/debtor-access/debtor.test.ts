@@ -648,7 +648,14 @@ describe('the plan proposed to the debtor (question 76)', () => {
     // The proof, its seal computed again: true, then false once a fact has changed behind the application's back.
     const proof = async () =>
       (await staff.call('GET', `/staff/payment-plans/${signature!.plan_id}/signature`, { as: 'officerA' })).body as Record<string, unknown>;
-    expect(await proof()).toMatchObject({ signer: 'Marc Lefèvre', channel: 'SMS', sealValid: true, documentValid: true, consentVersion: '2026-12-12' });
+    expect(await proof()).toMatchObject({
+      signer: 'Marc Lefèvre',
+      channel: 'SMS',
+      phone: '0612345678',
+      sealValid: true,
+      documentValid: true,
+      consentVersion: '2026-12-12',
+    });
     await expect(rows("UPDATE plan_signatures SET signer_name = 'Autre' WHERE id = $1", [signature!.id])).rejects.toThrow();
     await expect(rows('DELETE FROM plan_signatures WHERE id = $1', [signature!.id])).rejects.toThrow();
     await test.database.admin.query(
@@ -658,6 +665,19 @@ describe('the plan proposed to the debtor (question 76)', () => {
     await test.database.admin.query(
       `SET session_replication_role = replica; UPDATE plan_signatures SET signer_name = 'Marc Lefèvre' WHERE id = '${signature!.id}'; SET session_replication_role = origin`,
     );
+
+    // The number is a fact of the seal as the others (26/12/2026), and only the team reads it.
+    const phoneSetTo = (value: string) =>
+      test.database.admin.query(
+        `SET session_replication_role = replica; UPDATE plan_signatures SET signer_phone = ${value} WHERE id = '${signature!.id}'; SET session_replication_role = origin`,
+      );
+    await phoneSetTo("'0699999999'");
+    expect(await proof()).toMatchObject({ phone: '0699999999', sealValid: false });
+    await phoneSetTo('NULL');
+    expect(await proof()).toMatchObject({ phone: null, sealValid: false });
+    await phoneSetTo("'0612345678'");
+    expect(await proof()).toMatchObject({ sealValid: true });
+    expect(JSON.stringify((await asDebtor(cookie, `/cases/${found.caseId}`)).body)).not.toContain('0612345678');
 
     // Its creditor reads when and by whom, never the address, the browser nor where the code went; no PDF yet.
     const portal = async (as: string) => staff.call('GET', `/partner/portal/cases/${found.caseId}`, { as });
@@ -754,12 +774,12 @@ describe('the plan proposed to the debtor (question 76)', () => {
     const sign = (typed: string) =>
       signPlan(cookie, found.caseId, { code: typed, signerName: 'Marc Lefèvre', fingerprint: 'c'.repeat(64), total: 120000, months: 3 });
     const other = code === '000000' ? '000001' : '000000';
-    for (const left of [4, 3, 2, 1]) expect((await sign(other)).body).toMatchObject({ code: 'WRONG_CODE', attemptsLeft: left });
+    for (const left of [9, 8, 7, 6, 5, 4, 3, 2, 1]) expect((await sign(other)).body).toMatchObject({ code: 'WRONG_CODE', attemptsLeft: left });
     expect((await sign(other)).body).toMatchObject({ code: 'CODE_CLOSED' });
     // Closed: even the good one opens nothing.
     expect((await sign(code)).status).toBe(409);
     expect(await rows("SELECT count(*)::int AS n FROM audit_log WHERE action = 'PLAN_SIGNATURE_REFUSED' AND entity_id = $1", [found.caseId])).toEqual([
-      { n: 5 },
+      { n: 10 },
     ]);
 
     // A new code, expired before it is typed.

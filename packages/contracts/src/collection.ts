@@ -88,7 +88,7 @@ export const ENDED_PLAN_STATES: readonly PlanState[] = ['DONE', 'CANCELLED', 'EX
  */
 export const PLAN_DAYS = {
   tolerance: { field: 'plan-tolerance', fallback: 8, min: 1, max: 30, options: ['8 jours', '5 jours', '10 jours', '15 jours'] },
-  expiry: { field: 'plan-expiry', fallback: 15, min: 3, max: 60, options: ['15 jours', '8 jours', '30 jours'] },
+  expiry: { field: 'plan-expiry', fallback: 5, min: 3, max: 60, options: ['5 jours', '8 jours', '15 jours', '30 jours'] },
   reminder: { field: 'plan-reminder', fallback: 3, min: 1, max: 15, options: ['3 jours', '1 jour', '2 jours', '5 jours', '7 jours'] },
 } as const;
 export type PlanDays = Record<keyof typeof PLAN_DAYS, number>;
@@ -135,7 +135,7 @@ export const paymentPlan = z.object({
   officer: z.string().nullable(),
   /** A new version of a plan that it replaced (« Modifier le plan »): the day the previous one was asked. */
   replacesOn: z.iso.date().nullable(),
-  /** Proposed and not signed: the day it expires (Paramètres › Règles et validations, 15 days by default). */
+  /** Proposed and not signed: the day it expires (Paramètres › Règles et validations, 5 days by default). */
   expiresOn: z.iso.date().nullable(),
   /** Paid, cancelled or expired: the day it ended, and why it was cancelled. */
   endedOn: z.iso.date().nullable(),
@@ -154,6 +154,8 @@ export const planSignatureProof = z.object({
   userAgent: z.string(),
   channel: z.enum(['SMS', 'EMAIL']),
   destination: z.string(),
+  /** The whole number the code went to, for the team alone (26/12/2026); null by e-mail and before that day. */
+  phone: z.string().nullable(),
   consentText: z.string(),
   consentVersion: z.string(),
   documentSha256: z.string(),

@@ -6,6 +6,8 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
  * the key, leaves a seal that no longer matches. The one-time codes are digested under another key derived from the same.
  */
 export const SEAL_VERSION = 'legarec-plan-signature-v1';
+/** With the phone number the code went to (26/12/2026). Without one, the first form: the earlier seals still match. */
+export const SEAL_VERSION_PHONE = 'legarec-plan-signature-v2';
 
 export interface SignatureFacts {
   id: string;
@@ -21,6 +23,7 @@ export interface SignatureFacts {
   consentText: string;
   consentVersion: string;
   documentSha256: string;
+  signerPhone: string | null;
 }
 
 const derived = (key: Buffer, usage: string) => createHmac('sha256', key).update(usage).digest();
@@ -28,7 +31,7 @@ const derived = (key: Buffer, usage: string) => createHmac('sha256', key).update
 /** One line of JSON, always in the same order: the same facts give the same bytes. */
 export const canonicalOf = (facts: SignatureFacts): string =>
   JSON.stringify([
-    SEAL_VERSION,
+    facts.signerPhone === null ? SEAL_VERSION : SEAL_VERSION_PHONE,
     facts.id,
     facts.planId,
     facts.caseId,
@@ -42,6 +45,7 @@ export const canonicalOf = (facts: SignatureFacts): string =>
     facts.consentText,
     facts.consentVersion,
     facts.documentSha256,
+    ...(facts.signerPhone === null ? [] : [facts.signerPhone]),
   ]);
 
 export const sealOf = (key: Buffer, facts: SignatureFacts): Buffer => createHmac('sha256', derived(key, 'plan-seal')).update(canonicalOf(facts)).digest();

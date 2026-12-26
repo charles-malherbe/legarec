@@ -743,7 +743,7 @@ describe('follow-up of the plans (17/12/2026)', () => {
     ]);
     const listed = (await plans('officerA')).plans.filter((item) => item.caseId === id);
     expect(listed).toHaveLength(1);
-    expect(listed[0]).toMatchObject({ state: 'WAITING_DEBTOR', replacesOn: today, expiresOn: addDays(today, 15) });
+    expect(listed[0]).toMatchObject({ state: 'WAITING_DEBTOR', replacesOn: today, expiresOn: addDays(today, 5) });
     // Beyond the months of the mandate, the new version waits for the manager, as any plan.
     const again = listed[0]!;
     expect(
@@ -775,19 +775,19 @@ describe('follow-up of the plans (17/12/2026)', () => {
     expect((await plans('officerA')).plans.find((item) => item.caseId === id)?.state).toBe('DONE');
   });
 
-  it('a plan proposed and not signed within 15 days expires, the officer is told, and another plan may be asked', async () => {
+  it('a plan proposed and not signed within 5 days expires (26/12/2026; 15 before), the officer is told, and another plan may be asked', async () => {
     const id = await makeCase(test.s.officerA, [60_000], 'INDIVIDUAL');
     expect((await call('officerA', 'POST', '/payment-plans', { caseId: id, months: 2, method: 'TRANSFER', expected: 60_000 })).status).toBe(200);
-    // By the calendar of Paris, as the application counts: across a change of hour, 15 times 24 hours may be 16 days ago.
+    // By the calendar of Paris, as the application counts: across a change of hour, 5 times 24 hours may be 6 days ago.
     const proposed = (days: number) =>
       rows(
         "UPDATE payment_plans SET proposed_at = (now() AT TIME ZONE 'Europe/Paris' - make_interval(days => $2)) AT TIME ZONE 'Europe/Paris' WHERE case_id = $1",
         [id, days],
       );
-    await proposed(15);
+    await proposed(5);
     await follow();
     expect(await statusOf(id)).toBe('WAITING_DEBTOR');
-    await proposed(16);
+    await proposed(6);
     await follow();
     expect(await statusOf(id)).toBe('EXPIRED');
     expect(await rows("SELECT user_id FROM notifications WHERE case_id = $1 AND kind = 'PLAN_EXPIRED'", [id])).toEqual([{ user_id: test.s.officerA }]);

@@ -1436,7 +1436,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'modeles-de-documents', 'passer-en-contentieux'],
-    updated: '20/12/2026',
+    updated: '26/12/2026',
   },
   // Paiements
   {
@@ -1494,7 +1494,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
-            text: 'La durée maximale sans validation se règle dans le mandat de chaque créancier (« Échéancier sans accord ») ; pour un créancier sans mandat en vigueur, dans [Paramètres › Règles et validations](/parametres/regles) : 3, 6 ou 12 mois. La même page règle, bloc « Échéanciers », la tolérance avant défaut (8 jours par défaut), l’expiration d’un échéancier non signé (15 jours par défaut) et le rappel avant échéance (3 jours par défaut).',
+            text: 'La durée maximale sans validation se règle dans le mandat de chaque créancier (« Échéancier sans accord ») ; pour un créancier sans mandat en vigueur, dans [Paramètres › Règles et validations](/parametres/regles) : 3, 6 ou 12 mois. La même page règle, bloc « Échéanciers », la tolérance avant défaut (8 jours par défaut), l’expiration d’un échéancier non signé (5 jours par défaut) et le rappel avant échéance (3 jours par défaut).',
           },
         ],
       },
@@ -1527,7 +1527,7 @@ export const ARTICLES: Article[] = [
               ['Accord débiteur', 'Le plan est proposé, pas encore signé par le débiteur'],
               ['Terminé', 'Toutes les échéances sont payées'],
               ['Annulé', 'Annulé avec un motif, ou remplacé par une nouvelle version'],
-              ['Expiré', 'Proposé et pas signé dans le délai (15 jours par défaut)'],
+              ['Expiré', 'Proposé et pas signé dans le délai (5 jours par défaut)'],
             ],
           },
           {
@@ -1573,8 +1573,8 @@ export const ARTICLES: Article[] = [
             items: [
               'Dans son espace de paiement, le débiteur lit l’échéancier proposé et peut télécharger son PDF.',
               'Il choisit de recevoir un code par SMS (mobile du dossier) ou par e-mail (adresse du dossier) : le code a 6 chiffres, vaut 10 minutes et ne sert qu’une fois. Un nouveau code remplace le précédent ; 5 codes par heure au plus.',
-              'Il saisit son nom et le code, puis confirme en cochant « J’ai lu l’échéancier et j’accepte de le respecter ». Après 5 codes faux, le code est désactivé et il doit en demander un autre.',
-              'L’échéancier passe « À jour » : la date et l’heure, le nom saisi, l’adresse IP, le navigateur et l’empreinte du PDF lu sont conservés et scellés. Le gestionnaire du dossier (à défaut, le Responsable) est prévenu, et l’historique du dossier note « Échéancier signé par le débiteur ».',
+              'Il saisit son nom et le code, puis confirme en cochant « J’ai lu l’échéancier et j’accepte de le respecter ». Après 10 codes faux, le code est désactivé et il doit en demander un autre.',
+              'L’échéancier passe « À jour » : la date et l’heure, le nom saisi, le numéro de téléphone qui a reçu le code (en entier, pour l’équipe seulement), l’adresse IP, le navigateur et l’empreinte du PDF lu sont conservés et scellés. Le gestionnaire du dossier (à défaut, le Responsable) est prévenu, et l’historique du dossier note « Échéancier signé par le débiteur ».',
               'Le débiteur reçoit par e-mail, si le dossier a une adresse, l’échéancier signé suivi de son « Certificat de signature » ; il le retrouve aussi dans son espace (« Télécharger l’échéancier signé (PDF) »).',
             ],
           },
@@ -3322,7 +3322,7 @@ export const ARTICLES: Article[] = [
               'Intérêts de retard : entre professionnels, au taux du contrat du créancier, sinon au taux choisi ici, dès le lendemain de l’échéance ; pour un particulier, au taux légal et seulement à partir de sa mise en demeure.',
               'Validations : échéancier au-delà de la durée maximale, remise ou abandon de créance (toujours), passage en contentieux.',
               'Durée maximale sans validation (3, 6 ou 12 mois), pour un créancier sans mandat en vigueur (sinon « Échéancier sans accord » de son mandat), et délai minimum avant mise en demeure.',
-              'Échéanciers : « Tolérance avant défaut » (8 jours par défaut), « Expiration d’un échéancier non signé » (15 jours) et « Rappel avant échéance » (3 jours), suivis chaque heure.',
+              'Échéanciers : « Tolérance avant défaut » (8 jours par défaut), « Expiration d’un échéancier non signé » (5 jours) et « Rappel avant échéance » (3 jours), suivis chaque heure.',
             ],
           },
         ],
