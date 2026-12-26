@@ -655,6 +655,35 @@ describe('an incoming call', () => {
   });
 });
 
+describe('a number told by the extension (26/12/2026)', () => {
+  const told = async (as: string, phone: string) => incomingCall.parse((await call(as, 'POST', '/calls/incoming', { phone })).body).call;
+
+  it('finds the case that has the number, for whoever reads it, however 3CX writes it', async () => {
+    const mine = await caseOf(test.s.officerA, 'Annoncé Appels');
+    for (const phone of [mine.phone, mine.phone.replace(/^0/u, '+33')])
+      expect(await told('officerA', phone)).toMatchObject({ caseId: mine.id, company: 'Annoncé Appels' });
+    expect(await told('officerB', mine.phone)).toBeNull();
+    expect(await told('officerA', '0999999999')).toBeNull();
+    expect((await call('officerA', 'POST', '/calls/incoming', { phone: 'x' })).status).toBe(422);
+    // Asked, not answered: nothing is noted.
+    expect(await rows('SELECT id FROM calls WHERE case_id = $1', [mine.id])).toEqual([]);
+  });
+
+  it('notes the call answered as received, once, and its sheet on it', async () => {
+    const mine = await caseOf(test.s.officerA, 'Décroché Appels');
+    const answer = (as: string) => call(as, 'PUT', '/calls/incoming', { answered: true, caseId: mine.id });
+    expect((await answer('officerA')).status).toBe(204);
+    expect((await answer('officerA')).status).toBe(204);
+    expect((await answer('officerB')).status).toBe(404);
+    // The Director reads the case of an officer, and does not act on it.
+    expect((await answer('director')).status).toBe(403);
+    expect((await call('officerA', 'POST', `/calls/${mine.id}/qualification`, SHEET)).status).toBe(204);
+    expect(await rows('SELECT direction, taken_by, answered_at IS NOT NULL AS answered, outcome FROM calls WHERE case_id = $1', [mine.id])).toEqual([
+      { direction: 'INBOUND', taken_by: test.s.officerA, answered: true, outcome: 'NO_ANSWER' },
+    ]);
+  });
+});
+
 describe('an incoming call for the Developer (question 410, in his own name since 19/12/2026)', () => {
   /** A call from the number of `made`, ringing on the extension of the Developer. */
   const ring = async (made: { phone: string }) => {

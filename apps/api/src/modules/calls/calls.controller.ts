@@ -90,7 +90,19 @@ export class CallsController {
   @HttpCode(204)
   @ApiNoContentResponse()
   async takeIncoming(@Body({ schema: bodies['PUT /calls/incoming'] }) body: In<'PUT /calls/incoming'>) {
-    await this.calls.takeIncoming(body.answered);
+    await this.calls.takeIncoming(me(), body.answered, body.caseId);
+  }
+
+  /**
+   * The number that rings on the extension of the caller, told by the desktop application, which 3CX starts (26/12/2026): the
+   * case one reads that has it, or nothing. The number stays in the body, never in an address.
+   */
+  @Post('incoming')
+  @ActsOnCases()
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: incomingCall })
+  told(@Body({ schema: bodies['POST /calls/incoming'] }) body: In<'POST /calls/incoming'>) {
+    return this.calls.told(me(), body.phone);
   }
 
   /**

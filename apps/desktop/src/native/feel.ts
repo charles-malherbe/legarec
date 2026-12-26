@@ -1,4 +1,5 @@
 import { deviceDisplay } from '@legarec/tokens';
+import { phoneE164 } from '@legarec/contracts';
 import { native } from './bridge';
 
 const FIELD = 'input:not([type=checkbox], [type=radio], [type=button], [type=file]), textarea, [contenteditable]:not([contenteditable=false])';
@@ -7,10 +8,13 @@ const OUTSIDE = /^(?:https:|tel:|mailto:)/u;
 const CASE = /^\/debiteurs\/(?!nouveau$|import$)([0-9a-z-]+)$/iu;
 export const caseOf = (path: string): string | undefined => CASE.exec(path)?.[1];
 
-/** The menu asked by a right click: that of a field, of a selected text, of a case, or none. Never that of a browser. */
-export function menuFor(target: Element, selection: string): ['text' | 'edit' | 'case', string?] | null {
+/** The menu asked by a right click: that of a field, of a selected text or number, of a case, or none. Never that of a browser. */
+export function menuFor(target: Element, selection: string): ['text' | 'edit' | 'case' | 'phone', string?] | null {
   if (target.closest(FIELD)) return ['edit'];
-  if (selection.trim()) return ['text'];
+  const selected = selection.trim();
+  const phone = selected.length <= 24 ? phoneE164(selected) : null;
+  if (phone) return ['phone', phone];
+  if (selected) return ['text'];
   const link = target.closest('a[href]') ?? target.closest('tr')?.querySelector('a[href^="/debiteurs/"]');
   const key = caseOf(link?.getAttribute('href') ?? '');
   return key ? ['case', key] : null;

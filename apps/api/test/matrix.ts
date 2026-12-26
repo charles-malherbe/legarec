@@ -1567,6 +1567,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: withCases(404),
   },
   'PUT /staff/calls/incoming': { body: () => ({ answered: false }), expect: staffOf(204) },
+  // The number that rings, told by the desktop application (26/12/2026): nothing is written.
+  'POST /staff/calls/incoming': { body: () => ({ phone: '0999999999' }), expect: staffOf(200) },
   'POST /staff/calls/:id/hangup': {
     path: async (test) => `/staff/calls/${(await newCase(test)).id}/hangup`,
     expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }),

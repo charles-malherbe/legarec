@@ -22,15 +22,18 @@ pub fn is_case_key(key: &str) -> bool {
     !key.is_empty() && key.len() <= 64 && key.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-') && key != "nouveau" && key != "import"
 }
 
+/// A telephone number as the system takes it: digits, after a « + » or not.
+pub fn is_phone(number: &str) -> bool {
+    let figures = number.strip_prefix('+').unwrap_or(number);
+    !figures.is_empty() && number.len() <= 20 && figures.bytes().all(|byte| byte.is_ascii_digit())
+}
+
 /// What the system may open: a page of the web, the phone (3CX) or an e-mail. Never a file nor a program.
 pub fn is_external(url: &str) -> bool {
     let printable = url.len() <= 4096 && url.bytes().all(|byte| byte.is_ascii_graphic());
-    let phone = |number: &str| {
-        !number.is_empty() && number.len() <= 20 && number.bytes().enumerate().all(|(at, byte)| byte.is_ascii_digit() || (at == 0 && byte == b'+'))
-    };
     printable
         && (url.strip_prefix("https://").is_some_and(|rest| rest.starts_with(|first: char| first.is_ascii_alphanumeric()))
-            || url.strip_prefix("tel:").is_some_and(phone)
+            || url.strip_prefix("tel:").is_some_and(is_phone)
             || url.strip_prefix("mailto:").is_some_and(|rest| rest.contains('@')))
 }
 
@@ -43,11 +46,17 @@ pub fn portal_page(url: &str) -> Option<&str> {
     url.strip_prefix(PORTAL).filter(|page| is_page(page))
 }
 
-/// What a `legarec://` link asks for. Anyone may write one, in an e-mail or on a web page: it opens a page, and does nothing.
+/// The shortest number of a debtor: under it, the extension of a colleague.
+const SHORTEST: usize = 6;
+
+/// What a `legarec://` link asks for. Anyone may write one, in an e-mail or on a web page: it opens a page, or says which case
+/// has a number, and does nothing.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Link {
     Page(String),
     Search,
+    /// The number that rings on the extension, told by 3CX; none when it is hidden, or that of a colleague.
+    Call(Option<String>),
 }
 
 /// `legarec://debiteurs/<identifier>`, `legarec://relances`. No parameter but the acknowledgment to show: a page filled in
@@ -59,6 +68,11 @@ pub fn link(url: &str) -> Option<Link> {
     }
     let (path, query) = rest.split_once('?').map_or((rest, None), |(path, query)| (path, Some(query)));
     let path = path.trim_matches('/');
+    if let Some(number) = path.strip_prefix("appel").filter(|rest| query.is_none() && (rest.is_empty() || rest.starts_with('/'))) {
+        // Written by 3CX in place of %CallerNumber%, whose « + » an address may hide.
+        let number = number.trim_start_matches('/').replace("%2B", "+").replace("%2b", "+");
+        return Some(Link::Call((is_phone(&number) && number.len() >= SHORTEST).then_some(number)));
+    }
     let plain = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-');
     if !path.is_empty() && !path.split('/').all(plain) {
         return None;
@@ -109,6 +123,7 @@ mod tests {
         assert_eq!(link("legarec://"), page("/"));
         assert_eq!(link("legarec://documents/courriers?accuse=0193b1f2"), page("/documents/courriers?accuse=0193b1f2"));
         assert_eq!(link("legarec://rechercher"), Some(Link::Search));
+        assert_eq!(link("legarec://appels"), page("/appels"));
         for url in [
             "https://a.fr",
             "legarec",
@@ -120,6 +135,24 @@ mod tests {
             "legarec://a#b",
         ] {
             assert_eq!(link(url), None, "{url}");
+        }
+    }
+
+    #[test]
+    fn takes_the_number_that_rings() {
+        let call = |number: &str| Some(Link::Call(Some(number.into())));
+        assert_eq!(link("legarec://appel/0612345678"), call("0612345678"));
+        assert_eq!(link("legarec://appel/+33612345678"), call("+33612345678"));
+        assert_eq!(link("legarec://appel/%2B33612345678/"), call("+33612345678"));
+        for url in [
+            "legarec://appel/",
+            "legarec://appel",
+            "legarec://appel/104",
+            "legarec://appel/anonymous",
+            "legarec://appel/%CallerNumber%",
+            "legarec://appel/06;1",
+        ] {
+            assert_eq!(link(url), Some(Link::Call(None)), "{url}");
         }
     }
 

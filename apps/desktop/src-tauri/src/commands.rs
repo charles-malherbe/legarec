@@ -4,13 +4,14 @@ use crate::{
     net::{self, Ask, Refusal},
     notices::{self, Notice},
     preferences::{self, Shown},
+    signals,
     state::{App, lock},
     windows,
 };
 use legarec_core::{
-    addresses::{is_external, portal_page},
+    addresses::{is_external, is_phone, portal_page},
     files::{numbered, safe_name},
-    signals::Call,
+    signals::{Call, Source},
 };
 use serde::Serialize;
 use std::{
@@ -246,6 +247,12 @@ pub fn dismiss(window: WebviewWindow) {
     }
 }
 
+/// The quick search, for a number that no case has.
+#[tauri::command]
+pub fn search(app: AppHandle) {
+    windows::toggle_search(&app);
+}
+
 #[tauri::command]
 pub fn fit(window: WebviewWindow, height: f64) {
     windows::fit(&window, height);
@@ -262,22 +269,26 @@ pub fn current_call(app: AppHandle) -> Option<Call> {
     lock(&app.state::<App>().signals).call.clone()
 }
 
-/// « Décrocher » keeps the window until the result of the call; « Refuser » closes it.
+/// « Décrocher » keeps the window until the result of the call; « Refuser » closes it. A call told by the extension is answered
+/// in 3CX: the API only notes it on its case.
 #[tauri::command]
 pub async fn take_call(app: AppHandle, answered: bool) -> Result<(), &'static str> {
-    {
+    let call = {
         let state = app.state::<App>();
         let mut signals = lock(&state.signals);
         signals.answered = answered;
-        if !answered {
-            signals.call = None;
-        }
-    }
+        signals.call.clone()
+    };
     if !answered {
-        windows::hide(&app, windows::CALL);
-        let _ = app.emit("call", None::<Call>);
+        signals::over(&app);
     }
-    let body = if answered { br#"{"answered":true}"#.to_vec() } else { br#"{"answered":false}"#.to_vec() };
+    let told = call.filter(|call| call.source != Source::Pbx);
+    let body = match told {
+        Some(call) if answered && !call.case_id.is_empty() => serde_json::json!({ "answered": true, "caseId": call.case_id }),
+        Some(_) => return Ok(()),
+        None => serde_json::json!({ "answered": answered }),
+    };
+    let body = body.to_string().into_bytes();
     let ask = Ask { method: "PUT".into(), path: "/calls/incoming".into(), kind: Some("application/json".into()), body, ..Ask::default() };
     match net::ask(&app, ask).await {
         Ok((head, _)) if head.status < 400 => Ok(()),
@@ -286,14 +297,19 @@ pub async fn take_call(app: AppHandle, answered: bool) -> Result<(), &'static st
 }
 #[tauri::command]
 pub fn end_call(app: AppHandle) {
-    {
-        let state = app.state::<App>();
-        let mut signals = lock(&state.signals);
-        signals.answered = false;
-        signals.call = None;
+    signals::over(&app);
+}
+
+/// Gives a number to the telephone of this computer. From a case, the window of the call follows it.
+#[tauri::command]
+pub fn dial(app: AppHandle, phone: String, call: Option<Call>) {
+    if !is_phone(&phone) {
+        return;
     }
-    let _ = app.emit("call", None::<Call>);
-    windows::hide(&app, windows::CALL);
+    let _ = app.opener().open_url(format!("tel:{phone}"), None::<&str>);
+    if let Some(call) = call {
+        signals::placed(&app, call);
+    }
 }
 
 #[tauri::command]

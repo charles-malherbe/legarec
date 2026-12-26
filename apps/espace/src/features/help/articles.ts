@@ -361,6 +361,22 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'appels-3cx',
+        title: 'Téléphoner avec 3CX',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Dans un dossier, « Appeler » compose le numéro dans 3CX. Une petite fenêtre suit l’appel : cliquez sur « Appel terminé », puis sur son résultat. « Absent » et « Pas de réponse » sont notés aussitôt ; les autres résultats ouvrent le dossier.',
+              'Quand un débiteur appelle, Legarec peut montrer son dossier. Cliquez sur « 3CX » tout en bas de la fenêtre, puis copiez dans les réglages de 3CX les deux lignes affichées. Ce réglage se fait une fois par ordinateur Windows.',
+              'Décrochez toujours dans 3CX, puis cliquez sur « Ouvrir le dossier ». Si vous ne faites rien, une notification « Appel reçu » garde le lien vers le dossier.',
+              '« Essayer », au même endroit, montre ce qui se passe pour un numéro, sans téléphoner.',
+              'Dans la recherche rapide, tapez un numéro : Legarec montre le dossier qui le porte et propose de l’appeler. Vous pouvez aussi sélectionner un numéro dans une page, puis faire un clic droit et « Appeler ce numéro ».',
+            ],
+          },
+        ],
+      },
+      {
         id: 'fenetres',
         title: 'Travailler avec plusieurs fenêtres',
         blocks: [
@@ -395,7 +411,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'recherche-et-raccourcis'],
-    updated: '25/12/2026',
+    updated: '26/12/2026',
   },
   {
     slug: 'recherche-et-raccourcis',

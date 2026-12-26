@@ -116,6 +116,8 @@ describe('what a route receives', () => {
       'DELETE /staff/enrichment/jobs/:id',
       // The PDF of an invoice or a credit note for oneself alone: asked again, it replaces the former one; nothing leaves.
       'POST /staff/billing/:id/pdf',
+      // The case of a number that rings (26/12/2026): a reading, the number in the body.
+      'POST /staff/calls/incoming',
       'POST /staff/cases/check',
       'POST /staff/cases/exchanges',
       'POST /staff/cases/exchanges/export',

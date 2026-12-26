@@ -20,6 +20,9 @@ export async function simulate(): Promise<void> {
       if (command === 'current_call') return call;
       if (command === 'check_update') return null;
       if (command === 'notify') return true;
+      if (command === 'phone')
+        return { handler: asked.get('telephone') ?? '3CX', program: mac ? null : 'C:\\Users\\Accueil\\AppData\\Local\\Legarec\\Legarec.exe', toldAt: null };
+      if (command === 'try_call') return 'case';
       if (command === 'save_file') return { id: 0, downloads: true };
       if (command === 'plugin:window|is_maximized') return false;
       return null;

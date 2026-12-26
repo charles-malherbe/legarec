@@ -1,3 +1,11 @@
+/** The case a call is placed from: what the window of the call shows, and the case its result is noted on. */
+export interface CallCase {
+  caseId: string;
+  name: string;
+  company: string;
+  reference: string;
+  creditor: string;
+}
 /**
  * What the desktop application (apps/desktop, Tauri) does in place of the browser: the network, whose session stays in the
  * native side, the phone, the notifications, the files and the links. Nothing is set on the portals: the browser does it all.
@@ -5,7 +13,7 @@
 export interface NativeHost {
   /** Sends a request to the API; `path` starts with « / ». The answer is that of `fetch`, without its cookies. */
   send: (path: string, init: RequestInit) => Promise<Response>;
-  startCall: (phone: string) => void;
+  startCall: (phone: string, from?: CallCase) => void;
   notify: (title: string, body: string) => Promise<boolean>;
   saveFile: (blob: Blob, fileName: string) => void;
   openExternal: (url: string) => void;
