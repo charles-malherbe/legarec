@@ -39,7 +39,7 @@
   position: fixed;
   inset: 0;
   z-index: 490;
-  background: var(--overlay);
+  background: var(--voile);
 }
 .nav {
   box-sizing: border-box;

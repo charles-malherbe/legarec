@@ -191,7 +191,7 @@ function Palette({ onClose, hits, query, onQuery, onOpen, loading, error, onRetr
         ? `Aucun résultat pour « ${typed} ».`
         : `${count} résultat${count > 1 ? 's' : ''}`;
   return (
-    // The page is neither darkened nor blurred (HANDOFF.md, « Recherche globale »); a click beside the window closes it.
+    // Over a light veil (26/12/2026); a click beside the window closes it.
     <CadreFenetre label="Rechercher dans Legarec" overlayClass={css.inner} className={css.searchModal} onEscape={onClose} onOutside={onClose}>
       <div className={css.command}>
         <div className={css.commandHead}>
