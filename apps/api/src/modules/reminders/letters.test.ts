@@ -599,6 +599,51 @@ describe('Rédiger un courrier (question 210)', () => {
     expect((await call('officerA', 'POST', '/documents/compose/draft', { template: 'FIRM', caseId: found.id })).body).toEqual({ code: 'NO_FIRST_LETTER' });
   });
 
+  const preview = (as: string, caseId: string, body: Record<string, unknown> = {}) =>
+    call(as, 'POST', '/documents/compose/preview', { template: 'FRIENDLY', caseId, channel: 'LETTER', delay: 15, highlight: false, ...body });
+
+  it('shows the very letter that leaves, and keeps nothing (26/12/2026)', async () => {
+    const found = await made({ firstLetter: true });
+    const seen = await preview('officerA', found.id);
+    expect(seen.status).toBe(200);
+    const { html, refusal, amount } = seen.body as { html: string; refusal: string | null; amount: number };
+    expect([refusal, amount]).toEqual([null, 1_860_000]);
+    expect(await lines(found.id)).toEqual([]);
+    expect(await rows('SELECT id FROM documents WHERE case_id = $1', [found.id])).toEqual([]);
+    worker.letterPages.splice(0);
+    expect((await compose('officerA', { caseIds: [found.id], delay: 15 })).status).toBe(200);
+    await worker.run();
+    // The same page as the PDF, to the character: no signature was filed by the firm in these tests.
+    expect(html).toBe(worker.letterPages.splice(0).at(-1));
+    // The values of the case marked, when asked.
+    expect(((await preview('officerA', found.id, { highlight: true })).body as { html: string }).html).toContain(
+      '<mark class="champ" title="{{debiteur.raison_sociale}}">',
+    );
+  });
+
+  it('tells why a letter cannot be written, and shows none to whoever does not act on the case (26/12/2026)', async () => {
+    const found = await made();
+    expect((await preview('officerA', found.id, { template: 'FIRM' })).body).toEqual({ html: null, refusal: 'NO_FIRST_LETTER', amount: null });
+    expect((await preview('officerA', found.id, { template: 'CLEARANCE' })).body).toEqual({ html: null, refusal: 'NOT_SETTLED', amount: null });
+    expect((await preview('officerA', found.id, { delay: 10 })).status).toBe(422);
+    expect((await preview('officerB', found.id)).status).toBe(404);
+    expect((await preview('director', found.id)).status).toBe(403);
+    expect((await preview('officerA', 'demo')).status).toBe(404);
+  });
+
+  it('finds a debtor among all the cases one acts on, or the one of a case (26/12/2026)', async () => {
+    const found = await made();
+    const [{ reference }] = (await rows<{ reference: string }>('SELECT reference FROM cases WHERE id = $1', [found.id])) as [{ reference: string }];
+    const ask = async (as: string, body: Record<string, unknown>) =>
+      ((await call(as, 'POST', '/documents/compose/recipients', body)).body as { items: { caseId: string }[] }).items.map((item) => item.caseId);
+    expect(await ask('officerA', { query: reference })).toEqual([found.id]);
+    expect(await ask('officerA', { caseId: found.id })).toEqual([found.id]);
+    expect(await ask('officerB', { query: reference })).toEqual([]);
+    expect(await ask('officerB', { caseId: found.id })).toEqual([]);
+    expect(await ask('officerA', { caseId: 'demo' })).toEqual([]);
+    expect((await call('officerA', 'POST', '/documents/compose/recipients', { query: 'a' })).status).toBe(422);
+  });
+
   it('refuses what is not open yet, another selection, and whoever does not act on the case', async () => {
     const found = await made();
     expect((await compose('officerA', { caseIds: [found.id], channel: 'EMAIL_SIGNATURE' })).body).toEqual({ code: 'NOT_AVAILABLE' });

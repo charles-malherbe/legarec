@@ -34,8 +34,8 @@
   align-items: center;
 }
 .category[aria-pressed='true'] {
-  background: var(--bleu-pale);
-  color: var(--marine-text);
+  background: var(--surface-3);
+  color: var(--text);
   font-weight: 600;
 }
 .pick {
@@ -177,10 +177,24 @@
   gap: var(--sp-6);
   align-items: start;
 }
+.models {
+  container: models / inline-size;
+}
+/* Two by two, or all on one line: never one model alone on the second (26/12/2026). */
 .choices {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--sp-2);
+}
+@container models (max-width: 19rem) {
+  .choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container models (min-width: 42rem) {
+  .choices {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .choice {
   display: flex;
@@ -200,7 +214,6 @@
 .choice:is([aria-checked='true'], [aria-pressed='true']) {
   border-color: var(--marine);
   box-shadow: 0 0 0 1px var(--marine);
-  background: var(--bleu-pale);
 }
 .row {
   min-height: 56px;
@@ -239,6 +252,32 @@
 .actions > :last-child {
   flex: 1 1 auto;
 }
+/* What leaves and its buttons, at the foot of the steps: it stays there while they scroll, where the window leaves room. */
+.sendBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+.sendBar > :first-child {
+  flex: 1 1 11rem;
+}
+.sendBar > .actions {
+  flex: 1 1 17rem;
+}
+@media (min-width: 768px) and (min-height: 540px) {
+  .sendBar {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+  }
+}
 .previewHead {
   display: flex;
   flex-wrap: wrap;
@@ -259,90 +298,15 @@
   border-radius: var(--r-lg);
   background: var(--border);
 }
-.sheet {
-  box-sizing: border-box;
-  max-width: 620px;
-  min-height: 940px;
-  margin: 0 auto;
-  padding: var(--sp-12);
-  background: var(--surface);
-  box-shadow: var(--shadow-md);
-  font-size: var(--fs-xs);
-  line-height: 1.6;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3h);
+/* The page of the letter, dimmed while the next one is written. */
+.letter {
+  transition: opacity 150ms ease;
 }
-.sheet p {
-  margin: 0;
+.letter[data-waiting] {
+  opacity: 0.55;
 }
-.sheet[data-marked] :is(mark, .filled) {
-  background: var(--or-clair);
-  color: inherit;
-}
-.sheet mark {
-  background: none;
-  color: inherit;
-  font-weight: 600;
-}
-.address {
-  align-self: flex-end;
-  display: flex;
-  flex-direction: column;
-  min-width: 216px;
-}
-.address mark:not(.strong) {
-  font-weight: 400;
-}
-.letterHead {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--sp-4);
-}
-.right {
-  text-align: right;
-  color: var(--text-2);
-}
-.registered {
-}
-.payment {
-  padding: var(--sp-2) var(--sp-2h);
-  border: 1px solid var(--bleu-200);
-  border-radius: var(--r-sm);
-  background: var(--bleu-pale);
-  color: var(--marine-text);
-}
-.firm {
-  font-size: var(--fs-base);
-  color: var(--marine-text);
-}
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  /* At large text sizes, the columns share the width of the sheet and the amounts wrap rather than overflow. */
-  table-layout: fixed;
-  overflow-wrap: anywhere;
-}
-.table :is(th, td) {
-  padding: var(--sp-1) 0;
-  text-align: left;
-}
-.table :is(th, td):last-child {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.table thead th {
-  border-bottom: 1px solid var(--text-3);
-}
-.table tr:last-child td {
-  border-top: 1px solid var(--border);
-}
-.legal {
-  padding-top: var(--sp-2);
-  font-size: var(--fs-2xs);
-  line-height: 1.5;
-  border-top: 1px solid var(--border);
-  color: var(--text-2);
+.note {
+  margin: var(--sp-2) 0 0;
 }
 @media (max-width: 1199px) {
   .compose {
@@ -357,9 +321,6 @@
   .paper {
     padding: var(--sp-2);
   }
-  .sheet {
-    padding: var(--sp-4);
-  }
 }
 .stepTitle {
   display: flex;
@@ -368,7 +329,7 @@
   margin: 0 0 var(--sp-4);
   font-size: var(--fs-md);
   font-weight: 600;
-  color: var(--marine-text);
+  color: var(--text);
 }
 .stepNumber {
   width: 24px;
@@ -589,6 +550,10 @@
     max-height: calc(100dvh - 2 * var(--sp-5));
     overflow-y: auto;
   }
+  /* The title bar and the status bar of the application. */
+  :global(html[data-frame]) .aside {
+    max-height: calc(100dvh - 2 * var(--sp-5) - 4.5rem);
+  }
   .aside .back {
     display: none;
   }
@@ -628,5 +593,70 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+  }
+}
+
+/*
+ * « Tous les documents » in the desktop application, at its usual size (26/12/2026): the categories on their own lines above,
+ * so that the preview stands beside the list and follows the document chosen, as in any software. On the site, it stays under.
+ */
+@container library (min-width: 62rem) and (max-width: 83.99rem) {
+  :global(html[data-frame]) .grid3 {
+    grid-template-columns: minmax(0, 1fr) 18.5rem;
+    gap: var(--sp-4);
+    --tableau-gutter: var(--sp-3);
+  }
+  :global(html[data-frame]) .pick {
+    gap: var(--sp-2);
+  }
+  :global(html[data-frame]) .pick > :first-child {
+    min-width: 2.75rem;
+    padding-inline: var(--sp-1);
+  }
+  :global(html[data-frame]) .side {
+    display: contents;
+  }
+  :global(html[data-frame]) .nav,
+  :global(html[data-frame]) .side > :global(#import-documents) {
+    grid-column: 1 / -1;
+  }
+  :global(html[data-frame]) .side > :global(#import-documents) {
+    order: 2;
+  }
+  :global(html[data-frame]) .nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-1);
+  }
+  :global(html[data-frame]) .nav .category {
+    flex: 0 0 auto;
+    width: auto;
+    padding-inline: var(--sp-2);
+    white-space: nowrap;
+  }
+  :global(html[data-frame]) .nav .trashEntry {
+    margin-top: 0;
+    border-top: 0;
+    border-radius: var(--r-sm);
+  }
+  :global(html[data-frame]) .grid3 > .aside,
+  :global(html[data-frame]) .grid3 > :nth-child(3) {
+    grid-column: auto;
+  }
+  :global(html[data-frame]) .grid3 > .trash {
+    grid-column: 1 / -1;
+  }
+  :global(html[data-frame]) .aside {
+    display: block;
+    position: sticky;
+    top: var(--sp-5);
+    max-height: calc(100dvh - 2 * var(--sp-5) - 4.5rem);
+    overflow-y: auto;
+  }
+  :global(html[data-frame]) .aside .viewer {
+    margin-right: var(--sp-5);
+  }
+  :global(html[data-frame]) .aside .back {
+    display: none;
   }
 }

@@ -12,6 +12,7 @@ use std::{
     time::{Instant, SystemTime, UNIX_EPOCH},
 };
 use tauri_plugin_updater::Update;
+use tokio::sync::oneshot;
 
 /// Kept from one start to the next: the switches of the menu, and who signs in here. Nothing else.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -63,6 +64,8 @@ pub struct App {
     pub preferences: Mutex<Preferences>,
     /// The files written since the start: only those may be opened or shown again, by their place here.
     pub files: Mutex<Vec<PathBuf>>,
+    /// Whoever waits for the choice made in a menu of a right click; a new menu forgets the one before.
+    pub menu: Mutex<Option<oneshot::Sender<String>>>,
     /// The line to the personal mailbox of whoever is signed in.
     pub mail: Mutex<Option<Line>>,
     pub update: Mutex<Option<(Update, Option<Vec<u8>>)>>,
@@ -82,6 +85,7 @@ impl App {
             signals: Mutex::default(),
             preferences: Mutex::new(preferences),
             files: Mutex::default(),
+            menu: Mutex::default(),
             mail: Mutex::default(),
             update: Mutex::default(),
             told_still_active: Mutex::default(),

@@ -19,9 +19,9 @@ import { useApi, useChange } from '../../app/data';
 import { soon } from '../../app/features';
 import { TexteSuivi } from '../../shared/TexteSuivi';
 import { AttachToCase } from './AttachToCase';
-import { saveDocument } from './documentFiles';
 import { DocumentPreview } from './DocumentPreview';
 import css from './Documents.module.css';
+import { useDocumentActions } from './useDocumentActions';
 import { useTrash } from './useTrash';
 
 interface Props {
@@ -43,18 +43,7 @@ export function DocumentDetail({ item, onBack, ref, under }: Props) {
   // Why « Envoyer » was refused (question 210), for the document it was asked for: nothing has left.
   const [refusal, setRefusal] = useState<{ id: string; text: string } | null>(null);
   const { scanned, shareable, sendable, why } = allowed(item);
-  const fetchFile = async () => {
-    try {
-      await saveDocument(item);
-    } catch (error) {
-      toast({
-        message:
-          error instanceof ApiError && error.status === 409
-            ? 'Ce document n’est pas encore disponible : l’analyse antivirus est en cours.'
-            : 'Le document n’a pas pu être téléchargé. Réessayez dans un instant.',
-      });
-    }
-  };
+  const { save, open } = useDocumentActions();
   // The original that left with the access code (question 118): the Director alone, each reading noted in the audit.
   const fetchOriginal = () =>
     confirm({
@@ -176,7 +165,12 @@ export function DocumentDetail({ item, onBack, ref, under }: Props) {
         </dl>
         {why && <p className={css.why}>{why}</p>}
         <div className={css.buttons}>
-          {item.state !== 'BLOCKED' && <Bouton label="Télécharger" disabled={!scanned} onPress={() => void fetchFile()} />}
+          {item.state !== 'BLOCKED' && open && (
+            <Bouton label="Ouvrir" title="Avec Word ou votre lecteur de PDF" disabled={!scanned} onPress={() => void open(item)} />
+          )}
+          {item.state !== 'BLOCKED' && (
+            <Bouton variant={open ? 'secondary' : 'primary'} label="Télécharger" disabled={!scanned} onPress={() => void save(item)} />
+          )}
           {/* To file (06/12/2026): it joins a case; a file blocked by the antivirus joins none. Its key is not the one of the
               history, beside it: two children of the same key would leave one behind. */}
           {!item.caseId && item.state !== 'BLOCKED' && <AttachToCase key={`rattacher-${item.id}`} item={item} />}

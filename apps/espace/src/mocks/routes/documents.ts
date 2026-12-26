@@ -5,8 +5,11 @@ import {
   DOCUMENT_TRASH_DAYS,
   documentSearchQuery,
   FILE_MAX_BYTES,
+  formatCents,
   handlesAsManager,
   LETTER_TEMPLATES,
+  letterAmount,
+  letterTotals,
   linkBody,
   needsFirstLetter,
   searchBody,
@@ -28,7 +31,7 @@ import { demoPdf } from '../demoPdf';
 import { done, forbidden, guarded, notFound, readsCases } from '../http';
 import { commentsStand } from './caseComments';
 import { actsOn, commentedCase, readable, registerOfCase } from './cases';
-import { offeredTemplate } from './templates';
+import { letterFor, offeredTemplate } from './templates';
 
 type Info = { request: Request; params: Record<string, unknown> };
 /** As the API: the tone of each state of a document. */
@@ -775,6 +778,67 @@ export const documentHandlers = [
         .filter((item) => session.role !== 'DIRECTOR' || item.officerId === session.userId)
         .map((item) => item.id);
       return caseIds.every((id) => allowed.includes(id)) ? HttpResponse.json({ queued: caseIds.length, skipped: [] }) : forbidden();
+    }),
+  ),
+  // The debtors found by their words, or the one of a case, among those one acts on (26/12/2026).
+  http.post(
+    '/api/documents/compose/recipients',
+    guarded<Info>(readsCases, async ({ request }, session) => {
+      const { caseId, query } = (await request.json()) as { caseId?: string; query?: string };
+      const text = plain(query ?? '');
+      const items = RECIPIENTS.filter((item) => actsOn(session, item.caseId)).filter((item) =>
+        caseId
+          ? item.caseId === caseId
+          : [item.name, item.creditor, item.reference, ...item.invoices.map((one) => one.number)].some((field) => plain(field).includes(text)),
+      );
+      return HttpResponse.json({ items: items.map((item) => ({ ...item, register: registerOfCase(item.caseId) })) });
+    }),
+  ),
+  // The letter as it would leave: the template in service, with this debtor and these invoices; or the rule that stops it.
+  http.post(
+    '/api/documents/compose/preview',
+    guarded<Info>(readsCases, async ({ request }, session) => {
+      const { template, caseId, channel, delay, highlight } = (await request.json()) as {
+        template: LetterTemplate;
+        caseId: string;
+        channel: ComposeChannel;
+        delay: number;
+        highlight: boolean;
+      };
+      const item = RECIPIENTS.find((entry) => entry.caseId === caseId);
+      if (!item) return notFound();
+      if (!actsOn(session, caseId)) return forbidden();
+      const refused = (refusal: string) => HttpResponse.json({ html: null, refusal, amount: null });
+      if (template === 'CLEARANCE' && !item.settled) return refused('NOT_SETTLED');
+      if ((template === 'FIRM' || template === 'FORMAL_NOTICE') && !item.firstLetter) return refused('NO_FIRST_LETTER');
+      const { principal, interest, indemnity } = letterTotals(item, template !== 'FRIENDLY');
+      const amount = letterAmount(template, item, true);
+      const money = (cents: number) => formatCents(cents, { decimals: 'always' });
+      const day = (iso: string) => iso.split('-').reverse().join('/');
+      const limit = new Date(Date.now() + delay * 86_400_000).toISOString().slice(0, 10);
+      const html = letterFor(
+        LETTER_TEMPLATES[template].slug,
+        {
+          'dossier.reference': item.reference,
+          ...(item.firstLetter
+            ? { 'dossier.premier_courrier_reference': item.firstLetter.reference, 'dossier.premier_courrier_date': day(item.firstLetter.date) }
+            : {}),
+          'debiteur.raison_sociale': item.name,
+          'debiteur.adresse': item.address.join('\n'),
+          'debiteur.contact': item.contact,
+          'creance.principal': money(principal),
+          'creance.interets': money(interest),
+          'creance.indemnites': money(indemnity),
+          'creance.total': money(amount),
+          'creance.factures': item.invoices.map((invoice) => invoice.number).join(', '),
+          'creancier.nom': item.creditor,
+          'date.limite': day(limit),
+        },
+        item.invoices.map((invoice) => ({ numero: invoice.number, date: day(invoice.due), echeance: day(invoice.due), montant: money(invoice.amount) })),
+        channel === 'REGISTERED_LETTER' ? 'Lettre recommandée avec accusé de réception' : 'Lettre simple',
+        highlight,
+      );
+      return HttpResponse.json({ html, refusal: html ? null : 'NOT_AVAILABLE', amount: html ? amount : null });
     }),
   ),
   http.post(

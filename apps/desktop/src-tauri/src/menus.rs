@@ -17,6 +17,15 @@ use tauri_plugin_autostart::ManagerExt;
 
 pub const TRAY: &str = "legarec";
 
+/// A line of a menu asked by a screen; without an identifier, a separator.
+#[derive(serde::Deserialize)]
+pub struct Entry {
+    id: String,
+    label: String,
+    #[serde(default)]
+    off: bool,
+}
+
 /// The switches shown in the menus: the same ones everywhere.
 pub struct Switches {
     quiet: CheckMenuItem<tauri::Wry>,
@@ -138,12 +147,30 @@ fn chosen(app: &AppHandle, event: MenuEvent) {
                 windows::open_case(app, key);
             } else if let Some(key) = id.strip_prefix("copy:") {
                 copy_link(key);
+            } else if let Some(picked) = id.strip_prefix("pick:") {
+                if let Some(asked) = lock(&app.state::<App>().menu).take() {
+                    let _ = asked.send(picked.to_owned());
+                }
             } else if let Some(action) = id.strip_prefix("do:") {
                 windows::show_main(app);
                 let _ = app.emit_to(windows::MAIN, "do", action);
             }
         }
     }
+}
+
+/// A menu whose lines a screen gives, for what it shows: a document, a call. The answer goes back to it, and does nothing else.
+pub fn choice(window: &WebviewWindow, entries: &[Entry]) -> tauri::Result<()> {
+    let app = window.app_handle();
+    let mut menu = MenuBuilder::new(app);
+    for entry in entries {
+        menu = if entry.id.is_empty() {
+            menu.separator()
+        } else {
+            menu.item(&MenuItemBuilder::with_id(format!("pick:{}", entry.id), &entry.label).enabled(!entry.off).build(app)?)
+        };
+    }
+    window.popup_menu(&menu.build()?)
 }
 
 /// Legarec, Fichier, Édition, Dossier, Appel, Présentation, Fenêtre, Aide: those of the mock-up.

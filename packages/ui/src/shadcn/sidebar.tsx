@@ -132,7 +132,7 @@ export function SidebarMenuButton({ asChild = false, isActive = false, tooltip, 
         'data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold data-[active=true]:text-sidebar-accent-foreground!',
         'data-soon:text-text-3!',
         'group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0',
-        '[&>svg]:size-[1.125rem] [&>svg]:shrink-0 [&>svg]:text-text-3 data-[active=true]:[&>svg]:text-sidebar-accent-foreground',
+        '[&>svg]:size-[1.125rem] [&>svg]:shrink-0 [&>svg]:text-text-3 data-[active=true]:[&>svg]:text-marine-text',
         className,
       )}
       {...props}

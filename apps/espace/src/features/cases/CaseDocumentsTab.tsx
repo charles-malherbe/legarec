@@ -65,7 +65,7 @@ export function CaseDocumentsTab({ data }: { data: CaseDetail }) {
         padding="none"
         actionLabel={data.canAct ? 'Nouveau courrier' : undefined}
         actionSoon={soonAt('/documents/rediger')}
-        actionHref="/documents/rediger"
+        actionHref={`/documents/rediger?dossier=${encodeURIComponent(data.id)}`}
       >
         <div ref={list}>
           {all > 0 && (

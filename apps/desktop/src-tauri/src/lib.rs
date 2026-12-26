@@ -88,6 +88,7 @@ pub fn run() {
             commands::tell,
             commands::current_call,
             commands::context_menu,
+            commands::choose,
             commands::take_call,
             commands::end_call,
             commands::dial,

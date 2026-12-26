@@ -84,3 +84,21 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* `wholePage`: said over the page while a file is held above it; the pointer goes through. */
+.page {
+  position: fixed;
+  inset: var(--sp-3);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  border: 2px dashed var(--marine);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--bleu-pale) 88%, transparent);
+  color: var(--marine-text);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  pointer-events: none;
+}

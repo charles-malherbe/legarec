@@ -28,6 +28,7 @@ import {
   TEMPLATE_SAMPLES as SAMPLES,
   templateFile,
   zonesOfFile,
+  type SampleInvoice,
   type StoredTemplate as Stored,
 } from '@legarec/contracts/templateCatalogue';
 import { smsSegments, withoutMarks } from '@legarec/contracts/templateRender';
@@ -172,6 +173,27 @@ const rendered = (item: Stored, zones: Zones, index: number, highlight: boolean)
     highlight,
   );
   return { subject: page.subject, html: page.html, segments: [], incomplete: PLACEHOLDER.test(page.subject) || PLACEHOLDER.test(withoutMarks(page.html)) };
+};
+/**
+ * « Rédiger un courrier » (26/12/2026), as the API writes it: the version in service of a letter, with the debtor, the
+ * creditor and the invoices of the case over the values of the example.
+ */
+export const letterFor = (id: string, own: Record<string, string>, invoices: SampleInvoice[], mode: string, highlight: boolean): string | null => {
+  const item = all().find((entry) => entry.id === id);
+  if (!item || item.kind !== 'LETTER') return null;
+  const values: Record<string, string> = { ...sampleClaim(0).values, ...own };
+  const facts = {
+    kind: item.kind,
+    zones: sources[item.id]?.published ?? catalogueZones(item),
+    values,
+    mode,
+    address: (values['debiteur.adresse'] ?? '').split('\n'),
+    invoices,
+    reference: values['dossier.reference'] ?? '',
+    title: item.name,
+    ...sampleTables(item.id, 0),
+  };
+  return renderRecovery(facts, ASSETS, highlight).html;
 };
 const onTemplate = (allow: (session: Session) => boolean, resolve: (item: Stored, session: Session, info: Info) => Response | Promise<Response>) =>
   guarded<Info>(allow, (info, session) => {

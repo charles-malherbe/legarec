@@ -1,3 +1,4 @@
+import type { MenuEntry } from '@legarec/platform';
 import type { ThemeChoice } from '@legarec/tokens';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
@@ -94,6 +95,8 @@ export const native = {
   fit: (height: number) => tell('fit', { height }),
   tellWindows: (channel: string) => tell('tell', { channel }),
   contextMenu: (kind: 'text' | 'edit' | 'case' | 'phone' | 'email', key?: string) => tell('context_menu', { kind, key }),
+  /** A menu of the system for what a screen shows; it answers with the line chosen. */
+  choose: (entries: MenuEntry[]) => invoke<string | null>('choose', { entries }),
   currentCall: () => invoke<Call | null>('current_call'),
   takeCall: (answered: boolean) => invoke('take_call', { answered }),
   endCall: () => tell('end_call'),

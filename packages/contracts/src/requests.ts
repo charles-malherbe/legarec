@@ -254,9 +254,20 @@ export const composeBody = z.object({
   delay: z.number().int().min(0).max(90),
   /** Sent by the applications installed before 24/12/2026, read by nobody. */
   months: z.number().int().min(1).max(60).optional(),
-  options: z.object({ table: z.boolean(), pay: z.boolean(), indemnity: z.boolean() }),
+  /** Read by nobody: the letter is its published template (26/12/2026). Sent for the servers that still ask for it. */
+  options: z.object({ table: z.boolean(), pay: z.boolean(), indemnity: z.boolean() }).optional(),
 });
 export const letterDraftBody = z.object({ template: letterTemplate, caseId: id });
+export const letterPreviewBody = z.object({
+  template: letterTemplate,
+  caseId: id,
+  channel: composeChannel,
+  delay: z.number().int().min(0).max(90),
+  /** The values of the case, marked in the page. */
+  highlight: z.boolean(),
+});
+/** By name, creditor, reference or invoice, in the body as every search; or the one case, by its identifier. */
+export const letterRecipientSearch = z.union([z.object({ caseId: id }), z.object({ query: z.string().trim().min(2).max(100) })]);
 
 export const emailDraftBody = z.object({
   id: id.optional(),
@@ -505,6 +516,8 @@ export const REQUEST_BODIES = {
     'POST /interest-rates/removal': interestRateRemoval,
     'POST /documents/compose': composeBody,
     'POST /documents/compose/draft': letterDraftBody,
+    'POST /documents/compose/preview': letterPreviewBody,
+    'POST /documents/compose/recipients': letterRecipientSearch,
     'POST /emails/messages': outgoingMessage,
     'POST /emails/recipients': recipientSearch,
     'POST /emails/ai-subject': emailSubjectAsk,

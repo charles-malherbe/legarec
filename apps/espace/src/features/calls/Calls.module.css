@@ -258,7 +258,7 @@ p.soft {
 }
 .outcome[aria-pressed='true'] {
   border-color: var(--marine);
-  background: var(--bleu-pale);
+  box-shadow: inset 0 0 0 1px var(--marine);
 }
 .outcome[aria-pressed='true'] kbd {
   background: var(--marine);
@@ -303,7 +303,7 @@ p.soft {
   margin: 0;
   padding: var(--sp-2h) var(--sp-3);
   border-radius: var(--r-md);
-  background: var(--bleu-pale);
+  background: var(--surface-3);
   font-size: var(--fs-sm);
 }
 .incoming {

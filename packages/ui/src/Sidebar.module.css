@@ -455,6 +455,8 @@
   font-weight: 400;
 }
 .root[data-desktop] [data-slot='sidebar-menu-button'][data-active='true'] {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
   font-weight: 600;
 }
 .root[data-desktop] [data-slot='sidebar-group-label'] {

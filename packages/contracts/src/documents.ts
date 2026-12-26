@@ -412,6 +412,20 @@ export const composeData = z.object({
     .nullable(),
 });
 export type ComposeData = z.infer<typeof composeData>;
+/** The debtors a letter may go to, beyond the most recent of `composeData` (26/12/2026): by their words, or the case one comes from. */
+export const letterRecipients = z.object({ items: z.array(letterRecipient) });
+export type LetterRecipients = z.infer<typeof letterRecipients>;
+/**
+ * The very letter that would leave for a case (26/12/2026): the published template, written by what writes the PDF. Without
+ * the access code, which the copy of the case never carries either. `refusal`: the rule that keeps it from being written.
+ */
+export const letterPreview = z.object({
+  html: z.string().nullable(),
+  refusal: sendingRefusal.or(z.literal('UNREADABLE_MESSAGE')).nullable(),
+  /** What the letter asks for, in cents: its total. */
+  amount: cents.nullable(),
+});
+export type LetterPreview = z.infer<typeof letterPreview>;
 /** The selection of a grouped sending (Rédiger un courrier): a creditor or all, and how late the oldest invoice is. */
 export const COMPOSE_AGES = ['0-30', '31-60', '60+'] as const;
 export const composeQuery = z.object({

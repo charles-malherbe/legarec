@@ -1,7 +1,7 @@
 import { letterAmount, letterTotals, type LetterRecipient } from '@legarec/contracts';
-import { PUBLIC_DATA } from '@legarec/platform';
+import { PUBLIC_DATA, setNativeHost, type MenuEntry, type NativeHost } from '@legarec/platform';
 import { http, HttpResponse } from 'msw';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { axeViolations, wholeText } from '../../../../../packages/ui/src/testing';
@@ -55,22 +55,21 @@ it('finds the debtor by name, creditor, reference or invoice (19/12/2026)', asyn
   expect(screen.queryByRole('button', { name: /Bâtiplus SAS/ })).toBeNull();
   await userEvent.clear(search);
   await userEvent.type(search, 'personne');
-  expect(screen.getByText('Aucun débiteur ne correspond à cette recherche.')).toBeVisible();
+  expect(await screen.findByText('Aucun débiteur ne correspond à cette recherche.')).toBeVisible();
 });
-it('keeps the 40 € option of a batch whatever the example shown', async () => {
+it('goes through the examples of a batch, without any draft', async () => {
   openAs('cl', '/documents/rediger');
   await userEvent.click(await screen.findByRole('tab', { name: 'Envoi groupé' }));
   for (let index = 0; index < 4; index += 1) await userEvent.click(screen.getByRole('button', { name: 'Destinataire suivant' }));
   expect(screen.getByText('Exemple 5 sur 5')).toBeVisible();
-  expect(screen.getByRole('switch', { name: /indemnité/ })).toBeChecked();
   expect(screen.queryByRole('button', { name: 'Enregistrer le brouillon' })).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: /Générer et envoyer/ }));
-  expect((await inDialog()).getByText('Oui, professionnels seulement')).toBeVisible();
+  expect((await inDialog()).getByText(/débiteurs sélectionnés$/)).toBeVisible();
 });
 it('never sends a clearance certificate for an unpaid case', async () => {
   openAs('cl', '/documents/rediger');
   await userEvent.click(await screen.findByRole('radio', { name: /Attestation de solde/ }));
-  expect(screen.getByText(/n’est pas soldé/)).toBeVisible();
+  expect(screen.getAllByText(/n’est pas soldé/)[0]).toBeVisible();
   expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeDisabled();
   expect((await call('cl', '/documents/compose', { caseIds: ['demo'], template: 'CLEARANCE' })).status).toBe(422);
 });
@@ -117,12 +116,11 @@ it('compares the address with the Sirene register in the confirmation of a regis
   await userEvent.click(screen.getByRole('button', { name: 'Générer et envoyer' }));
   expect((await inDialog()).queryByText('Répertoire Sirene')).toBeNull();
 });
-it('blocks a reminder without a first letter and hides the indemnity for an individual', async () => {
+it('blocks a reminder without a first letter', async () => {
   openAs('cl', '/documents/rediger');
   await userEvent.click(await screen.findByRole('button', { name: /Paul MEUNIER/ }));
   expect(screen.getByText(/Aucun premier courrier/)).toBeVisible();
   expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeDisabled();
-  expect(screen.queryByRole('switch', { name: /indemnité/ })).toBeNull();
   await userEvent.click(screen.getByRole('radio', { name: /Relance amiable/ }));
   // Before the first letter, the friendly reminder leaves by registered letter only (question 83).
   await userEvent.click(screen.getByRole('radio', { name: /^Lettre recommandée avec AR/ }));
@@ -144,9 +142,58 @@ it('shows where the letter goes and sums it up before sending', async () => {
 });
 it('keeps the access code and bank details as placeholders', async () => {
   openAs('cl', '/documents/rediger');
-  await screen.findAllByText('LR-2026-0142');
-  expect(document.body.textContent).toContain('[IBAN DU COMPTE DÉDIÉ]');
-  expect(document.body.textContent).not.toMatch(/KXPM|FR76/);
+  const page = await letterShown();
+  expect(page).toContain('[IBAN DU COMPTE DÉDIÉ]');
+  expect(page).not.toMatch(/KXPM|FR76/);
+});
+/** The page of the letter, as the frame receives it. */
+const letterShown = async () => (await screen.findByTitle<HTMLIFrameElement>(/^Courrier «/)).srcdoc;
+it('shows the very letter written by the API, asked again at each choice, its words never in the address (26/12/2026)', async () => {
+  const asked: Record<string, unknown>[] = [];
+  const addresses: string[] = [];
+  server.events.on('request:start', ({ request }) => {
+    addresses.push(request.url);
+    if (request.url.endsWith('/documents/compose/preview'))
+      void request
+        .clone()
+        .json()
+        .then((body) => asked.push(body as Record<string, unknown>));
+  });
+  openAs('cl', '/documents/rediger');
+  expect(await letterShown()).toContain('Bâtiplus SAS');
+  await userEvent.click(screen.getByRole('button', { name: /Groupe Hélio/ }));
+  await waitFor(async () => expect(await letterShown()).toContain('F-2026-0655'));
+  await userEvent.click(screen.getByRole('button', { name: '15 j' }));
+  await waitFor(() => expect(asked.at(-1)).toMatchObject({ caseId: 'helio', delay: 15, template: 'FORMAL_NOTICE', channel: 'REGISTERED_LETTER' }));
+  expect(addresses.join(' ')).not.toMatch(/helio|H%C3%A9lio/u);
+  server.events.removeAllListeners();
+});
+it('stops a letter the API says cannot leave, with its reason (26/12/2026)', async () => {
+  server.use(http.post('/api/documents/compose/preview', () => HttpResponse.json({ html: null, refusal: 'PROMISE_PENDING', amount: null })));
+  openAs('cl', '/documents/rediger');
+  expect((await screen.findAllByText(/Ce courrier ne peut pas partir : une promesse de paiement/)).length).toBe(2);
+  expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeDisabled();
+});
+it('still sends when the preview cannot be read', async () => {
+  server.use(http.post('/api/documents/compose/preview', () => new HttpResponse(null, { status: 404 })));
+  openAs('cl', '/documents/rediger');
+  expect(await screen.findByText('Aperçu indisponible')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeEnabled();
+});
+it('finds a debtor beyond the most recent ones, by the API (26/12/2026)', async () => {
+  const { items } = (await (await call('cl', '/documents/compose/recipients', { query: 'batiplus' })).json()) as { items: LetterRecipient[] };
+  const first = items[0]!;
+  server.use(http.post('/api/documents/compose/recipients', () => HttpResponse.json({ items: [{ ...first, caseId: 'ancien', name: 'Verrerie Lointaine' }] })));
+  openAs('cl', '/documents/rediger');
+  await userEvent.type(await screen.findByRole('searchbox', { name: 'Rechercher un débiteur' }), 'verrerie');
+  await userEvent.click(await screen.findByRole('button', { name: /Verrerie Lointaine/ }));
+  expect(within(screen.getByRole('region', { name: 'Envoi du courrier' })).getByText(/Verrerie Lointaine/)).toBeVisible();
+});
+it('opens the confirmation with Ctrl+Entrée, and sends nothing by itself', async () => {
+  openAs('cl', '/documents/rediger');
+  await letterShown();
+  await userEvent.keyboard('{Control>}{Enter}{/Control}');
+  expect((await inDialog()).getByRole('button', { name: 'Envoyer' })).toBeVisible();
 });
 it('lists receipts and scopes documents by role', async () => {
   openAs('cl', '/documents');
@@ -534,4 +581,102 @@ it('downloads from the line and opens the case from the debtor (22/12/2026)', as
   expect(list.getByRole('button', { name: 'Télécharger BL-2026-10-02 (contestation).pdf' })).toBeEnabled();
   // Not before the antivirus has read it.
   expect(list.getByRole('button', { name: 'Télécharger Avis de virement 20-11-2026.pdf' })).toBeDisabled();
+});
+it('writes to the debtor of the case one comes from (26/12/2026)', async () => {
+  openAs('cl', '/documents/rediger?dossier=helio');
+  expect(await screen.findByRole('button', { name: /Groupe Hélio/ })).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.click(screen.getByRole('radio', { name: /Relance amiable/ }));
+  expect(within(screen.getByRole('region', { name: 'Envoi du courrier' })).getByText(/Relance amiable · Groupe Hélio/)).toBeVisible();
+});
+it('puts nobody in the place of a debtor the list does not hold', async () => {
+  openAs('cl', '/documents/rediger?dossier=ancien');
+  expect(await screen.findByText(/n’a pas été trouvé parmi vos dossiers/)).toBeVisible();
+  expect(screen.queryByRole('button', { pressed: true, name: /Bâtiplus SAS/ })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Générer le PDF' })).toBeDisabled();
+  await userEvent.click(screen.getByRole('button', { name: /Bâtiplus SAS/ }));
+  expect(screen.queryByText(/n’a pas été trouvé parmi vos dossiers/)).toBeNull();
+  expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeEnabled();
+});
+it('goes from one document to the next with the arrows, the preview following', async () => {
+  openAs('cl', '/documents');
+  const list = within(await screen.findByRole('table', { name: 'Documents' }));
+  const rows = () => list.getAllByRole('button').filter((item) => item.dataset.document);
+  await waitFor(() => expect(rows().length).toBeGreaterThan(2));
+  rows()[0]!.focus();
+  await userEvent.keyboard('{ArrowDown}');
+  expect(rows()[1]).toHaveFocus();
+  expect(rows()[1]).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.keyboard('{End}');
+  expect(rows().at(-1)).toHaveFocus();
+  await userEvent.keyboard('{Home}{ArrowUp}');
+  expect(rows()[0]).toHaveAttribute('aria-pressed', 'true');
+});
+it('takes a file dropped anywhere on the page, once', async () => {
+  openAs('cl', '/documents');
+  const title = await screen.findByRole('heading', { name: 'Documents', level: 1 });
+  const file = new File(['%PDF-1.4'], 'facture.pdf', { type: 'application/pdf' });
+  const carried = { dataTransfer: { files: [file], types: ['Files'] } };
+  fireEvent.dragOver(title, carried);
+  expect(screen.getByText('Relâchez pour ajouter les fichiers')).toBeInTheDocument();
+  fireEvent.drop(title, carried);
+  expect(screen.queryByText('Relâchez pour ajouter les fichiers')).toBeNull();
+  expect(await screen.findByRole('button', { name: 'Importer (1)' })).toBeVisible();
+  // Over the zone, the zone receives it: never twice.
+  const second = new File(['%PDF-1.4 b'], 'facture-2.pdf', { type: 'application/pdf' });
+  fireEvent.drop(screen.getByText('Déposez vos fichiers ici'), {
+    dataTransfer: { files: [second], items: [{ kind: 'file', type: second.type, getAsFile: () => second }], types: ['Files'] },
+  });
+  expect(await screen.findByRole('button', { name: 'Importer (2)' })).toBeVisible();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+it('opens a document with the program of the computer and the menu of the system, in the desktop application (26/12/2026)', async () => {
+  const opened: string[] = [];
+  const menus: MenuEntry[][] = [];
+  let choice = 'open';
+  setNativeHost({
+    send: (path, init) => fetch(`/api${path}`, init),
+    identifier: () => null,
+    openFile: async (_blob, name) => void opened.push(name),
+    menu: async (entries) => {
+      menus.push(entries);
+      return choice;
+    },
+  } as Partial<NativeHost> as NativeHost);
+  try {
+    openAs('cl', '/documents');
+    const list = within(await screen.findByRole('table', { name: 'Documents' }));
+    await waitFor(() => expect(list.getAllByRole('row').length).toBeGreaterThan(2));
+    const line = list.getAllByRole('row').find((row) =>
+      within(row)
+        .queryByRole('button', { name: /^Télécharger/ })
+        ?.matches(':enabled'),
+    )!;
+    const document = within(line)
+      .getAllByRole('button')
+      .find((item) => item.dataset.document)!;
+    fireEvent.contextMenu(within(line).getAllByRole('cell').at(-2)!);
+    await waitFor(() => expect(opened).toHaveLength(1));
+    expect(menus[0]!.map((entry) => entry.label).filter(Boolean)).toEqual(expect.arrayContaining(['Ouvrir', 'Télécharger', 'Voir le dossier du débiteur']));
+    expect(document).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.dblClick(document);
+    await waitFor(() => expect(opened).toHaveLength(2));
+    document.focus();
+    await userEvent.keyboard('{Control>}o{/Control}');
+    await waitFor(() => expect(opened).toHaveLength(3));
+    // On its buttons, a double click opens nothing.
+    choice = 'none';
+    await userEvent.dblClick(list.getAllByRole('columnheader')[0]!);
+    expect(opened).toHaveLength(3);
+    expect(within(screen.getByRole('complementary', { name: 'Aperçu du document' })).getByRole('button', { name: 'Ouvrir' })).toBeEnabled();
+  } finally {
+    setNativeHost(null);
+  }
+});
+it('keeps the browser its own menu, and no « Ouvrir »', async () => {
+  openAs('cl', '/documents');
+  const list = within(await screen.findByRole('table', { name: 'Documents' }));
+  await waitFor(() => expect(list.getAllByRole('row').length).toBeGreaterThan(2));
+  expect(fireEvent.contextMenu(list.getAllByRole('cell')[1]!)).toBe(true);
+  expect(screen.queryByRole('button', { name: 'Ouvrir' })).toBeNull();
 });

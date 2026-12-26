@@ -5846,6 +5846,266 @@
         }
       }
     },
+    "/staff/documents/compose/preview": {
+      "post": {
+        "operationId": "ComposeController_preview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "html": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "refusal": {
+                      "nullable": true,
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "NO_FIRST_LETTER",
+                            "CONTACT_CAP",
+                            "OUTSIDE_HOURS",
+                            "NO_EMAIL",
+                            "NO_ADDRESS",
+                            "INDIVIDUAL",
+                            "NOT_SETTLED",
+                            "CASE_CLOSED",
+                            "FIRM_INCOMPLETE",
+                            "NOT_AVAILABLE",
+                            "UNKNOWN_RECIPIENT",
+                            "CASE_DISPUTED",
+                            "CASE_ON_HOLD",
+                            "DEBTOR_INSOLVENT",
+                            "PLAN_RESPECTED",
+                            "PROMISE_PENDING",
+                            "SERVICE_NOT_READY",
+                            "NO_NEXT_REMINDER",
+                            "REMINDER_PENDING",
+                            "TOO_SOON",
+                            "LEVEL_CHANGED",
+                            "NO_NEXT_INSTALLMENT",
+                            "INSTALLMENT_CHANGED",
+                            "NO_PLAN_PROPOSED",
+                            "ADDRESS_TO_CHECK",
+                            "NOTHING_DUE"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "UNREADABLE_MESSAGE"
+                          ]
+                        }
+                      ]
+                    },
+                    "amount": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "html",
+                    "refusal",
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "documents"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/documents/compose/recipients": {
+      "post": {
+        "operationId": "ComposeController_recipients",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "caseId": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "contact": {
+                            "type": "string"
+                          },
+                          "address": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "creditor": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": "string"
+                          },
+                          "isIndividual": {
+                            "type": "boolean"
+                          },
+                          "settled": {
+                            "type": "boolean"
+                          },
+                          "lastReminder": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "firstLetter": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "reference": {
+                                "type": "string"
+                              },
+                              "date": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              }
+                            },
+                            "required": [
+                              "reference",
+                              "date"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "interest": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "invoices": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "number": {
+                                  "type": "string"
+                                },
+                                "due": {
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                },
+                                "amount": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "number",
+                                "due",
+                                "amount"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "register": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "COMPANY",
+                                  "SOLE_TRADER"
+                                ]
+                              },
+                              "siret": {
+                                "type": "string",
+                                "pattern": "^\\d{14}$"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "siret"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "caseId",
+                          "name",
+                          "contact",
+                          "address",
+                          "creditor",
+                          "reference",
+                          "isIndividual",
+                          "settled",
+                          "lastReminder",
+                          "firstLetter",
+                          "interest",
+                          "invoices",
+                          "register"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "documents"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
     "/staff/documents/compose/draft": {
       "post": {
         "operationId": "ComposeController_draft",
