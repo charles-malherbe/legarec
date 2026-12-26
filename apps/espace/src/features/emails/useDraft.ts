@@ -57,7 +57,6 @@ export function useDraft(on: boolean, initialId: string | undefined, current: Dr
   useEffect(() => {
     if (on) void save(settled);
     // The text at rest alone asks for a saving.
-     
   }, [on, settled]);
   // Another page opened before the text was at rest.
   useEffect(
