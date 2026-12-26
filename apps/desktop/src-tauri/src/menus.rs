@@ -60,7 +60,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
         .separator()
         .items(&[&quiet, &ask_where, &startup])
         .separator()
-        .items(&[&entry(app, "do:update", "Rechercher une mise à jour…")?, &entry(app, "quit", "Quitter Legarec")?])
+        .items(&[&entry(app, "do:lock", "Verrouiller")?, &entry(app, "do:update", "Rechercher une mise à jour…")?, &entry(app, "quit", "Quitter Legarec")?])
         .build()?;
     TrayIconBuilder::with_id(TRAY)
         .icon(tray_picture()?)
@@ -186,6 +186,7 @@ fn bar(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .item(&entry(app, "do:update", "Rechercher une mise à jour…")?)
         .separator()
         .item(&keyed("go:/compte?onglet=preferences", "Préférences…", "Cmd+,")?)
+        .item(&keyed("do:lock", "Verrouiller", "Cmd+L")?)
         .separator()
         .hide_with_text("Masquer Legarec")
         .hide_others_with_text("Masquer les autres")

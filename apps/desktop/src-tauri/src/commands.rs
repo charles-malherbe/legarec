@@ -373,6 +373,11 @@ pub fn toggle_quiet(app: AppHandle) {
 pub fn toggle_startup(app: AppHandle) {
     preferences::toggle_startup(&app);
 }
+/// When this computer locks Legarec: after so many minutes without activity, and with the computer itself.
+#[tauri::command]
+pub fn lock_after(app: AppHandle, minutes: u8, with_computer: bool) {
+    preferences::lock_after(&app, minutes, with_computer);
+}
 
 /// The menu of a right click, that of the system: on a text, in a field, or on a case.
 #[tauri::command]

@@ -1,7 +1,7 @@
-//! « Ne pas déranger » and « Lancer au démarrage ».
+//! « Ne pas déranger », « Lancer au démarrage », and when this computer locks Legarec.
 use crate::{
     menus,
-    state::{App, Preferences, lock},
+    state::{App, LONGEST, Preferences, lock},
 };
 use serde::Serialize;
 use std::{fs, path::PathBuf};
@@ -22,10 +22,16 @@ pub fn read(app: &AppHandle) -> Preferences {
 pub struct Shown {
     pub do_not_disturb: bool,
     pub startup: bool,
+    pub lock_after: u8,
+    pub locks_with_computer: bool,
 }
 
 pub fn shown(app: &AppHandle) -> Shown {
-    Shown { do_not_disturb: lock(&app.state::<App>().preferences).do_not_disturb, startup: app.autolaunch().is_enabled().unwrap_or(false) }
+    let startup = app.autolaunch().is_enabled().unwrap_or(false);
+    let kept = lock(&app.state::<App>().preferences).clone();
+    // A file changed by hand asks for nothing the screens do not offer.
+    let lock_after = if DELAYS.contains(&kept.lock_after) { kept.lock_after } else { LONGEST };
+    Shown { do_not_disturb: kept.do_not_disturb, startup, lock_after, locks_with_computer: kept.locks_with_computer }
 }
 
 fn changed(app: &AppHandle) {
@@ -38,6 +44,15 @@ pub fn toggle_quiet(app: &AppHandle) {
 }
 pub fn toggle_ask_where(app: &AppHandle) {
     keep(app, |preferences| preferences.ask_where = !preferences.ask_where);
+}
+
+/// The delays offered, in minutes: the last one is that of the site.
+const DELAYS: [u8; 4] = [5, 10, 15, LONGEST];
+
+pub fn lock_after(app: &AppHandle, minutes: u8, with_computer: bool) {
+    if DELAYS.contains(&minutes) {
+        keep(app, |preferences| (preferences.lock_after, preferences.locks_with_computer) = (minutes, with_computer));
+    }
 }
 
 /// Never longer than an address, nor anything but one line: it comes back in a field.

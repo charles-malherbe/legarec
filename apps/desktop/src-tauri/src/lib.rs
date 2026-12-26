@@ -7,6 +7,7 @@ mod net;
 mod notices;
 mod phone;
 mod preferences;
+mod presence;
 mod shortcuts;
 mod signals;
 #[cfg(windows)]
@@ -104,6 +105,7 @@ pub fn run() {
             phone::choose_phone_app,
             commands::toggle_quiet,
             commands::toggle_startup,
+            commands::lock_after,
             update::check_update,
             update::download_update,
             update::install_update,
@@ -119,6 +121,7 @@ pub fn run() {
             shortcuts::build(handle);
             windows::build(handle, std::env::args().any(|argument| argument == DISCREET))?;
             signals::watch(handle.clone());
+            presence::watch(handle.clone());
             if let Some(link) = link_of(std::env::args()) {
                 windows::follow(handle, &link);
             }

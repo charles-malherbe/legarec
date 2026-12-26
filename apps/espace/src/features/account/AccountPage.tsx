@@ -43,9 +43,10 @@ import {
   useToast,
 } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { use, useState } from 'react';
 import type { ZodType } from 'zod';
 import { useApi, useChange } from '../../app/data';
+import { HostContext } from '../../app/host';
 import { securityKeysAvailable } from '@legarec/platform';
 import { ApiError } from '../../app/api';
 import { SESSION_KEY, useCurrentUser, useUpdatePreferences } from '../../app/session';
@@ -369,6 +370,7 @@ function Security({ data }: { data: AccountData }) {
       },
     });
   const others = data.sessions.filter((item) => !item.current);
+  const { LockSettings } = use(HostContext);
   return (
     <div className={layout.columns}>
       <div className={layout.wide}>
@@ -419,6 +421,7 @@ function Security({ data }: { data: AccountData }) {
         </Carte>
         <TwoFactor data={data} />
         <UnlockCode data={data} />
+        {LockSettings && <LockSettings code={data.unlockCode.set} />}
       </div>
       <div className={layout.aside}>
         <Carte title="Sessions actives" padding="none">

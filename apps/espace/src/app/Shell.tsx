@@ -256,7 +256,7 @@ export function Shell() {
   const scope = useCreditorScope();
   const updatePreferences = useUpdatePreferences();
   const online = useOnline();
-  const { Frame, pageClassName, ownIncomingCall, quiet } = use(HostContext);
+  const { Frame, pageClassName, ownIncomingCall, quiet, lockAfter } = use(HostContext);
   // The first page first (19/12/2026); the others are fetched two seconds later, in production only.
   useEffect(() => {
     if (!import.meta.env.PROD) return;
@@ -316,6 +316,8 @@ export function Shell() {
     useCallback(() => void (user.unlockCode ? lock() : logout()), [user.unlockCode, lock, logout]),
     // A closed session comes back as nobody: the sign-in page opens.
     useCallback(() => void client.refetchQueries({ queryKey: SESSION_KEY }), [client]),
+    // Sooner on this computer only when the lock screen can open again: nobody is signed out after a few minutes.
+    lockAfter && user.unlockCode ? lockAfter * 60_000 : undefined,
   );
   const goTo = useCallback(
     (letter: string) => {

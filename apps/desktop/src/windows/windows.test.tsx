@@ -13,6 +13,7 @@ import { CasePane } from '../frame/CasePane';
 import { DesktopFrame } from '../frame/DesktopFrame';
 import { hasCasePane } from '../frame/pane';
 import type { Goal } from '../native/bridge';
+import { LockSettings } from '../frame/LockSettings';
 import { SidePane } from '../frame/SidePane';
 import { StatusBar } from '../frame/StatusBar';
 import { WindowControls } from '../frame/WindowControls';
@@ -53,6 +54,41 @@ const openApplication = (path: string) =>
       </HostContext>
     </MemoryRouter>,
   );
+
+describe('the lock of the application (26/12/2026)', () => {
+  const locks = () => screen.findByRole('heading', { name: /verrouillé/u });
+  afterEach(() => state.unlockCodes.clear());
+  it('locks with the computer, once a code is set', async () => {
+    state.unlockCodes.set(currentSession()!.userId, '2580');
+    openApplication('/debiteurs');
+    await screen.findByText(/espace\.legarec\.fr · connecté/u);
+    act(() => say('lock'));
+    expect(await locks()).toBeVisible();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+  it('locks by Ctrl + L', async () => {
+    state.unlockCodes.set(currentSession()!.userId, '2580');
+    openApplication('/debiteurs');
+    await screen.findByText(/espace\.legarec\.fr · connecté/u);
+    await userEvent.keyboard('{Control>}l{/Control}');
+    expect(await locks()).toBeVisible();
+  });
+  it('never signs out with the computer when no code is set, and leads to its choice when asked', async () => {
+    openApplication('/debiteurs');
+    await screen.findByText(/espace\.legarec\.fr · connecté/u);
+    act(() => say('lock'));
+    expect(screen.getByText(/espace\.legarec\.fr · connecté/u)).toBeVisible();
+    act(() => say('do', 'lock'));
+    expect(commands('open_page')).toEqual([{ page: '/compte?onglet=securite' }]);
+  });
+  it('is set on this computer, once a code can open it again', async () => {
+    const { rerender } = render(<LockSettings code={false} />);
+    expect(screen.getByRole('switch')).toBeDisabled();
+    rerender(<LockSettings code />);
+    await userEvent.click(screen.getByRole('switch', { name: /en même temps que l’ordinateur/u }));
+    expect(commands('lock_after')).toEqual([{ minutes: 30, withComputer: false }]);
+  });
+});
 
 describe('the main window', () => {
   it('shows the debtor chosen beside the list, and opens it in its own window', async () => {
