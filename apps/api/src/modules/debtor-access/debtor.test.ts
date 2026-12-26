@@ -533,7 +533,7 @@ describe('the plan proposed to the debtor (question 76)', () => {
       body: { caseId: found.caseId, months: 3, method: 'TRANSFER', expected: before.balance },
       headers: { 'idempotency-key': randomUUID() },
     });
-    expect(asked.status).toBe(204);
+    expect(asked.status).toBe(200);
     // Proposed, without its PDF yet: shown, but nothing to accept.
     const proposed = debtorCase.parse((await asDebtor(cookie, `/cases/${found.caseId}`)).body).plan!;
     expect(proposed).toMatchObject({ acceptedOn: null, total: before.balance, method: 'TRANSFER', fingerprint: null });

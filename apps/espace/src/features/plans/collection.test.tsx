@@ -1,3 +1,4 @@
+import { http, HttpResponse } from 'msw';
 import { planApprovals, splitPlan } from '@legarec/contracts';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -8,7 +9,7 @@ import { resetSettings } from '../../mocks/routes/settings';
 import { call, mockApi, openAs } from '../../testing';
 import { wholeText } from '../../../../../packages/ui/src/testing';
 
-mockApi();
+const server = mockApi();
 beforeEach(resetCollection);
 const inDialog = async () => within(await screen.findByRole('alertdialog'));
 /** Opens the detail of a plan under its row (22/12/2026). */
@@ -116,7 +117,17 @@ describe('payment plans', () => {
     await newPlanFor('Atelier Mistral');
     await userEvent.click(await screen.findByRole('button', { name: 'Proposer au débiteur' }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Envoyer au débiteur' }));
-    expect(await screen.findByText(/Échéancier proposé à .+, en attente de signature\./)).toBeVisible();
+    expect(await screen.findByText(/Échéancier proposé à .+, en attente de signature\. E-mail envoyé au débiteur\./)).toBeVisible();
+  });
+  it('says why the e-mail did not leave, the plan proposed all the same (26/12/2026)', async () => {
+    server.use(http.post('/api/payment-plans', () => HttpResponse.json({ notice: 'INDIVIDUAL' })));
+    openAs('cl', '/echeanciers');
+    await newPlanFor('Atelier Mistral');
+    await userEvent.click(await screen.findByRole('button', { name: 'Proposer au débiteur' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText(/Un e-mail part au débiteur/)).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Envoyer au débiteur' }));
+    expect(await screen.findByText(/Échéancier proposé à .+ L’e-mail au débiteur n’est pas parti : .+particulier\./)).toBeVisible();
   });
 });
 

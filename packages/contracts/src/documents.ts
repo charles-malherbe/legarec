@@ -453,6 +453,13 @@ export const planNotice = (caseId: string) => ({
   options: { table: false, pay: false, indemnity: false },
 });
 
+/**
+ * What became of the e-mail that tells the debtor of the plan just proposed (26/12/2026): `SENT`, or the rule that held it
+ * back (the plan is proposed all the same). Null while the plan still waits for the Responsable or the creditor.
+ */
+export const planProposed = z.object({ notice: z.union([z.literal('SENT'), sendingRefusal]).nullable() });
+export type PlanProposed = z.infer<typeof planProposed>;
+
 /** « Corbeille » of Documents (17/12/2026): a document stays there 30 days, then is erased for good. */
 export const DOCUMENT_TRASH_DAYS = 30;
 export const documentTrashRefusal = z.enum(['NOT_SCANNED', 'COMMUNICATED', 'KEPT_AS_PROOF']);

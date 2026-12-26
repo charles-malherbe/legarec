@@ -382,8 +382,8 @@ export class Plans {
     };
   }
 
-  /** Asked by whoever acts on the case, for the balance shown in the confirmation. */
-  async create(body: { caseId: string; months: number; method: 'CHEQUE' | 'TRANSFER'; expected: number }, today: Day = dayOf(new Date())): Promise<void> {
+  /** Asked by whoever acts on the case, for the balance shown in the confirmation; true when it already waits for its debtor. */
+  async create(body: { caseId: string; months: number; method: 'CHEQUE' | 'TRANSFER'; expected: number }, today: Day = dayOf(new Date())): Promise<boolean> {
     const { tx } = this.database;
     const { dates, amounts } = await this.checked(body.caseId, body.months, body.expected, today);
     try {
@@ -393,6 +393,12 @@ export class Plans {
       if (takenIndex(error) === 'payment_plans_one_open') throw conflict('CHANGED');
       throw error;
     }
+    return this.waitsForDebtor(body.caseId);
+  }
+
+  /** No approval was needed: the debtor may sign it. */
+  private async waitsForDebtor(caseId: string): Promise<boolean> {
+    return (await this.database.tx.paymentPlan.count({ where: { caseId, status: 'WAITING_DEBTOR' } })) > 0;
   }
 
   /** The case is acted on, its balance is the one confirmed, and it may still take a plan. */
@@ -421,11 +427,12 @@ export class Plans {
     id: string,
     body: { months: number; method: 'CHEQUE' | 'TRANSFER'; expected: number; version: number },
     today: Day = dayOf(new Date()),
-  ): Promise<void> {
+  ): Promise<{ caseId: string; proposed: boolean }> {
     const caseId = await this.acted(id);
     const { dates, amounts } = await this.checked(caseId, body.months, body.expected, today);
     await this.database.tx.$queryRaw`
       SELECT app.revise_plan(${id}::uuid, ${body.version}::integer, ${body.method}::payment_method, ${body.expected}::integer, ${amounts}::integer[], ${dates}::date[])`;
+    return { caseId, proposed: await this.waitsForDebtor(caseId) };
   }
 
   /** « Annuler le plan » (17/12/2026): with its reason; PostgreSQL checks who acts and that nothing changed. */

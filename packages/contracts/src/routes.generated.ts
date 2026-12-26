@@ -15232,11 +15232,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        notice: ("SENT" | ("NO_FIRST_LETTER" | "CONTACT_CAP" | "OUTSIDE_HOURS" | "NO_EMAIL" | "NO_ADDRESS" | "INDIVIDUAL" | "NOT_SETTLED" | "CASE_CLOSED" | "FIRM_INCOMPLETE" | "NOT_AVAILABLE" | "UNKNOWN_RECIPIENT" | "CASE_DISPUTED" | "CASE_ON_HOLD" | "DEBTOR_INSOLVENT" | "PLAN_RESPECTED" | "PROMISE_PENDING" | "SERVICE_NOT_READY" | "NO_NEXT_REMINDER" | "REMINDER_PENDING" | "TOO_SOON" | "LEVEL_CHANGED" | "NO_NEXT_INSTALLMENT" | "INSTALLMENT_CHANGED" | "NO_PLAN_PROPOSED" | "ADDRESS_TO_CHECK" | "NOTHING_DUE")) | null;
+                    };
+                };
             };
         };
     };
@@ -15293,11 +15297,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        notice: ("SENT" | ("NO_FIRST_LETTER" | "CONTACT_CAP" | "OUTSIDE_HOURS" | "NO_EMAIL" | "NO_ADDRESS" | "INDIVIDUAL" | "NOT_SETTLED" | "CASE_CLOSED" | "FIRM_INCOMPLETE" | "NOT_AVAILABLE" | "UNKNOWN_RECIPIENT" | "CASE_DISPUTED" | "CASE_ON_HOLD" | "DEBTOR_INSOLVENT" | "PLAN_RESPECTED" | "PROMISE_PENDING" | "SERVICE_NOT_READY" | "NO_NEXT_REMINDER" | "REMINDER_PENDING" | "TOO_SOON" | "LEVEL_CHANGED" | "NO_NEXT_INSTALLMENT" | "INSTALLMENT_CHANGED" | "NO_PLAN_PROPOSED" | "ADDRESS_TO_CHECK" | "NOTHING_DUE")) | null;
+                    };
+                };
             };
         };
     };

@@ -803,7 +803,7 @@ export const collectionHandlers = [
         expiresOn: body.months > 6 ? null : new Date(Date.parse(`${today}T12:00:00Z`) + 15 * 86_400_000).toISOString().slice(0, 10),
       });
       audit(session, `Échéancier proposé en ${body.months} mensualités`);
-      return done();
+      return HttpResponse.json({ notice: body.months > 6 ? null : 'SENT' });
     }),
   ),
   http.put(
@@ -895,7 +895,7 @@ export const collectionHandlers = [
         expiresOn: body.data.months > 6 ? null : new Date(Date.parse(`${today}T12:00:00Z`) + 15 * 86_400_000).toISOString().slice(0, 10),
       });
       audit(session, `Échéancier modifié : nouvelle version en ${body.data.months} mensualités`);
-      return done();
+      return HttpResponse.json({ notice: body.data.months > 6 ? null : 'SENT' });
     }),
   ),
   // Rates of each semester (question 75): read by the team, typed by the Director or the manager on their behalf.

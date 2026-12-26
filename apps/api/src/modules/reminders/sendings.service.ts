@@ -428,6 +428,15 @@ export class SendingsService {
    * promise of payment, which does not hold what answers the debtor (question 218).
    */
   async proposePlan(caseId: string): Promise<void> {
+    const refusal = await this.noticeOfPlan(caseId);
+    if (refusal) throw refused(refusal);
+  }
+
+  /**
+   * The same notice, sent by itself once a plan is proposed (26/12/2026): it never stops the plan. The reason it does not
+   * leave is returned, null when it is queued.
+   */
+  async noticeOfPlan(caseId: string): Promise<SendingRefusal | null> {
     const { tx } = this.database;
     const found = await this.caseOf(caseId);
     if (!found) throw notFound();
@@ -435,10 +444,9 @@ export class SendingsService {
     const rules = await this.rules();
     const stops = (item: Found) => this.ofCase(item, rules.now, 'PAYMENT_PLAN');
     const stopped = stops(found);
-    if (stopped) throw refused(stopped);
-    if (!(await tx.paymentPlan.count({ where: { caseId, status: 'WAITING_DEBTOR' } }))) throw refused('NO_PLAN_PROPOSED');
-    const refusal = (await this.queue([found], rules, () => ({ contactId: found.contacts[0]!.id, template: 'PAYMENT_PLAN' }), stops)).get(found.id);
-    if (refusal) throw refused(refusal);
+    if (stopped) return stopped;
+    if (!(await tx.paymentPlan.count({ where: { caseId, status: 'WAITING_DEBTOR' } }))) return 'NO_PLAN_PROPOSED';
+    return (await this.queue([found], rules, () => ({ contactId: found.contacts[0]!.id, template: 'PAYMENT_PLAN' }), stops)).get(found.id) ?? null;
   }
 
   /**

@@ -93,7 +93,7 @@ describe('the PDF of a receipt', () => {
     const ask = (path: string, body: unknown) => test.call('POST', path, { as: 'developer', body, headers: { 'idempotency-key': randomUUID() } });
     const paid = { method: 'TRANSFER', amount: 30000, receivedOn: today, label: 'VIR GARNIER', reconciled: true };
     expect((await ask(`/staff/cases/${made!.id}/payments`, paid)).status).toBe(204);
-    expect((await ask('/staff/payment-plans', { caseId: made!.id, months: 3, method: 'TRANSFER', expected: 30000 })).status).toBe(204);
+    expect((await ask('/staff/payment-plans', { caseId: made!.id, months: 3, method: 'TRANSFER', expected: 30000 })).status).toBe(200);
     await worker.run();
     // Run with the rights of the Developer, read again, in his own name (19/12/2026): nothing refused.
     expect(
