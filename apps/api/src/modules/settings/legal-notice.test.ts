@@ -18,7 +18,11 @@ it('says nothing of what the firm has not typed, then what it typed, on the thre
   }
   const typed = { siren: '732829320', legalForm: 'SARL au capital de 1 000 €', host: '[NOM DE L’HÉBERGEUR]', iban: 'GB82 WEST 1234 5698 7654 32' };
   for (const [field, value] of Object.entries(typed))
-    await test.database.admin.query('INSERT INTO settings (key, value, updated_by) VALUES ($1, to_jsonb($2::text), $3)', [`firm.cabinet.${field}`, value, test.s.director]);
+    await test.database.admin.query('INSERT INTO settings (key, value, updated_by) VALUES ($1, to_jsonb($2::text), $3)', [
+      `firm.cabinet.${field}`,
+      value,
+      test.s.director,
+    ]);
   for (const path of PATHS) {
     const { body } = await test.call('GET', path);
     expect(body).toMatchObject({ siren: '732829320', legalForm: 'SARL au capital de 1 000 €', host: null, rcs: null });
