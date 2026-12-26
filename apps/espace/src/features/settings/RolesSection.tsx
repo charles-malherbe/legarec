@@ -21,7 +21,7 @@ import {
   type Session,
   directs,
 } from '@legarec/contracts';
-import { Badge, Carte, Droit, Icone, Legende, Matrice, Statut, type IconName } from '@legarec/ui';
+import { Badge, Carte, Droit, Icone, Legende, Matrice, Statut, lignesEgales, type IconName } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import type { z } from 'zod';
 import { useApi } from '../../app/data';
@@ -77,7 +77,7 @@ function Overview({ user, counts }: { user: Session; counts: Partial<Record<Role
       actionVariant="link"
     >
       <div className={css.overview}>
-        <ul className={css.roles}>
+        <ul ref={lignesEgales} className={css.roles}>
           {ROLES.map((role) => {
             const count = counts?.[role];
             return (

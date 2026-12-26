@@ -31,6 +31,7 @@
 }
 /* The whole line is the link: its gutters are inside it. */
 .item:has(> .link) {
+  align-items: stretch;
   padding: 0;
 }
 .link {
@@ -147,6 +148,7 @@
 /* A row to pick: the button is the whole of it, its gutters inside. */
 .pick {
   flex-wrap: nowrap;
+  align-items: stretch;
   padding: 0;
 }
 .pick:first-child {

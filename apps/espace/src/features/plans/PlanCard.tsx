@@ -13,7 +13,7 @@ import {
   todayInParis,
   type PaymentPlan,
 } from '@legarec/contracts';
-import { Faits, Alerte, Badge, Bouton, Carte, Progression, useConfirm, useToast, type Tone } from '@legarec/ui';
+import { Faits, Alerte, Badge, Bouton, Carte, Progression, useConfirm, useToast, lignesEgales, type Tone } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { useApi, useChange } from '../../app/data';
@@ -237,7 +237,7 @@ export function PlanDetail({ plan, onRevise, refusal: kept, onRefusal, inList }:
     </div>
   );
   const installments = (
-    <ol className={css.installments} aria-label="Mensualités">
+    <ol ref={lignesEgales} className={css.installments} aria-label="Mensualités">
       {plan.installments.map((item) => {
         const badge = installmentBadge(item, today);
         return (

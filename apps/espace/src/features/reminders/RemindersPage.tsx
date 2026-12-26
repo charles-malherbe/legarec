@@ -27,6 +27,7 @@ import {
   useToast,
   type Tone,
   BoutonLibre,
+  lignesEgales,
 } from '@legarec/ui';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/react/daygrid';
@@ -404,7 +405,7 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
             {ofDay.length === 0 ? (
               <p className={layout.body}>Aucune relance prévue ce jour-là.</p>
             ) : (
-              <ul className={`${layout.list} ${layout.stack}`}>
+              <ul ref={lignesEgales} className={`${layout.list} ${layout.stack}`}>
                 {ofDay.map((item) => (
                   <li key={item.id} className={css.item} {...ligneCliquable}>
                     <span className={layout.between}>
