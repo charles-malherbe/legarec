@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { lignesEgales } from './lignesEgales';
 import css from './Matrice.module.css';
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from './shadcn/table';
 import type { LayoutProps } from './types';
@@ -41,7 +42,7 @@ export interface MatriceProps extends LayoutProps {
 export function Matrice({ caption, hideCaption, rowHeader, columns, groups, highlight, layout }: MatriceProps) {
   return (
     <div className={css.root} style={layout}>
-      <Table className={css.table} container={{ role: 'group', 'aria-label': caption, tabIndex: 0, className: css.scroll }}>
+      <Table ref={lignesEgales} className={css.table} container={{ role: 'group', 'aria-label': caption, tabIndex: 0, className: css.scroll }}>
         <TableCaption className={hideCaption ? css.hidden : css.caption}>{caption}</TableCaption>
         <TableHeader>
           <TableRow>
@@ -63,7 +64,7 @@ export function Matrice({ caption, hideCaption, rowHeader, columns, groups, high
         </TableHeader>
         {groups.map((group) => (
           <TableBody key={group.key}>
-            <TableRow className={css.group}>
+            <TableRow data-free className={css.group}>
               <TableHead scope="rowgroup" colSpan={columns.length + 1}>
                 <span>{group.title}</span>
               </TableHead>

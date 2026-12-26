@@ -1,5 +1,5 @@
 import { caseDetail, type CaseDetail, formatDate, INVOICE_STATE_LABELS, invoiceReferenceText } from '@legarec/contracts';
-import { Bulle, EtatListe, Identifiant, Pastille } from '@legarec/ui';
+import { Bulle, EtatListe, Identifiant, Pastille, lignesEgales } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -44,7 +44,7 @@ export function InvoicesBubble({ caseId, name, label, creditorRefs = {} }: Invoi
     <Bulle label={label} ariaLabel={`${label} de ${name}`} title={`Factures de ${name}`} onOpenChange={setOpen}>
       {data ? (
         <>
-          <ul className={css.invoiceList}>
+          <ul ref={lignesEgales} className={css.invoiceList}>
             {data.invoices.map((invoice) => (
               <li key={invoice.id}>
                 <span className={layout.text}>
