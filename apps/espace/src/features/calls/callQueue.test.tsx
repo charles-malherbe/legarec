@@ -9,6 +9,8 @@ import { mockApi, openAs } from '../../testing';
 vi.mock('@legarec/platform', async (original) => ({ ...(await original<object>()), startCall: vi.fn(), openExternal: vi.fn() }));
 mockApi();
 beforeEach(() => {
+  // Wide enough for the queue to be open.
+  window.innerWidth = 1440;
   resetCalls();
   resetCases();
   vi.mocked(startCall).mockClear();

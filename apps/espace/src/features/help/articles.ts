@@ -2205,7 +2205,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['recherche-et-raccourcis', 'agenda-des-relances'],
-    updated: '2026-12-26',
+    updated: '26/12/2026',
   },
   {
     slug: 'repondre-aux-e-mails',
