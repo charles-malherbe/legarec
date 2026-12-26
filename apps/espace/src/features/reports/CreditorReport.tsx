@@ -47,7 +47,7 @@ export function CreditorReport({ creditor, creditorName }: { creditor: string; c
   return (
     <Carte
       title="Rapport rédigé au créancier"
-      description="Synthèse, actions menées, points d’attention et recommandations du mois, joints au rapport mensuel de son espace une fois envoyés."
+      info="Synthèse, actions menées, points d’attention et recommandations du mois, joints au rapport mensuel de son espace une fois envoyés."
     >
       <div className={layout.stack}>
         <Champ label="Mois du rapport" type="select" value={month} options={months} onChange={setMonth} />

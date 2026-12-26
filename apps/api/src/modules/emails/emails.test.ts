@@ -230,6 +230,10 @@ describe('the messages of a collaborator', () => {
     };
     // The contacts of the cases acted on only: never the debtor of a case of B.
     expect((await search('debiteur')).map((item) => [item.kind, item.email, item.caseId])).toEqual([['DEBTOR', DEBTOR, test.s.cases.ofA]]);
+    // By the SIRET too, however it is typed: what a case is told by on every screen (26/12/2026).
+    await rows("UPDATE cases SET debtor_siret = '73282932000074' WHERE id = $1", [test.s.cases.ofA]);
+    expect(await search('732 829 320')).toEqual([expect.objectContaining({ caseId: test.s.cases.ofA, siret: '73282932000074' })]);
+    await rows('UPDATE cases SET debtor_siret = NULL WHERE id = $1', [test.s.cases.ofA]);
     expect(await search('creancier-a')).toEqual([
       expect.objectContaining({ kind: 'CREDITOR', email: 'compta@creancier-a.example', caseId: null, creditorId: test.s.creditorA }),
     ]);
@@ -319,7 +323,7 @@ describe('the messages of a collaborator', () => {
     expect(saved.status).toBe(200);
     const { id } = saved.body as { id: string };
     expect((await inbox()).drafts).toEqual([
-      expect.objectContaining({ id, subject: 'Brouillon', recipient: { name: 'Débiteur UN', reference: 'LGR-2026-00001' } }),
+      expect.objectContaining({ id, subject: 'Brouillon', recipient: { name: 'Débiteur UN', reference: 'LGR-2026-00001', siret: null } }),
     ]);
     expect((await call('officerA', 'POST', '/drafts', { id, to: DEBTOR, subject: 'Brouillon 2', text: 'À finir', caseId: null })).body).toEqual({ id });
     expect((await inbox()).drafts).toEqual([expect.objectContaining({ id, subject: 'Brouillon 2', caseId: null, recipient: null })]);

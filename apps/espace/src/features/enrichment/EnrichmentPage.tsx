@@ -79,7 +79,8 @@ function SendFile() {
   return (
     <Carte
       title="Compléter un fichier"
-      description="La première ligne porte les titres des colonnes. Il faut au moins une société, un SIREN, un SIRET, un site web, un e-mail ou un téléphone. Rien de ce que contient le fichier n’est remplacé."
+      description="La première ligne porte les titres des colonnes."
+      info="Il faut au moins une société, un SIREN, un SIRET, un site web, un e-mail ou un téléphone. Rien de ce que contient le fichier n’est remplacé."
     >
       <div className={layout.stack}>
         <DepotFichiers

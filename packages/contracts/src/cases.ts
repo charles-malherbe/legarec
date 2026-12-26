@@ -245,6 +245,8 @@ export const caseExchangesQuery = z.object({
 export const caseExchangeItem = exchange.extend({
   caseId: z.string(),
   reference: z.string(),
+  /** Shown before the number of the case (`caseLabel`); null for a person. */
+  siret: z.string().nullable().optional(),
   debtor: z.string(),
   isIndividual: z.boolean(),
   creditor: z.string(),

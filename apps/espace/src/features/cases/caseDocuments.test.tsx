@@ -6,6 +6,7 @@ import { axeViolations } from '../../../../../packages/ui/src/testing';
 import { resetDocuments } from '../../mocks/routes/documents';
 import { setAccount } from '../../mocks/state';
 import { call, mockApi, openAs } from '../../testing';
+import { wholeText } from '../../../../../packages/ui/src/testing';
 
 mockApi();
 // A file dropped by a test is gone for the next one.
@@ -52,7 +53,7 @@ describe('files dropped in a case', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Déposer (2)' }));
     const dialog = within(await screen.findByRole('alertdialog'));
     expect(dialog.getByText('Déposer 2 fichiers dans ce dossier ?')).toBeVisible();
-    expect(dialog.getByText('Bâtiplus SAS · LGR-2026-00142')).toBeVisible();
+    expect(dialog.getByText(wholeText('Bâtiplus SAS · SIRET 512 334 871 00088'))).toBeVisible();
     expect(dialog.getByText('facture-0745.pdf · 1 Ko')).toBeVisible();
     expect(dialog.getByText('bon-de-livraison.png · 1 Ko')).toBeVisible();
     await userEvent.click(dialog.getByRole('button', { name: 'Déposer' }));

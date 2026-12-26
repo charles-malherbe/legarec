@@ -8,8 +8,9 @@ import {
   type CaseExchangeItem,
   type CaseExchangeList,
   type DeliveryGroup,
+  caseLabel,
 } from '@legarec/contracts';
-import { Badge, Bouton, PageHeader, Pagination, Tableau, Toolbar, useDebouncedValue } from '@legarec/ui';
+import { Badge, Bouton, PageHeader, Pagination, Tableau, Toolbar, useDebouncedValue, TexteIdentifiants } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { TexteSuivi } from '../../shared/TexteSuivi';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -225,7 +226,9 @@ export function LettersPage() {
                 <Link className={layout.link} to={`/debiteurs/${row.caseId}?onglet=echanges`}>
                   {row.debtor}
                 </Link>
-                <span className={`${layout.hint} ${css.letterReference}`}>{row.reference}</span>
+                <span className={`${layout.hint} ${css.letterReference}`}>
+                  <TexteIdentifiants text={caseLabel(row.siret, row.reference)} />
+                </span>
                 <span className={layout.hint}>{row.creditor}</span>
               </span>
             ),

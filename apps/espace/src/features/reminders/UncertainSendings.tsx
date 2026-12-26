@@ -1,5 +1,5 @@
-import { companyName, formatDate, UNCERTAIN_SETTLE_DAYS, uncertainSendings, type UncertainSendings as Items } from '@legarec/contracts';
-import { AffichageCompact, Avis, Bouton, Carte, useConfirm, useToast } from '@legarec/ui';
+import { companyName, formatDate, UNCERTAIN_SETTLE_DAYS, uncertainSendings, type UncertainSendings as Items, caseLabel } from '@legarec/contracts';
+import { AffichageCompact, Avis, Bouton, Carte, useConfirm, useToast, TexteIdentifiants } from '@legarec/ui';
 import { use } from 'react';
 import { Link } from 'react-router';
 import { useApi, useChange } from '../../app/data';
@@ -43,7 +43,7 @@ export function UncertainSendings() {
       confirmLabel: sent ? 'Noter comme parti' : 'Noter comme non parti',
       details: [
         { k: 'Débiteur', v: companyName(item.debtor) },
-        { k: 'Dossier', v: item.reference },
+        { k: 'Dossier', v: caseLabel(item.siret, item.reference) },
         { k: 'Envoi', v: stepOf(item) },
         { k: 'Prestataire', v: providerOf(item) },
         { k: 'Demandé le', v: formatDate(item.askedAt.slice(0, 10)) },
@@ -60,8 +60,8 @@ export function UncertainSendings() {
       {data.items.map((item) => (
         <li key={item.id}>
           <span className={layout.grow}>
-            <Link to={`/debiteurs/${item.caseId}`}>{companyName(item.debtor)}</Link> · {item.reference} · {stepOf(item)} · demandé le{' '}
-            {formatDate(item.askedAt.slice(0, 10))}
+            <Link to={`/debiteurs/${item.caseId}`}>{companyName(item.debtor)}</Link> · <TexteIdentifiants text={caseLabel(item.siret, item.reference)} /> ·{' '}
+            {stepOf(item)} · demandé le {formatDate(item.askedAt.slice(0, 10))}
           </span>
           <Bouton
             variant="secondary"

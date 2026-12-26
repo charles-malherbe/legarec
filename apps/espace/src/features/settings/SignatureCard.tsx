@@ -115,7 +115,7 @@ export function SignatureCard() {
   return (
     <Carte
       title="Signature des courriers"
-      description="Le Directeur signataire signe les devis, les factures et les courriers. Une seule image de signature vaut pour tous les Directeurs ; sans elle, les courriers sont signés « Service recouvrement »."
+      info="Le Directeur signataire signe les devis, les factures et les courriers. Une seule image de signature vaut pour tous les Directeurs ; sans elle, les courriers sont signés « Service recouvrement »."
     >
       <div className={layout.stack}>
         {!signer ? (

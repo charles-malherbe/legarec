@@ -1,4 +1,4 @@
-import { caseList, formatCents, type CaseListItem } from '@legarec/contracts';
+import { caseList, formatCents, type CaseListItem, caseLabel } from '@legarec/contracts';
 import { Alerte, Bouton, Champ, ChoixCartes, EtatListe, FenetreModale, useDebouncedValue } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -79,7 +79,7 @@ export function NewPlanDialog({
               options={shown.map((item) => ({
                 value: item.id,
                 label: item.name,
-                hint: `${item.reference} · ${item.creditor} · ${formatCents(item.amount, { decimals: 'never' })}${late(item)}`,
+                hint: `${caseLabel(item.identifier, item.reference)} · ${item.creditor} · ${formatCents(item.amount, { decimals: 'never' })}${late(item)}`,
               }))}
               onChange={setChosen}
             />

@@ -226,6 +226,7 @@ export const callHandlers = [
                 company: 'Bâtiplus SAS',
                 phone: '04 72 18 45 90',
                 reference: 'LGR-2026-00142',
+                siret: '51233487100088',
                 creditor: 'Matériaux Delta',
                 last: 'Dernier échange : demande d’échéancier par e-mail ce matin, 10:24',
               }

@@ -765,7 +765,7 @@ describe('my account', () => {
     expect(await screen.findByLabelText('Prénom', {}, { timeout: 5000 })).toHaveAttribute('readonly');
     expect(screen.getByLabelText('Nom')).toHaveAttribute('readonly');
     // What remains mine to change: my personal mobile.
-    expect(screen.getByLabelText(/Mobile personnel/)).not.toHaveAttribute('readonly');
+    expect(screen.getByRole('textbox', { name: /Mobile personnel/ })).not.toHaveAttribute('readonly');
   });
   it('opens on my profile, and from the menu of the account on any tab (05/12/2026)', async () => {
     setAccount('cl');

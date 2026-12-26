@@ -13,6 +13,7 @@ import {
   type CaseStatus,
   type CreditorDetail,
   directs,
+  caseLabel,
 } from '@legarec/contracts';
 import {
   LigneChiffres,
@@ -265,14 +266,12 @@ export function CreditorPage() {
                           <Link to={`/debiteurs/${row.id}`} className={layout.strong}>
                             {debtorName(row)}
                           </Link>
-                          {/* Three lines (14/12/2026): the name, our reference, then the SIRET, what the creditor knows the
-                              company by (06/12/2026). */}
-                          <span className={layout.hint}>{row.reference}</span>
-                          {row.identifier && (
-                            <span className={layout.hint}>
-                              <TexteIdentifiants text={row.identifier} />
-                            </span>
-                          )}
+                          {/* The name, then the SIRET, what the creditor knows the company by (06/12/2026); the number of the case
+                              for a person, or while the SIRET is missing (26/12/2026). */}
+                          <span className={layout.hint}>
+                            <TexteIdentifiants text={caseLabel(row.identifier, row.reference)} />
+                          </span>
+                          {row.identifier && caseLabel(row.identifier, '') === '' && <span className={layout.hint}>{row.identifier}</span>}
                         </span>
                       ),
                     },

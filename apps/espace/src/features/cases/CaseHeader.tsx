@@ -74,10 +74,11 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
         <h1>{debtorName}</h1>
         <p className={layout.recordSub}>
           <Badge label={data.daysLate === null ? data.statusLabel : `${data.statusLabel} · ${data.daysLate} j`} tone={STATUS_TONE[data.status]} />
-          <span className={layout.piece}>{data.reference}</span>
+          {/* The SIRET, then the number of the case, small: what the letters and the transfers carry (26/12/2026). */}
           <span className={layout.piece}>
             <TexteIdentifiants text={identifier} />
           </span>
+          <span className={layout.piece}>Dossier {data.reference}</span>
         </p>
         {data.canAct && (
           <div className={layout.recordActions}>

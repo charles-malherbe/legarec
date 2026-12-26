@@ -127,10 +127,13 @@ describe('help before signing in', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Connexion à l’espace Legarec' })).toBeVisible();
   });
 
-  it('opens the page of the applications at /app without signing in (24/12/2026)', async () => {
-    open('/app');
+  it('opens the page of the applications at /app without signing in, one link away from the sign-in (26/12/2026)', async () => {
+    open('/connexion');
+    await userEvent.click(await screen.findByRole('link', { name: 'Télécharger l’application' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Applications Legarec' })).toBeVisible();
-    expect(screen.getByText('espace.legarec.fr/app')).toBeVisible();
+    expect(await axeViolations(document.body)).toEqual([]);
+    await userEvent.click(screen.getByRole('link', { name: 'Retour à la connexion' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Connexion à l’espace Legarec' })).toBeVisible();
   });
 
   it('is the same page typed by hand, signed in or not', async () => {

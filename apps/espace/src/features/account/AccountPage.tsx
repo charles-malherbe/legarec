@@ -228,21 +228,21 @@ function Profile({ data }: { data: AccountData }) {
                 label="Identifiant"
                 value={user.login ?? 'Aucun'}
                 readOnly
-                help="Pour vous connecter, avec votre mot de passe ; votre adresse e-mail fonctionne aussi. Modifiable par qui gère l’équipe."
+                info="Pour vous connecter, avec votre mot de passe ; votre adresse e-mail fonctionne aussi. Modifiable par qui gère l’équipe."
               />
               <Champ label="Fonction" value={ROLE_LABELS[user.role]} readOnly />
               <Champ
                 label="Poste 3CX"
                 value={user.extension ?? 'Aucun'}
                 readOnly
-                help="Modifiable par le Développeur. Le renvoi vers le mobile se règle dans 3CX."
+                info="Modifiable par le Développeur. Le renvoi vers le mobile se règle dans 3CX."
               />
               <ChampTelephone
                 label="Mobile personnel"
                 optional
                 value={mobile}
                 error={errors.personalMobile}
-                help="Vu par vous, les Directeurs et le Responsable du recouvrement ; jamais par un créancier ni un débiteur. Aucun SMS n’y part. Effacé quand le compte est désactivé."
+                info="Vu par vous, les Directeurs et le Responsable du recouvrement ; jamais par un créancier ni un débiteur. Aucun SMS n’y part. Effacé quand le compte est désactivé."
                 onChange={setMobile}
               />
             </div>
@@ -262,7 +262,7 @@ function Profile({ data }: { data: AccountData }) {
         {user.role !== 'DEVELOPER' && (
           <Carte
             title="Absence et remplacement"
-            description="Pendant votre absence, votre remplaçant reçoit des notifications neutres, sans accès à vos dossiers ; le Responsable peut les réattribuer."
+            info="Pendant votre absence, votre remplaçant reçoit des notifications neutres, sans accès à vos dossiers ; le Responsable peut les réattribuer."
           >
             <form
               className={layout.stack}
@@ -680,7 +680,7 @@ function Notifications({ data }: { data: AccountData }) {
   return (
     <Carte
       title="Préférences de notification"
-      description="Choisissez comment être prévenu pour chaque événement. Seuls vos créanciers sont concernés."
+      info="Choisissez comment être prévenu pour chaque événement. Seuls vos créanciers sont concernés."
       padding="none"
     >
       {data.notifications.length === 0 ? (

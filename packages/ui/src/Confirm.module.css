@@ -8,7 +8,9 @@
   justify-content: center;
   padding: var(--sp-4);
   background: var(--overlay);
+  animation: veil 0.16s ease-out;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .dialog {
   width: 100%;
@@ -19,6 +21,16 @@
   box-shadow: var(--shadow-lg);
   color: var(--text);
   animation: in 0.16s ease-out;
+}
+@keyframes veil {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes up {
+  from {
+    transform: translateY(24px);
+  }
 }
 @keyframes in {
   from {
@@ -116,4 +128,33 @@
   margin-right: auto;
   font-size: var(--fs-xs);
   color: var(--text-3);
+}
+/* A phone: the window comes up from the bottom, as wide as the screen, within reach of the thumb (26/12/2026). */
+@media (max-width: 639px) {
+  .overlay {
+    align-items: flex-end;
+    padding: var(--sp-8) 0 0;
+  }
+  .dialog.dialog {
+    max-width: none;
+    border-width: 1px 0 0;
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation-name: up;
+  }
+  /* The buttons one under the other, the one that acts first; no « Échap » without a keyboard. */
+  .foot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    padding: var(--sp-4) var(--sp-5) var(--sp-5);
+  }
+  .hint {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .dialog.dialog {
+    animation: none;
+  }
 }

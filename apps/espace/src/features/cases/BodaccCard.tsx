@@ -76,6 +76,7 @@ export function BodaccCard({ data }: { data: Pick<CaseDetail, 'id' | 'bodacc'> }
     <Carte
       title="Score de risque"
       description="Score BODACC et annonces légales de l’entreprise"
+      info="Risque de ne pas recouvrer la créance d’après le BODACC : 0 = aucun signe, 100 = risque maximal."
       {...(bodacc.canRefresh ? { actionLabel: 'Actualiser', actionLoading: asked, onAction: () => void refresh() } : {})}
     >
       <div className={css.stack}>
@@ -115,7 +116,7 @@ export function BodaccCard({ data }: { data: Pick<CaseDetail, 'id' | 'bodacc'> }
           <BodaccScore bodacc={bodacc} />
         )}
         <span className={layout.hint}>
-          Risque de ne pas recouvrer la créance d’après le BODACC : 0 = aucun signe, 100 = risque maximal. Indicatif, aucune décision automatique.
+          Indicatif, aucune décision automatique.
           {bodacc.checkedAt && ` Lu le ${formatDate(day(bodacc.checkedAt))} à ${time.format(new Date(bodacc.checkedAt))}.`}
         </span>
       </div>

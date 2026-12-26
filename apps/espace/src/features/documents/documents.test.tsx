@@ -451,12 +451,12 @@ it('files a document « À classer » in an open case one acts on, after a confi
   await userEvent.click(await screen.findByRole('button', { name: 'Rattacher à un dossier' }));
   await userEvent.type(screen.getByRole('searchbox', { name: 'Dossier' }), 'Bâtiplus');
   const offered = await screen.findByRole('list', { name: 'Dossiers proposés' });
-  expect(within(offered).getByText(wholeText('SIRET 512 334 871 00088 · Matériaux Delta · LGR-2026-00142'))).toBeVisible();
+  expect(within(offered).getByText(wholeText('SIRET 512 334 871 00088 · Matériaux Delta'))).toBeVisible();
   expect(await axeViolations(container)).toEqual([]);
   await userEvent.click(within(offered).getByRole('button', { name: 'Rattacher à Bâtiplus SAS' }));
   const dialog = within(await screen.findByRole('alertdialog', { name: 'Rattacher ce document au dossier Bâtiplus SAS ?' }));
   expect(dialog.getByText('PV saisie-attribution – Transports Lemaire.pdf')).toBeVisible();
-  expect(dialog.getByText('Bâtiplus SAS · LGR-2026-00142')).toBeVisible();
+  expect(dialog.getByText(wholeText('Bâtiplus SAS · SIRET 512 334 871 00088'))).toBeVisible();
   await userEvent.click(dialog.getByRole('button', { name: 'Rattacher' }));
   expect(await screen.findByText('Document rattaché au dossier Bâtiplus SAS.')).toBeVisible();
   // Filed: the detail leads to its case, and offers no other.

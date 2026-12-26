@@ -47,49 +47,19 @@ export const PORTAILS: Record<Portail, { domain: string; kicker: string; headlin
   },
 };
 const PILLS = ['Données hébergées en France', 'Conforme RGPD'];
-export interface PagePresentationProps {
-  children: ReactNode;
-  kicker: string;
-  headline: ReactNode;
-  features: Feature[];
-  /** The first one has the padlock. */
-  pills?: string[];
-  /** A picture beside the features, on a wide screen only. */
-  visual?: ReactNode;
-  /** Cards rather than a form: a wider column. */
-  wide?: boolean;
-  /** Beside the display buttons, at the top right. */
-  tools?: ReactNode;
-  footer: ReactNode;
-}
-/** `help`: false on the help page itself. */
-export function PageConnexion({ children, help = true }: { children: ReactNode; help?: boolean }) {
+/** `help`: false on the help page itself. `pills`: what is said at the foot of the presentation, the first one with the padlock. */
+export function PageConnexion({ children, help = true, pills = PILLS }: { children: ReactNode; help?: boolean; pills?: string[] }) {
   const portal = PORTAILS[useContext(PortailContext)];
-  return (
-    <PagePresentation
-      kicker={portal.kicker}
-      headline={portal.headline}
-      features={portal.features}
-      tools={
-        help && (
-          <>
-            <span>Besoin d&apos;aide ?</span> <Link to={portal.help.href}>{portal.help.label}</Link>
-          </>
-        )
-      }
-      footer={<PiedDePage variant="integre" note="Blocage 15 min après 5 échecs · Déconnexion après 30 min d'inactivité" />}
-    >
-      {children}
-    </PagePresentation>
+  const tools = help && (
+    <>
+      <span>Besoin d&apos;aide ?</span> <Link to={portal.help.href}>{portal.help.label}</Link>
+    </>
   );
-}
-/** The two sides of the public screens: what Legarec offers on the left, what to do on the right (sign-in, Android application). */
-export function PagePresentation({ children, kicker, headline, features, pills = PILLS, visual, wide, tools, footer }: PagePresentationProps) {
   // Display choices are remembered on the device before login (no session yet), then kept in the profile.
   const [shown, show] = useAffichageAppareil();
   if (nativeHost())
     return (
-      <PageApplication kicker={kicker} wide={wide} tools={tools}>
+      <PageApplication kicker={portal.kicker} tools={tools}>
         {children}
       </PageApplication>
     );
@@ -97,14 +67,14 @@ export function PagePresentation({ children, kicker, headline, features, pills =
     <div data-brand className={css.root}>
       <section aria-label="Présentation" className={css.intro} data-dark>
         <Marque size="lg" />
-        <div className={css.pitch} data-visual={visual ? true : undefined}>
+        <div className={css.pitch}>
           <div className={css.headline}>
-            <span className={css.kicker}>{kicker}</span>
+            <span className={css.kicker}>{portal.kicker}</span>
             {/* The title of the page is the one of the form (h1); this line presents the portal. */}
-            <p className={css.tagline}>{headline}</p>
+            <p className={css.tagline}>{portal.headline}</p>
           </div>
           <ul className={css.features}>
-            {features.map((item) => (
+            {portal.features.map((item) => (
               <li key={item.title}>
                 <span className={css.featureIcon}>
                   <Icone icon={item.icon} size={18} color="var(--or)" />
@@ -116,7 +86,6 @@ export function PagePresentation({ children, kicker, headline, features, pills =
               </li>
             ))}
           </ul>
-          {visual && <div className={css.visual}>{visual}</div>}
         </div>
         <div className={css.pills}>
           {pills.map((pill, index) => (
@@ -127,18 +96,16 @@ export function PagePresentation({ children, kicker, headline, features, pills =
           ))}
         </div>
       </section>
-      <AnnonceDePage section={kicker} />
+      <AnnonceDePage section={portal.kicker} />
       <main className={css.side}>
         <div className={css.tools}>
           <BoutonsAffichage value={shown} onChange={show} />
           {tools}
         </div>
         <div className={css.center}>
-          <div className={css.form} data-wide={wide || undefined}>
-            {children}
-          </div>
+          <div className={css.form}>{children}</div>
         </div>
-        {footer}
+        <PiedDePage variant="integre" note="Blocage 15 min après 5 échecs · Déconnexion après 30 min d'inactivité" />
       </main>
     </div>
   );
@@ -148,7 +115,7 @@ export function PagePresentation({ children, kicker, headline, features, pills =
  * The desktop application (24/12/2026; 25/12/2026, « Améliorer l'interface de connexion »): what is asked, in the frame of
  * the lock screen, without the presentation nor the foot of a site. The keyboard is in the first empty field from the start.
  */
-function PageApplication({ children, kicker, wide, tools }: Pick<PagePresentationProps, 'children' | 'kicker' | 'wide' | 'tools'>) {
+function PageApplication({ children, kicker, tools }: { children: ReactNode; kicker: string; tools: ReactNode }) {
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
     const fields = main.current?.querySelectorAll<HTMLInputElement>('form input:not([type=checkbox], [type=radio])') ?? [];
@@ -157,7 +124,7 @@ function PageApplication({ children, kicker, wide, tools }: Pick<PagePresentatio
   return (
     <CadreMarine>
       <AnnonceDePage section={kicker} />
-      <div className={cadre.place} data-wide={wide || undefined}>
+      <div className={cadre.place}>
         <main ref={main} className={cadre.panel}>
           {children}
         </main>

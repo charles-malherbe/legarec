@@ -21,6 +21,7 @@ export class UncertainSendingsService {
         id: string;
         case_id: string;
         reference: string;
+        siret: string | null;
         debtor: string;
         level: number | null;
         channel: 'EMAIL' | 'REGISTERED_LETTER';
@@ -28,7 +29,7 @@ export class UncertainSendingsService {
         created_at: Date;
       }[]
     >`
-      SELECT s.id, s.case_id, c.reference, d.name AS debtor, s.level, s.channel::text AS channel, s.template, s.created_at
+      SELECT s.id, s.case_id, c.reference, c.debtor_siret AS siret, d.name AS debtor, s.level, s.channel::text AS channel, s.template, s.created_at
       FROM sendings s JOIN cases c ON c.id = s.case_id JOIN debtors d ON d.id = c.debtor_id
       WHERE s.status = 'UNCERTAIN' AND s.channel IN ('EMAIL', 'REGISTERED_LETTER') AND s.created_at <= now() - make_interval(hours => ${UNCERTAIN_BLOCK_HOURS}::int)
         AND c.anonymized_at IS NULL AND app.can_act_on_case(c.officer_id)
@@ -38,6 +39,7 @@ export class UncertainSendingsService {
         id: row.id,
         caseId: row.case_id,
         reference: row.reference,
+        siret: row.siret,
         debtor: row.debtor,
         channel: row.channel,
         level: row.level,
