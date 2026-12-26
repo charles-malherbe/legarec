@@ -114,7 +114,8 @@ export function ReglagesAffichage({ value, onChange, layout = 'panel' }: Reglage
         disabled={isStandard(display)}
         onClick={(event) => {
           // Disabled once done: the focus goes back to « Mode malvoyant », or to the theme, rather than out of the settings.
-          event.currentTarget.closest(`.${css.root}`)?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.focus();
+          const root = event.currentTarget.closest(`.${css.root}`);
+          (root?.querySelector<HTMLElement>('[role="radio"][value="off"]') ?? root?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]'))?.focus();
           onChange({ theme, display: STANDARD_DISPLAY });
         }}
       >
