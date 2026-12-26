@@ -3,7 +3,7 @@ import { HostContext } from '@legarec/espace/src/app/host';
 import { LOW_VISION_PRESET } from '@legarec/contracts';
 import { currentSession, setAccount, state } from '@legarec/espace/src/mocks/state';
 import { mockApi } from '@legarec/espace/src/testing';
-import { setNativeHost, startCall } from '@legarec/platform';
+import { copySecret, setNativeHost, startCall } from '@legarec/platform';
 import { AffichageCompact } from '@legarec/ui';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CasePane } from '../frame/CasePane';
 import { DesktopFrame } from '../frame/DesktopFrame';
 import { hasCasePane } from '../frame/pane';
+import type { Goal } from '../native/bridge';
 import { SidePane } from '../frame/SidePane';
 import { StatusBar } from '../frame/StatusBar';
 import { WindowControls } from '../frame/WindowControls';
@@ -28,10 +29,11 @@ vi.mock('@tauri-apps/api/webviewWindow', async () => {
   return { getCurrentWebviewWindow: () => main };
 });
 mockApi();
+const goal = (page: string | undefined, letter: Goal['letter'] = null) => (page ? { page, letter } : null);
 /** A menu, a notification or a link asks for a page: it waits on the native side until the window takes it. */
-const lead = (page: string) => {
+const lead = (page: string, letter?: Goal['letter']) => {
   const pages = [page];
-  answers.take_page = () => pages.shift() ?? null;
+  answers.take_page = () => goal(pages.shift(), letter);
   act(() => say('go'));
 };
 const commands = (command: string) => asked.filter((item) => item.command === command).map((item) => item.args);
@@ -85,7 +87,7 @@ describe('the main window', () => {
 describe('a link that starts the application', () => {
   it('opens its page once the window is there to show it', async () => {
     const pages = ['/creanciers'];
-    answers.take_page = () => pages.shift() ?? null;
+    answers.take_page = () => goal(pages.shift());
     openApplication('/debiteurs');
     expect(await screen.findByRole('heading', { level: 1, name: 'Créanciers' })).toBeVisible();
   });
@@ -403,6 +405,42 @@ describe('the calls with the 3CX of this computer', () => {
     await userEvent.click(within(settings).getByRole('button', { name: 'Essayer' }));
     expect(await within(settings).findByText(/Aucun dossier ouvert ne porte ce numéro/u)).toBeVisible();
     expect(commands('try_call')).toEqual([{ phone: '+33612345678' }]);
+  });
+});
+
+describe('an e-mail to write', () => {
+  const letter = { to: 'compta@batiplus.fr', subject: 'Votre règlement', text: 'Bonjour,' };
+  it('opens the form of a link of another application, filled in and not sent', async () => {
+    openApplication('/debiteurs');
+    await screen.findByRole('heading', { level: 1, name: 'Débiteurs' });
+    lead('/e-mails', letter);
+    expect(await screen.findByLabelText(/^Destinataire/u)).toHaveValue(letter.to);
+    expect(screen.getByRole('textbox', { name: /^Objet/u })).toHaveValue(letter.subject);
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveTextContent(letter.text);
+    // Another link while this one is being written: it stays.
+    lead('/e-mails', { ...letter, to: 'autre@exemple.fr' });
+    expect(await screen.findByText(/Un message est déjà en cours/u)).toBeVisible();
+    expect(screen.getByLabelText(/^Destinataire/u)).toHaveValue(letter.to);
+  });
+  it('opens it on the page already shown', async () => {
+    openApplication('/e-mails');
+    await screen.findByRole('button', { name: /Rédiger/u });
+    lead('/e-mails', letter);
+    expect(await screen.findByLabelText(/^Destinataire/u)).toHaveValue(letter.to);
+  });
+  it('offers the address typed in the quick search, without asking the API', async () => {
+    render(<QuickSearch mac={false} />);
+    await userEvent.type(screen.getByRole('combobox'), 'compta@batiplus.fr');
+    await userEvent.click(await screen.findByRole('option', { name: /Écrire à compta@batiplus\.fr/u }));
+    expect(commands('write_to')).toEqual([{ address: 'compta@batiplus.fr' }]);
+  });
+  it('keeps a password out of the clipboard history, and says when it could not', async () => {
+    installHost();
+    answers.copy_secret = () => true;
+    await copySecret('secret');
+    expect(commands('copy_secret')).toEqual([{ value: 'secret' }]);
+    answers.copy_secret = () => false;
+    await expect(copySecret('secret')).rejects.toThrow('clipboard');
   });
 });
 

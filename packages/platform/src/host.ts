@@ -14,6 +14,8 @@ export interface NativeHost {
   /** Sends a request to the API; `path` starts with « / ». The answer is that of `fetch`, without its cookies. */
   send: (path: string, init: RequestInit) => Promise<Response>;
   startCall: (phone: string, from?: CallCase) => void;
+  /** Copied out of the clipboard history, and forgotten after a minute. */
+  copySecret: (value: string) => Promise<void>;
   notify: (title: string, body: string) => Promise<boolean>;
   saveFile: (blob: Blob, fileName: string) => void;
   openExternal: (url: string) => void;

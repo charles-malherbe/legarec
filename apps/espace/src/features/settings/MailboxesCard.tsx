@@ -16,6 +16,7 @@ import {
 } from '@legarec/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { z } from 'zod';
+import { copySecret } from '@legarec/platform';
 import { ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
@@ -158,7 +159,7 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
                 size="sm"
                 icon="copy"
                 label="Copier le mot de passe"
-                onPress={() => void navigator.clipboard.writeText(issued.password).then(() => toast({ message: 'Mot de passe copié.' }))}
+                onPress={() => void copySecret(issued.password).then(() => toast({ message: 'Mot de passe copié.' }))}
               />
               <Bouton size="sm" label="Masquer définitivement" onPress={() => setIssued(null)} />
             </div>

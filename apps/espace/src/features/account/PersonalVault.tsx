@@ -10,6 +10,7 @@ import {
   type VaultEntryBody,
   type VaultSecretValue,
 } from '@legarec/contracts';
+import { copySecret } from '@legarec/platform';
 import { Alerte, Bouton, Carte, Champ, ChampMotDePasse, EtatListe, FenetreModale, Identifiant, OFFLINE, Tableau, useConfirm, useToast } from '@legarec/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../app/api';
@@ -172,9 +173,9 @@ function Access({ entry, secret, onClose }: { entry: VaultEntry; secret: VaultSe
     const timer = window.setTimeout(() => setVisible(false), HIDDEN_AFTER_MS);
     return () => window.clearTimeout(timer);
   }, [visible]);
-  const copy = async (value: string, message: string) => {
+  const copy = async (copied: Promise<void>, message: string) => {
     try {
-      await navigator.clipboard.writeText(value);
+      await copied;
       toast({ message });
     } catch {
       toast({ tone: 'danger', message: 'Copie impossible : sélectionnez le texte à la main.' });
@@ -191,7 +192,7 @@ function Access({ entry, secret, onClose }: { entry: VaultEntry; secret: VaultSe
               icon="copy"
               label="Copier"
               ariaLabel="Copier l’identifiant"
-              onPress={() => void copy(entry.login, 'Identifiant copié.')}
+              onPress={() => void copy(navigator.clipboard.writeText(entry.login), 'Identifiant copié.')}
             />
           </div>
         )}
@@ -220,7 +221,7 @@ function Access({ entry, secret, onClose }: { entry: VaultEntry; secret: VaultSe
             icon="copy"
             label="Copier"
             ariaLabel="Copier le mot de passe"
-            onPress={() => void copy(secret.password, 'Mot de passe copié.')}
+            onPress={() => void copy(copySecret(secret.password), 'Mot de passe copié.')}
           />
         </div>
         {secret.note && <Champ label="Note" type="textarea" rows={3} value={secret.note} readOnly />}

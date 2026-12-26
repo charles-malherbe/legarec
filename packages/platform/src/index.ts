@@ -10,6 +10,11 @@ export const toTelHref = (phone: string): string =>
     .replace(/^00/, '+')
     .replace(/^0/, '+33')}`;
 
+/** Copies a password or a key. The desktop application keeps it out of the clipboard history; a browser cannot. */
+export function copySecret(value: string): Promise<void> {
+  return nativeHost()?.copySecret(value) ?? navigator.clipboard.writeText(value);
+}
+
 /** Click-to-call through the 3CX client registered for tel: links. From a case, the desktop application follows the call. */
 export function startCall(phone: string, from?: CallCase): void {
   const native = nativeHost();

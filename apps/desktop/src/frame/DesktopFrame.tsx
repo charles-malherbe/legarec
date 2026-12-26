@@ -124,7 +124,7 @@ function useMenus(refresh: () => void): void {
   useEffect(() => {
     const take = () =>
       void native.takePage().then(
-        (page) => page && void navigate(page),
+        (goal) => goal && void navigate(goal.page, { state: goal.letter && { letter: goal.letter } }),
         () => undefined,
       );
     take();

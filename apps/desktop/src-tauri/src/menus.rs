@@ -4,7 +4,10 @@ use crate::{
     state::{App, lock},
     windows,
 };
-use legarec_core::addresses::{PORTAL, is_case_key, is_phone};
+use legarec_core::{
+    addresses::{PORTAL, is_case_key, is_phone},
+    letters::is_email,
+};
 use tauri::{
     AppHandle, Emitter, Manager, WebviewWindow,
     menu::{CheckMenuItem, CheckMenuItemBuilder, Menu, MenuBuilder, MenuEvent, MenuItem, MenuItemBuilder},
@@ -89,6 +92,9 @@ pub fn context(window: &WebviewWindow, kind: &str, key: Option<&str>) -> tauri::
         ("phone", Some(number)) if is_phone(number) => {
             MenuBuilder::new(app).item(&entry(app, &format!("tel:{number}"), "Appeler ce numéro")?).separator().copy_with_text("Copier").build()?
         }
+        ("email", Some(address)) if is_email(address) => {
+            MenuBuilder::new(app).item(&entry(app, &format!("mailto:{address}"), "Écrire à cette adresse")?).separator().copy_with_text("Copier").build()?
+        }
         ("text", _) => MenuBuilder::new(app).copy_with_text("Copier").build()?,
         _ => return Ok(()),
     };
@@ -122,7 +128,7 @@ fn chosen(app: &AppHandle, event: MenuEvent) {
         "quit" => app.exit(0),
         "site" => commands::open_outside(app, "https://espace.legarec.fr"),
         id => {
-            if id.starts_with("legarec:") {
+            if id.starts_with("legarec:") || id.starts_with("mailto:") {
                 windows::follow(app, id);
             } else if id.starts_with("tel:") {
                 commands::open_outside(app, id);
@@ -166,6 +172,7 @@ fn bar(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             &entry(app, "go:/creanciers/nouveau", "Nouveau créancier")?,
             &entry(app, "go:/debiteurs/import", "Importer des factures…")?,
             &entry(app, "go:/documents/rediger", "Rédiger un courrier")?,
+            &entry(app, "legarec://ecrire", "Écrire un e-mail")?,
         ])
         .separator()
         .close_window_with_text("Fermer la fenêtre")

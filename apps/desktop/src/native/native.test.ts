@@ -137,6 +137,7 @@ describe('a right click', () => {
     ['#field', '', ['edit']],
     ['#text', 'Texte', ['text']],
     ['#text', '04 72 18 45 90', ['phone', '+33472184590']],
+    ['#text', 'compta@batiplus.fr', ['email', 'compta@batiplus.fr']],
     ['#text', '51233487100088', ['text']],
     ['#text', '', null],
     ['#cell', '', ['case', '0193-ab']],

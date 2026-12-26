@@ -56,6 +56,15 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 - Les notifications sont silencieuses pendant un appel suivi par Legarec.
 - Le nom exact des réglages de 3CX reste à vérifier sur un vrai poste.
 
+## E-mails (26/12/2026)
+- **Liens `mailto:`** : `core/src/letters.rs` lit la première adresse, l'objet et le texte (longueurs du formulaire) ; copies et fichiers demandés par le lien sont ignorés. `windows::write` ouvre le formulaire dans E-mails : le contenu passe par `take_page` puis l'état de l'historique, jamais par une adresse. Rien ne part sans « Envoyer » et sa confirmation. Un message en cours n'est jamais remplacé.
+- Legarec est **proposé** pour les adresses e-mail, jamais imposé : `installer.nsh` l'inscrit dans « Applications par défaut » de Windows (utilisateur courant), `tauri.macos.conf.json` parmi les logiciels de courrier du Mac. Ne pas ajouter `mailto` aux schémas de `tauri.conf.json` : l'installateur Windows le prendrait d'office.
+- **Nouveaux e-mails** : le compteur `unreadEmails` de `/shell` qui augmente donne une notification, sans expéditeur ni objet (elle se voit sur l'écran verrouillé de l'ordinateur).
+- « Écrire un e-mail » : icône de la barre des tâches ou du Dock, menu Fichier du Mac ; clic droit sur une adresse ; adresse tapée dans la recherche rapide.
+
+## Mots de passe copiés (26/12/2026)
+`copySecret` (`packages/platform`) : dans l'application, un mot de passe ou un jeton copié n'entre ni dans l'historique du presse-papiers (Windows + V) ni dans celui partagé entre appareils, et s'efface après une minute s'il y est encore. Dans un navigateur, la copie reste ordinaire.
+
 ## Limites connues
 - **Clé de sécurité** : non proposée. À la connexion, prendre le code de l'application d'authentification ou un code de secours.
 - **Appels** : sans l'API de 3CX, Legarec ne décroche ni ne raccroche, et ne sait pas quand un appel cesse de sonner (la fenêtre se ferme après 45 secondes). « Muet » et « Attente » de la maquette n'existent pas dans l'API : absents. Le montant et le retard de l'appelant non plus : la fenêtre montre la référence et le créancier.

@@ -5,12 +5,13 @@ use crate::{
     notices::{self, Notice},
     preferences::{self, Shown},
     signals,
-    state::{App, lock},
+    state::{App, Goal, lock},
     windows,
 };
 use legarec_core::{
     addresses::{is_external, is_phone, portal_page},
     files::{numbered, safe_name},
+    letters::{Letter, is_email},
     signals::{Call, Source},
 };
 use serde::Serialize;
@@ -18,6 +19,7 @@ use std::{
     fs::OpenOptions,
     io::Write,
     path::{Path, PathBuf},
+    time::Duration,
 };
 use tauri::{
     AppHandle, Emitter, Manager, WebviewWindow,
@@ -25,6 +27,9 @@ use tauri::{
 };
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
+
+/// How long a copied password may be pasted.
+const FORGOTTEN: Duration = Duration::from_secs(60);
 
 fn header(request: &Request<'_>, name: &str) -> Option<String> {
     request.headers().get(name)?.to_str().ok().map(str::to_owned)
@@ -236,7 +241,7 @@ pub fn open_page(app: AppHandle, window: WebviewWindow, page: String) {
 
 /// The page asked for, once.
 #[tauri::command]
-pub fn take_page(app: AppHandle) -> Option<String> {
+pub fn take_page(app: AppHandle) -> Option<Goal> {
     lock(&app.state::<App>().page).take()
 }
 
@@ -245,6 +250,46 @@ pub fn dismiss(window: WebviewWindow) {
     if window.label() == windows::SEARCH {
         let _ = window.hide();
     }
+}
+
+/// « Écrire à … » of the quick search: the form opens in the main window, with the address.
+#[tauri::command]
+pub fn write_to(app: AppHandle, address: String) {
+    if is_email(&address) {
+        windows::write(&app, Letter { to: address, ..Letter::default() });
+    }
+}
+
+/// Copied, never listed by the clipboard history of the system nor sent to its other devices, and gone after a minute unless
+/// something else was copied since: a password, a key.
+#[tauri::command]
+pub fn copy_secret(value: String) -> bool {
+    if value.is_empty() || value.len() > 4096 || !secret(value.clone()) {
+        return false;
+    }
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(FORGOTTEN).await;
+        if let Ok(mut clipboard) = arboard::Clipboard::new()
+            && clipboard.get_text().is_ok_and(|now| now == value)
+        {
+            let _ = clipboard.clear();
+        }
+    });
+    true
+}
+
+fn secret(value: String) -> bool {
+    #[cfg(target_os = "macos")]
+    use arboard::SetExtApple;
+    #[cfg(windows)]
+    use arboard::SetExtWindows;
+    let Ok(mut clipboard) = arboard::Clipboard::new() else { return false };
+    let set = clipboard.set();
+    #[cfg(windows)]
+    let set = set.exclude_from_monitoring();
+    #[cfg(target_os = "macos")]
+    let set = set.exclude_from_history();
+    set.text(value).is_ok()
 }
 
 /// The quick search, for a number that no case has.

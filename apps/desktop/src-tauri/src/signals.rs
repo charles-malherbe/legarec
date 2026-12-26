@@ -179,14 +179,19 @@ pub fn over(app: &AppHandle) {
 pub fn shell(app: &AppHandle, body: &[u8]) {
     let Ok(shell) = serde_json::from_slice::<Shell>(body) else { return };
     let state = app.state::<App>();
-    let news = {
+    let (news, emails) = {
         let mut signals = lock(&state.signals);
         signals.read_at = Some(Instant::now());
-        signals.seen.fresh(&shell.notifications)
+        (signals.seen.fresh(&shell.notifications), signals.unread.came(shell.counts.unread_emails.unwrap_or_default()))
     };
     count(app, shell.counts.reminders_today.unwrap_or_default());
     // Kept in the notification centre without a word while not to be disturbed, or on the phone.
     let silent = lock(&state.preferences).do_not_disturb || lock(&state.signals).answered;
+    if emails > 0 {
+        // Neither who writes nor what: the notification centre shows it over the lock screen too.
+        let title = if emails == 1 { "Nouvel e-mail".into() } else { format!("{emails} nouveaux e-mails") };
+        notices::show(app, &Notice { title, body: "Dans la messagerie du cabinet.".into(), page: Some("/e-mails".into()), silent });
+    }
     match news {
         None => {}
         Some(News::Each(fresh)) => {
@@ -210,6 +215,7 @@ pub fn close(app: &AppHandle) {
         session.no_calls = false;
         let mut signals = lock(&state.signals);
         signals.seen.forget();
+        signals.unread.forget();
         signals.read_at = None;
         signals.call = None;
         signals.answered = false;

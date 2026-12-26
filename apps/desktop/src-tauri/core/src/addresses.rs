@@ -1,4 +1,5 @@
 //! The addresses the screens may ask for. A screen never chooses a server: it gives the end of an address of the API.
+use crate::letters::{Letter, letter};
 
 /// The end of an address of the API: « /cases/search?page=1 ». Nothing that could lead elsewhere.
 pub fn is_api_path(path: &str) -> bool {
@@ -55,6 +56,8 @@ const SHORTEST: usize = 6;
 pub enum Link {
     Page(String),
     Search,
+    /// A message to write.
+    Letter(Letter),
     /// The number that rings on the extension, told by 3CX; none when it is hidden, or that of a colleague.
     Call(Option<String>),
 }
@@ -62,12 +65,18 @@ pub enum Link {
 /// `legarec://debiteurs/<identifier>`, `legarec://relances`. No parameter but the acknowledgment to show: a page filled in
 /// beforehand by someone else would look like the work of whoever opens it.
 pub fn link(url: &str) -> Option<Link> {
+    if let Some(letter) = letter(url) {
+        return Some(Link::Letter(letter));
+    }
     let rest = url.get(..SCHEME.len()).filter(|scheme| scheme.eq_ignore_ascii_case(SCHEME)).and(url.get(SCHEME.len()..))?;
     if rest.len() > 200 {
         return None;
     }
     let (path, query) = rest.split_once('?').map_or((rest, None), |(path, query)| (path, Some(query)));
     let path = path.trim_matches('/');
+    if path == "ecrire" && query.is_none() {
+        return Some(Link::Letter(Letter::default()));
+    }
     if let Some(number) = path.strip_prefix("appel").filter(|rest| query.is_none() && (rest.is_empty() || rest.starts_with('/'))) {
         // Written by 3CX in place of %CallerNumber%, whose « + » an address may hide.
         let number = number.trim_start_matches('/').replace("%2B", "+").replace("%2b", "+");
@@ -124,6 +133,8 @@ mod tests {
         assert_eq!(link("legarec://documents/courriers?accuse=0193b1f2"), page("/documents/courriers?accuse=0193b1f2"));
         assert_eq!(link("legarec://rechercher"), Some(Link::Search));
         assert_eq!(link("legarec://appels"), page("/appels"));
+        assert_eq!(link("legarec://ecrire"), Some(Link::Letter(Letter::default())));
+        assert!(matches!(link("mailto:a@b.fr"), Some(Link::Letter(letter)) if letter.to == "a@b.fr"));
         for url in [
             "https://a.fr",
             "legarec",

@@ -377,6 +377,21 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'ecrire-e-mail',
+        title: 'Écrire et recevoir des e-mails',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Une notification annonce les nouveaux e-mails de la messagerie du cabinet, sans montrer qui écrit. Cliquez dessus pour ouvrir [E-mails](/e-mails).',
+              'Pour écrire : clic droit sur l’icône de Legarec dans la barre des tâches ou le Dock, puis « Écrire un e-mail ». Une adresse tapée dans la recherche rapide, ou sélectionnée puis cliquée à droite, ouvre aussi un nouveau message.',
+              'Legarec peut s’ouvrir quand vous cliquez sur une adresse e-mail dans une autre application. Windows : Paramètres › Applications › Applications par défaut, puis Legarec. Mac : Mail › Réglages › Général, « Logiciel de courrier par défaut ». Le message est prêt, et ne part que si vous l’envoyez.',
+              'Un mot de passe copié depuis votre coffre s’efface du presse-papiers au bout d’une minute, et n’entre pas dans son historique.',
+            ],
+          },
+        ],
+      },
+      {
         id: 'fenetres',
         title: 'Travailler avec plusieurs fenêtres',
         blocks: [
