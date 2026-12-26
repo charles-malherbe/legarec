@@ -322,7 +322,7 @@ const STEPS = {
       'coffre-generateur',
       async () => {
         back();
-        await tap('Ajouter un accès');
+        await tap('Ajouter au coffre');
         await tap('Générer un mot de passe');
         await tap('Afficher le mot de passe');
         await see('Masquer le mot de passe');
@@ -334,7 +334,7 @@ const STEPS = {
         await tap('Impôts, Infogreffe');
         type('Essai');
         await tap('Enregistrer');
-        await see('Accès ajouté au coffre');
+        await see('Ajouté au coffre');
         await see('Essai');
       },
     ],

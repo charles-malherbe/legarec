@@ -34,7 +34,7 @@ describe('Mon compte › Coffre', () => {
     const { id, browser } = await colleague();
     expect((await browser.post('/account/vault', ENTRY)).status).toBe(204);
     const [entry] = await list(browser);
-    expect(entry).toMatchObject({ name: 'Impôts', site: ENTRY.site, login: 'cabinet-test' });
+    expect(entry).toMatchObject({ kind: 'LOGIN', name: 'Impôts', site: ENTRY.site, login: 'cabinet-test' });
     expect(JSON.stringify(entry)).not.toContain('fictive');
     const answer = await browser.post(`/account/vault/${entry!.id}/reveal`);
     expect(answer.status).toBe(200);
@@ -95,6 +95,20 @@ describe('Mon compte › Coffre', () => {
     expect((await browser.post(`/account/vault/${entry!.id}/reveal`)).body).toEqual({ password: 'autre-fictive', note: '' });
     expect((await browser.delete(`/account/vault/${entry!.id}`)).status).toBe(204);
     expect(await kept(id)).toEqual([]);
+  });
+
+  it('keeps a note as a note when an application that knows no kind changes it, and the longest one', async () => {
+    const { browser } = await colleague();
+    const note = '\u{1F512}'.repeat(1000);
+    expect((await browser.post('/account/vault', { ...ENTRY, kind: 'NOTE', site: '', login: '', password: '', note: '' })).status).toBe(422);
+    expect((await browser.post('/account/vault', { ...ENTRY, kind: 'NOTE', site: '', login: '', password: '', note })).status).toBe(204);
+    const [entry] = await list(browser);
+    expect(entry!.kind).toBe('NOTE');
+    expect((await browser.post(`/account/vault/${entry!.id}/reveal`)).body).toEqual({ password: '', note });
+    expect((await browser.change(`/account/vault/${entry!.id}`, ENTRY)).status).toBe(204);
+    expect((await list(browser))[0]).toMatchObject({ kind: 'NOTE', name: ENTRY.name });
+    expect((await browser.change(`/account/vault/${entry!.id}`, { ...ENTRY, kind: 'CODE' })).status).toBe(204);
+    expect((await list(browser))[0]!.kind).toBe('CODE');
   });
 
   it('stops at the most entries a vault holds', async () => {

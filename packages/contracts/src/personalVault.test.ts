@@ -16,6 +16,15 @@ describe('the entry of a vault', () => {
       expect(vaultEntryBody.safeParse({ ...ENTRY, site }).success).toBe(false);
     },
   );
+  it('asks a note for its text, everything else for its password or its code', () => {
+    const said = (body: object) => vaultEntryBody.safeParse({ ...ENTRY, ...body }).error?.issues.map((issue) => issue.message);
+    expect(said({ kind: 'NOTE', password: '', note: 'Un texte' })).toBeUndefined();
+    expect(said({ kind: 'NOTE', password: '', note: ' ' })).toEqual(['Écrivez la note.']);
+    expect(said({ kind: 'CODE', password: '' })).toEqual(['Saisissez le code.']);
+    // An application installed before the kinds names none.
+    expect(said({ password: '' })).toEqual(['Saisissez le mot de passe.']);
+    expect(said({ name: '', password: '' })).toHaveLength(2);
+  });
   it('completes an address typed without its beginning, and changes no other', () => {
     expect(siteAddress(' www.impots.gouv.fr ')).toBe('https://www.impots.gouv.fr');
     expect(siteAddress('http://site.fr')).toBe('http://site.fr');
