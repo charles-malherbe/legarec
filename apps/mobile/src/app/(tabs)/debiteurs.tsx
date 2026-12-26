@@ -271,7 +271,7 @@ const CaseLine = memo(function CaseLine(props: {
       {...spokenShortcut(shortcut)}
       accessibilityRole={selected === null ? 'button' : 'checkbox'}
       accessibilityState={selected === null ? undefined : { checked: selected, disabled }}
-      accessibilityLabel={[name, euros(item.amount), item.statusLabel, delay].filter(Boolean).join(', ')}
+      accessibilityLabel={[name, euros(item.amount), item.statusLabel, item.companyCeased && 'Entreprise cessée', delay].filter(Boolean).join(', ')}
       disabled={disabled}
       onPress={() => (selected === null ? openCase(item.id) : onSelect?.(item.id))}
       onLongPress={
@@ -308,8 +308,12 @@ const CaseLine = memo(function CaseLine(props: {
         </View>
         <View style={css.wrap}>
           <Badge label={item.statusLabel} tone={STATUS_TONE[item.status]} />
-          {item.companyCeased && <Badge label="Entreprise cessée" tone="danger" />}
-          <Txt kind="small">{item.officer ? fullName(item.officer) : 'À attribuer'}</Txt>
+          {/* One or the other, both on the page: a ceased company does not make every line of the list higher. */}
+          {item.companyCeased ? (
+            <Badge label="Entreprise cessée" tone="danger" />
+          ) : (
+            <Txt kind="small">{item.officer ? fullName(item.officer) : 'À attribuer'}</Txt>
+          )}
         </View>
       </View>
     </Pressable>

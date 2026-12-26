@@ -28,9 +28,11 @@ const choose = async (wanted) => {
   await tap(wanted);
 };
 /** The lines of the list open now, all as high as each other: the first and the last may be cut by the edge of the screen. */
-const evenLines = async (name) => {
-  shell('input', 'swipe', '500', '1700', '500', '800', '500');
-  await wait(1500);
+const evenLines = async (name, wanted) => {
+  for (let tries = 0; tries === 0 || (wanted && tries < 12 && !shows(wanted)); tries += 1) {
+    shell('input', 'swipe', '500', '1700', '500', '800', '500');
+    await wait(1500);
+  }
   picture(`lignes-${name}`);
   // A line is pressed whole, and read as one: « Bâtiplus SAS, 48 200 €, En retard ».
   const lines = look().filter(({ text, pressed, height }) => pressed && height > 150 && text.includes(', '));
@@ -530,6 +532,9 @@ const STEPS = {
         await tap('Débiteurs');
         await see('encours du portefeuille');
         await evenLines('debiteurs');
+        // Its badge is on no other line.
+        await evenLines('entreprise-cessee', 'Entreprise cessée');
+        await see('Entreprise cessée');
         await tap('Créanciers');
         await see('Matériaux Delta');
         await evenLines('creanciers');
