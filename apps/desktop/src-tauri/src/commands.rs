@@ -73,6 +73,8 @@ pub struct About {
     preferences: Shown,
     /// Whoever chose « Rester connecté » here last.
     identifier: Option<String>,
+    /// Somebody may be signed in: the first answers are asked while the screens are read.
+    signed_in: bool,
 }
 #[tauri::command]
 pub fn about(app: AppHandle) -> About {
@@ -81,6 +83,7 @@ pub fn about(app: AppHandle) -> About {
         mac: cfg!(target_os = "macos"),
         preferences: preferences::shown(&app),
         identifier: lock(&app.state::<App>().preferences).identifier.clone(),
+        signed_in: lock(&app.state::<App>().session).jar.header(crate::state::now()).is_some(),
     }
 }
 

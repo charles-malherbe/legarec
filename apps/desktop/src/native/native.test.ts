@@ -7,7 +7,7 @@ import { answerOf, answers, asked, forgetNative, say } from '../testing/native';
 import { WindowChannel } from './channel';
 import { caseOf, colourOf, followTheTheme, menuFor } from './feel';
 import { installHost, onSaved } from './host';
-import { linkNow, send } from './transport';
+import { askEarly, linkNow, send } from './transport';
 
 vi.mock('@tauri-apps/api/core', async () => ({ invoke: (await import('../testing/native')).invoke }));
 vi.mock('@tauri-apps/api/webviewWindow', async () => {
@@ -54,6 +54,21 @@ describe('the network, by the native side', () => {
     const waiting = send('/x', { signal: left.signal });
     left.abort();
     await expect(waiting).rejects.toMatchObject({ name: 'AbortError' });
+  });
+  it('gives what was asked early once, then asks again', async () => {
+    let answer = 0;
+    answers.request = () => answerOf(200, [++answer]);
+    askEarly(['/shell']);
+    await expect((await send('/shell', {})).json()).resolves.toEqual([1]);
+    await expect((await send('/shell', {})).json()).resolves.toEqual([2]);
+    expect(asked).toHaveLength(2);
+  });
+  it('forgets what was asked early once somebody signs in, or something changes', async () => {
+    let answer = 0;
+    answers.request = () => answerOf(200, [++answer]);
+    askEarly(['/auth/session', '/shell']);
+    await send('/auth/login', { method: 'POST' });
+    await expect((await send('/shell', {})).json()).resolves.toEqual([4]);
   });
 });
 

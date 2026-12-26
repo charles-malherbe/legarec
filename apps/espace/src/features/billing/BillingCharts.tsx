@@ -1,13 +1,37 @@
 import { type BillingStatistics, companyName, monthText } from '@legarec/contracts';
 import { Bouton, Carte, Progression, Tableau } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
+import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import css from './Billing.module.css';
 import { capital, euros, plural } from './billingFigures';
 
+/** Room of « 12/26 » under its bars, and of the amounts beside them. */
+const MONTH_REM = 3;
+const AMOUNTS_PX = 88;
+
+/** A label written as it is: the one of the library measures each word in the page first. */
+const label = (anchor: 'middle' | 'end', drop: string, text: (value: string | number) => string) =>
+  function Label({ x, y, payload }: { x: number | string; y: number | string; payload: { value: string | number } }) {
+    return (
+      <text x={x} y={y} dy={drop} textAnchor={anchor} fill="var(--text-2)" fontSize="var(--fs-xs)">
+        {text(payload.value)}
+      </text>
+    );
+  };
+const MonthLabel = label('middle', '0.71em', String);
+const AmountLabel = label('end', '0.355em', (value) => euros(Math.round(Number(value) * 100)));
+
 /** The charts of the statistics, read apart from the page: their library is heavy. */
 export default function BillingCharts({ data, onCreditor }: { data: BillingStatistics; onCreditor: (name: string) => void }) {
   const top = data.creditors.filter((item) => item.invoiced > 0).slice(0, 5);
+  // One month out of how many is written. Left to the chart, each label is measured in the page, which is laid out again each
+  // time: almost a second on the first opening (26/12/2026).
+  const [every, setEvery] = useState(1);
+  const fit = (width: number) => {
+    const month = (width - AMOUNTS_PX) / Math.max(1, data.months.length);
+    if (month > 0) setEvery(Math.ceil((MONTH_REM * parseFloat(getComputedStyle(document.documentElement).fontSize)) / month));
+  };
   const largest = top[0]?.invoiced ?? 0;
   const empty = data.months.every((item) => item.invoiced === 0 && item.collected === 0);
   return (
@@ -26,7 +50,7 @@ export default function BillingCharts({ data, onCreditor }: { data: BillingStati
                   .map((item) => `${monthText(item.month)} ${euros(item.invoiced)} et ${euros(item.collected)}`)
                   .join(', ')}`}
               >
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" onResize={fit}>
                   <BarChart
                     data={data.months.map((item) => ({
                       label: `${item.month.slice(5, 7)}/${item.month.slice(2, 4)}`,
@@ -46,21 +70,9 @@ export default function BillingCharts({ data, onCreditor }: { data: BillingStati
                       itemSorter={(item) => (item.dataKey === 'Facturé' ? 0 : 1)}
                       formatter={(value: string) => <span className={css.legend}>{value}</span>}
                     />
-                    <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="5 5" />
-                    <XAxis
-                      dataKey="label"
-                      interval="preserveStartEnd"
-                      tickLine={false}
-                      axisLine={false}
-                      tick={{ fill: 'var(--text-2)', fontSize: 'var(--fs-xs)' }}
-                    />
-                    <YAxis
-                      width={80}
-                      tickLine={false}
-                      axisLine={false}
-                      tick={{ fill: 'var(--text-2)', fontSize: 'var(--fs-xs)' }}
-                      tickFormatter={(value: number) => euros(Math.round(value * 100))}
-                    />
+                    <CartesianGrid vertical={false} verticalCoordinatesGenerator={() => []} stroke="var(--border)" strokeDasharray="5 5" />
+                    <XAxis dataKey="label" interval={every - 1} tickLine={false} axisLine={false} tick={MonthLabel} />
+                    <YAxis width={80} interval={0} tickLine={false} axisLine={false} tick={AmountLabel} />
                     <Bar dataKey="Facturé" fill="var(--data-1)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                     <Bar dataKey="Encaissé" fill="var(--marine)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                   </BarChart>
