@@ -572,7 +572,7 @@ describe('what the API answers before the telephony', () => {
       expect(screen.queryByText(text)).toBeNull();
     expect(screen.queryByRole('heading', { name: "Points d'attention" })).toBeNull();
     expect(screen.queryByRole('table', { name: 'Appels passés' })).toBeNull();
-    expect(screen.getAllByText('avec la téléphonie (3CX)')).toHaveLength(4);
+    expect(screen.getAllByText('avec la téléphonie (3CX)')).toHaveLength(3);
     // No column of dashes: the book in their place, and the search finds a manager (06/12/2026).
     const managers = screen.getByRole('table', { name: 'Gestionnaires' });
     expect(within(managers).getByRole('columnheader', { name: 'Portefeuille suivi' })).toBeVisible();
@@ -612,8 +612,11 @@ describe('what the API answers before the telephony', () => {
     server.use(http.get('/api/team', () => HttpResponse.json(answer)));
     const { container } = openAs('cl', '/equipe');
     expect(await screen.findByText(/non connectée : statuts et appels s’afficheront avec 3CX/)).toBeVisible();
-    expect(screen.getAllByText(figureText(/^3 · 1\s500(,00)?\s€$/u)).length).toBeGreaterThan(1);
-    expect(screen.getByText('67 % tenues sur 30 jours')).toBeVisible();
+    // On the line of the manager, and no longer among the figures of the page: four, not five (26/12/2026).
+    expect(screen.getAllByText(figureText(/^3 · 1\s500(,00)?\s€$/u))).not.toHaveLength(0);
+    const figures = within(screen.getByRole('region', { name: "Activité de l'équipe" }));
+    for (const name of ['Appels passés', 'Taux de joignabilité', 'Encaissé', 'Durée moyenne']) expect(figures.getByText(name)).toBeVisible();
+    expect(figures.queryByText('Promesses obtenues')).toBeNull();
     expect(screen.getByText('Promesses tenues (30 j)')).toBeVisible();
     expect(screen.getByText(figureText('67 %'))).toBeVisible();
     // The goal is monthly: shown against the 30 days only.

@@ -30,7 +30,7 @@ describe('question to the support', () => {
     expect(ticketSent.parse(answer.body)).toEqual({ number: `${year}-0001` });
     expect(await read('developer')).toEqual([
       expect.objectContaining({
-        kind: 'SYSTEM',
+        kind: 'MESSAGE',
         unread: true,
         text: 'Alba Test (Gestionnaire de créances) a écrit au support : Accès',
         meta: `Demande ${year}-0001`,

@@ -43,7 +43,8 @@ const PERIODS = [
   ['month', '30 jours', '30 derniers jours', 'sur 30 jours'],
 ] as const;
 
-const STATS = ['Appels passés', 'Taux de joignabilité', 'Promesses obtenues', 'Encaissé', 'Durée moyenne'];
+/** Four figures (request of the user, 26/12/2026): the promises stay on the line of each manager. */
+const STATS = ['Appels passés', 'Taux de joignabilité', 'Encaissé', 'Durée moyenne'];
 /** The calls of an hour, in the colour the hand-drawn bars had. */
 const HOURS = [{ name: 'Appels', color: 'var(--data-2)' }];
 
@@ -80,7 +81,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
   // Without the calls, the search finds a manager (06/12/2026).
   const shownAgents = telephony ? agents : agents.filter((item) => matches(query, item.name, item.scope));
   const current = agents.find((item) => item.id === selected) ?? shownAgents[0] ?? agents[0];
-  const total = (key: 'calls' | 'goal' | 'reached' | 'promises' | 'promisedAmount' | 'cashed') => agents.reduce((sum, item) => sum + item[key], 0);
+  const total = (key: 'calls' | 'goal' | 'reached' | 'cashed') => agents.reduce((sum, item) => sum + item[key], 0);
   const calls = (data?.calls ?? []).filter(
     (item) =>
       (who === 'all' || item.agentId === who) &&
@@ -102,12 +103,6 @@ function Activity({ sections }: { sections?: ReactNode }) {
   });
   // Promises are read by Legarec from the call sheets and the payment plans: shown without the telephony when the answer says so.
   const promised = telephony || data?.promises === true;
-  const kept = data?.summary?.promisesKept ?? data?.promisesKept ?? null;
-  const promisesStat = {
-    label: 'Promesses obtenues',
-    value: data ? `${total('promises')}\u00a0·\u00a0${formatCents(total('promisedAmount'), { decimals: 'never' })}` : '',
-    sub: kept === null ? 'fiches d’appel et échéanciers' : `${kept} % tenues sur 30 jours`,
-  };
   // The monthly goal of collections, typed in Paramètres: against the 30 days only.
   const goal = period === 'month' && data?.cashGoal ? data.cashGoal : null;
   const cashedStat = {
@@ -150,17 +145,10 @@ function Activity({ sections }: { sections?: ReactNode }) {
                   value: data ? `${Math.round((total('reached') / Math.max(1, total('calls'))) * 100)} %` : '',
                   sub: `${total('reached')} débiteurs joints`,
                 },
-                promisesStat,
                 cashedStat,
                 { label: 'Durée moyenne', value: data.summary?.averageDuration ?? '—', sub: 'par appel abouti' },
               ]
-            : [
-                { label: 'Appels passés', ...unknown },
-                { label: 'Taux de joignabilité', ...unknown },
-                promised ? promisesStat : { label: 'Promesses obtenues', ...unknown },
-                cashedStat,
-                { label: 'Durée moyenne', ...unknown },
-              ],
+            : [{ label: 'Appels passés', ...unknown }, { label: 'Taux de joignabilité', ...unknown }, cashedStat, { label: 'Durée moyenne', ...unknown }],
       }}
       toolbar={{
         label: 'Période et filtres',
@@ -237,8 +225,8 @@ function Activity({ sections }: { sections?: ReactNode }) {
                 <Tableau
                   caption="Gestionnaires"
                   hideCaption
-                  tight
-                  narrowCards
+                  tight="fit"
+                  narrowCards="medium"
                   bordered={false}
                   rows={shownAgents}
                   rowId={(row) => row.id}
