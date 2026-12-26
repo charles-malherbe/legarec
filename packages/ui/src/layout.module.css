@@ -89,18 +89,6 @@
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
-/* What a list only recalls, on one line: what opens beside or behind the row shows it whole, and so does its title. It
-   takes the width it finds, without widening its column. On a phone, it wraps. */
-@media (min-width: 768px) {
-  .oneLine {
-    display: block;
-    width: 0;
-    min-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
 .muted {
   overflow-wrap: anywhere;
   font-size: var(--fs-sm);

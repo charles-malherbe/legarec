@@ -116,7 +116,7 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 - Un sous-titre qui contient un nombre et l'état d'un service vont dans la barre d'état (`FaitsDePage`). Sans barre de filtres, le nombre reste à gauche des boutons (Tous les documents).
 - `Toolbar main` reçoit les boutons de la page et, dessous, ses chiffres en bande fine. Elle reste en haut quand la page défile. Une nouvelle page met `main` sur sa barre principale, une seule par page.
 - `small` sur une action : son icône seule dans la barre.
-- Lignes d'une même hauteur : `lignesEgales` (`packages/ui`), déjà dans `Tableau` et `ListeElements`. Un texte de rappel trop long prend `layout.oneLine`, avec son `title`.
+- Lignes d'une même hauteur : `lignesEgales` (`packages/ui`), déjà dans `Tableau` et `ListeElements`. Un texte trop long se raccourcit à l'écriture (`lastStep`, dans `DocumentList`), jamais par une coupure : une date ou un montant coupé fait échouer `e2e/malvoyants.spec.ts`.
 - L'application web garde ses titres : rien ne change sans `EcranApplication`.
 
 ## Verrouillage (26/12/2026)
