@@ -27,7 +27,7 @@ export function markAt(file) {
       const [a, b, c] = [Math.abs(guess - left), Math.abs(guess - up), Math.abs(guess - corner)];
       row[x] += [0, left, up, (left + up) >> 1, a <= b && a <= c ? left : b <= c ? up : corner][filter];
     }
-    for (let x = Math.floor(width * 0.8); x < width; x += 1) {
+    for (let x = Math.floor(width * 0.7); x < width; x += 1) {
       const [red, green, blue] = row.subarray(x * channels, x * channels + 3);
       if (red > 235 && green > 170 && green < 205 && blue < 40)
         box = { left: Math.min(box?.left ?? x, x), right: Math.max(box?.right ?? x, x), top: box?.top ?? y, bottom: y };
@@ -43,4 +43,9 @@ export function sameMark(files) {
   const [first] = places;
   const moved = places.filter((place) => ['left', 'right', 'top', 'bottom'].some((side) => Math.abs(place[side] - first[side]) > 1));
   if (moved.length > 0) throw new Error(`« L. » moves: ${[first, ...moved].map((place) => JSON.stringify(place)).join(', ')}`);
+}
+/** Ends with the cards, whose right side is at `side`: the full stop has 2 or 3 points of blank after it, in its own letter. */
+export function markOnCards(file, side) {
+  const blank = side - markAt(file).right;
+  if (blank < 0 || blank > 8) throw new Error(`« L. » is ${blank} pixels away from the side of the cards in ${file}.`);
 }

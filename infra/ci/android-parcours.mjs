@@ -1,6 +1,6 @@
 // Walks through the application on the emulator, as a finger would, and keeps a picture of each step. Usage: node infra/ci/android-parcours.mjs demo|real <directory>
 import { writeFileSync } from 'node:fs';
-import { sameMark } from './android-marque.mjs';
+import { markOnCards, sameMark } from './android-marque.mjs';
 import { adb, look, see, shell, tap, wait } from './android-ecran.mjs';
 
 const [, , kind, screens] = process.argv;
@@ -822,6 +822,10 @@ const STEPS = {
           pictures('accueil', 'debiteurs', 'creanciers', 'menu', 'fiche', 'relances', 'documents', 'compte', 'parametres', 'aide', ...dark, ...enlarged),
         );
         sameMark(pictures('tablette', 'tablette-debiteurs', 'tablette-fiche'));
+        sameMark(pictures('tablette-couchee', 'tablette-couchee-fiche'));
+        // In line with the cards of a tablet, 2 pixels a point: 800 points wide, they end at 764; 1280 points wide, at 1004.
+        markOnCards(...pictures('tablette'), 1528);
+        markOnCards(...pictures('tablette-couchee'), 2008);
       },
     ],
   ],
