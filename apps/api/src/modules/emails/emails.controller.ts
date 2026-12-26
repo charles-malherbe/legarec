@@ -38,6 +38,7 @@ import { PortalMessages } from '../debtor-access/portal-messages';
 import { MessageCaps } from '../reminders/message-caps';
 import type { StaffActor } from '../account/account.service';
 import { SettingValues } from '../settings/values';
+import { unreadEmails } from './unread';
 
 const bodies = REQUEST_BODIES.staff;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
@@ -243,25 +244,21 @@ export class EmailsController {
       : [];
     const aiOn = (await readAiSetup(tx, this.config.NODE_ENV)) !== null;
     const draftsOn = aiOn && aiSettings(values, EMAIL_DRAFT_SETTING).on;
-    const [counts] = await tx.$queryRaw<{ total: number; unread: number; todo: number; delay: number | null }[]>`
+    const [counts] = await tx.$queryRaw<{ total: number; todo: number; delay: number | null }[]>`
       SELECT count(*)::int AS total,
-        count(*) FILTER (WHERE v.unread AND v.archived_at IS NULL)::int AS unread,
         count(*) FILTER (WHERE v.archived_at IS NULL AND v.category IN ('PAYMENT_PLAN', 'DISPUTE', 'BOUNCE'))::int AS todo,
         (SELECT avg(extract(epoch FROM (o.occurred_at - i.occurred_at)) / 60)::float FROM exchanges i
           JOIN LATERAL (SELECT min(x.occurred_at) AS occurred_at FROM exchanges x WHERE x.conversation_id = i.conversation_id AND x.direction = 'OUT' AND x.occurred_at > i.occurred_at) o ON o.occurred_at IS NOT NULL
           WHERE i.direction = 'IN' AND i.channel = 'EMAIL' AND i.occurred_at > now() - interval '7 days') AS delay
       FROM conversations v
       WHERE v.kind = 'EMAIL' AND EXISTS (SELECT 1 FROM exchanges e WHERE e.conversation_id = v.id AND e.direction = 'IN')`;
-    const [portalCounts] = await tx.$queryRaw<{ total: number; unread: number }[]>`
-      SELECT count(*)::int AS total, count(*) FILTER (WHERE p.unread)::int AS unread
-      FROM (SELECT bool_or(m.side = 'DEBTOR' AND m.read_by_staff_at IS NULL) AS unread
-        FROM portal_messages m JOIN cases c ON c.id = m.case_id WHERE c.closed_on IS NULL
-        GROUP BY m.case_id HAVING bool_or(m.side = 'DEBTOR')) p`;
+    const [portalCounts] = await tx.$queryRaw<{ total: number }[]>`
+      SELECT count(DISTINCT m.case_id)::int AS total
+      FROM portal_messages m JOIN cases c ON c.id = m.case_id WHERE c.closed_on IS NULL AND m.side = 'DEBTOR'`;
     const portal = await this.portalThreads(portalRows, cases, now);
     // Written in the space without the access code: no case, read by the manager alone (PostgreSQL decides).
     const unverified = await this.unverifiedThreads(now);
-    const unverifiedUnread = unverified.filter((item) => item.thread.unread).length;
-    const unread = (counts?.unread ?? 0) + (portalCounts?.unread ?? 0) + unverifiedUnread;
+    const unread = await unreadEmails(tx);
     const drafts = await tx.emailDraft.findMany({
       orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
       take: DRAFTS,

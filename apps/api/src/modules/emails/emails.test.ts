@@ -1,4 +1,4 @@
-import { mailboxData } from '@legarec/contracts';
+import { mailboxData, shellData } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -15,6 +15,8 @@ const rows = async <T extends object = Record<string, unknown>>(sql: string, val
 const call = (as: string, method: string, path: string, body?: unknown) =>
   test.call(method, `/staff/emails${path}`, { as, body, headers: method === 'GET' ? {} : { 'idempotency-key': randomUUID() } });
 const inbox = async (as = 'officerA') => mailboxData.parse((await call(as, 'GET', '')).body);
+/** The counter of the menu (25/12/2026). */
+const counted = async (as: string) => shellData.parse((await test.call('GET', '/staff/shell', { as })).body).counts.unreadEmails;
 const read = () =>
   readMailboxes(worker.asWorker, {
     vault: new Vault(test.config),
@@ -420,8 +422,12 @@ describe('the messages of a collaborator', () => {
     // A new message of the debtor: unread again, then read from the list.
     await write('Merci, j’attends la proposition.');
     expect(portal(await inbox('officerB'))).toMatchObject({ unread: true, category: 'OTHER', subject: 'Message de l’espace paiement' });
+    const unread = (await inbox('officerB')).stats.unread;
+    expect(await counted('officerB')).toBe(unread);
     expect((await call('officerB', 'POST', `/${caseId}/read`)).status).toBe(204);
     expect(portal(await inbox('officerB'))).toMatchObject({ unread: false });
+    expect((await inbox('officerB')).stats.unread).toBe(unread - 1);
+    expect(await counted('officerB')).toBe(unread - 1);
   });
 
   it('show the messages written without the access code to the manager alone, answered by e-mail', async () => {
@@ -435,6 +441,9 @@ describe('the messages of a collaborator', () => {
     const [withAddress] = await write('Paul Martin', 'paul.martin@exemple-particulier.example', 'LGR-2026-00999', 'Je ne retrouve plus mon code.');
     const [without] = await write('Anne Leroy', null, null, 'Rappelez-moi.');
     const unverified = (box: Awaited<ReturnType<typeof inbox>>, id: string) => box.threads.find((item) => item.id === id);
+    // The counter of the menu says what the page does, for each one.
+    for (const as of ['officerA', 'manager', 'director']) expect(await counted(as)).toBe((await inbox(as)).stats.unread);
+    expect(await counted('manager')).toBeGreaterThanOrEqual(2);
     // The claims officers and the Director never see them.
     for (const as of ['officerA', 'director']) expect(unverified(await inbox(as), withAddress!.id)).toBeUndefined();
     expect((await call('officerA', 'POST', `/${withAddress!.id}/read`)).status).toBe(404);

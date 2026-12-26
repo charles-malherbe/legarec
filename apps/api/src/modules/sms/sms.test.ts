@@ -1,4 +1,4 @@
-import { measureSms, smsData } from '@legarec/contracts';
+import { measureSms, shellData, smsData } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -90,6 +90,21 @@ describe('the SMS received', () => {
     expect((await list('manager')).stats).not.toBeNull();
     // The Developer reads them as the Director (19/12/2026).
     expect((await call('developerAlone', 'GET', '')).status).toBe(200);
+  });
+
+  it('count in the menu as the page shows them unread, until they are read (25/12/2026)', async () => {
+    const counted = async (as: string) => shellData.parse((await test.call('GET', '/staff/shell', { as })).body).counts.unreadSms;
+    const shown = async (as: string) => (await list(as)).threads.reduce((sum, item) => sum + item.unread, 0);
+    const before = { officerA: await counted('officerA'), officerB: await counted('officerB') };
+    await arrive('+33699000101', 'Et pour le solde ?');
+    await read();
+    expect(await counted('officerA')).toBe(before.officerA + 1);
+    expect(await counted('officerB')).toBe(before.officerB);
+    for (const as of ['officerA', 'manager']) expect(await counted(as)).toBe(await shown(as));
+    const thread = (await list('officerA')).threads.find((item) => item.caseId === test.s.cases.ofA)!;
+    expect((await call('officerA', 'POST', `/${thread.id}/read`)).status).toBe(204);
+    expect(await counted('officerA')).toBe(await shown('officerA'));
+    expect(await counted('officerA')).toBe(before.officerA + 1 - thread.unread);
   });
 
   it('never keep the access code of the debtor who wrote', async () => {
