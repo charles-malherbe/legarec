@@ -26,6 +26,9 @@ const create = async (name = `Outil ${randomUUID().slice(0, 8)}`) => {
   return { name, key, id: row!.id };
 };
 
+/** Whatever is not JSON comes back as bytes. */
+const textOf = (body: unknown) => Buffer.from(body as Uint8Array).toString('utf8');
+
 beforeAll(async () => {
   test = await startApp([], { sessions: true });
   await givePassword(test, test.s.director);
@@ -146,7 +149,7 @@ describe('the documentation', () => {
     expect(page).toMatchObject({ status: 200 });
     expect(page.headers.get('content-type')).toContain('text/html');
     expect(page.headers.get('content-security-policy')).toBe(DOCS_POLICY);
-    const html = String(page.body);
+    const html = textOf(page.body);
     expect(html).not.toMatch(/<script|undefined|\[object/u);
     for (const route of routes) expect(html).toContain(route.split(' ')[1]);
   });
@@ -161,6 +164,6 @@ describe('the documentation', () => {
       'GET /open/figures': openFiguresOfDay,
     };
     for (const [route, { answer }] of Object.entries(EXAMPLES)) expect(schemas[route]!.parse(answer), route).toEqual(answer);
-    expect(String((await test.call('GET', '/docs')).body)).not.toContain('<td></td>');
+    expect(textOf((await test.call('GET', '/docs')).body)).not.toContain('<td></td>');
   });
 });
