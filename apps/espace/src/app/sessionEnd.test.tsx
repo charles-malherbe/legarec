@@ -100,6 +100,24 @@ describe('a beat that fails', () => {
     }
   });
 
+  it('is waited for in words, once the wait shows', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let answer = () => {};
+      const gate = new Promise<void>((resolve) => (answer = resolve));
+      server.use(http.get('/api/auth/session', async () => (await gate, undefined)));
+      openAs('cl', '/');
+      expect(screen.queryByText('Ouverture de votre espace…')).toBeNull();
+      await vi.advanceTimersByTimeAsync(1_100);
+      expect(screen.getByRole('status')).toHaveTextContent('Ouverture de votre espace…');
+      answer();
+      expect(await screen.findByRole('heading', { name: 'Bonjour Camille' })).toBeVisible();
+      expect(screen.queryByText('Ouverture de votre espace…')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('is asked again when there was no answer at all', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {

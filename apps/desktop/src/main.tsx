@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client';
 import { appWindow, native, type About } from './native/bridge';
 import { behaveAsAnApplication, followTheTheme, paintTheWindow } from './native/feel';
 import { installHost } from './native/host';
-import { askEarly } from './native/transport';
+import { askEarly, nobodyIsThere } from './native/transport';
 
 type Screen = (about: About) => ReactNode;
 /** Read while the native side answers (26/12/2026): what can be done at once is not done one after the other. */
@@ -54,6 +54,7 @@ async function start() {
   const first = small ? [] : firstQuestions();
   const about = await native.about();
   if (about.signedIn) askEarly(first);
+  else if (!small) nobodyIsThere();
   installHost(about.identifier);
   behaveAsAnApplication();
   onCentsSeparator(setCentsSeparator);
