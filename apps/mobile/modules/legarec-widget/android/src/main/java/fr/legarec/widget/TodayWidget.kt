@@ -10,10 +10,10 @@ import android.widget.RemoteViews
 /** Below this height, only what waits for the reader first is shown. */
 private const val TALL = 164
 
-/** A number of the widget: its name in the application, its place, what it counts, and the page it opens. */
-private enum class Count(val key: String, val box: Int, val number: Int, val said: Int, val page: String, val first: Boolean = false) {
-  REMINDERS("reminders", R.id.legarec_widget_reminders, R.id.legarec_widget_reminders_count, R.plurals.legarec_widget_reminders, "relances", true),
-  DEPOSITS("deposits", R.id.legarec_widget_deposits, R.id.legarec_widget_deposits_count, R.plurals.legarec_widget_deposits, "depots", true),
+/** A number of the widget: its name in the application, its place, what it counts, and the page it opens and, first ones, the colour of its tile while something waits. */
+private enum class Count(val key: String, val box: Int, val number: Int, val said: Int, val page: String, val tile: Int? = null) {
+  REMINDERS("reminders", R.id.legarec_widget_reminders, R.id.legarec_widget_reminders_count, R.plurals.legarec_widget_reminders, "relances", R.drawable.legarec_widget_tile_warning),
+  DEPOSITS("deposits", R.id.legarec_widget_deposits, R.id.legarec_widget_deposits_count, R.plurals.legarec_widget_deposits, "depots", R.drawable.legarec_widget_tile_creditor),
   CALLS("calls", R.id.legarec_widget_calls, R.id.legarec_widget_calls_count, R.plurals.legarec_widget_calls, "appels"),
   EMAILS("emails", R.id.legarec_widget_emails, R.id.legarec_widget_emails_count, R.plurals.legarec_widget_emails, "e-mails"),
   SMS("sms", R.id.legarec_widget_sms, R.id.legarec_widget_sms_count, R.plurals.legarec_widget_sms, "sms"),
@@ -68,9 +68,9 @@ class TodayWidget : AppWidgetProvider() {
           views.setTextViewText(count.number, if (number > 999) "999+" else number.toString())
           views.setContentDescription(count.box, "$number $said")
           views.setOnClickPendingIntent(count.box, opening(context, count.page))
-          if (count.first) {
+          if (count.tile != null) {
             views.setTextViewText(if (count == Count.REMINDERS) R.id.legarec_widget_reminders_label else R.id.legarec_widget_deposits_label, said)
-            views.setInt(count.box, "setBackgroundResource", if (number > 0) R.drawable.legarec_widget_tile_waiting else R.drawable.legarec_widget_tile)
+            views.setInt(count.box, "setBackgroundResource", if (number > 0) count.tile else R.drawable.legarec_widget_tile)
           }
         }
       }

@@ -104,6 +104,17 @@ export function Badge({ label, tone }: { label: string; tone: Tone }) {
   );
 }
 
+/** An icon in its colour, on a round of the same: it repeats what is written beside it. */
+export function ToneMark({ icon, tone }: { icon: IconName; tone: Tone }) {
+  const colors = useColors();
+  const { bg, fg } = toneColors(tone);
+  return (
+    <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors[bg] }}>
+      <Icon name={icon} color={fg} />
+    </View>
+  );
+}
+
 type Look = 'primary' | 'secondary' | 'link' | 'dark' | 'danger';
 /** Its label alone, without an icon (request of the user, 26/12/2026). */
 export function Button(props: {

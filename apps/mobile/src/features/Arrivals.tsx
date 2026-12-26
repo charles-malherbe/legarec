@@ -52,7 +52,7 @@ export function Arrivals() {
         ask('/notifications');
         router.navigate('/notifications');
       },
-      received: () => void client.invalidateQueries({ queryKey: ['/shell'] }),
+      received: () => ['/shell', '/notifications'].forEach((path) => void client.invalidateQueries({ queryKey: [path] })),
       moved: () => void renew(userId),
     });
   }, [client, userId]);

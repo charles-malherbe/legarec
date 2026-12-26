@@ -42,9 +42,9 @@ const evenLines = async (name, wanted) => {
     throw new Error(`Uneven lines, ${name}: ${JSON.stringify(lines.map(({ text, height }) => [text.slice(0, 40), height]))}`);
 };
 /** A choice of a row that slides sideways, pulled until it shows. */
-const swipeTo = async (wanted) => {
+const swipeTo = async (wanted, beside = 'Profil') => {
   for (let tries = 0; tries < 6 && !shows(wanted); tries += 1) {
-    const { y } = await see('Profil');
+    const { y } = await see(beside);
     shell('input', 'swipe', '900', String(Math.round(y)), '300', String(Math.round(y)), '400');
     await wait(800);
   }
@@ -130,8 +130,13 @@ const STEPS = {
         picture('volet');
         // Touched, it opens the page, and the phone no longer shows it.
         await tap('Les notifications sont activées');
+        await see('Aujourd’hui');
+        await see('Toutes ·');
         await see('Non lue');
         picture('notifications-ouvertes');
+        await swipeTo('Contentieux ·', 'Paiements ·');
+        await wait(1500);
+        picture('notifications-contentieux');
         await wait(1500);
         shell('cmd', 'statusbar', 'expand-notifications');
         await wait(2000);
@@ -742,6 +747,10 @@ const STEPS = {
         await tap('Accueil');
         await see('Bonjour');
         picture('sombre-accueil');
+        await tap('Notifications');
+        await see('Aujourd’hui');
+        picture('sombre-notifications');
+        back();
         await tap('Débiteurs');
         await see('Bâtiplus SAS');
         picture('sombre-debiteurs');
