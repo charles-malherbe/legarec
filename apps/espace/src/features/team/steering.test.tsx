@@ -630,8 +630,8 @@ describe('what the API answers before the telephony', () => {
   });
   it('shows the figures of the telephony only when the answer says it is connected, and takes them from it', async () => {
     const { container } = openAs('cl', '/equipe');
-    expect(await screen.findByText('78 % tenues sur 30 jours')).toBeVisible();
-    expect(screen.getByText('4 min 05')).toBeVisible();
+    expect(await screen.findByText('4 min 05')).toBeVisible();
+    expect(screen.queryByText('78 % tenues sur 30 jours')).toBeNull();
     expect(screen.getByText(/synchronisés avec 3CX/)).toBeVisible();
     // The calls of each hour as Mantine bars (13/12/2026): said to screen readers, each hour and its calls written.
     const hours = screen.getByRole('img', {
@@ -651,7 +651,7 @@ describe('what the API answers before the telephony', () => {
       }),
     );
     const first = openAs('cl', '/equipe');
-    // Loading: the frames of the five figures, and no word under them.
+    // Loading: the frames of the four figures, and no word under them.
     expect(await screen.findByRole('region', { name: "Activité de l'équipe" })).toBeVisible();
     const shown = () => {
       for (const text of INVENTED) expect(screen.queryByText(text)).toBeNull();
