@@ -12,7 +12,7 @@ unwrap_used = "deny"
 [package]
 name = "legarec-desktop"
 # The version of the application is that of tauri.conf.json.
-version = "1.0.2"
+version = "1.0.3"
 description = "Legarec, application de bureau"
 edition.workspace = true
 rust-version.workspace = true

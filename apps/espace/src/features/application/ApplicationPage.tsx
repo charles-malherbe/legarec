@@ -7,8 +7,8 @@ import { deviceOf } from './device';
 /** The page of the application in Google Play, for the button and for the QR code. */
 export const GOOGLE_PLAY = 'https://play.google.com/store/apps/details?id=fr.legarec.espace';
 /** The installers of the desktop application, in the version published on GitHub (docs/application-bureau.md). */
-const RELEASE = 'https://github.com/charles-malherbe/legarec/releases/download/bureau-v1.0.2';
-export const DESKTOP = { windows: `${RELEASE}/Legarec_1.0.2_x64-setup.exe`, mac: `${RELEASE}/Legarec_1.0.2_universal.dmg` };
+const RELEASE = 'https://github.com/charles-malherbe/legarec/releases/download/bureau-v1.0.3';
+export const DESKTOP = { windows: `${RELEASE}/Legarec_1.0.3_x64-setup.exe`, mac: `${RELEASE}/Legarec_1.0.3_universal.dmg` };
 const SUPPORT = 'support@legarec.fr';
 
 /** /app (24/12/2026): where a member of the team gets the applications of Legarec. No account asked, no data. */
