@@ -3329,7 +3329,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'roles-et-permissions'],
-    updated: '22/12/2026',
+    updated: '26/12/2026',
   },
   // Paramètres
   {
@@ -3376,7 +3376,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Cabinet › Mentions légales : une fois le SIREN du cabinet saisi, « Remplir depuis le SIREN » interroge le répertoire Sirene de l’Insee, puis « Reprendre dans les mentions légales » remplit la forme juridique, le RCS et le directeur de la publication. Le capital (un montant déjà saisi est gardé), l’hébergeur et le taux des pénalités restent à saisir ; vérifiez le greffe du RCS, puis cliquez sur « Enregistrer ». L’hébergeur se saisit en trois champs : son nom (les entreprises du répertoire Sirene de ce nom sont proposées ; en choisir une remplit l’adresse de son siège), son adresse (proposée par la Base Adresse Nationale) et son téléphone, vérifié dans le navigateur d’après le plan de numérotation de son pays (« Numéro vérifié · France » ; un numéro à l’étranger s’écrit avec son indicatif, par exemple +353 1 234 5678 ; un numéro inconnu est refusé à l’enregistrement). Le capital n’est dans aucun registre ouvert sans compte : il se saisit à la main.',
+            text: 'Cabinet › Mentions légales : ces valeurs, avec la raison sociale, le siège, le SIREN et le n° de TVA, s’affichent dans la page « Mentions légales » des trois applications web dès l’enregistrement ; une valeur manquante y reste entre crochets. Une fois le SIREN du cabinet saisi, « Remplir depuis le SIREN » interroge le répertoire Sirene de l’Insee, puis « Reprendre dans les mentions légales » remplit la forme juridique, le RCS et le directeur de la publication. Le capital (un montant déjà saisi est gardé), l’hébergeur et le taux des pénalités restent à saisir ; vérifiez le greffe du RCS, puis cliquez sur « Enregistrer ». L’hébergeur se saisit en trois champs : son nom (les entreprises du répertoire Sirene de ce nom sont proposées ; en choisir une remplit l’adresse de son siège), son adresse (proposée par la Base Adresse Nationale) et son téléphone, vérifié dans le navigateur d’après le plan de numérotation de son pays (« Numéro vérifié · France » ; un numéro à l’étranger s’écrit avec son indicatif, par exemple +353 1 234 5678 ; un numéro inconnu est refusé à l’enregistrement). Le capital n’est dans aucun registre ouvert sans compte : il se saisit à la main.',
           },
           {
             kind: 'p',

@@ -15637,6 +15637,246 @@
         }
       }
     },
+    "/staff/legal-notice": {
+      "get": {
+        "operationId": "StaffLegalNoticeController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "address": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "siren": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "vat": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "legalForm": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "rcs": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "publisher": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "host": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "hostAddress": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "hostPhone": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "address",
+                    "siren",
+                    "vat",
+                    "legalForm",
+                    "rcs",
+                    "publisher",
+                    "host",
+                    "hostAddress",
+                    "hostPhone"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "legal"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "anonymous": true
+        }
+      }
+    },
+    "/partner/legal-notice": {
+      "get": {
+        "operationId": "PartnerLegalNoticeController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "address": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "siren": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "vat": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "legalForm": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "rcs": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "publisher": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "host": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "hostAddress": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "hostPhone": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "address",
+                    "siren",
+                    "vat",
+                    "legalForm",
+                    "rcs",
+                    "publisher",
+                    "host",
+                    "hostAddress",
+                    "hostPhone"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "legal"
+        ],
+        "x-access": {
+          "portal": "partner",
+          "anonymous": true
+        }
+      }
+    },
+    "/debtor/legal-notice": {
+      "get": {
+        "operationId": "DebtorLegalNoticeController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "address": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "siren": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "vat": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "legalForm": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "rcs": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "publisher": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "host": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "hostAddress": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "hostPhone": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "address",
+                    "siren",
+                    "vat",
+                    "legalForm",
+                    "rcs",
+                    "publisher",
+                    "host",
+                    "hostAddress",
+                    "hostPhone"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "legal"
+        ],
+        "x-access": {
+          "portal": "debtor",
+          "anonymous": true
+        }
+      }
+    },
     "/staff/accounting/commissions": {
       "get": {
         "operationId": "AccountingController_commissions",

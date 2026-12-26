@@ -98,6 +98,7 @@ import { Ledgers } from './payments/ledger';
 import { InterestRatesController, PaymentsController, PlansController } from './payments/payments.controller';
 import { Plans } from './payments/plans';
 import { PlanSignatureProofs } from './payments/plan-signatures';
+import { LEGAL_NOTICE_CONTROLLERS } from './settings/legal-notice.controller';
 import { SettingsController } from './settings/settings.controller';
 import { AccountingController } from './accounting/accounting.controller';
 import { FirmSignatureController, FirmSignatures } from './settings/signature';
@@ -155,6 +156,7 @@ export const controllers: Type[] = [
   EmailsController,
   SmsController,
   SettingsController,
+  ...LEGAL_NOTICE_CONTROLLERS,
   AccountingController,
   ServicesStatusController,
   FirmSignatureController,
