@@ -44,3 +44,8 @@ html[data-window='small'],
 html[data-window='small'] body {
   background: transparent !important;
 }
+/* A long list ends with its page numbers in sight, above the status bar, on a screen 768 px high too: under the bars and a
+   toolbar of three rows, the table takes what is left (tokens.css gives it 68 % of the window wherever it stands). */
+html [data-table-scroll] {
+  max-height: min(68vh, 45rem, max(14rem, 100dvh - 18.5rem));
+}
