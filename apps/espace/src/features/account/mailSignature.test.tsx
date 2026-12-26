@@ -31,7 +31,9 @@ const open = async () => {
 
 it('shows the whole signature of the messages, and copies it with its colours (26/12/2026)', async () => {
   const { user, container } = await open();
-  expect(screen.getByRole('link', { name: 'www.legarec.fr' })).toBeInTheDocument();
+  // The model chosen by the user: the gold bar, no picture and no address of the site.
+  expect(container.innerHTML).toContain('#FCBE03');
+  expect(screen.queryByRole('link', { name: /www\./u })).toBeNull();
   const given: Record<string, Blob>[] = [];
   vi.stubGlobal(
     'ClipboardItem',
@@ -46,7 +48,15 @@ it('shows the whole signature of the messages, and copies it with its colours (2
   await waitFor(() => expect(write).toHaveBeenCalledOnce());
   expect(given[0]!['text/html']!.size).toBeGreaterThan(500);
   expect(await given[0]!['text/plain']!.text()).toBe(
-    ['Camille LAURENT', 'Responsable du recouvrement', 'cl@legarec.fr', '01 87 88 02 98 · poste 101', '[ADRESSE DU CABINET]', 'www.legarec.fr'].join('\n'),
+    [
+      'Camille LAURENT',
+      'Responsable du recouvrement',
+      'Tél. 01 87 88 02 98, poste 101',
+      'cl@legarec.fr',
+      '[ADRESSE DU CABINET]',
+      '',
+      'Ce message est confidentiel. S’il ne vous est pas destiné, merci de le signaler à l’expéditeur et de le supprimer.',
+    ].join('\n'),
   );
   expect(await screen.findByText(/^Signature copiée/u)).toBeInTheDocument();
   expect(await axeViolations(container)).toEqual([]);

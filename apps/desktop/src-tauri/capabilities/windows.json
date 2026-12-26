@@ -2,7 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "windows",
   "description": "What a screen may ask of its own window. The rest goes through the commands of src/commands.rs, which check what they are given.",
-  "windows": ["main", "dossier-*", "recherche", "appel"],
+  "windows": ["main", "dossier-*", "recherche", "appel", "widget"],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",

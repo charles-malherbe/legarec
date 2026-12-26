@@ -1,11 +1,12 @@
-import { companyName, EMAIL_CATEGORIES, emailCategory, shellData, type EmailDraft, type EmailThread } from '@legarec/contracts';
-import { PageHeader, Toolbar } from '@legarec/ui';
-import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { companyName, EMAIL_CATEGORIES, emailCategory, mailboxData, shellData, type EmailDraft, type EmailThread } from '@legarec/contracts';
+import { Onglets, PageHeader, Toolbar, useToast } from '@legarec/ui';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { use, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { api } from '../../app/api';
 import { useCreditorScope } from '../../app/creditorScope';
 import { useChange } from '../../app/data';
+import { HostContext } from '../../app/host';
 import { useTabParam } from '../../app/tabs';
 import { counted } from '../../shared/groupAction';
 import { listState, matches } from '../../shared/listState';
@@ -21,20 +22,46 @@ import { Reader, SUBJECT_ID } from './Reader';
 import { StaffMessageForm } from './StaffMessageForm';
 import { useMailbox } from './useMailbox';
 
+interface Letter {
+  to: string;
+  subject: string;
+  text: string;
+}
 /** What another screen hands over when it opens this one: never in the address (personal data, numbers). */
 interface Handover {
   /** An address to write to (a contact's e-mail, anywhere in the portal). */
   to?: string;
   /** An invoice or a credit note to send to its creditor, from Facturation (V3). */
   document?: DocumentToSend;
+  /** A message to write, asked by a link of another application (desktop application, 26/12/2026). */
+  letter?: Letter;
   /** A conversation opened from the exchanges of a case (10/12/2026). */
   conversation?: string;
 }
 /** « Nouveau message » open: blank, to an address, with a document, or resuming a draft. */
 interface Composer {
   to: string;
+  letter?: Letter;
   document?: DocumentToSend;
   draft?: EmailDraft;
+}
+
+/** The counters of the menu, already read by the shell. */
+const useCounters = () => useQuery({ queryKey: ['shell'], queryFn: () => api(shellData, '/shell'), enabled: false }).data;
+
+/** An e-mail came while the page is open: the list is read again. Not an action of the person: it keeps no session alive. */
+function useNewEmails(unread: number | undefined) {
+  const client = useQueryClient();
+  const last = useRef(unread);
+  useEffect(() => {
+    const before = last.current;
+    last.current = unread;
+    if (before === undefined || unread === undefined || unread <= before) return;
+    void api(mailboxData, '/emails', { background: true }).then(
+      (next) => client.setQueryData(['/emails'], next),
+      () => undefined,
+    );
+  }, [client, unread]);
 }
 
 /** The figures of the head: none while the mailbox could not be read, rather than empty ones. */
@@ -60,6 +87,29 @@ function syncStatus(minutes: number | null) {
  * message opened in its place with « Retour à la liste ».
  */
 export function EmailsPage() {
+  const { OwnMailbox, ownUnread } = use(HostContext);
+  const unread = useCounters()?.counts.unreadEmails;
+  const [box, setBox] = useTabParam({ firm: 'cabinet', own: 'personnelle' }, 'firm', 'messagerie');
+  const { state } = useLocation() as { state: Handover | null };
+  if (!OwnMailbox) return <FirmMailbox />;
+  // What another screen hands over is for the mailbox of the firm.
+  const own = box === 'own' && !state;
+  return (
+    <>
+      <Onglets
+        variant="underline"
+        label="Messagerie"
+        items={[
+          { label: 'Messagerie du cabinet', unread, selected: !own, pick: () => setBox('firm') },
+          { label: 'Mes messageries', unread: ownUnread, selected: own, pick: () => setBox('own') },
+        ]}
+      />
+      {own ? <OwnMailbox /> : <FirmMailbox />}
+    </>
+  );
+}
+
+function FirmMailbox() {
   const scope = useCreditorScope();
   const mailbox = useMailbox();
   const { data, isPending, error, refetch } = mailbox;
@@ -69,7 +119,7 @@ export function EmailsPage() {
   const [handover] = useState(() => (location.state as Handover | null) ?? {});
   // What was handed over only serves once: it must not survive in the browser history.
   useEffect(() => {
-    if (handover.to || handover.document || handover.conversation)
+    if (handover.to || handover.letter || handover.document || handover.conversation)
       void navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
     // Once, when the page opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -85,7 +135,26 @@ export function EmailsPage() {
   const [selected, setSelected] = useState<string | null>(handover.conversation ?? null);
   /** The message chosen is open: where the pane replaces the list (one column), it is shown instead of the list. */
   const [reading, setReading] = useState(!!handover.conversation);
-  const [composer, setComposer] = useState<Composer | null>(handover.to || handover.document ? { to: handover.to ?? '', document: handover.document } : null);
+  const [composer, setComposer] = useState<Composer | null>(
+    handover.to || handover.letter || handover.document
+      ? { to: handover.letter?.to ?? handover.to ?? '', letter: handover.letter, document: handover.document }
+      : null,
+  );
+  // Asked while the page is already open: a message being written is never replaced.
+  const toast = useToast();
+  const asked = (location.state as Handover | null)?.letter;
+  const [taken, setTaken] = useState(handover.letter);
+  if (asked && asked !== taken) {
+    setTaken(asked);
+    if (!composer) setComposer({ to: asked.to, letter: asked });
+  }
+  const refused = useRef(handover.letter);
+  useEffect(() => {
+    if (!asked || asked === refused.current) return;
+    refused.current = asked;
+    if (composer && composer.letter !== asked) toast({ tone: 'danger', message: 'Un message est déjà en cours. Envoyez-le ou fermez-le, puis recommencez.' });
+    void navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
+  }, [asked, composer, location.pathname, location.search, navigate, toast]);
   // Any filter changed, the creditor of the menu included, starts again from the first page.
   const filters = [folder, filter, label, scope.id, query, size].join('\n');
   const [applied, setApplied] = useState(filters);
@@ -101,8 +170,9 @@ export function EmailsPage() {
     if (data.threads.find((item) => item.id === handover.conversation)?.archived) setFolder('archive');
   }, [data, handover.conversation, setFolder]);
 
-  // The creditors of the menu, already read by the shell: the name of the one active.
-  const { data: shell } = useQuery({ queryKey: ['shell'], queryFn: () => api(shellData, '/shell'), enabled: false });
+  // The creditors of the menu: the name of the one active.
+  const shell = useCounters();
+  useNewEmails(shell?.counts.unreadEmails);
   const inScope = (item: { creditorId: string }) => scope.id === 'all' || item.creditorId === scope.id;
   const threads = data?.threads ?? [];
   const test = FILTERS.find((item) => item.id === filter)?.test ?? (() => true);
@@ -219,6 +289,7 @@ export function EmailsPage() {
           subjectAi={data.subjectAi}
           draft={composer.draft}
           initialTo={composer.to}
+          letter={composer.letter}
           attachment={composer.document}
           recipient={
             composer.draft?.caseId && composer.draft.recipient

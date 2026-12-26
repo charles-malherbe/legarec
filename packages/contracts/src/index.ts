@@ -43,6 +43,7 @@ export * from './portal';
 export * from './debtor';
 export * from './emails';
 export * from './messageText';
+export * from './signature';
 export * from './firm';
 export * from './legal';
 export * from './requests';

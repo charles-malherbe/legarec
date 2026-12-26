@@ -3,7 +3,7 @@ import { EtatListe } from './EtatListe';
 import css from './VisionneuseDocument.module.css';
 import { lazyPart } from './lazyPart';
 
-const Moteur = lazyPart(() => import('./VisionneuseMoteur'), 'default', { ask: true });
+const Moteur = lazyPart(() => import('./VisionneuseMoteur'), 'default', { ask: true, heavy: true });
 
 export interface VisionneuseDocumentProps {
   /** The file itself, already read from the API: nothing is fetched here, from anywhere. */

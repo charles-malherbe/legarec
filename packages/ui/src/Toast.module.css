@@ -5,17 +5,21 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  width: min(480px, calc(100vw - 2 * var(--sp-4)));
+  /* The margin is inside: the shadows are not cut by the scroll. */
+  box-sizing: border-box;
+  width: min(calc(480px + 2 * var(--sp-4)), 100vw);
+  padding: var(--sp-4);
   max-height: 60vh;
   overflow-y: auto;
   pointer-events: none;
 }
 .region[data-place='bottom'] {
-  right: var(--sp-4);
-  bottom: var(--sp-4);
+  right: 0;
+  /* Above the status bar of the desktop application. */
+  bottom: var(--status-bar, 0px);
 }
 .region[data-place='top'] {
-  top: var(--sp-4);
+  top: 0;
   left: 50%;
   transform: translateX(-50%);
 }
@@ -64,6 +68,10 @@
   gap: var(--sp-2);
   margin-top: var(--sp-2);
 }
+.times {
+  white-space: nowrap;
+  opacity: 0.8;
+}
 .action {
   height: var(--control-xs);
   padding: 0 var(--sp-2h);
@@ -87,4 +95,62 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+/* The desktop application (26/12/2026, request of the user): on light grey, as its widget. The sites keep the navy. */
+.root[data-application] {
+  --accent: var(--success-fg);
+  --tint: var(--success-bg);
+  align-items: flex-start;
+  width: min(400px, 100%);
+  padding: var(--sp-3h);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  /* A true light grey: those of the theme lean to blue. */
+  background: color-mix(in srgb, var(--surface) 93%, var(--text));
+  color: var(--text);
+}
+.root[data-application][data-tone='danger'] {
+  --accent: var(--danger-fg);
+  --tint: var(--danger-bg);
+}
+.root[data-application][data-tone='info'] {
+  --accent: var(--info-fg);
+  --tint: var(--info-bg);
+}
+.root[data-application] .icon {
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-full);
+  background: var(--tint);
+}
+/* Beside the disc: one line stands in its middle, several start at its top. */
+.root[data-application] .message {
+  align-self: center;
+}
+.root[data-application] .times {
+  opacity: 1;
+  color: var(--text-2);
+}
+/* It slides in; never faded, so that its text is readable from the first instant. */
+@media (prefers-reduced-motion: no-preference) {
+  .region:has([data-application]) .item {
+    animation: arrive 180ms ease-out;
+  }
+}
+@keyframes arrive {
+  from {
+    transform: translateY(var(--sp-3));
+  }
+}
+.root[data-application] .action {
+  flex: none;
+  border-color: var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+.root[data-application] .close {
+  color: var(--text-2);
 }

@@ -17,7 +17,12 @@ const LATER_LABEL: &str = "Me le rappeler dans 10 minutes";
 /// Counts the times the notifications were taken back: what waited since before is no longer said.
 static ROUND: AtomicU64 = AtomicU64::new(0);
 
-#[derive(Clone)]
+/// What a notification tells of, when the next one takes its place.
+pub const EMAILS: &str = "emails";
+pub const OWN_EMAILS: &str = "boites";
+pub const MANY: &str = "notifications";
+
+#[derive(Clone, Default)]
 pub struct Notice {
     pub title: String,
     pub body: String,
@@ -25,6 +30,18 @@ pub struct Notice {
     pub page: Option<String>,
     /// Kept in the notification centre without a sound nor a banner.
     pub silent: bool,
+    /// Windows shows the latest only of those with the same one; macOS keeps each.
+    pub tag: Option<&'static str>,
+}
+
+/// How it sounds: e-mails apart from the rest, by the names each system gives. None when « Son des notifications » is off.
+fn sound(app: &AppHandle, notice: &Notice) -> Option<&'static str> {
+    let mail = matches!(notice.tag, Some(EMAILS | OWN_EMAILS));
+    lock(&app.state::<App>().preferences).sounds.then_some(match (cfg!(target_os = "macos"), mail) {
+        (true, true) => "Glass",
+        (false, true) => "Mail",
+        (_, false) => "Default",
+    })
 }
 
 /// « Ouvrir le dossier » for a case, « Ouvrir » for the rest.
@@ -53,7 +70,7 @@ fn remind(app: &AppHandle, notice: Notice) {
 
 #[cfg(windows)]
 mod system {
-    use super::{Notice, action, open, remind};
+    use super::{Notice, action, open, remind, sound};
     use crate::state::lock;
     use legarec_core::toast;
     use std::sync::Mutex;
@@ -74,7 +91,8 @@ mod system {
     }
 
     pub fn show(app: &AppHandle, notice: &Notice) -> Result<()> {
-        let toast = toast::draw(&notice.title, &notice.body, action(notice.page.as_deref()), notice.page.is_some(), notice.silent)?;
+        let page = notice.page.as_deref();
+        let toast = toast::draw(&notice.title, &notice.body, action(page), notice.tag, page.is_some(), notice.silent, sound(app, notice))?;
         let (app_, said) = (app.clone(), notice.clone());
         toast.Activated(&TypedEventHandler::new(move |_, asked: windows_api::core::Ref<'_, windows_api::core::IInspectable>| {
             let asked = asked.as_ref().and_then(|asked| asked.cast::<ToastActivatedEventArgs>().ok()?.Arguments().ok());
@@ -99,6 +117,11 @@ mod system {
         let _ = ToastNotificationManager::History().and_then(|history| history.ClearWithId(&identity(app)));
     }
 
+    pub fn withdraw(app: &AppHandle, tag: &str) {
+        let (tag, group) = (HSTRING::from(tag), HSTRING::from(toast::GROUP));
+        let _ = ToastNotificationManager::History().and_then(|history| history.RemoveGroupedTagWithId(&tag, &group, &identity(app)));
+    }
+
     /// One icon in the taskbar and one name in the notifications, however the application was started.
     pub fn identify(name: &str) {
         use windows_api::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID;
@@ -109,7 +132,7 @@ mod system {
 
 #[cfg(target_os = "macos")]
 mod system {
-    use super::{LATER_LABEL, Notice, action, open, remind};
+    use super::{LATER_LABEL, Notice, action, open, remind, sound};
     use mac_notification_sys::{MainButton, Notification, NotificationResponse, error::NotificationResult, get_bundle_identifier_or_default, set_application};
     use objc2::{class, msg_send, runtime::AnyObject};
     use tauri::AppHandle;
@@ -124,8 +147,10 @@ mod system {
             // A click on the notification itself opens it, whatever its button.
             let button = if notice.page.is_some() { MainButton::DropdownActions("Options", &choices) } else { MainButton::SingleAction(choices[0]) };
             notification.title(&notice.title).message(&notice.body).main_button(button).close_button("Ignorer").wait_for_click(true);
-            if !notice.silent {
-                notification.default_sound();
+            match sound(&app, &notice).filter(|_| !notice.silent) {
+                Some("Default") => _ = notification.default_sound(),
+                Some(name) => _ = notification.sound(name),
+                None => {}
             }
             match notification.send() {
                 Ok(NotificationResponse::ActionButton(chosen)) if chosen == LATER_LABEL => remind(&app, notice.clone()),
@@ -146,6 +171,9 @@ mod system {
         }
     }
 
+    /// Its notifications have no name to take one back with: they go with the session.
+    pub fn withdraw(_: &AppHandle, _: &str) {}
+
     pub fn identify(name: &str) {
         let _ = set_application(name).or_else(|_| set_application(&get_bundle_identifier_or_default("Legarec")));
     }
@@ -153,18 +181,19 @@ mod system {
 
 #[cfg(not(any(windows, target_os = "macos")))]
 mod system {
-    use super::{Notice, action, open, remind};
+    use super::{Notice, action, open, remind, sound};
     use tauri::AppHandle;
 
     pub fn show(_: &AppHandle, _: &Notice) -> Result<(), ()> {
-        let _ = (action, open, remind);
+        let _ = (action, open, remind, sound);
         Err(())
     }
     pub fn clear(_: &AppHandle) {}
+    pub fn withdraw(_: &AppHandle, _: &str) {}
     pub fn identify(_: &str) {}
 }
 
-pub use system::identify;
+pub use system::{identify, withdraw};
 
 /// Takes back what was said, and what was to be said again.
 pub fn clear(app: &AppHandle) {

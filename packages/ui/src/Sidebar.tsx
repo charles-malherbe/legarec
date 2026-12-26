@@ -7,6 +7,7 @@ import { Button } from './shadcn/button';
 import { Logo } from './Logo';
 import { Icone } from './Icone';
 import type { IconName } from './icons';
+import { NonLus, unreadText } from './NonLus';
 import { Identifiant } from './Identifiant';
 import {
   Sidebar as SidebarPanel,
@@ -31,8 +32,8 @@ export interface SidebarItem {
   label: string;
   icon: IconName;
   count?: number;
-  /** `action`: it waits for someone of the firm, in gold; `plain` (by default): a figure, no more. */
-  countTone?: 'action' | 'plain';
+  /** `action`: it waits for someone of the firm, in gold; `new`: it has just come, in blue; `plain` (by default): a figure, no more. */
+  countTone?: 'action' | 'new' | 'plain';
   countLabel?: string;
   /** A page not finished yet: greyed with « Bientôt », still a link to it (DECISIONS.md, 28/11/2026). */
   soon?: boolean;
@@ -68,7 +69,6 @@ export interface SidebarProps {
   desktop?: boolean;
 }
 
-const cap = (count: number) => (count > 99 ? '99+' : String(count));
 /** Beyond this number of entries, the creditor switcher offers a search field. */
 const SEARCH_FROM = 8;
 const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -136,6 +136,7 @@ export function Sidebar({
   const item = (entry: SidebarItem) => {
     const on = entry.href === active;
     const has = !!entry.count;
+    const tone = entry.countTone === 'plain' ? undefined : entry.countTone;
     const name = `${entry.label}${entry.soon ? ', bientôt disponible' : ''}`;
     return (
       <SidebarMenuItem key={entry.href}>
@@ -155,12 +156,17 @@ export function Sidebar({
               </span>
             )}
             {expanded && has && (
-              <SidebarMenuBadge tone={entry.countTone}>
-                {cap(entry.count ?? 0)}
-                <span className={css.hidden}> {entry.countLabel}</span>
+              <SidebarMenuBadge tone={tone}>
+                {tone ? <NonLus count={entry.count} label={entry.countLabel} tone={tone} /> : unreadText(entry.count ?? 0)}
+                {!tone && <span className={css.hidden}> {entry.countLabel}</span>}
               </SidebarMenuBadge>
             )}
-            {!expanded && has && entry.countTone === 'action' && <span aria-hidden className={css.dot} />}
+            {/* Folded, the number stays, over the corner of the icon (26/12/2026): the link says it. */}
+            {!expanded && has && tone && (
+              <span aria-hidden className={css.corner}>
+                <NonLus count={entry.count} tone={tone} corner />
+              </span>
+            )}
           </Link>
         </SidebarMenuButton>
       </SidebarMenuItem>

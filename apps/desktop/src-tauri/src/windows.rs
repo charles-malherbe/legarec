@@ -1,10 +1,15 @@
-//! The windows: the portal, a case in its own window, and two small ones above the others (search, call).
+//! The windows: the portal, a case in its own window, two small ones above the others (search, call), and the widget.
 use crate::{
     commands,
     notices::{self, Notice},
-    state::{App, lock},
+    preferences, signals,
+    state::{App, Goal, lock},
 };
-use legarec_core::addresses::{Link, is_case_key, is_page, link};
+use legarec_core::{
+    addresses::{Link, is_case_key, is_page, link},
+    letters::Letter,
+    signals::Source,
+};
 use std::{sync::atomic::Ordering, time::Duration};
 use tauri::{
     AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, Url, UserAttentionType, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
@@ -14,6 +19,7 @@ use tauri::{
 pub const MAIN: &str = "main";
 pub const SEARCH: &str = "recherche";
 pub const CALL: &str = "appel";
+pub const WIDGET: &str = "widget";
 const CASE: &str = "dossier-";
 /// Between a small window and the edge of the screen.
 const MARGIN: f64 = 16.0;
@@ -156,6 +162,10 @@ pub fn ready(window: &WebviewWindow) {
                 ring(window);
             }
         }
+        // It takes the keyboard from nobody.
+        WIDGET => {
+            let _ = window.show();
+        }
         _ => {
             if !window.is_visible().unwrap_or(false) {
                 bring(window);
@@ -182,13 +192,28 @@ pub fn show_main(app: &AppHandle) {
     }
 }
 
+/// Whether somebody looks at the e-mails now, `own`: at those of their personal mailboxes. What comes is seen there.
+pub fn reads_emails(app: &AppHandle, own: bool) -> bool {
+    let Some(main) = app.get_webview_window(MAIN).filter(|main| main.is_focused().unwrap_or_default()) else { return false };
+    main.url().is_ok_and(|url| url.path() == "/e-mails" && url.query().is_some_and(|asked| asked.contains("messagerie=personnelle")) == own)
+}
+
 /// Opens a page of the portal in the main window, which takes it at once, or as soon as somebody is signed in.
 pub fn go(app: &AppHandle, page: &str) {
     if is_page(page) {
-        *lock(&app.state::<App>().page) = Some(page.to_owned());
-        show_main(app);
-        let _ = app.emit_to(MAIN, "go", ());
+        reach(app, Goal { page: page.to_owned(), letter: None });
     }
+}
+
+fn reach(app: &AppHandle, goal: Goal) {
+    *lock(&app.state::<App>().page) = Some(goal);
+    show_main(app);
+    let _ = app.emit_to(MAIN, "go", ());
+}
+
+/// Opens the form of a message. It leaves only by the button of the form, and its confirmation.
+pub fn write(app: &AppHandle, letter: Letter) {
+    reach(app, Goal { page: "/e-mails".into(), letter: Some(letter) });
 }
 
 /// A `legarec://` link, from another application, the taskbar or the Dock.
@@ -196,6 +221,14 @@ pub fn follow(app: &AppHandle, url: &str) {
     match link(url) {
         Some(Link::Page(page)) => go(app, &page),
         Some(Link::Search) => toggle_search(app),
+        Some(Link::Letter(letter)) => write(app, letter),
+        // Nothing moves but the window of the call: whoever is on the phone keeps the screen they had.
+        Some(Link::Call(number)) => {
+            if let Some(number) = number {
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move { signals::told(&app, &number).await });
+            }
+        }
         None => show_main(app),
     }
 }
@@ -250,7 +283,8 @@ pub fn toggle_search(app: &AppHandle) {
     bring(&window);
 }
 
-/// At the bottom right of the screen, above the taskbar.
+/// At the bottom right of the screen, above the taskbar; at the top when 3CX is on this computer, whose own window, with its
+/// button to answer, comes at the bottom.
 fn corner(window: &WebviewWindow) {
     let Ok(Some(monitor)) = window.primary_monitor() else { return };
     let Ok(size) = window.outer_size() else { return };
@@ -258,8 +292,9 @@ fn corner(window: &WebviewWindow) {
     #[allow(clippy::cast_possible_truncation)]
     let margin = (MARGIN * monitor.scale_factor()) as i32;
     let right = |start: i32, whole: u32, own: u32| start + i32::try_from(whole).unwrap_or(0) - i32::try_from(own).unwrap_or(0) - margin;
-    let _ =
-        window.set_position(PhysicalPosition::new(right(area.position.x, area.size.width, size.width), right(area.position.y, area.size.height, size.height)));
+    let top = lock(&window.state::<App>().signals).call.as_ref().is_some_and(|call| call.source != Source::Pbx);
+    let y = if top { area.position.y + margin } else { right(area.position.y, area.size.height, size.height) };
+    let _ = window.set_position(PhysicalPosition::new(right(area.position.x, area.size.width, size.width), y));
 }
 
 fn ring(window: &WebviewWindow) {
@@ -285,13 +320,88 @@ pub fn show_call(app: &AppHandle) {
 
 /// A small window takes the height of what it says: nothing invisible stays over the desktop.
 pub fn fit(window: &WebviewWindow, height: f64) {
-    if matches!(window.label(), CALL | SEARCH) && height.is_finite() {
+    if matches!(window.label(), CALL | SEARCH | WIDGET) && height.is_finite() {
         let width = window.inner_size().ok().zip(window.scale_factor().ok()).map_or(380.0, |(size, scale)| size.to_logical::<f64>(scale).width);
         let _ = window.set_size(LogicalSize::new(width, height.clamp(60.0, 700.0)));
-        if window.label() != SEARCH {
-            corner(window);
+        match window.label() {
+            CALL => corner(window),
+            WIDGET => {
+                let moved = lock(&window.state::<App>().preferences).widget_at.is_some();
+                place(window, window.outer_position().ok().filter(|_| moved).map(|at| (at.x, at.y)));
+            }
+            _ => {}
         }
     }
+}
+
+/// Asked for on this computer, and somebody is signed in: the figures are theirs.
+fn wants_widget(app: &AppHandle) -> bool {
+    let state = app.state::<App>();
+    let wanted = lock(&state.preferences).widget;
+    wanted && lock(&state.session).open
+}
+
+/// The widget follows the session and the choices of this computer: opened, put in front or not, or closed.
+pub fn widget(app: &AppHandle) {
+    if !wants_widget(app) {
+        return close_widget(app);
+    }
+    if let Some(window) = app.get_webview_window(WIDGET) {
+        let _ = window.set_always_on_top(lock(&app.state::<App>().preferences).widget_on_top);
+        return;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let (on_top, at) = {
+            let state = app.state::<App>();
+            let preferences = lock(&state.preferences);
+            (preferences.widget_on_top, preferences.widget_at)
+        };
+        let Ok(window) = floating(window(&app, WIDGET, "/"), 320.0, 330.0).always_on_top(on_top).focused(false).build() else { return };
+        place(&window, at);
+        window.on_window_event({
+            let app = app.clone();
+            move |event| {
+                // Moved with the mouse, it is left by a click elsewhere.
+                if matches!(event, WindowEvent::Focused(false)) {
+                    remember_widget(&app);
+                }
+            }
+        });
+        // Signed out while it was being made.
+        if !wants_widget(&app) {
+            close_widget(&app);
+        }
+    });
+}
+
+/// Destroyed, not hidden: none of its figures stays in memory once the session is closed or locked.
+pub fn close_widget(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(WIDGET) {
+        remember_widget(app);
+        let _ = window.destroy();
+    }
+}
+
+pub fn remember_widget(app: &AppHandle) {
+    if let Some(at) = app.get_webview_window(WIDGET).and_then(|window| window.outer_position().ok()) {
+        preferences::widget_at(app, (at.x, at.y));
+    }
+}
+
+/// Where it was left, or at the bottom right. Wholly on a screen that is there: the second one may have been unplugged.
+fn place(window: &WebviewWindow, at: Option<(i32, i32)>) {
+    let Ok(size) = window.outer_size() else { return };
+    let known = at.and_then(|(x, y)| window.monitor_from_point(f64::from(x), f64::from(y)).ok().flatten());
+    let at = at.filter(|_| known.is_some());
+    let Some(monitor) = known.or_else(|| window.primary_monitor().ok().flatten()) else { return };
+    let area = monitor.work_area();
+    #[allow(clippy::cast_possible_truncation)]
+    let margin = (MARGIN * monitor.scale_factor()) as i32;
+    let last = |start: i32, whole: u32, own: u32| start.max(start + i32::try_from(whole).unwrap_or(0) - i32::try_from(own).unwrap_or(0));
+    let (right, bottom) = (last(area.position.x, area.size.width, size.width), last(area.position.y, area.size.height, size.height));
+    let (x, y) = at.unwrap_or((right - margin, bottom - margin));
+    let _ = window.set_position(PhysicalPosition::new(x.clamp(area.position.x, right), y.clamp(area.position.y, bottom)));
 }
 
 /// Said once, the first time the window is closed.
@@ -301,5 +411,5 @@ fn still_active(app: &AppHandle) {
         return;
     }
     let body = "Les appels et les paiements continuent de vous être signalés.".into();
-    notices::show(app, &Notice { title: "Legarec reste actif".into(), body, page: None, silent: false });
+    notices::show(app, &Notice { title: "Legarec reste actif".into(), body, ..Notice::default() });
 }

@@ -1328,6 +1328,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/documents/compose/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ComposeController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/documents/compose/recipients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ComposeController_recipients"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/documents/compose/draft": {
         parameters: {
             query?: never;
@@ -4249,7 +4281,7 @@ export interface paths {
         };
         get: operations["CallsController_incoming"];
         put: operations["CallsController_takeIncoming"];
-        post?: never;
+        post: operations["CallsController_told"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7135,8 +7167,6 @@ export interface operations {
                         phone: string;
                         phoneHref: string;
                         firmAddress: string;
-                        website: string;
-                        websiteUrl: string;
                     };
                 };
             };
@@ -8491,6 +8521,78 @@ export interface operations {
                             id: string;
                             /** @enum {string} */
                             reason: "NO_FIRST_LETTER" | "CONTACT_CAP" | "OUTSIDE_HOURS" | "NO_EMAIL" | "NO_ADDRESS" | "INDIVIDUAL" | "NOT_SETTLED" | "CASE_CLOSED" | "FIRM_INCOMPLETE" | "NOT_AVAILABLE" | "UNKNOWN_RECIPIENT" | "CASE_DISPUTED" | "CASE_ON_HOLD" | "DEBTOR_INSOLVENT" | "PLAN_RESPECTED" | "PROMISE_PENDING" | "SERVICE_NOT_READY" | "NO_NEXT_REMINDER" | "REMINDER_PENDING" | "TOO_SOON" | "LEVEL_CHANGED" | "NO_NEXT_INSTALLMENT" | "INSTALLMENT_CHANGED" | "NO_PLAN_PROPOSED" | "ADDRESS_TO_CHECK" | "NOTHING_DUE";
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ComposeController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        html: string | null;
+                        refusal: (("NO_FIRST_LETTER" | "CONTACT_CAP" | "OUTSIDE_HOURS" | "NO_EMAIL" | "NO_ADDRESS" | "INDIVIDUAL" | "NOT_SETTLED" | "CASE_CLOSED" | "FIRM_INCOMPLETE" | "NOT_AVAILABLE" | "UNKNOWN_RECIPIENT" | "CASE_DISPUTED" | "CASE_ON_HOLD" | "DEBTOR_INSOLVENT" | "PLAN_RESPECTED" | "PROMISE_PENDING" | "SERVICE_NOT_READY" | "NO_NEXT_REMINDER" | "REMINDER_PENDING" | "TOO_SOON" | "LEVEL_CHANGED" | "NO_NEXT_INSTALLMENT" | "INSTALLMENT_CHANGED" | "NO_PLAN_PROPOSED" | "ADDRESS_TO_CHECK" | "NOTHING_DUE") | "UNREADABLE_MESSAGE") | null;
+                        amount: number | null;
+                    };
+                };
+            };
+        };
+    };
+    ComposeController_recipients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            caseId: string;
+                            name: string;
+                            contact: string;
+                            address: string[];
+                            creditor: string;
+                            reference: string;
+                            isIndividual: boolean;
+                            settled: boolean;
+                            /** Format: date */
+                            lastReminder: string | null;
+                            firstLetter: {
+                                reference: string;
+                                /** Format: date */
+                                date: string;
+                            } | null;
+                            interest: number;
+                            invoices: {
+                                number: string;
+                                /** Format: date */
+                                due: string;
+                                amount: number;
+                            }[];
+                            register: {
+                                /** @enum {string} */
+                                kind: "COMPANY" | "SOLE_TRADER";
+                                siret: string;
+                            } | null;
                         }[];
                     };
                 };
@@ -14962,6 +15064,36 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    CallsController_told: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        call: {
+                            caseId: string;
+                            name: string;
+                            company: string;
+                            phone: string;
+                            reference: string;
+                            siret?: string | null;
+                            creditor: string;
+                            last: string;
+                        } | null;
+                    };
+                };
             };
         };
     };

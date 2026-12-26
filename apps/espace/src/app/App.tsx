@@ -105,8 +105,19 @@ function FormerAccounting() {
   return <Navigate to={`/tresorerie?${params.toString()}`} replace />;
 }
 
+/** The page of an address, read with the rest instead of after the session (26/12/2026): the two a window opens on. */
+export async function loadPageAt(pathname: string): Promise<void> {
+  const page = pathname === '/' ? DashboardPage : /^\/debiteurs\/(?!nouveau$|import$)[^/]+$/u.test(pathname) ? CasePage : null;
+  // One that fails is asked again when it is shown.
+  await page?.load().catch(() => undefined);
+}
+
+/** A page left less than half an hour ago comes back as it was, then is read again (26/12/2026): no skeleton. */
+const KEPT = 30 * 60_000;
+const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, gcTime: KEPT } } });
+
 export function App() {
-  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } }));
+  const [client] = useState(newClient);
   return (
     <>
       <QueryClientProvider client={client}>

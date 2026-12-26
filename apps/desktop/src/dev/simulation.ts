@@ -8,18 +8,38 @@ import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
  */
 export async function simulate(): Promise<void> {
   const asked = new URLSearchParams(window.location.search);
-  mockWindows(asked.get('fenetre') ?? 'main', 'recherche', 'appel');
+  mockWindows(asked.get('fenetre') ?? 'main', 'recherche', 'appel', 'widget');
   await worker.start({ onUnhandledFrame: 'bypass', quiet: true });
   const calls: { command: string; args: unknown }[] = [];
   const mac = asked.has('mac');
   let call: unknown = null;
+  const mail = mailbox(asked.has('boite') ? Number(asked.get('boite')) || 1 : 0);
   mockIPC(
     (command, args) => {
       calls.push({ command, args });
-      if (command === 'about') return { version: '1.0.3', mac, preferences: { doNotDisturb: false, startup: true }, identifier: asked.get('identifiant') };
+      if (command === 'about')
+        return {
+          version: '1.0.4',
+          mac,
+          preferences: {
+            doNotDisturb: false,
+            startup: true,
+            lockAfter: 30,
+            locksWithComputer: true,
+            widget: false,
+            widgetOnTop: true,
+            widgetAmounts: asked.has('montants'),
+          },
+          identifier: asked.get('identifiant'),
+          signed_in: true,
+        };
       if (command === 'current_call') return call;
       if (command === 'check_update') return null;
       if (command === 'notify') return true;
+      if (command === 'phone')
+        return { handler: asked.get('telephone') ?? '3CX', program: mac ? null : 'C:\\Users\\Accueil\\AppData\\Local\\Legarec\\Legarec.exe', toldAt: null };
+      if (command === 'try_call') return 'case';
+      if (command.startsWith('mail_')) return mail(command, args as Record<string, unknown>);
       if (command === 'save_file') return { id: 0, downloads: true };
       if (command === 'plugin:window|is_maximized') return false;
       return null;
@@ -54,6 +74,79 @@ export async function simulate(): Promise<void> {
       },
     },
   });
+}
+
+/** Personal mailboxes that keep nothing: `?boite` starts with one, `?boite=3` with three; the password « refus » is refused. */
+function mailbox(count: number) {
+  let accounts = ['camille.laurent@exemple.fr', 'famille.laurent@exemple.org', 'association@exemple.net'].slice(0, count).map((address) => ({
+    address,
+    firstName: 'Camille',
+    lastName: 'LAURENT',
+    imap: `imap.${address.split('@')[1]!}`,
+    smtp: `smtp.${address.split('@')[1]!}`,
+    signature: 'Camille Laurent\n06 00 00 00 00',
+    signReplies: false,
+    card: null as object | null,
+  }));
+  const now = Math.round(Date.now() / 1000);
+  const people = ['Hélène Martin', 'Bibliothèque du quartier', 'Paul Renaud', 'Club de randonnée', 'Agence des Lilas'];
+  const subjects = ['Dimanche midi', 'Votre réservation est prête', 'Photos du week-end', 'Sortie de samedi : horaires', 'Attestation annuelle'];
+  const row = (at: number) => ({
+    uid: 100 - at,
+    from: people[at % people.length]!,
+    address: `contact${String(at)}@exemple.fr`,
+    subject: subjects[at % subjects.length]!,
+    date: now - at * 40_000,
+    unread: at < 2,
+  });
+  return (command: string, args: Record<string, unknown>) => {
+    switch (command) {
+      case 'mail_accounts':
+        return accounts;
+      case 'mail_unread':
+        return accounts.map(({ address }, at) => ({ address, unread: [2, 0, 5][at] ?? 0 }));
+      case 'mail_test':
+      case 'mail_add': {
+        const asked = args.account as { address: string; firstName: string; lastName: string; password: string; imap: string; smtp: string };
+        const tried = { imap: asked.password === 'refus' ? 'REFUSED' : null, smtp: ['refus', 'envoi'].includes(asked.password) ? 'REFUSED' : null };
+        if (command === 'mail_test' || tried.imap || tried.smtp) return tried;
+        accounts = [
+          ...accounts.filter((known) => known.address !== asked.address),
+          {
+            address: asked.address,
+            firstName: asked.firstName,
+            lastName: asked.lastName,
+            imap: asked.imap,
+            smtp: asked.smtp,
+            signature: '',
+            signReplies: false,
+            card: null,
+          },
+        ];
+        return tried;
+      }
+      case 'mail_change': {
+        const { password, ...change } = args.change as (typeof accounts)[number] & { password: string | null };
+        if (password === 'refus') return { imap: 'REFUSED', smtp: 'REFUSED' };
+        accounts = accounts.map((known) => (known.address === args.address ? { ...known, ...change } : known));
+        return { imap: null, smtp: null };
+      }
+      case 'mail_remove':
+        accounts = accounts.filter((known) => known.address !== args.address);
+        return true;
+      case 'mail_page':
+        return { total: 42, rows: Array.from({ length: args.page === 1 ? 30 : 12 }, (_, at) => row(at + (Number(args.page) - 1) * 30)) };
+      case 'mail_message': {
+        const { unread: _, ...head } = row(100 - Number(args.uid));
+        const text = 'Bonjour Camille,\n\nTout est prêt pour dimanche. On se retrouve à 12 h 30, devant la gare.\n\nÀ bientôt,\n' + head.from;
+        return { ...head, replyTo: head.address, to: args.address, text, pieces: [{ name: 'plan.pdf', size: 184_000 }], messageId: 'x@exemple.fr' };
+      }
+      case 'mail_piece':
+        return { id: 0, downloads: true };
+      default:
+        return null;
+    }
+  };
 }
 
 declare global {

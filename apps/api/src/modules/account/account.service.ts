@@ -63,8 +63,6 @@ export class AccountService {
       phone: firm.phone,
       phoneHref: firm.phone_href,
       firmAddress: firm.firm_address,
-      website: firm.website_label,
-      websiteUrl: firm.website_url,
     };
   }
 

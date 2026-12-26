@@ -9,22 +9,29 @@ import frame from '../frame/Frame.module.css';
 import { WindowControls } from '../frame/WindowControls';
 import { hasCasePane } from '../frame/pane';
 import { SidePane } from '../frame/SidePane';
-import { AboutContext } from '../frame/about';
+import { AboutContext, useKept } from '../frame/about';
+import { LockSettings } from '../frame/LockSettings';
 import type { About } from '../native/bridge';
+import { OwnMailbox } from '../mail/OwnMailbox';
+import { totalOf, useUnread } from '../mail/unread';
 import { UpdateWindow } from './UpdateWindow';
 
 /** The portal itself, every screen of it, in the frame of the application; `detached`: a case in its own window. */
 export function PortalWindow({ about, detached }: { about: About; detached: boolean }) {
+  const { lockAfter } = useKept(about);
+  const ownUnread = totalOf(useUnread());
   const host = useMemo<PortalHost>(
     () => ({
       Frame: detached ? CaseFrame : DesktopFrame,
       pageClassName: frame.page,
-      ...(detached ? {} : { CasePane, SidePane, hasCasePane }),
+      ...(detached ? {} : { CasePane, SidePane, hasCasePane, OwnMailbox, LockSettings }),
+      ownUnread,
+      lockAfter,
       ownIncomingCall: true,
       // The notifications of the system say it, whatever window is in front.
       quiet: true,
     }),
-    [detached],
+    [detached, lockAfter, ownUnread],
   );
   return (
     <AboutContext value={about}>

@@ -1,3 +1,4 @@
+import { phoneText } from '@legarec/contracts';
 import { setNativeHost, toTelHref } from '@legarec/platform';
 import { native, type Saved } from './bridge';
 import { WindowChannel } from './channel';
@@ -9,6 +10,11 @@ const saved = new Set<SavedListener>();
 export function onSaved(listener: SavedListener): () => void {
   saved.add(listener);
   return () => void saved.delete(listener);
+}
+
+/** A file the native side wrote by itself: said as the others. Nothing for whoever gave up, `undefined` for a refusal of the disk. */
+export function savedHere(file: Saved | null | undefined): void {
+  if (file !== null) for (const tell of saved) tell(file ?? null);
 }
 
 /** To be called before the first screen: the network, the phone, the files and the links go through the system. */
@@ -23,21 +29,28 @@ export function installHost(known: string | null = null): void {
       native.keepIdentifier(value);
     },
     portalOrigin: 'https://espace.legarec.fr',
-    startCall: (phone) => native.openExternal(toTelHref(phone)),
+    copySecret: async (value) => {
+      if (!(await native.copySecret(value))) throw new Error('clipboard');
+    },
+    startCall: (phone, from) =>
+      native.dial(toTelHref(phone).slice('tel:'.length), from ? { ...from, phone: phoneText(phone), last: '', source: 'placed' } : null),
     notify: (title, body) => native.notify(title, body).catch(() => false),
     openExternal: native.openExternal,
     saveFile: (blob, name) =>
       void blob
         .arrayBuffer()
         .then((content) => native.saveFile(name, new Uint8Array(content)))
-        .then(
-          (file) => file && [file],
-          () => [null],
-        )
-        .then((said) => {
-          for (const file of said ?? []) for (const tell of saved) tell(file);
-        }),
+        .then(savedHere, () => savedHere(undefined)),
     print: native.print,
+    menu: (entries) => native.choose(entries).catch(() => null),
+    openFile: async (blob, name) => {
+      try {
+        const file = await native.saveFile(name, new Uint8Array(await blob.arrayBuffer()));
+        if (file) native.openFile(file.id);
+      } catch {
+        savedHere(undefined);
+      }
+    },
   });
   window.BroadcastChannel = WindowChannel as unknown as typeof BroadcastChannel;
 }

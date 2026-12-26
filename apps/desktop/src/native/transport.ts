@@ -32,11 +32,36 @@ export function readAnswer(answer: ArrayBuffer | number[]): Response {
   return new Response(EMPTY.has(head.status) ? null : bytes.slice(4 + size), { status: head.status, headers: head.headers });
 }
 
-/**
- * `fetch` for the screens (packages/platform): the request leaves from the native side, which adds the session. No cookie
- * nor token is ever readable here.
- */
+/** What the first screen will ask, asked while it is still being read (26/12/2026). */
+const early = new Map<string, Promise<Response>>();
+/** Past it, what was asked early is no longer news. */
+const FRESH = 10_000;
+export function askEarly(paths: readonly string[]): void {
+  for (const path of paths) {
+    const answer = request(path, {});
+    // Nobody may ever take it: its failure is said to whoever does.
+    answer.catch(() => undefined);
+    early.set(path, answer);
+  }
+  setTimeout(() => early.clear(), FRESH);
+}
+
+/** `fetch` for the screens (packages/platform): what was asked early is given once, to the first who reads it. */
 export async function send(path: string, init: RequestInit): Promise<Response> {
+  const asked = (init.method ?? 'GET') === 'GET' ? early.get(path) : undefined;
+  if (!asked) {
+    // A change, a sign-in among them: what was read before it is out of date.
+    if ((init.method ?? 'GET') !== 'GET') early.clear();
+    return request(path, init);
+  }
+  early.delete(path);
+  return asked;
+}
+
+/**
+ * The request itself leaves from the native side, which adds the session. No cookie nor token is ever readable here.
+ */
+async function request(path: string, init: RequestInit): Promise<Response> {
   const { signal } = init;
   const body = await bytesOf(init.body);
   // After the wait above: an abort during it would be heard by nobody.

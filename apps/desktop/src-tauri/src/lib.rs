@@ -1,10 +1,14 @@
 //! Legarec for Windows and macOS (24/12/2026): the screens of espace.legarec.fr in the windows of the mock-up, the session
 //! and the network on the native side. See docs/application-bureau.md.
+mod card;
 mod commands;
+mod mail;
 mod menus;
 mod net;
 mod notices;
+mod phone;
 mod preferences;
+mod presence;
 mod shortcuts;
 mod signals;
 #[cfg(windows)]
@@ -23,10 +27,12 @@ use tauri_plugin_window_state::StateFlags;
 const DISCREET: &str = "--discret";
 
 const HOME: &str = "legarec:";
+/// Legarec was chosen for the e-mail addresses of this computer.
+const MAIL: &str = "mailto:";
 
 /// The link that started the application: on Windows, the system gives it as an argument.
 fn link_of(arguments: impl IntoIterator<Item = String>) -> Option<String> {
-    arguments.into_iter().skip(1).find(|argument| argument.starts_with(HOME))
+    arguments.into_iter().skip(1).find(|argument| argument.starts_with(HOME) || argument.starts_with(MAIL))
 }
 
 /// Starts the application and returns once it is closed.
@@ -77,14 +83,34 @@ pub fn run() {
             commands::open_page,
             commands::take_page,
             commands::dismiss,
+            commands::search,
+            commands::write_to,
+            commands::copy_secret,
             commands::fit,
             commands::tell,
             commands::current_call,
             commands::context_menu,
+            commands::choose,
             commands::take_call,
             commands::end_call,
+            commands::dial,
+            mail::mail_accounts,
+            mail::mail_add,
+            mail::mail_change,
+            mail::mail_test,
+            mail::mail_unread,
+            mail::mail_remove,
+            mail::mail_page,
+            mail::mail_message,
+            mail::mail_piece,
+            mail::mail_send,
+            phone::phone,
+            phone::try_call,
+            phone::choose_phone_app,
             commands::toggle_quiet,
             commands::toggle_startup,
+            commands::lock_after,
+            commands::widget,
             update::check_update,
             update::download_update,
             update::install_update,
@@ -100,6 +126,7 @@ pub fn run() {
             shortcuts::build(handle);
             windows::build(handle, std::env::args().any(|argument| argument == DISCREET))?;
             signals::watch(handle.clone());
+            presence::watch(handle.clone());
             if let Some(link) = link_of(std::env::args()) {
                 windows::follow(handle, &link);
             }

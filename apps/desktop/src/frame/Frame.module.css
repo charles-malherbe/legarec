@@ -33,7 +33,7 @@
 }
 /* The title bar keeps its height at every size of text: so does the brand. */
 :global(html[data-text-size]:not([data-text-size='100'])) .brand > * {
-  font-size: 16px;
+  font-size: 24px;
 }
 /* After the three buttons of macOS. */
 .root[data-mac] {

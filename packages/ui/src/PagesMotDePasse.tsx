@@ -119,6 +119,7 @@ function LienEnvoye({ identifier, busy, onAgain, onEdit }: { identifier: string;
   const heading = useRef<HTMLHeadingElement>(null);
   const navigate = useNavigate();
   const [left, setLeft] = useState(AGAIN_AFTER);
+  const [again, setAgain] = useState(false);
   useEffect(() => heading.current?.focus(), []);
   useEffect(() => {
     if (left === 0) return;
@@ -127,40 +128,59 @@ function LienEnvoye({ identifier, busy, onAgain, onEdit }: { identifier: string;
   }, [left]);
   return (
     <div className={css.step}>
-      <div className={css.heading}>
+      <div className={css.heading} data-center>
         <span aria-hidden className={css.sent}>
-          <Icone icon="mail" size={20} />
+          <Icone icon="mail" size={24} />
         </span>
         <h1 ref={heading} tabIndex={-1}>
           Consultez votre messagerie
         </h1>
-        <p>
-          Si un compte correspond à <strong>{identifier}</strong>, un lien vient d’être envoyé à son adresse e-mail.
-        </p>
+        <p>Si un compte correspond à cet identifiant, un lien vient d’être envoyé à son adresse e-mail.</p>
       </div>
+      <p className={css.whose}>
+        <Icone icon="user" size={16} />
+        <strong>{identifier}</strong>
+        <Bouton variant="link" size="sm" label="Corriger" ariaLabel="Corriger l’identifiant" onPress={onEdit} />
+      </p>
       <ol className={css.steps}>
-        <li>Ouvrez cet e-mail et suivez le lien, valable 1 heure : il s’ouvre dans votre navigateur.</li>
-        <li>Choisissez votre nouveau mot de passe, de 12{'\u00a0'}caractères minimum.</li>
-        <li>Revenez ici et connectez-vous avec ce mot de passe.</li>
+        <li>
+          <span>
+            <strong>Ouvrez l’e-mail de Legarec</strong>
+            Le lien est valable 1{'\u00a0'}heure et s’ouvre dans votre navigateur.
+          </span>
+        </li>
+        <li>
+          <span>
+            <strong>Choisissez votre nouveau mot de passe</strong>
+            12{'\u00a0'}caractères minimum.
+          </span>
+        </li>
+        <li>
+          <span>
+            <strong>Revenez ici</strong>
+            Connectez-vous avec ce mot de passe.
+          </span>
+        </li>
       </ol>
-      <div className={css.after}>
-        <Bouton size="lg" full label="Revenir à la connexion" onPress={() => void navigate('/connexion', { state: { identifier } })} />
+      <Bouton size="lg" full label="Revenir à la connexion" onPress={() => void navigate('/connexion', { state: { identifier } })} />
+      <div className={css.missing}>
+        <p role="status">
+          {again && !busy ? 'Demande renvoyée. Suivez le lien du dernier e-mail reçu.' : 'Rien reçu ? Regardez aussi dans les courriers indésirables.'}
+        </p>
         <Bouton
-          variant="secondary"
-          size="lg"
-          full
+          variant="link"
+          size="sm"
+          icon="refresh"
           label={left > 0 ? `Renvoyer le lien dans ${left} s` : 'Renvoyer le lien'}
           disabled={left > 0}
           loading={busy}
           onPress={() => {
             setLeft(AGAIN_AFTER);
+            setAgain(true);
             onAgain();
           }}
         />
       </div>
-      <p className={css.note}>
-        Rien reçu ? Regardez dans les courriers indésirables, ou <Bouton variant="link" size="sm" label="corrigez l’identifiant" onPress={onEdit} />.
-      </p>
     </div>
   );
 }

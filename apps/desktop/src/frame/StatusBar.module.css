@@ -16,6 +16,19 @@
   gap: var(--sp-1h);
   white-space: nowrap;
 }
+button.item {
+  min-height: 0;
+  padding: var(--sp-0h) var(--sp-1h);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+button.item:hover {
+  background: var(--surface-3);
+}
 .space {
   flex: 1;
 }

@@ -89,7 +89,7 @@
 	import security
 	import access_log
 	header {
-		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://media.legarec.fr; connect-src https://api.legarec.fr {args[2]}; frame-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'; media-src {args[3]}; manifest-src 'self'"
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' https://media.legarec.fr; img-src 'self' data: https://media.legarec.fr; connect-src https://api.legarec.fr {args[2]}; frame-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'; media-src {args[3]}; manifest-src 'self'"
 		Referrer-Policy {args[1]}
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 		X-Frame-Options "DENY"
@@ -211,6 +211,9 @@ media.legarec.fr {
 	@kept file
 	# Versioned paths, never replaced: kept for a year.
 	header @kept Cache-Control "public, max-age=31536000, immutable"
+	# The typeface of the name of the firm: a mailbox loads it only when every site may.
+	@typeface path /e-mails/v3/*.woff
+	header @typeface Access-Control-Allow-Origin *
 	@missing not file
 	respond @missing 404
 	file_server @kept

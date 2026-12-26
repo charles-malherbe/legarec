@@ -1,4 +1,4 @@
-import { plainOf, readMessage, ROLE_LABELS, type EmailConfig, type MessageBlock, type MessageRun, type Role } from '@legarec/contracts';
+import { plainOf, readMessage, ROLE_LABELS, type EmailConfig, type MessageBlock, type MessageRun, type Role, type StaffMessageData } from '@legarec/contracts';
 import { z } from 'zod';
 import { formatPhone } from './phone';
 import type { EmailRenderer } from './renderer';
@@ -53,6 +53,19 @@ export const toBlocks = (text: string): MessageBlock[] =>
     return { numbers: block.numbers.map(runs) };
   });
 
+/** Who signs, as the signature of the e-mails says it. */
+export function signatoryOf(sender: StaffSender): StaffMessageData['sender'] {
+  const phone = sender.phone ? formatPhone(sender.phone) : null;
+  return {
+    full_name: `${sender.firstName} ${sender.lastName.toLocaleUpperCase('fr-FR')}`,
+    job_title: sender.role ? ROLE_LABELS[sender.role] : undefined,
+    email: sender.email,
+    phone: phone?.national,
+    phone_href: phone?.international,
+    extension: sender.extension ?? undefined,
+  };
+}
+
 /** Messages written by an employee: never through Resend, not even when OVH fails. */
 export class StaffMessagesService {
   private readonly sent = new Map<string, number[]>();
@@ -87,22 +100,15 @@ export class StaffMessagesService {
 
   async build(sender: StaffSender, input: StaffMessageInput): Promise<OutgoingStaffMessage> {
     const blocks = toBlocks(input.text);
-    const phone = sender.phone ? formatPhone(sender.phone) : null;
-    const fullName = `${sender.firstName} ${sender.lastName.toLocaleUpperCase('fr-FR')}`;
+    const signatory = signatoryOf(sender);
+    const fullName = signatory.full_name;
     const { subject, html, text } = await this.renderer.renderStaffMessage(
       {
         message: { subject: input.subject, preview: blocks[0] && plainOf(blocks[0]).slice(0, 120), blocks },
         case: input.caseReference ? { reference: input.caseReference } : undefined,
         creditor: input.creditorName ? { name: input.creditorName } : undefined,
         debtor_recipient: input.recipientIsDebtor,
-        sender: {
-          full_name: fullName,
-          job_title: sender.role ? ROLE_LABELS[sender.role] : undefined,
-          email: sender.email,
-          phone: phone?.national,
-          phone_href: phone?.international,
-          extension: sender.extension ?? undefined,
-        },
+        sender: signatory,
       },
       this.config,
     );
