@@ -87,6 +87,26 @@ describe('the search', () => {
     expect(await found('officerA', 'zephyr cachee')).toEqual([]);
   });
 
+  it('finds who is calling by a whole phone number, however it is written (26/12/2026)', async () => {
+    const found = async (as: string, query: string) => (await search(as, query)).filter((hit) => hit.kind === 'DEBTOR').map((hit) => hit.id);
+    const add = (caseId: string, value: string, normalized: string, status: string) =>
+      rows(
+        "INSERT INTO case_contacts (case_id, creditor_id, kind, label, value, value_normalized, status, source, invalidated_at) VALUES ($1, $2, 'PHONE', 'Mobile', $3, $4, $5::text::contact_status, 'IMPORT', CASE WHEN $5::text = 'INVALID' THEN now() END)",
+        [caseId, creditor, value, normalized, status],
+      );
+    await add(mine, '06 41 52 63 74', '0641526374', 'VERIFIED');
+    await add(mine, '06 41 52 63 75', '0641526375', 'INVALID');
+    await add(theirs, '+32 2 555 12 12', '3225551212', 'UNVERIFIED');
+    for (const written of ['0641526374', '06 41 52 63 74', '06.41.52.63.74', '+33641526374', '+33 6 41 52 63 74', '0033 6 41 52 63 74', '+33 (0)6 41 52 63 74'])
+      expect(await found('officerA', written), written).toEqual([`d:${mine}`]);
+    expect(await found('manager', '+32 2 555 12 12')).toEqual([`d:${theirs}`]);
+    // Somebody else's case, a part of a number, one set aside, one of nobody.
+    expect(await found('officerB', '06 41 52 63 74')).toEqual([]);
+    for (const other of ['06 41 52 63', '41526374', '06 41 52 63 75', '06 41 52 63 76']) expect(await found('manager', other), other).toEqual([]);
+    const listed = await call('officerA', 'POST', '/cases/search?creditor=all&status=all&officer=all', { query: '06 41 52 63 74' });
+    expect((listed.body as { items: { id: string }[] }).items.map((item) => item.id)).toEqual([mine]);
+  });
+
   it('writes the amounts with the separator chosen by the firm (14/12/2026), and tells it to the screen', async () => {
     const answer = await call('officerA', 'POST', '/search', { query: 'zq_7' });
     expect(answer.headers.get('x-cents-separator')).toBe('point');

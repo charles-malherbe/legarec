@@ -60,6 +60,7 @@ import {
   type Session,
   directs,
   CASE_KEY,
+  phoneE164,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
@@ -1391,6 +1392,11 @@ const bulk = (title: string, apply: (item: Stored, body: { officerId?: string; r
     },
   );
 
+/** The debtor a whole phone number belongs to (26/12/2026), as the API: however it is written; one set aside as invalid is not in its page. */
+export const calledAt = (session: Session, item: Stored, query: string): boolean => {
+  const phone = /^\s*(?:\+|\(?0)/u.test(query) ? phoneE164(query) : null;
+  return phone !== null && detailOf(item, session).contacts.some((entry) => entry.kind === 'PHONE' && phoneE164(entry.value) === phone);
+};
 /** The cases a search finds, as each role reads them: the list and its export. */
 const found = (session: Session, params: URLSearchParams, query: string) => {
   const q = normalize(query.trim());
@@ -1409,7 +1415,8 @@ const found = (session: Session, params: URLSearchParams, query: string) => {
       (!params.get('missing') || (params.get('missing') === 'ANY' ? gapsOf(item).length > 0 : gapsOf(item).includes(params.get('missing') as CaseGap))) &&
       (!q ||
         q.split(/\s+/u).every((word) => normalize(`${item.name} ${item.reference} ${item.identifier} ${item.creditor}`).includes(word)) ||
-        (q.replace(/\s/g, '').length >= 3 && normalize(item.identifier).replace(/\s/g, '').includes(q.replace(/\s/g, '')))),
+        (q.replace(/\s/g, '').length >= 3 && normalize(item.identifier).replace(/\s/g, '').includes(q.replace(/\s/g, ''))) ||
+        calledAt(session, item, query)),
   );
   return { visible, list };
 };

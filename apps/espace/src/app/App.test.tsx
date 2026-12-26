@@ -684,6 +684,14 @@ describe('search', () => {
     await userEvent.click(await within(await screen.findByRole('group', { name: 'Paramètres' })).findByRole('option', { name: /Relances/ }));
     expect(await screen.findByRole('heading', { level: 1, name: /Relances/ })).toBeVisible();
   });
+  it('says who is calling from a whole phone number (26/12/2026)', async () => {
+    setAccount('cl');
+    open();
+    await screen.findByRole('heading', { name: 'Bonjour Camille' });
+    await userEvent.keyboard('/');
+    await userEvent.type(await screen.findByPlaceholderText('Débiteur, SIRET, SIREN, facture…'), '+33 6 12 48 77 03');
+    expect(await within(await screen.findByRole('group', { name: 'Débiteurs' })).findByRole('option', { name: /Bâtiplus/ })).toBeVisible();
+  });
   it('opens the case of an invoice found on its invoices', async () => {
     setAccount('cl');
     // As the API answers: the simulation finds no invoice.

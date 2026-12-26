@@ -1,4 +1,4 @@
-import { directs, CASE_KEY } from '@legarec/contracts';
+import { directs, CASE_KEY, phoneE164 } from '@legarec/contracts';
 import {
   CASE_NOTE_KIND,
   CASE_NOTE_TITLES,
@@ -862,7 +862,7 @@ export class CasesService {
   /** Under the search box; `where` keeps some of them only (the open cases one acts on, for a document to file). */
   /**
    * The cases a search finds (19/12/2026): every word typed must be found, in any order, in the debtor, the creditor, a
-   * reference, a SIREN or SIRET, or an invoice. PostgreSQL picks them first, so that only the cases found are read in
+   * reference, a SIREN or SIRET, or an invoice; or a whole phone number of the debtor (26/12/2026). PostgreSQL picks them first, so that only the cases found are read in
    * full; a reference typed whole comes first, then a debtor whose name starts with the first word, then the latest case.
    */
   async named(query: string, limit: number, where: Sql = nothing): Promise<CaseListItem[]> {
@@ -871,7 +871,7 @@ export class CasesService {
     const first = words[0]!;
     const found = await this.database.tx.$queryRaw<{ id: string }[]>`
       SELECT c.id FROM cases c JOIN debtors d ON d.id = c.debtor_id JOIN creditors k ON k.id = c.creditor_id
-      WHERE ${joined(words.map(caseWord), ' AND ')} ${where}
+      WHERE ${caseFound(query, words)} ${where}
       ORDER BY (c.reference ILIKE ${query.trim()}) DESC, (unaccent(d.name) ILIKE ${containing(query)}) DESC,
         (${joined(
           words.map((word) => sql`unaccent(d.name) ILIKE ${containing(word)}`),
@@ -910,7 +910,7 @@ export class CasesService {
     if (words.length === 0) return null;
     const found = await this.database.tx.$queryRaw<{ id: string }[]>`
       SELECT c.id FROM cases c JOIN debtors d ON d.id = c.debtor_id JOIN creditors k ON k.id = c.creditor_id
-      WHERE c.id = ANY (${all.map((row) => row.id)}::uuid[]) AND ${joined(words.map(caseWord), ' AND ')}`;
+      WHERE c.id = ANY (${all.map((row) => row.id)}::uuid[]) AND ${caseFound(query, words)}`;
     return new Set(found.map((row) => row.id));
   }
 
@@ -1000,6 +1000,18 @@ const sumOf = (all: InvoiceFigures[]): InvoiceFigures =>
     { principal: 0, interest: 0, fees: 0, total: 0, paid: 0, left: 0 },
   );
 
+/**
+ * What a search finds: every word of it, or the debtor a whole phone number belongs to (26/12/2026), however it is written:
+ * who is calling, read on a phone that rings. Never a part of a number, nor one set aside as invalid.
+ */
+function caseFound(query: string, words: string[]): Sql {
+  const every = joined(words.map(caseWord), ' AND ');
+  // A SIREN could pass for a number of France without its 0.
+  const phone = /^\s*(?:\+|\(?0)/u.test(query) ? phoneE164(query) : null;
+  if (!phone) return every;
+  return sql`((${every}) OR EXISTS (SELECT 1 FROM case_contacts m
+    WHERE m.case_id = c.id AND m.kind = 'PHONE' AND m.status <> 'INVALID' AND m.value_normalized = ${normalized('PHONE', phone)}))`;
+}
 /** One word of a search, anywhere in a case; digits also as the start of a SIREN or SIRET. */
 function caseWord(word: string): Sql {
   const number = word.replace(/\s/gu, '');
