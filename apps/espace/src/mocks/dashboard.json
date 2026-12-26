@@ -6,11 +6,11 @@
   "debtors": 248,
   "invoices": 1942,
   "overdue30": 41230000,
-  "overdue30Sub": "▲ 6,2 % vs mois dernier",
+  "overdue30Sub": "86 dossiers",
   "periods": {
-    "week": { "note": "Semaine du 16 au 22 novembre", "recovered": 4186000, "recoveredSub": "24 % de l’objectif mensuel", "targetRatio": 24 },
-    "month": { "note": "Novembre 2026, au 21", "recovered": 18642000, "recoveredSub": "107 % de l’objectif · ▲ 12,4 % vs oct.", "targetRatio": 100 },
-    "year": { "note": "Depuis le 1er janvier 2026", "recovered": 157800000, "recoveredSub": "90 % de l’objectif annuel", "targetRatio": 90 }
+    "week": { "note": "Semaine du 16 au 22 novembre", "recovered": 4186000, "recoveredSub": "14 paiements", "targetRatio": 24 },
+    "month": { "note": "Novembre 2026, au 21", "recovered": 18642000, "recoveredSub": "41 paiements", "targetRatio": 100 },
+    "year": { "note": "Depuis le 1er janvier 2026", "recovered": 157800000, "recoveredSub": "372 paiements", "targetRatio": 90 }
   },
   "invoicesRecovered": 1236,
   "invoicesEntrusted": 3178,

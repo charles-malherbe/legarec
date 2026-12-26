@@ -6,7 +6,7 @@ import { Select, Toggle } from '../../ui/forms';
 import { Button, Card, Empty, Fact, Txt } from '../../ui/kit';
 import { open } from '../../lib/open';
 import { CallsWithCard } from '../calls/CallsWith';
-import { HomeWidgetCard } from '../HomeWidget';
+import { FirmWidgetCard, HomeWidgetCard } from '../HomeWidget';
 import { useAct } from '../useAct';
 import { PhoneNotices } from './PhoneNotices';
 
@@ -87,6 +87,7 @@ export function Preferences() {
       </Card>
       <CallsWithCard />
       <HomeWidgetCard />
+      <FirmWidgetCard />
       <Card title="Affichage">
         <Txt color="text-2">
           Ici, la taille du texte, le contraste et les animations suivent les réglages d’accessibilité de votre téléphone. La densité des tableaux, le « Mode

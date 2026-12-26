@@ -6,5 +6,11 @@
       </intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/legarec_widget" />
     </receiver>
+    <receiver android:name="fr.legarec.widget.FirmWidget" android:exported="false" android:label="@string/legarec_widget_firm_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/legarec_widget_firm" />
+    </receiver>
   </application>
 </manifest>

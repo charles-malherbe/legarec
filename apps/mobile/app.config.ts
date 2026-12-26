@@ -194,7 +194,8 @@ const config: ExpoConfig = {
             category: ['BROWSABLE', 'DEFAULT'],
           },
         ],
-    adaptiveIcon: { foregroundImage: './assets/foreground.png', backgroundColor: NIGHT },
+    // Drawn by scripts/icones-android.mjs. The monochrome one is tinted by Android 13 and later, when the person asks for themed icons.
+    adaptiveIcon: { foregroundImage: './assets/foreground.png', monochromeImage: './assets/monochrome.png', backgroundColor: '#FFFFFF' },
     permissions: ['android.permission.INTERNET', 'android.permission.CAMERA'],
     blockedPermissions: [
       'android.permission.READ_EXTERNAL_STORAGE',
@@ -217,7 +218,7 @@ const config: ExpoConfig = {
     ],
     ['expo-sharing', { ios: { enabled: false }, android: { enabled: true, singleShareMimeTypes: HANDED, multipleShareMimeTypes: HANDED } }],
     ['expo-notifications', { icon: './assets/notification.png', color: NIGHT, defaultChannel: 'legarec' }],
-    ['expo-splash-screen', { image: './assets/foreground.png', imageWidth: 200, backgroundColor: NIGHT }],
+    ['expo-splash-screen', { image: './assets/splash.png', imageWidth: 200, backgroundColor: NIGHT }],
     ['expo-build-properties', { android: { minSdkVersion: 26, enableMinifyInReleaseBuilds: true, enableShrinkResourcesInReleaseBuilds: true } }],
   ],
 };
