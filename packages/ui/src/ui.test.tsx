@@ -263,7 +263,7 @@ describe('Champ, password', () => {
 describe('PageLegale', () => {
   it('credits the maker of the sites on « Mentions légales » only (26/12/2026)', () => {
     const { unmount } = renderUi(<PageLegale page="mentions" />);
-    expect(screen.getByText(/^© \d{4} Tous droits réservés\. Site réalisé par Charles MALHERBE$/)).toBeVisible();
+    expect(screen.getByText(/^© \d{4} Tous droits réservés\. Application web réalisée par Charles MALHERBE$/)).toBeVisible();
     // No link while the address does not answer.
     expect(screen.queryByRole('link', { name: 'Charles MALHERBE' })).toBeNull();
     unmount();

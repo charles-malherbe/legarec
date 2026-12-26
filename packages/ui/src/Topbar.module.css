@@ -751,6 +751,12 @@
 .bellLabel {
   order: 1;
 }
+/* Its count does not cover the first letters of the word (26/12/2026). */
+@media (min-width: 768px) {
+  :global(:root[data-icon-labels='true']) .bellLabel + .indicator {
+    margin-right: var(--sp-3);
+  }
+}
 
 /* The title bar of the desktop application (24/12/2026): on navy, the search in its middle. The breadcrumb, « Créer » and
    the help are in the menus of the application and in the search. */

@@ -35,18 +35,18 @@ describe('ReglagesAffichage', () => {
     const lowVision = (name: string) => within(screen.getByRole('radiogroup', { name: 'Mode malvoyant' })).getByRole('radio', { name });
     expect(lowVision('Désactivé')).toBeChecked();
     await userEvent.click(lowVision('Activé'));
-    // The list of the user, 13/12/2026: Clair, 110 %, Renforcé, Standard, Très lisible, the three markers, Persistants, Réduites.
+    // The list of the user, 13/12/2026: Clair, Renforcé, Standard, Très lisible, the three markers, Persistants, Réduites.
     const choice = (group: string, name: string) => within(screen.getByRole('radiogroup', { name: group })).getByRole('radio', { name });
     expect(choice('Thème', 'Clair')).toBeChecked();
     await userEvent.click(screen.getByRole('button', { name: /^Réglages détaillés/u }));
-    expect(choice('Taille du texte', '110 %')).toBeChecked();
+    expect(choice('Taille du texte', '130 %')).toBeChecked();
     expect(choice('Contraste', 'Renforcé')).toBeChecked();
     expect(choice('Espacement', 'Standard')).toBeChecked();
     expect(choice('Police', 'Très lisible')).toBeChecked();
     for (const marker of ['Liens soulignés', 'Focus renforcé', 'Icônes avec libellé']) expect(screen.getByRole('checkbox', { name: marker })).toBeChecked();
     expect(choice('Messages', 'Persistants')).toBeChecked();
     expect(choice('Animations', 'Réduites')).toBeChecked();
-    expect(screen.getByText(/^Thème clair, texte à 110 %/u)).toBeVisible();
+    expect(screen.getByText(/^Thème clair, texte à 130 %/u)).toBeVisible();
     await userEvent.click(choice('Taille du texte', '130 %'));
     await userEvent.click(choice('Espacement', 'Aéré'));
     expect(screen.getByText('Mode malvoyant · 2 réglages modifiés')).toBeVisible();

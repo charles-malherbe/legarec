@@ -36,7 +36,7 @@ const CONDITIONS = {
   standard: STANDARD,
   malvoyant: {
     ...STANDARD,
-    textSize: '110',
+    textSize: '130',
     contrast: 'enhanced',
     font: 'legible',
     underlineLinks: 'true',

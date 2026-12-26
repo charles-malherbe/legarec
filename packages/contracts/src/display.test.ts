@@ -4,11 +4,11 @@ import { displayOf, displaySettings, LOW_VISION_PRESET, LOW_VISION_THEME, preset
 describe('display settings', () => {
   it('holds the standard and the preset of « Mode malvoyant », as the user listed it on 13/12/2026', () => {
     expect(displaySettings.parse(STANDARD_DISPLAY)).toEqual(STANDARD_DISPLAY);
-    // « Clair, 110%, Renforcé, Standard, Très lisible, Liens soulignés, Focus renforcé, Icones avec libellé, Persistants, Réduites »
+    // « Clair, Renforcé, Standard, Très lisible, Liens soulignés, Focus renforcé, Icones avec libellé, Persistants, Réduites »
     expect(LOW_VISION_THEME).toBe('light');
     expect(displaySettings.parse(LOW_VISION_PRESET)).toEqual({
       lowVision: true,
-      textSize: 110,
+      textSize: 130,
       contrast: 'enhanced',
       spacing: 'standard',
       font: 'legible',
@@ -33,6 +33,9 @@ describe('display settings', () => {
     expect(displayOf(former)).toEqual(LOW_VISION_PRESET);
     expect(displayOf({ ...former, font: 'roboto', motion: 'device' })).toEqual(LOW_VISION_PRESET);
     expect(displayOf({ ...former, textSize: 200 })).toEqual(LOW_VISION_PRESET);
+    // 110 % until 26/12/2026.
+    expect(displayOf({ ...LOW_VISION_PRESET, textSize: 110 })).toEqual(LOW_VISION_PRESET);
+    expect(displayOf({ ...LOW_VISION_PRESET, textSize: 120 })).toEqual({ ...LOW_VISION_PRESET, textSize: 120 });
     expect(displayOf({ ...former, textSize: 140 })).toEqual({ ...STANDARD_DISPLAY, ...former, textSize: 140 });
     expect(displayOf({ ...former, motion: 'reduced' })).toEqual({ ...STANDARD_DISPLAY, ...former, motion: 'reduced' });
   });
@@ -55,7 +58,7 @@ describe('display settings', () => {
   });
   it('counts the settings changed since the preset, only while it is on', () => {
     expect(presetChanges(LOW_VISION_PRESET)).toBe(0);
-    expect(presetChanges({ ...LOW_VISION_PRESET, textSize: 130, spacing: 'airy' })).toBe(2);
+    expect(presetChanges({ ...LOW_VISION_PRESET, textSize: 120, spacing: 'airy' })).toBe(2);
     expect(presetChanges({ ...STANDARD_DISPLAY, textSize: 130 })).toBe(0);
     // The theme counts once given: « Clair » is part of the preset.
     expect(presetChanges(LOW_VISION_PRESET, 'light')).toBe(0);
