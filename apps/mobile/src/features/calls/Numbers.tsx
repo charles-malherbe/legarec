@@ -13,7 +13,7 @@ const STATUS: Record<Coordinate['status'], [string, Tone]> = {
   NEW: ['Nouveau · à vérifier', 'info'],
   PENDING: ['Vérification envoyée', 'warning'],
 };
-/** The numbers of the debtor: called by the phone, then confirmed or put aside. */
+/** The numbers of the debtor: called with 3CX or the phone, then confirmed or put aside. */
 export function Numbers({ target, main }: { target: CallTarget; main: string | undefined }) {
   const change = useChange();
   const { act, busy } = useAct();
@@ -43,7 +43,7 @@ export function Numbers({ target, main }: { target: CallTarget; main: string | u
                   icon="phone"
                   label="Appeler"
                   spoken={`Appeler le ${number}`}
-                  hint="Ouvre le téléphone ; l’appel part quand vous l’y confirmez"
+                  hint="Affiche le numéro dans 3CX ; l’appel part quand vous l’y confirmez"
                   onPress={() => void call(item.value)}
                 />
               )}

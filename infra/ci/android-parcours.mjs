@@ -149,15 +149,43 @@ const STEPS = {
       },
     ],
     [
+      // Without 3CX, the line of the colleague is offered, never taken in silence.
+      'sans-3cx',
+      async () => {
+        await tap('Appeler le');
+        await see('3CX n’est pas installé');
+        picture('3cx-absent');
+        back();
+        await see('Appeler le');
+        await wait(1500);
+        if (shows('Noter l’appel')) throw new Error('A call given up is not a call to note.');
+      },
+    ],
+    [
       // The dialler opens with the number; back from it, the application offers to write what was said.
       'apres-appel',
       async () => {
         await tap('Appeler le');
+        await tap('Utiliser le téléphone');
         await gone();
         start();
         await see('Noter l’appel');
         await see('Ajouter une note');
         picture('noter-appel');
+        await tap('Rien à noter');
+        await see('Reste à payer');
+      },
+    ],
+    [
+      // Once 3CX is there, it receives the number at once, whatever application the phone uses for its calls.
+      'avec-3cx',
+      async () => {
+        adb('install', '/tmp/3cx.apk');
+        await tap('Appeler le');
+        await see('reçu : tel:');
+        picture('3cx-numero');
+        start();
+        await see('Noter l’appel');
         await tap('Rien à noter');
         await see('Reste à payer');
       },
@@ -303,6 +331,7 @@ const STEPS = {
       async () => {
         await choose('Appels');
         await see('Objectif du jour');
+        await see('Ouvrir 3CX');
       },
     ],
     [
@@ -566,7 +595,9 @@ const STEPS = {
       async () => {
         await choose('Mon compte');
         await swipeTo('Préférences');
-        for (let tries = 0; tries < 6 && !shows('Ajouter le widget'); tries += 1) {
+        await see('Appeler avec');
+        picture('3cx-preference');
+        for (let tries = 0; tries < 8 && !shows('Ajouter le widget'); tries += 1) {
           shell('input', 'swipe', '500', '1500', '500', '900', '400');
           await wait(800);
         }

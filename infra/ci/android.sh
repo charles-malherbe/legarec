@@ -26,6 +26,8 @@ if [ "$kind" = mesures ]; then
   exec node infra/ci/android-mesures.mjs "${@:2}"
 fi
 adb install "$apk"
+# Installed on the way: the walk begins on a phone without 3CX.
+[ "$kind" = demo ] && infra/ci/android-3cx.sh /tmp/3cx.apk
 status=0
 node infra/ci/android-parcours.mjs "$kind" "$screens" | tee "$screens/$kind-parcours.txt" || status=1
 adb logcat -d -s AndroidRuntime:E ReactNativeJS:V System.err:W >"$screens/$kind-journal.txt"
