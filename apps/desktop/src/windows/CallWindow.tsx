@@ -172,8 +172,17 @@ function Ringing({ call }: { call: Call }) {
       {step === 'result' && !outcome && (
         <>
           <div className={css.pair}>
-            {CALL_OUTCOMES.map(({ code, label }, index) => (
-              <Bouton key={code} full size="sm" variant="secondary" label={label} kbd={String(index + 1)} disabled={blocked(code)} onPress={() => pick(code)} />
+            {CALL_OUTCOMES.map(({ code, label, button }, index) => (
+              <Bouton
+                key={code}
+                full
+                size="sm"
+                variant="secondary"
+                label={button ?? label}
+                kbd={String(index + 1)}
+                disabled={blocked(code)}
+                onPress={() => pick(code)}
+              />
             ))}
           </div>
           <Bouton

@@ -208,6 +208,8 @@ describe('the sign-in', () => {
     expect(screen.queryByText(/partenaires\.legarec\.fr/u)).toBeNull();
     expect(screen.queryByText('Appels, relances et dossiers, au même endroit.')).toBeNull();
     expect(screen.queryByText('Mentions légales')).toBeNull();
+    // The time and the date belong to the lock screen.
+    expect(document.querySelector('time')).toBeNull();
   });
   const signedOut = (path: string, known: string | null = null) => {
     setAccount('none');
@@ -370,7 +372,7 @@ describe('the calls with the 3CX of this computer', () => {
     expect(commands('open_page')).toEqual([{ page: '/debiteurs/1' }]);
     expect(commands('take_call')).toEqual([{ answered: true }]);
     await userEvent.click(screen.getByRole('button', { name: 'Appel terminé' }));
-    expect(screen.getByRole('button', { name: /^Promesse de paiement/u })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /^Promesse/u })).toBeEnabled();
   });
   it('leaves a call alone without telling 3CX anything', async () => {
     answers.current_call = () => ({ ...told, source: 'extension' });
@@ -428,7 +430,7 @@ describe('the calls with the 3CX of this computer', () => {
     render(<CallWindow />);
     await userEvent.click(await screen.findByRole('button', { name: 'Appel terminé' }));
     await userEvent.click(screen.getByRole('checkbox', { name: /Annonce de l’enregistrement/u }));
-    await userEvent.click(screen.getByRole('button', { name: /^Promesse de paiement/u }));
+    await userEvent.click(screen.getByRole('button', { name: /^Promesse/u }));
     const amount = await screen.findByRole('textbox', { name: /Montant promis/u });
     expect(within(screen.getByRole('group', { name: 'Factures concernées' })).getAllByRole('checkbox', { checked: true })).toHaveLength(1);
     await userEvent.clear(amount);

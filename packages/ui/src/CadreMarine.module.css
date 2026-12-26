@@ -35,6 +35,13 @@
 :global(:root[data-theme='dark']) .side[data-dark] {
   border: 0;
 }
+/* Without the time (the sign-in screens), the brand alone, over the middle of the card. */
+.side:not([data-clock]) {
+  justify-content: center;
+}
+.side:not([data-clock]) .moment {
+  display: none;
+}
 .moment {
   display: flex;
   flex-direction: column;
@@ -136,6 +143,13 @@
     align-items: flex-start;
     justify-content: flex-start;
     gap: var(--sp-12);
+  }
+  .side:not([data-clock]) {
+    justify-content: flex-start;
+    gap: var(--sp-6);
+  }
+  .side:not([data-clock]) .moment {
+    display: flex;
   }
   .moment {
     align-items: flex-start;

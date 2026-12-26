@@ -414,7 +414,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
             {CALL_OUTCOMES.map((item, index) => (
               <button key={item.code} type="button" aria-pressed={state.outcome === item.code} className={css.outcome} onClick={() => pick(index)}>
                 <kbd>{index + 1}</kbd>
-                <span>{item.label}</span>
+                <span>{item.button ?? item.label}</span>
               </button>
             ))}
           </div>

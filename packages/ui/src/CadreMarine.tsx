@@ -35,25 +35,34 @@ export function useNow() {
   return now;
 }
 
+/** The time and the date, in large: on the lock screen only, not to sign in (26/12/2026, request of the user). */
+function Horloge() {
+  const now = useNow();
+  return (
+    <>
+      <p className={css.clock}>
+        <time dateTime={new Date(now).toISOString()}>{timeText(new Date(now).toISOString())}</time>
+      </p>
+      <p className={css.today}>{dayText(now)}</p>
+    </>
+  );
+}
+
 /**
  * The navy of the firm all around a card (14/12/2026, the lock screen; 25/12/2026, the sign-in screens of the desktop
- * application): on a wide screen, the brand, the portal, the time and the date on the left, the card on the right. In the
+ * application): on a wide screen, the brand, the portal, and with `clock` the time and the date on the left, the card on the right. In the
  * application, the window is moved by any empty place of it, as by a title bar.
  */
-export function CadreMarine({ children }: { children: ReactNode }) {
-  const now = useNow();
+export function CadreMarine({ children, clock }: { children: ReactNode; clock?: boolean }) {
   const native = !!nativeHost();
   const drag = { 'data-tauri-drag-region': native ? '' : undefined };
   return (
     <div data-brand data-application={native || undefined} {...drag} className={css.root}>
-      <header className={css.side} data-dark {...drag}>
+      <header className={css.side} data-clock={clock || undefined} data-dark {...drag}>
         <Marque size="lg" />
         <div className={css.moment} {...drag}>
           <span className={css.kicker}>Portail interne Legarec</span>
-          <p className={css.clock}>
-            <time dateTime={new Date(now).toISOString()}>{timeText(new Date(now).toISOString())}</time>
-          </p>
-          <p className={css.today}>{dayText(now)}</p>
+          {clock && <Horloge />}
         </div>
       </header>
       {children}

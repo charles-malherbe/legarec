@@ -18,7 +18,7 @@
 - Fermer la fenêtre laisse Legarec dans la zone de notification ; « Quitter Legarec » arrête l'application.
 - Ni menu du navigateur au clic droit, ni zoom, ni rechargement de page, ni adresse au survol, ni sélection des menus et des boutons. Clic droit : menu du système (Copier, Coller, ou « Ouvrir le dossier » sur une ligne). F5 ou Ctrl+R relit les données.
 - **Ouverture** : une fenêtre reste cachée jusqu'à son premier écran dessiné (`ready`), et prend la couleur du thème (`paint`). Seule la fenêtre principale est créée au démarrage ; la recherche rapide est préparée cinq secondes après, la fenêtre d'appel au premier appel.
-- **Connexion** : le cadre de l'écran verrouillé (`CadreMarine` : logo, heure et date à gauche, carte à droite), sans la présentation, l'autre portail ni le pied de page du site (`PagePresentation`, quand un hôte natif est là). Le curseur est dans le premier champ vide ; la fenêtre se déplace par tout le fond marine. Une carte plus haute que la fenêtre défile seule.
+- **Connexion** : le cadre de l'écran verrouillé (`CadreMarine` : logo à gauche, carte à droite ; l'heure et la date restent propres à l'écran verrouillé), sans la présentation, l'autre portail ni le pied de page du site (`PagePresentation`, quand un hôte natif est là). Le curseur est dans le premier champ vide ; la fenêtre se déplace par tout le fond marine. Une carte plus haute que la fenêtre défile seule.
 - **Identifiant retenu** : avec « Rester connecté », l'identifiant (jamais le mot de passe) est gardé dans `preferences.json`, le fichier de réglages de l'application, et proposé à la connexion suivante ; une connexion sans la case l'efface.
 - **Mot de passe oublié** : l'identifiant déjà saisi suit d'un écran à l'autre, dans l'état de la page et jamais dans l'adresse. Après l'envoi, l'écran donne les trois étapes à faire et propose un nouvel envoi au bout d'une minute ; il ne dit jamais si le compte existe.
 - **Affichage** : pas de « Mode malvoyant » ni de lune avant la connexion. Le thème se choisit une fois connecté ; il est donné au système (`theme`), dont les menus suivent, et « Système » suit Windows ou macOS sans rien recharger (`followTheTheme`). Un profil en Mode malvoyant garde ce mode sur le site ; l'application montre l'affichage standard (`affichageVisible`).
@@ -93,6 +93,7 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 
 ## Widget (26/12/2026)
 - Fenêtre `widget` (`DayWidget.tsx`) : `/dashboard` et `/shell`, demandés chaque minute comme questions d'arrière-plan (elles ne prolongent pas la session). L'API choisit les chiffres selon le rôle : cabinet, équipe ou dossiers de la personne.
+- Fond gris clair neutre, comme les messages affichés dans l'application (`Toast`, `data-application`) ; ceux des trois sites restent marine.
 - Montants masqués au départ, aucun nom de débiteur, rien sur le disque. `preferences.json` garde seulement : ouvert ou non, devant ou non, montants ou non, position.
 - `windows::widget` l'ouvre quand la session s'ouvre ; `signals::close` le détruit au verrouillage et à la déconnexion, au lieu de le cacher. La position gardée est ramenée sur un écran présent.
 

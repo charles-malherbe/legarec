@@ -34,14 +34,14 @@ describe('the next action of the call sheet', () => {
       return lines.at(-1);
     };
 
-    await pick('Promesse de paiement', 'PROMESSE');
+    await pick('Promesse', 'PROMESSE');
     const due = formatDate(daysLater(todayInParis(), 7)).slice(0, 5);
     // The promise holds the reminders until its day included (question 218): the reminder is for the day after.
     expect(read()).toBe(
       `Prochaine action : relances suspendues jusqu’au ${due} inclus · contrôle du paiement le ${due}, à faire vous-même · s’il n’est pas reçu, « Envoyer une relance » depuis la fiche du dossier dès le lendemain.`,
     );
 
-    await pick('Demande d’échéancier', 'ECHEANCIER');
+    await pick('Échéancier', 'ECHEANCIER');
     expect(read()).toBe('Prochaine action : proposition de 6 mensualités à envoyer vous-même : « Proposer un échéancier » depuis la fiche du dossier.');
     // Beyond the limit of the sheet, nothing more is promised: the screen of the plan asks for what the agreement requires.
     await userEvent.selectOptions(screen.getByLabelText('Mensualités souhaitées'), '12');

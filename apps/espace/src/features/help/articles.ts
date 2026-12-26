@@ -2161,7 +2161,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Sous les coordonnées, « Prochaine action » dit ce que fait l’enregistrement, et seulement cela : rien d’autre n’est planifié ni envoyé d’office. Le reste est à faire vous-même, depuis l’écran que la ligne nomme.',
+            text: 'Les boutons « Promesse » et « Échéancier » sont les résultats « Promesse de paiement » et « Demande d’échéancier ». Sous les coordonnées, « Prochaine action » dit ce que fait l’enregistrement, et seulement cela : rien d’autre n’est planifié ni envoyé d’office. Le reste est à faire vous-même, depuis l’écran que la ligne nomme.',
           },
           {
             kind: 'table',
