@@ -11,7 +11,7 @@ type Section = [heading: string, text: string];
 const PAGES: Record<'mentions' | 'confidentialite' | 'cookies', { title: string; intro: string; sections: Section[] }> = {
   mentions: {
     title: 'Mentions légales',
-    intro: 'Qui édite ce site, qui l’héberge, et le cadre de l’activité du cabinet.',
+    intro: 'Qui édite cette application web, qui l’héberge, et le cadre de l’activité du cabinet.',
     sections: [
       [
         'Éditeur',
@@ -23,7 +23,7 @@ const PAGES: Record<'mentions' | 'confidentialite' | 'cookies', { title: string;
         'Activité',
         'Legarec exerce une activité de recouvrement amiable (articles L124-1 et R124-1 et suivants du Code des procédures civiles d’exécution). Le cabinet n’est ni commissaire de justice ni avocat et ne prend aucune mesure d’exécution forcée.',
       ],
-      ['Propriété intellectuelle', 'Les textes, la marque et les éléments graphiques de ce site ne peuvent être repris sans autorisation.'],
+      ['Propriété intellectuelle', 'Les textes, la marque et les éléments graphiques de cette application web ne peuvent être repris sans autorisation.'],
     ],
   },
   confidentialite: {
@@ -79,7 +79,7 @@ const PAGES: Record<'mentions' | 'confidentialite' | 'cookies', { title: string;
   },
   cookies: {
     title: 'Cookies',
-    intro: 'Les cookies déposés par ce site, et ce qu’ils gardent.',
+    intro: 'Les cookies déposés par cette application web, et ce qu’ils gardent.',
     sections: [
       [
         'Cookies utilisés',
@@ -132,7 +132,7 @@ export function PageLegale({ page: name, homeHref = '/', connexion = false }: { 
       {name === 'mentions' && (
         <section className={css.section}>
           <h2>Crédits</h2>
-          <p>© {new Date().getFullYear()} Tous droits réservés. Site réalisé par Charles MALHERBE</p>
+          <p>© {new Date().getFullYear()} Tous droits réservés. Application web réalisée par Charles MALHERBE</p>
         </section>
       )}
       <p className={css.contact}>{linked(CONTACT)}</p>

@@ -44,12 +44,12 @@ export const STANDARD_DISPLAY: DisplaySettings = {
 /**
  * One click on « Mode malvoyant », as the user listed it on 13/12/2026 (« Clair, 110%, Renforcé, Standard, Très lisible,
  * Liens soulignés, Focus renforcé, Icones avec libellé, Persistants, Réduites »): the light theme (`LOW_VISION_THEME`),
- * text at 110 %, enhanced contrast, standard spacing, the very legible font, every marker, persistent messages, reduced
- * animations.
+ * enhanced contrast, standard spacing, the very legible font, every marker, persistent messages, reduced animations. The
+ * text at 130 % since 26/12/2026 (« mode malvoyant (gros alphabet) »): what is read is 18 px, and tables stay tables.
  */
 export const LOW_VISION_PRESET: DisplaySettings = {
   lowVision: true,
-  textSize: 110,
+  textSize: 130,
   contrast: 'enhanced',
   spacing: 'standard',
   font: 'legible',
@@ -61,14 +61,11 @@ export const LOW_VISION_PRESET: DisplaySettings = {
 };
 /** The theme « Mode malvoyant » sets: « Clair ». Turning the mode off keeps the theme as it is. */
 export const LOW_VISION_THEME: ThemeChoice = 'light';
-/** The preset until 13/12/2026 (150 %, airy spacing, standard font): a display still equal to it is the preset now. */
-const FORMER_LOW_VISION_PRESET: DisplaySettings = {
-  ...LOW_VISION_PRESET,
-  textSize: 150,
-  spacing: 'airy',
-  font: 'roboto',
-  motion: 'device',
-};
+/** The presets of before: 150 %, airy spacing, standard font until 13/12/2026; 110 % until 26/12/2026. A display still equal to one is the preset now. */
+const FORMER_LOW_VISION_PRESETS: DisplaySettings[] = [
+  { ...LOW_VISION_PRESET, textSize: 150, spacing: 'airy', font: 'roboto', motion: 'device' },
+  { ...LOW_VISION_PRESET, textSize: 110 },
+];
 const KEYS = Object.keys(STANDARD_DISPLAY) as (keyof DisplaySettings)[];
 const same = (one: DisplaySettings, other: DisplaySettings) => KEYS.every((key) => one[key] === other[key]);
 
@@ -96,6 +93,6 @@ export function displayOf(saved: unknown): DisplaySettings {
       return [key, value.success ? value.data : STANDARD_DISPLAY[key]];
     }),
   ) as DisplaySettings;
-  // The former preset, never adjusted since, is the preset of today (13/12/2026).
-  return same(display, FORMER_LOW_VISION_PRESET) ? LOW_VISION_PRESET : display;
+  // A former preset, never adjusted since, is the preset of today.
+  return FORMER_LOW_VISION_PRESETS.some((former) => same(display, former)) ? LOW_VISION_PRESET : display;
 }

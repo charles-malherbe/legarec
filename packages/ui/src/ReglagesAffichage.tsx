@@ -75,7 +75,7 @@ export function ReglagesAffichage({ value, onChange, layout = 'panel' }: Reglage
             {display.lowVision
               ? changes > 0
                 ? `Mode malvoyant · ${changes} réglage${changes > 1 ? 's' : ''} modifié${changes > 1 ? 's' : ''}`
-                : 'Thème clair, texte à 110 %, contraste renforcé, police très lisible, repères, messages persistants et animations réduites.'
+                : 'Thème clair, texte à 130 %, contraste renforcé, police très lisible, repères, messages persistants et animations réduites.'
               : 'Applique en un clic un affichage complet, à ajuster ensuite.'}
           </span>
         </div>

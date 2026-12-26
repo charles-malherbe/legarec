@@ -502,7 +502,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Activé, il applique en un clic un affichage complet : thème clair, texte à 110 %, contraste renforcé, espacement standard, police très lisible, liens soulignés, focus renforcé, icônes avec libellé, messages persistants et animations réduites. Vous pouvez ensuite ajuster chaque réglage dans Mon compte › Préférences, qui indique combien ont été modifiés, thème compris. Le retirer revient à l’affichage standard, sans changer le thème.',
+            text: 'Activé, il applique en un clic un affichage complet : thème clair, texte à 130 %, contraste renforcé, espacement standard, police très lisible, liens soulignés, focus renforcé, icônes avec libellé, messages persistants et animations réduites. Vous pouvez ensuite ajuster chaque réglage dans Mon compte › Préférences, qui indique combien ont été modifiés, thème compris. Le retirer revient à l’affichage standard, sans changer le thème.',
           },
           {
             kind: 'p',

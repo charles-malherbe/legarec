@@ -93,7 +93,7 @@ En tête du panneau, l'interrupteur **« Mode malvoyant »** applique en un clic
 
 - **Préréglage « Mode malvoyant »** (redéfini le 13/12/2026 par l'utilisateur : « Clair, 110%, Renforcé, Standard, Très lisible, Liens soulignés, Focus renforcé, Icones avec libellé, Persistants, Réduites ») :
   - thème clair ;
-  - texte à 110 % ;
+  - texte à 130 % (26/12/2026, 110 % avant) ;
   - contraste renforcé ;
   - espacement standard ;
   - police très lisible ;

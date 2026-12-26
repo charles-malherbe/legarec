@@ -663,7 +663,7 @@ export function CreditNotesList({
       <Tableau
         caption="Avoirs"
         hideCaption
-        narrowCards
+        narrowCards="wide"
         tight
         bordered={false}
         rows={pages.shown}

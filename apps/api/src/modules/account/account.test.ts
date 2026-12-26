@@ -178,7 +178,8 @@ describe('Mon compte', () => {
     await rows(readFileSync(new URL('../../../prisma/migrations/20261213235500_low_vision_preset/migration.sql', import.meta.url), 'utf8'));
     const displays = await rows<{ id: string; display: object }>('SELECT id, display FROM users WHERE id = ANY($1)', [[kept.id, adjusted.id]]);
     expect(Object.fromEntries(displays.map((row) => [row.id, row.display]))).toEqual({
-      [kept.id]: LOW_VISION_PRESET,
+      // Written at 110 % by that migration, read at 130 % since 26/12/2026 (displayOf).
+      [kept.id]: { ...LOW_VISION_PRESET, textSize: 110 },
       [adjusted.id]: { ...former, textSize: 140 },
     });
   });

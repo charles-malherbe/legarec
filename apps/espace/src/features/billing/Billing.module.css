@@ -196,17 +196,12 @@
   flex-direction: column;
   gap: var(--sp-2);
 }
+/* On two lines rather than a table that scrolls (26/12/2026). */
 .actions {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
-}
-/* Rows shown as cards: every button in sight, on two lines rather than cut at the edge (24/12/2026). */
-@container tableau (max-width: 44rem) {
-  .actions {
-    flex-wrap: wrap;
-  }
 }
 .pair {
   display: grid;

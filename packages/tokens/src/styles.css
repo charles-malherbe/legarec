@@ -104,12 +104,14 @@
 }
 /* Sizes of the text and the controls in rem instead of the px of the mockup (DECISIONS.md, 28/11/2026): the size chosen
    in the browser counts, 16 px giving the mockup. No text under 12 px: --fs-2xs, 11 px in the mockup, is 12 px. The
-   sizes of the documents (--fs-doc-*) stay those of the paper. */
+   sizes of the documents (--fs-doc-*) stay those of the paper.
+   Since 26/12/2026 (request of the user), the small sizes are 1 px larger, on the scale of shadcn/ui: 14 px for what is read,
+   13 px for what goes with it. 12 px is left to --fs-2xs, the counts and the shortcuts. */
 :root {
   --fs-2xs: 0.75rem;
-  --fs-xs: 0.75rem;
-  --fs-sm: 0.8125rem;
-  --fs-base: 0.875rem;
+  --fs-xs: 0.8125rem;
+  --fs-sm: 0.875rem;
+  --fs-base: 0.9375rem;
   --fs-md: 1rem;
   --fs-lg: 1.125rem;
   --fs-xl: 1.25rem;
@@ -172,10 +174,6 @@ figcaption {
 }
 :root[data-text-size='150'] {
   font-size: 150%;
-}
-/* At 150 %, the menu of the espace widens with its text. */
-:root[data-text-size='150'] [data-sb-nav][style*='width: 264px'] {
-  width: 19.5rem !important;
 }
 
 /* Enhanced contrast: text of 7:1 at least (WCAG AAA), no light grey, sharp borders, dark badges. */

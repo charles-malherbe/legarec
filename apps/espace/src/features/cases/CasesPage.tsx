@@ -394,7 +394,7 @@ export function CasesPage() {
               }
             : { opens: 'name' })}
           hideCaption
-          narrowCards
+          narrowCards="wide"
           tight
           bordered={false}
           rows={rows}

@@ -449,6 +449,13 @@
 .letterReference {
   white-space: nowrap;
 }
+/* With a larger text on a phone, on two lines rather than out of the card. */
+@media (max-width: 767px) {
+  :global(:root[data-text-size]:not([data-text-size='100'])) .letterReference,
+  :global(:root[data-text-size]:not([data-text-size='100'])) .letterReference code {
+    white-space: normal;
+  }
+}
 /* « Corbeille » (17/12/2026): the list takes the place of the documents and of their preview. */
 .trash {
   min-width: 0;
