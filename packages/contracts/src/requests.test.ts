@@ -131,6 +131,7 @@ const letter = { channel: 'REGISTERED_LETTER', delay: 8, months: 4, options: { t
 
 /** Bodies as the screens send them: the calls of the portals, and the demonstration data of the mockup. */
 const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly unknown[]> } = {
+  open: { 'POST /cases/search': [{ query: '' }, { query: 'Société Exemple', creditorId: 'x', page: 2 }] },
   staff: {
     'POST /auth/login': [
       { identifier: 'camille.laurent', password: 'motdepasse12', portal: 'espace', remember: false },
@@ -514,6 +515,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /secrets': [{ name: 'IA_API_KEY', value: 'valeur-fictive-de-test', rotation: '90' }],
     'POST /secrets/:id/rotate': [{ value: 'valeur-fictive-de-test' }, {}],
     'POST /service-accounts': [{ name: 'n8n', scopes: ['STATUS'] }],
+    'POST /api-keys': [{ name: 'Logiciel comptable', days: '90' }],
     'POST /mailboxes': [
       { local: 'ac', holderId: null, sizeMb: 5000, requestId: '646c222a-4b11-4a27-acc8-6cf1909fc115' },
       { local: 'ac', holderId: 'hb', sizeMb: 5000 },

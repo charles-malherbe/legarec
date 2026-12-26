@@ -38,7 +38,7 @@ export class AccessGuard implements CanActivate {
     if (actor === false) throw forbidden();
     // Before the rights of the route: during a maintenance, only the Directors and the Developers are answered. Its
     // state comes from the dates at each request (17/12/2026): a scheduled start and an automatic end need no task.
-    const maintenance = access.portal === 'health' || access.portal === 'hook' ? null : await this.maintenance.state();
+    const maintenance = access.portal === 'health' || access.portal === 'hook' || access.portal === 'docs' ? null : await this.maintenance.state();
     if (maintenance?.on && !passesMaintenance(access, actor)) throw underMaintenance(maintenance);
     if (this.reflector.getAllAndOverride<boolean | undefined>(PROOF, [context.getHandler(), context.getClass()])) requireProof(actor);
     request.actor = actor;

@@ -1,7 +1,7 @@
 import { AI_PROVIDERS, SERVICE_SETTINGS, type ServiceSettingName } from '@legarec/contracts';
 import type { Type } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { Writable } from 'node:stream';
 import { inject } from 'vitest';
 import { createApp } from '../src/app';
@@ -21,8 +21,10 @@ export const ORIGINS = { staff: 'http://localhost:5173', partner: 'http://localh
 export const ACTOR_HEADER = 'x-test-actor';
 class TestResolver implements ActorResolver {
   constructor(private readonly actors: () => Record<string, Actor>) {}
-  resolve(_portal: Portal, request: { headers: Record<string, unknown> }): Promise<Actor | null> {
-    const actor = this.actors()[String(request.headers[ACTOR_HEADER])] ?? null;
+  resolve(portal: Portal, request: { headers: Record<string, unknown> }): Promise<Actor | null> {
+    const found = this.actors()[String(request.headers[ACTOR_HEADER])] ?? null;
+    // On `/open`, a member of the team is read as a tool with an API key of theirs (26/12/2026); real keys: open.test.ts.
+    const actor = portal === 'open' && found?.kind === 'staff' ? { ...found, apiKey: randomUUID() } : found;
     // Has just signed in: what an older proof refuses is tested with real sessions.
     return Promise.resolve(actor?.kind === 'staff' ? { ...actor, provedAt: new Date() } : actor);
   }

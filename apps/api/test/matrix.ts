@@ -510,6 +510,15 @@ const serviceAccount = (then: string) => async (test: TestApp) => {
   return `/staff/service-accounts/${rows[0]!.id}/${then}`;
 };
 const hidden = { ...technical, liar: 404 };
+const apiKey = async (test: TestApp) => {
+  // Ten live keys at most: those of the former callers make room.
+  await test.database.admin.query('UPDATE api_keys SET token_hash = NULL, revoked_at = now(), revoked_by = created_by WHERE revoked_at IS NULL');
+  const { rows } = await test.database.admin.query<{ id: string }>(
+    "INSERT INTO api_keys (name, token_hash, created_by, expires_at) VALUES ($1, $2, $3, now() + interval '90 days') RETURNING id",
+    [`outil ${randomUUID()}`, randomBytes(32), test.s.director],
+  );
+  return `/staff/api-keys/${rows[0]!.id}/revoke`;
+};
 
 /** A function mailbox, done at OVH, with what a route needs on it. */
 const mailbox =
@@ -1092,6 +1101,21 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ name: `n8n ${randomUUID().slice(0, 8)}`, scopes: ['STATUS'] }),
     expect: only({ director: 200, developer: 200 }),
   },
+  // API keys (26/12/2026).
+  'GET /staff/api-keys': { expect: only({ director: 200, developer: 200, liar: 200 }) },
+  // The liar is let in by the guard, then refused by PostgreSQL.
+  'POST /staff/api-keys': { body: () => ({ name: `outil ${randomUUID()}`, days: '90' }), expect: only({ director: 200, developer: 200, liar: 403 }) },
+  'POST /staff/api-keys/:id/revoke': { path: apiKey, expect: hidden },
+  // Read with a key of the person; `account` names the key itself, which these made-up ones do not have (open.test.ts).
+  'GET /open/account': { expect: withCases(401) },
+  'POST /open/cases/search': { body: () => ({ query: '' }), expect: withCases(200) },
+  'GET /open/cases/:id': { path: (test) => `/open/cases/${test.s.cases.ofA}`, expect: { ...withCases(200), officerB: 404 } },
+  'GET /open/creditors': { expect: withCases(200) },
+  'GET /open/creditors/:id': { path: (test) => `/open/creditors/${test.s.creditorA}`, expect: withCases(200, { officerB: 404 }) },
+  'GET /open/figures': { expect: withCases(200) },
+  // The documentation, for anyone.
+  'GET /docs': { expect: everyone(200) },
+  'GET /docs/openapi.json': { expect: everyone(200) },
   'POST /staff/service-accounts/:id/renew': { path: serviceAccount('renew'), expect: { ...only({ director: 200, developer: 200 }), liar: 404 } },
   'POST /staff/service-accounts/:id/revoke': { path: serviceAccount('revoke'), expect: hidden },
   // n8n itself: its account, with the scope of the route; no cookie opens it.

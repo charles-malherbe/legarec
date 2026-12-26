@@ -52,7 +52,7 @@ const QUERY = 4;
 /** Schema that the portals and the simulations use for the same route. */
 function contractOf(route: string): unknown {
   const [method = '', path = ''] = route.split(' ');
-  const portal = (['staff', 'partner', 'debtor'] as const).find((name) => path.startsWith(`${PREFIX[name as Portal]}/`));
+  const portal = (['staff', 'partner', 'debtor', 'open'] as const).find((name) => path.startsWith(`${PREFIX[name as Portal]}/`));
   // What a provider sends has its own list, and so has the public site.
   if (!portal) return ({ ...HOOK_BODIES, ...PUBLIC_BODIES } as Record<string, unknown>)[route];
   const bodies = REQUEST_BODIES[portal] as Record<string, unknown>;

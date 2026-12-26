@@ -3416,7 +3416,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-techniques', 'assistant-ia', 'parametrer-un-scenario'],
-    updated: '21/12/2026',
+    updated: '26/12/2026',
   },
   {
     slug: 'parametres-techniques',
@@ -3524,6 +3524,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'note',
             text: 'Les clés des services sont saisies dans Secrets et clés et chiffrées côté serveur. Elles ne s’affichent jamais en clair. Une révocation en production peut demander l’accord du Directeur ; une fois révoquée, la clé est supprimée de la liste (le journal d’audit garde la trace). Les clés internes (codes d’accès, empreintes, mots de passe des boîtes) se renouvellent sans valeur à saisir : ce qu’elles protègent est rechiffré dans la foulée, sans interruption.',
+          },
+          {
+            kind: 'note',
+            text: 'Clés d’API : pour lire Legarec depuis un autre outil du cabinet (logiciel comptable, tableur…), dans Intégrations et API, carte « Clés d’API ». « Créer une clé d’API » demande un nom et une durée (3 mois, 6 mois ou 1 an). La clé s’affiche une seule fois, à copier dans l’outil. Elle lit les dossiers, les créanciers et les chiffres du cabinet avec les droits de la personne qui l’a créée, sans rien modifier, et chaque dossier lu est noté dans le journal d’audit. « Révoquer » l’arrête aussitôt ; elle s’arrête aussi à sa date de fin, ou si le compte de cette personne est désactivé. 10 clés actives au plus. « Voir la documentation » ouvre api.legarec.fr/docs. Les applications Legarec (web, bureau et téléphone) n’ont pas besoin de clé : n’en inscrivez jamais une dans une application ou une page remise à d’autres. Directeur ou Développeur.',
           },
           {
             kind: 'note',

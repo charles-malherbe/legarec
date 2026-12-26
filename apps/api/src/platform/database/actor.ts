@@ -23,6 +23,8 @@ export type Actor =
       actingFor?: Delegation;
       session?: ActorSession;
       provedAt?: Date;
+      /** The API key with which a tool of the firm reads (26/12/2026): the `/open` routes alone. */
+      apiKey?: string;
     }
   | { kind: 'partner'; userId: string; creditorId: string; session?: ActorSession }
   | { kind: 'debtor'; debtorId: string }

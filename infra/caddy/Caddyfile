@@ -205,8 +205,8 @@ paiement.legarec.fr {
 api.legarec.fr {
 	import security
 	import api_access_log
-	# Root only: nothing to see there.
-	respond / 404
+	# Root only: the public documentation (26/12/2026).
+	redir / /docs 302
 	# Service accounts (n8n) reach the API from inside.
 	@service path /service /service/*
 	respond @service 404
