@@ -8,7 +8,7 @@ import {
   type PortalRequest,
 } from '@legarec/contracts';
 import { ApiError, upload } from '@legarec/platform';
-import { Alerte, Bouton, Champ, DepotFichiers, EtatListe, useConfirm, useToast, usePages, PageHeader, TexteIdentifiants } from '@legarec/ui';
+import { Alerte, Bouton, Carte, Champ, DepotFichiers, EtatListe, PageHeader, TexteIdentifiants, useConfirm, usePages, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import css from '../app/Portal.module.css';
 import { useApi, useChange } from '../app/data';
@@ -40,13 +40,12 @@ export function RequestsPage() {
     <>
       <PageHeader title="Demandes" description="Questions du cabinet sur vos dossiers" />
       {!data ? (
-        <div className={css.panel}>
+        <Carte>
           <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
-        </div>
+        </Carte>
       ) : (
         <>
-          <section aria-labelledby="attente-titre" className={css.panel}>
-            <h2 id="attente-titre">En attente de votre réponse</h2>
+          <Carte region title="En attente de votre réponse">
             {waiting.length === 0 ? (
               <EtatListe compact kind="empty" title="Aucune demande en attente" text="Le cabinet vous prévient par e-mail de chaque nouvelle demande." />
             ) : (
@@ -56,10 +55,9 @@ export function RequestsPage() {
                 ))}
               </ul>
             )}
-          </section>
+          </Carte>
           {answered.length > 0 && (
-            <section aria-labelledby="repondues-titre" className={css.panel}>
-              <h2 id="repondues-titre">Demandes répondues</h2>
+            <Carte region title="Demandes répondues">
               <ul className={css.requests}>
                 {past.shown.map((item) => (
                   <li key={item.id} className={css.request}>
@@ -77,7 +75,7 @@ export function RequestsPage() {
                 ))}
               </ul>
               {past.bar}
-            </section>
+            </Carte>
           )}
         </>
       )}

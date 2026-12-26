@@ -111,7 +111,8 @@
   justify-content: space-between;
   gap: var(--sp-3);
 }
-.balance h2 {
+/* The name of the figure under it, not the title of a card. */
+.balance h2:has(+ strong) {
   font-size: var(--fs-base);
   font-weight: 400;
   color: var(--text-3);
@@ -122,68 +123,6 @@
   font-size: var(--fs-3xl);
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
-}
-.lines {
-  margin: 0;
-}
-.lines > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--sp-1) var(--sp-4);
-  padding: var(--sp-2) 0;
-  border-top: 1px solid var(--surface-3);
-}
-.lines > div:first-child {
-  border-top: 0;
-}
-.lines dt {
-  color: var(--text-2);
-}
-.lines dd {
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-}
-.lines > [data-total] {
-  font-weight: 700;
-}
-.facts {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  font-size: var(--fs-sm);
-}
-.facts dt {
-  color: var(--text-3);
-}
-.facts dd {
-  margin: 0;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
-.list li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2);
-  padding: var(--sp-2h) var(--sp-2);
-  border-top: 1px solid var(--surface-3);
-  font-size: var(--fs-sm);
-}
-.list li:first-child {
-  border-top: 0;
-}
-.list li:nth-child(even) {
-  background: var(--surface-2);
 }
 .text {
   display: flex;
