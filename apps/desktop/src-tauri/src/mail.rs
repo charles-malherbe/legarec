@@ -168,7 +168,7 @@ fn ask<T>(app: &AppHandle, owner: &str, address: &str, question: impl Fn(&mut In
 }
 
 #[tauri::command]
-pub async fn mail_accounts(app: AppHandle, owner: String) -> Vec<Shown> {
+pub async fn mail_accounts(owner: String) -> Vec<Shown> {
     let shown = |(entry, account): (String, Account)| Shown {
         address: account.address,
         first_name: account.first_name,
