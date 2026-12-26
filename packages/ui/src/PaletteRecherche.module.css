@@ -1,5 +1,4 @@
-/* The window of the search, over a veil lighter than that of the other windows (asked by the user, 26/12/2026): the page
-   stays readable behind, and the results stand out. A click on the veil closes the window. */
+/* The window of the search. A click on the veil (`CadreFenetre`) closes it. */
 .inner {
   position: fixed;
   inset: 0;
@@ -8,8 +7,6 @@
   justify-content: center;
   align-items: flex-start;
   padding: var(--modal-y-offset, 12vh) var(--sp-4) 0;
-  background: color-mix(in srgb, var(--overlay) 70%, transparent);
-  animation: veil 0.16s ease-out;
 }
 .searchModal {
   width: min(35rem, 100%);
@@ -26,11 +23,6 @@
   box-shadow: var(--shadow-lg);
   animation: in 0.16s ease-out;
 }
-@keyframes veil {
-  from {
-    opacity: 0;
-  }
-}
 @keyframes in {
   from {
     opacity: 0;
@@ -38,7 +30,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .inner,
   .searchModal {
     animation: none;
   }

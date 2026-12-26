@@ -9,7 +9,7 @@
 /* Its links, 24 px high at least; with more contrast, its greys darker. The copy keeps what the e-mail has. */
 .signature a {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   min-height: 24px;
 }
 :global(:root:is([data-contrast='enhanced'], [data-contrast='high'])) .signature td {

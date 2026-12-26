@@ -1,0 +1,15 @@
+/* One veil behind every window, the search included (asked by the user, 26/12/2026). */
+.voile {
+  background: var(--voile);
+  animation: voile 0.16s ease-out;
+}
+@keyframes voile {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voile {
+    animation: none;
+  }
+}
