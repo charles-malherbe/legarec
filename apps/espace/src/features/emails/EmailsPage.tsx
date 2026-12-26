@@ -1,5 +1,5 @@
 import { companyName, EMAIL_CATEGORIES, emailCategory, shellData, type EmailDraft, type EmailThread } from '@legarec/contracts';
-import { PageHeader, Toolbar } from '@legarec/ui';
+import { PageHeader, Toolbar, useToast } from '@legarec/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
@@ -21,18 +21,26 @@ import { Reader, SUBJECT_ID } from './Reader';
 import { StaffMessageForm } from './StaffMessageForm';
 import { useMailbox } from './useMailbox';
 
+interface Letter {
+  to: string;
+  subject: string;
+  text: string;
+}
 /** What another screen hands over when it opens this one: never in the address (personal data, numbers). */
 interface Handover {
   /** An address to write to (a contact's e-mail, anywhere in the portal). */
   to?: string;
   /** An invoice or a credit note to send to its creditor, from Facturation (V3). */
   document?: DocumentToSend;
+  /** A message to write, asked by a link of another application (desktop application, 26/12/2026). */
+  letter?: Letter;
   /** A conversation opened from the exchanges of a case (10/12/2026). */
   conversation?: string;
 }
 /** « Nouveau message » open: blank, to an address, with a document, or resuming a draft. */
 interface Composer {
   to: string;
+  letter?: Letter;
   document?: DocumentToSend;
   draft?: EmailDraft;
 }
@@ -69,7 +77,7 @@ export function EmailsPage() {
   const [handover] = useState(() => (location.state as Handover | null) ?? {});
   // What was handed over only serves once: it must not survive in the browser history.
   useEffect(() => {
-    if (handover.to || handover.document || handover.conversation)
+    if (handover.to || handover.letter || handover.document || handover.conversation)
       void navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
     // Once, when the page opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -85,7 +93,26 @@ export function EmailsPage() {
   const [selected, setSelected] = useState<string | null>(handover.conversation ?? null);
   /** The message chosen is open: where the pane replaces the list (one column), it is shown instead of the list. */
   const [reading, setReading] = useState(!!handover.conversation);
-  const [composer, setComposer] = useState<Composer | null>(handover.to || handover.document ? { to: handover.to ?? '', document: handover.document } : null);
+  const [composer, setComposer] = useState<Composer | null>(
+    handover.to || handover.letter || handover.document
+      ? { to: handover.letter?.to ?? handover.to ?? '', letter: handover.letter, document: handover.document }
+      : null,
+  );
+  // Asked while the page is already open: a message being written is never replaced.
+  const toast = useToast();
+  const asked = (location.state as Handover | null)?.letter;
+  const [taken, setTaken] = useState(handover.letter);
+  if (asked && asked !== taken) {
+    setTaken(asked);
+    if (!composer) setComposer({ to: asked.to, letter: asked });
+  }
+  const refused = useRef(handover.letter);
+  useEffect(() => {
+    if (!asked || asked === refused.current) return;
+    refused.current = asked;
+    if (composer && composer.letter !== asked) toast({ tone: 'danger', message: 'Un message est déjà en cours. Envoyez-le ou fermez-le, puis recommencez.' });
+    void navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
+  }, [asked, composer, location.pathname, location.search, navigate, toast]);
   // Any filter changed, the creditor of the menu included, starts again from the first page.
   const filters = [folder, filter, label, scope.id, query, size].join('\n');
   const [applied, setApplied] = useState(filters);
@@ -219,6 +246,7 @@ export function EmailsPage() {
           subjectAi={data.subjectAi}
           draft={composer.draft}
           initialTo={composer.to}
+          letter={composer.letter}
           attachment={composer.document}
           recipient={
             composer.draft?.caseId && composer.draft.recipient

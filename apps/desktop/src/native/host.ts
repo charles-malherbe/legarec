@@ -24,6 +24,9 @@ export function installHost(known: string | null = null): void {
       native.keepIdentifier(value);
     },
     portalOrigin: 'https://espace.legarec.fr',
+    copySecret: async (value) => {
+      if (!(await native.copySecret(value))) throw new Error('clipboard');
+    },
     startCall: (phone, from) =>
       native.dial(toTelHref(phone).slice('tel:'.length), from ? { ...from, phone: phoneText(phone), last: '', source: 'placed' } : null),
     notify: (title, body) => native.notify(title, body).catch(() => false),

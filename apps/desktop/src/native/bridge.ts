@@ -30,6 +30,11 @@ export interface Call {
   /** Told by the API of 3CX, by its application on this computer (answered there), or placed from a case. */
   source?: 'pbx' | 'extension' | 'placed';
 }
+/** Where a menu, a link or a notification leads, with the message a `mailto:` link asks to write. */
+export interface Goal {
+  page: string;
+  letter: { to: string; subject: string; text: string } | null;
+}
 export interface Phone {
   /** The application that opens the numbers of this computer. */
   handler: string | null;
@@ -58,12 +63,15 @@ export const native = {
   notify: (title: string, body: string) => invoke<boolean>('notify', { title, body }),
   openCase: (key: string) => tell('open_case', { key }),
   openPage: (page: string) => tell('open_page', { page }),
-  takePage: () => invoke<string | null>('take_page'),
+  takePage: () => invoke<Goal | null>('take_page'),
+  /** The form of a message, in the main window. */
+  writeTo: (address: string) => tell('write_to', { address }),
+  copySecret: (value: string) => invoke<boolean>('copy_secret', { value }),
   dismiss: () => tell('dismiss'),
   search: () => tell('search'),
   fit: (height: number) => tell('fit', { height }),
   tellWindows: (channel: string) => tell('tell', { channel }),
-  contextMenu: (kind: 'text' | 'edit' | 'case' | 'phone', key?: string) => tell('context_menu', { kind, key }),
+  contextMenu: (kind: 'text' | 'edit' | 'case' | 'phone' | 'email', key?: string) => tell('context_menu', { kind, key }),
   currentCall: () => invoke<Call | null>('current_call'),
   takeCall: (answered: boolean) => invoke('take_call', { answered }),
   endCall: () => tell('end_call'),

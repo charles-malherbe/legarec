@@ -44,7 +44,8 @@
         "uninstallerIcon": "icons/icon.ico",
         "installMode": "currentUser",
         "languages": ["French"],
-        "displayLanguageSelector": false
+        "displayLanguageSelector": false,
+        "installerHooks": "installer.nsh"
       }
     },
     "macOS": { "minimumSystemVersion": "12.3", "signingIdentity": "-", "hardenedRuntime": true }

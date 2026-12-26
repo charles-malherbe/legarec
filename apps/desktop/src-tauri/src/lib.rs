@@ -24,10 +24,12 @@ use tauri_plugin_window_state::StateFlags;
 const DISCREET: &str = "--discret";
 
 const HOME: &str = "legarec:";
+/// Legarec was chosen for the e-mail addresses of this computer.
+const MAIL: &str = "mailto:";
 
 /// The link that started the application: on Windows, the system gives it as an argument.
 fn link_of(arguments: impl IntoIterator<Item = String>) -> Option<String> {
-    arguments.into_iter().skip(1).find(|argument| argument.starts_with(HOME))
+    arguments.into_iter().skip(1).find(|argument| argument.starts_with(HOME) || argument.starts_with(MAIL))
 }
 
 /// Starts the application and returns once it is closed.
@@ -79,6 +81,8 @@ pub fn run() {
             commands::take_page,
             commands::dismiss,
             commands::search,
+            commands::write_to,
+            commands::copy_secret,
             commands::fit,
             commands::tell,
             commands::current_call,

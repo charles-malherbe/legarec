@@ -1,7 +1,8 @@
 //! What the application keeps while it runs. Nothing of a debtor is written on the disk.
 use legarec_core::{
     jar::Jar,
-    signals::{Call, Seen},
+    letters::Letter,
+    signals::{Call, Seen, Unread},
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -38,12 +39,20 @@ pub struct Session {
 #[derive(Default)]
 pub struct Signals {
     pub seen: Seen,
+    pub unread: Unread,
     pub read_at: Option<Instant>,
     pub call: Option<Call>,
     /// A call answered here: its window stays open until its result.
     pub answered: bool,
     /// When 3CX last told of a number, in seconds: the settings of the calls say that it does.
     pub told_at: Option<u64>,
+}
+
+/// Where the main window is asked to go, with the message to write when a link brought one: never in the address.
+#[derive(Clone, Serialize)]
+pub struct Goal {
+    pub page: String,
+    pub letter: Option<Letter>,
 }
 
 pub struct App {
@@ -56,7 +65,7 @@ pub struct App {
     pub update: Mutex<Option<(Update, Option<Vec<u8>>)>>,
     pub told_still_active: Mutex<bool>,
     /// The page asked by a menu, a link or a notification, until the main window takes it: once signed in, at the latest.
-    pub page: Mutex<Option<String>>,
+    pub page: Mutex<Option<Goal>>,
     /// The main window, then the quick search, asked for before their first screen was drawn: shown as soon as it is.
     pub main_awaited: AtomicBool,
     pub search_awaited: AtomicBool,

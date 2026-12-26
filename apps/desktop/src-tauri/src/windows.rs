@@ -3,10 +3,11 @@ use crate::{
     commands,
     notices::{self, Notice},
     signals,
-    state::{App, lock},
+    state::{App, Goal, lock},
 };
 use legarec_core::{
     addresses::{Link, is_case_key, is_page, link},
+    letters::Letter,
     signals::Source,
 };
 use std::{sync::atomic::Ordering, time::Duration};
@@ -189,10 +190,19 @@ pub fn show_main(app: &AppHandle) {
 /// Opens a page of the portal in the main window, which takes it at once, or as soon as somebody is signed in.
 pub fn go(app: &AppHandle, page: &str) {
     if is_page(page) {
-        *lock(&app.state::<App>().page) = Some(page.to_owned());
-        show_main(app);
-        let _ = app.emit_to(MAIN, "go", ());
+        reach(app, Goal { page: page.to_owned(), letter: None });
     }
+}
+
+fn reach(app: &AppHandle, goal: Goal) {
+    *lock(&app.state::<App>().page) = Some(goal);
+    show_main(app);
+    let _ = app.emit_to(MAIN, "go", ());
+}
+
+/// Opens the form of a message. It leaves only by the button of the form, and its confirmation.
+pub fn write(app: &AppHandle, letter: Letter) {
+    reach(app, Goal { page: "/e-mails".into(), letter: Some(letter) });
 }
 
 /// A `legarec://` link, from another application, the taskbar or the Dock.
@@ -200,6 +210,7 @@ pub fn follow(app: &AppHandle, url: &str) {
     match link(url) {
         Some(Link::Page(page)) => go(app, &page),
         Some(Link::Search) => toggle_search(app),
+        Some(Link::Letter(letter)) => write(app, letter),
         // Nothing moves but the window of the call: whoever is on the phone keeps the screen they had.
         Some(Link::Call(number)) => {
             if let Some(number) = number {

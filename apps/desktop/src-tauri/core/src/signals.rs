@@ -13,6 +13,8 @@ pub struct Shell {
 pub struct Counts {
     #[serde(default)]
     pub reminders_today: Option<u32>,
+    #[serde(default)]
+    pub unread_emails: Option<u32>,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub struct Notice {
@@ -50,6 +52,20 @@ impl Seen {
     }
 
     /// Another person, or nobody: what is there next was already there.
+    pub fn forget(&mut self) {
+        self.0 = None;
+    }
+}
+
+/// How many e-mails came since the last time, from the count of those not read; nothing the first time.
+#[derive(Debug, Default)]
+pub struct Unread(Option<u32>);
+
+impl Unread {
+    pub fn came(&mut self, unread: u32) -> u32 {
+        self.0.replace(unread).map_or(0, |before| unread.saturating_sub(before))
+    }
+
     pub fn forget(&mut self) {
         self.0 = None;
     }
@@ -129,6 +145,14 @@ mod tests {
         assert_eq!(seen.fresh(&many), Some(News::Many(5)));
         seen.forget();
         assert_eq!(seen.fresh(&[notice("z", true)]), None);
+    }
+
+    #[test]
+    fn says_the_emails_that_came() {
+        let mut unread = Unread::default();
+        assert_eq!([12, 12, 14, 9, 10].map(|count| unread.came(count)), [0, 0, 2, 0, 1]);
+        unread.forget();
+        assert_eq!(unread.came(30), 0);
     }
 
     #[test]

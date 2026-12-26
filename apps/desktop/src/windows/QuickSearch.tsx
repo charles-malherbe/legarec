@@ -4,10 +4,11 @@ import { Bouton, Logo, TexteIdentifiants, useDebouncedValue } from '@legarec/ui'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { z } from 'zod';
 import { native, onNative, type Call } from '../native/bridge';
+import { EMAIL } from '../native/feel';
 import { useFit } from './fit';
 import css from './QuickSearch.module.css';
 
-type SearchHit = Pick<z.infer<typeof searchHit>, 'id' | 'title' | 'sub'> & { href?: string; call?: { phone: string; from: Call | null } };
+type SearchHit = Pick<z.infer<typeof searchHit>, 'id' | 'title' | 'sub'> & { href?: string; write?: string; call?: { phone: string; from: Call | null } };
 /** A number typed or pasted: the case that has it, and the call itself (26/12/2026). */
 async function byNumber(phone: string): Promise<SearchHit[]> {
   // An API that does not know this question yet, or a role without calls: the number can still be dialled.
@@ -55,7 +56,9 @@ export function QuickSearch({ mac }: { mac: boolean }) {
     const search = async (): Promise<SearchHit[]> =>
       phone
         ? byNumber(phone)
-        : (await api(z.array(searchHit), '/search', { method: 'POST', body: { query: asked } })).filter((hit) => hit.kind !== 'CREDITOR').slice(0, SHOWN);
+        : EMAIL.test(asked)
+          ? [{ id: 'ecrire', title: `Écrire à ${asked}`, sub: 'Un nouveau message, dans E-mails', write: asked }]
+          : (await api(z.array(searchHit), '/search', { method: 'POST', body: { query: asked } })).filter((hit) => hit.kind !== 'CREDITOR').slice(0, SHOWN);
     search()
       .catch((error: unknown) => {
         // Signed out or locked meanwhile: the main window says so.
@@ -75,6 +78,7 @@ export function QuickSearch({ mac }: { mac: boolean }) {
   const answered = !!query.trim() && found.query === query.trim();
   const open = (hit: SearchHit | undefined) => {
     if (hit?.href) native.openPage(hit.href);
+    if (hit?.write) native.writeTo(hit.write);
     if (!hit?.call) return;
     native.dial(hit.call.phone, hit.call.from);
     native.dismiss();
@@ -102,7 +106,7 @@ export function QuickSearch({ mac }: { mac: boolean }) {
           aria-activedescendant={hits[at] ? `resultat-${at}` : undefined}
           autoComplete="off"
           spellCheck={false}
-          placeholder="Nom, SIRET, dossier ou téléphone"
+          placeholder="Nom, SIRET, téléphone ou e-mail"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />

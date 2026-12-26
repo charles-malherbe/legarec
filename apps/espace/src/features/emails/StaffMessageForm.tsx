@@ -38,6 +38,8 @@ export interface StaffMessageFormProps {
   draft?: EmailDraft;
   /** Address known beforehand, outside any debtor's case (a creditor's contact). */
   initialTo?: string;
+  /** The message a `mailto:` link of another application asks to write (26/12/2026). */
+  letter?: { subject: string; text: string };
   /** A document of the billing joined in PDF: to a contact of its creditor only (V3). */
   attachment?: DocumentToSend;
   onClose: () => void;
@@ -47,13 +49,23 @@ export interface StaffMessageFormProps {
  * Text with its marks only (bold, italic, lists: `messageText.ts`), never HTML: the API reads it into blocks that the
  * template escapes, then sends it from the employee's OVH mailbox.
  */
-export function StaffMessageForm({ sender, recipient, templates = [], subjectAi = false, draft, initialTo = '', attachment, onClose }: StaffMessageFormProps) {
+export function StaffMessageForm({
+  sender,
+  recipient,
+  templates = [],
+  subjectAi = false,
+  draft,
+  initialTo = '',
+  letter,
+  attachment,
+  onClose,
+}: StaffMessageFormProps) {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
   const [to, setTo] = useState(draft?.to ?? recipient?.email ?? attachment?.contacts[0]?.email ?? initialTo);
-  const [subject, setSubject] = useState(draft?.subject ?? (attachment ? `${DOCUMENT_WORDS[attachment.kind]} ${attachment.number}` : ''));
-  const [text, setText] = useState(draft?.text ?? '');
+  const [subject, setSubject] = useState(draft?.subject ?? (attachment ? `${DOCUMENT_WORDS[attachment.kind]} ${attachment.number}` : (letter?.subject ?? '')));
+  const [text, setText] = useState(draft?.text ?? letter?.text ?? '');
   const [template, setTemplate] = useState('');
   const [subjectDraft, setSubjectDraft] = useState<SubjectDraft | null>(null);
   const [statement, setStatement] = useState(false);
