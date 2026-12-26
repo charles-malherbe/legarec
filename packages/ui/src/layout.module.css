@@ -106,6 +106,10 @@
   color: var(--text);
   text-decoration: none;
 }
+/* A title of a part of a form takes the navy of the titles (brand charter, 26/12/2026). */
+h3.strong {
+  color: var(--marine-text);
+}
 .link {
   font-size: var(--fs-sm);
   font-weight: 500;

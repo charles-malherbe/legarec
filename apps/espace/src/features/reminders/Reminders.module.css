@@ -20,6 +20,10 @@
   font-weight: 600;
   text-align: left;
 }
+/* The number of a day and « + n »: 11 px in the calendar on a narrow page, under the smallest size of the charter. */
+.dayNumber.dayNumber.dayNumber {
+  font-size: var(--fs-xs);
+}
 .event {
   display: block;
   box-sizing: border-box;

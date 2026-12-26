@@ -98,7 +98,7 @@
 .category :is(strong) {
   font-size: var(--fs-md);
   font-weight: 600;
-  color: var(--text);
+  color: var(--marine-text);
 }
 .category[aria-pressed='true'] {
   outline: 2px solid var(--marine);
@@ -120,13 +120,13 @@
   font-size: var(--fs-3xl);
   line-height: 1.2;
   letter-spacing: -0.02em;
-  color: var(--text);
+  color: var(--marine-text);
 }
 .content h2 {
   margin: 0 0 var(--sp-3);
   font-size: var(--fs-xl);
   font-weight: 600;
-  color: var(--text);
+  color: var(--marine-text);
 }
 .content p {
   margin: 0 0 var(--sp-2h);
@@ -291,7 +291,7 @@
   margin: 0;
   font-size: var(--fs-base);
   font-weight: 600;
-  color: var(--text);
+  color: var(--marine-text);
 }
 .themes {
   column-gap: var(--sp-4);
