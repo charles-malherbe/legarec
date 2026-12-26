@@ -23,6 +23,31 @@
 .root > * > :nth-child(n) {
   min-width: var(--chiffre-largeur, 7.5rem);
 }
+/* One card per figure, as the dashboards of shadcn/ui (26/12/2026). The row clips what leaves it: a margin for the shadow. */
+.root[data-cards] {
+  margin: -1px -1px -3px;
+  padding: 1px 1px 3px;
+}
+.root[data-cards] > * {
+  gap: var(--sp-4);
+}
+.root[data-cards] > * > :nth-child(n) {
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+/* The card that says what the page shows. */
+.root[data-cards] > * > [aria-pressed='true'] {
+  border-color: var(--marine-text);
+}
+@media (max-width: 1199px) {
+  .root[data-cards] > * {
+    gap: var(--sp-3);
+  }
+}
 /* Only where the row slides by whole figures. */
 .dots {
   display: none;
@@ -41,6 +66,9 @@
   .root > :has(> :nth-child(4)) {
     width: max-content;
     grid-auto-columns: minmax(min-content, 50cqw);
+  }
+  .root[data-cards] > :has(> :nth-child(4)) {
+    grid-auto-columns: minmax(min-content, calc(50cqw - var(--sp-1h)));
   }
   .dots {
     display: flex;

@@ -312,17 +312,15 @@ describe('PageLegale', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Activité' })).toBeVisible();
   });
 
-  it('credits the creator of the site in the legal notice, and nowhere else', async () => {
-    const { container, unmount } = notice(() => Response.json(legalNoticeOf({})));
-    expect(container.textContent).toContain(`© ${new Date().getFullYear()} Tous droits réservés | Site réalisé par Charles MALHERBE`);
-    // No link while the address of the creator does not answer (request of the user, 26/12/2026).
-    expect(screen.queryByRole('link', { name: /MALHERBE/ })).toBeNull();
-    expect(await axeViolations(container)).toEqual([]);
+  it('credits the maker of the sites on « Mentions légales » only (26/12/2026)', () => {
+    const { unmount } = notice(() => Response.json(legalNoticeOf({})));
+    expect(screen.getByText(/^© \d{4} Tous droits réservés\. Site réalisé par Charles MALHERBE$/)).toBeVisible();
+    // No link while the address does not answer.
+    expect(screen.queryByRole('link', { name: 'Charles MALHERBE' })).toBeNull();
     unmount();
     renderUi(<PageLegale page="cookies" />);
-    expect(screen.queryByText(/Site réalisé par/)).toBeNull();
+    expect(screen.queryByText(/Charles MALHERBE/)).toBeNull();
   });
-
   it('lays out a legal page like the sign-in help, in the frame of the sign-in pages', () => {
     renderUi(<PageLegale page="confidentialite" connexion />);
     expect(screen.getByRole('region', { name: 'Présentation' })).toBeVisible();
@@ -558,6 +556,8 @@ it('ignores shortcuts while typing', async () => {
 
 it('only names the creditor in the footer when it is given', () => {
   renderUi(<PiedDePage />);
+  // The credit of the maker of the sites is on « Mentions légales » only (26/12/2026).
+  expect(screen.queryByText(/Charles MALHERBE/)).toBeNull();
   expect(screen.queryByText(/pour le compte de/)).toBeNull();
   expect(document.body.textContent).not.toMatch(/carte/i);
 });

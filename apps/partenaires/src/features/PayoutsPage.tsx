@@ -33,7 +33,7 @@ export function PayoutsPage() {
         </div>
       ) : (
         <>
-          <LigneChiffres label="Prochain reversement">
+          <LigneChiffres label="Prochain reversement" cards>
             <div className={css.kpis}>
               <div className={css.kpi}>
                 <span>Prochain reversement · {data.next.date}</span>

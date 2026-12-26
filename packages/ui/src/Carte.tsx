@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Badge } from './Badge';
 import { Bouton } from './Bouton';
 import css from './Carte.module.css';
@@ -25,6 +25,10 @@ export interface CarteProps extends LayoutProps {
   /** The action is under way (« Actualiser » reading again): its spinner, as `loading` of `Bouton`. */
   actionLoading?: boolean;
   onAction?: () => void;
+  /** At the right end of the head: a state, a progress, a gauge. */
+  tools?: ReactNode;
+  /** A part of the page readers go to by its title. */
+  region?: boolean;
   padding?: 'none' | 'sm' | 'md';
   tone?: 'default' | 'subtle' | 'highlight' | 'danger';
   footer?: ReactNode;
@@ -46,6 +50,8 @@ export function Carte({
   actionSoon,
   actionLoading,
   onAction,
+  tools,
+  region,
   padding = 'md',
   tone = 'default',
   footer,
@@ -53,9 +59,10 @@ export function Carte({
   children,
   layout,
 }: CarteProps) {
+  const id = useId();
   return (
     <Card asChild className={css.root} data-tone={tone} data-fill={fill || undefined} style={layout}>
-      <section>
+      <section aria-labelledby={region && title ? id : undefined}>
         {title && (
           <CardHeader className={css.head} data-open={children ? true : undefined} data-action={actionLabel ? actionVariant : undefined}>
             <div className={css.text}>
@@ -63,7 +70,7 @@ export function Carte({
                 {/* The « i » stays beside its title, however many lines it takes. */}
                 <span className={css.named}>
                   <CardTitle asChild className={css.title}>
-                    <h2>
+                    <h2 id={region ? id : undefined}>
                       <TexteIdentifiants text={title} />
                     </h2>
                   </CardTitle>
@@ -79,6 +86,7 @@ export function Carte({
                 </CardDescription>
               )}
             </div>
+            {tools && <div className={css.tools}>{tools}</div>}
             {actionLabel && (
               <Bouton
                 label={actionLabel}

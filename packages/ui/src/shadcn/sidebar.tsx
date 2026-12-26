@@ -163,8 +163,8 @@ export function SidebarMenuBadge({ className, tone = 'plain', ...props }: Sideba
       data-slot="sidebar-menu-badge"
       data-tone={tone}
       className={cn(
-        'pointer-events-none ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full text-xs font-medium text-text-3 tabular-nums select-none',
-        'data-[tone=action]:bg-or data-[tone=action]:px-1.5 data-[tone=action]:font-bold data-[tone=action]:text-brand-marine',
+        'pointer-events-none ml-auto inline-flex h-5 min-w-6 shrink-0 items-center justify-center rounded-full bg-surface-3 px-1.5 text-xs font-medium text-text-2 tabular-nums select-none',
+        'data-[tone=action]:bg-or data-[tone=action]:font-bold data-[tone=action]:text-brand-marine',
         className,
       )}
       {...props}
