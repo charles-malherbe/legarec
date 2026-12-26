@@ -43,6 +43,15 @@ describe('the widget of the home screen', () => {
     expect(() => clearWidget()).not.toThrow();
     expect([canAddWidget(), addWidget()]).toEqual([false, false]);
   });
+  it('keeps its size: four cells by two, for both', () => {
+    for (const name of ['legarec_widget', 'legarec_widget_firm']) {
+      const provider = readFileSync(`apps/mobile/modules/legarec-widget/android/src/main/res/xml/${name}.xml`, 'utf8');
+      expect(provider).toContain('android:resizeMode="none"');
+      expect(provider).toContain('android:targetCellWidth="4"');
+      expect(provider).toContain('android:targetCellHeight="2"');
+      expect(provider).not.toContain('minResize');
+    }
+  });
   it('has the colours of the tokens, light and dark', () => {
     const colours = (folder: string) =>
       Object.fromEntries(
