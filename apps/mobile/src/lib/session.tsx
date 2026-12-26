@@ -4,6 +4,7 @@ import { createContext, use, useEffect, useMemo, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { z } from 'zod';
 import { api, onCentsSeparator, onSessionLocked, onSessionLost } from './api';
+import { takeAsked } from './asked';
 import { forget } from './biometrics';
 import { ApiError, OfflineError } from './client';
 import { forgetFiles } from './files';
@@ -110,6 +111,8 @@ export function useAuth() {
         } catch (error) {
           if (!(error instanceof ApiError && error.status === 401)) throw error;
         }
+        // The next person starts from the home page, not from the last page that a link or the widget opened for this one.
+        takeAsked();
         client.removeQueries(everythingElse);
         client.setQueryData(SESSION, null);
       },

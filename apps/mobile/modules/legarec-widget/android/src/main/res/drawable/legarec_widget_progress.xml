@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What was recovered of the goal of the month. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:id="@android:id/background">
+    <shape>
+      <solid android:color="@color/legarec_widget_track" />
+      <corners android:radius="4dp" />
+    </shape>
+  </item>
+  <item android:id="@android:id/progress">
+    <scale android:scaleGravity="start" android:scaleWidth="100%">
+      <shape>
+        <solid android:color="@color/legarec_widget_success" />
+        <corners android:radius="4dp" />
+      </shape>
+    </scale>
+  </item>
+</layer-list>

@@ -6,37 +6,22 @@
   android:layout_height="match_parent"
   android:background="@drawable/legarec_widget_background"
   android:orientation="vertical"
-  android:padding="12dp">
+  android:paddingHorizontal="14dp"
+  android:paddingVertical="10dp">
   <LinearLayout
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="40dp"
     android:layout_marginBottom="6dp"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingHorizontal="4dp">
-    <TextView
-      android:layout_width="0dp"
-      android:layout_height="wrap_content"
-      android:layout_weight="1"
-      android:ellipsize="end"
-      android:maxLines="1"
-      android:text="@string/legarec_widget_name"
-      android:textColor="#FFFFFF"
-      android:textSize="15sp"
-      android:textStyle="bold" />
-    <TextView
-      android:id="@+id/legarec_widget_time"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:layout_marginEnd="10dp"
-      android:textColor="#FFFFFF"
-      android:textSize="12sp" />
+    android:paddingStart="4dp"
+    android:paddingEnd="0dp">
     <TextView
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:importantForAccessibility="no"
       android:text="L"
-      android:textColor="#FFFFFF"
+      android:textColor="@color/legarec_widget_marine_text"
       android:textSize="20dp"
       android:textStyle="bold" />
     <TextView
@@ -47,6 +32,33 @@
       android:textColor="@color/legarec_widget_or"
       android:textSize="20dp"
       android:textStyle="bold" />
+    <TextView
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="10dp"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:text="@string/legarec_widget_name"
+      android:textColor="@color/legarec_widget_text"
+      android:textSize="16sp"
+      android:textStyle="bold" />
+    <TextView
+      android:id="@+id/legarec_widget_time"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginEnd="10dp"
+      android:maxLines="1"
+      android:textColor="@color/legarec_widget_text_3"
+      android:textSize="12sp" />
+    <ImageView
+      android:id="@+id/legarec_widget_search"
+      android:layout_width="40dp"
+      android:layout_height="40dp"
+      android:background="@drawable/legarec_widget_round"
+      android:contentDescription="@string/legarec_widget_search"
+      android:padding="10dp"
+      android:src="@drawable/legarec_widget_search" />
   </LinearLayout>
   <LinearLayout
     android:layout_width="match_parent"
@@ -59,23 +71,39 @@
       android:layout_width="0dp"
       android:layout_height="match_parent"
       android:layout_weight="1"
-      android:background="@drawable/legarec_widget_tile"
+      android:background="@drawable/legarec_widget_tile_waiting"
+      android:gravity="center_vertical"
       android:orientation="vertical"
-      android:paddingHorizontal="12dp"
-      android:paddingVertical="6dp">
-      <TextView
-        android:id="@+id/legarec_widget_reminders_count"
+      android:paddingStart="14dp"
+      android:paddingTop="4dp"
+      android:paddingEnd="10dp"
+      android:paddingBottom="6dp">
+      <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:autoSizeMaxTextSize="36sp"
-        android:autoSizeMinTextSize="14sp"
-        android:autoSizeTextType="uniform"
-        android:gravity="center_vertical|start"
-        android:maxLines="1"
-        android:text="7"
-        android:textColor="#FFFFFF"
-        android:textStyle="bold" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <TextView
+          android:id="@+id/legarec_widget_reminders_count"
+          android:layout_width="0dp"
+          android:layout_height="match_parent"
+          android:layout_weight="1"
+          android:autoSizeMaxTextSize="34sp"
+          android:autoSizeMinTextSize="14sp"
+          android:autoSizeTextType="uniform"
+          android:gravity="bottom|start"
+          android:includeFontPadding="false"
+          android:maxLines="1"
+          android:text="7"
+          android:textColor="@color/legarec_widget_text"
+          android:textStyle="bold" />
+        <ImageView
+          android:layout_width="22dp"
+          android:layout_height="22dp"
+          android:importantForAccessibility="no"
+          android:src="@drawable/legarec_widget_reminders" />
+      </LinearLayout>
       <TextView
         android:id="@+id/legarec_widget_reminders_label"
         android:layout_width="match_parent"
@@ -83,7 +111,7 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="relances du jour"
-        android:textColor="#FFFFFF"
+        android:textColor="@color/legarec_widget_text_2"
         android:textSize="13sp" />
     </LinearLayout>
     <LinearLayout
@@ -92,23 +120,39 @@
       android:layout_height="match_parent"
       android:layout_weight="1"
       android:layout_marginStart="8dp"
-      android:background="@drawable/legarec_widget_tile"
+      android:background="@drawable/legarec_widget_tile_waiting"
+      android:gravity="center_vertical"
       android:orientation="vertical"
-      android:paddingHorizontal="12dp"
-      android:paddingVertical="6dp">
-      <TextView
-        android:id="@+id/legarec_widget_deposits_count"
+      android:paddingStart="14dp"
+      android:paddingTop="4dp"
+      android:paddingEnd="10dp"
+      android:paddingBottom="6dp">
+      <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:autoSizeMaxTextSize="36sp"
-        android:autoSizeMinTextSize="14sp"
-        android:autoSizeTextType="uniform"
-        android:gravity="center_vertical|start"
-        android:maxLines="1"
-        android:text="2"
-        android:textColor="#FFFFFF"
-        android:textStyle="bold" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <TextView
+          android:id="@+id/legarec_widget_deposits_count"
+          android:layout_width="0dp"
+          android:layout_height="match_parent"
+          android:layout_weight="1"
+          android:autoSizeMaxTextSize="34sp"
+          android:autoSizeMinTextSize="14sp"
+          android:autoSizeTextType="uniform"
+          android:gravity="bottom|start"
+          android:includeFontPadding="false"
+          android:maxLines="1"
+          android:text="2"
+          android:textColor="@color/legarec_widget_text"
+          android:textStyle="bold" />
+        <ImageView
+          android:layout_width="22dp"
+          android:layout_height="22dp"
+          android:importantForAccessibility="no"
+          android:src="@drawable/legarec_widget_deposits" />
+      </LinearLayout>
       <TextView
         android:id="@+id/legarec_widget_deposits_label"
         android:layout_width="match_parent"
@@ -116,8 +160,168 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="dépôts à valider"
-        android:textColor="#FFFFFF"
+        android:textColor="@color/legarec_widget_text_2"
         android:textSize="13sp" />
+    </LinearLayout>
+  </LinearLayout>
+  <LinearLayout
+    android:id="@+id/legarec_widget_more"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="6dp"
+    android:baselineAligned="false"
+    android:orientation="horizontal">
+    <LinearLayout
+      android:id="@+id/legarec_widget_calls"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:gravity="center"
+      android:minHeight="48dp"
+      android:orientation="vertical">
+      <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <ImageView
+          android:layout_width="18dp"
+          android:layout_height="18dp"
+          android:layout_marginEnd="5dp"
+          android:importantForAccessibility="no"
+          android:src="@drawable/legarec_widget_calls" />
+        <TextView
+          android:id="@+id/legarec_widget_calls_count"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:maxLines="1"
+          android:text="24"
+          android:textColor="@color/legarec_widget_text"
+          android:textSize="17sp"
+          android:textStyle="bold" />
+      </LinearLayout>
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="@string/legarec_widget_calls"
+        android:textColor="@color/legarec_widget_text_2"
+        android:textSize="12sp" />
+    </LinearLayout>
+    <LinearLayout
+      android:id="@+id/legarec_widget_emails"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:gravity="center"
+      android:minHeight="48dp"
+      android:orientation="vertical">
+      <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <ImageView
+          android:layout_width="18dp"
+          android:layout_height="18dp"
+          android:layout_marginEnd="5dp"
+          android:importantForAccessibility="no"
+          android:src="@drawable/legarec_widget_emails" />
+        <TextView
+          android:id="@+id/legarec_widget_emails_count"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:maxLines="1"
+          android:text="12"
+          android:textColor="@color/legarec_widget_text"
+          android:textSize="17sp"
+          android:textStyle="bold" />
+      </LinearLayout>
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="@string/legarec_widget_emails"
+        android:textColor="@color/legarec_widget_text_2"
+        android:textSize="12sp" />
+    </LinearLayout>
+    <LinearLayout
+      android:id="@+id/legarec_widget_sms"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:gravity="center"
+      android:minHeight="48dp"
+      android:orientation="vertical">
+      <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <ImageView
+          android:layout_width="18dp"
+          android:layout_height="18dp"
+          android:layout_marginEnd="5dp"
+          android:importantForAccessibility="no"
+          android:src="@drawable/legarec_widget_sms" />
+        <TextView
+          android:id="@+id/legarec_widget_sms_count"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:maxLines="1"
+          android:text="3"
+          android:textColor="@color/legarec_widget_text"
+          android:textSize="17sp"
+          android:textStyle="bold" />
+      </LinearLayout>
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="@string/legarec_widget_sms"
+        android:textColor="@color/legarec_widget_text_2"
+        android:textSize="12sp" />
+    </LinearLayout>
+    <LinearLayout
+      android:id="@+id/legarec_widget_litigation"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:gravity="center"
+      android:minHeight="48dp"
+      android:orientation="vertical">
+      <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <ImageView
+          android:layout_width="18dp"
+          android:layout_height="18dp"
+          android:layout_marginEnd="5dp"
+          android:importantForAccessibility="no"
+          android:src="@drawable/legarec_widget_litigation" />
+        <TextView
+          android:id="@+id/legarec_widget_litigation_count"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:maxLines="1"
+          android:text="2"
+          android:textColor="@color/legarec_widget_text"
+          android:textSize="17sp"
+          android:textStyle="bold" />
+      </LinearLayout>
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="@string/legarec_widget_litigation"
+        android:textColor="@color/legarec_widget_text_2"
+        android:textSize="12sp" />
     </LinearLayout>
   </LinearLayout>
 </LinearLayout>
