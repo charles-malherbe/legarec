@@ -11,8 +11,11 @@
   align-items: flex-start;
   gap: var(--sp-1h);
 }
-.heading h1 {
+/* Blue is kept for what is clicked (26/12/2026, « Trop de bleu sur bleu »): titles and icons are neutral, in dark mode too, whose own
+   rule on titles is stronger than a class. */
+:root .heading.heading h1 {
   margin: 0;
+  color: var(--text);
   font-size: var(--fs-2xl);
   letter-spacing: -0.02em;
 }
@@ -27,8 +30,8 @@
   max-width: 100%;
   padding: var(--sp-0h) var(--sp-2h);
   border-radius: var(--r-full);
-  background: var(--bleu-pale);
-  color: var(--marine-text);
+  background: var(--surface-3);
+  color: var(--text-2);
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
   font-weight: 600;
@@ -38,8 +41,11 @@
 .screen {
   display: block;
   height: auto;
-  border: 6px solid var(--veil-18);
+  box-sizing: content-box;
+  border: 6px solid var(--surface);
   border-radius: 28px;
+  outline: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
 }
 /* One card per device: Android, Apple, the computer. */
 .cards {
@@ -81,8 +87,8 @@
   width: 40px;
   height: 40px;
   border-radius: var(--r-md);
-  background: var(--bleu-pale);
-  color: var(--marine-text);
+  background: var(--surface-3);
+  color: var(--text-2);
 }
 .about {
   flex: 1 1 140px;
@@ -93,8 +99,9 @@
   font-size: var(--fs-sm);
   color: var(--text-3);
 }
-.about h2 {
+:root .about.about h2 {
   margin: 0;
+  color: var(--text);
   font-size: var(--fs-md);
 }
 .about .mine {

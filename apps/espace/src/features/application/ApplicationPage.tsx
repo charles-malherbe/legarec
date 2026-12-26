@@ -19,6 +19,7 @@ export function ApplicationPage() {
   return (
     <PagePresentation
       wide
+      light
       kicker="Équipe Legarec"
       headline={
         <>
@@ -75,7 +76,7 @@ function Android({ mine }: { mine: boolean }) {
 function Apple({ mine }: { mine: boolean }) {
   return (
     <Card icon="apple" title="iPhone et iPad" mine={mine} aside={<Pastille label="En attente de développement" tone="warning" />}>
-      <p>En attendant, dans Safari : Partager, puis « Sur l’écran d’accueil ».</p>
+      <p>En attendant, dans Safari : Partager, puis «&nbsp;Sur l’écran d’accueil&nbsp;».</p>
     </Card>
   );
 }
@@ -87,7 +88,7 @@ function Desktop({ mine, macFirst }: { mine: boolean; macFirst: boolean }) {
     <Card icon="screen" title="Ordinateur" text="Windows 10 et 11, macOS 12.3 et plus" mine={mine}>
       <div className={css.systems}>{macFirst ? [mac, windows] : [windows, mac]}</div>
       {/* The installers have no certificate of the firm yet (question 532): what each system says, and where to click. */}
-      <p>« Windows a protégé votre ordinateur » : cliquez sur « Informations complémentaires », puis « Exécuter quand même ».</p>
+      <p>«&nbsp;Windows a protégé votre ordinateur&nbsp;» : cliquez sur «&nbsp;Informations complémentaires&nbsp;», puis «&nbsp;Exécuter quand même&nbsp;».</p>
       <p>Mac : si l’ouverture est refusée, autorisez Legarec dans Réglages Système › Confidentialité et sécurité.</p>
     </Card>
   );

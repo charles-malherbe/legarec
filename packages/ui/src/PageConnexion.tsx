@@ -56,6 +56,8 @@ export interface PagePresentationProps {
   pills?: string[];
   /** A picture beside the features, on a wide screen only. */
   visual?: ReactNode;
+  /** A light presentation, for a picture that is navy itself; navy by default, as on the sign-in screens. */
+  light?: boolean;
   /** Cards rather than a form: a wider column. */
   wide?: boolean;
   /** Beside the display buttons, at the top right. */
@@ -84,7 +86,7 @@ export function PageConnexion({ children, help = true }: { children: ReactNode; 
   );
 }
 /** The two sides of the public screens: what Legarec offers on the left, what to do on the right (sign-in, Android application). */
-export function PagePresentation({ children, kicker, headline, features, pills = PILLS, visual, wide, tools, footer }: PagePresentationProps) {
+export function PagePresentation({ children, kicker, headline, features, pills = PILLS, visual, light, wide, tools, footer }: PagePresentationProps) {
   // Display choices are remembered on the device before login (no session yet), then kept in the profile.
   const [shown, show] = useAffichageAppareil();
   if (nativeHost())
@@ -95,7 +97,7 @@ export function PagePresentation({ children, kicker, headline, features, pills =
     );
   return (
     <div data-brand className={css.root}>
-      <section aria-label="Présentation" className={css.intro} data-dark>
+      <section aria-label="Présentation" className={css.intro} data-light={light || undefined} data-dark={light ? undefined : true}>
         <Marque size="lg" />
         <div className={css.pitch} data-visual={visual ? true : undefined}>
           <div className={css.headline}>
@@ -107,7 +109,7 @@ export function PagePresentation({ children, kicker, headline, features, pills =
             {features.map((item) => (
               <li key={item.title}>
                 <span className={css.featureIcon}>
-                  <Icone icon={item.icon} size={18} color="var(--or)" />
+                  <Icone icon={item.icon} size={18} color={light ? undefined : 'var(--or)'} />
                 </span>
                 <span className={css.featureText}>
                   <strong>{item.title}</strong>
@@ -121,7 +123,7 @@ export function PagePresentation({ children, kicker, headline, features, pills =
         <div className={css.pills}>
           {pills.map((pill, index) => (
             <span key={pill}>
-              {index === 0 && <Icone icon="lock" size={12} color="var(--or)" />}
+              {index === 0 && <Icone icon="lock" size={12} color={light ? undefined : 'var(--or)'} />}
               {pill}
             </span>
           ))}
