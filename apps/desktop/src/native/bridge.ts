@@ -49,6 +49,11 @@ export interface Goal {
 export interface MailAccount {
   address: string;
   name: string;
+  imap: string;
+  smtp: string;
+  /** Under what is written from this mailbox; empty without one. */
+  signature: string;
+  signReplies: boolean;
 }
 export interface MailRow {
   uid: number;
@@ -114,7 +119,11 @@ export const native = {
   phone: () => invoke<Phone>('phone'),
   tryCall: (phone: string) => invoke<'case' | 'unknown' | 'refused'>('try_call', { phone }),
   mailAccounts: (owner: string) => invoke<MailAccount[]>('mail_accounts', { owner }),
-  mailAdd: (owner: string, account: MailAccount & { password: string; imap: string; smtp: string }) => invoke<void>('mail_add', { owner, account }),
+  mailAdd: (owner: string, account: Pick<MailAccount, 'address' | 'name' | 'imap' | 'smtp'> & { password: string }) =>
+    invoke<void>('mail_add', { owner, account }),
+  /** No password: the one kept stays. */
+  mailChange: (owner: string, address: string, change: Omit<MailAccount, 'address'> & { password: string | null }) =>
+    invoke<void>('mail_change', { owner, address, change }),
   mailRemove: (owner: string, address: string) => invoke<boolean>('mail_remove', { owner, address }),
   mailPage: (owner: string, address: string, page: number) => invoke<{ total: number; rows: MailRow[] }>('mail_page', { owner, address, page }),
   mailMessage: (owner: string, address: string, uid: number) => invoke<MailMessage>('mail_message', { owner, address, uid }),

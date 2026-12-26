@@ -95,6 +95,7 @@ pub fn run() {
             commands::dial,
             mail::mail_accounts,
             mail::mail_add,
+            mail::mail_change,
             mail::mail_remove,
             mail::mail_page,
             mail::mail_message,
