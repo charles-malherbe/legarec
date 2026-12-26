@@ -195,7 +195,7 @@ const config: ExpoConfig = {
           },
         ],
     // Drawn by scripts/icones-android.mjs. The monochrome one is tinted by Android 13 and later, when the person asks for themed icons.
-    adaptiveIcon: { foregroundImage: './assets/foreground.png', monochromeImage: './assets/monochrome.png', backgroundColor: NIGHT },
+    adaptiveIcon: { foregroundImage: './assets/foreground.png', monochromeImage: './assets/monochrome.png', backgroundColor: '#FFFFFF' },
     permissions: ['android.permission.INTERNET', 'android.permission.CAMERA'],
     blockedPermissions: [
       'android.permission.READ_EXTERNAL_STORAGE',
