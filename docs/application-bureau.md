@@ -70,6 +70,7 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 - **Windows** : `core/src/toast.rs`. Groupe par sujet (`header`, qui ouvre `legarec://notifications`), icône du sujet, nom (`tag`) pour remplacer ou retirer. `notice_allowed` lit si Windows les bloque. Oubliées au redémarrage de l'ordinateur.
 - **macOS** : `mac-notification-sys` ne sait ni nommer ni retirer une notification, et ne dit pas si elles sont permises. Le centre de notifications récent d'Apple demande un certificat (question 532).
 - **Vie privée** : retirées à la déconnexion et au verrouillage, avec celles remises à plus tard. Rien n'est écrit sur le disque. Les e-mails ne donnent ni expéditeur ni objet.
+- **Couleurs du widget et des notifications** : fond gris clair `--ground` et lignes `--line` (`natif.css`), tuiles blanches, une couleur par sujet (`tones.module.css`), la même dans la carte, le centre et le widget. Barre marine en haut du widget.
 - **Icônes** : `node scripts/icones-avis.mjs`, mêmes couleurs que `apps/desktop/src/notices/kinds.ts`.
 - **Lecture** : `/shell` toutes les 30 secondes. L'API n'envoie rien d'elle-même : une notification peut avoir ce retard.
 - **Centre** : `NoticeCentre`, à la place de la liste sous la cloche (`Topbar`, `desktop.Centre`). L'application web garde sa liste.

@@ -21,23 +21,33 @@
   font-size: var(--fs-sm);
   color: var(--text-2);
 }
-/* A card over the page. */
+/* A card over the page, its edge in the colour of its subject. */
 .card {
+  position: relative;
+  overflow: hidden;
   box-sizing: border-box;
   display: grid;
   grid-template-columns: auto 1fr auto;
   gap: var(--sp-3);
   width: 100%;
-  padding: var(--sp-3h);
-  border: 1px solid var(--border);
+  padding: var(--sp-3h) var(--sp-3h) var(--sp-3) calc(var(--sp-3h) + var(--sp-1));
+  border: 1px solid var(--line);
   border-radius: var(--r-lg);
   background: var(--surface);
   color: var(--text);
   box-shadow: var(--shadow-lg);
 }
+.card::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--sp-1);
+  background: var(--t-dot);
+  content: '';
+}
 .subject {
   font-size: var(--fs-xs);
-  color: var(--text-3);
+  font-weight: 600;
+  color: var(--t-fg);
 }
 .title {
   font-size: var(--fs-base);
@@ -80,8 +90,8 @@
   display: flex;
   flex-direction: column;
   width: var(--centre);
-  border-left: 1px solid var(--border);
-  background: var(--surface);
+  border-left: 1px solid var(--line);
+  background: var(--ground);
   color: var(--text);
   box-shadow: var(--shadow-lg);
 }
@@ -91,7 +101,7 @@
   gap: var(--sp-2);
   padding: var(--sp-3) var(--sp-3) var(--sp-2) var(--sp-4);
 }
-.head h2 {
+:global(:root) .head h2 {
   flex: 1;
   margin: 0;
   font-size: var(--fs-lg);
@@ -105,14 +115,16 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
-  margin: 0 var(--sp-4) var(--sp-3);
+  margin: 0 var(--sp-3) var(--sp-3);
   padding: var(--sp-2h) var(--sp-3);
+  border: 1px solid var(--line);
   border-radius: var(--r-md);
-  background: var(--surface-3);
+  background: var(--surface);
   font-size: var(--fs-sm);
   color: var(--text-2);
 }
 .quiet[data-on] {
+  border-color: var(--warning-border);
   background: var(--warning-bg);
   color: var(--warning-fg);
 }
@@ -136,22 +148,27 @@
 }
 .tabs {
   display: flex;
-  gap: var(--sp-4);
-  padding: 0 var(--sp-4);
-  border-bottom: 1px solid var(--border);
+  gap: var(--sp-0h);
+  margin: 0 var(--sp-3);
+  padding: var(--sp-0h);
+  border-radius: var(--r-md);
+  background: var(--line);
 }
 .tabs > button {
   display: inline-flex;
   align-items: center;
+  flex: 1;
+  justify-content: center;
   gap: var(--sp-1h);
-  height: var(--control-sm);
-  border-bottom: 2px solid transparent;
+  height: var(--control-xs);
+  border-radius: var(--r-sm);
   font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--text-2);
 }
 .tabs > button[aria-pressed='true'] {
-  border-color: var(--marine-text);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
   color: var(--text);
 }
 .list {
@@ -164,24 +181,31 @@
   z-index: 1;
   top: 0;
   margin: 0;
-  padding: var(--sp-3) var(--sp-4) var(--sp-1);
-  background: var(--surface);
+  padding: var(--sp-3) var(--sp-4) var(--sp-1h);
+  background: var(--ground);
   font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--text-3);
 }
 .list ul {
-  margin: 0;
+  overflow: hidden;
+  margin: 0 var(--sp-3) var(--sp-1);
   padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
   list-style: none;
 }
 .row {
   position: relative;
 }
+.row + .row {
+  border-top: 1px solid var(--line);
+}
 .row > a {
   display: flex;
   gap: var(--sp-3);
-  padding: var(--sp-2h) var(--sp-10) var(--sp-2h) var(--sp-4);
+  padding: var(--sp-2h) var(--sp-10) var(--sp-2h) var(--sp-3);
   color: var(--text);
   text-decoration: none;
 }
@@ -194,12 +218,13 @@
   outline-offset: -2px;
 }
 .text {
+  color: var(--text);
   font-size: var(--fs-base);
   line-height: 1.35;
 }
-/* Unread: a bar on the edge and heavier words, never the colour alone. */
+/* Unread: a bar on the edge, of its subject, and heavier words, never the colour alone. */
 .row[data-unread] > a {
-  box-shadow: inset 3px 0 0 var(--marine-text);
+  box-shadow: inset 3px 0 0 var(--t-dot);
 }
 .row[data-unread] .text {
   font-weight: 600;
@@ -224,10 +249,13 @@
   display: flex;
   justify-content: space-between;
   padding: var(--sp-3) var(--sp-4);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
   font-size: var(--fs-sm);
 }
 @media (prefers-reduced-motion: no-preference) {
+  .card {
+    animation: centre 160ms ease-out;
+  }
   .centre {
     animation: centre 160ms ease-out;
   }
