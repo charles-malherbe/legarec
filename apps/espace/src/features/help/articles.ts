@@ -362,16 +362,18 @@ export const ARTICLES: Article[] = [
       },
       {
         id: 'boite-personnelle',
-        title: 'Ajouter ma boîte personnelle',
+        title: 'Ajouter mes boîtes personnelles',
         blocks: [
           {
             kind: 'list',
             items: [
-              'Dans [E-mails](/e-mails), ouvrez l’onglet « Ma boîte personnelle », saisissez votre adresse et son mot de passe, puis cliquez sur « Ajouter ma boîte ». Cet onglet n’existe que dans l’application.',
+              'Dans [E-mails](/e-mails), ouvrez l’onglet « Boîtes personnelles », saisissez votre adresse et son mot de passe, puis cliquez sur « Ajouter ma boîte ». Cet onglet n’existe que dans l’application.',
+              '« Ajouter une boîte » en ajoute d’autres, huit au plus. Un onglet par adresse choisit celle à lire ; en écrivant, « De » choisit celle qui envoie.',
+              'Votre mot de passe a changé chez votre fournisseur ? Ajoutez de nouveau la même adresse : « Remplacer le mot de passe » le met à jour.',
               'Vous seul voyez ces messages. Ils viennent directement de votre fournisseur, sans passer par Legarec, et ne sont liés à aucun dossier.',
               'Gmail, iCloud et Yahoo refusent votre mot de passe habituel : créez un « mot de passe d’application » dans les réglages de sécurité de votre compte. Les adresses Outlook et Hotmail ne sont pas encore possibles.',
               'Les messages s’affichent en texte simple, sans image. Vous pouvez y répondre et enregistrer leurs pièces jointes.',
-              '« Retirer cette boîte » l’efface de cet ordinateur. Vos messages restent chez votre fournisseur.',
+              '« Retirer cette boîte » efface de cet ordinateur celle qui est ouverte. Vos messages restent chez votre fournisseur.',
               'Pour écrire à un débiteur ou à un créancier, prenez toujours « Messagerie du cabinet » : l’envoi est noté dans le dossier.',
             ],
           },

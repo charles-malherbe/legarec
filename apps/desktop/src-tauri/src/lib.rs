@@ -93,7 +93,7 @@ pub fn run() {
             commands::take_call,
             commands::end_call,
             commands::dial,
-            mail::mail_account,
+            mail::mail_accounts,
             mail::mail_add,
             mail::mail_remove,
             mail::mail_page,

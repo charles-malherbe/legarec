@@ -62,10 +62,10 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 - **Nouveaux e-mails** : le compteur `unreadEmails` de `/shell` qui augmente donne une notification, sans expéditeur ni objet (elle se voit sur l'écran verrouillé de l'ordinateur).
 - « Écrire un e-mail » : icône de la barre des tâches ou du Dock, menu Fichier du Mac ; clic droit sur une adresse ; adresse tapée dans la recherche rapide.
 
-## Boîte personnelle (26/12/2026)
-- E-mails › « Ma boîte personnelle », **dans l'application seulement** (`HostContext.OwnMailbox`) : un navigateur ne sait pas parler à un serveur de messagerie. Une adresse par collaborateur et par ordinateur.
+## Boîtes personnelles (26/12/2026)
+- E-mails › « Boîtes personnelles », **dans l'application seulement** (`HostContext.OwnMailbox`) : un navigateur ne sait pas parler à un serveur de messagerie. Jusqu'à huit adresses par collaborateur et par ordinateur ; l'adresse ouverte n'entre jamais dans l'URL.
 - `src-tauri/mail` (`legarec-mail`, testé sans système face à un faux serveur) : lecture par IMAP (993), envoi par SMTP (465, sinon 587), toujours chiffrés, certificat toujours vérifié. L'ordinateur parle **directement au fournisseur** : rien ne passe par l'API, rien n'est rattaché à un dossier ni donné à l'IA, aucun message n'est écrit sur le disque.
-- Le compte et son mot de passe sont dans le coffre du système (`courrier:<identifiant du collaborateur>`), jamais rendus à l'écran. La connexion se ferme avec la session ou l'écran verrouillé.
+- Le compte et son mot de passe sont dans le coffre du système (`courrier:<identifiant du collaborateur>:<1 à 8>`, un nom par boîte : le coffre de Windows limite la taille d'un texte), jamais rendus à l'écran. Ajouter une adresse déjà là remplace son mot de passe. La connexion se ferme avec la session ou l'écran verrouillé.
 - Un message s'affiche **en texte simple** : ni image distante, ni lien actif, ni script. Une pièce jointe est marquée « venue d'Internet » (contrôle de Windows et de macOS) ; un programme reçoit `.txt`.
 - L'envoi passe par `Confirm`. Sans confirmation du fournisseur, rien n'est renvoyé : l'écran demande de regarder les messages envoyés.
 - Fournisseurs connus : `apps/desktop/src/mail/providers.ts`. Gmail, iCloud et Yahoo demandent un mot de passe d'application. **Outlook, Hotmail et Live** n'acceptent plus de mot de passe : il faut déclarer Legarec chez Microsoft (question 535).

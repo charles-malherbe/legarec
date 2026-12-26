@@ -82,7 +82,7 @@ export function EmailsPage() {
         label="Messagerie"
         items={[
           { label: 'Messagerie du cabinet', selected: !own, pick: () => setBox('firm') },
-          { label: 'Ma boîte personnelle', selected: own, pick: () => setBox('own') },
+          { label: 'Boîtes personnelles', selected: own, pick: () => setBox('own') },
         ]}
       />
       {own ? <OwnMailbox /> : <FirmMailbox />}
