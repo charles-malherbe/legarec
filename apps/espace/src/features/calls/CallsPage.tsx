@@ -182,8 +182,6 @@ function Workspace({
     if (active) return { ...idle(active.caseId), inCall: true, secs: active.seconds, announced: active.announced };
     return idle((targets.find((item) => !item.doneOutcome) ?? targets[0]!).caseId);
   });
-  /** The figures of the session: put away until asked for, as on « E-mails » (request of the user, 26/12/2026). */
-  const [figures, setFigures] = useState(false);
   const [licence, setLicence] = useState(false);
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('all');

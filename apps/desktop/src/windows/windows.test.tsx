@@ -128,8 +128,10 @@ describe('the main window', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/debiteurs'));
     await waitFor(() => expect(forward).toBeEnabled());
     await userEvent.click(forward);
-    await waitFor(() => expect(window.location.pathname).toBe('/creanciers'));
-    expect(forward).toBeDisabled();
+    // The address changes first, the buttons with the page.
+    await waitFor(() => expect(forward).toBeDisabled());
+    expect(window.location.pathname).toBe('/creanciers');
+    expect(back).toBeEnabled();
   });
   it('folds its menu to the icons, from the title bar or by Ctrl + B, and moves in it with the arrows', async () => {
     openApplication('/debiteurs');
