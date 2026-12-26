@@ -95,7 +95,7 @@ pub fn context(window: &WebviewWindow, kind: &str, key: Option<&str>) -> tauri::
 /// The switches follow what is true, wherever it was changed.
 pub fn refresh(app: &AppHandle) {
     let Some(switches) = app.try_state::<Switches>() else { return };
-    let preferences = *lock(&app.state::<App>().preferences);
+    let preferences = lock(&app.state::<App>().preferences).clone();
     let _ = switches.quiet.set_checked(preferences.do_not_disturb);
     let _ = switches.ask_where.set_checked(preferences.ask_where);
     let _ = switches.startup.set_checked(app.autolaunch().is_enabled().unwrap_or(false));

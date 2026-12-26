@@ -1,9 +1,11 @@
+import { STANDARD_DISPLAY } from '@legarec/contracts';
 import { api, setNativeHost } from '@legarec/platform';
+import { applyDisplay } from '@legarec/tokens';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { answerOf, answers, asked, forgetNative, say } from '../testing/native';
 import { WindowChannel } from './channel';
-import { caseOf, colourOf, menuFor } from './feel';
+import { caseOf, colourOf, followTheTheme, menuFor } from './feel';
 import { installHost, onSaved } from './host';
 import { linkNow, send } from './transport';
 
@@ -67,6 +69,40 @@ describe('the windows between them', () => {
     expect(heard).toHaveBeenCalledOnce();
     channel.postMessage();
     expect(asked).toContainEqual({ command: 'tell', args: { channel: 'legarec-session' } });
+  });
+});
+
+describe('the theme', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+  it('is that of the menus of the system, and « Système » follows it at once', async () => {
+    let dark = false;
+    let changed = () => {};
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (media) =>
+        ({
+          media,
+          get matches() {
+            return dark;
+          },
+          addEventListener: (_: string, listener: () => void) => void (changed = listener),
+        }) as unknown as MediaQueryList,
+    );
+    const root = document.documentElement;
+    const turns = (now: boolean) => {
+      dark = now;
+      changed();
+    };
+    followTheTheme();
+    turns(true);
+    expect(root.dataset.theme).toBe('dark');
+    applyDisplay('light', STANDARD_DISPLAY);
+    await vi.waitFor(() => expect(asked).toEqual(['system', 'light'].map((choice) => ({ command: 'theme', args: { choice } }))));
+    turns(false);
+    turns(true);
+    expect(root.dataset.theme).toBe('light');
   });
 });
 

@@ -2,7 +2,7 @@ import { loginError, loginRequest, loginResponse, setupDone, staffLoginRequest, 
 import { api, ApiError, nativeHost, openExternal, securityKeysAvailable } from '@legarec/platform';
 import { useContext, useState } from 'react';
 import { z } from 'zod';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { Alerte } from './Alerte';
 import { Bouton } from './Bouton';
 import { Case } from './Case';
@@ -62,7 +62,11 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
   const portal = PORTAILS[name];
   const other = PORTAILS[name === 'espace' ? 'partenaires' : 'espace'].domain;
   const [visible, setVisible] = useState(false);
-  const [remember, setRemember] = useState(false);
+  // The desktop application: what was typed in « Mot de passe oublié », or the person who chose « Rester connecté » here.
+  const native = nativeHost();
+  const known = native?.identifier() ?? '';
+  const { identifier: typed } = (useLocation().state ?? {}) as { identifier?: string };
+  const [remember, setRemember] = useState(known !== '');
   const [failure, setFailure] = useState<Failure | null>(null);
   const [methods, setMethods] = useState<('TOTP' | 'WEBAUTHN')[] | null>(null);
   const [setupKey, setSetupKey] = useState<string | null>(null);
@@ -73,7 +77,7 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
   const [tries, setTries] = useState(0);
   const [backup, setBackup] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const form = useFormulaire(FIELDS[name] as typeof staffLoginRequest, { identifier: '', password: '', portal: name });
+  const form = useFormulaire(FIELDS[name] as typeof staffLoginRequest, { identifier: (native && typed) || known, password: '', portal: name });
 
   const restart = (next: Failure | null = null) => {
     setMethods(null);
@@ -93,7 +97,9 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
     try {
       const { identifier, password } = values;
       const body = name === 'espace' ? { identifier, password, portal: name, remember } : { email: identifier, password, portal: name, remember };
-      await finish(await api(loginResponse, '/auth/login', { method: 'POST', body }));
+      const result = await api(loginResponse, '/auth/login', { method: 'POST', body });
+      if (result.status !== 'WRONG_PORTAL') native?.keepIdentifier(remember ? identifier.trim() : null);
+      await finish(result);
       setFailure(null);
     } catch (error) {
       setFailure(failureOf(error));
@@ -198,7 +204,7 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
       <form className={css.step} onSubmit={submit} noValidate>
         <div className={css.heading}>
           {/* The address to check before typing a password: that of a page, never of the desktop application. */}
-          {!nativeHost() && (
+          {!native && (
             <span className={css.domain}>
               <Icone icon="lock" size={12} />
               {portal.domain}
@@ -265,14 +271,16 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
           />
           <div className={css.row}>
             <Case label="Rester connecté" checked={remember} onToggle={setRemember} />
-            <Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>
+            <Link to="/mot-de-passe-oublie" state={native && { identifier: form.values.identifier }}>
+              Mot de passe oublié ?
+            </Link>
           </div>
         </div>
         {failure && <Alerte tone={failure.kind === 'WRONG' ? 'warning' : 'danger'} text={messageOf(failure, name)} />}
         <div className={css.links}>
           <Bouton type="submit" size="lg" full label="Se connecter" loading={busy} disabled={locked} onPress={() => {}} />
           <span>Vous avez reçu une invitation ? Ouvrez le lien de votre e-mail pour activer votre compte.</span>
-          {!nativeHost() && (
+          {!native && (
             <span>
               {name === 'espace' ? 'Vous êtes créancier ?' : 'Collaborateur Legarec ?'} <a href={`https://${other}`}>Aller sur {other}</a>
             </span>

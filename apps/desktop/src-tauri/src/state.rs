@@ -11,14 +11,17 @@ use std::{
 };
 use tauri_plugin_updater::Update;
 
-/// Kept from one start to the next: the switches of the menu, nothing else.
-#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
+/// Kept from one start to the next: the switches of the menu, and who signs in here. Nothing else.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Preferences {
     #[serde(default)]
     pub do_not_disturb: bool,
     /// Each file asks where it goes, in place of « Téléchargements ».
     #[serde(default)]
     pub ask_where: bool,
+    /// The « Identifiant » of whoever chose « Rester connecté », as typed.
+    #[serde(default)]
+    pub identifier: Option<String>,
 }
 
 #[derive(Default)]

@@ -322,6 +322,8 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Vos identifiants, vos droits et vos dossiers sont ceux de l’espace : tout ce que vous faites dans l’application s’y retrouve, et inversement.',
+              '« Rester connecté » garde aussi votre identifiant sur cet ordinateur, jamais votre mot de passe : à la prochaine connexion, il ne reste que le mot de passe à saisir. Décochez la case en vous connectant pour l’oublier.',
+              '« Mot de passe oublié ? » envoie un lien valable 1 heure, qui s’ouvre dans votre navigateur. Choisissez-y votre nouveau mot de passe, puis revenez dans l’application. Vous pouvez demander un autre lien au bout d’une minute ; seul le dernier reçu fonctionne.',
               'La clé de sécurité n’est pas proposée dans l’application : prenez le code de votre application d’authentification, ou un code de secours.',
               'Comme dans l’espace, la session se ferme après 30 minutes sans activité. Les appels et les notifications reprennent quand vous vous reconnectez.',
             ],
@@ -340,6 +342,20 @@ export const ARTICLES: Article[] = [
               '« Ne pas déranger » range les notifications sans bruit ni bannière.',
               '« Me le rappeler dans 10 minutes » fait revenir une notification plus tard (sur Mac, dans son menu « Options »). Elle ne revient pas si vous vous êtes déconnecté ou si l’écran a été verrouillé entre-temps.',
               'Un clic droit sur l’icône de Legarec, dans la barre des tâches ou le Dock, mène à « Rechercher », « Nouveau débiteur », « Appels » et « Relances ».',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'theme',
+        title: 'Choisir le thème clair ou sombre',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Une fois connecté, cliquez sur vos initiales en haut à droite, puis sur « Clair », « Sombre » ou « Système ». L’écran de connexion garde le dernier choix fait sur cet ordinateur.',
+              'Avec « Système », l’application suit Windows ou macOS, même quand il change pendant la journée. Les menus de l’application prennent le même thème.',
+              'Le « Mode malvoyant » n’existe pas dans l’application. La taille du texte, le contraste et la police se règlent un par un dans [Mon compte › Préférences](/compte?onglet=preferences), sous « Réglages détaillés ». Si vous avez activé ce mode dans le navigateur, il y reste tant que vous ne changez pas ces réglages dans l’application.',
             ],
           },
         ],

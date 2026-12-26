@@ -10,6 +10,12 @@
   row-gap: var(--sp-0h);
   cursor: pointer;
 }
+/* Without its words, no room kept for them: the box stands in the middle of its cell, or under the title of its column. */
+.root[data-alone] {
+  column-gap: 0;
+  /* The 24 px to click (below) go past the box without moving it. */
+  margin: 0 -3px 0 -4px;
+}
 .input {
   grid-column: 1;
   grid-row: 1;

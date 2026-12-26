@@ -35,7 +35,8 @@
 .icon {
   flex: none;
   display: flex;
-  margin-top: var(--sp-0h);
+  align-items: center;
+  height: var(--sp-6);
   color: var(--text-3);
 }
 .main {
@@ -50,6 +51,8 @@
 .name {
   flex: 1 1 auto;
   min-width: 0;
+  /* Its first line as high as the icon and the state: all three on one line, whatever goes under it. */
+  padding-block: calc((var(--sp-6) - 1.3em) / 2);
   font-size: var(--fs-sm);
   font-weight: 500;
   line-height: 1.3;

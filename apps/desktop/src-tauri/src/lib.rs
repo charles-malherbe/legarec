@@ -64,6 +64,8 @@ pub fn run() {
             commands::about,
             commands::ready,
             commands::paint,
+            commands::theme,
+            commands::keep_identifier,
             commands::save_file,
             commands::open_file,
             commands::show_file,

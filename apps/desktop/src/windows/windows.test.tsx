@@ -1,6 +1,7 @@
 import { App } from '@legarec/espace/src/app/App';
 import { HostContext } from '@legarec/espace/src/app/host';
-import { setAccount } from '@legarec/espace/src/mocks/state';
+import { LOW_VISION_PRESET } from '@legarec/contracts';
+import { currentSession, setAccount, state } from '@legarec/espace/src/mocks/state';
 import { mockApi } from '@legarec/espace/src/testing';
 import { setNativeHost } from '@legarec/platform';
 import { AffichageCompact } from '@legarec/ui';
@@ -168,6 +169,98 @@ describe('the sign-in', () => {
     expect(screen.queryByText(/partenaires\.legarec\.fr/u)).toBeNull();
     expect(screen.queryByText('Appels, relances et dossiers, au même endroit.')).toBeNull();
     expect(screen.queryByText('Mentions légales')).toBeNull();
+  });
+  const signedOut = (path: string, known: string | null = null) => {
+    setAccount('none');
+    installHost(known);
+    answers.request = (body, options) => {
+      const route = options!.headers['x-path'];
+      sent.push([route!, body]);
+      if (route === '/auth/login') return answerOf(401, { code: 'INVALID_CREDENTIALS', attemptsLeft: 4 });
+      return route === '/auth/forgot-password' ? answerOf(204) : answerOf(401, { code: 'UNAUTHENTICATED' });
+    };
+    openApplication(path);
+  };
+  let sent: [string, unknown][] = [];
+  beforeEach(() => {
+    sent = [];
+  });
+  it('offers neither « Mode malvoyant » nor a theme, and puts the keyboard in the first empty field', async () => {
+    signedOut('/connexion');
+    expect(await screen.findByLabelText('Identifiant')).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Mode malvoyant' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mode sombre' })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'Rester connecté' })).not.toBeChecked();
+  });
+  it('proposes whoever chose « Rester connecté », and keeps nothing of a refused sign-in', async () => {
+    signedOut('/connexion', 'camille.laurent');
+    expect(await screen.findByLabelText('Identifiant')).toHaveValue('camille.laurent');
+    expect(screen.getByRole('checkbox', { name: 'Rester connecté' })).toBeChecked();
+    expect(screen.getByLabelText('Mot de passe')).toHaveFocus();
+    await userEvent.keyboard('faux{Enter}');
+    expect(await screen.findByText(/Il vous reste 4 tentatives/u)).toBeVisible();
+    expect(commands('keep_identifier')).toEqual([]);
+  });
+  it('keeps the « Identifiant » with « Rester connecté », and forgets it without', async () => {
+    signedOut('/connexion');
+    answers.request = () => answerOf(200, { status: 'TWO_FACTOR', methods: ['TOTP'] });
+    await userEvent.type(await screen.findByLabelText('Identifiant'), 'camille.laurent');
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'un-mot-de-passe');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Rester connecté' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Retour' }));
+    expect(commands('keep_identifier')).toEqual([{ identifier: 'camille.laurent' }]);
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Rester connecté' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+    await screen.findByRole('heading', { name: 'Vérification en deux étapes' });
+    expect(commands('keep_identifier')).toEqual([{ identifier: 'camille.laurent' }, { identifier: null }]);
+  });
+  it('says what to do once the link is sent, and takes the « Identifiant » from a screen to the next', async () => {
+    signedOut('/connexion');
+    await userEvent.type(await screen.findByLabelText('Identifiant'), 'camille.laurent');
+    await userEvent.click(screen.getByRole('link', { name: 'Mot de passe oublié ?' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mot de passe oublié' })).toBeVisible();
+    expect(screen.getByLabelText(/^Identifiant/u)).toHaveValue('camille.laurent');
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer le lien' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Consultez votre messagerie' })).toHaveFocus();
+    expect(sent.filter(([route]) => route === '/auth/forgot-password')).toHaveLength(1);
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.getByRole('button', { name: /^Renvoyer le lien dans \d+ s$/u })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'corrigez l’identifiant' }));
+    expect(screen.getByLabelText(/^Identifiant/u)).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer le lien' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Revenir à la connexion' }));
+    expect(await screen.findByLabelText('Identifiant')).toHaveValue('camille.laurent');
+    expect(screen.getByLabelText('Mot de passe')).toHaveFocus();
+  });
+});
+
+describe('the display, once signed in', () => {
+  const open = async (path: string) => {
+    installHost();
+    // The screens of the portal, over its simulated API, as a browser would ask it.
+    answers.request = async (body, options) => {
+      const { 'x-path': route, 'x-method': method, 'x-kind': kind } = options!.headers;
+      const response = await fetch(`/api${route}`, { method, ...(method !== 'GET' && { body, headers: { 'content-type': kind! } }) });
+      const text = await response.text();
+      return answerOf(response.status, text ? JSON.parse(text) : null);
+    };
+    openApplication(path);
+  };
+  it('has the theme, without « Mode malvoyant », and leaves the one of the profile as it is', async () => {
+    const { userId } = currentSession()!;
+    const mine = { ...currentSession()!.preferences, theme: 'light' as const, display: LOW_VISION_PRESET, displayChosen: true };
+    state.preferences.set(userId, mine);
+    await open('/compte?onglet=preferences');
+    const theme = within(await screen.findByRole('group', { name: 'Thème' }));
+    expect(screen.queryByText('Mode malvoyant')).toBeNull();
+    expect(document.documentElement.dataset.textSize).toBe('100');
+    await userEvent.click(theme.getByRole('radio', { name: 'Sombre' }));
+    await waitFor(() => expect(state.preferences.get(userId)).toMatchObject({ theme: 'dark', display: LOW_VISION_PRESET }));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    await userEvent.click(screen.getByRole('button', { name: /^Compte de/u }));
+    expect(screen.getByRole('radiogroup', { name: 'Thème' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Mode malvoyant/u })).toBeNull();
   });
 });
 

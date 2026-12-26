@@ -162,7 +162,7 @@ export function LettersPage() {
             ? [
                 {
                   label: 'Importer',
-                  icon: 'download' as const,
+                  icon: 'upload' as const,
                   expanded: asking,
                   controls: ASK_PANEL,
                   onPress: () => setAsking((value) => !value),

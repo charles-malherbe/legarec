@@ -65,10 +65,17 @@ pub struct About {
     version: String,
     mac: bool,
     preferences: Shown,
+    /// Whoever chose « Rester connecté » here last.
+    identifier: Option<String>,
 }
 #[tauri::command]
 pub fn about(app: AppHandle) -> About {
-    About { version: app.package_info().version.to_string(), mac: cfg!(target_os = "macos"), preferences: preferences::shown(&app) }
+    About {
+        version: app.package_info().version.to_string(),
+        mac: cfg!(target_os = "macos"),
+        preferences: preferences::shown(&app),
+        identifier: lock(&app.state::<App>().preferences).identifier.clone(),
+    }
 }
 
 /// The first screen of this window is drawn.
@@ -92,6 +99,22 @@ pub fn paint(window: WebviewWindow, red: u8, green: u8, blue: u8) {
     if !matches!(window.label(), windows::SEARCH | windows::CALL) {
         let _ = window.set_background_color(Some(tauri::webview::Color(red, green, blue, 255)));
     }
+}
+
+/// The theme chosen in the profile, for what the system draws: the menus, the file windows. « Système »: that of the system.
+#[tauri::command]
+pub fn theme(app: AppHandle, choice: String) {
+    app.set_theme(match choice.as_str() {
+        "light" => Some(tauri::Theme::Light),
+        "dark" => Some(tauri::Theme::Dark),
+        _ => None,
+    });
+}
+
+/// « Rester connecté »: the « Identifiant » to propose at the next sign-in, never the password; none forgets it.
+#[tauri::command]
+pub fn keep_identifier(app: AppHandle, identifier: Option<String>) {
+    preferences::keep_identifier(&app, identifier);
 }
 
 /// A file just written: its place among the others, and whether it went to « Téléchargements ».

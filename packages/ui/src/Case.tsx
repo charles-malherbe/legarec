@@ -18,7 +18,7 @@ export interface CaseProps extends LayoutProps {
 /** A box to tick, drawn as the checkbox of shadcn/ui in the blue of Legarec (20/12/2026), over the box of the browser. */
 export function Case({ checked, label, description, disabled, hideLabel, indeterminate, onToggle, identifiers, layout }: CaseProps) {
   return (
-    <label className={css.root} style={layout}>
+    <label className={css.root} data-alone={hideLabel || undefined} style={layout}>
       <input
         type="checkbox"
         className={css.input}

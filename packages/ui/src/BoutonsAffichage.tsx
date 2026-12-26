@@ -1,3 +1,4 @@
+import { nativeHost } from '@legarec/platform';
 import type { Affichage } from './affichage';
 import { BoutonMalvoyant } from './BoutonMalvoyant';
 import { Icone } from './Icone';
@@ -8,8 +9,12 @@ export interface BoutonsAffichageProps {
   onChange: (next: Affichage) => void;
 }
 
-/** « Mode malvoyant » and moon (dark mode) buttons of the public screens; no « Aa » since 13/12/2026 (the settings stay in Mon compte › Préférences). */
+/**
+ * « Mode malvoyant » and moon (dark mode) buttons of the public screens; no « Aa » since 13/12/2026 (the settings stay in Mon compte › Préférences).
+ * None in the desktop application (25/12/2026, request of the user): the theme is chosen once signed in.
+ */
 export function BoutonsAffichage({ value, onChange }: BoutonsAffichageProps) {
+  if (nativeHost()) return null;
   // « Système » follows the device: the moon says what is shown.
   const dark = value.theme === 'dark' || (value.theme === 'system' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches);
   return (

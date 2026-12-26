@@ -15,7 +15,6 @@
 }
 .debtor > svg {
   flex: none;
-  margin-top: var(--sp-0h);
   color: var(--text-3);
 }
 .debtor[aria-expanded='true'] > svg {

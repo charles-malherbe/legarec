@@ -1,3 +1,4 @@
+import type { ThemeChoice } from '@legarec/tokens';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 
@@ -6,6 +7,8 @@ export interface About {
   version: string;
   mac: boolean;
   preferences: Preferences;
+  /** Whoever chose « Rester connecté » here last. */
+  identifier: string | null;
 }
 export interface Preferences {
   doNotDisturb: boolean;
@@ -34,6 +37,8 @@ export const native = {
   ready: () => tell('ready'),
   placeMaximize: (place: [number, number, number, number]) => tell('place_maximize', { place }),
   paint: ([red, green, blue]: [number, number, number]) => tell('paint', { red, green, blue }),
+  theme: (choice: ThemeChoice) => tell('theme', { choice }),
+  keepIdentifier: (identifier: string | null) => tell('keep_identifier', { identifier }),
   /** Null when the person gives up in « Enregistrer sous ». */
   saveFile: (name: string, content: Uint8Array) => invoke<Saved | null>('save_file', content, { headers: { 'x-name': encodeURIComponent(name) } }),
   openFile: (id: number) => tell('open_file', { id }),

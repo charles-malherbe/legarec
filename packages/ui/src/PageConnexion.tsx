@@ -1,9 +1,11 @@
 import { nativeHost } from '@legarec/platform';
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useAffichageAppareil } from './affichage';
 import { AnnonceDePage } from './AnnonceDePage';
 import { BoutonsAffichage } from './BoutonsAffichage';
+import { CadreMarine } from './CadreMarine';
+import cadre from './CadreMarine.module.css';
 import { Icone } from './Icone';
 import type { IconName } from './icons';
 import { Marque } from './Marque';
@@ -85,22 +87,11 @@ export function PageConnexion({ children, help = true }: { children: ReactNode; 
 export function PagePresentation({ children, kicker, headline, features, pills = PILLS, visual, wide, tools, footer }: PagePresentationProps) {
   // Display choices are remembered on the device before login (no session yet), then kept in the profile.
   const [shown, show] = useAffichageAppareil();
-  // The desktop application (24/12/2026): what is asked, in a window, without the presentation nor the foot of a site.
   if (nativeHost())
     return (
-      <div data-brand data-application className={css.application}>
-        <AnnonceDePage section={kicker} />
-        <div data-dark className={css.name}>
-          <Marque size="lg" />
-        </div>
-        <main className={css.sheet} data-wide={wide || undefined}>
-          {children}
-        </main>
-        <div data-dark className={css.tools}>
-          <BoutonsAffichage value={shown} onChange={show} />
-          {tools}
-        </div>
-      </div>
+      <PageApplication kicker={kicker} wide={wide} tools={tools}>
+        {children}
+      </PageApplication>
     );
   return (
     <div data-brand className={css.root}>
@@ -150,5 +141,34 @@ export function PagePresentation({ children, kicker, headline, features, pills =
         {footer}
       </main>
     </div>
+  );
+}
+
+/**
+ * The desktop application (24/12/2026; 25/12/2026, « Améliorer l'interface de connexion »): what is asked, in the frame of
+ * the lock screen, without the presentation nor the foot of a site. The keyboard is in the first empty field from the start.
+ */
+function PageApplication({ children, kicker, wide, tools }: Pick<PagePresentationProps, 'children' | 'kicker' | 'wide' | 'tools'>) {
+  const main = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const fields = main.current?.querySelectorAll<HTMLInputElement>('form input:not([type=checkbox], [type=radio])') ?? [];
+    ([...fields].find((field) => !field.value) ?? fields[fields.length - 1])?.focus();
+  }, []);
+  return (
+    <CadreMarine>
+      <AnnonceDePage section={kicker} />
+      <div className={cadre.place} data-wide={wide || undefined}>
+        <main ref={main} className={cadre.panel}>
+          {children}
+        </main>
+        <div data-dark className={cadre.foot}>
+          {tools && <p>{tools}</p>}
+          <p className={cadre.rules}>
+            <Icone icon="lock" size={14} />
+            <span>Blocage 15 min après 5 échecs · Déconnexion après 30 min d&apos;inactivité</span>
+          </p>
+        </div>
+      </div>
+    </CadreMarine>
   );
 }

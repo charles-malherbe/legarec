@@ -43,7 +43,10 @@
 :global(html[data-frame]) .buttons button[data-mouse] {
   background: var(--veil-18);
 }
-/* The sign-in screens are navy to the top of the window. */
+/* The sign-in and lock screens are navy to the top of the window, which is moved by all of it. */
+:global(html:has([data-application])) .strip {
+  height: var(--title-bar, 32px);
+}
 :global(html:has([data-application])) .buttons button {
   color: var(--on-dark-2);
 }

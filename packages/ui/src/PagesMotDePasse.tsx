@@ -10,10 +10,10 @@ import {
   totpKey,
   type LinkGoneReason,
 } from '@legarec/contracts';
-import { api, ApiError } from '@legarec/platform';
+import { api, ApiError, nativeHost } from '@legarec/platform';
 import { useQuery } from '@tanstack/react-query';
-import { useContext, useRef, useState, type FormEvent } from 'react';
-import { useParams } from 'react-router';
+import { useContext, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { z } from 'zod';
 import { Alerte } from './Alerte';
 import { Bouton } from './Bouton';
@@ -22,6 +22,7 @@ import { ChampMotDePasse, ReglesMotDePasse } from './ChampMotDePasse';
 import { LienEmail } from './Contact';
 import { CodesSecours, SaisieApplication } from './DoubleAuthentification';
 import { OFFLINE, TOO_MANY } from './FormulaireConnexion';
+import { Icone } from './Icone';
 import { PageConnexion, PortailContext } from './PageConnexion';
 import css from './PageConnexion.module.css';
 
@@ -30,12 +31,15 @@ const back = <Bouton variant="link" size="sm" icon="arrow-left" label="Retour à
 export function ForgotPasswordPage() {
   // The espace takes « Identifiant », prénom.nom or the address (19/12/2026); the link always goes to the account's address.
   const staff = useContext(PortailContext) === 'espace';
-  const [email, setEmail] = useState('');
+  const native = !!nativeHost();
+  const { identifier: typed = '' } = (useLocation().state ?? {}) as { identifier?: string };
+  const [email, setEmail] = useState(native ? typed : '');
   const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState('');
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
+  const send = async () => {
     setFailure('');
+    setBusy(true);
     try {
       await api(z.undefined(), '/auth/forgot-password', { method: 'POST', body: staff ? { identifier: email } : { email } });
       setSent(true);
@@ -51,11 +55,23 @@ export function ForgotPasswordPage() {
               : 'Saisissez une adresse e-mail valide.'
             : OFFLINE,
       );
+    } finally {
+      setBusy(false);
     }
   };
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void send();
+  };
+  if (native && sent)
+    return (
+      <PageConnexion key="envoye">
+        <LienEnvoye identifier={email} busy={busy} onAgain={() => void send()} onEdit={() => setSent(false)} />
+      </PageConnexion>
+    );
   return (
     <PageConnexion>
-      <form className={css.step} onSubmit={(event) => void submit(event)}>
+      <form className={css.step} onSubmit={submit}>
         {back}
         <div className={css.heading}>
           <h1>Mot de passe oublié</h1>
@@ -87,9 +103,65 @@ export function ForgotPasswordPage() {
           />
         )}
         {failure && <Alerte tone="danger" text={failure} />}
-        <Bouton type="submit" size="lg" label="Envoyer le lien" onPress={() => {}} />
+        <Bouton type="submit" size="lg" label="Envoyer le lien" loading={busy} onPress={() => {}} />
       </form>
     </PageConnexion>
+  );
+}
+
+/** Another link is not asked for at once: the first one takes a moment to come, and only the last one works. */
+const AGAIN_AFTER = 60;
+/**
+ * The desktop application (25/12/2026): the link opens in the browser, so the screen says what to do there, and to come back.
+ * Never whether the account exists.
+ */
+function LienEnvoye({ identifier, busy, onAgain, onEdit }: { identifier: string; busy: boolean; onAgain: () => void; onEdit: () => void }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const navigate = useNavigate();
+  const [left, setLeft] = useState(AGAIN_AFTER);
+  useEffect(() => heading.current?.focus(), []);
+  useEffect(() => {
+    if (left === 0) return;
+    const timer = window.setTimeout(() => setLeft(left - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [left]);
+  return (
+    <div className={css.step}>
+      <div className={css.heading}>
+        <span aria-hidden className={css.sent}>
+          <Icone icon="mail" size={20} />
+        </span>
+        <h1 ref={heading} tabIndex={-1}>
+          Consultez votre messagerie
+        </h1>
+        <p>
+          Si un compte correspond à <strong>{identifier}</strong>, un lien vient d’être envoyé à son adresse e-mail.
+        </p>
+      </div>
+      <ol className={css.steps}>
+        <li>Ouvrez cet e-mail et suivez le lien, valable 1 heure : il s’ouvre dans votre navigateur.</li>
+        <li>Choisissez votre nouveau mot de passe, de 12{'\u00a0'}caractères minimum.</li>
+        <li>Revenez ici et connectez-vous avec ce mot de passe.</li>
+      </ol>
+      <div className={css.after}>
+        <Bouton size="lg" full label="Revenir à la connexion" onPress={() => void navigate('/connexion', { state: { identifier } })} />
+        <Bouton
+          variant="secondary"
+          size="lg"
+          full
+          label={left > 0 ? `Renvoyer le lien dans ${left} s` : 'Renvoyer le lien'}
+          disabled={left > 0}
+          loading={busy}
+          onPress={() => {
+            setLeft(AGAIN_AFTER);
+            onAgain();
+          }}
+        />
+      </div>
+      <p className={css.note}>
+        Rien reçu ? Regardez dans les courriers indésirables, ou <Bouton variant="link" size="sm" label="corrigez l’identifiant" onPress={onEdit} />.
+      </p>
+    </div>
   );
 }
 

@@ -46,12 +46,14 @@ export function CarteChaleur({ from, to, values, label, describe }: CarteChaleur
   const colorOf = (value: number) =>
     value <= 0 || highest === 0 ? EMPTY : COLORS[Math.min(COLORS.length - 1, Math.floor((value / highest) * COLORS.length - 1e-9))]!;
   // A month is named above the first week that starts in it.
-  const months = weeks.map((week, index) => {
+  const named = weeks.map((week, index) => {
     const day = week.find(Boolean);
     const month = day ? Number(day.slice(5, 7)) - 1 : -1;
     const before = weeks[index - 1]?.find(Boolean);
     return day && (!before || Number(before.slice(5, 7)) - 1 !== month) ? MONTHS[month] : '';
   });
+  // A week is narrower than the name of its month: the end of a month, with the next one named just after, goes without.
+  const months = named.map((month, index) => (named[index + 1] ? '' : month));
   return (
     <div ref={chart} role="img" aria-label={label} className={css.heat} style={{ '--heat-weeks': weeks.length } as CSSProperties}>
       <span />
