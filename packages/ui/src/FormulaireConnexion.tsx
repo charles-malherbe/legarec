@@ -280,6 +280,11 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
         <div className={css.links}>
           <Bouton type="submit" size="lg" full label="Se connecter" loading={busy} disabled={locked} onPress={() => {}} />
           <span>Vous avez reçu une invitation ? Ouvrez le lien de votre e-mail pour activer votre compte.</span>
+          {!native && name === 'espace' && (
+            <span>
+              Sur Android, Windows ou Mac ? <Link to="/app">Télécharger l’application</Link>
+            </span>
+          )}
           {!native && (
             <span>
               {name === 'espace' ? 'Vous êtes créancier ?' : 'Collaborateur Legarec ?'} <a href={`https://${other}`}>Aller sur {other}</a>

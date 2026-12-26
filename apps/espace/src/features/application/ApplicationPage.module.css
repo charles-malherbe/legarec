@@ -1,119 +1,39 @@
-/* The page of the Android application, after the picture given by the user (24/12/2026): the frame of the sign-in screens. */
-.help {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0 var(--sp-2);
-  margin-left: var(--sp-2);
-}
-.heading {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sp-1h);
-}
-.heading h1 {
-  margin: 0;
-  font-size: var(--fs-2xl);
-  letter-spacing: -0.02em;
-}
-.heading p {
-  margin: 0;
-  color: var(--text-3);
-}
-.domain {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1h);
-  max-width: 100%;
-  padding: var(--sp-0h) var(--sp-2h);
-  border-radius: var(--r-full);
-  background: var(--bleu-pale);
-  color: var(--marine-text);
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-/* A real screen of the demonstration of the application, with invented figures. */
-.screen {
-  display: block;
-  height: auto;
-  border: 6px solid var(--veil-18);
-  border-radius: 28px;
-}
-/* One card per device: Android, Apple, the computer. */
-.cards {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-}
-.card {
+/* The page of the applications (26/12/2026): two short sections in the column of the sign-in form. */
+.section {
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
-  padding: var(--sp-4);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-sm);
+  padding-top: var(--sp-5);
+  border-top: 1px solid var(--border);
 }
-.card[data-mine] {
-  border-color: var(--marine-text);
+.section h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  letter-spacing: -0.01em;
 }
-.card p {
+.section p {
   margin: 0;
   font-size: var(--fs-sm);
-  color: var(--text-3);
+  line-height: 1.5;
+  color: var(--text-2);
 }
-.card a:not([data-variant]) {
+.section p a {
   color: var(--marine-text);
-  font-weight: 500;
+  font-weight: 600;
 }
 .row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-2) var(--sp-3);
+  justify-content: space-between;
+  gap: var(--sp-4);
 }
-.mark {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-md);
-  background: var(--bleu-pale);
-  color: var(--marine-text);
-}
-.about {
-  flex: 1 1 140px;
-  min-width: 0;
+.row > div {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-0h);
-  font-size: var(--fs-sm);
-  color: var(--text-3);
-}
-.about h2 {
-  margin: 0;
-  font-size: var(--fs-md);
-}
-.about .mine {
-  font-weight: 600;
-  color: var(--marine-text);
-}
-.qr {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  font-size: var(--fs-sm);
-  color: var(--text-3);
-}
-.qr > span:first-child {
-  max-width: 11ch;
-  text-align: right;
+  gap: var(--sp-1);
 }
 .code {
+  flex: none;
   width: 112px;
   height: 112px;
 }
@@ -121,14 +41,10 @@
   display: block;
   border-radius: var(--r-sm);
 }
-.systems {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-}
 /* On the phone itself there is nothing to scan: the button is under the thumb. */
 @media (max-width: 599px) {
-  .qr {
+  .code,
+  .row p {
     display: none;
   }
 }
