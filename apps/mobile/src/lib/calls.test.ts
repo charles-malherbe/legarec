@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-type Choice = { text: string; onPress: () => void };
 const phone = vi.hoisted(() => ({
   installed: true,
   takes: true,
@@ -9,7 +8,7 @@ const phone = vi.hoisted(() => ({
   kept: new Map<string, string>(),
   done: [] as string[],
   asked: [] as string[],
-  answer: '',
+  answer: 'cancel' as 'cancel' | 'tcx' | 'phone',
 }));
 vi.mock('expo', () => ({
   requireOptionalNativeModule: () => ({
@@ -38,20 +37,19 @@ vi.mock('react-native', () => ({
     },
   },
   Alert: {
-    alert: (title: string, _text: string, choices: Choice[] = [], options?: { onDismiss: () => void }) => {
-      phone.asked.push(title);
-      const chosen = choices.find((choice) => choice.text === phone.answer);
-      if (chosen) chosen.onPress();
-      else options?.onDismiss();
-    },
+    alert: (title: string) => void phone.asked.push(title),
   },
 }));
-const { call, callsWith, chooseCallsWith } = await import('./links');
+const { askWith, call, callsWith, chooseCallsWith } = await import('./links');
 
 describe('a call', () => {
   beforeEach(() => {
-    Object.assign(phone, { installed: true, takes: true, broken: false, dialler: true, done: [], asked: [], answer: '' });
+    Object.assign(phone, { installed: true, takes: true, broken: false, dialler: true, done: [], asked: [], answer: 'cancel' });
     phone.kept.clear();
+    askWith((installed) => {
+      phone.asked.push(installed ? 'refused' : 'absent');
+      return Promise.resolve(phone.answer);
+    });
   });
   it('leaves from 3CX, without a question', async () => {
     expect(await call('06 12 34 56 78')).toBe(true);
@@ -60,19 +58,25 @@ describe('a call', () => {
   it('never leaves from the line of the colleague before they say so', async () => {
     phone.installed = false;
     expect(await call('06 12 34 56 78')).toBe(false);
-    expect([phone.done, phone.asked]).toEqual([[], ['3CX n’est pas installé']]);
-    phone.answer = 'Utiliser le téléphone';
+    expect([phone.done, phone.asked]).toEqual([[], ['absent']]);
+    phone.answer = 'phone';
     expect(await call('06 12 34 56 78')).toBe(true);
     expect(phone.done).toEqual(['tel:+33612345678']);
   });
+  it('is given up when nobody can be asked', async () => {
+    phone.installed = false;
+    askWith(() => Promise.resolve('phone'))();
+    expect(await call('06 12 34 56 78')).toBe(false);
+    expect(phone.done).toEqual([]);
+  });
   it('proposes to install 3CX, or opens it when it did not take the number', async () => {
     phone.installed = false;
-    phone.answer = 'Installer 3CX';
+    phone.answer = 'tcx';
     expect(await call('0612345678')).toBe(false);
     expect(phone.done).toEqual(['market://details?id=com.tcx.sipphone14']);
-    Object.assign(phone, { installed: true, broken: true, done: [], asked: [], answer: 'Ouvrir 3CX' });
+    Object.assign(phone, { installed: true, broken: true, done: [], asked: [], answer: 'tcx' });
     expect(await call('0612345678')).toBe(false);
-    expect([phone.done, phone.asked]).toEqual([['3cx open'], ['3CX n’a pas pris le numéro']]);
+    expect([phone.done, phone.asked]).toEqual([['3cx open'], ['refused']]);
   });
   it('leaves from the phone when it was chosen, and says when it cannot', async () => {
     expect(await callsWith()).toBe('tcx');
