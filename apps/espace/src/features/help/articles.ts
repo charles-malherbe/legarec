@@ -2938,7 +2938,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['double-authentification'],
-    updated: '26/12/2026',
+    updated: '24/12/2026',
   },
   {
     slug: 'double-authentification',
