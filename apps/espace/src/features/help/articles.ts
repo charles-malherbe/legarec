@@ -653,7 +653,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'espace-debiteur'],
-    updated: '17/12/2026',
+    updated: '26/12/2026',
   },
   // Dossiers
   {
@@ -704,7 +704,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Pour une société, la carte se remplit à l’ouverture du dossier. Pour un entrepreneur individuel, dont le numéro désigne une personne, cliquez sur « Chercher dans le répertoire Sirene ».',
               'Legarec garde aussi ces informations pour chaque entreprise débitrice dont un dossier est ouvert, et pour chaque créancier : il les relit tous les mois, avec le SIREN seul. Si le registre ne répond pas à l’ouverture du dossier, la carte montre la dernière lecture, avec sa date. Rien de ce que vous avez saisi n’est remplacé.',
-              'Une entreprise cessée porte « Entreprise cessée » dans la liste des débiteurs et sur la page du créancier. Rien n’est bloqué : à vous de décider de la suite.',
+              'Une entreprise cessée porte « Entreprise cessée » dans la colonne « Statut » de la liste des débiteurs et sur la page du créancier. Rien n’est bloqué : à vous de décider de la suite.',
               'La page d’un créancier, section « Convention et contacts », montre la même carte, sans la direction.',
               'Les particuliers et les entrepreneurs individuels débiteurs ne sont jamais interrogés ainsi ; les dates de naissance publiées par le registre ne sont ni lues ni gardées.',
               '« Entreprise cessée » ou « Établissement fermé » : vérifiez une éventuelle procédure avant toute relance.',
