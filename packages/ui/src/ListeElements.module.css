@@ -16,6 +16,8 @@
   padding: var(--sp-3h) var(--sp-5);
 }
 .item {
+  /* In a list that scrolls, a line never gets smaller than its text. */
+  flex-shrink: 0;
   min-width: 0;
   border-top: 1px solid var(--border);
 }

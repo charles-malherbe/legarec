@@ -36,7 +36,11 @@ export function lignesEgales(list: HTMLElement | null) {
     });
   });
   box.observe(list);
+  // A font that comes late changes the rows, but not the box of a list that scrolls. jsdom has no `document.fonts`.
+  const fonts = document.fonts as FontFaceSet | undefined;
+  fonts?.addEventListener('loadingdone', level);
   return () => {
+    fonts?.removeEventListener('loadingdone', level);
     cancelAnimationFrame(frame);
     content.disconnect();
     box.disconnect();
