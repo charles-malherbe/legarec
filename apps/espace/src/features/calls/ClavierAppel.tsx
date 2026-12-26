@@ -11,10 +11,10 @@ const LONGEST = 24;
 const written = (value: string) => (checkedPhone(value) ? (formatPhone(value) ?? value) : value);
 
 /**
- * A number to call while the queue is empty (22/12/2026): typed, or dialled on the keys, then handed to the 3CX app as every
+ * A number to call that is in no case (22/12/2026): typed, or dialled on the keys, then handed to the 3CX app as every
  * call. No case is attached to it, so nothing is noted: the page of the debtor is the place for that, and the card says so.
  */
-export function ClavierAppel({ down }: { down: boolean }) {
+export function ClavierAppel({ down, bare }: { down: boolean; /** Within a card already. */ bare?: boolean }) {
   const fieldId = useId();
   const [number, setNumber] = useState('');
   const [refused, setRefused] = useState(false);
@@ -38,30 +38,34 @@ export function ClavierAppel({ down }: { down: boolean }) {
     event.preventDefault();
     document.getElementById(fieldId)?.focus();
   });
+  const form = (
+    <form className={layout.stack} onSubmit={call} noValidate>
+      <ChampTelephone
+        free
+        fieldId={fieldId}
+        label="Numéro à appeler"
+        size="lg"
+        autocomplete="off"
+        value={number}
+        onChange={change}
+        error={refused ? 'Saisissez un numéro complet, par exemple 06 12 34 56 78.' : undefined}
+      />
+      <div role="group" aria-label="Clavier téléphonique" className={css.keys}>
+        {KEYS.map((key) => (
+          <Bouton key={key} variant="secondary" size="lg" label={key} onPress={() => press(key)} />
+        ))}
+        <Bouton variant="secondary" size="lg" icon="arrow-left" iconOnly label="Effacer le dernier chiffre" disabled={!number} onPress={erase} />
+      </div>
+      <Bouton type="submit" label="Appeler" icon="phone" disabled={down} title={down ? '3CX est injoignable : appelez depuis votre téléphone.' : undefined} />
+      <span className={layout.hint}>
+        Cet appel n’est noté dans aucun dossier. Pour garder une trace, utilisez « Ajouter une note » sur la page du débiteur.
+      </span>
+    </form>
+  );
+  if (bare) return form;
   return (
     <Carte title="Composer un numéro" description="L’appel part de votre application 3CX.">
-      <form className={layout.stack} onSubmit={call} noValidate>
-        <ChampTelephone
-          free
-          fieldId={fieldId}
-          label="Numéro à appeler"
-          size="lg"
-          autocomplete="off"
-          value={number}
-          onChange={change}
-          error={refused ? 'Saisissez un numéro complet, par exemple 06 12 34 56 78.' : undefined}
-        />
-        <div role="group" aria-label="Clavier téléphonique" className={css.keys}>
-          {KEYS.map((key) => (
-            <Bouton key={key} variant="secondary" size="lg" label={key} onPress={() => press(key)} />
-          ))}
-          <Bouton variant="secondary" size="lg" icon="arrow-left" iconOnly label="Effacer le dernier chiffre" disabled={!number} onPress={erase} />
-        </div>
-        <Bouton type="submit" label="Appeler" icon="phone" disabled={down} title={down ? '3CX est injoignable : appelez depuis votre téléphone.' : undefined} />
-        <span className={layout.hint}>
-          Cet appel n’est noté dans aucun dossier. Pour garder une trace, utilisez « Ajouter une note » sur la page du débiteur.
-        </span>
-      </form>
+      {form}
     </Carte>
   );
 }

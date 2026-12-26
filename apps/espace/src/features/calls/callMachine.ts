@@ -3,7 +3,8 @@ import type { CallOutcome } from '@legarec/contracts';
 export const ACW_SECONDS = 60;
 export const PREVIEW_SECONDS = 5;
 export interface CallState {
-  index: number;
+  /** The debtor of the call, by its case: the queue is read again meanwhile, and its lines move. */
+  caseId: string;
   inCall: boolean;
   secs: number;
   acw: number;
@@ -12,7 +13,8 @@ export interface CallState {
   holdSecs: number;
   announced: boolean;
   transfer: { to: string; pending: boolean } | null;
-  preview: number;
+  /** Seconds before the next call leaves; 0: it leaves now, and the page dials; null: none prepared. */
+  preview: number | null;
   previewPaused: boolean;
   outcome: CallOutcome | null;
   ai: 'proposed' | 'applied' | 'ignored';
@@ -24,11 +26,12 @@ export type CallEvent =
   | { type: 'hold' }
   | { type: 'announce' }
   | { type: 'outcome'; outcome: CallOutcome | null }
-  | { type: 'pick'; index: number }
-  | { type: 'saved'; next: number }
-  | { type: 'previewNow' }
+  | { type: 'pick'; caseId: string }
+  /** `next`: whom to call after; null when nobody is left. */
+  | { type: 'saved'; next: string | null }
+  | { type: 'previewStop' }
   | { type: 'previewPause' }
-  | { type: 'previewSkip'; next: number }
+  | { type: 'previewSkip'; next: string | null }
   | { type: 'transfer'; to: string; mode: 'announced' | 'direct' }
   | { type: 'transferFinish' }
   | { type: 'transferCancel' }
@@ -36,8 +39,8 @@ export type CallEvent =
   | { type: 'restore'; state: CallState }
   | { type: 'dial' };
 
-export const idle = (index = 0): CallState => ({
-  index,
+export const idle = (caseId = ''): CallState => ({
+  caseId,
   inCall: false,
   secs: 0,
   acw: 0,
@@ -46,7 +49,7 @@ export const idle = (index = 0): CallState => ({
   holdSecs: 0,
   announced: false,
   transfer: null,
-  preview: 0,
+  preview: null,
   previewPaused: false,
   outcome: null,
   ai: 'proposed',
@@ -55,18 +58,15 @@ export const idle = (index = 0): CallState => ({
 export function callReducer(state: CallState, event: CallEvent): CallState {
   switch (event.type) {
     case 'tick':
-      if (state.preview > 0) {
-        if (state.previewPaused) return state;
-        return state.preview <= 1 ? { ...state, preview: 0, inCall: true, secs: 0, acw: 0, announced: false } : { ...state, preview: state.preview - 1 };
-      }
+      if (state.preview !== null) return state.previewPaused || state.preview === 0 ? state : { ...state, preview: state.preview - 1 };
       if (state.inCall) return state.hold ? { ...state, holdSecs: state.holdSecs + 1 } : { ...state, secs: state.secs + 1 };
       return state.secs > 0 ? { ...state, acw: state.acw + 1 } : state;
     case 'toggleCall':
       return state.inCall
         ? { ...state, inCall: false, muted: false, hold: false, acw: 0 }
-        : { ...state, inCall: true, secs: 0, acw: 0, announced: false, preview: 0 };
+        : { ...state, inCall: true, secs: 0, acw: 0, announced: false, preview: null };
     case 'dial':
-      return { ...state, inCall: true, secs: 0, acw: 0, announced: false, preview: 0 };
+      return { ...state, inCall: true, secs: 0, acw: 0, announced: false, preview: null };
     case 'mute':
       return state.inCall ? { ...state, muted: !state.muted } : state;
     case 'hold':
@@ -76,15 +76,14 @@ export function callReducer(state: CallState, event: CallEvent): CallState {
     case 'outcome':
       return { ...state, outcome: event.outcome };
     case 'pick':
-      return idle(event.index);
+      return idle(event.caseId);
     case 'saved':
-      return { ...idle(event.next), preview: PREVIEW_SECONDS };
-    case 'previewNow':
-      return { ...state, preview: 0, inCall: true, secs: 0, acw: 0, announced: false };
+    case 'previewSkip':
+      return event.next === null ? idle(state.caseId) : { ...idle(event.next), preview: PREVIEW_SECONDS };
+    case 'previewStop':
+      return { ...state, preview: null };
     case 'previewPause':
       return { ...state, previewPaused: !state.previewPaused };
-    case 'previewSkip':
-      return { ...idle(event.next), preview: PREVIEW_SECONDS };
     case 'transfer':
       return event.mode === 'direct'
         ? { ...state, transfer: { to: event.to, pending: false }, inCall: false, hold: false, acw: 0 }
@@ -98,6 +97,11 @@ export function callReducer(state: CallState, event: CallEvent): CallState {
     case 'restore':
       return event.state;
   }
+}
+/** Whom to call next: the first after this one, then from the top, whose call is not qualified yet. */
+export function nextCall(queue: { caseId: string; doneOutcome?: CallOutcome | null }[], caseId: string): string | null {
+  const at = queue.findIndex((item) => item.caseId === caseId);
+  return [...queue.slice(at + 1), ...queue.slice(0, at + 1)].find((item) => item.caseId !== caseId && !item.doneOutcome)?.caseId ?? null;
 }
 export const clock = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 export const acwText = (seconds: number) =>

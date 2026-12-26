@@ -327,11 +327,6 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
             <Bouton variant="secondary" size="sm" label="L’annonce a été faite" onPress={onAnnounce} />
           </SuggestionIA>
         )}
-        {!noKey && aiMode === 'waiting' && (
-          <SuggestionIA title="Assistant IA · après l’appel" note="Proposé par l’IA, à vérifier. Rien n’est enregistré sans votre validation.">
-            <p className={layout.body}>Une fois l’appel terminé, « Résumer » demande sa transcription et son résumé à l’assistant.</p>
-          </SuggestionIA>
-        )}
         {!noKey && aiMode === 'ready' && (
           <SuggestionIA title="Assistant IA · après l’appel" note="Proposé par l’IA, à vérifier. Rien n’est enregistré sans votre validation.">
             <p className={layout.body}>L’assistant peut transcrire l’enregistrement de l’appel et vous proposer la fiche.</p>
@@ -544,6 +539,11 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
           <strong>Prochaine action :</strong> {state.outcome ? next[state.outcome] : 'choisissez un résultat (touches 1 à 8) pour afficher l’action suivante.'}
         </p>
         <Champ label="Notes d'appel" type="textarea" rows={3} value={notes} onChange={setNotes} />
+        {!noKey && aiMode === 'waiting' && (
+          <SuggestionIA title="Assistant IA · après l’appel" note="Proposé par l’IA, à vérifier. Rien n’est enregistré sans votre validation.">
+            <p className={layout.body}>Une fois l’appel terminé, « Résumer » demande sa transcription et son résumé à l’assistant.</p>
+          </SuggestionIA>
+        )}
       </div>
       <div className={css.panelFoot}>
         {tried && errors.length > 0 && <Alerte tone="danger" compact title="À compléter avant d'enregistrer :" text={errors.join(' · ')} />}

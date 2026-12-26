@@ -181,8 +181,8 @@ export class CallsService {
       colleagues: await colleaguesOf(tx, actor.userId),
       stats: {
         calls: today_.length,
-        // Goals are those of Paramètres › Règles et validations; none for the calls yet (question 97).
-        target: 0,
+        // Paramètres › Règles et validations › Objectifs; empty: no ratio is shown (question 97).
+        target: Number.parseInt(settings.text('firm', 'regles', 'call-goal'), 10) || 0,
         reached: reached.length,
         promises: promises.length ? `${promises.length} · ${euros(promised)}` : '0',
         duration: average ? `${Math.floor(average / 60)} min ${String(average % 60).padStart(2, '0')}` : '—',

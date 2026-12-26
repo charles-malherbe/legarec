@@ -47,20 +47,20 @@ export function IncomingCall() {
   });
   if (!data) return null;
   return (
-    <div data-dark role="alertdialog" aria-labelledby="appel-entrant" className={`${css.call} ${css.incoming}`}>
+    <div data-dark role="alertdialog" aria-labelledby="appel-entrant" className={css.incoming}>
       <div className={layout.text}>
-        <span className={css.muted}>Appel entrant · 3CX · file Recouvrement (800)</span>
+        <span className={css.onDarkMuted}>Appel entrant · 3CX · file Recouvrement (800)</span>
         <strong id="appel-entrant">{fullName(data.name)}</strong>
-        <span className={css.soft}>
+        <span className={css.onDark}>
           {/* The number of a ringing call stays text: it is answered with « Décrocher », not dialled. */}
           {companyName(data.company)} · {phoneText(data.phone)}
         </span>
       </div>
-      <div className={css.box}>
-        <span className={css.soft}>
+      <div className={css.incomingBox}>
+        <span className={css.onDark}>
           Dossier {data.reference} · {companyName(data.creditor)}
         </span>
-        <span className={css.muted}>{data.last}</span>
+        <span className={css.onDarkMuted}>{data.last}</span>
       </div>
       <div className={layout.inline}>
         <Bouton variant="dark" size="lg" label="Refuser" kbd="X" onPress={decline} />
