@@ -104,17 +104,19 @@ describe('an API key', () => {
 describe('what a key reads', () => {
   it('is the cases, the creditors and the figures, each reading of a case in the audit', async () => {
     const { key } = await create();
-    const found = openCases.parse((await search(key, {})).body);
+    const found = openCases.parse((await search(key, { query: '' })).body);
     expect(found.total).toBeGreaterThan(0);
     expect(found.items).toHaveLength(Math.min(found.total, 50));
-    expect(openCases.parse((await search(key, { page: 999 })).body).items).toEqual([]);
+    expect(openCases.parse((await search(key, { query: '', page: 999 })).body).items).toEqual([]);
     const answer = await read(key, `/open/cases/${test.s.cases.ofA}`);
     const one = openCase.parse(answer.body);
     expect(one).toEqual(answer.body);
     expect(found.items.map(({ id }) => id)).toContain(one.id);
     expect(await rows("SELECT 1 FROM audit_log WHERE action = 'API_KEY_CASE_READ' AND entity_id = $1", [one.id])).toHaveLength(1);
     const creditors = openCreditors.parse((await read(key, '/open/creditors')).body);
-    expect(openCases.parse((await search(key, { creditorId: test.s.creditorA })).body).items.every((item) => item.creditorId === test.s.creditorA)).toBe(true);
+    expect(
+      openCases.parse((await search(key, { query: '', creditorId: test.s.creditorA })).body).items.every((item) => item.creditorId === test.s.creditorA),
+    ).toBe(true);
     const creditor = await read(key, `/open/creditors/${test.s.creditorA}`);
     expect(openCreditor.parse(creditor.body)).toEqual(creditor.body);
     expect(creditors.items.map(({ id }) => id)).toContain(test.s.creditorA);
@@ -126,7 +128,7 @@ describe('what a key reads', () => {
     const { key } = await create();
     const names = JSON.stringify([
       (await read(key, `/open/cases/${test.s.cases.ofA}`)).body,
-      (await search(key, {})).body,
+      (await search(key, { query: '' })).body,
       (await read(key, `/open/creditors/${test.s.creditorA}`)).body,
     ]);
     expect(names).not.toMatch(/"[^"]*(?:iban|bic|phone|email|code|note|contact|address)[^"]*":/iu);
@@ -142,8 +144,8 @@ describe('the documentation', () => {
     expect(JSON.stringify(json)).not.toMatch(/\/staff|\/partner|\/debtor|\/service|x-access/u);
     const page = await test.call('GET', '/docs');
     expect(page).toMatchObject({ status: 200 });
-    expect(page.headers['content-type']).toContain('text/html');
-    expect(page.headers['content-security-policy']).toBe(DOCS_POLICY);
+    expect(page.headers.get('content-type')).toContain('text/html');
+    expect(page.headers.get('content-security-policy')).toBe(DOCS_POLICY);
     const html = String(page.body);
     expect(html).not.toMatch(/<script|undefined|\[object/u);
     for (const route of routes) expect(html).toContain(route.split(' ')[1]);

@@ -12,6 +12,7 @@ import { Badge, Button, Card, Empty, Failure, Loading, Notice, Txt } from '../..
 import { ForDirector } from '../Page';
 import { TemplatesCard } from '../templates/TemplatesCard';
 import { useKeepTyped } from '../useKeepTyped';
+import { ApiKeysCard } from './ApiKeysCard';
 import { AiJournalCard } from './AiJournalCard';
 import { AiSection } from './AiSection';
 import { AuditTable, StaticTable } from './Tables';
@@ -27,7 +28,7 @@ import { InterestRatesCard } from './InterestRatesCard';
 import { MailboxesCard } from './MailboxesCard';
 import { RolesSection } from './RolesSection';
 import { ScenariosCard } from './ScenariosCard';
-import { SecretsCard, ServiceAccountsCard, ApiKeysCard } from './SecretsCard';
+import { SecretsCard, ServiceAccountsCard } from './SecretsCard';
 import { MailboxesState, ServiceState } from './ServiceState';
 import { SignatureCard } from './SignatureCard';
 import { TelephonyChoices } from './TelephonyChoices';
@@ -155,12 +156,8 @@ function Parts({ scope, id, data, form }: PartsProps) {
       {!technical && id === 'users' && <Accounts />}
       {!technical && id === 'modeles' && <TemplatesCard />}
       {technical && id === 'secrets' && <SecretsCard />}
-      {technical && id === 'integrations' && (
-        <>
-          <ApiKeysCard />
-          <ServiceAccountsCard />
-        </>
-      )}
+      {technical && id === 'integrations' && <ApiKeysCard />}
+      {technical && id === 'integrations' && <ServiceAccountsCard />}
       {technical && id === 'boites' && (
         <>
           <MailboxesState />

@@ -460,9 +460,9 @@ describe('firm identity', () => {
 describe('API keys', () => {
   it('leads to the documentation, creates a key, shows it once, then revokes it after a confirmation', async () => {
     openAs('dev', '/parametres/techniques/integrations');
-    expect(await screen.findByRole('cell', { name: /^Logiciel comptable/ })).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Révoquer : Logiciel comptable' })).toBeVisible();
     const opened = vi.spyOn(window, 'open').mockReturnValue(null);
-    await userEvent.click(screen.getByRole('button', { name: /Voir la documentation/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Voir la documentation/ }));
     expect(opened.mock.calls[0]?.[0]).toBe('https://api.legarec.fr/docs');
     opened.mockRestore();
     await userEvent.click(screen.getByRole('button', { name: 'Créer une clé d’API' }));

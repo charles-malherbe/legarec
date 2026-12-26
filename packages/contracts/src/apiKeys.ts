@@ -61,12 +61,7 @@ export const openAccount = z.object({
 
 /** The search travels in the body: a name never stands in an address, which journals keep. */
 export const openCaseSearch = z.object({
-  query: z
-    .string()
-    .trim()
-    .max(QUERY_MAX, atMost(QUERY_MAX))
-    .default('')
-    .describe('Nom du débiteur, SIRET, référence ou numéro de facture ; vide : tous les dossiers'),
+  query: z.string().trim().max(QUERY_MAX, atMost(QUERY_MAX)).describe('Nom du débiteur, SIRET, référence ou numéro de facture ; vide : tous les dossiers'),
   creditorId: z.string().max(ID_MAX).optional().describe('Limite aux dossiers d’un créancier'),
   page: z.number().int().min(1).max(1000).default(1).describe(`Numéro de page, ${OPEN_PAGE} dossiers par page`),
 });

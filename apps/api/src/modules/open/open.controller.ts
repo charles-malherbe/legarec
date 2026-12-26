@@ -33,7 +33,7 @@ import { DashboardService } from '../dashboard/dashboard.service';
 const me = () => currentActor() as StaffActor & { apiKey: string };
 /** What is not read by this key does not exist for it. */
 const orNotFound = (error: unknown): never => {
-  throw error instanceof ApiError && error.getStatus() === 403 ? notFound() : error;
+  throw error instanceof ApiError && error.status === 403 ? notFound() : error;
 };
 const caseItem = (item: CaseListItem) => ({
   id: item.id,

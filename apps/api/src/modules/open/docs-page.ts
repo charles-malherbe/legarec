@@ -149,7 +149,14 @@ export function docsPage(document: OpenAPIObject, api: string): string {
     const body = jsonOf(operation.requestBody?.content);
     const answer = jsonOf(operation.responses?.['200']?.content);
     return `<article id="${anchor}"><h3>${escaped(operation.summary ?? path)}</h3><p class="route"><span class="method">${method}</span><code>${escaped(path)}</code></p>
-<p>${escaped(operation.description ?? '')}</p>${body ? table('Corps de la demande', fieldsOf(body)) : ''}
+<p>${escaped(operation.description ?? '')}</p>${
+      body
+        ? table(
+            'Corps de la demande',
+            fieldsOf(body).map((field) => (body.required?.includes(field.path) ? { ...field, type: `${field.type}, obligatoire` } : field)),
+          )
+        : ''
+    }
 ${code('Exemple de demande', curl(api, method, path, example?.body))}${example ? code('Exemple de réponse', JSON.stringify(example.answer, null, 2)) : ''}
 ${table('Réponse', fieldsOf(answer))}</article>`;
   });

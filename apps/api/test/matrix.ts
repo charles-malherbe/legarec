@@ -1093,7 +1093,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'POST /staff/api-keys/:id/revoke': { path: apiKey, expect: hidden },
   // Read with a key of the person; `account` names the key itself, which these made-up ones do not have (open.test.ts).
   'GET /open/account': { expect: withCases(401) },
-  'POST /open/cases/search': { body: () => ({}), expect: withCases(200) },
+  'POST /open/cases/search': { body: () => ({ query: '' }), expect: withCases(200) },
   'GET /open/cases/:id': { path: (test) => `/open/cases/${test.s.cases.ofA}`, expect: { ...withCases(200), officerB: 404 } },
   'GET /open/creditors': { expect: withCases(200) },
   'GET /open/creditors/:id': { path: (test) => `/open/creditors/${test.s.creditorA}`, expect: withCases(200, { officerB: 404 }) },
