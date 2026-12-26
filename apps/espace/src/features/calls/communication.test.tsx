@@ -7,7 +7,7 @@ import { resetCases } from '../../mocks/routes/cases';
 import { draftLater, mailState, resetMessages } from '../../mocks/routes/messages';
 import { axeViolations, figureText } from '../../../../../packages/ui/src/testing';
 import { call, mockApi, openAs, pick } from '../../testing';
-import { acwText, callReducer, idle, qualificationErrors } from './callMachine';
+import { acwText, callReducer, idle, nextCall, qualificationErrors } from './callMachine';
 
 vi.mock('@legarec/platform', async (original) => ({ ...(await original<object>()), startCall: vi.fn(), openExternal: vi.fn() }));
 const server = mockApi();
@@ -20,12 +20,20 @@ const inDialog = async () => within(await screen.findByRole('alertdialog'));
 const complete = { promise: 100, invoices: ['F'], paymentReference: 'X', editing: false };
 
 describe('call machine', () => {
-  it('counts down, then dials the previewed call without keeping the announcement', () => {
-    let state = callReducer({ ...idle(), announced: true }, { type: 'saved', next: 1 });
-    for (let i = 0; i < 5; i += 1) state = callReducer(state, { type: 'tick' });
-    expect(state).toMatchObject({ inCall: true, announced: false, index: 1 });
-    const paused = callReducer(callReducer(idle(), { type: 'saved', next: 1 }), { type: 'previewPause' });
+  it('counts down to the call prepared, which the page then dials without keeping the announcement', () => {
+    let state = callReducer({ ...idle(), announced: true }, { type: 'saved', next: 'b' });
+    for (let i = 0; i < 6; i += 1) state = callReducer(state, { type: 'tick' });
+    // At the end it waits for the page, which alone can dial: nothing is timed before.
+    expect(state).toMatchObject({ preview: 0, inCall: false, announced: false, caseId: 'b' });
+    expect(callReducer(state, { type: 'dial' })).toMatchObject({ preview: null, inCall: true, secs: 0 });
+    expect(callReducer(idle('a'), { type: 'saved', next: null })).toEqual(idle('a'));
+    const paused = callReducer(callReducer(idle(), { type: 'saved', next: 'b' }), { type: 'previewPause' });
     expect(callReducer(paused, { type: 'tick' }).preview).toBe(5);
+  });
+  it('goes to the next debtor not qualified yet, never back to one who is', () => {
+    const line = (caseId: string, done = false) => ({ caseId, doneOutcome: done ? ('ABSENT' as const) : null });
+    const queue = [line('a'), line('b', true), line('c')];
+    expect([nextCall(queue, 'a'), nextCall(queue, 'c'), nextCall([line('a'), line('b', true)], 'a')]).toEqual(['c', 'a', null]);
   });
   it('tracks hold, after-call time and transfers', () => {
     const inCall = { ...idle(), inCall: true, secs: 10 };
