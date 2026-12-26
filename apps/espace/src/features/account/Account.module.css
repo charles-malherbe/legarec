@@ -6,14 +6,14 @@
   background: var(--brand-blanc);
   overflow-wrap: anywhere;
 }
-/* With more contrast (« Mode malvoyant » included): its greys read darker and its links are easier to reach. The copy keeps the colours of the e-mail. */
-:global(:root:is([data-contrast='enhanced'], [data-contrast='high'])) .signature td {
-  color: var(--brand-marine) !important;
-}
-:global(:root:is([data-contrast='enhanced'], [data-contrast='high'])) .signature a {
+/* Its links, 24 px high at least; with more contrast, its greys darker. The copy keeps what the e-mail has. */
+.signature a {
   display: inline-flex;
   align-items: center;
-  min-height: 28px;
+  min-height: 24px;
+}
+:global(:root:is([data-contrast='enhanced'], [data-contrast='high'])) .signature td {
+  color: var(--brand-marine) !important;
 }
 .pad {
   padding: var(--sp-4) var(--sp-5);
