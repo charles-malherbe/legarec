@@ -468,6 +468,8 @@
     align-items: center;
     gap: var(--sp-2) var(--sp-4);
     padding: var(--sp-3) var(--tableau-gutter, var(--sp-5));
+    /* `--tableau-card-indent`: what follows the name starts under its words, not under its icon. */
+    padding-left: calc(var(--tableau-gutter, var(--sp-5)) + var(--tableau-card-indent, 0px));
     border-bottom: 1px solid var(--border);
   }
   .root[data-compact-cards] .table tbody tr:last-child {
@@ -493,11 +495,17 @@
   }
   .root[data-compact-cards] .table td.check:is(*, :not(:first-child):not(:last-child)) {
     order: 0;
+    margin-left: calc(-1 * var(--tableau-card-indent, 0px));
   }
   .root[data-compact-cards] .table td[data-card='title']:is(*, :not(:first-child):not(:last-child)) {
     order: 1;
-    flex: 1 1 calc(100% - 9rem);
+    /* Its indent given back: only the buttons fit beside the name, never what follows it. */
+    flex: 1 1 calc(100% - 9rem + var(--tableau-card-indent, 0px));
     min-width: 0;
+    margin-left: calc(-1 * var(--tableau-card-indent, 0px));
+  }
+  .root[data-compact-cards] .table td.check + td[data-card='title']:is(*, :not(:first-child):not(:last-child)) {
+    margin-left: 0;
   }
   .root[data-compact-cards] .table td[data-card='end']:is(*, :not(:first-child):not(:last-child)) {
     order: 1;
@@ -506,6 +514,12 @@
 }
 /* On a phone, the name keeps the whole line and the buttons end the next one. */
 @container tableau (max-width: 30rem) {
+  .root[data-compact-cards] .table tbody tr {
+    padding-left: var(--tableau-gutter, var(--sp-5));
+  }
+  .root[data-compact-cards] .table td:is(.check, [data-card='title']):is(*, :not(:first-child):not(:last-child)) {
+    margin-left: 0;
+  }
   .root[data-compact-cards] .table td[data-card='title']:is(*, :not(:first-child):not(:last-child)) {
     flex-basis: calc(100% - 3rem);
   }

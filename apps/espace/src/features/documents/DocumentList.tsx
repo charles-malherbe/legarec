@@ -150,7 +150,7 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
       </div>
     );
   return (
-    <div {...asFiles}>
+    <div className={css.list} {...asFiles}>
       <Tableau
         caption="Documents"
         opens="name"
@@ -168,7 +168,7 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
           {
             key: 'name',
             label: 'Document',
-            width: '38%',
+            width: '42%',
             card: 'title',
             render: (row) => (
               <BoutonLibre className={css.pick} data-document={row.id} aria-pressed={row.id === current?.id} onClick={() => onPick(row.id)} onKeyDown={browse}>
@@ -189,7 +189,7 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
             : {
                 key: 'debtor',
                 label: 'Débiteur · créancier',
-                width: '24%',
+                width: '21%',
                 // The debtor leads to its case, the rest of the line to the preview (22/12/2026).
                 render: (row: DocumentItem) => (
                   <span className={layout.text}>

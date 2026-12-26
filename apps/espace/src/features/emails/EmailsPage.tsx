@@ -207,6 +207,10 @@ function FirmMailbox() {
   const inbox = threadsOf(threads, 'inbox').filter(inScope);
   const folderName = FOLDERS.find((item) => item.id === folder)?.label ?? '';
 
+  /** The figures of the page: put away until asked for (request of the user, 26/12/2026). */
+  const [figures, setFigures] = useState(false);
+  const stats = headStats(data, !!error);
+
   /** Where the pane replaces the list (one column), the list is hidden by the style: the reading starts at the subject. */
   const listRef = useRef<HTMLElement>(null);
   /** Where the focus goes once the pane or the list is shown again: the subject read, or the row of the message. */
@@ -240,8 +244,10 @@ function FirmMailbox() {
         description="Messages reçus et envoyés par le cabinet"
         status={data && syncStatus(data.syncedMinutesAgo)}
         statsLabel="Indicateurs e-mails"
-        stats={headStats(data, !!error)}
+        stats={figures ? stats : undefined}
+        statsSize="line"
         actions={[
+          ...(stats ? [{ label: 'Statistiques', icon: 'chart' as const, expanded: figures, onPress: () => setFigures(!figures) }] : []),
           { label: 'Actualiser', icon: 'refresh', loading: mailbox.refreshing, onPress: () => void mailbox.refresh() },
           { label: 'Modèles', href: '/parametres/modeles' },
           {

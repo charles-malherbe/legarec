@@ -160,11 +160,13 @@ function LinkedCase({ mail }: { mail: EmailThread }) {
           </Link>
           <span className={layout.hint}>Créancier : {companyName(mail.creditor)}</span>
         </span>
-        <span className={layout.text}>
-          <span className={layout.hint}>Montant dû</span>
-          <strong className={layout.num}>{formatCents(mail.due)}</strong>
+        <span className={css.caseDue}>
+          <span className={layout.text}>
+            <span className={layout.hint}>Montant dû</span>
+            <strong className={layout.num}>{formatCents(mail.due)}</strong>
+          </span>
+          <Badge label={EMAIL_CATEGORIES[mail.category].tag} tone={TONE[mail.category]} />
         </span>
-        <Badge label={EMAIL_CATEGORIES[mail.category].tag} tone={TONE[mail.category]} />
       </div>
     );
   // No case, but a creditor's contact picked in « Destinataire » (07/12/2026).

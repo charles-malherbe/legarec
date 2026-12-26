@@ -19,6 +19,8 @@ export interface PageHeaderProps {
   actions?: PageAction[];
   status?: Pick<StatutProps, 'label' | 'tone'>;
   statsLabel?: string;
+  /** `line`: a thin row, for figures opened on demand above what the page is for. */
+  statsSize?: IndicateurProps['size'];
   loading?: boolean;
 }
 
@@ -26,7 +28,7 @@ export interface PageHeaderProps {
  * The head of a page, the same everywhere (24/12/2026): the title and, at the right end of its line, the buttons; under
  * them, on the whole width, the subtitle and the state of a service. On a phone, one under the other.
  */
-export function PageHeader({ title, description, stats = [], actions = [], status, statsLabel = 'Chiffres clés', loading }: PageHeaderProps) {
+export function PageHeader({ title, description, stats = [], actions = [], status, statsLabel = 'Chiffres clés', statsSize, loading }: PageHeaderProps) {
   useShortcut((event) => {
     if (!/^[a-z]$/i.test(event.key)) return;
     const target = document.querySelector<HTMLElement>(`[data-ph-key="${event.key.toUpperCase()}"]`);
@@ -57,7 +59,7 @@ export function PageHeader({ title, description, stats = [], actions = [], statu
           </div>
         )}
       </header>
-      {stats.length > 0 && <ChiffresCles label={statsLabel} stats={stats} loading={loading} />}
+      {stats.length > 0 && <ChiffresCles label={statsLabel} stats={stats} size={statsSize} loading={loading} />}
     </div>
   );
 }

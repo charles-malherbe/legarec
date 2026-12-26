@@ -68,6 +68,26 @@
 :is(.value, .sub, .trend)[data-tone='marine'] {
   color: var(--marine-text);
 }
+/* One line of a thin row (26/12/2026): the label, its precision under it, and the figure at the end of both. */
+.root[data-line] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  gap: 0 var(--sp-3);
+  padding-block: var(--sp-2);
+}
+.root[data-line] > :is(.value, .skeleton) {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.root[data-line] > .value {
+  font-size: var(--fs-lg);
+  white-space: nowrap;
+}
+.root[data-line] > .skeleton {
+  width: 2.5rem;
+}
 button.root {
   width: 100%;
   text-align: left;

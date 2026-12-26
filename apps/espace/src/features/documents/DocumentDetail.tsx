@@ -116,30 +116,7 @@ export function DocumentDetail({ item, onBack, ref, under }: Props) {
             <Badge label={item.status} tone={item.tone} />
           </span>
         </div>
-        <Faits
-          items={[
-            [
-              'Dossier',
-              item.caseId ? (
-                <Link to={`/debiteurs/${item.caseId}`} className={layout.link}>
-                  {companyName(item.debtor)}
-                </Link>
-              ) : (
-                'À classer : aucun dossier'
-              ),
-            ],
-            ['Créancier', companyName(item.creditor)],
-            // The last sending of the document, once there is one.
-            item.tracking !== '—' && ['Suivi', <TexteSuivi key="suivi" text={item.tracking} />],
-            ['Partage', [item.sharedOn && `Créancier${on(item.sharedOn)}`, item.visibleToDebtor && 'Débiteur'].filter(Boolean).join(', ') || 'Non partagé'],
-            ['Ajouté', `${formatDate(item.date)} · ${item.author}`],
-            [
-              'Antivirus',
-              item.state === 'SCANNING' ? 'Analyse en cours' : `${item.state === 'BLOCKED' ? 'Fichier bloqué' : 'Aucune menace'}${on(item.scannedOn)}`,
-            ],
-            item.creditorFile && ['Commentaires', creditorFileComments(item.creditorFile.comments)],
-          ]}
-        />
+        {/* What may be done first, in sight without scrolling; what it is, under it (26/12/2026). */}
         {why && <p className={css.why}>{why}</p>}
         <div className={css.buttons}>
           {item.state !== 'BLOCKED' && open && (
@@ -167,6 +144,30 @@ export function DocumentDetail({ item, onBack, ref, under }: Props) {
         </div>
         {item.trash && item.trash !== 'ALLOWED' && <p className={css.why}>Ne peut pas être supprimé : {DOCUMENT_TRASH_REFUSALS[item.trash]}.</p>}
         {refusal?.id === item.id && <Alerte tone="danger" compact text={`Le document n’est pas parti : ${refusal.text}.`} />}
+        <Faits
+          items={[
+            [
+              'Dossier',
+              item.caseId ? (
+                <Link to={`/debiteurs/${item.caseId}`} className={layout.link}>
+                  {companyName(item.debtor)}
+                </Link>
+              ) : (
+                'À classer : aucun dossier'
+              ),
+            ],
+            ['Créancier', companyName(item.creditor)],
+            // The last sending of the document, once there is one.
+            item.tracking !== '—' && ['Suivi', <TexteSuivi key="suivi" text={item.tracking} />],
+            ['Partage', [item.sharedOn && `Créancier${on(item.sharedOn)}`, item.visibleToDebtor && 'Débiteur'].filter(Boolean).join(', ') || 'Non partagé'],
+            ['Ajouté', `${formatDate(item.date)} · ${item.author}`],
+            [
+              'Antivirus',
+              item.state === 'SCANNING' ? 'Analyse en cours' : `${item.state === 'BLOCKED' ? 'Fichier bloqué' : 'Aucune menace'}${on(item.scannedOn)}`,
+            ],
+            item.creditorFile && ['Commentaires', creditorFileComments(item.creditorFile.comments)],
+          ]}
+        />
       </div>
     </aside>
   );

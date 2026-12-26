@@ -191,7 +191,7 @@
 }
 /* In the desktop application: a narrower search leaves the filters on its line. */
 .root[data-compact] .search {
-  flex-basis: 140px;
+  flex-basis: 112px;
   max-width: 280px;
 }
 .right:empty {
