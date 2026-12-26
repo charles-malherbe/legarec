@@ -8023,6 +8023,7 @@ export interface operations {
                             name: string;
                             creditor: string;
                             reference?: string;
+                            siret?: string | null;
                         }[];
                     };
                 };
@@ -8175,6 +8176,7 @@ export interface operations {
                             id: string;
                             caseId: string;
                             reference: string;
+                            siret?: string | null;
                             debtor: string;
                             /** @enum {string} */
                             channel: "EMAIL" | "REGISTERED_LETTER";
@@ -8237,6 +8239,7 @@ export interface operations {
                             suggestions: {
                                 id: string;
                                 reference: string;
+                                siret?: string | null;
                                 debtor: string;
                                 creditor: string;
                             }[];
@@ -11330,6 +11333,7 @@ export interface operations {
                             recipient?: {
                                 name: string;
                                 reference: string;
+                                siret?: string | null;
                             } | null;
                             creditor?: {
                                 id: string;
@@ -11391,6 +11395,7 @@ export interface operations {
                             creditorId: string;
                             reference: string;
                             siren?: string;
+                            siret?: string | null;
                             due: number;
                             time: string;
                             date: string;
@@ -11581,6 +11586,7 @@ export interface operations {
                             label: string;
                             caseId: string | null;
                             reference: string | null;
+                            siret?: string | null;
                             creditorId: string;
                         }[];
                         withheld: number;
@@ -13319,6 +13325,7 @@ export interface operations {
                             importId?: string;
                             caseId: string;
                             reference: string;
+                            siret?: string | null;
                             debtor: string;
                             isIndividual: boolean;
                             creditor: string;
@@ -14749,6 +14756,7 @@ export interface operations {
                             company: string;
                             phone: string;
                             reference: string;
+                            siret?: string | null;
                             creditor: string;
                             last: string;
                         } | null;
