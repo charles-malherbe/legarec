@@ -31,6 +31,7 @@ pub struct Switches {
     quiet: CheckMenuItem<tauri::Wry>,
     startup: CheckMenuItem<tauri::Wry>,
     ask_where: CheckMenuItem<tauri::Wry>,
+    widget: CheckMenuItem<tauri::Wry>,
 }
 
 fn entry(app: &AppHandle, id: &str, text: &str) -> tauri::Result<MenuItem<tauri::Wry>> {
@@ -55,10 +56,11 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let startup = CheckMenuItemBuilder::with_id("startup", "Lancer au démarrage").checked(app.autolaunch().is_enabled().unwrap_or(false)).build(app)?;
     let ask_where =
         CheckMenuItemBuilder::with_id("where", "Demander où enregistrer les fichiers").checked(lock(&app.state::<App>().preferences).ask_where).build(app)?;
+    let widget = CheckMenuItemBuilder::with_id("widget", "Widget").checked(lock(&app.state::<App>().preferences).widget).build(app)?;
     let menu = MenuBuilder::new(app)
         .items(&[&entry(app, "open", "Ouvrir Legarec")?, &entry(app, "quick", "Recherche rapide")?])
         .separator()
-        .items(&[&quiet, &ask_where, &startup])
+        .items(&[&widget, &quiet, &ask_where, &startup])
         .separator()
         .items(&[&entry(app, "do:lock", "Verrouiller")?, &entry(app, "do:update", "Rechercher une mise à jour…")?, &entry(app, "quit", "Quitter Legarec")?])
         .build()?;
@@ -76,7 +78,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
         })
         .build(app)?;
     app.on_menu_event(chosen);
-    app.manage(Switches { quiet, startup, ask_where });
+    app.manage(Switches { quiet, startup, ask_where, widget });
     #[cfg(target_os = "macos")]
     app.set_menu(bar(app)?)?;
     Ok(())
@@ -116,6 +118,7 @@ pub fn refresh(app: &AppHandle) {
     let preferences = lock(&app.state::<App>().preferences).clone();
     let _ = switches.quiet.set_checked(preferences.do_not_disturb);
     let _ = switches.ask_where.set_checked(preferences.ask_where);
+    let _ = switches.widget.set_checked(preferences.widget);
     let _ = switches.startup.set_checked(app.autolaunch().is_enabled().unwrap_or(false));
 }
 
@@ -134,7 +137,11 @@ fn chosen(app: &AppHandle, event: MenuEvent) {
         "quiet" => preferences::toggle_quiet(app),
         "where" => preferences::toggle_ask_where(app),
         "startup" => preferences::toggle_startup(app),
-        "quit" => app.exit(0),
+        "widget" => preferences::toggle_widget(app),
+        "quit" => {
+            windows::remember_widget(app);
+            app.exit(0);
+        }
         "site" => commands::open_outside(app, "https://espace.legarec.fr"),
         id => {
             if id.starts_with("legarec:") || id.starts_with("mailto:") {

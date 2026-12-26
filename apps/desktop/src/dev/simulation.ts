@@ -8,7 +8,7 @@ import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
  */
 export async function simulate(): Promise<void> {
   const asked = new URLSearchParams(window.location.search);
-  mockWindows(asked.get('fenetre') ?? 'main', 'recherche', 'appel');
+  mockWindows(asked.get('fenetre') ?? 'main', 'recherche', 'appel', 'widget');
   await worker.start({ onUnhandledFrame: 'bypass', quiet: true });
   const calls: { command: string; args: unknown }[] = [];
   const mac = asked.has('mac');
@@ -21,7 +21,15 @@ export async function simulate(): Promise<void> {
         return {
           version: '1.0.3',
           mac,
-          preferences: { doNotDisturb: false, startup: true, lockAfter: 30, locksWithComputer: true },
+          preferences: {
+            doNotDisturb: false,
+            startup: true,
+            lockAfter: 30,
+            locksWithComputer: true,
+            widget: false,
+            widgetOnTop: true,
+            widgetAmounts: asked.has('montants'),
+          },
           identifier: asked.get('identifiant'),
           signed_in: true,
         };

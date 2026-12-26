@@ -19,7 +19,11 @@ export interface Preferences {
   /** Minutes without activity before the lock screen, on this computer. */
   lockAfter: number;
   locksWithComputer: boolean;
+  widget: boolean;
+  widgetOnTop: boolean;
+  widgetAmounts: boolean;
 }
+export type WidgetChoice = Pick<Preferences, 'widget' | 'widgetOnTop' | 'widgetAmounts'>;
 /** A file just written, known by its place among the others: a screen never handles a path. */
 export interface Saved {
   id: number;
@@ -99,6 +103,7 @@ export const native = {
   tellWindows: (channel: string) => tell('tell', { channel }),
   contextMenu: (kind: 'text' | 'edit' | 'case' | 'phone' | 'email', key?: string) => tell('context_menu', { kind, key }),
   lockAfter: (minutes: number, withComputer: boolean) => void invoke('lock_after', { minutes, withComputer }),
+  widget: ({ widget, widgetOnTop, widgetAmounts }: WidgetChoice) => tell('widget', { shown: widget, onTop: widgetOnTop, amounts: widgetAmounts }),
   /** A menu of the system for what a screen shows; it answers with the line chosen. */
   choose: (entries: MenuEntry[]) => invoke<string | null>('choose', { entries }),
   currentCall: () => invoke<Call | null>('current_call'),

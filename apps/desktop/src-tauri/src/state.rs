@@ -27,6 +27,11 @@ pub struct Preferences {
     pub lock_after: u8,
     /// Legarec locks when the computer does.
     pub locks_with_computer: bool,
+    /// The widget: open whenever somebody is signed in, in front of the other windows, with its amounts, and where it was left.
+    pub widget: bool,
+    pub widget_on_top: bool,
+    pub widget_amounts: bool,
+    pub widget_at: Option<(i32, i32)>,
 }
 
 /// The API closes or locks a session by itself after this long.
@@ -34,7 +39,17 @@ pub const LONGEST: u8 = 30;
 
 impl Default for Preferences {
     fn default() -> Self {
-        Self { do_not_disturb: false, ask_where: false, identifier: None, lock_after: LONGEST, locks_with_computer: true }
+        Self {
+            do_not_disturb: false,
+            ask_where: false,
+            identifier: None,
+            lock_after: LONGEST,
+            locks_with_computer: true,
+            widget: false,
+            widget_on_top: true,
+            widget_amounts: false,
+            widget_at: None,
+        }
     }
 }
 

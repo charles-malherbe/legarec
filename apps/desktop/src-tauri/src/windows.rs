@@ -1,8 +1,8 @@
-//! The windows: the portal, a case in its own window, and two small ones above the others (search, call).
+//! The windows: the portal, a case in its own window, two small ones above the others (search, call), and the widget.
 use crate::{
     commands,
     notices::{self, Notice},
-    signals,
+    preferences, signals,
     state::{App, Goal, lock},
 };
 use legarec_core::{
@@ -19,6 +19,7 @@ use tauri::{
 pub const MAIN: &str = "main";
 pub const SEARCH: &str = "recherche";
 pub const CALL: &str = "appel";
+pub const WIDGET: &str = "widget";
 const CASE: &str = "dossier-";
 /// Between a small window and the edge of the screen.
 const MARGIN: f64 = 16.0;
@@ -160,6 +161,10 @@ pub fn ready(window: &WebviewWindow) {
             if lock(&state.signals).call.is_some() {
                 ring(window);
             }
+        }
+        // It takes the keyboard from nobody.
+        WIDGET => {
+            let _ = window.show();
         }
         _ => {
             if !window.is_visible().unwrap_or(false) {
@@ -309,13 +314,88 @@ pub fn show_call(app: &AppHandle) {
 
 /// A small window takes the height of what it says: nothing invisible stays over the desktop.
 pub fn fit(window: &WebviewWindow, height: f64) {
-    if matches!(window.label(), CALL | SEARCH) && height.is_finite() {
+    if matches!(window.label(), CALL | SEARCH | WIDGET) && height.is_finite() {
         let width = window.inner_size().ok().zip(window.scale_factor().ok()).map_or(380.0, |(size, scale)| size.to_logical::<f64>(scale).width);
         let _ = window.set_size(LogicalSize::new(width, height.clamp(60.0, 700.0)));
-        if window.label() != SEARCH {
-            corner(window);
+        match window.label() {
+            CALL => corner(window),
+            WIDGET => {
+                let moved = lock(&window.state::<App>().preferences).widget_at.is_some();
+                place(window, window.outer_position().ok().filter(|_| moved).map(|at| (at.x, at.y)));
+            }
+            _ => {}
         }
     }
+}
+
+/// Asked for on this computer, and somebody is signed in: the figures are theirs.
+fn wants_widget(app: &AppHandle) -> bool {
+    let state = app.state::<App>();
+    let wanted = lock(&state.preferences).widget;
+    wanted && lock(&state.session).open
+}
+
+/// The widget follows the session and the choices of this computer: opened, put in front or not, or closed.
+pub fn widget(app: &AppHandle) {
+    if !wants_widget(app) {
+        return close_widget(app);
+    }
+    if let Some(window) = app.get_webview_window(WIDGET) {
+        let _ = window.set_always_on_top(lock(&app.state::<App>().preferences).widget_on_top);
+        return;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let (on_top, at) = {
+            let state = app.state::<App>();
+            let preferences = lock(&state.preferences);
+            (preferences.widget_on_top, preferences.widget_at)
+        };
+        let Ok(window) = floating(window(&app, WIDGET, "/"), 320.0, 330.0).always_on_top(on_top).focused(false).build() else { return };
+        place(&window, at);
+        window.on_window_event({
+            let app = app.clone();
+            move |event| {
+                // Moved with the mouse, it is left by a click elsewhere.
+                if matches!(event, WindowEvent::Focused(false)) {
+                    remember_widget(&app);
+                }
+            }
+        });
+        // Signed out while it was being made.
+        if !wants_widget(&app) {
+            close_widget(&app);
+        }
+    });
+}
+
+/// Destroyed, not hidden: none of its figures stays in memory once the session is closed or locked.
+pub fn close_widget(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(WIDGET) {
+        remember_widget(app);
+        let _ = window.destroy();
+    }
+}
+
+pub fn remember_widget(app: &AppHandle) {
+    if let Some(at) = app.get_webview_window(WIDGET).and_then(|window| window.outer_position().ok()) {
+        preferences::widget_at(app, (at.x, at.y));
+    }
+}
+
+/// Where it was left, or at the bottom right. Wholly on a screen that is there: the second one may have been unplugged.
+fn place(window: &WebviewWindow, at: Option<(i32, i32)>) {
+    let Ok(size) = window.outer_size() else { return };
+    let known = at.and_then(|(x, y)| window.monitor_from_point(f64::from(x), f64::from(y)).ok().flatten());
+    let at = at.filter(|_| known.is_some());
+    let Some(monitor) = known.or_else(|| window.primary_monitor().ok().flatten()) else { return };
+    let area = monitor.work_area();
+    #[allow(clippy::cast_possible_truncation)]
+    let margin = (MARGIN * monitor.scale_factor()) as i32;
+    let last = |start: i32, whole: u32, own: u32| start.max(start + i32::try_from(whole).unwrap_or(0) - i32::try_from(own).unwrap_or(0));
+    let (right, bottom) = (last(area.position.x, area.size.width, size.width), last(area.position.y, area.size.height, size.height));
+    let (x, y) = at.unwrap_or((right - margin, bottom - margin));
+    let _ = window.set_position(PhysicalPosition::new(x.clamp(area.position.x, right), y.clamp(area.position.y, bottom)));
 }
 
 /// Said once, the first time the window is closed.

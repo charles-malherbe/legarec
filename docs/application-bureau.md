@@ -90,6 +90,11 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 - Jamais de texte bleu sur un fond bleu pâle : badges bleus et gris blancs avec un filet, ligne choisie blanche avec un trait à gauche, entrée active du menu neutre.
 - Barre de l'application, fenêtre d'un dossier et recherche rapide : « L. » écrit en texte (`Initiale`), sans logo.
 
+## Widget (26/12/2026)
+- Fenêtre `widget` (`DayWidget.tsx`) : `/dashboard` et `/shell`, demandés chaque minute comme questions d'arrière-plan (elles ne prolongent pas la session). L'API choisit les chiffres selon le rôle : cabinet, équipe ou dossiers de la personne.
+- Montants masqués au départ, aucun nom de débiteur, rien sur le disque. `preferences.json` garde seulement : ouvert ou non, devant ou non, montants ou non, position.
+- `windows::widget` l'ouvre quand la session s'ouvre ; `signals::close` le détruit au verrouillage et à la déconnexion, au lieu de le cacher. La position gardée est ramenée sur un écran présent.
+
 ## Démarrage et rapidité (26/12/2026)
 - **Au démarrage, tout part ensemble** (`src/main.tsx`) : les fichiers de l'écran, la réponse de la partie native et, si une session est gardée, `/auth/session`, `/shell` et la première page (`askEarly`, `src/native/transport.ts`). Une réponse demandée d'avance sert une fois, dans les 10 secondes, et s'oublie à la connexion ou à la moindre modification.
 - **Une page dont le fichier est déjà lu s'affiche aussitôt** (`lazyPage`, `lazyPart`) : `lazy` de React laissait la place vide 300 ms. Les autres pages et les graphiques sont lus en arrière-plan après l'ouverture ; seule la visionneuse de documents attend d'être demandée (`heavy`).

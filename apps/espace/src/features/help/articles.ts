@@ -347,6 +347,29 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'widget',
+        title: 'Garder les chiffres du jour à l’écran',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Cliquez sur « Ouvrir le widget », en bas de la fenêtre, ou sur « Widget » dans le menu de l’icône Legarec, près de l’heure.',
+              'Une petite fenêtre s’ouvre : le mois en cours, puis ce qui est à traiter (relances du jour, appels en file, e-mails et SMS non lus, contentieux ; pour le Directeur et le Responsable, dépôts à valider). Cliquez sur un chiffre pour ouvrir sa page.',
+              'Déplacez-la par son titre. Elle garde sa place et s’ouvre à chaque connexion, jusqu’à « Fermer le widget ».',
+            ],
+          },
+          {
+            kind: 'list',
+            items: [
+              'Le Directeur voit les chiffres du cabinet, le Responsable ceux de son équipe, un gestionnaire ceux de ses dossiers : les mêmes que sur le [Tableau de bord](/).',
+              'L’œil montre ou masque les montants. Ils sont masqués au départ : toute personne qui passe devant l’écran peut lire le widget. Aucun nom de débiteur n’y figure.',
+              'L’épingle garde le widget devant les autres fenêtres, ou le laisse passer derrière.',
+              'Les chiffres se mettent à jour chaque minute. Le widget disparaît quand Legarec se verrouille ou se ferme.',
+            ],
+          },
+        ],
+      },
+      {
         id: 'theme',
         title: 'Choisir le thème clair ou sombre',
         blocks: [
