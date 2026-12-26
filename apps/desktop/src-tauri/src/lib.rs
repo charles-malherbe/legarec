@@ -106,6 +106,7 @@ pub fn run() {
             commands::toggle_quiet,
             commands::toggle_startup,
             commands::lock_after,
+            commands::widget,
             update::check_update,
             update::download_update,
             update::install_update,

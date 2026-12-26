@@ -5,7 +5,7 @@ import { linkNow, onLink } from '../native/transport';
 export const AboutContext = createContext<About>({
   version: '',
   mac: false,
-  preferences: { doNotDisturb: false, startup: false, lockAfter: 30, locksWithComputer: true },
+  preferences: { doNotDisturb: false, startup: false, lockAfter: 30, locksWithComputer: true, widget: false, widgetOnTop: true, widgetAmounts: false },
   identifier: null,
   signedIn: false,
 });

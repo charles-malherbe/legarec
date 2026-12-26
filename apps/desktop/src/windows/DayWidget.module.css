@@ -1,0 +1,96 @@
+.root {
+  --target: 28px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
+.root p {
+  margin: 0;
+}
+/* The window moves by its head. */
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
+  border-bottom: 1px solid var(--border);
+}
+.title {
+  flex: 1;
+  margin: 0 0 0 var(--sp-2);
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+.month {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3h) var(--sp-4);
+}
+.month strong {
+  font-size: var(--fs-xl);
+  font-variant-numeric: tabular-nums;
+}
+.more,
+.foot {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-2);
+  margin: var(--sp-1) 0 0;
+}
+.facts dt {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.todo {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  border-block: 1px solid var(--border);
+  background: var(--border);
+}
+.todo button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-0h);
+  padding: var(--sp-2h) var(--sp-3);
+  border: 0;
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-xs);
+  text-align: left;
+}
+/* Five of them for who validates no deposit: the last one takes the place left. */
+.todo button:last-child:nth-child(5) {
+  grid-column: span 2;
+}
+.todo button:hover {
+  background: var(--surface-2);
+}
+.todo strong {
+  color: var(--text);
+  font-size: var(--fs-lg);
+  font-variant-numeric: tabular-nums;
+}
+.todo [data-none] strong {
+  color: var(--text-3);
+  font-weight: 400;
+}
+.foot {
+  padding: var(--sp-2) var(--sp-4);
+}

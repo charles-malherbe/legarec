@@ -379,6 +379,12 @@ pub fn lock_after(app: AppHandle, minutes: u8, with_computer: bool) {
     preferences::lock_after(&app, minutes, with_computer);
 }
 
+/// The widget: open or not, in front of the other windows or not, with its amounts or not.
+#[tauri::command]
+pub fn widget(app: AppHandle, shown: bool, on_top: bool, amounts: bool) {
+    preferences::widget(&app, shown, on_top, amounts);
+}
+
 /// The menu of a right click, that of the system: on a text, in a field, or on a case.
 #[tauri::command]
 pub fn context_menu(window: WebviewWindow, kind: String, key: Option<String>) {

@@ -1,5 +1,5 @@
 import { use, useEffect, useState } from 'react';
-import { onNative } from '../native/bridge';
+import { native, onNative } from '../native/bridge';
 import { AboutContext, useCall, useLink, usePreferences } from './about';
 import { PhoneSettings } from './PhoneSettings';
 import css from './StatusBar.module.css';
@@ -11,7 +11,8 @@ const clock = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-dig
 export function StatusBar({ extension, presence }: { extension: string | null; presence: keyof typeof PRESENCE }) {
   const { version } = use(AboutContext);
   const { online, at } = useLink();
-  const { doNotDisturb } = usePreferences();
+  const preferences = usePreferences();
+  const { doNotDisturb, widget } = preferences;
   const call = useCall();
   const [settings, setSettings] = useState(false);
   useEffect(() => onNative<string>('do', (action) => action === 'phone' && setSettings(true)), []);
@@ -31,6 +32,14 @@ export function StatusBar({ extension, presence }: { extension: string | null; p
         {extension ? `3CX · poste ${extension} · ${line[1]}` : `3CX · ${line[1]}`}
       </button>
       {settings && <PhoneSettings onClose={() => setSettings(false)} />}
+      <button
+        type="button"
+        className={css.item}
+        title="Une petite fenêtre avec les chiffres du jour"
+        onClick={() => native.widget({ ...preferences, widget: !widget })}
+      >
+        {widget ? 'Fermer le widget' : 'Ouvrir le widget'}
+      </button>
       <span className={css.space} />
       {at !== null && <span className={css.item}>Mis à jour à {clock.format(at)}</span>}
       <span className={css.item}>Version {version}</span>

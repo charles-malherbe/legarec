@@ -21,6 +21,10 @@ async function screenOf(label: string): Promise<Screen> {
     const { CallWindow } = await import('./windows/CallWindow');
     return () => <CallWindow />;
   }
+  if (label === 'widget') {
+    const { DayWidget } = await import('./windows/DayWidget');
+    return (about) => <DayWidget about={about} />;
+  }
   const [{ PortalWindow }, { loadPageAt }] = await Promise.all([import('./windows/PortalWindow'), import('@legarec/espace/src/app/App')]);
   await loadPageAt(window.location.pathname);
   return (about) => <PortalWindow about={about} detached={label !== 'main'} />;
@@ -45,7 +49,7 @@ function Drawn({ children }: { children: ReactNode }) {
 async function start() {
   if (import.meta.env.DEV && !('__TAURI_INTERNALS__' in window)) await (await import('./dev/simulation')).simulate();
   const { label } = appWindow();
-  const small = label === 'recherche' || label === 'appel';
+  const small = ['recherche', 'appel', 'widget'].includes(label);
   const screen = screenOf(label);
   const first = small ? [] : firstQuestions();
   const about = await native.about();

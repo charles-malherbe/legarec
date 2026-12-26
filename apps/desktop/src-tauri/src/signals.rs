@@ -228,6 +228,7 @@ pub fn close(app: &AppHandle) {
     for label in [windows::CALL, windows::SEARCH] {
         windows::hide(app, label);
     }
+    windows::close_widget(app);
 }
 
 /// The reminders of the day on the icon: the Dock and the menu bar of macOS, the taskbar of Windows.
