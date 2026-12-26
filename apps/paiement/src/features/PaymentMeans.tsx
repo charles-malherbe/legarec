@@ -1,6 +1,6 @@
 import { bicText, formatCents, ibanText, isPlaceholder, transferQrText, type PaymentInfo } from '@legarec/contracts';
 import { ApiError, download, saveFile } from '@legarec/platform';
-import { Bouton, Onglets, useToast } from '@legarec/ui';
+import { Bouton, Faits, Onglets, useToast } from '@legarec/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import css from '../app/Debtor.module.css';
@@ -76,24 +76,14 @@ export function PaymentMeans({ payment, cents }: { payment: PaymentInfo; cents?:
       />
       {means === 'transfer' ? (
         <>
-          <dl className={css.facts}>
-            <div>
-              <dt>Bénéficiaire</dt>
-              <dd>{payment.beneficiary}</dd>
-            </div>
-            <div>
-              <dt>IBAN</dt>
-              <dd>{shown(payment.iban, ibanText)}</dd>
-            </div>
-            <div>
-              <dt>BIC</dt>
-              <dd>{shown(payment.bic, bicText)}</dd>
-            </div>
-            <div>
-              <dt>Référence à indiquer (obligatoire)</dt>
-              <dd>{reference}</dd>
-            </div>
-          </dl>
+          <Faits
+            items={[
+              ['Bénéficiaire', payment.beneficiary],
+              ['IBAN', shown(payment.iban, ibanText)],
+              ['BIC', shown(payment.bic, bicText)],
+              ['Référence à indiquer (obligatoire)', reference],
+            ]}
+          />
           <div className={css.inline}>
             <Bouton variant="secondary" size="sm" icon="copy" label="Copier l’IBAN" onPress={() => void copy(payment.iban, 'IBAN copié.')} />
             {payment.reference && (
@@ -119,20 +109,13 @@ export function PaymentMeans({ payment, cents }: { payment: PaymentInfo; cents?:
         </>
       ) : (
         <>
-          <dl className={css.facts}>
-            <div>
-              <dt>À l’ordre de</dt>
-              <dd>{payment.chequeOrder}</dd>
-            </div>
-            <div>
-              <dt>À envoyer à</dt>
-              <dd>{payment.chequeAddress}</dd>
-            </div>
-            <div>
-              <dt>Au dos du chèque (obligatoire)</dt>
-              <dd>{reference}</dd>
-            </div>
-          </dl>
+          <Faits
+            items={[
+              ['À l’ordre de', payment.chequeOrder],
+              ['À envoyer à', payment.chequeAddress],
+              ['Au dos du chèque (obligatoire)', reference],
+            ]}
+          />
           <p className={css.hint}>Le dossier est mis à jour après l’encaissement du chèque.</p>
         </>
       )}

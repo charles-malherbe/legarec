@@ -1,7 +1,7 @@
 import { formatCents, formatDate, PLAN_CONSENT, planSignatureCodeSent, type DebtorCase } from '@legarec/contracts';
 import { ApiError } from '@legarec/platform';
 import { useState } from 'react';
-import { Alerte, Badge, Bouton, Champ, ChampCode, EtatListe, Tableau, useConfirm, useToast, type Tone } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, ChampCode, ElementListe, EtatListe, ListeElements, Tableau, type Tone, useConfirm, useToast } from '@legarec/ui';
 import { useNavigate } from 'react-router';
 import css from '../app/Debtor.module.css';
 import { useChange } from '../app/data';
@@ -73,44 +73,42 @@ export function PlanPage() {
         )}
       </section>
       <aside className={css.stack}>
-        <section aria-labelledby="hist-titre" className={css.panel}>
-          <h2 id="hist-titre">Mes paiements</h2>
+        <Carte region padding="none" title="Mes paiements">
           {item.payments.length === 0 ? (
-            <p>Aucun paiement reçu.</p>
+            <EtatListe compact kind="empty" title="Aucun paiement reçu" />
           ) : (
-            <ul className={css.list}>
+            <ListeElements dense>
               {item.payments.map((payment) => (
-                <li key={payment.id} style={{ flexWrap: 'wrap' }}>
-                  <span className={css.text}>
-                    {euros(payment.amount)}
-                    <small>
-                      {formatDate(payment.date)} · {payment.method === 'TRANSFER' ? 'Virement' : 'Chèque'}
-                    </small>
-                  </span>
-                  {payment.receiptId ? (
-                    <Voir
-                      path={`/debtor/cases/${item.id}/receipts/${payment.receiptId}/file`}
-                      label={`la quittance de ${euros(payment.amount)}`}
-                      disabled={!payment.receiptFile}
-                    >
-                      <Bouton
-                        variant="link"
-                        size="sm"
-                        label="Quittance"
-                        ariaLabel={`Quittance de ${euros(payment.amount)}`}
+                <ElementListe
+                  key={payment.id}
+                  title={euros(payment.amount)}
+                  description={`${formatDate(payment.date)} · ${payment.method === 'TRANSFER' ? 'Virement' : 'Chèque'}`}
+                  actions={
+                    payment.receiptId ? (
+                      <Voir
+                        path={`/debtor/cases/${item.id}/receipts/${payment.receiptId}/file`}
+                        label={`la quittance de ${euros(payment.amount)}`}
                         disabled={!payment.receiptFile}
-                        title={payment.receiptFile ? undefined : 'Quittance en préparation'}
-                        onPress={() => void save(`/debtor/cases/${item.id}/receipts/${payment.receiptId}/file`)}
-                      />
-                    </Voir>
-                  ) : (
-                    <Badge label="En attente" tone="neutral" />
-                  )}
-                </li>
+                      >
+                        <Bouton
+                          variant="link"
+                          size="sm"
+                          label="Quittance"
+                          ariaLabel={`Quittance de ${euros(payment.amount)}`}
+                          disabled={!payment.receiptFile}
+                          title={payment.receiptFile ? undefined : 'Quittance en préparation'}
+                          onPress={() => void save(`/debtor/cases/${item.id}/receipts/${payment.receiptId}/file`)}
+                        />
+                      </Voir>
+                    ) : (
+                      <Badge label="En attente" tone="neutral" />
+                    )
+                  }
+                />
               ))}
-            </ul>
+            </ListeElements>
           )}
-        </section>
+        </Carte>
       </aside>
     </div>
   );

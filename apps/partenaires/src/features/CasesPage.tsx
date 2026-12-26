@@ -14,7 +14,7 @@ import {
   type PortalStatus,
 } from '@legarec/contracts';
 import { saveFile } from '@legarec/platform';
-import { Alerte, Badge, Bouton, EtatListe, Identifiant, Tableau, usePages, type Tone, PageHeader, BoutonLibre } from '@legarec/ui';
+import { Alerte, Badge, Bouton, BoutonLibre, Chronologie, EtatListe, Faits, Identifiant, PageHeader, Tableau, type Tone, usePages } from '@legarec/ui';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import css from '../app/Portal.module.css';
@@ -205,28 +205,22 @@ export function CasesPage() {
                   </span>
                 </div>
                 {current.insolvency && <InsolvencyNotice insolvency={current.insolvency} />}
-                <dl className={css.facts}>
-                  <div>
-                    <dt>Confié</dt>
-                    <dd>{formatExact(current.entrusted)}</dd>
-                  </div>
-                  <div>
-                    <dt>Recouvré</dt>
-                    <dd>{formatExact(current.recovered)}</dd>
-                  </div>
-                </dl>
+                <Faits
+                  items={[
+                    ['Confié', formatExact(current.entrusted)],
+                    ['Recouvré', formatExact(current.recovered)],
+                  ]}
+                />
                 {current.plan && <CasePlan plan={current.plan} />}
                 {current.signedPlan && <SignedPlan signedPlan={current.signedPlan} />}
                 <h2>Actions menées</h2>
-                <ol className={css.steps}>
-                  {current.steps.map((step, index) => (
-                    <li key={index}>
-                      {step.title}
-                      {step.note && <p className={css.note}>{step.note}</p>}
-                      <small>{step.date}</small>
-                    </li>
-                  ))}
-                </ol>
+                <Chronologie
+                  items={current.steps.map((step, index) => ({
+                    id: String(index),
+                    title: step.title,
+                    lines: [step.note && <span className={css.note}>{step.note}</span>, step.date],
+                  }))}
+                />
                 <Bouton
                   variant="secondary"
                   label="Nous écrire à propos de ce dossier"
