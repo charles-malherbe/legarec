@@ -52,16 +52,15 @@ describe('the widget (26/12/2026)', () => {
     expect(container.textContent).not.toMatch(/Bâtiplus|SAS|SARL/u);
   });
 
-  it('says whose figures they are, as the API gives them', async () => {
-    const { unmount } = render(<DayWidget about={about} />);
-    const own = (await screen.findByRole('heading')).textContent;
-    await screen.findByRole('region');
-    expect(['Mon équipe', 'Mes dossiers']).toContain(screen.getByRole('heading').textContent);
-    unmount();
-    setAccount('mr');
+  it.each([
+    ['ad', 'Le cabinet', true],
+    ['cl', 'Mon équipe', true],
+    ['hb', 'Mes dossiers', false],
+  ])('says whose figures they are, as the API gives them (%s)', async (account, title, validates) => {
+    setAccount(account);
     render(<DayWidget about={about} />);
-    await screen.findByRole('region');
-    expect(screen.getByRole('heading').textContent).not.toBe(own);
+    expect(await screen.findByRole('heading', { name: title })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Dépôts à valider/u }) !== null).toBe(validates);
   });
 
   it('asks in the background: a widget left open keeps no session alive', async () => {
