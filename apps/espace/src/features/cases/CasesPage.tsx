@@ -416,37 +416,32 @@ export function CasesPage() {
               sortValue: (row) => row.name,
               render: (row) => (
                 <span className={layout.text}>
-                  {/* Beside the name, not under it: one height for every row. */}
-                  <span className={layout.inline}>
-                    <Link
-                      to={`/debiteurs/${row.id}`}
-                      className={layout.strong}
-                      {...(CasePane && {
-                        // The mouse chooses the row, the keyboard opens its page (a click it makes counts none).
-                        onClick: (event: MouseEvent) => {
-                          if (event.detail === 0 || event.ctrlKey || event.metaKey || !hasCasePane()) return;
-                          event.preventDefault();
-                          setChosenId(row.id);
-                        },
-                        onFocus: () => setChosenId(row.id),
-                      })}
-                    >
-                      {debtorName(row)}
-                    </Link>
-                    {row.companyCeased && <Badge label="Entreprise cessée" tone="danger" layout={{ marginBlock: 'calc(-1 * var(--sp-1))' }} />}
-                  </span>
+                  <Link
+                    to={`/debiteurs/${row.id}`}
+                    className={layout.strong}
+                    {...(CasePane && {
+                      // The mouse chooses the row, the keyboard opens its page (a click it makes counts none).
+                      onClick: (event: MouseEvent) => {
+                        if (event.detail === 0 || event.ctrlKey || event.metaKey || !hasCasePane()) return;
+                        event.preventDefault();
+                        setChosenId(row.id);
+                      },
+                      onFocus: () => setChosenId(row.id),
+                    })}
+                  >
+                    {debtorName(row)}
+                  </Link>
                   {/* The name, then the SIRET; the number of the case for a person, or while the SIRET is missing (26/12/2026). */}
                   {CasePane ? (
                     <span className={layout.hint}>
                       <TexteIdentifiants text={caseLabel(row.identifier, row.reference)} /> · {row.invoicesLabel}
                     </span>
                   ) : (
-                    <>
-                      <span className={layout.hint}>
-                        <TexteIdentifiants text={caseLabel(row.identifier, row.reference)} />
-                      </span>
-                      {caseLabel(row.identifier, '') === '' && <span className={layout.hint}>{row.identifier}</span>}
-                    </>
+                    <span className={layout.hint}>
+                      <TexteIdentifiants text={caseLabel(row.identifier, row.reference)} />
+                      {/* On the same line, so the row of a person is no higher than the others (26/12/2026). */}
+                      {caseLabel(row.identifier, '') === '' && row.identifier && ` · ${row.identifier}`}
+                    </span>
                   )}
                   {/* Said only when the blanks are looked for (23/12/2026): the list stays as light as it was. */}
                   {missing && row.missing.length > 0 && (
@@ -484,7 +479,17 @@ export function CasesPage() {
                 </span>
               ),
             },
-            { key: 'status', label: 'Statut', render: (row) => <Badge label={row.statusLabel} tone={STATUS_TONE[row.status]} /> },
+            {
+              key: 'status',
+              label: 'Statut',
+              // A company that ceased is said here, not under the name: beside the status, so no row gets higher for it (26/12/2026).
+              render: (row) => (
+                <span style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--sp-1)' }}>
+                  <Badge label={row.statusLabel} tone={STATUS_TONE[row.status]} />
+                  {row.companyCeased && <Badge label="Entreprise cessée" tone="danger" />}
+                </span>
+              ),
+            },
             ...(CasePane
               ? []
               : [

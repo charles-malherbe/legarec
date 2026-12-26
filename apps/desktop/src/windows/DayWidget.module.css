@@ -1,9 +1,6 @@
+/* The navy bar of the application, then white tiles on a light grey (natif.css). */
 .root {
   --target: 28px;
-  /* A true light grey: those of the theme lean to blue. */
-  --ground: color-mix(in srgb, var(--surface) 93%, var(--text));
-  /* The lines on it, where those of the white pages would not be seen. */
-  --line: color-mix(in srgb, var(--border-strong) 45%, var(--ground));
   box-sizing: border-box;
   overflow: hidden;
   border: 1px solid var(--border-strong);
@@ -16,28 +13,61 @@
   margin: 0;
 }
 /* The window moves by its head. */
-.head {
+.root .head {
   display: flex;
   align-items: center;
-  gap: var(--sp-1);
-  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
-  border-bottom: 1px solid var(--line);
+  gap: var(--sp-0h);
+  padding: var(--sp-1h) var(--sp-1h) var(--sp-1h) var(--sp-3h);
+  border: 0;
+  background: var(--brand-marine);
+  color: var(--on-dark);
 }
-.title {
+:global(:root) .root .title {
   flex: 1;
   margin: 0 0 0 var(--sp-2);
+  color: var(--on-dark);
   font-size: var(--fs-base);
   font-weight: 600;
+}
+.tool {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-xs);
+  height: var(--control-xs);
+  border-radius: var(--r-sm);
+  color: var(--on-dark-2);
+}
+.tool:hover {
+  background: var(--veil-18);
+  color: var(--on-dark);
+}
+.tool[aria-pressed='true'] {
+  background: var(--veil-18);
+  color: var(--on-dark);
+}
+.month,
+.todo button {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
 }
 .month {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  padding: var(--sp-3h) var(--sp-4);
+  margin: var(--sp-2) var(--sp-2) 0;
+  padding: var(--sp-3);
 }
-.month strong {
-  font-size: var(--fs-xl);
+.figure {
+  color: var(--text-2);
+}
+.figure strong {
+  color: var(--marine-text);
+  font-size: var(--fs-2xl);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
 }
 .more,
 .foot {
@@ -49,6 +79,8 @@
   grid-template-columns: repeat(3, 1fr);
   gap: var(--sp-2);
   margin: var(--sp-1) 0 0;
+  padding-top: var(--sp-2h);
+  border-top: 1px solid var(--line);
 }
 .facts dt {
   color: var(--text-2);
@@ -56,24 +88,27 @@
 }
 .facts dd {
   margin: 0;
+  font-size: var(--fs-base);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+.facts [data-late] dd {
+  color: var(--danger-fg);
 }
 .todo {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 1px;
-  border-block: 1px solid var(--line);
-  background: var(--line);
+  gap: var(--sp-1h);
+  padding: var(--sp-1h) var(--sp-2) 0;
 }
+/* Its picture and its number on one line, its name under them. */
 .todo button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sp-0h);
-  padding: var(--sp-2h) var(--sp-3);
-  border: 0;
-  background: var(--ground);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  align-items: center;
+  gap: var(--sp-1h);
+  padding: var(--sp-2);
   color: var(--text-2);
   font: inherit;
   font-size: var(--fs-xs);
@@ -84,21 +119,31 @@
   grid-column: span 2;
 }
 .todo button:hover {
-  background: var(--surface);
+  border-color: var(--border-strong);
+  filter: none;
+}
+.mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--sp-6);
+  height: var(--sp-6);
+  border-radius: var(--r-sm);
+  background: var(--t-bg);
+  color: var(--t-fg);
 }
 .todo strong {
   color: var(--text);
-  font-size: var(--fs-lg);
+  font-size: var(--fs-md);
   font-variant-numeric: tabular-nums;
+}
+.label {
+  grid-column: 1 / -1;
 }
 .todo [data-none] strong {
   color: var(--text-2);
   font-weight: 400;
 }
 .foot {
-  padding: var(--sp-2) var(--sp-4);
-}
-/* The empty part of the bar is this same light grey elsewhere. */
-.month :global([role='progressbar']) {
-  background: var(--line);
+  padding: var(--sp-2) var(--sp-3h);
 }

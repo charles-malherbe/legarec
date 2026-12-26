@@ -15,7 +15,7 @@ export function NoticeCard({ notice, onClose }: { notice: Notice; onClose: () =>
     onClose();
   };
   return (
-    <article className={css.card} aria-label={`${kind.label} : ${notice.title}`}>
+    <article className={`${tones.tone} ${css.card}`} data-tone={kind.tone} aria-label={`${kind.label} : ${notice.title}`}>
       <span aria-hidden className={`${tones.tone} ${css.mark}`} data-tone={kind.tone}>
         <Icone icon={kind.icon} size={18} />
       </span>

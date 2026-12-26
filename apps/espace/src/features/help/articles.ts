@@ -340,7 +340,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Quand vous regardez Legarec, une nouvelle notification s’affiche en bas à droite de sa fenêtre. Sinon, c’est un bandeau de Windows ou de macOS, gardé dans son centre de notifications.',
               'Chaque notification propose « Ouvrir » (ou « Ouvrir le dossier »), « Marquer comme lue » et « Plus tard ». Sur Mac, ces choix sont dans son menu « Options ». Ouvrir une notification la marque comme lue partout ; sur Windows, une notification lue ailleurs disparaît.',
-              'La cloche, en haut à droite, ouvre le centre de notifications de Legarec : les non lues ont un trait bleu et un texte gras. Cliquez sur une ligne pour l’ouvrir.',
+              'La cloche, en haut à droite, ouvre le centre de notifications de Legarec : les non lues ont un trait de la couleur de leur sujet et un texte gras. Cliquez sur une ligne pour l’ouvrir.',
               '« Ne pas déranger », dans ce centre, dure 1 heure, jusqu’au lendemain à 8:00, ou jusqu’à ce que vous cliquiez sur « Reprendre ». Les notifications sont alors rangées sans bandeau ni son. Il en va de même pendant un appel.',
               'Dans [Mon compte › Notifications](/compte?onglet=notifications), la carte « Sur cet ordinateur » règle chaque sujet : « Bandeau », « Sans bandeau » ou « Cloche seulement ». Vous y réglez aussi le son, la durée de « Plus tard » et l’affichage des noms et des montants, utile sur un écran partagé.',
               'Rien ne s’affiche ? Cliquez sur « Essayer » dans cette carte. Sur Windows, elle vous prévient si les notifications de Legarec sont bloquées, et ouvre le bon réglage.',
@@ -670,7 +670,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'espace-debiteur'],
-    updated: '17/12/2026',
+    updated: '26/12/2026',
   },
   // Dossiers
   {
@@ -721,7 +721,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Pour une société, la carte se remplit à l’ouverture du dossier. Pour un entrepreneur individuel, dont le numéro désigne une personne, cliquez sur « Chercher dans le répertoire Sirene ».',
               'Legarec garde aussi ces informations pour chaque entreprise débitrice dont un dossier est ouvert, et pour chaque créancier : il les relit tous les mois, avec le SIREN seul. Si le registre ne répond pas à l’ouverture du dossier, la carte montre la dernière lecture, avec sa date. Rien de ce que vous avez saisi n’est remplacé.',
-              'Une entreprise cessée porte « Entreprise cessée » dans la liste des débiteurs et sur la page du créancier. Rien n’est bloqué : à vous de décider de la suite.',
+              'Une entreprise cessée porte « Entreprise cessée » dans la colonne « Statut » de la liste des débiteurs et sur la page du créancier. Rien n’est bloqué : à vous de décider de la suite.',
               'La page d’un créancier, section « Convention et contacts », montre la même carte, sans la direction.',
               'Les particuliers et les entrepreneurs individuels débiteurs ne sont jamais interrogés ainsi ; les dates de naissance publiées par le registre ne sont ni lues ni gardées.',
               '« Entreprise cessée » ou « Établissement fermé » : vérifiez une éventuelle procédure avant toute relance.',

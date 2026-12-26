@@ -765,9 +765,7 @@ function Workspace({
                     aside={<strong className={layout.num}>{formatCents(item.amount, { decimals: 'never' })}</strong>}
                   >
                     <span className={layout.muted}>{companyName(item.creditor)}</span>
-                    <span className={`${layout.muted} ${layout.oneLine}`} title={item.reason}>
-                      {item.reason}
-                    </span>
+                    <span className={layout.muted}>{item.reason}</span>
                     <span className={`${layout.between} ${css.when}`}>
                       <span className={layout.inline}>
                         <Badge label={KIND[item.kind].label} tone={KIND[item.kind].tone} />

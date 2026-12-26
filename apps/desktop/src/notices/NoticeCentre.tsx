@@ -97,7 +97,7 @@ function Row({ item, onMark, onClose }: { item: NotificationItem; onMark: (ids: 
   const kind = NOTIFICATION_KINDS[item.kind];
   const turn = item.unread ? 'Marquer comme lue' : 'Marquer comme non lue';
   return (
-    <li className={css.row} data-unread={item.unread || undefined}>
+    <li className={`${tones.tone} ${css.row}`} data-tone={kind.tone} data-unread={item.unread || undefined}>
       <Link
         to={item.href}
         onClick={() => {
