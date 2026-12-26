@@ -7,8 +7,6 @@
   align-items: center;
   justify-content: center;
   padding: var(--sp-4);
-  background: var(--overlay);
-  animation: veil 0.16s ease-out;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -21,11 +19,6 @@
   box-shadow: var(--shadow-lg);
   color: var(--text);
   animation: in 0.16s ease-out;
-}
-@keyframes veil {
-  from {
-    opacity: 0;
-  }
 }
 @keyframes up {
   from {
@@ -153,7 +146,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .overlay,
   .dialog.dialog {
     animation: none;
   }

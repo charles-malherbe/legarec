@@ -18,6 +18,8 @@
   --brand-marine: #002b74;
   --brand-or: #fcbe03;
   --brand-blanc: #ffffff;
+  /* The veil behind every window (26/12/2026): lighter than `--overlay`, the page stays readable. */
+  --voile: color-mix(in srgb, var(--overlay) 70%, transparent);
 }
 /* Palette harmonised with the logo (request of the user, 18/12/2026; DECISIONS.md): the tones of the mockup were generic
    (emerald, amber, rose, sky); they now share the logo's navy, gold and slate. Each text colour keeps 4.5:1 or more on

@@ -7,8 +7,6 @@
   align-items: center;
   justify-content: center;
   padding: var(--sp-4);
-  background: var(--overlay);
-  animation: veil 0.16s ease-out;
 }
 .dialog {
   display: flex;
@@ -28,11 +26,6 @@
 }
 .dialog[data-size='compact'] {
   max-width: 480px;
-}
-@keyframes veil {
-  from {
-    opacity: 0;
-  }
 }
 @keyframes up {
   from {
@@ -110,7 +103,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .overlay,
   .dialog.dialog {
     animation: none;
   }
