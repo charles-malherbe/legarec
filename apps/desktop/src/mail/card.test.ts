@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MailAccount } from '../native/bridge';
-import { cardHtml, cardText, messageHtml, NEW_CARD, readsOnWhite, siteUrl } from './card';
+import { cardHtml, cardText, messageHtml, NEW_CARD, readsOnWhite } from './card';
 
 /** The head of a PNG of 320 × 100: what its size is read from. */
 const LOGO = `data:image/png;base64,${btoa('\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\x01\x40\0\0\0\x64')}`;
@@ -11,9 +11,8 @@ const card = {
   phone: '+33 6 39 98 12 34',
   extension: '12',
   postal: '20 avenue de Segur, 75007 Paris',
-  site: 'www.exemple.fr',
 };
-const words = 'Camille LAURENT\nTrésorière\nTél. 06 39 98 12 34, poste 12\nmoi@exemple.fr\n20 avenue de Segur, 75007 Paris\nwww.exemple.fr';
+const words = 'Camille LAURENT\nTrésorière\nTél. 06 39 98 12 34, poste 12\nmoi@exemple.fr\n20 avenue de Segur, 75007 Paris';
 const account = (more: Partial<MailAccount> = {}): MailAccount => ({
   ...who,
   imap: 'imap.exemple.fr',
@@ -41,23 +40,25 @@ describe('the signature with a logo and colours', () => {
       'Tél. <a href="tel:+33639981234" style="color:#112233;text-decoration:none">06 39 98 12 34</a>, poste 12',
       'href="mailto:moi@exemple.fr"',
       '<div style="">20 avenue de Segur, 75007 Paris</div>',
-      'href="https://www.exemple.fr/"',
     ])
       expect(html).toContain(part);
     expect(cardHtml(who, NEW_CARD, null)).not.toContain('<img');
   });
 
-  it('never lets what is typed become a tag, nor a link that is not a page', () => {
-    const html = cardHtml({ ...who, lastName: '<img src=x>' }, { ...card, role: '"><script>', site: 'javascript:alert(1)' }, null);
-    expect(html).not.toMatch(/<img|<script|javascript/u);
-    expect(['www.exemple.fr', 'http://exemple.fr/a', 'javascript:alert(1)', 'exemple', 'a b.fr', 'moi@exemple.fr'].map(siteUrl)).toEqual([
-      'https://www.exemple.fr/',
-      'http://exemple.fr/a',
-      null,
-      null,
-      null,
-      null,
-    ]);
+  it('never lets what is typed become a tag', () => {
+    const html = cardHtml({ ...who, lastName: '<img src=x>' }, { ...card, role: '"><script>' }, null);
+    expect(html).not.toMatch(/<img|<script/u);
+  });
+
+  it('is the one signature of the firm for its addresses, its emblem inside the message', () => {
+    const firm = { ...who, address: 'cl@legarec.fr' };
+    const signature = cardText(firm, card);
+    expect(signature).toMatch(
+      /^Camille LAURENT\nTrésorière\nTél\. 06 39 98 12 34, poste 12\ncl@legarec\.fr\n20 avenue de Segur, 75007 Paris\n\nCe message est confidentiel/u,
+    );
+    const html = messageHtml(`Bonjour\n\n${signature}`, account({ ...firm, signature }))!;
+    expect(html).toMatch(/<a href="https:\/\/www\.legarec\.fr"[^>]*><img src="cid:logo@legarec"/u);
+    expect(html.replace(/<[^>]*>/gu, ' ')).not.toContain('www');
   });
 
   it('is drawn in the message in place of its words, unless they were changed', () => {

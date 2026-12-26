@@ -1,4 +1,6 @@
+import { firmSignatureHtml } from '@legarec/contracts';
 import { ConfirmProvider, ToastProvider } from '@legarec/ui';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,11 +15,13 @@ vi.mock('@tauri-apps/api/core', async () => ({ invoke: (await import('../testing
 const asked = (command: string) => commands.filter((call) => call.command === command).map((call) => call.args);
 const show = () =>
   render(
-    <ToastProvider>
-      <ConfirmProvider>
-        <OwnMailbox />
-      </ConfirmProvider>
-    </ToastProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <ToastProvider>
+        <ConfirmProvider>
+          <OwnMailbox />
+        </ConfirmProvider>
+      </ToastProvider>
+    </QueryClientProvider>,
   );
 const good = { imap: null, smtp: null };
 /** As the register answers. */
@@ -303,9 +307,9 @@ describe('the personal mailbox', () => {
     expect(window.getByRole('button', { name: 'Enregistrer la signature' })).toBeDisabled();
     await userEvent.type(window.getByLabelText(/^Téléphone/), '981234');
     await userEvent.type(window.getByLabelText(/^Poste/), 'n° 12');
-    // No site but for the firm: where they are, as the register says it.
+    // Where they are, as the register says it; no site.
     expect(window.queryByLabelText(/^Site web/)).toBeNull();
-    await userEvent.type(window.getByLabelText(/^SIREN/), '110002011');
+    await userEvent.type(window.getByLabelText(/^SIREN/), '130025266');
     expect(window.getByText(/^Ce SIREN n’est pas valide/)).toBeVisible();
     await userEvent.clear(window.getByLabelText(/^SIREN/));
     await userEvent.type(window.getByLabelText(/^SIREN/), '130025265');
@@ -313,7 +317,7 @@ describe('the personal mailbox', () => {
     await userEvent.click(window.getByRole('button', { name: 'Chercher dans le répertoire Sirene' }));
     await userEvent.click(await window.findByRole('button', { name: /^Reprendre cette adresse/ }));
     register.mockRestore();
-    expect(window.getByLabelText(/^Adresse(?! e-mail)/)).toHaveValue('20 avenue de Segur, 75007 Paris');
+    expect(window.getByLabelText(/^Adresse(?! e-mail)/)).toHaveValue('20 Avenue de Segur, 75007 Paris');
     await userEvent.clear(window.getByRole('textbox', { name: 'Couleur principale' }));
     await userEvent.type(window.getByRole('textbox', { name: 'Couleur principale' }), 'fcbe03');
     expect(window.getByText(/^Trop claire/)).toBeVisible();
@@ -323,7 +327,7 @@ describe('the personal mailbox', () => {
     expect(await window.findByText('Logo non ajouté')).toBeVisible();
     await userEvent.click(window.getByRole('button', { name: 'Enregistrer la signature' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    const signature = 'Camille LAURENT\nTél. 06 39 98 12 34, poste 12\nmoi@exemple.fr\n20 avenue de Segur, 75007 Paris';
+    const signature = 'Camille LAURENT\nTél. 06 39 98 12 34, poste 12\nmoi@exemple.fr\n20 Avenue de Segur, 75007 Paris';
     expect(asked('mail_change')).toMatchObject([
       { address: 'moi@exemple.fr', change: { signature, card: { extension: '12', main: '#FCBE03', accent: '#FCBE03' }, logo: null, password: null } },
     ]);
@@ -343,26 +347,56 @@ describe('the personal mailbox', () => {
     expect(asked('mail_send')).toMatchObject([{ outgoing: { text: `À midi.\n\n${signature}`, html: expect.stringContaining('À midi.<br><br><table') } }]);
   });
 
-  it('begins the signature of an address of the firm with its emblem, which can be taken away', async () => {
+  it('signs an address of the firm with its one model, filled in with what the firm knows', async () => {
+    const answer = { drafts: [], automatic: [], templates: [], subjectAi: false, syncedMinutesAgo: null, syncedAt: null, threads: [], total: 0 };
+    const sender = { name: 'Camille LAURENT', address: 'cl@legarec.fr', roleLabel: 'Gestionnaire', phone: '01 87 88 02 98', extension: '101' };
+    const mailbox = {
+      ...answer,
+      sender: { ...sender, firmAddress: '42 rue Monge, 75005 Paris', website: 'www.legarec.fr', sentThisHour: 0, hourlyQuota: 180 },
+      folders: { inbox: 0, drafts: 0, automatic: 0 },
+      stats: { unread: 0, todo: 0, delay: '', automatic: 0 },
+    };
+    const register = vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(Response.json(mailbox)));
+    const onSave = vi.fn(() => Promise.resolve(true));
     render(
-      <SignatureWindow
-        address="cl@legarec.fr"
-        start={{ name: { firstName: 'Camille', lastName: 'LAURENT' }, card: null, logo: null }}
-        onSave={vi.fn()}
-        onClose={vi.fn()}
-      />,
+      <QueryClientProvider client={new QueryClient()}>
+        <SignatureWindow
+          address="cl@legarec.fr"
+          start={{ name: { firstName: 'Camille', lastName: 'LAURENT' }, card: null, logo: null }}
+          onSave={onSave}
+          onClose={vi.fn()}
+        />
+      </QueryClientProvider>,
     );
     const seen = () => screen.getByTitle<HTMLIFrameElement>('Aperçu de la signature').srcdoc;
-    expect(seen()).toContain('<img src="data:image/png;base64,');
-    await userEvent.click(screen.getByRole('button', { name: 'Retirer le logo' }));
-    expect(seen()).not.toContain('<img');
-    expect(screen.queryByLabelText(/^SIREN/)).toBeNull();
-    await userEvent.type(screen.getByLabelText(/^Site web/), 'www.legarec.fr');
-    expect(seen()).toContain('href="https://www.legarec.fr/"');
+    await waitFor(() => expect(screen.getByLabelText(/^Adresse(?! e-mail)/)).toHaveValue('42 rue Monge, 75005 Paris'));
+    register.mockRestore();
+    // The very drawing of the e-mails: the emblem opens the site, which is written nowhere.
+    const drawn = (extension: string) =>
+      firmSignatureHtml(
+        {
+          ...sender,
+          name: 'Camille LAURENT',
+          jobTitle: 'Gestionnaire',
+          phoneHref: '+33187880298',
+          extension,
+          email: 'cl@legarec.fr',
+          address: '42 rue Monge, 75005 Paris',
+        },
+        /src="(data:image\/png;base64,[^"]+)"/u.exec(seen())![1],
+      );
+    expect(seen()).toContain(drawn('101'));
+    for (const name of [/^SIREN/, /^Site web/, /^Couleur/, /^Logo/]) expect(screen.queryByLabelText(name)).toBeNull();
+    // What is typed wins over what the firm knows.
+    await userEvent.clear(screen.getByLabelText(/^Poste/));
+    await userEvent.type(screen.getByLabelText(/^Poste/), '102');
+    expect(seen()).toContain(drawn('102'));
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer la signature' }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ card: expect.objectContaining({ extension: '102', role: 'Gestionnaire' }) as unknown }));
   });
 
   it('goes back to a signature in words', async () => {
-    const card = { role: '', phone: '', extension: '', postal: '', site: '', main: '#002B74', accent: '#FCBE03' };
+    const card = { role: '', phone: '', extension: '', postal: '', main: '#002B74', accent: '#FCBE03' };
     answers.mail_accounts = () => [account('moi@exemple.fr', { signature: 'Camille LAURENT\nmoi@exemple.fr', card })];
     show();
     await userEvent.click(await screen.findByRole('button', { name: 'Réglages de la boîte' }));

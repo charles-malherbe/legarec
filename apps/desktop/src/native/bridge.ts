@@ -68,7 +68,6 @@ export interface MailCard {
   /** « 20 avenue de Ségur, 75007 Paris » */
   postal: string;
   /** Of an address of the firm only. */
-  site: string;
   /** « #002B74 » */
   main: string;
   accent: string;

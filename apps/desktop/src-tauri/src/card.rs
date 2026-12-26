@@ -19,7 +19,6 @@ pub struct Card {
     phone: String,
     extension: String,
     postal: String,
-    site: String,
     main: String,
     accent: String,
 }
@@ -39,7 +38,6 @@ impl Card {
             && line(&self.phone, 30)
             && line(&self.extension, 6)
             && line(&self.postal, 160)
-            && line(&self.site, 120)
             && colour(&self.main)
             && colour(&self.accent)
     }
