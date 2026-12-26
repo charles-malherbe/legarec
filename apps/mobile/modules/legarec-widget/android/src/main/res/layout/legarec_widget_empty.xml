@@ -30,6 +30,7 @@
       android:textStyle="bold" />
   </LinearLayout>
   <TextView
+    android:id="@+id/legarec_widget_empty_text"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:text="@string/legarec_widget_open"

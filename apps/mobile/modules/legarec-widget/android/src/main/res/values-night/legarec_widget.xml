@@ -4,6 +4,8 @@
   <color name="legarec_widget_surface">#0F1729</color>
   <color name="legarec_widget_tile">#1A2438</color>
   <color name="legarec_widget_round">#1A2438</color>
+  <color name="legarec_widget_track">#26324A</color>
+  <color name="legarec_widget_success">#6EE7B7</color>
   <color name="legarec_widget_text">#E6ECF5</color>
   <color name="legarec_widget_text_2">#C3CEDD</color>
   <color name="legarec_widget_text_3">#9AA9BD</color>

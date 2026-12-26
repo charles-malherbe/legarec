@@ -1,21 +1,11 @@
 package fr.legarec.widget
 
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /** Below this height, only what waits for the reader first is shown. */
 private const val TALL = 164
@@ -37,17 +27,14 @@ private enum class Count(val key: String, val box: Int, val number: Int, val sai
  */
 class TodayWidget : AppWidgetProvider() {
   /** Placed, the phone started again, and every hour, for the day that ends. */
-  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = draw(context, manager, ids)
+  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = refresh(context, ids)
 
-  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) = draw(context, manager, intArrayOf(id))
+  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) = refresh(context, intArrayOf(id))
 
   companion object {
     private const val AT = "at"
-    private val PARIS = ZoneId.of("Europe/Paris")
-    private val TIME = DateTimeFormatter.ofPattern("HH:mm")
 
     private fun kept(context: Context) = context.getSharedPreferences("legarec.widget", Context.MODE_PRIVATE)
-    private fun name(context: Context) = ComponentName(context, TodayWidget::class.java)
 
     /** A number left out is not shown: who does not decide on the deposits is not told how many wait. */
     fun show(context: Context, counts: Map<String, Int>) {
@@ -62,37 +49,13 @@ class TodayWidget : AppWidgetProvider() {
       refresh(context)
     }
 
-    fun canAdd(context: Context): Boolean = AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported
-
-    /** Android asks the person, who chooses the place. */
-    fun add(context: Context): Boolean = canAdd(context) && AppWidgetManager.getInstance(context).requestPinAppWidget(name(context), null, null)
-
-    private fun refresh(context: Context) {
-      val manager = AppWidgetManager.getInstance(context)
-      draw(context, manager, manager.getAppWidgetIds(name(context)))
-    }
-
-    private fun draw(context: Context, manager: AppWidgetManager, ids: IntArray) = ids.forEach { id ->
-      val views =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-          // The home screen takes the largest one that fits, upright or on its side.
-          RemoteViews(mapOf(SizeF(180f, 110f) to views(context, false), SizeF(180f, TALL.toFloat()) to views(context, true)))
-        } else {
-          views(context, manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) >= TALL)
-        }
-      manager.updateAppWidget(id, views)
-    }
+    private fun refresh(context: Context, ids: IntArray = placed(context, TodayWidget::class.java)) = draw(context, ids, TALL) { tall -> views(context, tall) }
 
     private fun views(context: Context, tall: Boolean): RemoteViews {
       val kept = kept(context)
-      val at = Instant.ofEpochMilli(kept.getLong(AT, 0)).atZone(PARIS)
-      if (at.toLocalDate() != LocalDate.now(PARIS)) {
-        val empty = RemoteViews(context.packageName, R.layout.legarec_widget_empty)
-        empty.setOnClickPendingIntent(android.R.id.background, opening(context, null))
-        return empty
-      }
+      val at = readToday(kept.getLong(AT, 0)) ?: return empty(context)
       val views = RemoteViews(context.packageName, R.layout.legarec_widget)
-      views.setTextViewText(R.id.legarec_widget_time, context.getString(R.string.legarec_widget_read, at.format(TIME)))
+      views.setTextViewText(R.id.legarec_widget_time, said(context, at))
       views.setOnClickPendingIntent(android.R.id.background, opening(context, null))
       views.setOnClickPendingIntent(R.id.legarec_widget_search, opening(context, "recherche"))
       views.setViewVisibility(R.id.legarec_widget_more, if (tall) View.VISIBLE else View.GONE)
@@ -112,19 +75,6 @@ class TodayWidget : AppWidgetProvider() {
         }
       }
       return views
-    }
-
-    /** A page opens as a link does (`+native-intent.ts`), behind the same sign-in and the same lock. */
-    private fun opening(context: Context, page: String?): PendingIntent {
-      val app = context.packageName
-      val intent = Intent().setClassName(app, "$app.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-      if (page == null) {
-        intent.setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-      } else {
-        val scheme = if (app.endsWith(".demo")) "legarec-demo" else "legarec"
-        intent.setAction(Intent.ACTION_VIEW).setData(Uri.parse("$scheme://$page"))
-      }
-      return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
   }
 }

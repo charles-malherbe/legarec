@@ -2,6 +2,9 @@
 <resources>
   <string name="legarec_widget_name">À traiter</string>
   <string name="legarec_widget_description">Ce qui attend : relances, dépôts, appels, messages et contentieux. Sans nom ni montant.</string>
+  <string name="legarec_widget_firm_name">Le cabinet</string>
+  <string name="legarec_widget_firm_description">Pour le Directeur : le mois du cabinet, l’encours, les retards et le délai de paiement.</string>
+  <string name="legarec_widget_firm_reserved">Ce widget est réservé au Directeur.</string>
   <string name="legarec_widget_read">Lu à %1$s</string>
   <string name="legarec_widget_open">Ouvrez Legarec pour lire les chiffres du jour.</string>
   <string name="legarec_widget_search">Rechercher un débiteur</string>
@@ -33,10 +36,13 @@
     <item quantity="one">accord de créancier attendu</item>
     <item quantity="other">accords de créancier attendus</item>
   </plurals>
-  <!-- Of packages/tokens, held equal by widget.test.ts: surface, surface-2, surface-3, text, text-2, text-3, marine-text and or. -->
+  <!-- Of packages/tokens, held equal by widget.test.ts: surface, surface-2, surface-3, border, text, text-2,
+       text-3, marine-text, success-fg and or. -->
   <color name="legarec_widget_surface">#FFFFFF</color>
   <color name="legarec_widget_tile">#F6F8FB</color>
   <color name="legarec_widget_round">#EEF2F7</color>
+  <color name="legarec_widget_track">#E1E7EF</color>
+  <color name="legarec_widget_success">#047857</color>
   <color name="legarec_widget_text">#0F1B2D</color>
   <color name="legarec_widget_text_2">#33455C</color>
   <color name="legarec_widget_text_3">#5D7087</color>

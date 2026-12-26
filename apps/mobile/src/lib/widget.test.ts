@@ -12,10 +12,10 @@ vi.mock('expo', () => ({
         phone.told.push([name, ...values]);
         return true;
       };
-    return { show: says('show'), clear: says('clear'), canAdd: says('canAdd'), add: says('add') };
+    return { show: says('show'), showFirm: says('showFirm'), reserveFirm: says('reserveFirm'), clear: says('clear'), canAdd: says('canAdd'), add: says('add') };
   },
 }));
-const { addWidget, canAddWidget, clearWidget, showWidget } = await import('./widget');
+const { addWidget, canAddWidget, clearWidget, reserveFirmWidget, showFirmWidget, showWidget } = await import('./widget');
 
 describe('the widget of the home screen', () => {
   beforeEach(() => {
@@ -29,6 +29,13 @@ describe('the widget of the home screen', () => {
     clearWidget();
     const { deposits: _, ...others } = counts;
     expect(phone.told).toEqual([['show', counts], ['show', others], ['clear']]);
+  });
+  it('is told which one to add, and for whom the one of the firm is', () => {
+    showFirmWidget({ month: '62 %' }, 62, 5);
+    reserveFirmWidget();
+    addWidget();
+    addWidget(true);
+    expect(phone.told).toEqual([['showFirm', { month: '62 %' }, 62, 5], ['reserveFirm'], ['add', false], ['add', true]]);
   });
   it('never takes the application with it', () => {
     phone.broken = true;
@@ -53,6 +60,8 @@ describe('the widget of the home screen', () => {
       text_2: from['text-2'],
       text_3: from['text-3'],
       marine_text: from['marine-text'],
+      track: from.border,
+      success: from['success-fg'],
     });
     expect(colours('values')).toEqual({ ...shared(light), tile: light['surface-2'], or: light.or });
     expect(colours('values-night')).toEqual({ ...shared(dark), tile: dark['surface-3'] });

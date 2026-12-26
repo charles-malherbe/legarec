@@ -656,6 +656,44 @@ const STEPS = {
       },
     ],
     [
+      // The widget of the Director: without an amount, until they ask for them.
+      'widget-cabinet',
+      async () => {
+        start();
+        await tap('· Directeur');
+        await see('Bonjour');
+        await see('Encours');
+        await choose('Mon compte');
+        await swipeTo('Préférences');
+        for (let tries = 0; tries < 10 && !shows('Ajouter le widget du cabinet'); tries += 1) {
+          shell('input', 'swipe', '500', '1500', '500', '900', '400');
+          await wait(800);
+        }
+        picture('widget-cabinet-propose');
+        await tap('Ajouter le widget du cabinet');
+        await tap('Add to home screen');
+        await wait(2000);
+        shell('input', 'keyevent', '3');
+        await gone();
+        await home('de l’objectif du mois');
+        await see('86 dossiers en retard de plus de 30 jours');
+        if (look().some(({ text }) => text.includes('€'))) throw new Error('An amount is on the home screen before it was asked for.');
+        picture('widget-cabinet');
+        start();
+        await tap('Montrer les montants');
+        await wait(1500);
+        shell('input', 'keyevent', '3');
+        await gone();
+        await home('recouvrés ce mois');
+        await see('d’encours');
+        picture('widget-cabinet-montants');
+        await tap('recouvrés ce mois');
+        await see('Rapports');
+        await choose('Se déconnecter');
+        await see('Démonstration');
+      },
+    ],
+    [
       // The size of a 10-inch tablet, upright: 800 by 1280 points.
       'tablette',
       async () => {
