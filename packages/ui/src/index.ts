@@ -60,6 +60,7 @@ export * from './Reauthentification';
 export * from './PageHeader';
 export * from './Toolbar';
 export * from './SuggestionIA';
+export * from './MenuBureau';
 export * from './Sidebar';
 export * from './PaletteRecherche';
 export * from './Topbar';

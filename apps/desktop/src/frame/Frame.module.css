@@ -24,38 +24,67 @@
   top: var(--sp-2);
   left: var(--sp-2);
 }
+/* The left of the title bar. The mark stands over the icons of the menu, folded or not. */
+.lead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+  border: 0 !important;
+}
 .brand {
   display: flex;
-  align-items: center;
-  height: 100%;
-  padding: 0 var(--sp-3h);
-  border: 0 !important;
+  justify-content: center;
+  width: 56px;
 }
 /* The title bar keeps its height at every size of text: so does the brand. */
 :global(html[data-text-size]:not([data-text-size='100'])) .brand > * {
   font-size: 24px;
 }
-/* After the three buttons of macOS. */
-.root[data-mac] {
-  --title-lead: 84px;
+.move {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--on-dark);
 }
-.brand[data-mac] {
-  padding-left: 84px;
+.move:hover:not(:disabled) {
+  background: var(--veil-18);
 }
-/* Narrow for its text, the menu folds behind a button, drawn here by `Sidebar`: the brand leaves it its place. */
-@media (max-width: 1023px) {
+.move:disabled {
+  background: transparent;
+  color: var(--on-dark-muted);
+  opacity: 0.6;
+}
+/* After the three buttons of macOS; before « Réduire » and « Fermer », on Windows. */
+.lead[data-mac] {
+  padding-left: 76px;
+}
+.root:not([data-mac]) {
+  --window-buttons: 92px;
+}
+@media (max-width: 639px) {
+  .move[aria-label^='Page'] {
+    display: none;
+  }
   .brand {
-    padding-left: 48px;
-  }
-  .brand[data-mac] {
-    padding-left: 128px;
+    width: 44px;
   }
 }
-/* Before « Réduire » and « Fermer », on Windows. */
-.root:not([data-mac]) > :global([data-desktop]) header {
-  padding-right: 92px;
+/* The place of the icons, kept while the menu is unfolded over the page. */
+.held {
+  flex: none;
+  width: 57px;
 }
 .body {
+  position: relative;
   display: flex;
   flex: 1;
   min-height: 0;

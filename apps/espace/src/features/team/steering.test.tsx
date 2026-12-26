@@ -612,8 +612,9 @@ describe('what the API answers before the telephony', () => {
     server.use(http.get('/api/team', () => HttpResponse.json(answer)));
     const { container } = openAs('cl', '/equipe');
     expect(await screen.findByText(/non connectée : statuts et appels s’afficheront avec 3CX/)).toBeVisible();
-    expect(screen.getAllByText(figureText(/^3 · 1\s500(,00)?\s€$/u)).length).toBeGreaterThan(1);
-    expect(screen.getByText('67 % tenues sur 30 jours')).toBeVisible();
+    // By manager only: four figures above the list, none for the promises (request of the user, 26/12/2026).
+    expect(screen.getAllByText(figureText(/^3 · 1\s500(,00)?\s€$/u))).toHaveLength(1);
+    expect(screen.queryByText('Promesses obtenues')).toBeNull();
     expect(screen.getByText('Promesses tenues (30 j)')).toBeVisible();
     expect(screen.getByText(figureText('67 %'))).toBeVisible();
     // The goal is monthly: shown against the 30 days only.
@@ -627,8 +628,7 @@ describe('what the API answers before the telephony', () => {
   });
   it('shows the figures of the telephony only when the answer says it is connected, and takes them from it', async () => {
     const { container } = openAs('cl', '/equipe');
-    expect(await screen.findByText('78 % tenues sur 30 jours')).toBeVisible();
-    expect(screen.getByText('4 min 05')).toBeVisible();
+    expect(await screen.findByText('4 min 05')).toBeVisible();
     expect(screen.getByText(/synchronisés avec 3CX/)).toBeVisible();
     // The calls of each hour as Mantine bars (13/12/2026): said to screen readers, each hour and its calls written.
     const hours = screen.getByRole('img', {

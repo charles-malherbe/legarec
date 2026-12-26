@@ -68,7 +68,7 @@ export interface TopbarProps {
   onLock?: () => void;
   /** Without a code yet, the same entry leads where it is chosen (13/12/2026). */
   lockHref?: string;
-  /** The title bar of the desktop application (24/12/2026): on navy, the search in its middle, no breadcrumb. */
+  /** The title bar of the desktop application (26/12/2026): on navy, where one is on the left, the search in the middle, the tools on the right. */
   desktop?: { lead: ReactNode; searchKeys: string; Centre?: ComponentType<CentreProps> };
 }
 const PRESENCE = {
@@ -209,28 +209,30 @@ export function Topbar(props: TopbarProps) {
   return (
     <div ref={root} className={css.wrap} data-desktop={props.desktop ? '' : undefined}>
       <header className={css.root}>
-        {props.desktop?.lead}
-        <nav aria-label="Fil d'Ariane" className={css.crumbs}>
-          <ol>
-            {props.trail.map((step, index) => {
-              const last = index === props.trail.length - 1;
-              return (
-                <li key={step.label} data-last={last || undefined}>
-                  {index > 0 && <Icone icon="chevron-right" size={14} color="var(--text-3)" />}
-                  {!last && step.href ? (
-                    <Link to={step.href} title={step.label}>
-                      {step.label}
-                    </Link>
-                  ) : (
-                    <span aria-current={last ? 'page' : undefined} title={step.label}>
-                      {step.label}
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
+        <div className={css.start}>
+          {props.desktop?.lead}
+          <nav aria-label="Fil d'Ariane" className={css.crumbs}>
+            <ol>
+              {props.trail.map((step, index) => {
+                const last = index === props.trail.length - 1;
+                return (
+                  <li key={step.label} data-last={last || undefined}>
+                    {index > 0 && <Icone icon="chevron-right" size={14} color="var(--text-3)" />}
+                    {!last && step.href ? (
+                      <Link to={step.href} title={step.label}>
+                        {step.label}
+                      </Link>
+                    ) : (
+                      <span aria-current={last ? 'page' : undefined} title={step.label}>
+                        {step.label}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        </div>
         <div role="search" className={css.searchBox}>
           <Button
             variant="bare"

@@ -1,7 +1,7 @@
 import { caseDetail, caseLabel } from '@legarec/contracts';
 import { useApi } from '@legarec/espace/src/app/data';
 import type { FrameProps } from '@legarec/espace/src/app/host';
-import { BandeauDelegation, EcranApplication, Initiale, Sidebar, Topbar, useToast, type FaitsDePage } from '@legarec/ui';
+import { BandeauDelegation, EcranApplication, Initiale, MenuBureau, Topbar, useToast, type FaitsDePage } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
@@ -14,6 +14,8 @@ import { NoticeCentre } from '../notices/NoticeCentre';
 import { useNotices } from '../notices/useNotices';
 import { AboutContext } from './about';
 import css from './Frame.module.css';
+import { useMenu } from './menu';
+import { TitleLead } from './TitleLead';
 import { PaneSlot } from './pane';
 import { StatusBar } from './StatusBar';
 
@@ -161,8 +163,9 @@ export function DesktopFrame({ sidebar, topbar, density, children }: FrameProps)
   const [facts, setFacts] = useState<FaitsDePage | null>(null);
   const { pathname } = useLocation();
   const entries = [...sidebar.groups.flatMap((group) => group.items), ...(sidebar.footer ?? [])];
-  const menu = { label: entries.find((entry) => entry.href === sidebar.active)?.label, exact: pathname === sidebar.active };
+  const place = { label: entries.find((entry) => entry.href === sidebar.active)?.label, exact: pathname === sidebar.active };
   const lock = lockOf(topbar);
+  const { folded, over, toggle, leave } = useMenu(sidebar.collapsed ?? false, sidebar.onCollapsed);
   useFrame(44, 28);
   useWatchUnread(useCurrentUser().userId);
   useMenus(useRefresh(), lock);
@@ -170,11 +173,7 @@ export function DesktopFrame({ sidebar, topbar, density, children }: FrameProps)
   useLockWithComputer(topbar.onLock);
   useSavedFiles();
   useNotices();
-  const lead = (
-    <span data-dark className={css.brand} data-mac={mac || undefined}>
-      <Initiale size="lg" />
-    </span>
-  );
+  const lead = <TitleLead mac={mac} folded={folded} onMenu={toggle} />;
   return (
     <div className={css.root} data-density={density} data-mac={mac || undefined}>
       <a href="#contenu" className={css.skip}>
@@ -182,12 +181,13 @@ export function DesktopFrame({ sidebar, topbar, density, children }: FrameProps)
       </a>
       <Topbar {...bar} desktop={{ lead, searchKeys: mac ? '⌘ K' : 'Ctrl K', Centre: NoticeCentre }} />
       <div className={css.body}>
-        <Sidebar {...sidebar} desktop />
+        {over && <div aria-hidden className={css.held} />}
+        <MenuBureau {...sidebar} folded={folded} over={over} onLeave={leave} />
         <PaneSlot value={slot}>
           {/* Above the page alone: the menu never moves from one page to another. */}
           <div className={css.column}>
             {delegation && <BandeauDelegation {...delegation} />}
-            <EcranApplication menu={menu} onFacts={setFacts}>
+            <EcranApplication menu={place} onFacts={setFacts}>
               <Page>{children}</Page>
             </EcranApplication>
           </div>

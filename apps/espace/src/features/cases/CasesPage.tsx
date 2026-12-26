@@ -395,7 +395,8 @@ export function CasesPage() {
               }
             : { opens: 'name' })}
           hideCaption
-          narrowCards="wide"
+          // Beside its pane, the list has the few columns of the mock-up: rows down to 44rem, a screen of 1280 px included.
+          narrowCards={CasePane ? 'medium' : 'wide'}
           tight
           bordered={false}
           rows={rows}

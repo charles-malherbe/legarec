@@ -41,12 +41,14 @@
 - **Processeurs ARM** : construite et ouverte sur un vrai Windows 11 ARM. **Sans connexion** : un second installateur (`-hors-connexion-setup.exe`, environ 200 Mo) contient WebView2. GitHub ne peut pas l'essayer, WebView2 y étant déjà installé.
 
 ## Pages dans l'application (25/12/2026)
-**Référence visuelle**, choisie par l'utilisateur le 25/12/2026 : [`application-bureau-reference.png`](application-bureau-reference.png) (Débiteurs, 1280 × 800, données de démonstration). En cas de doute ou de défaut d'affichage, revenir à elle : une seule barre et un seul logo, menu à gauche, liste au centre, dossier choisi à droite, barre d'état en bas. Sous 1024 px (à la taille du texte), faute de place, le menu se replie derrière son bouton et le volet du dossier disparaît.
+**Référence visuelle**, choisie par l'utilisateur le 25/12/2026 : [`application-bureau-reference.png`](application-bureau-reference.png) (Débiteurs, 1280 × 800, données de démonstration). En cas de doute ou de défaut d'affichage, revenir à elle : une seule barre et un seul logo, menu à gauche, liste au centre, dossier choisi à droite, barre d'état en bas. Sous 1024 px (à la taille du texte), faute de place, le menu se réduit à ses icônes et le volet du dossier disparaît.
 
 Les écrans restent ceux de l'espace ; l'application web n'est pas modifié. Quatre moyens, à reprendre pour un nouvel écran :
 - `AffichageCompact` (`packages/ui`), vrai dans l'application : `Toolbar` réunit trois filtres ou plus sous « Filtres » et ne répète pas « Tous les créanciers » ; `Pagination` n'écrit que le compte quand tout tient sur une page ; une page y choisit `Avis` (une ligne) à la place d'une grande alerte.
 - `data-panes` sur le conteneur des volets d'une page : ils remplissent la fenêtre et défilent chacun (`any` : toujours ; `wide` : à partir de 1280 px). Les styles de la page sont sous `:global(html[data-frame])`.
 - `SidePane` de l'hôte : le détail d'une ligne au bord de la fenêtre dès 87,5rem, à sa place dans la page sinon.
+- **Barre verticale** (`MenuBureau`, `packages/ui`, réécrite le 26/12/2026) : mêmes rubriques, mêmes noms et même ordre que l'application web, dont `Sidebar` ne sert plus ici. Entière ou réduite à ses icônes (Ctrl + B), jamais en tiroir ; dans une fenêtre étroite, elle s'ouvre par-dessus la page. Flèches, Début et Fin d'une entrée à l'autre. Créancier actif en bas.
+- **Barre horizontale** (`Topbar`, `desktop`, et `TitleLead`) : à gauche « L. », le bouton du menu, page précédente et page suivante, puis l'endroit où l'on est ; au milieu de la fenêtre, la recherche ; à droite « Créer », les notifications, le compte et les boutons de la fenêtre. Une seule ligne à toutes les largeurs.
 - Bandeau « Pour le compte du Directeur » : au-dessus de la page, le menu ne descend plus.
 
 ## Appels avec 3CX (26/12/2026)
@@ -58,7 +60,7 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 - **Réglages** : clic sur « 3CX » dans la barre d'état (Mac : menu Appel). `phone.rs` lit l'application qui ouvre `tel:` ; « Essayer » suit le même chemin qu'un vrai appel.
 - Les notifications sont silencieuses pendant un appel suivi par Legarec.
 - **Résultat de l'appel** (`CallSheet.tsx`) : les huit résultats se notent dans la fenêtre d'appel, par clic ou par leur touche, avec la même route que la page « Appels ». Les factures d'une promesse sont lues dans le dossier. Aucun envoi depuis cette fenêtre.
-- **Page « Appels »** (réécrite) : l'appel en cours en haut, la fiche à droite sur toute la hauteur, la file et le script dessous. L'état suit le débiteur par son dossier, jamais par sa place dans une file relue pendant l'appel ; la fin du compte à rebours compose vraiment le numéro ; quitter une fiche non enregistrée demande une confirmation. Clic droit de la file : menu du système (`nativeHost().menu`).
+- **Page « Appels »** (réécrite) : trois colonnes sur toute la hauteur : la file et sa recherche, l'appel réuni à ses outils (script, historique, clavier), la fiche. Statistiques et explication de la licence à la demande. L'état suit le débiteur par son dossier, jamais par sa place dans une file relue pendant l'appel ; la fin du compte à rebours compose vraiment le numéro ; quitter une fiche non enregistrée demande une confirmation. Clic droit de la file : menu du système (`nativeHost().menu`).
 - Le nom exact des réglages de 3CX reste à vérifier sur un vrai poste.
 
 ## Notifications (réécrites le 26/12/2026)

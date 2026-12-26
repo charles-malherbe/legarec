@@ -737,43 +737,66 @@
   }
 }
 
-/* The title bar of the desktop application (24/12/2026): on navy, the search in its middle. The breadcrumb, « Créer » and
-   the help are in the menus of the application and in the search. */
+/* The title bar of the desktop application (24/12/2026, written again on 26/12/2026): on navy, three zones. On the left the mark, the
+   moves and where one is; the search in the very middle of the window; on the right what is created, told and set. */
+.start {
+  display: contents;
+}
 .wrap[data-desktop] {
   flex: none;
 }
 .wrap[data-desktop] .root {
-  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(36px, 26rem) minmax(0, 1fr);
+  gap: var(--sp-3);
   height: 44px;
   min-height: 44px;
   padding: 0;
-  gap: 0;
   border: 0;
   background: var(--surface-dark);
   color: var(--on-dark);
   user-select: none;
 }
-.wrap[data-desktop] :is(.crumbs, .divider, .help, .create, .accountName, .account .chevron) {
+.wrap[data-desktop] .start {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  height: 100%;
+}
+.wrap[data-desktop] :is(.divider, .help, .accountName, .account .chevron) {
   display: none;
 }
+.wrap[data-desktop] .crumbs {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+.wrap[data-desktop] .crumbs ol {
+  font-size: var(--fs-sm);
+}
+.wrap[data-desktop] .crumbs :is(a, span),
+.wrap[data-desktop] .crumbs li > svg {
+  color: var(--on-dark-2);
+}
+.wrap[data-desktop] .crumbs a:hover,
+.wrap[data-desktop] .crumbs [aria-current] {
+  color: var(--on-dark);
+}
 .wrap[data-desktop] .searchBox {
-  position: absolute;
-  left: 50%;
-  width: 420px;
-  max-width: 45%;
-  transform: translateX(-50%);
+  min-width: 0;
 }
 .wrap[data-desktop] .search {
   width: 100%;
   height: 30px;
-  justify-content: flex-start;
+  min-height: 0;
   padding: 0 var(--sp-2h);
   border-color: var(--border-dark);
   border-radius: var(--r-sm);
   background: var(--surface-dark-2);
   color: var(--on-dark-2);
   font-size: var(--fs-sm);
-  cursor: pointer;
+  cursor: default;
 }
 .wrap[data-desktop] .search:hover {
   border-color: var(--on-dark-muted);
@@ -797,22 +820,37 @@
   content: attr(data-keys);
 }
 .wrap[data-desktop] .tools {
-  margin-left: auto;
-  padding: 0 var(--sp-3);
+  justify-content: flex-end;
+  gap: var(--sp-1);
+  padding: 0 calc(var(--window-buttons, 0px) + var(--sp-2)) 0 0;
 }
-.wrap[data-desktop] :is(.iconButton, .account) {
+.wrap[data-desktop] :is(.iconButton, .account, .create) {
   width: auto;
   min-width: 36px;
-  height: 36px;
+  height: 32px;
+  min-height: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  box-shadow: none;
   color: var(--on-dark);
+  font-size: var(--fs-sm);
 }
-.wrap[data-desktop] :is(.iconButton, .account):is(:hover, [aria-expanded='true']) {
+.wrap[data-desktop] :is(.iconButton, .account, .create):is(:hover, [aria-expanded='true']) {
   background: var(--veil-18);
   color: var(--on-dark);
 }
+.wrap[data-desktop] .create {
+  padding: 0 var(--sp-2h);
+}
+.wrap[data-desktop] .createIcon {
+  display: inline-flex;
+}
+.wrap[data-desktop] .create .chevron {
+  display: none;
+}
 .wrap[data-desktop] .account .initials {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   background: var(--on-dark-2);
   color: var(--brand-marine);
   font-size: var(--fs-xs);
@@ -820,40 +858,43 @@
 .wrap[data-desktop] .indicator {
   --pill-ring: var(--surface-dark);
 }
-/* A narrow window (26/12/2026): the search takes what is left between the brand and the bell, instead of the middle, where
-   the bell and the account came over it. */
-@media (max-width: 899px) {
-  .wrap[data-desktop] .searchBox {
-    position: static;
-    flex: 0 1 420px;
-    width: auto;
-    min-width: 36px;
-    max-width: none;
-    margin-inline: auto;
-    transform: none;
+.wrap[data-desktop] .panel {
+  top: calc(100% + var(--sp-2));
+}
+/* A narrow window: where one is gives way, then the words of the search and of « Créer »; one row at every width. */
+@media (max-width: 1023px) {
+  .wrap[data-desktop] .root {
+    grid-template-columns: auto minmax(36px, 1fr) auto;
+    gap: var(--sp-2);
   }
-  .wrap[data-desktop] .tools {
-    margin-left: 0;
+  .wrap[data-desktop] .crumbs {
+    display: none;
+  }
+  .wrap[data-desktop] .searchBox {
+    justify-self: center;
+    width: 100%;
+    max-width: 26rem;
   }
 }
 @media (max-width: 639px) {
-  .wrap[data-desktop] :is(.searchKbd, .searchMore) {
+  .wrap[data-desktop] :is(.searchKbd, .searchMore, .createText) {
     display: none;
   }
-  .wrap[data-desktop] .search {
-    min-height: 0;
+  .wrap[data-desktop] .create {
+    justify-content: center;
+    padding: 0;
   }
 }
 /* Its loupe alone, whole; its name is still read. */
 @media (max-width: 479px) {
+  .wrap[data-desktop] .root {
+    gap: 0;
+  }
   .wrap[data-desktop] .searchText {
     display: none;
   }
-  .wrap[data-desktop] .searchBox {
-    flex: none;
-    margin-right: 0;
-  }
   .wrap[data-desktop] .search {
     justify-content: center;
+    padding: 0;
   }
 }
