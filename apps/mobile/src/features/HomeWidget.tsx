@@ -11,12 +11,14 @@ export function WidgetFeed() {
   const shell = useShell();
   // Read by the home page, which is under every other one.
   const { data } = useApi(dashboard, '/dashboard', { enabled: false });
-  const reminders = shell.data?.counts.remindersToday;
+  const counts = shell.data?.counts;
   const deposits = data?.depositsWaiting;
   const readAt = shell.dataUpdatedAt;
   useEffect(() => {
-    if (reminders !== undefined && deposits !== undefined) showWidget(reminders, deposits);
-  }, [reminders, deposits, readAt]);
+    if (counts === undefined || deposits === undefined) return;
+    const { remindersToday, callQueue, unreadEmails, unreadSms, litigationUrgent } = counts;
+    showWidget({ reminders: remindersToday, deposits, calls: callQueue, emails: unreadEmails, sms: unreadSms, litigation: litigationUrgent });
+  }, [counts, deposits, readAt]);
   return null;
 }
 
@@ -24,14 +26,15 @@ export function WidgetFeed() {
 export function HomeWidgetCard() {
   const toast = useToast();
   const { role } = useUser();
-  const what = role === 'CLAIMS_OFFICER' ? 'les relances du jour' : 'les relances du jour et les dépôts à valider';
+  const what = role === 'CLAIMS_OFFICER' ? 'les relances du jour' : 'les relances du jour, les dépôts à valider';
   const add = () => {
     if (!addWidget()) toast({ tone: 'danger', message: 'Ce téléphone n’a pas pu ajouter le widget. Touchez longuement l’écran d’accueil, puis Widgets.' });
   };
   return (
     <Card title="Widget de l’écran d’accueil">
       <Txt color="text-2">
-        Il montre {what}, sans nom ni montant. Toute personne qui voit votre téléphone peut lire ces chiffres. Ils datent de la dernière lecture par
+        Il montre {what}, les appels en file, les e-mails et SMS non lus et les accords attendus au contentieux, sans nom ni montant. Toucher un chiffre ouvre
+        sa page ; la loupe ouvre la recherche. Toute personne qui voit votre téléphone peut lire ces chiffres. Ils datent de la dernière lecture par
         l’application, dont l’heure est indiquée.
       </Txt>
       {canAddWidget() ? (

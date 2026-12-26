@@ -610,7 +610,25 @@ const STEPS = {
         await home('relances du jour');
         await see('dépôts à valider');
         await see('Lu à');
+        for (const said of ['24 appels en file', '12 e-mails non lus', '3 SMS non lus', '2 accords de créancier attendus']) await see(said);
         picture('widget-accueil');
+        // The phone in its dark theme, for the time of a picture.
+        shell('cmd', 'uimode', 'night', 'yes');
+        await wait(3000);
+        await see('relances du jour');
+        picture('widget-sombre');
+        shell('cmd', 'uimode', 'night', 'no');
+        await wait(3000);
+        await tap('Rechercher un débiteur');
+        await see('le numéro de téléphone');
+        shell('input', 'keyevent', '3');
+        await gone();
+        await home('appels en file');
+        await tap('appels en file');
+        await see('Objectif du jour');
+        shell('input', 'keyevent', '3');
+        await gone();
+        await home('relances du jour');
         await tap('relances du jour');
         await see('Planifier une relance');
         shell('input', 'keyevent', '3');

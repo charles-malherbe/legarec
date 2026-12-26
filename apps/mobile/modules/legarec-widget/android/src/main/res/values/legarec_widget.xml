@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="legarec_widget_name">À traiter</string>
-  <string name="legarec_widget_description">Les relances du jour et les dépôts à valider, sans nom ni montant.</string>
+  <string name="legarec_widget_description">Ce qui attend : relances, dépôts, appels, messages et contentieux. Sans nom ni montant.</string>
   <string name="legarec_widget_read">Lu à %1$s</string>
   <string name="legarec_widget_open">Ouvrez Legarec pour lire les chiffres du jour.</string>
+  <string name="legarec_widget_search">Rechercher un débiteur</string>
+  <string name="legarec_widget_calls">Appels</string>
+  <string name="legarec_widget_emails">E-mails</string>
+  <string name="legarec_widget_sms">SMS</string>
+  <string name="legarec_widget_litigation">Contentieux</string>
   <plurals name="legarec_widget_reminders">
     <item quantity="one">relance du jour</item>
     <item quantity="other">relances du jour</item>
@@ -12,9 +17,30 @@
     <item quantity="one">dépôt à valider</item>
     <item quantity="other">dépôts à valider</item>
   </plurals>
-  <!-- nuit, marine and or of packages/tokens, held equal by widget.test.ts. -->
-  <color name="legarec_widget_nuit">#001B4D</color>
-  <color name="legarec_widget_marine">#002B74</color>
+  <plurals name="legarec_widget_calls">
+    <item quantity="one">appel en file</item>
+    <item quantity="other">appels en file</item>
+  </plurals>
+  <plurals name="legarec_widget_emails">
+    <item quantity="one">e-mail non lu</item>
+    <item quantity="other">e-mails non lus</item>
+  </plurals>
+  <plurals name="legarec_widget_sms">
+    <item quantity="one">SMS non lu</item>
+    <item quantity="other">SMS non lus</item>
+  </plurals>
+  <plurals name="legarec_widget_litigation">
+    <item quantity="one">accord de créancier attendu</item>
+    <item quantity="other">accords de créancier attendus</item>
+  </plurals>
+  <!-- Of packages/tokens, held equal by widget.test.ts: surface, surface-2, surface-3, text, text-2, text-3, marine-text and or. -->
+  <color name="legarec_widget_surface">#FFFFFF</color>
+  <color name="legarec_widget_tile">#F6F8FB</color>
+  <color name="legarec_widget_round">#EEF2F7</color>
+  <color name="legarec_widget_text">#0F1B2D</color>
+  <color name="legarec_widget_text_2">#33455C</color>
+  <color name="legarec_widget_text_3">#5D7087</color>
+  <color name="legarec_widget_marine_text">#002B74</color>
   <color name="legarec_widget_or">#FCBE03</color>
   <dimen name="legarec_widget_radius">20dp</dimen>
 </resources>

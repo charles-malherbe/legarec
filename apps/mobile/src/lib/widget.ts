@@ -4,8 +4,17 @@ import { requireOptionalNativeModule } from 'expo';
  * The widget of the home screen (modules/legarec-widget): the numbers of the day, given to it each time the application reads
  * them, and nothing else. It calls no server: a session that locks itself after a while would leave it nothing to read.
  */
+export interface WidgetCounts {
+  reminders: number;
+  /** Null for who does not decide on them. */
+  deposits: number | null;
+  calls: number;
+  emails: number;
+  sms: number;
+  litigation: number;
+}
 type Native = {
-  show: (reminders: number, deposits: number | null) => void;
+  show: (counts: Partial<Record<keyof WidgetCounts, number>>) => void;
   clear: () => void;
   canAdd: () => boolean;
   add: () => boolean;
@@ -21,8 +30,8 @@ const quietly = <T>(action: () => T, otherwise: T): T => {
   }
 };
 
-/** `deposits`: null for who does not decide on them. */
-export const showWidget = (reminders: number, deposits: number | null) => quietly(() => native?.show(reminders, deposits), undefined);
+export const showWidget = ({ deposits, ...counts }: WidgetCounts) =>
+  quietly(() => native?.show(deposits === null ? counts : { ...counts, deposits }), undefined);
 /** Signed out: the numbers go too. */
 export const clearWidget = () => quietly(() => native?.clear(), undefined);
 export const canAddWidget = () => quietly(() => native?.canAdd() ?? false, false);

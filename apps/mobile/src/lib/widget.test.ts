@@ -22,15 +22,17 @@ describe('the widget of the home screen', () => {
     phone.told = [];
     phone.broken = false;
   });
-  it('is told two numbers, and nothing more', () => {
-    showWidget(7, 2);
-    showWidget(0, null);
+  const counts = { reminders: 7, deposits: 2, calls: 24, emails: 12, sms: 3, litigation: 1 };
+  it('is told numbers, and nothing more: not the deposits, for who does not decide on them', () => {
+    showWidget(counts);
+    showWidget({ ...counts, deposits: null });
     clearWidget();
-    expect(phone.told).toEqual([['show', 7, 2], ['show', 0, null], ['clear']]);
+    const { deposits: _, ...others } = counts;
+    expect(phone.told).toEqual([['show', counts], ['show', others], ['clear']]);
   });
   it('never takes the application with it', () => {
     phone.broken = true;
-    expect(() => showWidget(7, 2)).not.toThrow();
+    expect(() => showWidget(counts)).not.toThrow();
     expect(() => clearWidget()).not.toThrow();
     expect([canAddWidget(), addWidget()]).toEqual([false, false]);
   });
@@ -44,7 +46,15 @@ describe('the widget of the home screen', () => {
         ].map(([, name, value]) => [name, value]),
       );
     const { light, dark } = PALETTES;
-    expect(colours('values')).toEqual({ nuit: light.nuit, marine: light.marine, or: light.or });
-    expect(colours('values-night')).toEqual({ nuit: dark.nuit, marine: dark['bleu-pale'] });
+    const shared = (from: typeof light) => ({
+      surface: from.surface,
+      round: from['surface-3'],
+      text: from.text,
+      text_2: from['text-2'],
+      text_3: from['text-3'],
+      marine_text: from['marine-text'],
+    });
+    expect(colours('values')).toEqual({ ...shared(light), tile: light['surface-2'], or: light.or });
+    expect(colours('values-night')).toEqual({ ...shared(dark), tile: dark['surface-3'] });
   });
 });

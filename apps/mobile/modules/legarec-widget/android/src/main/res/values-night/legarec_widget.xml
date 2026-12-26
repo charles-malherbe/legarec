@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <!-- nuit and bleu-pale of the dark theme. -->
-  <color name="legarec_widget_nuit">#071028</color>
-  <color name="legarec_widget_marine">#1B2A4A</color>
+  <!-- The dark theme, where surface-3 is the one that stands out from the surface. -->
+  <color name="legarec_widget_surface">#0F1729</color>
+  <color name="legarec_widget_tile">#1A2438</color>
+  <color name="legarec_widget_round">#1A2438</color>
+  <color name="legarec_widget_text">#E6ECF5</color>
+  <color name="legarec_widget_text_2">#C3CEDD</color>
+  <color name="legarec_widget_text_3">#9AA9BD</color>
+  <color name="legarec_widget_marine_text">#9DB8F0</color>
 </resources>

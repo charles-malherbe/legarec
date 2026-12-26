@@ -13,8 +13,8 @@ class WidgetModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("LegarecWidget")
 
-    Function("show") { reminders: Int, deposits: Int? ->
-      TodayWidget.show(context, reminders, deposits)
+    Function("show") { counts: Map<String, Int> ->
+      TodayWidget.show(context, counts)
     }
     Function("clear") {
       TodayWidget.clear(context)
