@@ -126,7 +126,7 @@ pub fn keep_identifier(app: AppHandle, identifier: Option<String>) {
 /// A file just written: its place among the others, and whether it went to « Téléchargements ».
 #[derive(Serialize)]
 pub struct Saved {
-    id: usize,
+    pub id: usize,
     downloads: bool,
 }
 
@@ -135,21 +135,26 @@ pub struct Saved {
 pub async fn save_file(app: AppHandle, window: WebviewWindow, request: Request<'_>) -> Result<Option<Saved>, &'static str> {
     let name = safe_name(&decoded(&header(&request, "x-name").unwrap_or_default()));
     let content = bytes(&request);
+    store(&app, &window, &name, &content).await
+}
+
+/// Writes a file where the person wants it, and remembers it for « Ouvrir ».
+pub async fn store(app: &AppHandle, window: &WebviewWindow, name: &str, content: &[u8]) -> Result<Option<Saved>, &'static str> {
     let folder = app.path().download_dir().map_err(|_| "FOLDER")?;
     let ask = lock(&app.state::<App>().preferences).ask_where;
     let path = if ask {
         let (answer, chosen) = tokio::sync::oneshot::channel();
-        let mut dialog = app.dialog().file().set_parent(&window).set_title("Enregistrer sous").set_directory(&folder).set_file_name(&name);
+        let mut dialog = app.dialog().file().set_parent(window).set_title("Enregistrer sous").set_directory(&folder).set_file_name(name);
         if let Some((_, extension)) = name.rsplit_once('.') {
             dialog = dialog.add_filter(extension.to_uppercase(), &[extension]);
         }
         dialog.save_file(move |path| drop(answer.send(path)));
         let Some(path) = chosen.await.ok().flatten().and_then(|path| path.into_path().ok()) else { return Ok(None) };
         // The system has asked before writing over another file.
-        std::fs::write(&path, &content).map_err(|_| "DISK")?;
+        std::fs::write(&path, content).map_err(|_| "DISK")?;
         path
     } else {
-        write_beside(&folder, &name, &content)?
+        write_beside(&folder, name, content)?
     };
     let downloads = path.parent() == Some(folder.as_path());
     let state = app.state::<App>();

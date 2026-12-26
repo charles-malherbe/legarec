@@ -2,8 +2,11 @@
 
 /// What Windows keeps for itself, whatever the extension.
 const RESERVED: [&str; 4] = ["CON", "PRN", "AUX", "NUL"];
-/// What a double click would run: a file of the API never is one.
-const PROGRAMS: [&str; 16] = ["exe", "msi", "bat", "cmd", "com", "scr", "ps1", "vbs", "js", "jse", "wsf", "lnk", "app", "command", "dmg", "pkg"];
+/// What a double click would run or mount: a file of the API never is one, one received by e-mail may be.
+const PROGRAMS: [&str; 34] = [
+    "exe", "msi", "msix", "appx", "bat", "cmd", "com", "scr", "pif", "ps1", "vbs", "vbe", "js", "jse", "wsf", "wsh", "hta", "msc", "cpl", "reg", "inf", "lnk",
+    "url", "jar", "iso", "img", "vhd", "vhdx", "app", "command", "terminal", "webloc", "dmg", "pkg",
+];
 
 /// A name that every system accepts, without a folder: « facture-2026-0142.pdf ».
 pub fn safe_name(name: &str) -> String {
@@ -56,6 +59,7 @@ mod tests {
             ("nul.pdf", "document-nul.pdf"),
             ("LPT1", "document-LPT1"),
             ("releve.exe", "releve.exe.txt"),
+            ("facture.pdf.HTA", "facture.pdf.HTA.txt"),
             ("quittance. ", "quittance"),
         ] {
             assert_eq!(safe_name(given), kept, "{given}");

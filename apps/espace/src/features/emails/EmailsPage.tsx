@@ -1,11 +1,12 @@
 import { companyName, EMAIL_CATEGORIES, emailCategory, shellData, type EmailDraft, type EmailThread } from '@legarec/contracts';
-import { PageHeader, Toolbar, useToast } from '@legarec/ui';
+import { Onglets, PageHeader, Toolbar, useToast } from '@legarec/ui';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { use, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { api } from '../../app/api';
 import { useCreditorScope } from '../../app/creditorScope';
 import { useChange } from '../../app/data';
+import { HostContext } from '../../app/host';
 import { useTabParam } from '../../app/tabs';
 import { counted } from '../../shared/groupAction';
 import { listState, matches } from '../../shared/listState';
@@ -68,6 +69,28 @@ function syncStatus(minutes: number | null) {
  * message opened in its place with « Retour à la liste ».
  */
 export function EmailsPage() {
+  const { OwnMailbox } = use(HostContext);
+  const [box, setBox] = useTabParam({ firm: 'cabinet', own: 'personnelle' }, 'firm', 'messagerie');
+  const { state } = useLocation() as { state: Handover | null };
+  if (!OwnMailbox) return <FirmMailbox />;
+  // What another screen hands over is for the mailbox of the firm.
+  const own = box === 'own' && !state;
+  return (
+    <>
+      <Onglets
+        variant="underline"
+        label="Messagerie"
+        items={[
+          { label: 'Messagerie du cabinet', selected: !own, pick: () => setBox('firm') },
+          { label: 'Ma boîte personnelle', selected: own, pick: () => setBox('own') },
+        ]}
+      />
+      {own ? <OwnMailbox /> : <FirmMailbox />}
+    </>
+  );
+}
+
+function FirmMailbox() {
   const scope = useCreditorScope();
   const mailbox = useMailbox();
   const { data, isPending, error, refetch } = mailbox;

@@ -1,0 +1,155 @@
+//! « Ma boîte personnelle » (26/12/2026, request of the user): the mailbox of the person themself, beside that of the firm,
+//! in this application only. The computer speaks to the provider directly: nothing goes through the API of Legarec, and
+//! nothing but the account is kept, by the vault of the system. Closed with the session.
+use crate::{
+    commands::{Saved, store},
+    state::{App, lock},
+    vault,
+};
+use legarec_core::files::safe_name;
+use legarec_mail::{Account, Inbox, Mailbox, Message, Outgoing, Secure, Trouble, check, open, send};
+use serde::Serialize;
+use tauri::{AppHandle, Manager, WebviewWindow};
+
+/// Whose mailbox is open, and the line to its server, kept between two questions.
+pub struct Line {
+    owner: String,
+    inbox: Inbox<Secure>,
+}
+
+/// What the screens know of the account: never its password.
+#[derive(Serialize)]
+pub struct Shown {
+    address: String,
+    name: String,
+}
+
+/// Each colleague has their own, on a computer they share: filed under who is signed in.
+fn entry(owner: &str) -> Option<String> {
+    let plain = !owner.is_empty() && owner.len() <= 64 && owner.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-');
+    plain.then(|| format!("courrier:{owner}"))
+}
+
+fn account(owner: &str) -> Option<Account> {
+    serde_json::from_str(&vault::text(&entry(owner)?)?).ok()
+}
+
+/// Off the thread of the windows: a server may take its time. Refused once the session is closed or locked.
+async fn away<T: Send + 'static>(app: &AppHandle, work: impl FnOnce(&AppHandle) -> Result<T, Trouble> + Send + 'static) -> Result<T, Trouble> {
+    let app = app.clone();
+    let done = tauri::async_runtime::spawn_blocking(move || {
+        let signed_in = || lock(&app.state::<App>().session).open;
+        if !signed_in() {
+            return Err(Trouble::Refused);
+        }
+        let done = work(&app);
+        // Closed while the server answered: the line must not stay behind.
+        if signed_in() { done } else { Err(close(&app)) }
+    });
+    done.await.unwrap_or(Err(Trouble::Failed))
+}
+
+pub fn close(app: &AppHandle) -> Trouble {
+    if let Some(line) = lock(&app.state::<App>().mail).take() {
+        std::thread::spawn(move || line.inbox.close());
+    }
+    Trouble::Refused
+}
+
+/// Asks the open line, else a new one: a server closes what stays silent for a few minutes.
+fn ask<T>(app: &AppHandle, owner: &str, question: impl Fn(&mut Inbox<Secure>) -> Result<T, Trouble>) -> Result<T, Trouble> {
+    let state = app.state::<App>();
+    // Taken for the time of the question: signing out never waits for a server.
+    let line = lock(&state.mail).take();
+    let kept = line.filter(|line| line.owner == owner).and_then(|mut line| line.inbox.answers().then_some(line));
+    let mut current = match kept {
+        Some(line) => line,
+        None => Line { owner: owner.to_owned(), inbox: open(&account(owner).ok_or(Trouble::Invalid)?)? },
+    };
+    let answer = question(&mut current.inbox);
+    if !matches!(answer, Err(Trouble::Unreachable)) {
+        *lock(&state.mail) = Some(current);
+    }
+    answer
+}
+
+#[tauri::command]
+pub async fn mail_account(owner: String) -> Option<Shown> {
+    account(&owner).map(|Account { address, name, .. }| Shown { address, name })
+}
+
+/// Both servers are tried before anything is kept.
+#[tauri::command]
+pub async fn mail_add(app: AppHandle, owner: String, account: Account) -> Result<(), Trouble> {
+    away(&app, move |app| {
+        let entry = entry(&owner).ok_or(Trouble::Invalid)?;
+        let inbox = open(&account)?;
+        check(&account)?;
+        let text = serde_json::to_string(&account).map_err(|_| Trouble::Failed)?;
+        if !vault::keep(&entry, Some(&text)) {
+            return Err(Trouble::Failed);
+        }
+        *lock(&app.state::<App>().mail) = Some(Line { owner, inbox });
+        Ok(())
+    })
+    .await
+}
+
+/// Forgotten here; the messages stay with the provider.
+#[tauri::command]
+pub async fn mail_remove(app: AppHandle, owner: String) -> bool {
+    close(&app);
+    entry(&owner).is_some_and(|entry| vault::keep(&entry, None))
+}
+
+#[tauri::command]
+pub async fn mail_page(app: AppHandle, owner: String, page: u32) -> Result<Mailbox, Trouble> {
+    away(&app, move |app| ask(app, &owner, |inbox| inbox.page(page))).await
+}
+
+#[tauri::command]
+pub async fn mail_message(app: AppHandle, owner: String, uid: u32) -> Result<Message, Trouble> {
+    away(&app, move |app| ask(app, &owner, |inbox| inbox.message(uid))).await
+}
+
+/// A file of a message, written as any other of the application.
+#[tauri::command]
+pub async fn mail_piece(app: AppHandle, window: WebviewWindow, owner: String, uid: u32, at: usize) -> Result<Option<Saved>, Trouble> {
+    let (name, content) = away(&app, move |app| ask(app, &owner, |inbox| inbox.piece(uid, at))).await?;
+    let saved = store(&app, &window, &safe_name(&name), &content).await.map_err(|_| Trouble::Failed)?;
+    if let Some(path) = saved.as_ref().and_then(|file| lock(&app.state::<App>().files).get(file.id).cloned()) {
+        came_from_outside(&path);
+    }
+    Ok(saved)
+}
+
+/// As a browser marks what it downloads: the system checks it, and Office opens it protected.
+#[cfg(windows)]
+fn came_from_outside(path: &std::path::Path) {
+    let mut mark = path.as_os_str().to_owned();
+    mark.push(":Zone.Identifier");
+    let _ = std::fs::write(mark, "[ZoneTransfer]\r\nZoneId=3\r\n");
+}
+
+#[cfg(target_os = "macos")]
+fn came_from_outside(path: &std::path::Path) {
+    let _ = std::process::Command::new("/usr/bin/xattr").args(["-w", "com.apple.quarantine", "0081;00000000;Legarec;"]).arg(path).status();
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+fn came_from_outside(_: &std::path::Path) {}
+
+/// Sent after the confirmation of the screen. Gmail files what it sends by itself; the others are given a copy.
+#[tauri::command]
+pub async fn mail_send(app: AppHandle, owner: String, outgoing: Outgoing) -> Result<(), Trouble> {
+    away(&app, move |app| {
+        let account = account(&owner).ok_or(Trouble::Invalid)?;
+        let sent = send(&account, &outgoing)?;
+        if !account.smtp.ends_with(".gmail.com") {
+            // It has left: a copy that cannot be filed is not a refusal.
+            let _ = ask(app, &owner, |inbox| inbox.file_sent(&sent));
+        }
+        Ok(())
+    })
+    .await
+}

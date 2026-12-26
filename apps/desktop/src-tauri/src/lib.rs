@@ -1,6 +1,7 @@
 //! Legarec for Windows and macOS (24/12/2026): the screens of espace.legarec.fr in the windows of the mock-up, the session
 //! and the network on the native side. See docs/application-bureau.md.
 mod commands;
+mod mail;
 mod menus;
 mod net;
 mod notices;
@@ -90,6 +91,13 @@ pub fn run() {
             commands::take_call,
             commands::end_call,
             commands::dial,
+            mail::mail_account,
+            mail::mail_add,
+            mail::mail_remove,
+            mail::mail_page,
+            mail::mail_message,
+            mail::mail_piece,
+            mail::mail_send,
             phone::phone,
             phone::try_call,
             phone::choose_phone_app,

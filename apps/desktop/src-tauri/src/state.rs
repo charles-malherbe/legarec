@@ -1,4 +1,5 @@
 //! What the application keeps while it runs. Nothing of a debtor is written on the disk.
+use crate::mail::Line;
 use legarec_core::{
     jar::Jar,
     letters::Letter,
@@ -62,6 +63,8 @@ pub struct App {
     pub preferences: Mutex<Preferences>,
     /// The files written since the start: only those may be opened or shown again, by their place here.
     pub files: Mutex<Vec<PathBuf>>,
+    /// The line to the personal mailbox of whoever is signed in.
+    pub mail: Mutex<Option<Line>>,
     pub update: Mutex<Option<(Update, Option<Vec<u8>>)>>,
     pub told_still_active: Mutex<bool>,
     /// The page asked by a menu, a link or a notification, until the main window takes it: once signed in, at the latest.
@@ -79,6 +82,7 @@ impl App {
             signals: Mutex::default(),
             preferences: Mutex::new(preferences),
             files: Mutex::default(),
+            mail: Mutex::default(),
             update: Mutex::default(),
             told_still_active: Mutex::default(),
             page: Mutex::default(),

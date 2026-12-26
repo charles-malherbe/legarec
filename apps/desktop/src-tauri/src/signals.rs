@@ -1,6 +1,7 @@
 //! What goes on while nobody looks: a ringing call, a payment received, the reminders of the day. Asked as the portal asks
 //! it, marked as such: it keeps no session open.
 use crate::{
+    mail,
     net::{self, Ask},
     notices::{self, Notice},
     state::{App, lock, now},
@@ -220,6 +221,7 @@ pub fn close(app: &AppHandle) {
         signals.call = None;
         signals.answered = false;
     }
+    mail::close(app);
     count(app, 0);
     let _ = app.emit("call", None::<Call>);
     notices::clear(app);

@@ -1,0 +1,116 @@
+.add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  max-width: 40rem;
+  padding: var(--sp-5);
+}
+.add :is(h2, p) {
+  margin: 0;
+}
+.add h2,
+.title h2 {
+  margin: 0;
+  color: var(--marine-text);
+  font-size: var(--fs-md);
+}
+.servers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--sp-4);
+}
+.panes {
+  display: grid;
+  grid-template-columns: minmax(16rem, 23rem) minmax(0, 1fr);
+  overflow: hidden;
+}
+.list,
+.reader {
+  min-height: 0;
+  overflow-y: auto;
+}
+.list {
+  border-right: 1px solid var(--border);
+}
+.list ul,
+.pieces {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0h);
+  width: 100%;
+  padding: var(--sp-3) var(--sp-4);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.row:hover {
+  background: var(--surface-2);
+}
+.row[aria-current='true'] {
+  background: var(--bleu-pale);
+}
+.row strong {
+  color: var(--text);
+  font-size: var(--fs-base);
+  font-weight: 500;
+}
+.row[data-unread] :is(strong, .head + span) {
+  color: var(--marine-text);
+  font-weight: 700;
+}
+.head,
+.title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.head > :last-child {
+  flex-shrink: 0;
+}
+.more {
+  display: flex;
+  justify-content: center;
+  padding: var(--sp-4);
+}
+.reader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+}
+.reader p {
+  margin: 0;
+}
+.blank {
+  display: grid;
+  place-items: center;
+  padding: var(--sp-5);
+  color: var(--text-2);
+}
+.pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+/* As it was written, never as a page: nothing in it can load nor run. */
+.text {
+  max-width: 80ch;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}
+.actions {
+  display: flex;
+  gap: var(--sp-2);
+}
