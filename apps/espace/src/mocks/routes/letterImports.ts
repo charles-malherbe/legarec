@@ -13,7 +13,7 @@ import {
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { done, forbidden, guarded, notFound } from '../http';
-import { actsOn, casesForLetters, importedLetterMatched, importedLetterUnmatched, readable } from './cases';
+import { actsOn, casesForLetters, importedLetterMatched, importedLetterUnmatched, readable, siretOfCase } from './cases';
 
 type Info = { request: Request; params: Record<string, unknown> };
 type Stored = Omit<LetterImportItem, 'suggestions'> & { ref: string; sent: string; status: 'PENDING' | 'MATCHED' | 'IGNORED'; caseId: string | null };
@@ -168,7 +168,13 @@ const itemOf = (session: Session, letter: Stored): LetterImportItem => {
           .filter((one) => one.canAct && spaceless(one.postalCode) === spaceless(letter.postalCode))
           .sort((a, b) => closeness(b.debtor, letter) - closeness(a.debtor, letter))
           .slice(0, LETTER_IMPORT_SUGGESTIONS)
-          .map(({ id, reference, debtor, creditor }) => ({ id, reference, debtor, creditor }))
+          .map(({ id, reference, debtor, creditor }) => ({
+            id,
+            reference,
+            siret: siretOfCase(readable(session).find((one) => one.id === id)),
+            debtor,
+            creditor,
+          }))
       : [],
   };
 };

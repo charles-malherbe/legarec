@@ -6,7 +6,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { ACCOUNTS } from '../mocks/accounts';
 import { setAccount } from '../mocks/state';
 import { mockApi, openAs } from '../testing';
+import { wholeText } from '../../../../packages/ui/src/testing';
 import { CurrentUser, SESSION_KEY, useCurrentUser } from './session';
+
+/** What a debtor is told by in the list: the SIRET (26/12/2026). */
+const BATIPLUS = wholeText('SIRET 512 334 871 00088');
+const HELIO = wholeText('SIRET 319 935 185 00011');
 
 const server = mockApi();
 const signInForm = () => screen.findByRole('button', { name: 'Se connecter' });
@@ -19,7 +24,7 @@ const signIn = async (email: string) => {
 describe('a session that ends by itself', () => {
   it('goes back to the sign-in with the first refusal, and keeps nothing for the next person', async () => {
     openAs('ad', '/debiteurs');
-    expect(await screen.findByText(/LGR-2026-00142/)).toBeVisible();
+    expect(await screen.findByText(BATIPLUS)).toBeVisible();
     // Closed by the API: too long without anything, or by the support.
     setAccount('none');
     await userEvent.click(screen.getByRole('link', { name: 'Échéanciers' }));
@@ -31,23 +36,23 @@ describe('a session that ends by itself', () => {
     await signIn('hb@legarec.fr');
     await screen.findByRole('heading', { name: 'Bonjour Hugo' });
     await userEvent.click(screen.getByRole('link', { name: 'Débiteurs' }));
-    expect(screen.queryByText(/LGR-2026-00142/)).toBeNull();
+    expect(screen.queryByText(BATIPLUS)).toBeNull();
     release();
-    expect(await screen.findByText(/LGR-2026-00151/)).toBeVisible();
-    expect(screen.queryByText(/LGR-2026-00142/)).toBeNull();
+    expect(await screen.findByText(HELIO)).toBeVisible();
+    expect(screen.queryByText(BATIPLUS)).toBeNull();
   });
 
   it('is that of whoever signed in from another tab', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       openAs('ad', '/debiteurs');
-      expect(await screen.findByText(/LGR-2026-00142/)).toBeVisible();
+      expect(await screen.findByText(BATIPLUS)).toBeVisible();
       setAccount('hb');
       await vi.advanceTimersByTimeAsync(61_000);
       act(() => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' })));
       await vi.advanceTimersByTimeAsync(80_000);
-      await waitFor(() => expect(screen.queryByText(/LGR-2026-00142/)).toBeNull());
-      expect(await screen.findByText(/LGR-2026-00151/)).toBeVisible();
+      await waitFor(() => expect(screen.queryByText(BATIPLUS)).toBeNull());
+      expect(await screen.findByText(HELIO)).toBeVisible();
       expect(screen.getByRole('button', { name: /Compte de Hugo BENALI/ })).toBeVisible();
     } finally {
       vi.useRealTimers();
@@ -150,14 +155,14 @@ describe('what the former person had begun', () => {
 describe('another tab', () => {
   it('empties the screen at once, before the API has answered', async () => {
     openAs('ad', '/debiteurs');
-    expect(await screen.findByText(/LGR-2026-00142/)).toBeVisible();
+    expect(await screen.findByText(BATIPLUS)).toBeVisible();
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => (release = resolve));
     server.use(http.get('/api/auth/session', async () => void (await gate)));
     const other = new BroadcastChannel('legarec-session');
     try {
       other.postMessage(null);
-      await waitFor(() => expect(screen.queryByText(/LGR-2026-00142/)).toBeNull());
+      await waitFor(() => expect(screen.queryByText(BATIPLUS)).toBeNull());
       expect(screen.queryByRole('button', { name: /^Compte de/ })).toBeNull();
       setAccount('none');
       release();
@@ -173,7 +178,7 @@ describe('another tab', () => {
     other.onmessage = told;
     try {
       openAs('ad', '/debiteurs');
-      expect(await screen.findByText(/LGR-2026-00142/)).toBeVisible();
+      expect(await screen.findByText(BATIPLUS)).toBeVisible();
       expect(told).not.toHaveBeenCalled();
       setAccount('none');
       await userEvent.click(screen.getByRole('link', { name: 'Échéanciers' }));

@@ -4,6 +4,10 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ACCOUNTS } from '../mocks/accounts';
 import { mockApi, openAs } from '../testing';
+import { wholeText } from '../../../../packages/ui/src/testing';
+
+/** What a debtor is told by in the list: the SIRET (26/12/2026). */
+const BATIPLUS = wholeText('SIRET 512 334 871 00088');
 
 /** Lock screen of the espace (12/12/2026), as the API answers it. */
 const server = mockApi();
@@ -38,19 +42,19 @@ afterEach(() => tabs.close());
 describe('the lock screen', () => {
   it('comes with « Verrouiller », leaves nothing of the page behind it, and is told to the other tabs', async () => {
     openAs('ad', '/debiteurs');
-    expect(await screen.findByText(/LGR-2026-00142/)).toBeVisible();
+    expect(await screen.findByText(BATIPLUS)).toBeVisible();
     // In the account menu, opened by the avatar (14/12/2026).
     await userEvent.click(screen.getByRole('button', { name: /^Compte de Marie DUBREUIL/ }));
     await userEvent.click(await screen.findByRole('button', { name: /^Verrouiller/ }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Espace verrouillé' })).toBeVisible();
-    expect(screen.queryByText(/LGR-2026-00142/)).toBeNull();
+    expect(screen.queryByText(BATIPLUS)).toBeNull();
     expect(screen.queryByRole('navigation', { name: /Menu principal/ })).toBeNull();
     await waitFor(() => expect(told).toBeGreaterThan(0));
   });
 
   it('comes with the first request refused by the API, and opens again with the right code alone', async () => {
     openAs('ad', '/debiteurs');
-    expect(await screen.findByText(/LGR-2026-00142/)).toBeVisible();
+    expect(await screen.findByText(BATIPLUS)).toBeVisible();
     // Locked by another tab, or after thirty minutes.
     locked = true;
     await userEvent.click(screen.getByRole('link', { name: 'Échéanciers' }));
