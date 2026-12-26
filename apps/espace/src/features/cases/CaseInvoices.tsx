@@ -207,7 +207,9 @@ export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: 
                 <strong>
                   <Identifiant value={row.number} />
                 </strong>
-                <span className={`${layout.hint} ${css.reference}`}>Réf. facture {invoiceReferenceText(row.reference)}</span>
+                <span className={layout.hint}>
+                  Réf. facture <span className={css.reference}>{invoiceReferenceText(row.reference)}</span>
+                </span>
                 {comments && <span>{comments(row)}</span>}
               </span>
             ),

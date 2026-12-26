@@ -5,11 +5,9 @@
   gap: var(--sp-2);
   padding: var(--sp-3) var(--sp-5);
 }
-/* « LGR-XXXX-XXXX » is read in one piece, where the table has its columns; in cards, it may go to the next line. */
-@media (min-width: 1500px) {
-  .reference {
-    white-space: nowrap;
-  }
+/* « LGR-XXXX-XXXX » is read in one piece, on the next line if need be. */
+.reference {
+  white-space: nowrap;
 }
 /* The other invoices of the list, at the foot of the window. */
 .others {
