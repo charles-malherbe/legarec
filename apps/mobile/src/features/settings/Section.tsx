@@ -27,7 +27,7 @@ import { InterestRatesCard } from './InterestRatesCard';
 import { MailboxesCard } from './MailboxesCard';
 import { RolesSection } from './RolesSection';
 import { ScenariosCard } from './ScenariosCard';
-import { SecretsCard, ServiceAccountsCard } from './SecretsCard';
+import { SecretsCard, ServiceAccountsCard, ApiKeysCard } from './SecretsCard';
 import { MailboxesState, ServiceState } from './ServiceState';
 import { SignatureCard } from './SignatureCard';
 import { TelephonyChoices } from './TelephonyChoices';
@@ -155,7 +155,12 @@ function Parts({ scope, id, data, form }: PartsProps) {
       {!technical && id === 'users' && <Accounts />}
       {!technical && id === 'modeles' && <TemplatesCard />}
       {technical && id === 'secrets' && <SecretsCard />}
-      {technical && id === 'integrations' && <ServiceAccountsCard />}
+      {technical && id === 'integrations' && (
+        <>
+          <ApiKeysCard />
+          <ServiceAccountsCard />
+        </>
+      )}
       {technical && id === 'boites' && (
         <>
           <MailboxesState />

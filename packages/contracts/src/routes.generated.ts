@@ -2512,6 +2512,190 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ApiKeysController_list"];
+        put?: never;
+        post: operations["ApiKeysController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/api-keys/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ApiKeysController_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/open/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vérifier sa clé
+         * @description Répond avec le nom de la clé et son dernier jour de validité. À appeler en premier.
+         */
+        get: operations["OpenController_account"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/open/cases/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chercher des dossiers
+         * @description La recherche voyage dans le corps de la requête, jamais dans l’adresse : un nom ne doit pas rester dans un journal.
+         */
+        post: operations["OpenController_search"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/open/cases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire un dossier
+         * @description Le dossier, ses montants et ses factures. Chaque lecture est notée dans le journal d’audit du cabinet.
+         */
+        get: operations["OpenController_case"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/open/creditors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les créanciers
+         * @description Tous les créanciers actifs, avec leurs chiffres.
+         */
+        get: operations["OpenController_creditorList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/open/creditors/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire un créancier
+         * @description Le créancier, ses chiffres et la date de son mandat.
+         */
+        get: operations["OpenController_creditor"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/open/figures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire les chiffres du jour
+         * @description Les chiffres du tableau de bord du cabinet.
+         */
+        get: operations["OpenController_figures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/docs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DocsController_page"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/docs/openapi.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DocsController_json"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/service/whoami": {
         parameters: {
             query?: never;
@@ -11247,6 +11431,412 @@ export interface operations {
         requestBody?: never;
         responses: {
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ApiKeysController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        docsUrl: string;
+                        items: {
+                            id: string;
+                            name: string;
+                            createdBy: string;
+                            created: string;
+                            expires: string;
+                            used: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ApiKeysController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        key: string;
+                        expires: string;
+                    };
+                };
+            };
+        };
+    };
+    ApiKeysController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpenController_account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Nom du cabinet */
+                        firm: string;
+                        /** @description Nom donné à la clé */
+                        key: string;
+                        /**
+                         * Format: date
+                         * @description Dernier jour de validité de la clé (AAAA-MM-JJ)
+                         */
+                        expires: string;
+                        /** @description Personne qui a créé la clé : la clé lit ce que cette personne lit */
+                        owner: string;
+                    };
+                };
+            };
+        };
+    };
+    OpenController_search: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Nombre de dossiers trouvés */
+                        total: number;
+                        /** @description Page rendue */
+                        page: number;
+                        /** @description Nombre de pages */
+                        pages: number;
+                        /** @description Dossiers de la page */
+                        items: {
+                            /** @description Identifiant du dossier */
+                            id: string;
+                            /** @description Référence du dossier */
+                            reference: string;
+                            /** @description Nom du débiteur */
+                            debtor: string;
+                            /** @description SIRET du débiteur, ou « Particulier » */
+                            identifier: string;
+                            /** @description Identifiant du créancier */
+                            creditorId: string;
+                            /** @description Nom du créancier */
+                            creditor: string;
+                            /**
+                             * @description Statut du dossier
+                             * @enum {string}
+                             */
+                            status: "OVERDUE" | "PROMISE" | "REMINDER" | "DISPUTE" | "SETTLED" | "PLAN" | "FORMAL_NOTICE" | "LITIGATION" | "NEW" | "LOST" | "INSOLVENCY" | "UNREACHABLE" | "ON_HOLD";
+                            /** @description Statut, tel qu’affiché dans l’espace */
+                            statusLabel: string;
+                            /** @description Principal restant dû, en centimes d’euro */
+                            principalLeft: number;
+                            /** @description Jours de retard, ou null si rien n’est échu */
+                            daysLate: number | null;
+                            /** @description Gestionnaire, ou null */
+                            officer: string | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    OpenController_case: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Identifiant du dossier */
+                        id: string;
+                        /** @description Référence du dossier */
+                        reference: string;
+                        /** @description Nom du débiteur */
+                        debtor: string;
+                        /** @description SIRET du débiteur, ou « Particulier » */
+                        identifier: string;
+                        /** @description Identifiant du créancier */
+                        creditorId: string;
+                        /** @description Nom du créancier */
+                        creditor: string;
+                        /**
+                         * @description Statut du dossier
+                         * @enum {string}
+                         */
+                        status: "OVERDUE" | "PROMISE" | "REMINDER" | "DISPUTE" | "SETTLED" | "PLAN" | "FORMAL_NOTICE" | "LITIGATION" | "NEW" | "LOST" | "INSOLVENCY" | "UNREACHABLE" | "ON_HOLD";
+                        /** @description Statut, tel qu’affiché dans l’espace */
+                        statusLabel: string;
+                        /** @description Principal restant dû, en centimes d’euro */
+                        principalLeft: number;
+                        /** @description Jours de retard, ou null si rien n’est échu */
+                        daysLate: number | null;
+                        /** @description Gestionnaire, ou null */
+                        officer: string | null;
+                        /** @description Référence chez le créancier */
+                        creditorRef: string;
+                        /** @description Montants */
+                        amounts: {
+                            /** @description Principal, en centimes d’euro */
+                            principal: number;
+                            /** @description Intérêts, en centimes d’euro */
+                            interest: number;
+                            /** @description Frais, en centimes d’euro */
+                            fees: number;
+                            /** @description Total, en centimes d’euro */
+                            total: number;
+                            /** @description Déjà payé, en centimes d’euro */
+                            paid: number;
+                            /** @description Reste à payer, en centimes d’euro */
+                            left: number;
+                        };
+                        /** @description Factures du dossier, la plus ancienne d’abord */
+                        invoices: {
+                            /** @description Identifiant de la facture */
+                            id: string;
+                            /** @description Numéro de la facture */
+                            number: string;
+                            /**
+                             * Format: date
+                             * @description Date d’émission (AAAA-MM-JJ)
+                             */
+                            issued: string;
+                            /**
+                             * Format: date
+                             * @description Échéance (AAAA-MM-JJ)
+                             */
+                            due: string;
+                            /** @description État de la facture */
+                            state: string;
+                            /** @description Jours de retard */
+                            daysLate: number;
+                            /** @description Montants */
+                            amounts: {
+                                /** @description Principal, en centimes d’euro */
+                                principal: number;
+                                /** @description Intérêts, en centimes d’euro */
+                                interest: number;
+                                /** @description Frais, en centimes d’euro */
+                                fees: number;
+                                /** @description Total, en centimes d’euro */
+                                total: number;
+                                /** @description Déjà payé, en centimes d’euro */
+                                paid: number;
+                                /** @description Reste à payer, en centimes d’euro */
+                                left: number;
+                            };
+                        }[];
+                        /** @description Adresse du dossier dans l’espace */
+                        url: string;
+                    };
+                };
+            };
+        };
+    };
+    OpenController_creditorList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Créanciers */
+                        items: {
+                            /** @description Identifiant du créancier */
+                            id: string;
+                            /** @description Nom du créancier */
+                            name: string;
+                            /** @description SIREN */
+                            siren: string;
+                            /** @description Nombre de débiteurs */
+                            debtors: number;
+                            /** @description Nombre de factures impayées */
+                            invoices: number;
+                            /** @description Encours confié, en centimes d’euro */
+                            outstanding: number;
+                            /** @description Montant recouvré, en centimes d’euro */
+                            recovered: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    OpenController_creditor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Identifiant du créancier */
+                        id: string;
+                        /** @description Nom du créancier */
+                        name: string;
+                        /** @description SIREN */
+                        siren: string;
+                        /** @description Nombre de débiteurs */
+                        debtors: number;
+                        /** @description Nombre de factures impayées */
+                        invoices: number;
+                        /** @description Encours confié, en centimes d’euro */
+                        outstanding: number;
+                        /** @description Montant recouvré, en centimes d’euro */
+                        recovered: number;
+                        /**
+                         * Format: date
+                         * @description Date du mandat (AAAA-MM-JJ)
+                         */
+                        mandateSince: string;
+                        /** @description Adresse du créancier dans l’espace */
+                        url: string;
+                    };
+                };
+            };
+        };
+    };
+    OpenController_figures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: date
+                         * @description Jour des chiffres (AAAA-MM-JJ)
+                         */
+                        date: string;
+                        /** @description Encours, en centimes d’euro */
+                        outstanding: number;
+                        /** @description Nombre de débiteurs */
+                        debtors: number;
+                        /** @description Nombre de factures */
+                        invoices: number;
+                        /** @description Échu depuis plus de 30 jours, en centimes d’euro */
+                        overdue30: number;
+                        /** @description Recouvré cette semaine, en centimes d’euro */
+                        recoveredWeek: number;
+                        /** @description Recouvré ce mois, en centimes d’euro */
+                        recoveredMonth: number;
+                        /** @description Recouvré cette année, en centimes d’euro */
+                        recoveredYear: number;
+                    };
+                };
+            };
+        };
+    };
+    DocsController_page: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page de la documentation (HTML). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DocsController_json: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Description des routes ouvertes par une clé d’API (OpenAPI). */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

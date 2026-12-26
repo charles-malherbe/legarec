@@ -264,6 +264,28 @@ const CASES: Record<Exclude<SensitiveAction, OwnFactor | OwnRole>, Case> = {
     status: 200,
     changed: audited('SERVICE_ACCOUNT_CREATED'),
   },
+  'POST /api-keys': {
+    method: 'post',
+    path: async () => {
+      await rows('UPDATE api_keys SET token_hash = NULL, revoked_at = now(), revoked_by = created_by WHERE revoked_at IS NULL');
+      return '/api-keys';
+    },
+    body: { name: 'Outil', days: '90' },
+    status: 200,
+    changed: audited('API_KEY_CREATED'),
+  },
+  'POST /api-keys/:id/revoke': {
+    method: 'post',
+    path: async () => {
+      const [key] = await rows<{ id: string }>(
+        "INSERT INTO api_keys (name, token_hash, created_by, expires_at) VALUES ($1, $2, $3, now() + interval '90 days') RETURNING id",
+        [`outil-${Math.random()}`, randomBytes(32), test.s.director],
+      );
+      return `/api-keys/${key!.id}/revoke`;
+    },
+    status: 204,
+    changed: audited('API_KEY_REVOKED'),
+  },
   'POST /service-accounts/:id/renew': {
     method: 'post',
     path: async () => `/service-accounts/${await serviceAccount()}/renew`,

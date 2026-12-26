@@ -457,6 +457,40 @@ describe('firm identity', () => {
   });
 });
 
+describe('API keys', () => {
+  it('leads to the documentation, creates a key, shows it once, then revokes it after a confirmation', async () => {
+    openAs('dev', '/parametres/techniques/integrations');
+    expect(await screen.findByRole('cell', { name: /^Logiciel comptable/ })).toBeVisible();
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    await userEvent.click(screen.getByRole('button', { name: /Voir la documentation/ }));
+    expect(opened.mock.calls[0]?.[0]).toBe('https://api.legarec.fr/docs');
+    opened.mockRestore();
+    await userEvent.click(screen.getByRole('button', { name: 'Créer une clé d’API' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Créer la clé' }));
+    expect(await screen.findByText(/^Saisissez un nom/)).toBeVisible();
+    await userEvent.type(screen.getByLabelText('Nom de la clé'), 'Tableur');
+    await userEvent.selectOptions(screen.getByLabelText('Durée'), '1 an');
+    await userEvent.click(screen.getByRole('button', { name: 'Créer la clé' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText('1 an')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Créer la clé' }));
+    const key = (await screen.findByTestId('issued-key')).textContent;
+    expect(key).toMatch(/^lga_[\w-]{43}$/u);
+    await userEvent.click(screen.getByRole('button', { name: 'Masquer définitivement' }));
+    expect(screen.queryByText(key)).toBeNull();
+    expect(await (await call('dev', '/api-keys')).text()).not.toContain(key);
+    await userEvent.click(await screen.findByRole('button', { name: 'Révoquer : Tableur' }));
+    await userEvent.click((await inDialog()).getByRole('button', { name: 'Révoquer définitivement' }));
+    expect(await screen.findByText('Tableur révoquée.')).toBeVisible();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Révoquer : Tableur' })).toBeNull());
+    expect(await axeViolations(document.body)).toEqual([]);
+  });
+  it('are closed to the other roles', async () => {
+    expect((await call('cl', '/api-keys')).status).toBe(403);
+    expect((await call('hb', '/api-keys', { name: 'x', days: '90' })).status).toBe(403);
+  });
+});
+
 describe('service accounts', () => {
   it('creates an account for n8n, shows its token once, then renews and revokes it after a confirmation', async () => {
     openAs('dev', '/parametres/techniques/integrations');

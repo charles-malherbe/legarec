@@ -6,7 +6,23 @@ import { z } from 'zod';
 import type { Config } from '../config/config';
 import type { Actor } from '../database/actor';
 import { Commits, NoTransaction } from '../http/transaction.interceptor';
-import { ACCESS, allow, Anonymous, AnyStaff, Debtor, Health, Hook, Partner, Public, ServiceAccount, Staff, StaffOrDelegate, type AccessRule } from './access';
+import {
+  ACCESS,
+  allow,
+  Anonymous,
+  AnyStaff,
+  Debtor,
+  Docs,
+  Health,
+  Hook,
+  Open,
+  Partner,
+  Public,
+  ServiceAccount,
+  Staff,
+  StaffOrDelegate,
+  type AccessRule,
+} from './access';
 import { AccessGuard } from './access.guard';
 import type { Maintenance } from './maintenance';
 import type { FirmCents } from '../cents';
@@ -65,6 +81,7 @@ describe('rules', () => {
     [{ portal: 'debtor', anonymous: true }, 'anonymous'],
     [{ portal: 'public' }, 'public'],
     [{ portal: 'health' }, 'public'],
+    [{ portal: 'docs' }, 'public'],
     [{ portal: 'hook' }, 'hook'],
   ])('give the rights of %j to everyone, a signed-in person included', (rule, kind) => {
     for (const actor of [null, ...Object.values(ACTORS)]) expect(allow(rule, actor)).toEqual({ kind });
@@ -95,6 +112,8 @@ describe('rules', () => {
       @Hook() hook() {}
       @ServiceAccount('STATUS') service() {}
       @Health() health() {}
+      @Open() open() {}
+      @Docs() docs() {}
     }
     const reflector = new Reflector();
     const written = Object.getOwnPropertyNames(Named.prototype)
@@ -111,7 +130,17 @@ describe('rules', () => {
       hook: { portal: 'hook' },
       service: { portal: 'service', scope: 'STATUS' },
       health: { portal: 'health' },
+      open: { portal: 'open' },
+      docs: { portal: 'docs' },
     });
+  });
+
+  it('open /open to an API key alone, and nothing else to it', () => {
+    const key: Actor = { ...(ACTORS.director as Extract<Actor, { kind: 'staff' }>), apiKey: 'k' };
+    expect(allow({ portal: 'open' }, key)).toEqual(key);
+    for (const actor of Object.values(ACTORS)) expect(allow({ portal: 'open' }, actor)).toBe(false);
+    for (const rule of [{ portal: 'staff' }, { portal: 'staff', roles: ['DIRECTOR'] }, { portal: 'partner' }] as AccessRule[])
+      expect(allow(rule, key)).toBe(false);
   });
 
   it('keep a service account to its scopes', () => {
@@ -409,6 +438,8 @@ describe('routes', () => {
     [{ portal: 'hook' }, '/hooks'],
     [{ portal: 'service', scope: 'x' }, '/service'],
     [{ portal: 'health' }, '/health'],
+    [{ portal: 'open' }, '/open'],
+    [{ portal: 'docs' }, '/docs'],
   ])('keep %j under %s', (access, prefix) => {
     const route = (id: string, rule: AccessRule | undefined = access) => ({
       id,
@@ -419,7 +450,7 @@ describe('routes', () => {
       unchecked: [],
     });
     expect(() => checkRoutes([route(`GET ${prefix}`), route(`GET ${prefix}/x`)])).not.toThrow();
-    for (const other of ['/staff', '/partner', '/debtor', '/public', '/hooks', '/service', '/health', '/'].filter((path) => path !== prefix))
+    for (const other of ['/staff', '/partner', '/debtor', '/public', '/hooks', '/service', '/health', '/open', '/docs', '/'].filter((path) => path !== prefix))
       expect(() => checkRoutes([route(`GET ${other}/x`)]), other).toThrow(`GET ${other}/x`);
     expect(() => checkRoutes([route(`GET ${prefix}x`)])).toThrow(`GET ${prefix}x`);
     expect(() => checkRoutes([{ ...route(`GET ${prefix}/x`), access: undefined }])).toThrow(`GET ${prefix}/x: no access rule`);

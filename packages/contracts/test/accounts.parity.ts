@@ -47,6 +47,8 @@ import {
   serviceAccountsData,
   servicesStatus,
   issuedServiceToken,
+  apiKeysData,
+  issuedApiKey,
   mailboxesData,
   mailboxData,
   smsData,
@@ -590,6 +592,14 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'director', request: 'POST /service-accounts', body: { name: 'parite3', scopes: ['TOUT'] }, status: 422, answer: refused('INVALID') },
   { as: 'director', request: `POST /service-accounts/${UNKNOWN}/renew`, status: 404, answer: code('NOT_FOUND') },
   { as: 'developer', request: `POST /service-accounts/${UNKNOWN}/revoke`, status: 404, answer: code('NOT_FOUND') },
+  // API keys (26/12/2026): the key answered once.
+  ...each(['director', 'developer'], () => ({ request: 'GET /api-keys', status: 200, answer: apiKeysData })),
+  ...each(['manager', 'officer'], () => ({ request: 'GET /api-keys', status: 403, answer: code('FORBIDDEN') })),
+  { as: 'developer', request: 'POST /api-keys', body: { name: 'parite', days: '90' }, status: 200, answer: issuedApiKey },
+  { as: 'director', request: 'POST /api-keys', body: { name: 'parite', days: '365' }, status: 409, answer: code('NAME_TAKEN') },
+  { as: 'manager', request: 'POST /api-keys', body: { name: 'parite2', days: '90' }, status: 403, answer: code('FORBIDDEN') },
+  { as: 'director', request: 'POST /api-keys', body: { name: 'parite3', days: '30' }, status: 422, answer: refused('INVALID') },
+  { as: 'developer', request: `POST /api-keys/${UNKNOWN}/revoke`, status: 404, answer: code('NOT_FOUND') },
   // OVH mailboxes (lot R).
   ...each(['director', 'developer'], () => ({ request: 'GET /mailboxes', status: 200, answer: mailboxesData })),
   ...each(['manager', 'officer'], () => ({ request: 'GET /mailboxes', status: 403, answer: code('FORBIDDEN') })),

@@ -53,6 +53,7 @@ import { RolesSection } from './RolesSection';
 import { SecretsCard } from './SecretsCard';
 import { MailboxesState, isServicePage, ServiceGuide, ServiceState } from './ServiceCards';
 import { TelephonyChoices } from './TelephonyChoices';
+import { ApiKeysCard } from './ApiKeysCard';
 import { ServiceAccountsCard } from './ServiceAccountsCard';
 import { SignatureCard } from './SignatureCard';
 import css from './Settings.module.css';
@@ -226,7 +227,12 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
       {scope === 'firm' && id === 'roles' && <RolesSection />}
       {id === 'modeles' && <TemplatesCard />}
       {id === 'secrets' && <SecretsCard canEdit={data.canEdit} />}
-      {id === 'integrations' && <ServiceAccountsCard canEdit={data.canEdit} />}
+      {id === 'integrations' && (
+        <>
+          <ApiKeysCard canEdit={data.canEdit} />
+          <ServiceAccountsCard canEdit={data.canEdit} />
+        </>
+      )}
       {id === 'boites' && (
         <>
           <MailboxesState />
