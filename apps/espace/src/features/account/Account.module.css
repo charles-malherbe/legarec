@@ -6,6 +6,10 @@
   background: var(--brand-blanc);
   overflow-wrap: anywhere;
 }
+/* The rows of its tables are no list: nothing changes under the mouse. */
+.signature tr:hover {
+  background: none;
+}
 /* Its links, 24 px high at least; with more contrast, its greys darker. The copy keeps what the e-mail has. */
 .signature a {
   display: inline-flex;

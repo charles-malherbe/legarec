@@ -183,12 +183,18 @@ describe('e-mails', () => {
     await userEvent.click(await screen.findByRole('tab', { name: /Espace paiement/ }));
     expect(await screen.findByText(/« non vérifié »/)).toBeVisible();
   });
-  it('composes with a signature without any mobile number', async () => {
+  it('shows the signature at the end of the message being written, without any mobile number nor link', async () => {
     openAs('cl', '/e-mails');
     await userEvent.click(await screen.findByRole('button', { name: /Rédiger/ }));
-    const signature = within(screen.getByRole('group', { name: 'Aperçu de la signature' }));
-    expect(signature.getByText(/01 87 88 02 98 · poste 101/)).toBeVisible();
-    expect(signature.queryByText(/06 |07 /)).toBeNull();
+    // Under the text, in the frame of the editor: of the new message, and of the answer beneath it.
+    for (const name of [/^Message/, /^Votre réponse/]) {
+      const frame = screen.getByRole('textbox', { name }).closest<HTMLElement>('div:has(> [role="toolbar"])')!;
+      const signature = within(within(frame).getByRole('group', { name: 'Signature du message' }));
+      expect(signature.getByText('Bien cordialement,')).toBeVisible();
+      expect(await signature.findByText(/01 87 88 02 98, poste 101/)).toBeVisible();
+      expect(signature.queryByText(/06 |07 /)).toBeNull();
+      expect(signature.queryByRole('link')).toBeNull();
+    }
   });
   it('finds a known address in « Destinataire » and files the message with its case or its creditor (07/12/2026)', async () => {
     const sent: unknown[] = [];

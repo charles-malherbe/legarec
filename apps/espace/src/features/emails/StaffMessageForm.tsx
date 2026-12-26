@@ -1,14 +1,4 @@
-import {
-  companyName,
-  emailText,
-  fullName,
-  phoneText,
-  recipientSuggestions,
-  type EmailDraft,
-  type mailboxData,
-  type MessageTemplate,
-  caseLabel,
-} from '@legarec/contracts';
+import { companyName, emailText, fullName, recipientSuggestions, type EmailDraft, type mailboxData, type MessageTemplate, caseLabel } from '@legarec/contracts';
 import { Alerte, Bouton, Carte, Case, Champ, EditeurTexte, useConfirm, useToast, useDebouncedValue, BoutonLibre } from '@legarec/ui';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
@@ -18,6 +8,7 @@ import { useChange } from '../../app/data';
 import { DOCUMENT_WORDS, type DocumentToSend } from '../billing/billingPdf';
 import layout from '@legarec/ui/layout.module.css';
 import css from './Emails.module.css';
+import { MessageSignature } from './MessageSignature';
 import { RECAP, withRecap } from './recap';
 import { refusalText } from './refusals';
 import { SubjectAssistant, type SubjectDraft } from './SubjectAssistant';
@@ -321,27 +312,11 @@ export function StaffMessageForm({
           label="Message"
           required
           value={text}
-          help="Gras, italique, listes, tableau et lien avec la barre d’outils ; Entrée commence un nouveau paragraphe."
+          help={`Gras, italique, listes, tableau et lien avec la barre d’outils ; Entrée commence un nouveau paragraphe.${caseId ? ' Les mentions du recouvrement amiable (article L111-8) sont ajoutées après la signature.' : ''}`}
           onChange={setText}
+          end={<MessageSignature />}
         />
         {!attachment && <SubjectAssistant on={subjectAi} caseId={caseId} text={text} subject={subject} onSubject={setSubject} onDraft={setSubjectDraft} />}
-        <div className={`${layout.notice} ${css.softNotice}`} aria-label="Aperçu de la signature" role="group">
-          <strong>{fullName(sender.name)}</strong>
-          <span className={layout.muted}>{sender.roleLabel}</span>
-          <span className={layout.muted}>
-            {/* A preview of the signature, not a contact to reach: text, formatted as it is sent. */}
-            {emailText(sender.address)} · {phoneText(sender.phone)}
-            {sender.extension && ` · poste ${sender.extension}`}
-          </span>
-          <span className={layout.muted}>
-            {sender.firmAddress} · {sender.website}
-          </span>
-          <span className={layout.hint}>
-            {caseId
-              ? 'Les mentions du recouvrement amiable (article L111-8) sont ajoutées en bas du message.'
-              : 'Vous pouvez répondre directement à ce message.'}
-          </span>
-        </div>
         {left <= 20 && (
           <Alerte
             tone={left <= 0 ? 'danger' : 'warning'}
