@@ -90,21 +90,9 @@ export function EmailLayout({ subject, preview, barColor, header, footer, darkLo
                       </td>
                     </tr>
                     <tr>
-                      <td align="center" style={{ ...padding(28, 40, 20, 40), textAlign: 'center' }}>
+                      {/* Legarec (26/12/2026): at the left, without the grey line that crossed the page under it. */}
+                      <td align="left" style={{ ...padding(26, 40, 4, 40), textAlign: 'left' }}>
                         {header}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td style={padding(0, 40, 0, 40)}>
-                        <table {...presentation} width="100%" style={{ borderCollapse: 'collapse' }}>
-                          <tbody>
-                            <tr>
-                              <td data-skip-in-text style={{ borderTop: `1px solid ${colors.border}`, fontSize: 0, lineHeight: 0 }}>
-                                {'\u00A0'}
-                              </td>
-                            </tr>
-                          </tbody>
-                        </table>
                       </td>
                     </tr>
                     {children}
