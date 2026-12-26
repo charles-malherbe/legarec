@@ -1158,7 +1158,8 @@ describe('company of the debtor (Sirene register, 06/12/2026)', () => {
   it('marks a ceased company in the list of the debtors', async () => {
     openAs('cl', '/debiteurs');
     const row = (await screen.findByRole('link', { name: /Nordis Logistique/ })).closest('tr') ?? document.body;
-    expect(within(row as HTMLElement).getByText('Entreprise cessée')).toBeVisible();
+    // Beside the status, not under the name: one badge there made every row of the list higher (26/12/2026).
+    expect(within(row as HTMLElement).getByText('Entreprise cessée').closest('td')).toHaveAttribute('data-label', 'Statut');
     expect(screen.getAllByText('Entreprise cessée')).toHaveLength(1);
   });
   it('shows the company of a creditor, without its managers', async () => {
