@@ -91,8 +91,23 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 
 ## Documents (26/12/2026)
 - **Tous les documents** : à la taille courante (contenu de 62 à 84 rem), les catégories passent au-dessus et l'aperçu se place à côté de la liste (`html[data-frame]`, `Documents.module.css`) ; l'application web garde l'aperçu dessous. Flèches, Début et Fin dans la liste ; un fichier déposé n'importe où rejoint l'import (`DepotFichiers`, `wholePage`).
+- Le nom du fichier garde sa ligne, les actions du volet précèdent les détails, les catégories s'alignent en cinq colonnes. En cartes, `--tableau-card-indent` (`Tableau.module.css`) aligne ce qui suit le nom sous ses mots.
 - Menu du système au clic droit, double-clic, Ctrl + O et Suppr (`useDocumentActions.ts`) : `NativeHost.menu` (commande `choose`, `menus::choice`) dessine le menu dont un écran donne les lignes et rend celle choisie ; `NativeHost.openFile` enregistre le fichier puis l'ouvre avec le programme de l'ordinateur. Rien de tout cela dans un navigateur.
 - **Rédiger un courrier** : la barre d'envoi reste au bas des étapes ; `?dossier=<id>` choisit le débiteur, sans jamais le remplacer par un autre s'il manque à la liste. L'aperçu vient de l'API (`POST /documents/compose/preview`, `letterWriter`) : la page même qui devient le PDF, sans le code d'accès ni l'image de la signature. La recherche du destinataire porte sur tous les dossiers (`POST /documents/compose/recipients`). Les deux demandent l'API déployée ; sans elle, l'envoi reste possible.
+
+## Page « E-mails » et barre du haut (26/12/2026)
+
+- **Chiffres masqués** à l'ouverture ; « Statistiques » les affiche en une bande fine (`statsSize="line"` de `PageHeader`). Rien n'est gardé d'une ouverture à l'autre.
+- Dossiers et liste gardent la largeur dont ils ont besoin (`html[data-frame]`, `Emails.module.css`) : le reste va au message.
+- Barre du haut : sous 900 px, la recherche prend la place entre « L. » et la cloche au lieu du milieu ; sous 480 px, sa loupe seule. La fenêtre principale n'est jamais aussi étroite, sauf très fort agrandissement de l'écran.
+
+## Tête des pages (26/12/2026)
+- `EcranApplication` (`packages/ui`) entoure la page dans `DesktopFrame` et dit à `PageHeader` quelle entrée du menu est choisie. Une page du menu n'écrit ni titre ni sous-titre ; son `h1` reste lu par les lecteurs d'écran. Une étape à l'intérieur d'une page du menu garde le sien avec `titled`.
+- Un sous-titre qui contient un nombre et l'état d'un service vont dans la barre d'état (`FaitsDePage`). Sans barre de filtres, le nombre reste à gauche des boutons (Tous les documents).
+- `Toolbar main` reçoit les boutons de la page et, dessous, ses chiffres en bande fine. Elle reste en haut quand la page défile. Une nouvelle page met `main` sur sa barre principale, une seule par page.
+- `small` sur une action : son icône seule dans la barre.
+- Lignes d'une même hauteur : `lignesEgales` (`packages/ui`), déjà dans `Tableau` et `ListeElements`. Un texte trop long se raccourcit à l'écriture (`lastStep`, dans `DocumentList`), jamais par une coupure : une date ou un montant coupé fait échouer `e2e/malvoyants.spec.ts`.
+- L'application web garde ses titres : rien ne change sans `EcranApplication`.
 
 ## Verrouillage (26/12/2026)
 - Règles de l'API inchangées : 30 minutes sans activité verrouillent la session (code à 4 chiffres) ou la ferment (sans code) ; 12 heures au plus après la connexion. « Rester connecté » garde seulement le cookie après la fermeture.

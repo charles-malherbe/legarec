@@ -352,6 +352,7 @@ describe('e-mails', () => {
     openAs('cl', '/e-mails');
     expect(await screen.findByRole('button', { name: 'Réessayer' }, { timeout: 5000 })).toBeVisible();
     // Neither empty figures, nor « 0 » in the tabs or the list, nor a pane that asks to choose a message.
+    expect(screen.queryByRole('button', { name: 'Statistiques' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Indicateurs e-mails' })).toBeNull();
     expect(screen.getByRole('tab', { name: 'Tous' })).toBeVisible();
     expect(screen.queryByText(/^0 message/)).toBeNull();
@@ -360,8 +361,20 @@ describe('e-mails', () => {
     server.resetHandlers();
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(await screen.findByRole('list', { name: 'Messages' })).toBeVisible();
-    expect(screen.getByRole('region', { name: 'Indicateurs e-mails' })).toBeVisible();
     expect(screen.getByRole('tab', { name: /^Tous\s*7$/ })).toBeVisible();
+  });
+  it('keeps the figures away until « Statistiques » asks for them, then puts them away again (26/12/2026)', async () => {
+    openAs('cl', '/e-mails');
+    await screen.findByRole('list', { name: 'Messages' });
+    expect(screen.queryByRole('region', { name: 'Indicateurs e-mails' })).toBeNull();
+    const button = screen.getByRole('button', { name: 'Statistiques' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    const figures = within(screen.getByRole('region', { name: 'Indicateurs e-mails' }));
+    for (const label of ['Non lus', 'À traiter', 'Délai de réponse moyen', 'Envoyés automatiquement']) expect(figures.getByText(label)).toBeVisible();
+    await userEvent.click(button);
+    expect(screen.queryByRole('region', { name: 'Indicateurs e-mails' })).toBeNull();
   });
   it('heads the drafts and the automatic e-mails with their folder and their count (13/12/2026)', async () => {
     openAs('cl', '/e-mails');

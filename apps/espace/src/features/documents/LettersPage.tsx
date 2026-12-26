@@ -176,6 +176,7 @@ export function LettersPage() {
       {/* Where the import stands and the letters it left to match, above the filters of the list. */}
       {imports && <PendingImports followedSince={askedAt} />}
       <Toolbar
+        main
         label="Filtrer les courriers"
         placeholder="Débiteur, référence, suivi…"
         query={query}

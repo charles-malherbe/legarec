@@ -820,3 +820,40 @@
 .wrap[data-desktop] .indicator {
   --pill-ring: var(--surface-dark);
 }
+/* A narrow window (26/12/2026): the search takes what is left between the brand and the bell, instead of the middle, where
+   the bell and the account came over it. */
+@media (max-width: 899px) {
+  .wrap[data-desktop] .searchBox {
+    position: static;
+    flex: 0 1 420px;
+    width: auto;
+    min-width: 36px;
+    max-width: none;
+    margin-inline: auto;
+    transform: none;
+  }
+  .wrap[data-desktop] .tools {
+    margin-left: 0;
+  }
+}
+@media (max-width: 639px) {
+  .wrap[data-desktop] :is(.searchKbd, .searchMore) {
+    display: none;
+  }
+  .wrap[data-desktop] .search {
+    min-height: 0;
+  }
+}
+/* Its loupe alone, whole; its name is still read. */
+@media (max-width: 479px) {
+  .wrap[data-desktop] .searchText {
+    display: none;
+  }
+  .wrap[data-desktop] .searchBox {
+    flex: none;
+    margin-right: 0;
+  }
+  .wrap[data-desktop] .search {
+    justify-content: center;
+  }
+}

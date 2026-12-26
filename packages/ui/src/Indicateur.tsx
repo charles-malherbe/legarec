@@ -19,7 +19,8 @@ export interface IndicateurProps extends LayoutProps {
   barTone?: ProgressionProps['tone'];
   loading?: boolean;
   variant?: 'tile' | 'cell';
-  size?: 'md' | 'lg';
+  /** `line`: the label and its precision on the left, the figure on the right, for a row opened on demand (26/12/2026). */
+  size?: 'md' | 'lg' | 'line';
   /** The figure leads to what it counts: it becomes a button, `pressed` while that is what the page shows. */
   onPress?: () => void;
   pressed?: boolean;
@@ -56,7 +57,8 @@ export function Indicateur({
           {trend.text}
         </span>
       )}
-      {bar !== undefined && <Progression value={bar} tone={barTone} label={label} />}
+      {/* No room for a bar on a thin row: the figure says the same. */}
+      {bar !== undefined && size !== 'line' && <Progression value={bar} tone={barTone} label={label} />}
       {sub && (
         <span className={css.sub} data-tone={subTone}>
           {wholeEuros(sub)}
@@ -65,11 +67,18 @@ export function Indicateur({
     </>
   );
   return onPress ? (
-    <UnstyledButton className={css.root} data-variant={variant} style={layout} aria-pressed={pressed} onClick={onPress}>
+    <UnstyledButton
+      className={css.root}
+      data-variant={variant}
+      data-line={size === 'line' || undefined}
+      style={layout}
+      aria-pressed={pressed}
+      onClick={onPress}
+    >
       {content}
     </UnstyledButton>
   ) : (
-    <div className={css.root} data-variant={variant} style={layout}>
+    <div className={css.root} data-variant={variant} data-line={size === 'line' || undefined} style={layout}>
       {content}
     </div>
   );

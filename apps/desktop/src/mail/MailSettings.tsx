@@ -113,7 +113,7 @@ export function MailSettings({
   if (signing) return <SignaturePage address={account.address} start={{ name, card }} onSave={sign} onClose={() => setSigning(false)} />;
   return (
     <>
-      <PageHeader title="Réglages de la boîte" description={`${account.address}, sur cet ordinateur seulement`} />
+      <PageHeader titled title="Réglages de la boîte" description={`${account.address}, sur cet ordinateur seulement`} />
       <form className={css.settings} aria-label="Réglages de la boîte" onSubmit={(event) => void save(event)}>
         <section ref={names} tabIndex={-1} className={layout.card} aria-labelledby="boite-envoi">
           <h2 id="boite-envoi">Nom et signature</h2>

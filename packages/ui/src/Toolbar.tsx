@@ -4,6 +4,7 @@ import { Button } from './shadcn/button';
 import { use, useRef, type ReactNode } from 'react';
 import { Bouton } from './Bouton';
 import { AffichageCompact } from './compact';
+import { useEcranApplication } from './EcranApplication';
 import { Icone } from './Icone';
 import { Onglets, type OngletItem } from './Onglets';
 import { useShortcut } from './shortcuts';
@@ -36,6 +37,8 @@ export interface ToolbarProps {
   children?: ReactNode;
   /** Laid out on the room it has, not on the screen (24/12/2026): beside a wide menu, the search takes its own line. */
   fluid?: boolean;
+  /** The bar of the page itself: in the desktop application, it takes the buttons of the page and stays in sight. */
+  main?: boolean;
 }
 
 /** Compact, from three filters on: behind one button, which counts those in use. */
@@ -95,7 +98,9 @@ export function Toolbar({
   scope,
   children,
   fluid,
+  main,
 }: ToolbarProps) {
+  const { setBar, setFigures } = useEcranApplication() ?? {};
   const input = useRef<HTMLInputElement>(null);
   const compact = use(AffichageCompact);
   const grouped = compact && filters.length >= GROUPED_FROM;
@@ -180,7 +185,15 @@ export function Toolbar({
           </div>
         )}
       </div>
+      {main && setBar && <div ref={setBar} className={css.pageActions} />}
     </div>
   );
+  if (main && setFigures)
+    return (
+      <>
+        <div className={css.main}>{bar}</div>
+        <div ref={setFigures} className={css.pageFigures} />
+      </>
+    );
   return fluid ? <div className={css.fluid}>{bar}</div> : bar;
 }

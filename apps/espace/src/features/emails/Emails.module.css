@@ -228,6 +228,11 @@
   margin: 0;
   font-size: var(--fs-xl);
   line-height: 1.3;
+  text-wrap: pretty;
+}
+/* The number of an invoice is never cut in two. */
+.subject code {
+  white-space: nowrap;
 }
 .sender {
   display: flex;
@@ -252,6 +257,14 @@
 }
 .caseMain {
   flex: 1 1 12rem;
+}
+/* The amount and the category, together at the end of the line, or together under the case. */
+.caseDue {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
 }
 /* An inline block takes no underline from its link by itself. */
 .caseRef {
@@ -426,6 +439,12 @@
     white-space: nowrap;
   }
 }
+/* The labels are the choice of the toolbar there (26/12/2026): said once, and the row keeps its five folders whole. */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .folders > :is(.label, .labels) {
+    display: none;
+  }
+}
 @media (max-width: 767px) {
   .readerBar {
     padding: var(--sp-3) var(--sp-4);
@@ -453,6 +472,38 @@
 /* The desktop application (25/12/2026): folders, list and message each scroll in a window they fill. */
 :global(html[data-frame]) .grid {
   grid-template-rows: minmax(0, 1fr);
+}
+/* The message has the room (26/12/2026): folders and list keep to what they need, closer lines, more messages in sight. */
+@media (min-width: 1280px) {
+  :global(html[data-frame]) .grid {
+    grid-template-columns: 12.5rem minmax(17.5rem, 20rem) minmax(0, 1fr);
+  }
+  :global(html[data-frame]) .grid[data-wide] {
+    grid-template-columns: 12.5rem minmax(0, 1fr);
+  }
+}
+@media (min-width: 1440px) {
+  :global(html[data-frame]) .grid {
+    grid-template-columns: 12.5rem minmax(0, 23rem) minmax(0, 1fr);
+  }
+}
+@media (min-width: 1800px) {
+  :global(html[data-frame]) .grid {
+    grid-template-columns: 13.5rem minmax(0, 27rem) minmax(0, 1fr);
+  }
+}
+:global(html[data-frame]) .folders {
+  gap: var(--sp-0h);
+  padding: var(--sp-2);
+}
+:global(html[data-frame]) .labels {
+  margin-top: var(--sp-3);
+}
+:global(html[data-frame]) .messages :is(button) {
+  padding: var(--sp-2h) var(--sp-4);
+}
+:global(html[data-frame]) .readerBody {
+  padding: var(--sp-4) var(--sp-5);
 }
 :global(html[data-frame]) .grid > * {
   min-height: 0;

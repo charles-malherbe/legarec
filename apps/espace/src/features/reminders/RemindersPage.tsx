@@ -13,6 +13,7 @@ import {
   Faits,
   ligneCliquable,
   AffichageCompact,
+  lignesEgales,
   Alerte,
   Avis,
   Badge,
@@ -261,6 +262,7 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
         />
       )}
       <Toolbar
+        main
         label="Naviguer dans l'agenda"
         placeholder="Débiteur, SIRET…"
         query={query}
@@ -404,7 +406,7 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
             {ofDay.length === 0 ? (
               <p className={layout.body}>Aucune relance prévue ce jour-là.</p>
             ) : (
-              <ul className={`${layout.list} ${layout.stack}`}>
+              <ul ref={lignesEgales} className={`${layout.list} ${layout.stack}`}>
                 {ofDay.map((item) => (
                   <li key={item.id} className={css.item} {...ligneCliquable}>
                     <span className={layout.between}>

@@ -1,7 +1,7 @@
 import { caseDetail, caseLabel } from '@legarec/contracts';
 import { useApi } from '@legarec/espace/src/app/data';
 import type { FrameProps } from '@legarec/espace/src/app/host';
-import { BandeauDelegation, Initiale, Sidebar, Topbar, useToast } from '@legarec/ui';
+import { BandeauDelegation, EcranApplication, Initiale, Sidebar, Topbar, useToast, type FaitsDePage } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
@@ -156,6 +156,10 @@ export function DesktopFrame({ sidebar, topbar, density, children }: FrameProps)
   const { mac } = use(AboutContext);
   const { delegation, ...bar } = topbar;
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [facts, setFacts] = useState<FaitsDePage | null>(null);
+  const { pathname } = useLocation();
+  const entries = [...sidebar.groups.flatMap((group) => group.items), ...(sidebar.footer ?? [])];
+  const menu = { label: entries.find((entry) => entry.href === sidebar.active)?.label, exact: pathname === sidebar.active };
   const lock = lockOf(topbar);
   useFrame(44, 28);
   useWatchUnread(useCurrentUser().userId);
@@ -180,12 +184,14 @@ export function DesktopFrame({ sidebar, topbar, density, children }: FrameProps)
           {/* Above the page alone: the menu never moves from one page to another. */}
           <div className={css.column}>
             {delegation && <BandeauDelegation {...delegation} />}
-            <Page>{children}</Page>
+            <EcranApplication menu={menu} onFacts={setFacts}>
+              <Page>{children}</Page>
+            </EcranApplication>
           </div>
         </PaneSlot>
         <div ref={setSlot} className={css.slot} />
       </div>
-      <StatusBar extension={topbar.account.extension} presence={topbar.presence.value} />
+      <StatusBar extension={topbar.account.extension} presence={topbar.presence.value} page={facts} />
     </div>
   );
 }
