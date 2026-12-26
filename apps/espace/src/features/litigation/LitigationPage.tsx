@@ -1,5 +1,7 @@
 import { companyName, formatCents, formatDate, fullName, LITIGATION_STAGES, litigationData, type LitigationCase } from '@legarec/contracts';
 import {
+  Faits,
+  Chronologie,
   Badge,
   Bouton,
   Carte,
@@ -191,51 +193,27 @@ export function LitigationPage() {
       actionHref={`/debiteurs/${current.caseId}`}
     >
       <div className={layout.stack}>
-        <dl className={css.facts}>
-          <div>
-            <dt>Créancier</dt>
-            <dd>{companyName(current.creditor)}</dd>
-          </div>
-          <div>
-            <dt>Montant</dt>
-            <dd>{formatCents(current.amount)}</dd>
-          </div>
-          <div>
-            <dt>Accord du créancier</dt>
-            <dd>{current.consent === 'WAITING' ? 'Attendu' : current.consent === 'RECEIVED' ? 'Reçu' : 'Non exigé par le mandat'}</dd>
-          </div>
-          {!current.canAct && (
-            <>
-              <div>
-                <dt>Juridiction</dt>
-                <dd>{current.court || '—'}</dd>
-              </div>
-              <div>
-                <dt>Intervenant</dt>
-                <dd>{current.partnerName || '—'}</dd>
-              </div>
-            </>
-          )}
-        </dl>
+        <Faits
+          items={[
+            ['Créancier', companyName(current.creditor)],
+            ['Montant', formatCents(current.amount)],
+            ['Accord du créancier', current.consent === 'WAITING' ? 'Attendu' : current.consent === 'RECEIVED' ? 'Reçu' : 'Non exigé par le mandat'],
+            !current.canAct && ['Juridiction', current.court || '—'],
+            !current.canAct && ['Intervenant', current.partnerName || '—'],
+          ]}
+        />
         {current.canAct && (
           <FollowUp key={`${current.id}:${current.version}`} item={current} onSave={(court, partnerName) => describe(current, court, partnerName)} />
         )}
         <h3 className={css.subtitle}>Historique de la procédure</h3>
-        <ol className={layout.timeline}>
-          {current.events.map((event, index) => (
-            <li key={`${event.title}:${event.date}:${index}`}>
-              <span aria-hidden className={layout.dot} data-tone={index === current.events.length - 1 ? 'info' : 'success'} />
-              <span className={layout.text}>
-                <strong className={layout.strong}>
-                  <TexteIdentifiants text={event.title} />
-                </strong>
-                <span className={layout.hint}>
-                  {formatDate(event.date)} · {event.who}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ol>
+        <Chronologie
+          items={current.events.map((event, index) => ({
+            id: `${event.title}:${event.date}:${index}`,
+            tone: index === current.events.length - 1 ? 'info' : 'success',
+            title: <TexteIdentifiants text={event.title} />,
+            lines: [`${formatDate(event.date)} · ${event.who}`],
+          }))}
+        />
         {current.canAct && (
           <div className={layout.inline}>
             {current.consent === 'WAITING' ? (

@@ -10,6 +10,7 @@ import {
   directs,
 } from '@legarec/contracts';
 import {
+  Faits,
   ligneCliquable,
   AffichageCompact,
   Alerte,
@@ -90,18 +91,18 @@ export function RemindersPage() {
     return (
       <>
         <PageHeader title="Relances" description="Ce qui est prévu pour vos dossiers" loading />
-        <div className={layout.card}>
+        <Carte padding="none">
           <EtatListe kind="loading" count={8} />
-        </div>
+        </Carte>
       </>
     );
   if (error || !data)
     return (
       <>
         <PageHeader title="Relances" description="Ce qui est prévu pour vos dossiers" />
-        <div className={layout.card}>
+        <Carte padding="none">
           <EtatListe kind="error" title="Impossible de charger l’agenda" onAction={() => void refetch()} />
-        </div>
+        </Carte>
       </>
     );
   return <Agenda today={data.today} items={data.items} weekly={data.weekly} />;
@@ -465,20 +466,13 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
           </Carte>
           <Carte title="Envois automatiques cette semaine">
             <div className={layout.stack}>
-              <dl className={layout.facts}>
-                <div>
-                  <dt>E-mails de relance</dt>
-                  <dd>{weekly.emails}</dd>
-                </div>
-                <div>
-                  <dt>SMS</dt>
-                  <dd>{weekly.sms}</dd>
-                </div>
-                <div>
-                  <dt>Courriers à imprimer</dt>
-                  <dd>{weekly.letters}</dd>
-                </div>
-              </dl>
+              <Faits
+                items={[
+                  ['E-mails de relance', weekly.emails],
+                  ['SMS', weekly.sms],
+                  ['Courriers à imprimer', weekly.letters],
+                ]}
+              />
               <Link to="/parametres/scenarios" className={layout.link}>
                 Modifier les scénarios de relance →
               </Link>
