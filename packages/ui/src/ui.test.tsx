@@ -263,7 +263,7 @@ describe('Champ, password', () => {
 describe('PageLegale', () => {
   it('says who made the site on « Mentions légales » alone (26/12/2026)', () => {
     const { unmount } = renderUi(<PageLegale page="mentions" />);
-    expect(document.body).toHaveTextContent(/© 20\d\d Tous droits réservés \| Site réalisé par Charles MALHERBE/u);
+    expect(document.body).toHaveTextContent(`© ${new Date().getFullYear()} Tous droits réservés | Site réalisé par Charles MALHERBE`);
     expect(screen.getByRole('link', { name: 'Charles MALHERBE, dans un nouvel onglet' })).toHaveAttribute('href', 'https://charles-malherbe.com');
     unmount();
     renderUi(<PageLegale page="cookies" />);

@@ -93,9 +93,6 @@ const PAGES: Record<'mentions' | 'confidentialite' | 'cookies', { title: string;
 
 const CONTACT = 'Legarec, cabinet de recouvrement amiable, Paris · 01 87 88 02 98 · dpo@legarec.fr';
 
-/** The year given by the user (26/12/2026); the ones after it follow by themselves. */
-const CREDITS_YEAR = 2027;
-
 /** The phone number and the e-mail addresses written in the texts become links (05/12/2026). */
 const linked = (text: string) =>
   text
@@ -135,7 +132,7 @@ export function PageLegale({ page: name, homeHref = '/', connexion = false }: { 
         <section className={css.section}>
           <h2>Crédits</h2>
           <p>
-            © {Math.max(CREDITS_YEAR, new Date().getFullYear())} Tous droits réservés | Site réalisé par{' '}
+            © {new Date().getFullYear()} Tous droits réservés | Site réalisé par{' '}
             <a
               href="https://charles-malherbe.com"
               target="_blank"
