@@ -127,22 +127,11 @@ export function PageLegale({ page: name, homeHref = '/', connexion = false }: { 
           <p>{linked(text)}</p>
         </section>
       ))}
-      {/* Who made the site: here alone (26/12/2026, request of the user). */}
+      {/* Who made the site: here alone, without a link while their domain does not answer (26/12/2026, requests of the user). */}
       {name === 'mentions' && (
         <section className={css.section}>
           <h2>Crédits</h2>
-          <p>
-            © {new Date().getFullYear()} Tous droits réservés | Site réalisé par{' '}
-            <a
-              href="https://charles-malherbe.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Charles MALHERBE, dans un nouvel onglet"
-              className={css.credit}
-            >
-              Charles MALHERBE
-            </a>
-          </p>
+          <p>© {new Date().getFullYear()} Tous droits réservés | Site réalisé par Charles MALHERBE</p>
         </section>
       )}
       <p className={css.contact}>{linked(CONTACT)}</p>

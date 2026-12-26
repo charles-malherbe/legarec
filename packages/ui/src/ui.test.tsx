@@ -264,10 +264,10 @@ describe('PageLegale', () => {
   it('says who made the site on « Mentions légales » alone (26/12/2026)', () => {
     const { unmount } = renderUi(<PageLegale page="mentions" />);
     expect(document.body).toHaveTextContent(`© ${new Date().getFullYear()} Tous droits réservés | Site réalisé par Charles MALHERBE`);
-    expect(screen.getByRole('link', { name: 'Charles MALHERBE, dans un nouvel onglet' })).toHaveAttribute('href', 'https://charles-malherbe.com');
+    expect(screen.queryByRole('link', { name: /MALHERBE/u })).toBeNull();
     unmount();
     renderUi(<PageLegale page="cookies" />);
-    expect(screen.queryByText('Charles MALHERBE')).toBeNull();
+    expect(document.body).not.toHaveTextContent('Charles MALHERBE');
   });
 
   it('lays out a legal page like the sign-in help, in the frame of the sign-in pages', () => {
