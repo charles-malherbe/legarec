@@ -626,7 +626,7 @@ const STEPS = {
         shell('cmd', 'uimode', 'night', 'no');
         await wait(3000);
         await tap('Rechercher un débiteur');
-        await see('le numéro de téléphone');
+        await see('n° de facture');
         shell('input', 'keyevent', '3');
         await gone();
         await home('appels en file');
@@ -671,10 +671,7 @@ const STEPS = {
         await see('Encours');
         await choose('Mon compte');
         await swipeTo('Préférences');
-        for (let tries = 0; tries < 10 && !shows('Ajouter le widget du cabinet'); tries += 1) {
-          shell('input', 'swipe', '500', '1500', '500', '900', '400');
-          await wait(800);
-        }
+        await reveal('Ajouter le widget du cabinet');
         picture('widget-cabinet-propose');
         await tap('Ajouter le widget du cabinet');
         await tap('Add to home screen');
