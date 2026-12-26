@@ -4,11 +4,11 @@
 /* global document, localStorage, window */
 (function () {
   var root = document.documentElement;
-  // LOW_VISION_PRESET of packages/contracts (13/12/2026).
+  // LOW_VISION_PRESET of packages/contracts (13/12/2026, 130 % since 26/12/2026).
   var preset = function () {
     return {
       lowVision: true,
-      textSize: 110,
+      textSize: 130,
       contrast: 'enhanced',
       spacing: 'standard',
       font: 'legible',
@@ -37,8 +37,8 @@
         display = preset();
       }
     }
-    // The preset until 13/12/2026, never adjusted since, is the preset of today (displayOf in packages/contracts): a
-    // setting missing is the standard one, a size the nearest one offered.
+    // A former preset (until 13/12/2026, then at 110 % until 26/12/2026), never adjusted since, is the preset of today
+    // (displayOf in packages/contracts): a setting missing is the standard one, a size the nearest one offered.
     var standard = {
       lowVision: false,
       textSize: 100,
@@ -63,13 +63,17 @@
       messages: 'persistent',
       motion: 'device',
     };
-    var unchanged = true;
-    for (var setting in former) {
-      var held = setting in display ? display[setting] : standard[setting];
-      if (setting === 'textSize' && typeof held === 'number') held = Math.min(150, Math.round(held / 10) * 10);
-      if (held !== former[setting]) unchanged = false;
-    }
-    if (unchanged) display = preset();
+    var recent = preset();
+    recent.textSize = 110;
+    var equals = function (one) {
+      for (var setting in one) {
+        var held = setting in display ? display[setting] : standard[setting];
+        if (setting === 'textSize' && typeof held === 'number') held = Math.min(150, Math.round(held / 10) * 10);
+        if (held !== one[setting]) return false;
+      }
+      return true;
+    };
+    if (equals(former) || equals(recent)) display = preset();
   } catch {
     return;
   }

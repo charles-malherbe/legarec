@@ -72,20 +72,6 @@
   text-align: left;
   cursor: pointer;
 }
-.facts {
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: var(--sp-3);
-}
-.facts dt {
-  font-size: var(--fs-xs);
-  color: var(--text-3);
-}
-.facts dd {
-  margin: var(--sp-0h) 0 0;
-  font-weight: 600;
-}
 .subtitle {
   margin: 0;
   font-size: var(--fs-base);

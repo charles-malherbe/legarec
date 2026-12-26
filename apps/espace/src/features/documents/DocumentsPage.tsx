@@ -11,7 +11,7 @@ import {
   type DocumentState,
   directs,
 } from '@legarec/contracts';
-import { EtatListe, PageHeader, Pagination, Toolbar, type EtatListeProps, useDebouncedValue } from '@legarec/ui';
+import { Carte, EtatListe, PageHeader, Pagination, Toolbar, type EtatListeProps, useDebouncedValue } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
@@ -190,14 +190,14 @@ export function DocumentsPage() {
               {current ? (
                 <DocumentDetail ref={detail} item={current} onBack={back} />
               ) : (
-                <div className={layout.card}>
+                <Carte padding="none">
                   <EtatListe
                     kind={isPending ? 'loading' : 'empty'}
                     title="Aucun document sélectionné"
                     text="Choisissez un document pour voir son aperçu."
                     compact
                   />
-                </div>
+                </Carte>
               )}
             </>
           )}

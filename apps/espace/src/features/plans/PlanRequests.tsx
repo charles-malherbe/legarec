@@ -1,5 +1,5 @@
 import { companyName, type plansData } from '@legarec/contracts';
-import { AffichageCompact, Avis, Badge, Bouton, Carte, useConfirm, useToast } from '@legarec/ui';
+import { ListeElements, ElementListe, AffichageCompact, Avis, Badge, Bouton, Carte, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { use, useState } from 'react';
 import { Link } from 'react-router';
@@ -56,24 +56,28 @@ export function PlanRequests({ data, onPropose }: { data: Data; onPropose: (case
   if (!data.requests.length) return null;
   const list = (
     <>
-      <ul className={layout.list}>
+      <ListeElements>
         {shown.map((request) => (
-          <li key={request.id} style={{ flexWrap: 'wrap' }}>
-            <span className={`${layout.text} ${layout.grow}`}>
-              <span>
+          <ElementListe
+            key={request.id}
+            title={
+              <>
                 <Link to={`/debiteurs/${request.caseId}`} className={layout.strong}>
                   {companyName(request.debtor)}
                 </Link>{' '}
                 <span className={layout.muted}>· {companyName(request.creditor)}</span>
-              </span>
-              <span>{request.plan}</span>
-              <span className={layout.hint}>{request.origin}</span>
-            </span>
-            <Badge label={request.flag} tone={request.tone} />
-            <Answer request={request} canValidate={data.canValidate} onDecide={decide} onPropose={onPropose} />
-          </li>
+              </>
+            }
+            description={[request.plan, request.origin]}
+            actions={
+              <>
+                <Badge label={request.flag} tone={request.tone} />
+                <Answer request={request} canValidate={data.canValidate} onDecide={decide} onPropose={onPropose} />
+              </>
+            }
+          />
         ))}
-      </ul>
+      </ListeElements>
       {sorted.length > SHOWN && (
         <div className={layout.end} style={{ padding: 'var(--sp-3) var(--sp-5)' }}>
           <Bouton

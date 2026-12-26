@@ -140,23 +140,6 @@ p.soft {
   flex-shrink: 0;
   color: var(--surface-dark);
 }
-.script {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-}
-.script li {
-  display: flex;
-  gap: var(--sp-3);
-  line-height: 1.5;
-  color: var(--text-2);
-}
-.script strong {
-  color: var(--text);
-}
 .keypad {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

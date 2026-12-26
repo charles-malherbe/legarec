@@ -65,6 +65,10 @@
 :global(:root[data-text-size='150']) .nav:not([data-collapsed]) {
   width: 19.5rem;
 }
+/* At 130 %, the size of « Mode malvoyant » since 26/12/2026, « Conversations SMS » is read whole. */
+:global(:root:is([data-text-size='130'], [data-text-size='140'])) .nav:not([data-collapsed]) {
+  width: 15rem;
+}
 .nav [data-slot='sidebar-menu-button'] {
   height: var(--link);
 }

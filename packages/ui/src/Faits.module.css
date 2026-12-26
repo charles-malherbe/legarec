@@ -1,0 +1,30 @@
+.root {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.root > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  padding-block: var(--sp-2);
+  border-top: 1px solid var(--surface-3);
+}
+.root > div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.root > div:last-child {
+  padding-bottom: 0;
+}
+.root dt {
+  color: var(--text-3);
+}
+.root dd {
+  margin: 0;
+  min-width: 0;
+  text-align: right;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}

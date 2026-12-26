@@ -1,5 +1,5 @@
 import { companyName, EMAIL_CATEGORIES, type EmailThread } from '@legarec/contracts';
-import { Badge, EtatListe, Pagination, TexteIdentifiants, type EtatListeProps, BoutonLibre } from '@legarec/ui';
+import { Badge, ElementChoix, EtatListe, ListeElements, Pagination, TexteIdentifiants, type EtatListeProps } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import css from './Emails.module.css';
@@ -41,13 +41,11 @@ export function MessageList({ ref, title, summary, state, rows, currentId, pagin
       {state ? (
         <EtatListe {...state} />
       ) : (
-        <ul className={`${layout.scroll} ${css.messages}`} tabIndex={0} aria-label="Messages" onKeyDown={moveFocus}>
+        <ListeElements label="Messages" scrolls className={`${layout.scroll} ${css.messages}`} onKeyDown={moveFocus}>
           {rows.map((item) => (
-            <li key={item.id}>
-              <MessageRow item={item} current={item.id === currentId} onOpen={() => onOpen(item)} />
-            </li>
+            <MessageRow key={item.id} item={item} current={item.id === currentId} onOpen={() => onOpen(item)} />
           ))}
-        </ul>
+        </ListeElements>
       )}
       {!state && paging && (
         <Pagination
@@ -67,36 +65,38 @@ export function MessageList({ ref, title, summary, state, rows, currentId, pagin
 function MessageRow({ item, current, onOpen }: { item: EmailThread; current: boolean; onOpen: () => void }) {
   const unread = item.unread || undefined;
   return (
-    <BoutonLibre data-id={item.id} className={layout.rowButton} aria-current={current} onClick={onOpen}>
-      {/* The accent of the mock-up, never the only sign: the name is bold, « non lu » is read. */}
-      <span aria-hidden className={css.unreadDot} data-unread={unread} />
-      <span className={css.item}>
-        {/* The name wraps beside the time, which keeps its place on the right. */}
-        <span className={css.itemHead}>
-          <strong className={css.from} data-unread={unread}>
-            {item.from}
-            {item.unread && <span className={layout.hidden}> (non lu)</span>}
-          </strong>
-          <span className={`${layout.hint} ${css.time}`}>{item.time}</span>
+    <ElementChoix
+      data-id={item.id}
+      aria-current={current}
+      onClick={onOpen}
+      // The accent of the mock-up, never the only sign: the name is bold, « non lu » is read.
+      media={<span aria-hidden className={css.unreadDot} data-unread={unread} />}
+      // The name wraps beside the time, which keeps its place on the right.
+      title={
+        <span className={css.from} data-unread={unread}>
+          {item.from}
+          {item.unread && <span className={layout.hidden}> (non lu)</span>}
         </span>
-        {/* Whole: a subject often carries an amount or a reference, never cut. Only the excerpt is. */}
-        <span className={css.itemSubject} data-unread={unread}>
-          <TexteIdentifiants text={item.subject} />
-        </span>
-        <span className={`${layout.muted} ${layout.ellipsis}`} data-excerpt>
-          <TexteIdentifiants text={item.body.replace(/\s+/g, ' ')} />
-        </span>
-        <span className={css.tags}>
-          <Badge
-            label={EMAIL_CATEGORIES[item.category].tag}
-            tone={TONE[item.category]}
-            icon={item.ai?.categoryProposed ? 'sparkle' : undefined}
-            title={item.ai?.categoryProposed ? 'Catégorie proposée par l’IA' : undefined}
-          />
-          {item.creditor && <Badge label={companyName(item.creditor)} />}
-          {item.source === 'DEBTOR_PORTAL' && <Badge label="Espace paiement" tone="teal" />}
-        </span>
+      }
+      aside={<span className={`${layout.hint} ${css.time}`}>{item.time}</span>}
+    >
+      {/* Whole: a subject often carries an amount or a reference, never cut. Only the excerpt is. */}
+      <span className={css.itemSubject} data-unread={unread}>
+        <TexteIdentifiants text={item.subject} />
       </span>
-    </BoutonLibre>
+      <span className={`${layout.muted} ${layout.ellipsis}`} data-excerpt>
+        <TexteIdentifiants text={item.body.replace(/\s+/g, ' ')} />
+      </span>
+      <span className={css.tags}>
+        <Badge
+          label={EMAIL_CATEGORIES[item.category].tag}
+          tone={TONE[item.category]}
+          icon={item.ai?.categoryProposed ? 'sparkle' : undefined}
+          title={item.ai?.categoryProposed ? 'Catégorie proposée par l’IA' : undefined}
+        />
+        {item.creditor && <Badge label={companyName(item.creditor)} />}
+        {item.source === 'DEBTOR_PORTAL' && <Badge label="Espace paiement" tone="teal" />}
+      </span>
+    </ElementChoix>
   );
 }

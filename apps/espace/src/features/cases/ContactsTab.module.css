@@ -26,6 +26,12 @@
   gap: var(--sp-2);
   white-space: nowrap;
 }
+/* On a very small screen, on two lines rather than out of the card. */
+@media (max-width: 359px) {
+  .actions {
+    flex-wrap: wrap;
+  }
+}
 /* The person to speak to and the postal address, above the list (23/12/2026). */
 .main {
   display: flex;

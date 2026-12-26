@@ -14,12 +14,15 @@ import {
   ChampNombre,
   ChampTelephone,
   Chiffre,
+  Chronologie,
   DepotFichiers,
   Droit,
   Embleme,
+  ElementChoix,
   ElementListe,
   ListeElements,
   EtatListe,
+  Faits,
   FilMessages,
   HistogrammeGroupe,
   HistogrammeMensuel,
@@ -94,7 +97,7 @@ export function LibraryPage() {
         description="En développement seulement"
         status={{ label: 'À jour', tone: 'success' }}
         stats={[
-          { label: 'Composants', value: '37' },
+          { label: 'Composants', value: '40' },
           { label: 'Erreurs axe', value: '0', tone: 'success' },
         ]}
         actions={[{ label: 'Action principale', primary: true, onPress: () => toast({ message: 'Action effectuée.', undo: () => undefined }) }]}
@@ -254,6 +257,35 @@ export function LibraryPage() {
           />
           <ElementListe done icon="phone" tone="marine" title="Rappeler le débiteur" description="Fait ce matin" actions="09:51" />
         </ListeElements>
+      </Carte>
+      <Carte title="ElementChoix" description="Une ligne à choisir, dont le détail s’affiche à côté" padding="none">
+        <ListeElements label="Exemple de lignes à choisir">
+          <ElementChoix aria-current title="Exemple SAS" aside="48 200 €">
+            Promesse à contrôler
+          </ElementChoix>
+          <ElementChoix title="Exemple SARL" aside="6 240 €">
+            Premier contact téléphonique
+          </ElementChoix>
+        </ListeElements>
+      </Carte>
+      <Carte title="Faits" description="Un libellé et sa valeur par ligne">
+        <Faits
+          items={[
+            ['Honoraires', '8 % HT du recouvré'],
+            ['Remise autorisée', '≤ 5 %'],
+          ]}
+        />
+      </Carte>
+      <Carte title="Chronologie" description="Ce qui s’est passé, ou les étapes à venir">
+        <div className={layout.stack}>
+          <Chronologie items={[{ id: 'call', tone: 'danger', title: 'Appel sans réponse', lines: ['Message laissé', '19 nov. 2026'] }]} />
+          <Chronologie
+            items={[
+              { id: 'first', number: 1, state: 'DONE', title: 'Rappel amiable', lines: ['J+7 · envoyé'] },
+              { id: 'second', number: 2, state: 'NEXT', title: 'Relance ferme', lines: ['J+30 · à faire'] },
+            ]}
+          />
+        </div>
       </Carte>
       <Carte title="Pastille" description="Un statut en pastille colorée, une couleur par type (statuts des factures)">
         <div className={layout.stack}>

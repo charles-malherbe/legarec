@@ -159,9 +159,9 @@ type Seed = {
 type Row = BillingData['documents'][number] & { draft?: BillingDraft };
 
 const LoadingCard = () => (
-  <div className={layout.card}>
+  <Carte padding="none">
     <EtatListe kind="loading" />
-  </div>
+  </Carte>
 );
 
 export function BillingPage() {
@@ -342,16 +342,16 @@ export function BillingPage() {
           <BillingCharts data={statistics.data} onCreditor={(name) => showList({ tab: 'INVOICE', client: name })} />
         </Suspense>
       ) : statistics.error ? (
-        <div className={layout.card}>
+        <Carte padding="none">
           <EtatListe kind="error" title="Statistiques indisponibles" onAction={() => void statistics.refetch()} />
-        </div>
+        </Carte>
       ) : (
         <LoadingCard />
       )}
       {!data && (
-        <div className={layout.card}>
+        <Carte padding="none">
           <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
-        </div>
+        </Carte>
       )}
       <div ref={creator} className={css.target} hidden={!(data && creating)}>
         {data && creating && (
@@ -439,7 +439,7 @@ export function BillingPage() {
           <Tableau
             caption="Documents"
             hideCaption
-            narrowCards
+            narrowCards="wide"
             tight
             bordered={false}
             rows={pages.shown}

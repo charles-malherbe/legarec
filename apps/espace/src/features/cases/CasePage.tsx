@@ -1,7 +1,7 @@
 import { caseDetail, companyName, formatDate, fullName, type CaseDetail, type PaymentPlan } from '@legarec/contracts';
 import { startCall } from '@legarec/platform';
-import { Alerte, Bouton, Carte, EtatListe, Onglets, Pagination, SuggestionIA, Identifiant, TexteIdentifiants, useToast } from '@legarec/ui';
-import { useState } from 'react';
+import { Alerte, Bouton, Carte, EtatListe, Onglets, Pagination, SuggestionIA, Identifiant, TexteIdentifiants, useToast, Chronologie, Faits } from '@legarec/ui';
+import { Fragment, useState } from 'react';
 import { useLocation, useParams } from 'react-router';
 import { useKnownAddress } from '../../app/address';
 import { useApi, useChange } from '../../app/data';
@@ -208,29 +208,24 @@ function CaseView({ data }: { data: CaseDetail }) {
             {(tab === 'overview' || tab === 'history') && (
               <Carte title="Historique des actions" actionLabel={data.canAct && !noting ? 'Ajouter une note' : undefined} onAction={() => setNoting(true)}>
                 {noting && <CaseNote caseId={data.id} creditor={creditorName} onClose={() => setNoting(false)} />}
-                <ol className={layout.timeline}>
-                  {(tab === 'overview'
+                <Chronologie
+                  items={(tab === 'overview'
                     ? data.history.slice(0, OVERVIEW_HISTORY)
                     : data.history.slice((historyPage - 1) * historySize, historyPage * historySize)
-                  ).map((item) => (
-                    <li key={item.id}>
-                      <span aria-hidden className={layout.dot} data-tone={item.tone} />
-                      <span className={layout.text}>
-                        <strong className={layout.strong}>
-                          <TexteIdentifiants text={item.title} values={numbers} />
-                        </strong>
-                        <span className={layout.muted}>
-                          <TexteIdentifiants text={item.detail} values={numbers} />
-                        </span>
-                        <span className={layout.hint}>
-                          {item.date}
-                          {item.actor && ` · ${actorText(item.actor)}`}
-                          {item.onBehalfOf && ` · pour le compte de ${actorText(item.onBehalfOf)}`}
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ol>
+                  ).map((item) => ({
+                    id: item.id,
+                    tone: item.tone,
+                    title: <TexteIdentifiants text={item.title} values={numbers} />,
+                    lines: [
+                      item.detail && <TexteIdentifiants text={item.detail} values={numbers} />,
+                      <Fragment key="when">
+                        {item.date}
+                        {item.actor && ` · ${actorText(item.actor)}`}
+                        {item.onBehalfOf && ` · pour le compte de ${actorText(item.onBehalfOf)}`}
+                      </Fragment>,
+                    ],
+                  }))}
+                />
                 {tab === 'overview' && data.history.length > OVERVIEW_HISTORY && (
                   <Bouton variant="link" label={`Voir tout l’historique (${data.history.length})`} onPress={() => setTab('history')} />
                 )}
@@ -294,14 +289,7 @@ function CaseView({ data }: { data: CaseDetail }) {
                     <span className={layout.muted}>{data.mandate.sector}</span>
                   </div>
                 </div>
-                <dl className={layout.facts}>
-                  {data.mandate.terms.map((term) => (
-                    <div key={term.label}>
-                      <dt>{term.label}</dt>
-                      <dd>{term.value}</dd>
-                    </div>
-                  ))}
-                </dl>
+                <Faits items={data.mandate.terms.map((term) => [term.label, term.value])} />
                 {data.canAct && (
                   <div>
                     <Bouton
@@ -333,19 +321,9 @@ function CaseView({ data }: { data: CaseDetail }) {
               </section>
             ))}
             <Carte title="Scénario de relance" description={data.scenarioName}>
-              <ol className={`${layout.list} ${layout.stack}`}>
-                {data.scenario.map((step, index) => (
-                  <li key={step.label} style={{ padding: 0, border: 0 }}>
-                    <span aria-hidden className={layout.step} data-state={step.state}>
-                      {index + 1}
-                    </span>
-                    <span className={layout.text}>
-                      <span>{step.label}</span>
-                      <span className={layout.hint}>{step.when}</span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
+              <Chronologie
+                items={data.scenario.map((step, index) => ({ id: step.label, number: index + 1, state: step.state, title: step.label, lines: [step.when] }))}
+              />
               {data.scenario.length === 0 && <p className={layout.hint}>Aucune étape de relance pour ce dossier.</p>}
               {data.firstLetter ? (
                 <p className={layout.hint}>

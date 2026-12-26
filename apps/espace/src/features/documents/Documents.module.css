@@ -123,26 +123,6 @@
   flex: 1 0 100%;
   min-width: 0;
 }
-.facts {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  font-size: var(--fs-sm);
-}
-.facts > div {
-  display: grid;
-  grid-template-columns: minmax(0, 7em) minmax(0, 1fr);
-  gap: var(--sp-3);
-}
-.facts dt {
-  color: var(--text-3);
-}
-.facts dd {
-  margin: 0;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
 .buttons {
   display: flex;
   flex-wrap: wrap;
@@ -410,14 +390,6 @@
 }
 
 /* « Rattacher à un dossier »: the cases offered, one per line. */
-.cases {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
 
 /* Under its list, whatever the width (« Documents » of a case). */
 @media (min-width: 768px) {
@@ -432,10 +404,6 @@
 }
 
 /* « Courriers importés à rattacher » (13/12/2026): a letter and its buttons, then the cases offered under it. */
-.imported {
-  flex-wrap: wrap;
-  align-items: flex-start;
-}
 .importsMore {
   margin: 0;
   padding: var(--sp-3) var(--sp-5);
@@ -448,6 +416,13 @@
  */
 .letterReference {
   white-space: nowrap;
+}
+/* With a larger text on a phone, on two lines rather than out of the card. */
+@media (max-width: 767px) {
+  :global(:root[data-text-size]:not([data-text-size='100'])) .letterReference,
+  :global(:root[data-text-size]:not([data-text-size='100'])) .letterReference code {
+    white-space: normal;
+  }
 }
 /* « Corbeille » (17/12/2026): the list takes the place of the documents and of their preview. */
 .trash {

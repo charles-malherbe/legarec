@@ -28,6 +28,9 @@ import {
   Tableau,
   TexteIdentifiants,
   usePages,
+  ElementListe,
+  Faits,
+  ListeElements,
 } from '@legarec/ui';
 import { Link, useParams } from 'react-router';
 import { useCreditorScope } from '../../app/creditorScope';
@@ -99,14 +102,7 @@ export function CreditorPage() {
               {formatExact(data.nextPayout.gross)} encaissés − {formatExact(data.nextPayout.fee)} d&apos;honoraires
             </span>
           </div>
-          <dl className={layout.facts}>
-            {data.payouts.slice(0, 3).map((item) => (
-              <div key={item.id}>
-                <dt>{formatDate(item.date)}</dt>
-                <dd>{formatExact(item.net)}</dd>
-              </div>
-            ))}
-          </dl>
+          <Faits items={data.payouts.slice(0, 3).map((item) => [formatDate(item.date), formatExact(item.net)])} />
         </div>
       ) : (
         <p className={layout.muted}>Aucun reversement pour le moment.</p>
@@ -356,20 +352,24 @@ export function CreditorPage() {
             )}
             {tab === 'activity' && (
               <Carte title="Activité sur le portefeuille" padding="none">
-                {data.activity.length === 0 && (
+                {data.activity.length === 0 ? (
                   <EtatListe kind="empty" title="Aucune activité pour le moment" text="Les étapes des dossiers de ce créancier apparaîtront ici." />
+                ) : (
+                  <ListeElements>
+                    {data.activity.map((item) => (
+                      <ElementListe
+                        key={item.id}
+                        media={<span aria-hidden className={layout.dot} data-tone={dotTone(item.status)} />}
+                        title={
+                          <>
+                            <strong>{companyName(item.who)}</strong> · {item.what}
+                          </>
+                        }
+                        actions={item.when}
+                      />
+                    ))}
+                  </ListeElements>
                 )}
-                <ul className={layout.list} hidden={data.activity.length === 0}>
-                  {data.activity.map((item) => (
-                    <li key={item.id}>
-                      <span aria-hidden className={layout.dot} data-tone={dotTone(item.status)} />
-                      <span className={layout.grow}>
-                        <strong>{companyName(item.who)}</strong> · {item.what}
-                      </span>
-                      <span className={layout.hint}>{item.when}</span>
-                    </li>
-                  ))}
-                </ul>
               </Carte>
             )}
           </div>
@@ -380,14 +380,7 @@ export function CreditorPage() {
               {data.mandateTerms.length === 0 ? (
                 <p className={layout.muted}>Aucun mandat en vigueur.</p>
               ) : (
-                <dl className={layout.facts}>
-                  {data.mandateTerms.map((term) => (
-                    <div key={term.label}>
-                      <dt>{term.label}</dt>
-                      <dd>{term.value}</dd>
-                    </div>
-                  ))}
-                </dl>
+                <Faits items={data.mandateTerms.map((term) => [term.label, term.value])} />
               )}
             </Carte>
             {payoutsCard}

@@ -1,5 +1,5 @@
 import { bankAccountForm, bicText, companyName, formatDate, fullName, ibanText, revealedIban, type CreditorFile, directs } from '@legarec/contracts';
-import { Alerte, Bouton, Carte, Champ, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Carte, Champ, useConfirm, useToast, Faits } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { api } from '../../app/api';
@@ -117,23 +117,16 @@ export function AccountCard({ file, onMoved }: { file: CreditorFile; onMoved: (e
   return card(
     <div className={layout.stack}>
       {account ? (
-        <dl className={layout.facts}>
-          {(
-            [
-              ['Titulaire', companyName(account.holder)],
-              ['IBAN', shown?.account === account.id ? ibanText(shown.iban) : account.masked],
-              ['BIC', bicText(account.bic)],
-              ['Depuis le', formatDate(account.since)],
-              ['Saisi par', account.enteredByMe ? 'Vous' : fullName(account.enteredBy)],
-              ['Confirmé', account.confirmed ? `Par téléphone, ${formatDate(account.confirmed.on)}, ${account.confirmed.with}` : 'Non'],
-            ] as const
-          ).map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <Faits
+          items={[
+            ['Titulaire', companyName(account.holder)],
+            ['IBAN', shown?.account === account.id ? ibanText(shown.iban) : account.masked],
+            ['BIC', bicText(account.bic)],
+            ['Depuis le', formatDate(account.since)],
+            ['Saisi par', account.enteredByMe ? 'Vous' : fullName(account.enteredBy)],
+            ['Confirmé', account.confirmed ? `Par téléphone, ${formatDate(account.confirmed.on)}, ${account.confirmed.with}` : 'Non'],
+          ]}
+        />
       ) : (
         <p className={layout.body}>Aucun compte enregistré.</p>
       )}

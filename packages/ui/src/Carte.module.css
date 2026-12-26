@@ -83,6 +83,13 @@
   font-size: var(--fs-md);
   font-weight: 600;
 }
+.title a {
+  color: inherit;
+  text-decoration: none;
+}
+.title a:hover {
+  text-decoration: underline;
+}
 .description {
   margin: 0;
   font-size: var(--fs-sm);
@@ -119,4 +126,8 @@
   border-top: 1px solid var(--border);
   font-size: var(--fs-sm);
   color: var(--text-3);
+}
+/* A title alone sits on the line of what is at its right. */
+.head:has(> .tools):not(:has(.description)) {
+  align-items: center;
 }

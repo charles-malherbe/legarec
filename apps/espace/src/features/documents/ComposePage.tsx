@@ -36,6 +36,7 @@ import {
   Champ,
   ChampChoix,
   EtatListe,
+  Faits,
   Icone,
   Identifiant,
   Interrupteur,
@@ -126,18 +127,18 @@ export function ComposePage() {
     return (
       <>
         {header}
-        <div className={layout.card}>
+        <Carte padding="none">
           <EtatListe kind={error ? 'error' : isPending ? 'loading' : 'empty'} onAction={() => void refetch()} />
-        </div>
+        </Carte>
       </>
     );
   if (shown.recipients.length === 0)
     return (
       <>
         {header}
-        <div className={layout.card}>
+        <Carte padding="none">
           <EtatListe kind="empty" title="Aucun dossier à traiter" text="Les courriers se rédigent depuis les dossiers qui vous sont attribués." />
-        </div>
+        </Carte>
       </>
     );
   return (
@@ -473,24 +474,24 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                         ? `${shownRecipients.length} sur ${matches.length} débiteurs : précisez la recherche pour voir les autres.`
                         : null}
                   </p>
-                  <dl className={`${layout.facts} ${css.addressed}`} aria-label="Destinataire choisi">
-                    <div>
-                      <dt>Adressé à</dt>
-                      <dd>{[contactName(recipient.contact), ...recipient.address].filter(Boolean).join(', ') || 'Adresse non renseignée'}</dd>
-                    </div>
-                    <div>
-                      <dt>Premier courrier</dt>
-                      <dd>
-                        <TexteIdentifiants
-                          text={recipient.firstLetter ? `${recipient.firstLetter.reference} du ${formatDate(recipient.firstLetter.date)}` : 'Aucun enregistré'}
-                        />
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Dernière relance</dt>
-                      <dd>{recipient.lastReminder ? formatDate(recipient.lastReminder) : 'Aucune'}</dd>
-                    </div>
-                  </dl>
+                  <div className={css.addressed}>
+                    <Faits
+                      label="Destinataire choisi"
+                      items={[
+                        ['Adressé à', [contactName(recipient.contact), ...recipient.address].filter(Boolean).join(', ') || 'Adresse non renseignée'],
+                        [
+                          'Premier courrier',
+                          <TexteIdentifiants
+                            key="premier"
+                            text={
+                              recipient.firstLetter ? `${recipient.firstLetter.reference} du ${formatDate(recipient.firstLetter.date)}` : 'Aucun enregistré'
+                            }
+                          />,
+                        ],
+                        ['Dernière relance', recipient.lastReminder ? formatDate(recipient.lastReminder) : 'Aucune'],
+                      ]}
+                    />
+                  </div>
                 </>
               )}
             </div>
@@ -551,21 +552,17 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
           <Carte>
             <StepTitle number={4} label="Vérifier et envoyer" />
             <div className={layout.stack}>
-              <dl className={layout.facts} aria-label="Récapitulatif">
-                {[
+              <Faits
+                label="Récapitulatif"
+                items={[
                   { k: 'Modèle', v: definition.label },
                   { k: 'Destinataire', v: batch ? `${count} débiteurs sélectionnés` : debtorName(recipient) },
                   ...selection,
                   { k: 'Envoi', v: channel },
                   ...options,
                   ...(batch ? [] : [{ k: 'Montant réclamé', v: formatCents(letterAmount(template, recipient, indemnity && allowsIndemnity)) }]),
-                ].map((line) => (
-                  <div key={line.k}>
-                    <dt>{line.k}</dt>
-                    <dd>{line.v}</dd>
-                  </div>
-                ))}
-              </dl>
+                ].map((line) => [line.k, line.v] as const)}
+              />
               {batch && filters.failed && (
                 <Alerte
                   tone="danger"

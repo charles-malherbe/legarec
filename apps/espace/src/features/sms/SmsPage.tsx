@@ -17,6 +17,9 @@ import {
   type Tone,
   TexteIdentifiants,
   BoutonLibre,
+  ElementChoix,
+  Faits,
+  ListeElements,
 } from '@legarec/ui';
 import { use, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../app/api';
@@ -277,28 +280,28 @@ export function SmsPage() {
           {state ? (
             <EtatListe {...state} />
           ) : (
-            <div className={layout.scroll} tabIndex={0} role="group" aria-label="Liste des conversations">
+            <ListeElements label="Liste des conversations" scrolls className={layout.scroll}>
               {paged.shown.map((item) => {
                 const last = item.messages.at(-1);
                 return (
-                  <BoutonLibre key={item.id} className={layout.rowButton} aria-current={item.id === current?.id} onClick={() => pick(item)}>
-                    <Avatar title={companyName(item.name)} size={40} />
-                    <span className={`${layout.text} ${layout.grow}`}>
-                      <span className={layout.between}>
-                        <strong>{companyName(item.name)}</strong>
-                        <span className={layout.hint}>{item.time}</span>
-                      </span>
-                      <span className={css.creditor}>{companyName(item.creditor)}</span>
-                      <span className={`${layout.muted} ${layout.ellipsis}`} data-excerpt>
-                        {last?.direction === 'OUT' && 'Vous : '}
-                        {last?.text}
-                      </span>
+                  <ElementChoix
+                    key={item.id}
+                    aria-current={item.id === current?.id}
+                    onClick={() => pick(item)}
+                    media={<Avatar title={companyName(item.name)} size={40} />}
+                    title={companyName(item.name)}
+                    aside={<span className={layout.hint}>{item.time}</span>}
+                    end={item.unread > 0 && <Badge label={String(item.unread)} tone="or" title={`${item.unread} non lus`} />}
+                  >
+                    <span className={css.creditor}>{companyName(item.creditor)}</span>
+                    <span className={`${layout.muted} ${layout.ellipsis}`} data-excerpt>
+                      {last?.direction === 'OUT' && 'Vous : '}
+                      {last?.text}
                     </span>
-                    {item.unread > 0 && <Badge label={String(item.unread)} tone="or" title={`${item.unread} non lus`} />}
-                  </BoutonLibre>
+                  </ElementChoix>
                 );
               })}
-            </div>
+            </ListeElements>
           )}
           {!state && data && (
             <Pagination
@@ -477,37 +480,21 @@ export function SmsPage() {
                     </Link>
                     <span className={layout.muted}>Pour le compte de {companyName(current.creditor)}</span>
                   </div>
-                  <dl className={layout.facts}>
-                    <div>
-                      <dt>Montant dû</dt>
-                      <dd>{current.due === null ? '—' : formatCents(current.due)}</dd>
-                    </div>
-                    <div>
-                      <dt>Retard</dt>
-                      <dd>{current.late}</dd>
-                    </div>
-                    <div>
-                      <dt>Statut</dt>
-                      <dd>{current.status && <Badge label={STATUS[current.status][0]} tone={STATUS[current.status][1]} />}</dd>
-                    </div>
-                    <div>
-                      <dt>Consentement SMS</dt>
-                      <dd>{current.stopped ? 'Retiré (STOP)' : 'Actif'}</dd>
-                    </div>
-                  </dl>
+                  <Faits
+                    items={[
+                      ['Montant dû', current.due === null ? '—' : formatCents(current.due)],
+                      ['Retard', current.late],
+                      ['Statut', current.status && <Badge label={STATUS[current.status][0]} tone={STATUS[current.status][1]} />],
+                      ['Consentement SMS', current.stopped ? 'Retiré (STOP)' : 'Actif'],
+                    ]}
+                  />
                 </section>
                 {current.canAct !== false && (
                   <section>
                     <h2>Actions</h2>
-                    <Link to="/echeanciers" className={css.action}>
-                      Enregistrer une promesse
-                    </Link>
-                    <Link to="/echeanciers" className={css.action}>
-                      Proposer un échéancier
-                    </Link>
-                    <Link to="/relances" className={css.action}>
-                      Planifier un rappel
-                    </Link>
+                    <Bouton variant="secondary" size="sm" full label="Enregistrer une promesse" href="/echeanciers" />
+                    <Bouton variant="secondary" size="sm" full label="Proposer un échéancier" href="/echeanciers" />
+                    <Bouton variant="secondary" size="sm" full label="Planifier un rappel" href="/relances" />
                   </section>
                 )}
                 <section>

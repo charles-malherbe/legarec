@@ -15,7 +15,7 @@ import {
   type CreditorRequestItem,
   caseLabel,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, FenetreModale, SuggestionIA, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, FenetreModale, SuggestionIA, useConfirm, useToast, ElementListe, ListeElements } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -330,21 +330,23 @@ export function CreditorRequests({ data }: { data: CaseDetail }) {
       },
     });
   return (
-    <Carte title="Demandes au créancier">
-      <ul className={layout.list}>
+    <Carte title="Demandes au créancier" padding="none">
+      <ListeElements>
         {items.map((item) => (
-          <li key={item.id} className={layout.tightStack}>
-            <span className={layout.between}>
-              <strong className={layout.strong}>{CREDITOR_REQUEST_TOPICS[item.topic]}</strong>
-              <Badge label={CREDITOR_REQUEST_STATES[item.state]} tone={item.state === 'OPEN' ? 'warning' : 'success'} />
-            </span>
-            <span className={layout.muted}>
-              {item.author
-                ? `Demandée le ${formatDate(item.askedOn)} par ${fullName(item.author)}`
-                : `Demandée automatiquement le ${formatDate(item.askedOn)}, après un courrier revenu`}
-              {item.channel === 'EMAIL' && ' · par e-mail au contact principal'}
-            </span>
-            <span className={layout.text}>{item.text}</span>
+          <ElementListe
+            key={item.id}
+            title={<strong>{CREDITOR_REQUEST_TOPICS[item.topic]}</strong>}
+            description={
+              <>
+                {item.author
+                  ? `Demandée le ${formatDate(item.askedOn)} par ${fullName(item.author)}`
+                  : `Demandée automatiquement le ${formatDate(item.askedOn)}, après un courrier revenu`}
+                {item.channel === 'EMAIL' && ' · par e-mail au contact principal'}
+              </>
+            }
+            actions={<Badge label={CREDITOR_REQUEST_STATES[item.state]} tone={item.state === 'OPEN' ? 'warning' : 'success'} />}
+          >
+            <span>{item.text}</span>
             {item.answer && (
               <span className={layout.text}>
                 <strong className={layout.strong}>
@@ -359,19 +361,17 @@ export function CreditorRequests({ data }: { data: CaseDetail }) {
               </span>
             )}
             {item.state === 'OPEN' && data.canAct && (
-              <span>
-                <Bouton
-                  variant="ghost"
-                  size="sm"
-                  label="Annuler la demande"
-                  ariaLabel={`Annuler la demande : ${CREDITOR_REQUEST_TOPICS[item.topic]} du ${formatDate(item.askedOn)}`}
-                  onPress={() => withdraw(item)}
-                />
-              </span>
+              <Bouton
+                variant="ghost"
+                size="sm"
+                label="Annuler la demande"
+                ariaLabel={`Annuler la demande : ${CREDITOR_REQUEST_TOPICS[item.topic]} du ${formatDate(item.askedOn)}`}
+                onPress={() => withdraw(item)}
+              />
             )}
-          </li>
+          </ElementListe>
         ))}
-      </ul>
+      </ListeElements>
     </Carte>
   );
 }

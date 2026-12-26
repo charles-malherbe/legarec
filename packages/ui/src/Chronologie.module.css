@@ -1,0 +1,108 @@
+.root {
+  --mark: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.root > li {
+  position: relative;
+  display: flex;
+  gap: var(--sp-3);
+  padding-bottom: var(--sp-4);
+}
+.root > li[data-numbered] {
+  --mark: 28px;
+}
+.root > li:last-child {
+  padding-bottom: 0;
+}
+/* What follows in the card (« Voir tout l’historique », a note) keeps its distance. */
+.root:not(:last-child) {
+  margin-bottom: var(--sp-3);
+}
+.root > li::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--mark) / 2 - 0.5px);
+  top: var(--mark);
+  bottom: 0;
+  width: 1px;
+  background: var(--border);
+}
+.root > li:last-child::before {
+  display: none;
+}
+.dot,
+.step {
+  position: relative;
+  box-sizing: border-box;
+  width: var(--mark);
+  height: var(--mark);
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+}
+.dot {
+  margin-top: 4px;
+  border: 2px solid var(--surface);
+  background: var(--text-3);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.dot[data-tone='danger'] {
+  background: var(--danger-fg);
+}
+.dot[data-tone='info'] {
+  background: var(--info-fg);
+}
+.dot[data-tone='warning'] {
+  background: var(--warning-fg);
+}
+.dot[data-tone='success'] {
+  background: var(--success-fg);
+}
+.dot[data-tone='violet'] {
+  background: var(--violet-fg);
+}
+.step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+.step[data-state='DONE'] {
+  background: var(--success-bg);
+  color: var(--success-fg);
+}
+.step[data-state='NEXT'] {
+  background: var(--marine);
+  color: var(--on-primary);
+}
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0h);
+}
+.title {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+li[data-numbered] .title {
+  font-weight: 500;
+}
+.line {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.line:last-child:not(:nth-child(2)),
+li[data-numbered] .line {
+  font-size: var(--fs-xs);
+}
