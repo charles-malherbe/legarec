@@ -243,3 +243,15 @@
     width: auto;
   }
 }
+/* One height along the bar (26/12/2026): the filters by tab and the views are as tall as the search and the lists beside
+   them. On a phone, each has its own line and stays as large under the finger. */
+@media (min-width: 768px) {
+  .root [role='tablist'],
+  .views {
+    padding: var(--sp-0h);
+  }
+  .root [role='tablist'] > [role='tab'],
+  .view {
+    height: calc(var(--control-md) - 2 * var(--sp-0h));
+  }
+}

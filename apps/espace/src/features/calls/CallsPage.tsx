@@ -714,7 +714,8 @@ function Workspace({
             padding="none"
             tools={
               <>
-                <Badge label={`${rows.length} affichés`} tone="marine" />
+                {/* The number alone keeps the title, it and the button on one line (26/12/2026). */}
+                <Badge label={String(rows.length)} title={`${rows.length} affichés`} tone="marine" />
                 <Bouton label="Réduire la file d'appels" icon="chevron-left" iconOnly variant="ghost" size="xs" onPress={() => setCollapsed(true)} />
               </>
             }
@@ -764,7 +765,7 @@ function Workspace({
                           Qualifié
                         </span>
                       ) : (
-                        <span className={item.priority === 'HIGH' ? layout.danger : layout.hint}>{PRIORITY[item.priority]}</span>
+                        <span className={`${layout.hint} ${item.priority === 'HIGH' ? layout.danger : ''}`}>{PRIORITY[item.priority]}</span>
                       )}
                     </span>
                   </ElementChoix>

@@ -122,6 +122,10 @@
   letter-spacing: -0.02em;
   color: var(--marine-text);
 }
+/* In the desktop application, whose titles are smaller, above the others without towering over them. */
+:global(html[data-frame]) .content h1 {
+  font-size: var(--fs-2xl);
+}
 .content h2 {
   margin: 0 0 var(--sp-3);
   font-size: var(--fs-xl);

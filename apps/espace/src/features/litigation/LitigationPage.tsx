@@ -187,7 +187,7 @@ export function LitigationPage() {
   const followed = current && data && (
     <Carte
       title={debtorName(current)}
-      description={`${labelOf(current.stage)} depuis le ${formatDate(current.stageSince)} · ${current.identifier}`}
+      description={`${labelOf(current.stage)} depuis le ${formatDate(current.stageSince)} · ${current.identifier.replace(/ /g, '\u00a0')}`}
       actionLabel="Ouvrir le dossier"
       actionIcon="arrow-right"
       actionHref={`/debiteurs/${current.caseId}`}
