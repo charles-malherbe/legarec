@@ -26,6 +26,7 @@ import { Badge, Button, Card, css, Fact, Field, Notice, Txt } from '../../ui/kit
 import { useAct } from '../useAct';
 import { MemberActivity } from './MemberActivity';
 import { MEMBER_STATUS, MISSIONS, rightsOn, STAFF, type Members } from './team';
+import { Even } from '../../ui/even';
 
 const holderOf = (error: unknown) => (error instanceof ApiError && error.status === 409 ? (error.body as { holder?: string } | null)?.holder : undefined);
 
@@ -218,10 +219,10 @@ export function MemberScreen({ item, data }: { item: Member; data: Members }) {
       <Card title="Activité récente">
         {item.activity.length === 0 && <Txt kind="small">Aucune activité récente.</Txt>}
         {item.activity.map((entry) => (
-          <View key={entry.what + entry.when} accessible>
+          <Even key={entry.what + entry.when} accessible>
             <Txt>{entry.what}</Txt>
             <Txt kind="small">{entry.when}</Txt>
-          </View>
+          </Even>
         ))}
         {directs(user.role) && <Txt kind="small">Le journal d’audit se lit dans l’application web, dans Paramètres.</Txt>}
       </Card>

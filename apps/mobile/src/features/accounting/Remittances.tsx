@@ -22,6 +22,7 @@ import { Shortened } from '../Shortened';
 import { Payments } from './Payments';
 import { RemittanceFacts, RemittanceRowLine } from './RemittanceLines';
 import { batchTotals, type Batch, type Retained } from './treasury';
+import { Even } from '../../ui/even';
 
 type Step = 'draft' | 'todo' | 'paid';
 const STEPS = [
@@ -239,7 +240,7 @@ function Clawbacks() {
     <Card title="Reprises" action={waiting > 0 && <Badge label={`${waiting} à reprendre`} tone="warning" />}>
       <Txt kind="small">Chèques impayés après reversement : repris sur le prochain reversement du créancier. Leur commission se corrige par un avoir.</Txt>
       {items.map((item) => (
-        <View key={item.id} style={{ gap: 4 }}>
+        <Even key={item.id} style={{ gap: 4 }}>
           <View style={[css.wrap, { justifyContent: 'space-between' }]}>
             <Txt kind="strong">{companyName(item.creditor)}</Txt>
             <Badge label={item.takenOn ? `Repris le ${formatDate(item.takenOn)}` : 'À reprendre'} tone={item.takenOn ? 'neutral' : 'warning'} />
@@ -256,7 +257,7 @@ function Clawbacks() {
               onPress={() => prepare(item)}
             />
           )}
-        </View>
+        </Even>
       ))}
     </Card>
   );

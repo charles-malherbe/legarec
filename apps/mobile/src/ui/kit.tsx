@@ -15,11 +15,15 @@ import {
 } from 'react-native';
 import { troubleOf } from '../lib/client';
 import type { Color } from './colors';
+import { EvenLines, useEvenCard, useEvenLine } from './even';
 import { ICONS, type IconName } from './icons';
 import { toneColors, useBigText, useColors, type Tone } from './theme';
 
 /** The smallest thing a finger presses, on both systems. */
 const TARGET = 48;
+/** Above and below what a card and a row hold. */
+export const CARD_PADDING = 16;
+const ROW_PADDING = 12;
 
 export function Icon({ name, size = 22, color = 'text-2' }: { name: IconName; size?: number; color?: Color }) {
   const colors = useColors();
@@ -41,19 +45,27 @@ interface TxtProps {
   kind?: keyof typeof KINDS;
   color?: Color;
   lines?: number;
+  /** In a list whose lines open a page that says it whole: one line, two when the letters are enlarged. */
+  short?: boolean;
   heading?: boolean;
   selectable?: boolean;
   style?: StyleProp<TextStyle>;
   children: ReactNode;
 }
 // React Compiler leaves alone a function whose default values are computed: here and in `Row`, they are not.
-export function Txt({ kind = 'body', color, lines, heading, selectable, style, children }: TxtProps) {
+export function Txt({ kind = 'body', color, lines, short, heading, selectable, style, children }: TxtProps) {
   const colors = useColors();
+  const big = useBigText();
   const header = heading ?? (kind === 'title' || kind === 'heading');
   // Titles are in the marine of the brand, as on the web application.
   const ink = color ?? (kind === 'small' ? 'text-3' : header && kind !== 'strong' ? 'marine-text' : 'text');
   return (
-    <Text numberOfLines={lines} selectable={selectable} accessibilityRole={header ? 'header' : undefined} style={[KINDS[kind], { color: colors[ink] }, style]}>
+    <Text
+      numberOfLines={short ? (big ? 2 : 1) : lines}
+      selectable={selectable}
+      accessibilityRole={header ? 'header' : undefined}
+      style={[KINDS[kind], { color: colors[ink] }, style]}
+    >
       {children}
     </Text>
   );
@@ -61,17 +73,21 @@ export function Txt({ kind = 'body', color, lines, heading, selectable, style, c
 
 export function Card({ title, action, children, style }: { title?: string; action?: ReactNode; children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const colors = useColors();
+  // A card may be a line of a list; what it holds may be a list of lines.
+  const { outer, inner } = useEvenCard(2 * CARD_PADDING);
   return (
-    <View style={[css.card, { backgroundColor: colors.surface, borderColor: colors.border }, style]}>
-      {title !== undefined && (
-        <View style={css.between}>
-          <Txt kind="heading" style={css.grow}>
-            {title}
-          </Txt>
-          {action}
-        </View>
-      )}
-      {children}
+    <View style={[css.card, { backgroundColor: colors.surface, borderColor: colors.border }, style, outer]}>
+      <View {...inner} style={{ gap: StyleSheet.flatten(style)?.gap ?? css.card.gap }}>
+        {title !== undefined && (
+          <View style={css.between}>
+            <Txt kind="heading" style={css.grow}>
+              {title}
+            </Txt>
+            {action}
+          </View>
+        )}
+        <EvenLines>{children}</EvenLines>
+      </View>
     </View>
   );
 }
@@ -139,12 +155,20 @@ export function Button(props: {
   );
 }
 
-/** One line that opens something: the whole width is pressed, and read as one. */
-export function Row(props: { children: ReactNode; onPress?: () => void; label?: string; hint?: string; last?: boolean; chevron?: boolean }) {
-  const { children, onPress, label, hint, last = false, chevron = true } = props;
+/** One line that opens something: the whole width is pressed, and read as one. As high as the others of its list, unless it stands `alone`. */
+export function Row(props: { children: ReactNode; onPress?: () => void; label?: string; hint?: string; last?: boolean; chevron?: boolean; alone?: boolean }) {
+  const { children, onPress, label, hint, last = false, chevron = true, alone = false } = props;
   const colors = useColors();
-  const look = [css.row, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }];
-  if (!onPress) return <View style={look}>{children}</View>;
+  const { outer, inner } = useEvenLine(2 * ROW_PADDING, alone);
+  const look = [css.row, outer, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }];
+  if (!onPress)
+    return (
+      <View style={look}>
+        <View {...inner} style={css.inRow}>
+          {children}
+        </View>
+      </View>
+    );
   return (
     <Pressable
       accessibilityRole="button"
@@ -154,7 +178,9 @@ export function Row(props: { children: ReactNode; onPress?: () => void; label?: 
       android_ripple={{ color: colors['surface-3'] }}
       style={({ pressed }) => [look, pressed && Platform.OS === 'ios' && { backgroundColor: colors['surface-3'] }]}
     >
-      <View style={css.grow}>{children}</View>
+      <View {...inner} style={css.grow}>
+        {children}
+      </View>
       {chevron && <Icon name="next" size={18} color="text-3" />}
     </Pressable>
   );
@@ -419,7 +445,7 @@ export function Failure({ error, onRetry }: { error: unknown; onRetry: () => voi
 
 export const css = StyleSheet.create({
   page: { padding: 16, gap: 16 },
-  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 16, gap: 12, overflow: 'hidden' },
+  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: CARD_PADDING, gap: 12, overflow: 'hidden' },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   grow: { flex: 1 },
@@ -437,7 +463,8 @@ export const css = StyleSheet.create({
     borderWidth: 1,
     overflow: 'hidden',
   },
-  row: { minHeight: TARGET, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  row: { minHeight: TARGET, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: ROW_PADDING },
+  inRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   stat: { flexGrow: 1, flexBasis: '45%', borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 14, gap: 2 },
   whole: { flexBasis: '100%' },
   fit: { flexShrink: 1 },

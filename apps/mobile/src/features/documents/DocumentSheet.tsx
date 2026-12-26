@@ -16,7 +16,7 @@ import { api } from '../../lib/api';
 import { ApiError } from '../../lib/client';
 import { useApi, useChange } from '../../lib/data';
 import { Sheet, useConfirm, useToast } from '../../ui/feedback';
-import { Badge, Button, Fact, Failure, Loading, Notice, Row, Txt } from '../../ui/kit';
+import { Badge, Button, css, Fact, Failure, Loading, Notice, Row, Txt } from '../../ui/kit';
 import { CaseChoice, type ChosenCase } from './CaseChoice';
 import { allowed, documentPath, onDay, useDocumentActions, useOpenDocument } from './useDocuments';
 
@@ -97,9 +97,11 @@ function History({ item, onClose }: { item: DocumentItem; onClose: () => void })
         <View>
           {data.items.map((entry, index) => (
             <Row key={`${entry.at}:${index}`} last={index === data.items.length - 1}>
-              <Txt kind="strong">{entry.title}</Txt>
-              {!!entry.detail && <Txt>{entry.detail}</Txt>}
-              <Txt kind="small">{[formatDateTime(entry.at), entry.who].filter(Boolean).join(' · ')}</Txt>
+              <View style={css.grow}>
+                <Txt kind="strong">{entry.title}</Txt>
+                {!!entry.detail && <Txt>{entry.detail}</Txt>}
+                <Txt kind="small">{[formatDateTime(entry.at), entry.who].filter(Boolean).join(' · ')}</Txt>
+              </View>
             </Row>
           ))}
         </View>

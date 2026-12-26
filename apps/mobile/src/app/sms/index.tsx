@@ -80,12 +80,14 @@ function ThreadLine({ item }: { item: SmsThread }) {
   return (
     <Line label={[name, unread, item.time, excerpt].filter(Boolean).join(', ')} hint="Ouvre la conversation" onPress={open}>
       <View style={css.between}>
-        <Txt kind={unread ? 'strong' : 'body'} style={css.grow}>
+        <Txt kind={unread ? 'strong' : 'body'} short style={css.grow}>
           {name}
         </Txt>
         <Txt kind="small">{item.time}</Txt>
       </View>
-      <Txt kind="small">{item.linked ? companyName(item.creditor) : `${item.phone} · ${item.creditor}`}</Txt>
+      <Txt kind="small" short>
+        {item.linked ? companyName(item.creditor) : `${item.phone} · ${item.creditor}`}
+      </Txt>
       <Txt color="text-2" lines={2}>
         {excerpt}
       </Txt>

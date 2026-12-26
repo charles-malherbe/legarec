@@ -8,6 +8,7 @@ import { Select, Toggle } from '../../ui/forms';
 import { Button, Card, Field, Txt } from '../../ui/kit';
 import { useAct } from '../useAct';
 import type { Reports } from './figures';
+import { Even } from '../../ui/even';
 
 type Scheduled = Reports['scheduled'][number];
 type Recipient = NonNullable<Reports['scheduledRecipients']>[number];
@@ -31,7 +32,7 @@ export function ScheduledReports({ items, recipients, templates }: { items: Sche
         </View>
       )}
       {items.map((item) => (
-        <View key={item.id}>
+        <Even key={item.id}>
           <Toggle
             label={item.title}
             description={item.meta}
@@ -54,7 +55,7 @@ export function ScheduledReports({ items, recipients, templates }: { items: Sche
               onPress={() => setEditing(item)}
             />
           )}
-        </View>
+        </Even>
       ))}
       <Button look="secondary" label="Ajouter" spoken="Ajouter un rapport programmé" onPress={() => setEditing('new')} />
       {editing && (

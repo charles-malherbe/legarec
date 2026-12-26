@@ -26,6 +26,7 @@ import { useUser } from '../../lib/session';
 import { usePreparedPdf } from '../../lib/usePreparedPdf';
 import { Badge, Button, Card, Chips, css, Empty, Fact, Failure, PageOutline, Row, Stat, Txt } from '../../ui/kit';
 import { toneColors, useColors } from '../../ui/theme';
+import { EvenCards } from '../../ui/even';
 
 type Tab = 'portfolio' | 'payouts' | 'activity' | 'mandate';
 const TABS: { value: Tab; label: string }[] = [
@@ -139,7 +140,7 @@ function Portfolio({ data, canChange }: { data: CreditorDetail; canChange: boole
             label={`${debtorName(item)}, ${euros(item.amount)}, ${item.statusLabel}`}
           >
             <View style={css.between}>
-              <Txt kind="strong" lines={2} style={css.grow}>
+              <Txt kind="strong" short style={css.grow}>
                 {debtorName(item)}
               </Txt>
               <Txt kind="strong">{euros(item.amount)}</Txt>
@@ -172,13 +173,15 @@ function Payouts({ data }: { data: CreditorDetail }) {
         <Fact label="Commission" value={`− ${exact(nextPayout.fee)}`} />
         <Fact strong label="À reverser" value={exact(nextPayout.net)} />
       </Card>
-      {payouts.map((item) => (
-        <Card key={item.id} title={formatDate(item.date)}>
-          <Fact label={`Encaissé (${count(item.collections)} encaissements)`} value={exact(item.gross)} />
-          <Fact label="Commission" value={`− ${exact(item.fee)}`} />
-          <Fact strong label="Net reversé" value={exact(item.net)} />
-        </Card>
-      ))}
+      <EvenCards>
+        {payouts.map((item) => (
+          <Card key={item.id} title={formatDate(item.date)}>
+            <Fact label={`Encaissé (${count(item.collections)} encaissements)`} value={exact(item.gross)} />
+            <Fact label="Commission" value={`− ${exact(item.fee)}`} />
+            <Fact strong label="Net reversé" value={exact(item.net)} />
+          </Card>
+        ))}
+      </EvenCards>
     </>
   );
 }

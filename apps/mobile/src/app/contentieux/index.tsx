@@ -95,12 +95,14 @@ function ProcedureLine({ item }: { item: LitigationCase }) {
       onPress={() => router.push({ pathname: '/contentieux/[id]', params: { id: item.id } })}
     >
       <View style={css.between}>
-        <Txt kind="strong" style={css.grow}>
+        <Txt kind="strong" short style={css.grow}>
           {name}
         </Txt>
         <Txt kind="strong">{euros(item.amount)}</Txt>
       </View>
-      <Txt kind="small">{[companyName(item.creditor), item.partnerName].filter(Boolean).join(' · ')}</Txt>
+      <Txt kind="small" short>
+        {[companyName(item.creditor), item.partnerName].filter(Boolean).join(' · ')}
+      </Txt>
       <View style={css.wrap}>
         <Badge label={stageLabel(item.stage)} tone={item.stage === LITIGATION_STAGES.length - 1 ? 'neutral' : 'info'} />
         <Txt kind="small">{since}</Txt>

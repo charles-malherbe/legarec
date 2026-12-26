@@ -31,6 +31,7 @@ import { Button, Card, css, Field, Problem, Txt } from '../../ui/kit';
 import { Suggestion } from '../Suggestion';
 import { useAct } from '../useAct';
 import { moved, PERIODS, PERIOD_LABELS, templateSummary } from './figures';
+import { Even } from '../../ui/even';
 
 const WAIT_MS = 90_000;
 const FAILURES = {
@@ -75,7 +76,7 @@ export function ReportTemplates({ templates, ai }: { templates: ReportTemplate[]
       <Txt kind="small">Les parties du PDF et les feuilles Excel que « Générer le PDF » et « Exporter Excel » reprennent quand un modèle est choisi.</Txt>
       {templates.length === 0 && <Txt color="text-2">Aucun modèle : le PDF et l’export Excel suivent le rapport standard.</Txt>}
       {templates.map((item) => (
-        <View key={item.id} style={{ gap: 4 }}>
+        <Even key={item.id} style={{ gap: 4 }}>
           <Txt kind="strong">{item.name}</Txt>
           <Txt kind="small">
             {`${PERIOD_LABELS[item.period]} · PDF : ${counted(item.sections.length, 'partie')} · Excel : ${counted(item.sheets.length, 'feuille')} · modifié par ${item.updatedBy} le ${item.updated}`}
@@ -91,7 +92,7 @@ export function ReportTemplates({ templates, ai }: { templates: ReportTemplate[]
               <Button look="link" label="Supprimer" spoken={`Supprimer le modèle ${item.name}`} onPress={() => remove(item)} />
             </View>
           )}
-        </View>
+        </Even>
       ))}
       <Button look="secondary" label="Nouveau modèle" onPress={() => setOpened({ kind: 'form' })} />
       {ai ? (

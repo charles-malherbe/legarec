@@ -18,9 +18,9 @@ export function BillingLine({ row, onPress }: { row: BillingRow; onPress: () => 
         <Txt kind="strong">{row.number}</Txt>
         <Badge label={row.status} tone={row.tone} />
       </View>
-      <Txt>{companyName(row.client)}</Txt>
+      <Txt short>{companyName(row.client)}</Txt>
       {!!row.idLine && <Txt kind="small">{row.idLine}</Txt>}
-      <Txt kind="small" color="text-2">
+      <Txt kind="small" color="text-2" lines={2}>
         {row.subject}
       </Txt>
       <View style={[css.wrap, { justifyContent: 'space-between' }]}>

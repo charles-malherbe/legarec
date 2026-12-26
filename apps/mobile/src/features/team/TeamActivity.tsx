@@ -15,6 +15,7 @@ import { Legend } from '../Legend';
 import { Page } from '../Page';
 import { Shortened } from '../Shortened';
 import { activityFigures, agentFacts, knowsPromises, PRESENCE_TONE, TEAM_PERIODS, type Team, type TeamPeriod } from './team';
+import { Even } from '../../ui/even';
 
 type Call = Team['calls'][number];
 
@@ -188,7 +189,7 @@ function Calls({ calls, agents, query, during }: { calls: Call[]; agents: Agent[
       <Shortened
         items={found}
         row={(item) => (
-          <View key={item.id}>
+          <Even key={item.id}>
             <Row last={!!item.transcript} onPress={item.caseId ? () => router.push({ pathname: '/debiteurs/[id]', params: { id: item.caseId! } }) : undefined}>
               <View style={{ gap: 4 }}>
                 <View style={[css.wrap, { justifyContent: 'space-between' }]}>
@@ -202,7 +203,7 @@ function Calls({ calls, agents, query, during }: { calls: Call[]; agents: Agent[
             {item.transcript && (
               <Button look="link" label="Lire la transcription" spoken={`Lire la transcription : ${titleOf(item)}`} onPress={() => setRead(item)} />
             )}
-          </View>
+          </Even>
         )}
       />
       <Txt kind="small">Les enregistrements s’écoutent dans l’application web.</Txt>

@@ -15,9 +15,10 @@ import { useUser } from '../../lib/session';
 import { useDebounced } from '../../lib/useDebounced';
 import { failureText, Sheet, useToast } from '../../ui/feedback';
 import { Select } from '../../ui/forms';
-import { Badge, Button, Chips, css, Icon, Notice, SearchField, Txt } from '../../ui/kit';
+import { Badge, Button, Chips, CARD_PADDING, css, Icon, Notice, SearchField, Txt } from '../../ui/kit';
 import { spokenShortcut, SwipeRow, type Shortcut } from '../../ui/SwipeRow';
 import { useColors } from '../../ui/theme';
+import { useEvenCard } from '../../ui/even';
 
 const FILTERS: { value: CaseFilter; label: string }[] = [
   { value: 'all', label: 'Tous' },
@@ -261,6 +262,7 @@ const CaseLine = memo(function CaseLine(props: {
 }) {
   const { item, selected, disabled, onSelect } = props;
   const colors = useColors();
+  const { outer, inner } = useEvenCard(2 * CARD_PADDING);
   const name = debtorName(item);
   const delay = late(item.daysLate);
   const shortcut: Shortcut | undefined = selected === null && item.canAct ? { label: 'Appeler', onPress: () => openCase(item.id, { call: true }) } : undefined;
@@ -283,28 +285,30 @@ const CaseLine = memo(function CaseLine(props: {
       style={[
         css.card,
         {
-          gap: 6,
           opacity: disabled ? 0.5 : 1,
           backgroundColor: colors[selected ? 'info-bg' : 'surface'],
           borderColor: colors[selected ? 'marine-text' : 'border'],
         },
+        outer,
       ]}
     >
-      <View style={css.between}>
-        {selected && <Icon name="check" size={20} color="marine-text" />}
-        <Txt kind="strong" lines={2} style={css.grow}>
-          {name}
+      <View {...inner} style={{ gap: 6 }}>
+        <View style={css.between}>
+          {selected && <Icon name="check" size={20} color="marine-text" />}
+          <Txt kind="strong" short style={css.grow}>
+            {name}
+          </Txt>
+          <Txt kind="strong">{euros(item.amount)}</Txt>
+        </View>
+        <Txt kind="small" short>
+          {item.reference} · {item.creditor}
         </Txt>
-        <Txt kind="strong">{euros(item.amount)}</Txt>
-      </View>
-      <Txt kind="small">
-        {item.reference} · {item.creditor}
-      </Txt>
-      <View style={css.wrap}>
-        <Badge label={item.statusLabel} tone={STATUS_TONE[item.status]} />
-        {item.companyCeased && <Badge label="Entreprise cessée" tone="danger" />}
-        {delay && <Txt kind="small">{delay}</Txt>}
-        <Txt kind="small">{item.officer ? fullName(item.officer) : 'À attribuer'}</Txt>
+        <View style={css.wrap}>
+          <Badge label={item.statusLabel} tone={STATUS_TONE[item.status]} />
+          {item.companyCeased && <Badge label="Entreprise cessée" tone="danger" />}
+          {delay && <Txt kind="small">{delay}</Txt>}
+          <Txt kind="small">{item.officer ? fullName(item.officer) : 'À attribuer'}</Txt>
+        </View>
       </View>
     </Pressable>
   );

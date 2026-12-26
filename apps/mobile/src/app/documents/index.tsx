@@ -29,8 +29,9 @@ import { useUser } from '../../lib/session';
 import { useDebounced } from '../../lib/useDebounced';
 import { Sheet } from '../../ui/feedback';
 import { Select } from '../../ui/forms';
-import { Badge, Button, Chips, css, Icon, SearchField, Txt } from '../../ui/kit';
+import { Badge, Button, Chips, CARD_PADDING, css, Icon, SearchField, Txt } from '../../ui/kit';
 import { useColors } from '../../ui/theme';
+import { useEvenCard } from '../../ui/even';
 
 /** `total` is what the search found; `readable`, every document the person may read. */
 const found = documentList.transform(({ total, found: matching, ...rest }) => ({ ...rest, readable: total, total: matching }));
@@ -208,6 +209,7 @@ const DocumentLine = memo(function DocumentLine(props: {
 }) {
   const { item, selected, onPress, onSelect } = props;
   const colors = useColors();
+  const { outer, inner } = useEvenCard(2 * CARD_PADDING);
   return (
     <Pressable
       accessibilityRole={selected === null ? 'button' : 'checkbox'}
@@ -222,25 +224,27 @@ const DocumentLine = memo(function DocumentLine(props: {
         })
       }
       android_ripple={{ color: colors['surface-3'] }}
-      style={[css.card, { gap: 6, backgroundColor: colors[selected ? 'info-bg' : 'surface'], borderColor: colors[selected ? 'marine-text' : 'border'] }]}
+      style={[css.card, { backgroundColor: colors[selected ? 'info-bg' : 'surface'], borderColor: colors[selected ? 'marine-text' : 'border'] }, outer]}
     >
-      <View style={css.between}>
-        {selected && <Icon name="check" size={20} color="marine-text" />}
-        <Txt kind="strong" style={css.grow}>
-          {item.name}
+      <View {...inner} style={{ gap: 6 }}>
+        <View style={css.between}>
+          {selected && <Icon name="check" size={20} color="marine-text" />}
+          <Txt kind="strong" lines={2} style={css.grow}>
+            {item.name}
+          </Txt>
+          <Badge label={item.kind} tone={CATEGORY_TONE[item.category]} />
+        </View>
+        <Txt kind="small" short>
+          {item.caseId ? companyName(item.debtor) : item.debtor} · {companyName(item.creditor)}
         </Txt>
-        <Badge label={item.kind} tone={CATEGORY_TONE[item.category]} />
+        <View style={css.wrap}>
+          <Badge label={item.status} tone={item.tone} />
+          <Txt kind="small">
+            {formatDate(item.date)} · {item.size}
+          </Txt>
+        </View>
+        {item.tracking !== '—' && <Txt kind="small">{item.tracking}</Txt>}
       </View>
-      <Txt kind="small">
-        {item.caseId ? companyName(item.debtor) : item.debtor} · {companyName(item.creditor)}
-      </Txt>
-      <View style={css.wrap}>
-        <Badge label={item.status} tone={item.tone} />
-        <Txt kind="small">
-          {formatDate(item.date)} · {item.size}
-        </Txt>
-      </View>
-      {item.tracking !== '—' && <Txt kind="small">{item.tracking}</Txt>}
     </Pressable>
   );
 });

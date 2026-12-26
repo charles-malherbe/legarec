@@ -19,13 +19,15 @@ export function MailLine({ item }: { item: EmailThread }) {
   return (
     <Line label={[item.unread && 'Non lu', item.from, item.time, item.subject, tag].filter(Boolean).join(', ')} hint="Ouvre le message" onPress={open}>
       <View style={css.between}>
-        <Txt kind={item.unread ? 'strong' : 'body'} style={css.grow}>
+        <Txt kind={item.unread ? 'strong' : 'body'} short style={css.grow}>
           {item.from}
         </Txt>
         <Txt kind="small">{item.time}</Txt>
       </View>
-      {/* Whole: a subject often carries an amount or a reference. */}
-      <Txt kind={item.unread ? 'strong' : 'body'}>{item.subject}</Txt>
+      {/* Two lines: a subject often carries an amount or a reference. */}
+      <Txt kind={item.unread ? 'strong' : 'body'} lines={2}>
+        {item.subject}
+      </Txt>
       <Txt kind="small" lines={2}>
         {item.body.replace(/\s+/gu, ' ')}
       </Txt>
@@ -85,9 +87,11 @@ export function AutomaticLine({ item }: { item: AutomaticEmail }) {
       hint="Ouvre la fiche du débiteur"
       onPress={() => router.push({ pathname: '/debiteurs/[id]', params: { id: item.caseId } })}
     >
-      <Txt kind="strong">{debtor}</Txt>
-      <Txt>{item.subject}</Txt>
-      <Txt kind="small">
+      <Txt kind="strong" short>
+        {debtor}
+      </Txt>
+      <Txt lines={2}>{item.subject}</Txt>
+      <Txt kind="small" short>
         {companyName(item.creditor)} · {item.when}
       </Txt>
       <Badge label={status} tone={tone} />

@@ -27,6 +27,18 @@ const choose = async (wanted) => {
   }
   await tap(wanted);
 };
+/** The lines of the list open now, all as high as each other: the first and the last may be cut by the edge of the screen. */
+const evenLines = async (name) => {
+  shell('input', 'swipe', '500', '1700', '500', '800', '500');
+  await wait(1500);
+  picture(`lignes-${name}`);
+  // A line is pressed whole, and read as one: « Bâtiplus SAS, 48 200 €, En retard ».
+  const lines = look().filter(({ text, pressed }) => pressed && text.includes(', '));
+  const highest = Math.max(...lines.map(({ height }) => height));
+  const uneven = lines.filter(({ height }, index) => highest - height > 2 && index > 0 && index < lines.length - 1);
+  if (lines.length < 3 || uneven.length > 0)
+    throw new Error(`Uneven lines, ${name}: ${JSON.stringify(lines.map(({ text, height }) => [text.slice(0, 40), height]))}`);
+};
 /** A choice of a row that slides sideways, pulled until it shows. */
 const swipeTo = async (wanted) => {
   for (let tries = 0; tries < 6 && !shows(wanted); tries += 1) {
@@ -371,6 +383,29 @@ const STEPS = {
       async () => {
         await choose('Tous les documents');
         await see('Filtres');
+      },
+    ],
+    [
+      // Every line of a list as high as the others (request of the user, 26/12/2026).
+      'lignes',
+      async () => {
+        await evenLines('documents');
+        for (const [entry, name] of [
+          ['Contentieux', 'contentieux'],
+          ['Appels', 'appels'],
+          ['E-mails', 'e-mails'],
+        ]) {
+          await choose(entry);
+          await wait(1500);
+          await evenLines(name);
+        }
+        back();
+        await tap('Débiteurs');
+        await see('encours du portefeuille');
+        await evenLines('debiteurs');
+        await tap('Créanciers');
+        await see('Matériaux Delta');
+        await evenLines('creanciers');
       },
     ],
     [
@@ -825,7 +860,9 @@ const STEPS = {
         sameMark(pictures('tablette-couchee', 'tablette-couchee-fiche'));
         // In line with the cards of a tablet, 2 pixels a point: 800 points wide, they end at 764; 1280 points wide, at 1004.
         markOnCards(...pictures('tablette'), 1528);
+        markOnCards(...pictures('tablette-fiche'), 1528);
         markOnCards(...pictures('tablette-couchee'), 2008);
+        markOnCards(...pictures('tablette-couchee-fiche'), 2008);
       },
     ],
   ],

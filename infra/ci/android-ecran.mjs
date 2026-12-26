@@ -25,7 +25,7 @@ export function look() {
     const of = (name) => decode(new RegExp(` ${name}="([^"]*)"`, 'u').exec(node)?.[1] ?? '');
     const text = [of('text'), of('content-desc')].filter(Boolean).join(' | ');
     const [x1, y1, x2, y2] = (of('bounds').match(/\d+/gu) ?? []).map(Number);
-    return text ? [{ text, x: (x1 + x2) / 2, y: (y1 + y2) / 2 }] : [];
+    return text ? [{ text, x: (x1 + x2) / 2, y: (y1 + y2) / 2, height: y2 - y1, pressed: of('clickable') === 'true' }] : [];
   });
 }
 export async function see(wanted, seconds = 25) {

@@ -8,6 +8,7 @@ import { Sheet, useConfirm, useToast } from '../../ui/feedback';
 import { Badge, Button, Card, css, Fact, Failure, Field, Loading, Notice, Row, Stat, Txt } from '../../ui/kit';
 import { Meter } from '../../ui/Meter';
 import { attempt, CONNECTION, KIND, problemText, size, spaceTone, troubled, used } from './mailboxes';
+import { Even } from '../../ui/even';
 
 const HISTORY_SHOWN = 10;
 const onWeb = () => open('/parametres/techniques/boites', { onWeb: true });
@@ -119,10 +120,10 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
         <Card title="Historique des boîtes">
           <Txt kind="small">{`${data.history.length} action${data.history.length > 1 ? 's' : ''}, la plus récente en premier.`}</Txt>
           {history.map((item) => (
-            <View key={item.id} accessible>
+            <Even key={item.id} accessible>
               <Txt kind="strong">{item.what}</Txt>
               <Txt kind="small">{`${item.when} · ${fullName(item.who)}${item.onBehalfOf ? `, pour le compte de ${fullName(item.onBehalfOf)}` : ''}`}</Txt>
-            </View>
+            </Even>
           ))}
           {data.history.length > HISTORY_SHOWN && (
             <Button
@@ -259,7 +260,7 @@ function Manage({ item, canEdit, onClose }: { item: Mailbox; canEdit: boolean; o
       <Txt kind="heading">Redirections</Txt>
       {item.redirections.length === 0 && <Txt color="text-2">Aucune redirection : les messages restent dans la boîte.</Txt>}
       {item.redirections.map((entry) => (
-        <View key={entry.id} style={{ gap: 4 }}>
+        <Even key={entry.id} style={{ gap: 4 }}>
           <Txt kind="strong" selectable>
             {entry.to}
           </Txt>
@@ -278,7 +279,7 @@ function Manage({ item, canEdit, onClose }: { item: Mailbox; canEdit: boolean; o
               <Button look="link" label="Supprimer" spoken={`Supprimer : ${entry.to}`} onPress={() => dropRedirection(entry.id, entry.to)} />
             </View>
           )}
-        </View>
+        </Even>
       ))}
       {acts && (
         <>

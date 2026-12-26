@@ -6,6 +6,7 @@ import { Button, Card, css, Empty, Fact, Failure, Loading, Txt } from '../../ui/
 import { Meter } from '../../ui/Meter';
 import { useColors, type Tone } from '../../ui/theme';
 import { levelOf, weeksOf } from './activity';
+import { Even } from '../../ui/even';
 
 const KINDS = Object.keys(ACTIVITY_LABELS) as ActivityKind[];
 const TONES: Record<ActivityGoal['id'], Tone> = { calls: 'marine', promises: 'info', cashed: 'success' };
@@ -49,14 +50,14 @@ export function Activity({ path }: { path: string }) {
             {open && (
               <View style={{ gap: 12 }}>
                 {[...rows].reverse().map((row) => (
-                  <View key={row.day} accessible>
+                  <Even key={row.day} accessible>
                     <Txt kind="strong">{formatDate(row.day)}</Txt>
                     <Txt kind="small">
                       {KINDS.filter((kind) => row[kind] > 0)
                         .map((kind) => `${ACTIVITY_LABELS[kind]} : ${number(row[kind])}`)
                         .join(' · ')}
                     </Txt>
-                  </View>
+                  </Even>
                 ))}
               </View>
             )}

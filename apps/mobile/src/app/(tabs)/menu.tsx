@@ -49,7 +49,7 @@ export default function Menu() {
     >
       <Card>
         <View>
-          <Row onPress={() => open('/compte')} label={`Mon compte, ${name}, ${ROLE_LABELS[user.role]}`}>
+          <Row alone onPress={() => open('/compte')} label={`Mon compte, ${name}, ${ROLE_LABELS[user.role]}`}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
               <Initials name={name} />
               <View style={css.grow}>

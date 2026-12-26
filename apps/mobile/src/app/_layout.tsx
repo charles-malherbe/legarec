@@ -104,6 +104,8 @@ function Pages() {
   const gutter = useGutter();
   return (
     <Stack
+      // The page keeps to the middle of a large screen, never the bar above it. The four tabs see to it by themselves.
+      screenLayout={({ route, children }) => (route.name === '(tabs)' ? children : <View style={[css.grow, { paddingHorizontal: gutter }]}>{children}</View>)}
       screenOptions={{
         headerStyle: { backgroundColor: colors.nuit },
         headerTintColor: '#FFFFFF',
@@ -114,10 +116,10 @@ function Pages() {
         ...(edge !== null && {
           header: ({ options, back, navigation }) => <TabletBar title={options.title ?? ''} edge={edge} onBack={back && (() => navigation.goBack())} />,
         }),
-        contentStyle: { backgroundColor: colors['surface-2'], paddingHorizontal: gutter },
+        contentStyle: { backgroundColor: colors['surface-2'] },
       }}
     >
-      <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: { backgroundColor: colors['surface-2'] } }} />
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="recherche" options={{ title: 'Rechercher' }} />
       <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
       <Stack.Screen name="debiteurs/[id]" options={{ title: 'Débiteur' }} />
