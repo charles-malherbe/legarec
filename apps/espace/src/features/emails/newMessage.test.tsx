@@ -5,10 +5,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { axeViolations } from '../../../../../packages/ui/src/testing';
 import { resetCases } from '../../mocks/routes/cases';
 import { resetMessages, subjectAssistant } from '../../mocks/routes/messages';
-import { mockApi, openAs, server } from '../../testing';
+import { mockApi, openAs } from '../../testing';
 import { recapTable } from './recap';
 
-mockApi();
+const server = mockApi();
 afterEach(() => {
   resetCases();
   resetMessages();
