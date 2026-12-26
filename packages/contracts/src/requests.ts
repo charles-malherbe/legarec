@@ -267,7 +267,7 @@ export const letterPreviewBody = z.object({
   highlight: z.boolean(),
 });
 /** By name, creditor, reference or invoice, in the body as every search; or the one case, by its identifier. */
-export const letterRecipientSearch = z.union([z.object({ caseId: id }).strict(), z.object({ query: z.string().trim().min(2).max(100) }).strict()]);
+export const letterRecipientSearch = z.union([z.object({ caseId: id }), z.object({ query: z.string().trim().min(2).max(100) })]);
 
 export const emailDraftBody = z.object({
   id: id.optional(),
