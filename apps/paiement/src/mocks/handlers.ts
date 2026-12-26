@@ -4,6 +4,7 @@ import {
   debtorIdentifier,
   debtorRequest,
   isPlaceholder,
+  legalNoticeOf,
   PLAN_CODE_MINUTES,
   PLAN_CODE_TRIES,
   planSignature,
@@ -261,6 +262,7 @@ const checkBody = http.all('/api/*', async ({ request }) => {
 
 export const handlers = [
   checkBody,
+  http.get('/api/debtor/legal-notice', () => HttpResponse.json(legalNoticeOf({}))),
   http.get('/api/debtor/session', () => {
     const debtor = current();
     return debtor ? HttpResponse.json(sessionOf(debtor)) : unauthorized();
