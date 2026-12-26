@@ -47,7 +47,7 @@ describe('ReglagesAffichage', () => {
     expect(choice('Messages', 'Persistants')).toBeChecked();
     expect(choice('Animations', 'Réduites')).toBeChecked();
     expect(screen.getByText(/^Thème clair, texte à 130 %/u)).toBeVisible();
-    await userEvent.click(choice('Taille du texte', '130 %'));
+    await userEvent.click(choice('Taille du texte', '120 %'));
     await userEvent.click(choice('Espacement', 'Aéré'));
     expect(screen.getByText('Mode malvoyant · 2 réglages modifiés')).toBeVisible();
     await userEvent.click(choice('Thème', 'Sombre'));
