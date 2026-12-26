@@ -48,8 +48,10 @@ export interface ElementListeProps {
   href?: string;
   unread?: boolean;
   done?: boolean;
+  /** Under the line, on its whole width: a text, an answer. */
+  children?: ReactNode;
 }
-export function ElementListe({ icon, tone = 'neutral', media, title, description, actions, href, unread, done }: ElementListeProps) {
+export function ElementListe({ icon, tone = 'neutral', media, title, description, actions, href, unread, done, children }: ElementListeProps) {
   const lines = (Array.isArray(description) ? description : [description]).filter(Boolean) as ReactNode[];
   const content = (
     <>
@@ -67,6 +69,7 @@ export function ElementListe({ icon, tone = 'neutral', media, title, description
         ))}
       </ItemContent>
       {actions && <ItemActions className={css.actions}>{actions}</ItemActions>}
+      {children && <div className={css.more}>{children}</div>}
     </>
   );
   return (

@@ -1,7 +1,6 @@
 import { companyName, creditorListItem, creditorFigures, formatCents, fullName, sirenText, directs } from '@legarec/contracts';
-import { ligneCliquable, Badge, Chiffre, EtatListe, Identifiant, PageHeader, Progression, Toolbar, usePages } from '@legarec/ui';
+import { Badge, Carte, Chiffre, EtatListe, PageHeader, Progression, Toolbar, usePages } from '@legarec/ui';
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { z } from 'zod';
 import { useApi } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
@@ -111,52 +110,48 @@ export function CreditorsPage() {
       ) : (
         <section aria-label="Liste des créanciers" className={layout.grid}>
           {pages.shown.map((item) => (
-            <article key={item.id} className={css.card} {...ligneCliquable}>
-              <div className={css.head}>
+            <Carte
+              key={item.id}
+              fill
+              href={`/creanciers/${item.id}`}
+              media={
                 <span aria-hidden className={layout.initials} data-dark>
                   {item.initials}
                 </span>
-                <span className={`${layout.text} ${css.who}`}>
-                  <Link to={`/creanciers/${item.id}`} className={layout.strong} data-opens>
-                    {companyName(item.name)}
-                  </Link>
-                  {/* Under the name, the SIREN in place of the sector (03/12/2026); no SIRET since 05/12/2026. */}
-                  <span className={`${layout.muted} ${layout.num} ${css.siren}`}>
-                    SIREN <Identifiant value={sirenText(item.siren)} />
+              }
+              title={companyName(item.name)}
+              // Under the name, the SIREN in place of the sector (03/12/2026); no SIRET since 05/12/2026.
+              description={`SIREN ${sirenText(item.siren)}`}
+              tools={<Badge label={item.statusLabel} tone={item.status === 'ACTIVE' ? 'success' : 'warning'} />}
+              footer={`Honoraires ${item.fee} · ${fullName(item.owner)}`}
+            >
+              <div className={layout.stack}>
+                <dl className={css.figures}>
+                  {(
+                    [
+                      ['Débiteurs', item.debtors],
+                      ['Factures impayées', item.invoices],
+                      ['Encours confié', formatCents(item.outstanding, { decimals: 'never' })],
+                      [figures ? `Recouvré ${figures.year}` : 'Recouvré cette année', formatCents(item.recovered, { decimals: 'never' })],
+                    ] as const
+                  ).map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>
+                        <Chiffre value={String(value)} />
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <div className={layout.tightStack}>
+                  <span className={layout.between}>
+                    <span className={layout.muted}>Taux de recouvrement</span>
+                    <strong className={layout.num}>{item.rate} %</strong>
                   </span>
-                </span>
-                <Badge label={item.statusLabel} tone={item.status === 'ACTIVE' ? 'success' : 'warning'} />
+                  <Progression value={item.rate} tone="marine" size="md" label={`Taux de recouvrement de ${companyName(item.name)}`} />
+                </div>
               </div>
-              <dl className={css.figures}>
-                {(
-                  [
-                    ['Débiteurs', item.debtors],
-                    ['Factures impayées', item.invoices],
-                    ['Encours confié', formatCents(item.outstanding, { decimals: 'never' })],
-                    [figures ? `Recouvré ${figures.year}` : 'Recouvré cette année', formatCents(item.recovered, { decimals: 'never' })],
-                  ] as const
-                ).map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>
-                      <Chiffre value={String(value)} />
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              <div className={layout.tightStack}>
-                <span className={layout.between}>
-                  <span className={layout.muted}>Taux de recouvrement</span>
-                  <strong className={layout.num}>{item.rate} %</strong>
-                </span>
-                <Progression value={item.rate} tone="marine" size="md" label={`Taux de recouvrement de ${companyName(item.name)}`} />
-              </div>
-              <div className={css.foot}>
-                <span className={layout.muted}>
-                  Honoraires {item.fee} · {fullName(item.owner)}
-                </span>
-              </div>
-            </article>
+            </Carte>
           ))}
         </section>
       )}
