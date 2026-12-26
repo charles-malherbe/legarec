@@ -85,9 +85,9 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
   const confirm = useConfirm();
   if (!data)
     return (
-      <div className={layout.card}>
+      <Carte padding="none">
         <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
-      </div>
+      </Carte>
     );
   const fields = data.blocks.flatMap((item) => item.fields);
   const before = Object.fromEntries(fields.filter((item) => item.id in draft).map((item) => [item.id, item.kind === 'switch' ? item.checked : item.value]));

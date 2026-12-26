@@ -1,5 +1,6 @@
 import { companyName, firstNameCase, formatCents, fullName, siretText, teamData, type Agent } from '@legarec/contracts';
 import {
+  Faits,
   Avatar,
   Badge,
   Bouton,
@@ -183,9 +184,9 @@ function Activity({ sections }: { sections?: ReactNode }) {
       }}
     >
       {!data ? (
-        <div className={layout.card}>
+        <Carte padding="none">
           <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
-        </div>
+        </Carte>
       ) : (
         <>
           {/* What needs acting on first (17/12/2026), above the managers and their detail. */}
@@ -236,6 +237,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
                   caption="Gestionnaires"
                   hideCaption
                   tight
+                  narrowCards
                   bordered={false}
                   rows={shownAgents}
                   rowId={(row) => row.id}
@@ -360,30 +362,14 @@ function Activity({ sections }: { sections?: ReactNode }) {
                         </div>
                       </>
                     )}
-                    <dl className={layout.facts}>
-                      <div>
-                        <dt>Portefeuille suivi</dt>
-                        <dd>{current.book}</dd>
-                      </div>
-                      {promised && (
-                        <div>
-                          <dt>Promesses tenues (30 j)</dt>
-                          <dd>{current.kept === null ? '—' : `${current.kept} %`}</dd>
-                        </div>
-                      )}
-                      {telephony && (
-                        <>
-                          <div>
-                            <dt>Première connexion</dt>
-                            <dd>{current.login}</dd>
-                          </div>
-                          <div>
-                            <dt>Temps en pause</dt>
-                            <dd>{current.pause}</dd>
-                          </div>
-                        </>
-                      )}
-                    </dl>
+                    <Faits
+                      items={[
+                        ['Portefeuille suivi', current.book],
+                        promised && ['Promesses tenues (30 j)', current.kept === null ? '—' : `${current.kept} %`],
+                        telephony && ['Première connexion', current.login],
+                        telephony && ['Temps en pause', current.pause],
+                      ]}
+                    />
                   </div>
                 </Carte>
               )}
@@ -414,6 +400,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
             opens="debtor"
             hideCaption
             tight
+            narrowCards
             bordered={false}
             rows={paged.shown}
             rowId={(row) => row.id}

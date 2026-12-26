@@ -17,6 +17,8 @@ import {
 } from '@legarec/contracts';
 import { download as downloadFile, saveFile } from '@legarec/platform';
 import {
+  ListeElements,
+  ElementListe,
   AffichageCompact,
   Alerte,
   Badge,
@@ -521,38 +523,41 @@ function Template({ item }: { item: TemplateDetail }) {
               </ul>
             </Carte>
             <Carte title="Historique des versions" padding="none">
-              <ol className={layout.list}>
+              <ListeElements>
                 {item.versions.map((version) => (
-                  <li key={version.number}>
-                    <span className={layout.strong}>v{version.number}</span>
-                    <span className={`${layout.text} ${layout.grow}`}>
-                      <span>{item.ready ? version.what : 'Texte de départ'}</span>
-                      <span className={layout.hint}>{item.ready ? version.who : 'Pas encore validé'}</span>
-                    </span>
-                    {item.ready ? (
-                      <Badge label={version.state === 'PUBLISHED' ? 'Publiée' : 'Archivée'} tone={version.state === 'PUBLISHED' ? 'success' : 'neutral'} />
-                    ) : (
-                      <Badge label="Non publiée" tone="neutral" />
-                    )}
-                    {version.state === 'ARCHIVED' && item.canImport && item.status === 'PUBLISHED' && (
-                      <Bouton
-                        variant="ghost"
-                        size="sm"
-                        label="Restaurer"
-                        ariaLabel={`Restaurer : v${version.number}`}
-                        onPress={() =>
-                          void change(`${path}/restore`, { body: { version: version.number } }).then(() =>
-                            toast({
-                              message: `Version ${version.number} copiée dans un nouveau brouillon.`,
-                              undo: () => void change(`${path}/import`, { method: 'DELETE' }),
-                            }),
-                          )
-                        }
-                      />
-                    )}
-                  </li>
+                  <ElementListe
+                    key={version.number}
+                    media={`v${version.number}`}
+                    title={item.ready ? version.what : 'Texte de départ'}
+                    description={item.ready ? version.who : 'Pas encore validé'}
+                    actions={
+                      <>
+                        {item.ready ? (
+                          <Badge label={version.state === 'PUBLISHED' ? 'Publiée' : 'Archivée'} tone={version.state === 'PUBLISHED' ? 'success' : 'neutral'} />
+                        ) : (
+                          <Badge label="Non publiée" tone="neutral" />
+                        )}
+                        {version.state === 'ARCHIVED' && item.canImport && item.status === 'PUBLISHED' && (
+                          <Bouton
+                            variant="ghost"
+                            size="sm"
+                            label="Restaurer"
+                            ariaLabel={`Restaurer : v${version.number}`}
+                            onPress={() =>
+                              void change(`${path}/restore`, { body: { version: version.number } }).then(() =>
+                                toast({
+                                  message: `Version ${version.number} copiée dans un nouveau brouillon.`,
+                                  undo: () => void change(`${path}/import`, { method: 'DELETE' }),
+                                }),
+                              )
+                            }
+                          />
+                        )}
+                      </>
+                    }
+                  />
                 ))}
-              </ol>
+              </ListeElements>
             </Carte>
           </div>
           <section aria-labelledby="apercu-titre" className={`${layout.stack} ${css.preview}`}>

@@ -1,5 +1,5 @@
 import { administersOffice, templateDetail, templatesData, directs } from '@legarec/contracts';
-import { Badge, Bouton, Carte, EtatListe, FenetreModale, Onglets, useConfirm, usePages, useToast, type Tone } from '@legarec/ui';
+import { ListeElements, ElementListe, Badge, Bouton, Carte, EtatListe, FenetreModale, Onglets, useConfirm, usePages, useToast, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import type { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
@@ -68,9 +68,9 @@ export function TemplatesCard() {
   );
   if (!data)
     return (
-      <div className={layout.card}>
+      <Carte padding="none">
         <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
-      </div>
+      </Carte>
     );
   const items = data.items.filter((item) => tab === 'all' || (tab === 'HIDDEN' ? item.hidden : item.category === tab));
   // Hidden or shown again at once: reversible, so a message with « Annuler » (03/12 and 05/12/2026).
@@ -136,62 +136,63 @@ export function TemplatesCard() {
       ) : items.length === 0 ? (
         <EtatListe kind="empty" title="Aucun modèle masqué" text="Un modèle masqué reste ici, avec ses versions, jusqu’à ce qu’il soit réaffiché." />
       ) : (
-        <ul className={layout.list}>
+        <ListeElements>
           {pages.shown.map((item) => (
-            <li key={item.id} data-hidden={item.hidden || undefined} className={templates.row}>
-              <Badge label={item.channel} tone={TONES[item.channel] ?? 'neutral'} />
-              <span className={`${layout.text} ${layout.grow}`}>
+            <ElementListe
+              key={item.id}
+              title={
                 <span className={layout.inline}>
-                  <span className={layout.strong}>{item.name}</span>
+                  {item.name}
+                  <Badge label={item.channel} tone={TONES[item.channel] ?? 'neutral'} />
                   {item.hidden && <Badge label="Masqué" tone="neutral" />}
                   {!item.ready && <Badge label="Pas encore publié" tone="warning" />}
                 </span>
-                <span className={layout.hint}>
-                  Modifié le {item.date} · utilisé {item.uses.toLocaleString('fr-FR')} fois ce mois
-                </span>
-              </span>
-              <span className={layout.inline}>
-                <Bouton variant="secondary" size="sm" icon="eye" label="Afficher" ariaLabel={`Afficher : ${item.name}`} onPress={() => setShown(item.id)} />
-                <Bouton
-                  variant="secondary"
-                  size="sm"
-                  icon="edit"
-                  label={edits || validates ? 'Modifier' : 'Ouvrir'}
-                  ariaLabel={`${edits || validates ? 'Modifier' : 'Ouvrir'} : ${item.name}`}
-                  href={`/parametres/modeles/${item.id}`}
-                />
-                {validates && (
+              }
+              description={`Modifié le ${item.date} · utilisé ${item.uses.toLocaleString('fr-FR')} fois ce mois`}
+              actions={
+                <>
+                  <Bouton variant="secondary" size="sm" icon="eye" label="Afficher" ariaLabel={`Afficher : ${item.name}`} onPress={() => setShown(item.id)} />
                   <Bouton
                     variant="secondary"
                     size="sm"
-                    icon={item.hidden ? 'eye' : 'eye-off'}
-                    label={item.hidden ? 'Réafficher' : 'Masquer'}
-                    ariaLabel={`${item.hidden ? 'Réafficher' : 'Masquer'} : ${item.name}`}
-                    onPress={() => void toggle(item, !item.hidden)}
+                    icon="edit"
+                    label={edits || validates ? 'Modifier' : 'Ouvrir'}
+                    ariaLabel={`${edits || validates ? 'Modifier' : 'Ouvrir'} : ${item.name}`}
+                    href={`/parametres/modeles/${item.id}`}
                   />
-                )}
-                {validates && item.custom && (
-                  <Bouton
-                    variant="danger-outline"
-                    size="sm"
-                    icon="trash"
-                    label="Supprimer"
-                    ariaLabel={`Supprimer : ${item.name}`}
-                    onPress={() => remove(item)}
-                  />
-                )}
-              </span>
-              <FenetreModale
-                open={shown === item.id}
-                title={`Aperçu : ${item.name}`}
-                size={item.channel === 'SMS' ? 'compact' : 'page'}
-                onClose={() => setShown(null)}
-              >
-                <Apercu id={item.id} />
-              </FenetreModale>
-            </li>
+                  {validates && (
+                    <Bouton
+                      variant="secondary"
+                      size="sm"
+                      icon={item.hidden ? 'eye' : 'eye-off'}
+                      label={item.hidden ? 'Réafficher' : 'Masquer'}
+                      ariaLabel={`${item.hidden ? 'Réafficher' : 'Masquer'} : ${item.name}`}
+                      onPress={() => void toggle(item, !item.hidden)}
+                    />
+                  )}
+                  {validates && item.custom && (
+                    <Bouton
+                      variant="danger-outline"
+                      size="sm"
+                      icon="trash"
+                      label="Supprimer"
+                      ariaLabel={`Supprimer : ${item.name}`}
+                      onPress={() => remove(item)}
+                    />
+                  )}
+                  <FenetreModale
+                    open={shown === item.id}
+                    title={`Aperçu : ${item.name}`}
+                    size={item.channel === 'SMS' ? 'compact' : 'page'}
+                    onClose={() => setShown(null)}
+                  >
+                    <Apercu id={item.id} />
+                  </FenetreModale>
+                </>
+              }
+            />
           ))}
-        </ul>
+        </ListeElements>
       )}
       {!transactional && pages.bar}
     </Carte>

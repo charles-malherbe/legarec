@@ -10,7 +10,7 @@ import {
   type TransactionalEmailGroup,
   directs,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, EtatListe, FenetreModale, Icone, type IconName, TexteIdentifiants } from '@legarec/ui';
+import { ListeElements, ElementListe, Alerte, Badge, Bouton, EtatListe, FenetreModale, Icone, type IconName, TexteIdentifiants } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { ApiError } from '../../app/api';
@@ -92,54 +92,52 @@ export function TransactionalEmails({ onReminders }: { onReminders: () => void }
               </h3>
               <span className={templates.groupCount}>{counted(items.length)}</span>
             </div>
-            <ul className={layout.list}>
+            <ListeElements>
               {group === 'DEBTOR' && (
-                <li className={`${templates.row} ${templates.mailRow}`}>
-                  <span className={`${layout.text} ${layout.grow} ${templates.mailText}`}>
-                    <span className={`${layout.strong} ${templates.wraps}`}>Relances par e-mail, niveaux 1 à 3</span>
-                    <span className={layout.hint}>
-                      Dans l’onglet « Recouvrement » : « Relance e-mail niveau 1 », « 2 » et « 3 ». Seuls e-mails automatiques qui acceptent une réponse, reçue
-                      dans la boîte recouvrement@legarec.fr.
-                    </span>
-                  </span>
-                  <Bouton variant="secondary" size="sm" label="Voir dans Recouvrement" onPress={onReminders} />
-                </li>
+                <ElementListe
+                  title="Relances par e-mail, niveaux 1 à 3"
+                  description="Dans l’onglet « Recouvrement » : « Relance e-mail niveau 1 », « 2 » et « 3 ». Seuls e-mails automatiques qui acceptent une réponse, reçue dans la boîte recouvrement@legarec.fr."
+                  actions={<Bouton variant="secondary" size="sm" label="Voir dans Recouvrement" onPress={onReminders} />}
+                />
               )}
               {items.map((item) => (
-                <li key={item.id} className={`${templates.row} ${templates.mailRow}`}>
-                  <span className={`${layout.text} ${layout.grow} ${templates.mailText}`}>
+                <ElementListe
+                  key={item.id}
+                  title={
                     <span className={layout.inline}>
-                      <span className={`${layout.strong} ${templates.wraps}`}>{item.name}</span>
+                      <span className={templates.wraps}>{item.name}</span>
                       {!item.sent && <Badge label="Pas encore envoyé" tone="neutral" />}
                       {!item.editable && <Badge label={isSecurityEmail(item.id) ? 'Sécurité : texte du kit' : 'Modèle du cabinet'} tone="neutral" />}
                       {item.version > 1 && <Badge label={`Version ${item.version} du cabinet`} tone="success" />}
                       {STATES[item.status] && <Badge label={STATES[item.status]!.label} tone={STATES[item.status]!.tone} />}
                     </span>
-                    <span className={layout.hint}>
-                      <TexteIdentifiants text={item.trigger} />
-                    </span>
-                    {item.from !== AUTOMATIC_SENDER && <span className={layout.hint}>De : {item.from}</span>}
-                    <span className={layout.hint}>
-                      Objet : <TexteIdentifiants text={item.subject} />
-                    </span>
-                  </span>
-                  <Bouton variant="secondary" size="sm" icon="eye" label="Aperçu" ariaLabel={`Aperçu : ${item.name}`} onPress={() => setShown(item.id)} />
-                  {item.editable && (
-                    <Bouton
-                      variant="secondary"
-                      size="sm"
-                      icon="edit"
-                      label={changes ? 'Modifier' : 'Ouvrir'}
-                      ariaLabel={`${changes ? 'Modifier' : 'Ouvrir'} : ${item.name}`}
-                      href={`/parametres/modeles/e-mails/${item.id}`}
-                    />
-                  )}
-                  <FenetreModale open={shown === item.id} title={`Aperçu : ${item.name}`} onClose={() => setShown(null)}>
-                    <Apercu item={item} />
-                  </FenetreModale>
-                </li>
+                  }
+                  description={[
+                    <TexteIdentifiants key="quand" text={item.trigger} />,
+                    item.from !== AUTOMATIC_SENDER && `De : ${item.from}`,
+                    <TexteIdentifiants key="objet" text={`Objet : ${item.subject}`} />,
+                  ]}
+                  actions={
+                    <>
+                      <Bouton variant="secondary" size="sm" icon="eye" label="Aperçu" ariaLabel={`Aperçu : ${item.name}`} onPress={() => setShown(item.id)} />
+                      {item.editable && (
+                        <Bouton
+                          variant="secondary"
+                          size="sm"
+                          icon="edit"
+                          label={changes ? 'Modifier' : 'Ouvrir'}
+                          ariaLabel={`${changes ? 'Modifier' : 'Ouvrir'} : ${item.name}`}
+                          href={`/parametres/modeles/e-mails/${item.id}`}
+                        />
+                      )}
+                      <FenetreModale open={shown === item.id} title={`Aperçu : ${item.name}`} onClose={() => setShown(null)}>
+                        <Apercu item={item} />
+                      </FenetreModale>
+                    </>
+                  }
+                />
               ))}
-            </ul>
+            </ListeElements>
           </section>
         );
       })}

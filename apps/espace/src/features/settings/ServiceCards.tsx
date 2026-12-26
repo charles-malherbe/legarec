@@ -17,7 +17,7 @@ import {
   type ServiceSecret,
   type ServiceStatusId,
 } from '@legarec/contracts';
-import { Badge, Carte, Champ, EtatListe, Tableau, type Tone } from '@legarec/ui';
+import { ListeElements, ElementListe, Badge, Carte, Champ, EtatListe, Tableau, type Tone } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -47,17 +47,11 @@ const To = ({ to, children }: { to: string; children: string }) => (
 /** What a service needs to run for real, each line with where it stands. */
 function Lines({ caption, lines }: { caption: string; lines: Line[] }) {
   return (
-    <ul className={layout.list} aria-label={caption}>
+    <ListeElements label={caption}>
       {lines.map((line) => (
-        <li key={line.id} className={css.line}>
-          <span className={layout.text}>
-            <strong>{line.label}</strong>
-            <span className={layout.hint}>{line.hint}</span>
-          </span>
-          <Badge label={line.state} tone={line.tone} />
-        </li>
+        <ElementListe key={line.id} title={line.label} description={line.hint} actions={<Badge label={line.state} tone={line.tone} />} />
       ))}
-    </ul>
+    </ListeElements>
   );
 }
 

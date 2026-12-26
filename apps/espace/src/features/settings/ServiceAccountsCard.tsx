@@ -22,9 +22,9 @@ export function ServiceAccountsCard({ canEdit }: { canEdit: boolean }) {
   const [issued, setIssued] = useState<{ name: string; token: string } | null>(null);
   if (!data)
     return (
-      <div className={layout.card}>
+      <Carte padding="none">
         <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
-      </div>
+      </Carte>
     );
   const submit = () => {
     if (!form) return;

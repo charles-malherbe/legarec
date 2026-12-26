@@ -206,7 +206,7 @@
   color: var(--marine-text);
   font-size: var(--fs-xs);
   font-weight: 600;
-  font-family: var(--font-mono);
+  font-family: var(--font-text);
 }
 .fields {
   display: flex;

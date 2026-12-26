@@ -109,9 +109,6 @@
 .value[data-strong] {
   font-weight: 600;
 }
-.value[data-mono] {
-  font-family: var(--font-mono);
-}
 /* A number, a reference or an account is read in one piece (24/12/2026): « FA-2026-0117 » never on three lines. */
 .table code,
 .value[data-mono] {
@@ -204,6 +201,13 @@
    below about that width (the invoices of a debtor, fiche créancier). */
 .root[data-narrow-cards] {
   container: tableau / inline-size;
+}
+/* The height is limited to keep the header in sight (tokens.css): a phone shows cards, without header, and the limit
+   would only hide the last ones. A container cannot style itself by its own query, hence the width of the screen. */
+@media (max-width: 40rem) {
+  .root[data-narrow-cards] {
+    max-height: none;
+  }
 }
 @container tableau (max-width: 40rem) {
   .root[data-narrow-cards] .table {

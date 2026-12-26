@@ -220,8 +220,12 @@ function PendingLetter({ item }: { item: LetterImportItem }) {
   };
   return (
     <ElementListe
-      media={<Badge label={CHANNEL[item.channel].label} tone={CHANNEL[item.channel].tone} />}
-      title={item.recipient ?? 'Destinataire non précisé'}
+      title={
+        <span className={layout.inline}>
+          {item.recipient ?? 'Destinataire non précisé'}
+          <Badge label={CHANNEL[item.channel].label} tone={CHANNEL[item.channel].tone} />
+        </span>
+      }
       description={[
         item.company,
         place || 'Adresse non précisée',

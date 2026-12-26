@@ -26,9 +26,9 @@ export function MergeFieldsPage() {
       />
       <Toolbar label="Recherche" placeholder="Champ, description…" query={query} onQuery={setQuery} />
       {groups.length === 0 && (
-        <div className={layout.card}>
+        <Carte padding="none">
           <EtatListe kind="noresult" onAction={() => setQuery('')} />
-        </div>
+        </Carte>
       )}
       {groups.map((group) => (
         <Carte key={group} title={group} padding="none">
