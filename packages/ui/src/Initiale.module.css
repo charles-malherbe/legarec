@@ -1,0 +1,21 @@
+/* « L. », written in the font of the interface: the letter in navy (light blue in dark mode, white on a navy bar), the dot
+   always in the gold of the brand (request of the user, 26/12/2026). */
+.root {
+  display: inline-flex;
+  align-items: baseline;
+  flex-shrink: 0;
+  color: var(--marine-text);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+.root[data-size='lg'] {
+  font-size: var(--fs-2xl);
+}
+:global([data-dark]) .root {
+  color: var(--on-dark);
+}
+.root > span {
+  color: var(--brand-or);
+}

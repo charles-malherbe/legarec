@@ -42,6 +42,7 @@ import { soon } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
 import { ChecksList } from './TemplateEditor';
 import { checkPlace, ZoneDifferences, ZonesEditor, type ZoneField, type ZoneStart } from './ZonesEditor';
+import { framed } from './framed';
 import css from './Templates.module.css';
 
 /** Why the API refused « M’envoyer un test », in place of the usual failure of the confirmation. */
@@ -54,22 +55,6 @@ const TEST_REFUSALS: Partial<Record<string, string>> = {
   TOO_MANY: 'Trop de tests envoyés en une heure : réessayez plus tard.',
 };
 
-/** The preview loads nothing from outside, whatever the file contains: the logo and the fonts of a letter are inside its page. */
-const PREVIEW_POLICY = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:">`;
-/**
- * The page rendered by the API, as the frame shows it: its policy first, then the marks of « Repérer les champs » in the
- * colours of the theme (the frame reads none of the espace's styles).
- */
-const framed = (html: string) => {
-  const root = getComputedStyle(document.documentElement);
-  const token = (name: string) => root.getPropertyValue(name).trim();
-  const marks = `<style>mark.champ{background:${token('--bleu-pale')};color:inherit;border-bottom:1px solid ${token('--bleu-200')};border-radius:${token('--r-xs')}}</style>`;
-  const head = `${PREVIEW_POLICY}${marks}`;
-  // After the doctype, never before it: the page keeps its standards mode.
-  if (/<head[^>]*>/iu.test(html)) return html.replace(/<head[^>]*>/iu, (tag) => `${tag}${head}`);
-  if (/<html[^>]*>/iu.test(html)) return html.replace(/<html[^>]*>/iu, (tag) => `${tag}<head>${head}</head>`);
-  return `${head}${html}`;
-};
 const STATUS = {
   PUBLISHED: (version: number) => ({ label: `Version ${version} publiée`, tone: 'success' as const }),
   IMPORTED: (version: number) => ({ label: `Version ${version + 1} importée, à soumettre`, tone: 'warning' as const }),

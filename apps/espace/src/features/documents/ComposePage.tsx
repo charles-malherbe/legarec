@@ -5,20 +5,12 @@ import {
   composedChannel,
   composedTemplate,
   composeData,
-  fixedIndemnity,
   formatCents,
-  formatExact,
   formatDate,
-  formatLongDate,
   fullName,
-  L111_8,
   LETTER_TEMPLATES,
   letterAmount,
-  letterTotals,
   needsFirstLetter,
-  personName,
-  ROLE_LABELS,
-  sirenText,
   templatesData,
   sendingOutcome,
   skippedText,
@@ -27,7 +19,6 @@ import {
   type ComposedTemplate,
 } from '@legarec/contracts';
 import {
-  AffichageCompact,
   Alerte,
   Bouton,
   Carte,
@@ -36,9 +27,6 @@ import {
   ChampChoix,
   EtatListe,
   Icone,
-  Identifiant,
-  Interrupteur,
-  LienTelephone,
   Onglets,
   PageHeader,
   TexteIdentifiants,
@@ -47,34 +35,22 @@ import {
   type IconName,
 } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Fragment, use, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
-import { useCurrentUser } from '../../app/session';
 import { registerLine, sireneQuery } from '../cases/RegisterCard';
 import layout from '@legarec/ui/layout.module.css';
+import { LetterPreview, refusalText, useLetter } from './LetterPreview';
+import { debtorName, RecipientPicker, useRecipients } from './RecipientPicker';
 import css from './Documents.module.css';
 
-/** The debtor as it is shown: a person « Marie DUBREUIL », a company never all in capitals. */
-const debtorName = (recipient: Pick<LetterRecipient, 'name' | 'isIndividual'>) =>
-  recipient.isIndividual ? fullName(recipient.name) : companyName(recipient.name);
 /** « M. Julien Ferrand » → « M. Julien FERRAND »; « Service comptabilité » as written. */
 const contactName = (contact: string) => (/^\p{Lu}\S*(?: \p{Lu}\S*)+$/u.test(contact.trim()) ? fullName(contact) : contact);
 
 type Data = z.infer<typeof composeData>;
 
-const RECIPIENTS_SHOWN = 6;
-const LOST =
-  'Le débiteur de ce dossier n’est pas dans la liste (les 50 dossiers les plus récents) : choisissez-en un autre, ou revenez au dossier pour lui envoyer une lettre recommandée.';
-/** Lower case, without accents, cut on anything that is not a letter or a digit. */
-const searchWords = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean);
+const LOST = 'Le débiteur de ce dossier n’a pas été trouvé parmi vos dossiers en cours : choisissez-en un autre.';
 /** The labels of the list « Envoi », in the order of the mock-up; the API reads their codes. */
 const CHANNELS = composedChannel.options.map((id) => COMPOSE_CHANNELS[id]);
 /** Each sending channel, with its icon and the line that tells it apart. */
@@ -159,6 +135,22 @@ interface Filters {
   retry: () => void;
 }
 
+function useSendKey(send: () => void) {
+  const latest = useRef(send);
+  useEffect(() => {
+    latest.current = send;
+  });
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.key !== 'Enter' || event.repeat || document.querySelector('[data-modal-open="true"]')) return;
+      event.preventDefault();
+      latest.current();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+}
+
 function StepTitle({ number, label }: { number: number; label: string }) {
   return (
     <h2 className={css.stepTitle}>
@@ -186,41 +178,30 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
   /** « Nouveau courrier » of a case (26/12/2026): its debtor is the one chosen. Absent from the list, nobody is in its place. */
   const [params] = useSearchParams();
   const from = params.get('dossier');
-  const asked = data.recipients.findIndex((item) => item.caseId === from);
-  const [index, setIndex] = useState(Math.max(0, asked));
-  const [replaced, setReplaced] = useState(false);
-  const lost = !!from && asked < 0 && !replaced && mode === 'single';
+  const listed = data.recipients.find((item) => item.caseId === from);
+  const sought = useRecipients(from && !listed ? { caseId: from } : null);
+  const [picked, setPicked] = useState<LetterRecipient | null>(null);
+  const [index, setIndex] = useState(0);
+  const chosen = picked
+    ? (data.recipients.find((item) => item.caseId === picked.caseId) ?? picked)
+    : from
+      ? (listed ?? sought.data?.items[0] ?? null)
+      : data.recipients[0]!;
+  const lost = !chosen && mode === 'single';
+  const seeking = lost && sought.isFetching;
   const reasons = useRef<HTMLDivElement>(null);
   const [channel, setChannel] = useState(LETTER_TEMPLATES.FORMAL_NOTICE.channel);
   const [delay, setDelay] = useState(8);
-  const [table, setTable] = useState(true);
-  const [pay, setPay] = useState(true);
-  const [indemnity, setIndemnity] = useState(true);
   const [marked, setMarked] = useState(true);
-  const compact = use(AffichageCompact);
   const [done, setDone] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
   const batch = mode === 'batch' && data.batch;
   const creditorName = batch ? batch.creditors.find((item) => item.id === filters.creditor)?.name : undefined;
   // In a batch, the examples belong to the selection; the API counts all of it.
   const examples = creditorName ? data.recipients.filter((item) => item.creditor === creditorName) : data.recipients;
   const position = examples.length > 0 ? index % examples.length : 0;
-  const recipient = examples[position] ?? data.recipients[0]!;
-  // The debtors that match the search, the chosen one always kept in view, six at most.
-  const words = searchWords(query);
-  const matches = data.recipients
-    .map((item, at) => ({ item, position: at }))
-    .filter(({ item }) =>
-      words.every((word) =>
-        searchWords([item.name, item.creditor, item.reference, ...item.invoices.map((one) => one.number)].join(' ')).some((part) => part.startsWith(word)),
-      ),
-    );
-  const shownRecipients = matches.slice(0, RECIPIENTS_SHOWN);
-  if (!batch && words.length === 0 && !shownRecipients.some((one) => one.position === position) && data.recipients[position])
-    shownRecipients[RECIPIENTS_SHOWN - 1] = { item: data.recipients[position]!, position };
+  const recipient = (batch ? examples[position] : chosen) ?? data.recipients[0]!;
   const definition = LETTER_TEMPLATES[template];
   const reminder = template === 'FRIENDLY' || template === 'FIRM' || template === 'FORMAL_NOTICE';
-  const allowsIndemnity = (template === 'FIRM' || template === 'FORMAL_NOTICE') && (!!batch || fixedIndemnity(recipient) > 0);
   const notSettled = template === 'CLEARANCE' && (!!batch || !recipient.settled);
   /**
    * What waits for the first letter of the case, as the API judges it (question 83): the firm reminder and the formal
@@ -243,9 +224,17 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
   const count = batch ? batch.debtors - excluded : 1;
   const fileCount = batch ? batch.debtors - fileExcluded : 1;
   const downloadOnly = channel === COMPOSE_CHANNELS.DOWNLOAD;
-  const blocked = lost || missingFirstLetter || notSettled || (!!batch && (!filters.fresh || count <= 0));
-  const stopped = lost || missingFirstLetter || notSettled || (!!batch && (filters.failed || (filters.fresh && count <= 0)));
-  const fileBlocked = lost || fileMissing || notSettled || (!!batch && (!filters.fresh || fileCount <= 0));
+  /** The letter itself, as the API writes it: what is on the right is what leaves (26/12/2026). */
+  const letter = useLetter(
+    lost || (batch && examples.length === 0) ? null : { template, caseId: recipient.caseId, channel: composeChannelOf(channel), delay, highlight: marked },
+  );
+  const seen = letter.isPlaceholderData || letter.error ? undefined : letter.data;
+  /** A rule the case breaks, told by the API; an example of a batch stops nothing. */
+  const refusal = !batch && !missingFirstLetter && !notSettled ? (seen?.refusal ?? null) : null;
+  const amount = seen?.amount ?? letterAmount(template, recipient, true);
+  const blocked = lost || !!refusal || missingFirstLetter || notSettled || (!!batch && (!filters.fresh || count <= 0));
+  const stopped = lost || !!refusal || missingFirstLetter || notSettled || (!!batch && (filters.failed || (filters.fresh && count <= 0)));
+  const fileBlocked = lost || !!refusal || fileMissing || notSettled || (!!batch && (!filters.fresh || fileCount <= 0));
   const AGES: Record<string, string> = { '31-60': '31 – 60 jours', '0-30': '0 – 30 jours', '60+': '+ 60 jours' };
   const selection = batch
     ? [
@@ -253,10 +242,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
         { k: 'Ancienneté', v: AGES[filters.age] ?? filters.age },
       ]
     : [];
-  const options = [
-    ...(reminder ? [{ k: 'Délai', v: `${delay} jours` }] : []),
-    ...(allowsIndemnity ? [{ k: 'Indemnité de 40 €', v: indemnity ? (batch ? 'Oui, professionnels seulement' : 'Oui') : 'Non' }] : []),
-  ];
+  const options = [...(reminder ? [{ k: 'Délai', v: `${delay} jours` }] : [])];
   const compose = (target: string) => ({
     template,
     caseIds: batch ? null : [recipient.caseId],
@@ -265,7 +251,8 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
     expected: batch ? batch.debtors - excludedFor(target) : 1,
     channel: composeChannelOf(target),
     delay,
-    options: { table, pay, indemnity: indemnity && allowsIndemnity },
+    // Read by nobody; a server not yet updated still asks for them.
+    options: { table: true, pay: true, indemnity: true },
   });
   /**
    * A registered letter to one debtor compares the address of the case with the Sirene register (question 342, answered on
@@ -302,7 +289,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
         { k: 'Envoi', v: channel },
         ...(excluded > 0 ? [{ k: 'Exclus', v: `${excluded} débiteurs sans premier courrier` }] : []),
         ...options,
-        ...(batch ? [] : [{ k: 'Montant', v: formatCents(letterAmount(template, recipient, indemnity && allowsIndemnity)) }]),
+        ...(batch ? [] : [{ k: 'Montant', v: formatCents(amount) }]),
       ],
       onConfirm: async () => {
         const outcome = await change('/documents/compose', { body: compose(channel), schema: sendingOutcome });
@@ -343,6 +330,11 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
       toast({ message: 'Le brouillon n’a pas été enregistré. Réessayez.' });
     }
   };
+  /** Ctrl+Entrée (⌘ on a Mac) opens the confirmation from any field: nothing leaves without it. */
+  const press = () => {
+    if (!blocked && !comparing) void send();
+  };
+  useSendKey(press);
   return (
     <>
       {done && (
@@ -442,49 +434,15 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                 </>
               ) : (
                 <>
-                  {/* Up to fifty debtors (19/12/2026): found by name, creditor, reference or invoice, six shown at once. */}
-                  {lost && <Alerte tone="warning" compact text={LOST} />}
-                  <Champ
-                    label="Rechercher un débiteur"
-                    hideLabel
-                    type="search"
-                    value={query}
-                    placeholder="Débiteur, créancier, référence ou facture"
-                    onChange={setQuery}
+                  {lost && <Alerte tone={seeking ? 'info' : 'warning'} compact text={seeking ? 'Recherche du débiteur de ce dossier…' : LOST} />}
+                  <RecipientPicker
+                    recent={data.recipients}
+                    chosen={chosen}
+                    onChoose={(item) => {
+                      setPicked(item);
+                      setDone(null);
+                    }}
                   />
-                  <div className={css.rows}>
-                    {shownRecipients.map(({ item, position }) => (
-                      <button
-                        key={item.caseId}
-                        type="button"
-                        aria-pressed={position === index && !lost}
-                        className={`${css.choice} ${css.row}`}
-                        onClick={() => {
-                          setIndex(position);
-                          setReplaced(true);
-                          setDone(null);
-                        }}
-                      >
-                        <span className={css.recipient}>
-                          <span className={layout.text}>
-                            <strong>{debtorName(item)}</strong>
-                            <span className={layout.hint}>
-                              {companyName(item.creditor)} · {`${item.invoices.length}\u00a0${item.invoices.length > 1 ? 'factures' : 'facture'}`} ·{' '}
-                              {item.reference}
-                            </span>
-                          </span>
-                          <strong className={layout.num}>{formatCents(letterTotals(item, false).principal)}</strong>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                  <p className={layout.hint} role="status">
-                    {matches.length === 0
-                      ? 'Aucun débiteur ne correspond à cette recherche.'
-                      : matches.length > shownRecipients.length
-                        ? `${shownRecipients.length} sur ${matches.length} débiteurs : précisez la recherche pour voir les autres.`
-                        : null}
-                  </p>
                   <dl hidden={lost} className={`${layout.facts} ${css.addressed}`} aria-label="Destinataire choisi">
                     <div>
                       <dt>Adressé à</dt>
@@ -544,21 +502,11 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                   </span>
                 </div>
               )}
-              <div className={layout.between}>
-                <span className={layout.muted}>Joindre le détail des factures</span>
-                <Interrupteur label="Joindre le détail des factures" checked={table} onToggle={setTable} />
-              </div>
-              <div className={layout.between}>
-                <span className={layout.muted}>Ajouter les moyens de paiement</span>
-                <Interrupteur label="Ajouter les moyens de paiement" checked={pay} onToggle={setPay} />
-              </div>
-              {allowsIndemnity && (
-                <div className={layout.between}>
-                  <span className={layout.muted}>Ajouter l’indemnité forfaitaire (40 € / facture)</span>
-                  <Interrupteur label="Ajouter l’indemnité forfaitaire (40 € / facture)" checked={indemnity} onToggle={setIndemnity} />
-                </div>
-              )}
-              {recipient.isIndividual && reminder && <span className={layout.hint}>Particulier : pas d’indemnité forfaitaire de 40 €.</span>}
+              {/* What the letter holds is its published template (26/12/2026): no switch says otherwise. */}
+              <p className={layout.hint}>
+                Le détail des factures, les moyens de paiement et l’indemnité de 40 € suivent le modèle publié et le mandat du créancier : l’aperçu montre ce
+                qui part.
+              </p>
             </div>
           </Carte>
           <Carte>
@@ -571,7 +519,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                   ...selection,
                   { k: 'Envoi', v: channel },
                   ...options,
-                  ...(batch || lost ? [] : [{ k: 'Montant réclamé', v: formatCents(letterAmount(template, recipient, indemnity && allowsIndemnity)) }]),
+                  ...(batch || lost ? [] : [{ k: 'Montant réclamé', v: formatCents(amount) }]),
                 ].map((line) => (
                   <div key={line.k}>
                     <dt>{line.k}</dt>
@@ -580,7 +528,8 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                 ))}
               </dl>
               <div ref={reasons} />
-              {lost && <Alerte tone="danger" compact text="Choisissez d’abord un débiteur." />}
+              {lost && !seeking && <Alerte tone="danger" compact text="Choisissez d’abord un débiteur." />}
+              {refusal && <Alerte tone="danger" compact text={refusalText(refusal)} />}
               {batch && filters.failed && (
                 <Alerte
                   tone="danger"
@@ -638,7 +587,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
               ) : (
                 <span className={layout.hint}>
                   {channel}
-                  {!batch && ` · ${formatCents(letterAmount(template, recipient, indemnity && allowsIndemnity))}`}
+                  {!batch && ` · ${formatCents(amount)}`}
                 </span>
               )}
             </span>
@@ -684,200 +633,16 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
             </span>
             <Case label="Surligner les champs remplis automatiquement" checked={marked} onToggle={setMarked} />
           </div>
-          <div className={css.paper} tabIndex={compact ? 0 : undefined}>
+          <div className={css.paper}>
             {examples.length === 0 || lost ? (
               <Alerte tone="info" compact text={lost ? 'Choisissez un débiteur pour voir son courrier.' : 'Aucun exemple à afficher pour cette sélection.'} />
             ) : (
-              <Letter
-                firm={data.firm}
-                recipient={recipient}
-                template={template}
-                delay={delay}
-                table={table}
-                pay={pay && template !== 'CLEARANCE'}
-                indemnity={indemnity && allowsIndemnity && fixedIndemnity(recipient) > 0}
-                marked={marked}
-                registered={channel.startsWith('Lettre recommandée')}
-              />
+              <LetterPreview letter={letter} title={`Courrier « ${definition.label} » à ${debtorName(recipient)}`} />
             )}
           </div>
+          <p className={`${layout.hint} ${css.note}`}>Le code d’accès du débiteur et la signature du cabinet sont ajoutés à l’envoi seulement.</p>
         </section>
       </div>
     </>
-  );
-}
-
-interface LetterProps {
-  firm: Data['firm'];
-  recipient: LetterRecipient;
-  template: ComposedTemplate;
-  delay: number;
-  table: boolean;
-  pay: boolean;
-  indemnity: boolean;
-  marked: boolean;
-  registered: boolean;
-}
-
-function Letter({ firm, recipient, template, delay, table, pay, indemnity, marked, registered }: LetterProps) {
-  const totals = letterTotals(recipient, indemnity);
-  const money = (value: number) => <mark>{formatCents(value)}</mark>;
-  const body = {
-    FRIENDLY: (
-      <>
-        <p>
-          Sauf erreur de notre part, nous n’avons pas reçu le règlement des factures ci-dessous, d’un montant total de {money(totals.principal)}, dont le
-          recouvrement amiable nous a été confié par notre client <mark>{companyName(recipient.creditor)}</mark>.
-        </p>
-        <p>
-          Il s’agit peut-être d’un simple oubli. Nous vous remercions de procéder au règlement sous <mark>{delay} jours</mark>.
-        </p>
-        <p>Si votre paiement a été effectué entre-temps, merci de ne pas tenir compte de ce courrier.</p>
-      </>
-    ),
-    FIRM: (
-      <>
-        <p>
-          Malgré notre précédent rappel du <mark>{recipient.lastReminder ? formatDate(recipient.lastReminder) : '—'}</mark>, les factures ci-dessous restent
-          impayées pour un montant de {money(totals.principal)}.
-        </p>
-        <p>
-          Nous vous demandons de régler cette somme sous <mark>{delay} jours</mark>. À défaut, notre client <mark>{companyName(recipient.creditor)}</mark>{' '}
-          pourra nous autoriser à engager une procédure judiciaire.
-        </p>
-        {indemnity && (
-          <p>
-            Conformément à l’article L441-10 du Code de commerce, une indemnité forfaitaire pour frais de recouvrement de 40 € par facture est due, soit{' '}
-            {money(totals.indemnity)}.
-          </p>
-        )}
-      </>
-    ),
-    FORMAL_NOTICE: (
-      <>
-        <p>
-          En vertu du mandat qui nous a été confié par <mark>{companyName(recipient.creditor)}</mark>, nous vous mettons en demeure de régler la somme de{' '}
-          {money(totals.total)}, soit {money(totals.principal)} en principal, {money(totals.interest)} d’intérêts
-          {indemnity && <> et {money(totals.indemnity)} d’indemnités forfaitaires de recouvrement</>}.
-        </p>
-        <p>
-          À défaut de règlement dans un délai de <mark>{delay} jours</mark> à compter de la réception de la présente, notre client se réserve le droit d’engager
-          à votre encontre une procédure judiciaire, sans autre avis.
-        </p>
-        <p>La présente vaut mise en demeure au sens de l’article 1344 du Code civil.</p>
-      </>
-    ),
-    CLEARANCE: (
-      <>
-        <p>
-          Nous attestons que <mark>{debtorName(recipient)}</mark> a réglé l’intégralité des sommes dues à notre client{' '}
-          <mark>{companyName(recipient.creditor)}</mark> au titre des factures ci-dessous, soit {money(totals.principal)}.
-        </p>
-        <p>
-          Le dossier <mark>{recipient.reference}</mark> est clos. Aucune autre somme n’est due à ce titre.
-        </p>
-      </>
-    ),
-  }[template];
-  const parts = [
-    template === 'FORMAL_NOTICE' && totals.interest > 0 && `intérêts ${formatCents(totals.interest)}`,
-    totals.indemnity > 0 && `indemnités ${formatCents(totals.indemnity)}`,
-  ].filter((item): item is string => !!item);
-  const user = useCurrentUser();
-  const signer = { name: personName(user.firstName, user.lastName), role: ROLE_LABELS[user.role] };
-  return (
-    <article className={css.sheet} data-marked={marked || undefined}>
-      <div className={css.letterHead}>
-        <span className={layout.text}>
-          <strong className={css.firm}>{companyName(firm.name)}</strong>
-          <span>Cabinet de recouvrement</span>
-          <span>{firm.address}</span>
-          <LienTelephone number={firm.phone} />
-        </span>
-        <span className={`${layout.text} ${css.right}`}>
-          <span>
-            Réf. : <mark>{recipient.reference}</mark>
-          </span>
-          <span>Dossier suivi par {signer.name}</span>
-        </span>
-      </div>
-      <div className={css.address}>
-        <mark className={css.strong}>{debtorName(recipient)}</mark>
-        <mark>À l&apos;attention de {contactName(recipient.contact)}</mark>
-        {recipient.address.map((line) => (
-          <mark key={line}>{line}</mark>
-        ))}
-      </div>
-      <span className={css.right}>Paris, le {formatLongDate(new Date())}</span>
-      {registered && <strong className={css.registered}>Lettre recommandée avec accusé de réception</strong>}
-      <strong>Objet : {LETTER_TEMPLATES[template].subject}</strong>
-      <p>Madame, Monsieur,</p>
-      {body}
-      {recipient.firstLetter && template !== 'FRIENDLY' && template !== 'CLEARANCE' && (
-        <p>
-          Référence de notre premier courrier : <mark>{recipient.firstLetter.reference}</mark>, envoyé le <mark>{formatDate(recipient.firstLetter.date)}</mark>.
-        </p>
-      )}
-      {table && (
-        <table className={css.table}>
-          <thead>
-            <tr>
-              <th scope="col">Facture</th>
-              <th scope="col">Échéance</th>
-              <th scope="col">Montant</th>
-            </tr>
-          </thead>
-          <tbody>
-            {recipient.invoices.map((item) => (
-              <tr key={item.number} className={css.filled}>
-                <td>
-                  <Identifiant value={item.number} />
-                </td>
-                <td>{formatDate(item.due)}</td>
-                <td>{formatExact(item.amount)}</td>
-              </tr>
-            ))}
-            <tr>
-              <td colSpan={2}>
-                <strong>{template === 'CLEARANCE' ? 'Total réglé' : `Total dû${parts.length > 0 ? ` (dont ${parts.join(', ')})` : ''}`}</strong>
-              </td>
-              <td className={css.filled}>
-                <strong>{formatExact(letterAmount(template, recipient, indemnity))}</strong>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      )}
-      {pay && (
-        <p className={css.payment}>
-          Virement : IBAN du compte dédié [IBAN DU COMPTE DÉDIÉ], référence <mark>{recipient.reference}</mark> en libellé. Chèque : à l’ordre de [ORDRE DES
-          CHÈQUES], envoyé à [ADRESSE D&apos;ENVOI DES CHÈQUES], référence au dos. Votre espace : paiement.legarec.fr, code d’accès <mark>••••</mark>.
-        </p>
-      )}
-      <p>Nous vous prions d&apos;agréer, Madame, Monsieur, l&apos;expression de nos salutations distinguées.</p>
-      <span className={layout.text}>
-        <strong>{signer.name}</strong>
-        <span>
-          {signer.role}, pour le compte de <mark>{companyName(recipient.creditor)}</mark>
-        </span>
-      </span>
-      <div className={css.legal}>
-        {companyName(firm.name)}, {firm.address}, SIREN <Identifiant value={sirenText(firm.siren)} />, exerce une activité de recouvrement amiable pour le
-        compte d’autrui. Créancier : {companyName(recipient.creditor)}, [ADRESSE DU CRÉANCIER].{' '}
-        {template !== 'CLEARANCE' && (
-          <>
-            Fondement : factures{' '}
-            {recipient.invoices.map((item, index) => (
-              <Fragment key={item.number}>
-                {index > 0 && ', '}
-                <Identifiant value={item.number} />
-              </Fragment>
-            ))}
-            . Somme à payer : {formatCents(letterAmount(template, recipient, indemnity))}, selon les modalités indiquées dans ce courrier. Article L111-8 du
-            Code des procédures civiles d’exécution : {L111_8}
-          </>
-        )}
-      </div>
-    </article>
   );
 }

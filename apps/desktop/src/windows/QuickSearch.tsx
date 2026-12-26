@@ -1,6 +1,6 @@
 import { companyName, formatPhone, incomingCall, phoneE164, searchHit } from '@legarec/contracts';
 import { api, ApiError } from '@legarec/platform';
-import { Bouton, Logo, TexteIdentifiants, useDebouncedValue } from '@legarec/ui';
+import { Bouton, Initiale, TexteIdentifiants, useDebouncedValue } from '@legarec/ui';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { z } from 'zod';
 import { native, onNative, type Call } from '../native/bridge';
@@ -94,7 +94,7 @@ export function QuickSearch({ mac }: { mac: boolean }) {
   return (
     <div ref={box} role="dialog" aria-label="Recherche rapide" className={css.root} onKeyDown={onKey}>
       <div className={css.head}>
-        <Logo size="md" iconOnly label="" />
+        <Initiale size="lg" label="" />
         <input
           ref={field}
           autoFocus

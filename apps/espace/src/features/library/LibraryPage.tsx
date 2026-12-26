@@ -17,6 +17,7 @@ import {
   DepotFichiers,
   Droit,
   Embleme,
+  Initiale,
   EtatListe,
   FilMessages,
   HistogrammeGroupe,
@@ -142,6 +143,8 @@ export function LibraryPage() {
       <Group title="Emblème">
         <Embleme />
         <Embleme size={48} />
+        <Initiale />
+        <Initiale size="lg" />
       </Group>
       <Group title="Marque">
         <Marque />

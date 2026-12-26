@@ -113,6 +113,8 @@ type Facts =
        * of the plan it proposes (question 345).
        */
       amountCents: number;
+      /** The whole of what it asks for, or certifies as paid. */
+      total: number;
       /** The merge fields as written (`creance.total`), the case as it stands. */
       values: Record<string, string>;
       /** The invoices of the claim, printed in « Détail de la créance ». */
@@ -247,6 +249,7 @@ async function factsOf(
     reference: found.reference,
     // The proposal of a plan announces its installments: its QR code asks the first one, never the whole plan (question 345).
     amountCents: plan ? plan.installments[0]!.amountCents : total,
+    total: clearance ? paid : (plan?.totalCents ?? total),
     zones: servedZones(item, published),
     invoices: named.map((invoice) => ({
       numero: invoice.number,
@@ -372,16 +375,32 @@ export type LetterPreparer = (
   accessFor?: AccessFor,
 ) => Promise<Prepared>;
 
-export function letterPreparer({
+/** The page of a letter, before Chromium: what the PDF prints, and what the preview of Rédiger un courrier shows (26/12/2026). */
+export type Written =
+  | { refusal: string }
+  | {
+      refusal: undefined;
+      html: string;
+      /** The page that leaves with the access code (question 118); `html` never has it. */
+      original?: string;
+      to: PostalAddress;
+      from: PostalAddress;
+      firm: (field: string) => string;
+      /** What the letter asks for: its total, never the first installment of the QR code alone. */
+      total: number;
+    };
+
+export function letterWriter({
   database,
-  pdf,
-  templates,
+  engine,
   portal,
   storage,
-}: Pick<Parts, 'database' | 'pdf' | 'templates' | 'portal' | 'storage'>): LetterPreparer {
-  const engine = new TemplateEngine(templates);
+}: Pick<Parts, 'database' | 'portal'> & {
+  engine: TemplateEngine;
+  /** None for the screen: the image of the signature stays on the server until a letter leaves. */ storage: Pick<Storage, 'serverOnly'> | null;
+}) {
   /**
-   * The PDF of a letter, from the published template of Paramètres › Modèles, as the case stands: read with the rights of
+   * A letter, from the published template of Paramètres › Modèles, as the case stands: read with the rights of
    * the colleague who asked. A value of the firm still between brackets makes it wait; what the template refuses is a code.
    */
   return async (
@@ -393,7 +412,9 @@ export function letterPreparer({
     today: string,
     delay: number,
     accessFor?: AccessFor,
-  ): Promise<Prepared> => {
+    /** For the screen alone: the values of the case marked, and the code that no preview carries left blank. */
+    preview?: { highlight: boolean },
+  ): Promise<Written> => {
     const settings = await asApplication((tx) => SettingValues.read(tx));
     const facts = await asAuthor((tx) => factsOf(database, tx, caseId, template, today, portal, delay));
     if (facts.refusal !== undefined) return { refusal: facts.refusal };
@@ -433,42 +454,63 @@ export function letterPreparer({
     // « Signer en ligne » of a plan (19/12/2026): the page of the plan in the debtor's space, the same for everyone.
     const plan = facts.plan && { ...facts.plan, qr: await qrCodeSvg(`${portal.replace(/\/+$/u, '')}/espace/echeancier`) };
     // The image of the signature of the Directeur signataire (questions 308 and 378), or none.
-    const signature = await signatureImage(asApplication, storage);
+    const signature = storage ? await signatureImage(asApplication, storage) : '';
     // Asked after the case was read, outside its transaction: the register is a service of the State.
     const access = accessFor && LETTERS[template].level > 0 ? await accessFor(facts.to, facts.siret) : null;
     const letter = (code: Access | null) =>
-      engine.document({
-        kind: 'LETTER',
-        zones: facts.zones,
-        // The copy never carries the code (question 118); without the register, nor does the letter.
-        values: { ...values, ...(code ? { [ACCESS_CODE_FIELD]: code.code } : {}) },
-        mode,
-        address: [...facts.to.lines, `${facts.to.postalCode} ${facts.to.city}`],
-        invoices: facts.invoices,
-        reference: facts.reference,
-        ...(qr ? { qr } : {}),
-        ...(signature ? { signature } : {}),
-        access: code,
-        title: LETTERS[template].title,
-        ...(plan ? { plan } : {}),
-        ...(facts.settlement ? { settlement: facts.settlement } : {}),
-      });
+      engine.document(
+        {
+          kind: 'LETTER',
+          zones: facts.zones,
+          // The copy never carries the code (question 118); without the register, nor does the letter.
+          values: { ...values, ...(code ? { [ACCESS_CODE_FIELD]: code.code } : {}) },
+          mode,
+          address: [...facts.to.lines, `${facts.to.postalCode} ${facts.to.city}`],
+          invoices: facts.invoices,
+          reference: facts.reference,
+          ...(qr ? { qr } : {}),
+          ...(signature ? { signature } : {}),
+          access: code,
+          title: LETTERS[template].title,
+          ...(plan ? { plan } : {}),
+          ...(facts.settlement ? { settlement: facts.settlement } : {}),
+        },
+        preview?.highlight,
+      );
     const copy = letter(null);
     // A field without a value (the access code where none may be given): what would leave would be unfinished; only a code stays.
     const original = access ? letter(access) : null;
-    if ((original ?? copy).missing.length > 0) return { refusal: 'UNREADABLE_MESSAGE' };
+    if ((original ?? copy).missing.some((field) => !preview || field !== ACCESS_CODE_FIELD)) return { refusal: 'UNREADABLE_MESSAGE' };
     // The mode of sending and the address hold in the window of the envelope at 7.5 pt at least, or nothing leaves (17/12/2026).
     if (!copy.fits) return { refusal: 'NO_ADDRESS' };
-    const html = copy.html;
+    return {
+      refusal: undefined,
+      html: copy.html,
+      ...(original ? { original: original.html } : {}),
+      to: facts.to,
+      from: { name: firmText('name'), ...firmPostal },
+      firm: firmText,
+      total: facts.total,
+    };
+  };
+}
+
+/** The same letter as a PDF. */
+export function letterPreparer({ pdf, templates, ...parts }: Pick<Parts, 'database' | 'pdf' | 'templates' | 'portal' | 'storage'>): LetterPreparer {
+  const write = letterWriter({ ...parts, engine: new TemplateEngine(templates) });
+  return async (asAuthor, asApplication, caseId, template, mode, today, delay, accessFor) => {
+    const written = await write(asAuthor, asApplication, caseId, template, mode, today, delay, accessFor);
+    if (written.refusal !== undefined) return written;
+    const { html, original, to, from, firm } = written;
+    const { title, category } = LETTERS[template];
     try {
-      const { title, category } = LETTERS[template];
       return {
         refusal: undefined,
         bytes: await pdf.render(html),
-        ...(original ? { original: await pdf.render(original.html) } : {}),
-        to: facts.to,
-        from: { name: firmText('name'), ...firmPostal },
-        firm: firmText,
+        ...(original ? { original: await pdf.render(original) } : {}),
+        to,
+        from,
+        firm,
         title,
         category,
       };

@@ -76,7 +76,12 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 
 ## Documents (26/12/2026)
 - **Tous les documents** : à la taille courante (contenu de 62 à 84 rem), les catégories passent au-dessus et l'aperçu se place à côté de la liste (`html[data-frame]`, `Documents.module.css`) ; le site garde l'aperçu dessous. Flèches, Début et Fin dans la liste ; un fichier déposé n'importe où rejoint l'import (`DepotFichiers`, `wholePage`).
-- **Rédiger un courrier** : la barre d'envoi reste au bas des étapes ; `?dossier=<id>` choisit le débiteur, sans jamais le remplacer par un autre s'il manque à la liste.
+- Menu du système au clic droit, double-clic, Ctrl + O et Suppr (`useDocumentActions.ts`) : `NativeHost.menu` (commande `choose`, `menus::choice`) dessine le menu dont un écran donne les lignes et rend celle choisie ; `NativeHost.openFile` enregistre le fichier puis l'ouvre avec le programme de l'ordinateur. Rien de tout cela dans un navigateur.
+- **Rédiger un courrier** : la barre d'envoi reste au bas des étapes ; `?dossier=<id>` choisit le débiteur, sans jamais le remplacer par un autre s'il manque à la liste. L'aperçu vient de l'API (`POST /documents/compose/preview`, `letterWriter`) : la page même qui devient le PDF, sans le code d'accès ni l'image de la signature. La recherche du destinataire porte sur tous les dossiers (`POST /documents/compose/recipients`). Les deux demandent l'API déployée ; sans elle, l'envoi reste possible.
+
+## Couleurs, icône et nom (26/12/2026)
+- Jamais de texte bleu sur un fond bleu pâle : badges bleus et gris blancs avec un filet, ligne choisie blanche avec un trait à gauche, entrée active du menu neutre.
+- Barre de l'application, fenêtre d'un dossier et recherche rapide : « L. » écrit en texte (`Initiale`), sans logo.
 
 ## Démarrage et rapidité (26/12/2026)
 - **Au démarrage, tout part ensemble** (`src/main.tsx`) : les fichiers de l'écran, la réponse de la partie native et, si une session est gardée, `/auth/session`, `/shell` et la première page (`askEarly`, `src/native/transport.ts`). Une réponse demandée d'avance sert une fois, dans les 10 secondes, et s'oublie à la connexion ou à la moindre modification.
@@ -93,7 +98,7 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 ## Travailler dessus
 - Écrans sans Rust : `pnpm --filter @legarec/desktop exec vite` (http://localhost:5176), partie native et API simulées ; `?fenetre=recherche` et `?fenetre=appel` pour les petites fenêtres, `?mac` pour l'aspect de macOS.
 - Application réelle, sur un poste Windows ou Mac avec Rust : `pnpm --filter @legarec/desktop tauri build`.
-- Icônes : `node scripts/icones-bureau.mjs` les redessine depuis l'emblème du kit.
+- Icônes : `node scripts/icones-bureau.mjs` les redessine depuis l'emblème du kit, sur un carré marine ; jusqu'à 40 px, les flèches seules.
 - GitHub Actions (`.github/workflows/bureau.yml`) construit les deux applications, les installe, les ouvre et garde une image de l'écran. Fichiers à prendre dans l'exécution pendant 14 jours : `legarec-windows`, `legarec-windows-arm`, `legarec-mac`, et les installateurs sans connexion. Aucun secret.
 
 ## Publier une version

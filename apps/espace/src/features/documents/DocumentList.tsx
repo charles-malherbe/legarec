@@ -10,14 +10,14 @@ import {
 } from '@legarec/contracts';
 import { Badge, Bouton, Tableau, useConfirm, useToast, type EtatListeProps, TexteIdentifiants } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
-import { ApiError } from '../../app/api';
-import { useState, type KeyboardEvent } from 'react';
+import { useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { Link } from 'react-router';
 import { useChange } from '../../app/data';
 import { counted, eachOf, isBigGroup, namesOf } from '../../shared/groupAction';
 import { TexteSuivi } from '../../shared/TexteSuivi';
 import { CATEGORY_TONE, saveDocument } from './documentFiles';
 import css from './Documents.module.css';
+import { isWaiting, useDocumentActions } from './useDocumentActions';
 import { useTrash } from './useTrash';
 
 interface Props {
@@ -37,24 +37,13 @@ interface Props {
 
 /** « Télécharger » on the line (22/12/2026): the file itself, once the antivirus has read it. */
 function DownloadButton({ item }: { item: DocumentItem }) {
-  const toast = useToast();
+  const { save } = useDocumentActions();
   const [busy, setBusy] = useState(false);
-  const waiting = item.state === 'SCANNING' || item.state === 'BLOCKED';
+  const waiting = isWaiting(item);
   const fetch = async () => {
     setBusy(true);
-    try {
-      await saveDocument(item);
-    } catch (error) {
-      toast({
-        tone: 'danger',
-        message:
-          error instanceof ApiError && error.status === 409
-            ? 'Ce document n’est pas encore disponible : son analyse antivirus n’est pas terminée.'
-            : 'Le document n’a pas pu être téléchargé. Réessayez.',
-      });
-    } finally {
-      setBusy(false);
-    }
+    await save(item);
+    setBusy(false);
   };
   return (
     <Bouton
@@ -94,7 +83,37 @@ function TrashButton({ item }: { item: DocumentItem }) {
 
 /** The documents of the page, as a table or as tiles: picking one shows it in the detail. */
 export function DocumentList({ items, view, state, current, onPick, onBrowse, selection, inCase }: Props) {
+  const { open, menu, remove } = useDocumentActions();
+  /** The document of the line, of the tile or of its button. */
+  const under = (target: EventTarget) => {
+    const element = target as Element;
+    const button = element.closest('[data-document]') ?? element.closest('tr')?.querySelector('[data-document]');
+    return items.find((item) => item.id === button?.getAttribute('data-document'));
+  };
+  // The habits of the Explorer and of the Finder, in the desktop application alone: a double click opens, a right click offers.
+  const asFiles = menu
+    ? {
+        onContextMenu: (event: MouseEvent) => {
+          const item = getSelection()?.toString().trim() ? undefined : under(event.target);
+          if (!item) return;
+          event.preventDefault();
+          onPick(item.id);
+          void menu(item);
+        },
+        onDoubleClick: (event: MouseEvent) => {
+          const item = (event.target as Element).closest('a, button:not([data-document]), input') ? undefined : under(event.target);
+          if (item) void open?.(item);
+        },
+      }
+    : {};
   const browse = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const item = open ? under(event.currentTarget) : undefined;
+    if (item && (event.key === 'Delete' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o'))) {
+      event.preventDefault();
+      if (event.key === 'Delete') remove(item);
+      else void open?.(item);
+      return;
+    }
     const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, Home: -Infinity, End: Infinity }[event.key];
     if (!onBrowse || !step || event.altKey || event.ctrlKey || event.metaKey) return;
     const rows = [...(event.currentTarget.closest('table, [data-tiles]')?.querySelectorAll<HTMLElement>('[data-document]') ?? [])];
@@ -107,7 +126,7 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
   };
   if (view === 'grid' && !state)
     return (
-      <div data-tiles className={css.tiles}>
+      <div data-tiles className={css.tiles} {...asFiles}>
         {items.map((item) => (
           <button
             key={item.id}
@@ -132,98 +151,100 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
       </div>
     );
   return (
-    <Tableau
-      caption="Documents"
-      opens="name"
-      hideCaption
-      tight="fit"
-      narrowCards="compact"
-      bordered={false}
-      rows={items}
-      rowId={(row) => row.id}
-      rowLabel={(row) => row.name}
-      selection={selection}
-      activeRowId={current?.id}
-      state={state}
-      columns={[
-        {
-          key: 'name',
-          label: 'Document',
-          width: '38%',
-          card: 'title',
-          render: (row) => (
-            <button
-              type="button"
-              className={css.pick}
-              data-document={row.id}
-              aria-pressed={row.id === current?.id}
-              onClick={() => onPick(row.id)}
-              onKeyDown={browse}
-            >
-              <Badge label={row.kind} tone={CATEGORY_TONE[row.category]} />
-              <span className={layout.text}>
-                <span className={layout.strong}>
-                  <TexteIdentifiants text={row.name} />
-                </span>
-                <span className={layout.hint}>
-                  {DOCUMENT_CATEGORIES[row.category]} · {row.size}
-                </span>
-              </span>
-            </button>
-          ),
-        },
-        inCase
-          ? { key: 'tracking', label: 'Suivi', render: (row: DocumentItem) => <TexteSuivi text={row.tracking} /> }
-          : {
-              key: 'debtor',
-              label: 'Débiteur · créancier',
-              width: '24%',
-              // The debtor leads to its case, the rest of the line to the preview (22/12/2026).
-              render: (row: DocumentItem) => (
+    <div {...asFiles}>
+      <Tableau
+        caption="Documents"
+        opens="name"
+        hideCaption
+        tight="fit"
+        narrowCards="compact"
+        bordered={false}
+        rows={items}
+        rowId={(row) => row.id}
+        rowLabel={(row) => row.name}
+        selection={selection}
+        activeRowId={current?.id}
+        state={state}
+        columns={[
+          {
+            key: 'name',
+            label: 'Document',
+            width: '38%',
+            card: 'title',
+            render: (row) => (
+              <button
+                type="button"
+                className={css.pick}
+                data-document={row.id}
+                aria-pressed={row.id === current?.id}
+                onClick={() => onPick(row.id)}
+                onKeyDown={browse}
+              >
+                <Badge label={row.kind} tone={CATEGORY_TONE[row.category]} />
                 <span className={layout.text}>
-                  {row.caseId ? (
-                    <Link to={`/debiteurs/${row.caseId}`} className={layout.link}>
-                      {companyName(row.debtor)}
-                    </Link>
-                  ) : (
-                    <span>{row.debtor}</span>
-                  )}
-                  <span className={layout.hint}>{companyName(row.creditor)}</span>
+                  <span className={layout.strong}>
+                    <TexteIdentifiants text={row.name} />
+                  </span>
+                  <span className={layout.hint}>
+                    {DOCUMENT_CATEGORIES[row.category]} · {row.size}
+                  </span>
                 </span>
-              ),
-            },
-        {
-          key: 'status',
-          label: 'Statut',
-          render: (row) => (
-            <span className={layout.text}>
-              <span>
-                <Badge label={row.status} tone={row.tone} />
+              </button>
+            ),
+          },
+          inCase
+            ? { key: 'tracking', label: 'Suivi', render: (row: DocumentItem) => <TexteSuivi text={row.tracking} /> }
+            : {
+                key: 'debtor',
+                label: 'Débiteur · créancier',
+                width: '24%',
+                // The debtor leads to its case, the rest of the line to the preview (22/12/2026).
+                render: (row: DocumentItem) => (
+                  <span className={layout.text}>
+                    {row.caseId ? (
+                      <Link to={`/debiteurs/${row.caseId}`} className={layout.link}>
+                        {companyName(row.debtor)}
+                      </Link>
+                    ) : (
+                      <span>{row.debtor}</span>
+                    )}
+                    <span className={layout.hint}>{companyName(row.creditor)}</span>
+                  </span>
+                ),
+              },
+          {
+            key: 'status',
+            label: 'Statut',
+            render: (row) => (
+              <span className={layout.text}>
+                <span>
+                  <Badge label={row.status} tone={row.tone} />
+                </span>
+                {/* The last sending of a letter, where it was only in the preview. */}
+                {!inCase && row.tracking !== '—' && (
+                  <span className={layout.hint}>
+                    <TexteSuivi text={row.tracking} />
+                  </span>
+                )}
               </span>
-              {/* The last sending of a letter, where it was only in the preview. */}
-              {!inCase && row.tracking !== '—' && (
-                <span className={layout.hint}>
-                  <TexteSuivi text={row.tracking} />
-                </span>
-              )}
-            </span>
-          ),
-        },
-        { key: 'date', label: 'Date', align: 'right', value: (row) => formatDate(row.date) },
-        {
-          key: 'file',
-          label: 'Fichier',
-          align: 'right',
-          card: 'end',
-          render: (row) => (
-            <span className={css.rowActions}>
-              <DownloadButton item={row} />
-              <TrashButton item={row} />
-            </span>
-          ),
-        },
-      ]}
-    />
+            ),
+          },
+          { key: 'date', label: 'Date', align: 'right', value: (row) => formatDate(row.date) },
+          {
+            key: 'file',
+            label: 'Fichier',
+            align: 'right',
+            card: 'end',
+            render: (row) => (
+              <span className={css.rowActions}>
+                <DownloadButton item={row} />
+                <TrashButton item={row} />
+              </span>
+            ),
+          },
+        ]}
+      />
+    </div>
   );
 }
 

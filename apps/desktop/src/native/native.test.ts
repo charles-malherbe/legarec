@@ -1,5 +1,5 @@
 import { STANDARD_DISPLAY } from '@legarec/contracts';
-import { api, setNativeHost } from '@legarec/platform';
+import { api, nativeHost, setNativeHost } from '@legarec/platform';
 import { applyDisplay } from '@legarec/tokens';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -122,6 +122,26 @@ describe('the theme', () => {
 });
 
 describe('files', () => {
+  it('open with the program of the computer once written, and say so when the disk refuses', async () => {
+    installHost();
+    answers.save_file = () => ({ id: 7, downloads: true });
+    await nativeHost()!.openFile(new Blob(['a']), 'courrier.pdf');
+    expect(asked.at(-1)).toEqual({ command: 'open_file', args: { id: 7 } });
+    // Whoever gives up in « Enregistrer sous » opens nothing.
+    answers.save_file = () => null;
+    asked.length = 0;
+    await nativeHost()!.openFile(new Blob(['a']), 'courrier.pdf');
+    expect(asked.map((item) => item.command)).toEqual(['save_file']);
+    const told = new Promise((resolve) => onSaved(resolve));
+    answers.save_file = () => Promise.reject(new Error('DISK'));
+    await nativeHost()!.openFile(new Blob(['a']), 'courrier.pdf');
+    await expect(told).resolves.toBeNull();
+  });
+  it('answers with the line chosen in the menu of the system', async () => {
+    installHost();
+    answers.choose = () => 'open';
+    await expect(nativeHost()!.menu([{ id: 'open', label: 'Ouvrir' }])).resolves.toBe('open');
+  });
   it('are written by the system, which gives the name taken', async () => {
     installHost();
     answers.save_file = () => ({ id: 3, downloads: true });

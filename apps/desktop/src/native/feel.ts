@@ -67,6 +67,8 @@ export function followTheTheme(): void {
  */
 export function behaveAsAnApplication(): void {
   document.addEventListener('contextmenu', (event) => {
+    // A screen has opened its own: that of a document, for one.
+    if (event.defaultPrevented) return;
     event.preventDefault();
     const menu = menuFor(event.target as Element, getSelection()?.toString() ?? '');
     if (menu) native.contextMenu(...menu);

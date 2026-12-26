@@ -379,3 +379,12 @@ pub fn toggle_startup(app: AppHandle) {
 pub fn context_menu(window: WebviewWindow, kind: String, key: Option<String>) {
     let _ = menus::context(&window, &kind, key.as_deref());
 }
+
+/// The menu of what a screen shows, that of the system: the line chosen, or nothing.
+#[tauri::command]
+pub async fn choose(app: AppHandle, window: WebviewWindow, entries: Vec<menus::Entry>) -> Option<String> {
+    let (answer, chosen) = tokio::sync::oneshot::channel();
+    *lock(&app.state::<App>().menu) = Some(answer);
+    menus::choice(&window, &entries).ok()?;
+    chosen.await.ok()
+}

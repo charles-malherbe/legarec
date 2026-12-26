@@ -1,7 +1,7 @@
 import { caseDetail } from '@legarec/contracts';
 import { useApi } from '@legarec/espace/src/app/data';
 import type { FrameProps } from '@legarec/espace/src/app/host';
-import { BandeauDelegation, Logo, Sidebar, Topbar, useToast } from '@legarec/ui';
+import { BandeauDelegation, Initiale, Sidebar, Topbar, useToast } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
@@ -143,7 +143,7 @@ export function DesktopFrame({ sidebar, topbar, density, children }: FrameProps)
   useSavedFiles();
   const lead = (
     <span data-dark data-tauri-drag-region="deep" className={css.brand} data-mac={mac || undefined}>
-      <Logo size="sm" />
+      <Initiale size="lg" />
     </span>
   );
   return (
@@ -192,7 +192,7 @@ export function CaseFrame({ density, children }: FrameProps) {
   return (
     <div className={css.root} data-density={density}>
       <header data-dark data-tauri-drag-region="deep" className={css.caseBar} data-mac={mac || undefined}>
-        <Logo size="sm" iconOnly label="" />
+        <Initiale label="" />
         <span className={css.caseName}>{data ? `${data.name} · ${data.reference}` : 'Dossier'}</span>
       </header>
       <div className={css.body}>

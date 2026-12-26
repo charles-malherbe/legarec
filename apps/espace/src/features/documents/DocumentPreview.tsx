@@ -1,5 +1,5 @@
 import type { DocumentItem } from '@legarec/contracts';
-import { ApiError, download } from '@legarec/platform';
+import { ApiError, download, nativeHost } from '@legarec/platform';
 import { Bouton, VisionneuseDocument } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -26,7 +26,13 @@ type Shown = { kind: 'loading' } | { kind: 'ready'; file: Blob } | { kind: 'prob
  * a file still analysed or blocked by the antivirus is shown.
  */
 export function DocumentPreview({ item, wide, fill, path }: PreviewProps) {
-  if (item.kind === 'DOCX') return <Message title="Aperçu indisponible" text="Un fichier Word ne s’affiche pas ici : téléchargez-le pour l’ouvrir." />;
+  if (item.kind === 'DOCX')
+    return (
+      <Message
+        title="Aperçu indisponible"
+        text={`Un fichier Word ne s’affiche pas ici : ${nativeHost() ? 'ouvrez-le avec Word' : 'téléchargez-le pour l’ouvrir'}.`}
+      />
+    );
   if (item.state === 'SCANNING') return <Message title="Aperçu disponible après l’analyse" text="L’antivirus analyse encore ce fichier." />;
   if (item.state === 'BLOCKED') return <Message title="Aperçu indisponible" text="L’antivirus a bloqué ce fichier : il ne s’ouvre pas." />;
   return <FilePreview key={item.id} item={item} wide={wide} fill={fill} path={path} />;

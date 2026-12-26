@@ -3,7 +3,11 @@ import {
   LETTER_TEMPLATES,
   needsFirstLetter,
   REMINDER_BATCH_MAX,
+  letterPreview,
+  type ComposeChannel,
   type ComposeData,
+  type LetterPreview,
+  type LetterRecipients,
   type SendingOutcome,
   type SendingRefusal,
 } from '@legarec/contracts';
@@ -13,21 +17,28 @@ import type { z } from 'zod';
 import { streetLinesOf } from '../../letters/postal';
 import { Clock } from '../../platform/clock';
 import { Database } from '../../platform/database/database';
+import { sql } from '../../platform/database/sql';
 import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
 import { dayOf } from '../../platform/format';
 import { Audit } from '../../platform/audit/audit';
-import { mayActOn } from '../../platform/queue/jobs';
+import { CONFIG, type Config } from '../../platform/config/config';
+import { TryLater } from '../../platform/queue/errors';
+import { mayActOn, type Run } from '../../platform/queue/jobs';
+import { CasesService } from '../cases/cases.service';
+import { TemplateEngine } from '../templates/engine';
 import { Outbox } from '../../platform/queue/outbox';
 import { balanceOf, claimableOf, Ledgers, owedOf } from '../payments/ledger';
 import { respectedOf } from '../payments/plans';
 import { SettingValues } from '../settings/values';
 import { isInsolvent } from '../insolvency/insolvency';
 import { LAST_PROMISE, promisedUntil, suspensionOf } from './contact-rules';
-import { LETTER_DELAYS } from './letters.jobs';
+import { LETTER_DELAYS, letterWriter } from './letters.jobs';
 import { SendingsService } from './sendings.service';
 
 type Compose = z.infer<(typeof REQUEST_BODIES)['staff']['POST /documents/compose']>;
 type Query = z.infer<typeof composeQuery>;
+type Preview = z.infer<(typeof REQUEST_BODIES)['staff']['POST /documents/compose/preview']>;
+type Recipients = z.infer<(typeof REQUEST_BODIES)['staff']['POST /documents/compose/recipients']>;
 /** What is written from a template of Paramètres › Modèles and may leave by the post. */
 type Written = 'FRIENDLY' | 'FIRM' | 'FORMAL_NOTICE' | 'PAYMENT_PLAN';
 type Draft = z.infer<(typeof REQUEST_BODIES)['staff']['POST /documents/compose/draft']>;
@@ -47,6 +58,17 @@ interface Selected {
 }
 /** Cases offered by « Rédiger un courrier »: the most recent the caller acts on. */
 const RECIPIENTS_MAX = 50;
+/** Found by a search: the screen shows a few, and asks for more precise words. */
+const RECIPIENTS_FOUND = 20;
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu;
+/** The mode of sending printed on the letter, as the worker writes it. */
+const MODES: Record<ComposeChannel, string> = {
+  REGISTERED_LETTER: 'Lettre recommandée avec accusé de réception',
+  LETTER: 'Lettre simple',
+  EMAIL_PDF: 'Par e-mail',
+  EMAIL_SIGNATURE: 'Par e-mail',
+  DOWNLOAD: 'Courrier',
+};
 /** Closed cases stay offered for so many days: the certificate of a settled case is written after it closed. */
 const CLOSED_DAYS = 90;
 /** What leaves from here for now: the three reminders of Paramètres › Modèles (question 210). */
@@ -67,6 +89,9 @@ export class ComposeService {
     @Inject(Outbox) private readonly outbox: Outbox,
     @Inject(Clock) private readonly clock: Clock,
     @Inject(Audit) private readonly audit: Audit,
+    @Inject(CasesService) private readonly casesOf: CasesService,
+    @Inject(TemplateEngine) private readonly engine: TemplateEngine,
+    @Inject(CONFIG) private readonly config: Config,
   ) {}
 
   async data(query: Query = { creditor: 'all', age: '31-60' }): Promise<ComposeData> {
@@ -77,8 +102,55 @@ export class ComposeService {
       SELECT c.id FROM cases c
       WHERE (c.closed_on IS NULL OR c.closed_on >= current_date - ${CLOSED_DAYS}::int) AND c.anonymized_at IS NULL AND app.can_act_on_case(c.officer_id)
       ORDER BY c.created_at DESC, c.id LIMIT ${RECIPIENTS_MAX}`;
+    return {
+      firm: { name: firm('name'), address: firm('address'), phone: firm('phone'), siren: firm('siren') },
+      recipients: await this.offeredTo(ids.map((row) => row.id)),
+      batch: (await this.sendsBatches()) ? await this.batch(query) : null,
+    };
+  }
+
+  /** The debtors the words find, by the search of the cases, among those one acts on; or the one of a case (26/12/2026). */
+  async recipients(asked: Recipients): Promise<LetterRecipients> {
+    const open = sql`AND (c.closed_on IS NULL OR c.closed_on >= current_date - ${CLOSED_DAYS}::int) AND c.anonymized_at IS NULL AND app.can_act_on_case(c.officer_id)`;
+    if ('query' in asked) {
+      const found = await this.casesOf.named(asked.query, RECIPIENTS_FOUND, open);
+      return { items: await this.offeredTo(found.map((item) => item.id)) };
+    }
+    const [one] = UUID.test(asked.caseId)
+      ? await this.database.tx.$queryRaw<{ id: string }[]>`SELECT c.id FROM cases c WHERE c.id = ${asked.caseId}::uuid ${open}`
+      : [];
+    return { items: one ? await this.offeredTo([one.id]) : [] };
+  }
+
+  /**
+   * The letter as the worker would write it now for this case, with the rights of who asks: same template, same figures, same
+   * rules. The access code is never in it. Nothing is kept, and the case is not marked as contacted.
+   */
+  async preview({ template, caseId, channel, delay, highlight }: Preview): Promise<LetterPreview> {
+    if (!TEMPLATES.has(template)) throw conflict('NOT_AVAILABLE');
+    if (!LETTER_DELAYS.includes(delay)) throw invalid({ field: 'delay' });
+    await this.offered(template);
+    const { tx } = this.database;
+    if (!UUID.test(caseId) || !(await tx.case.count({ where: { id: caseId } }))) throw notFound();
+    if (!(await mayActOn(caseId)(tx))) throw forbidden();
+    const run: Run = (work) => work(tx);
+    const write = letterWriter({ database: this.database, engine: this.engine, portal: this.config.DEBTOR_PORTAL_URL, storage: null });
+    try {
+      const written = await write(run, run, caseId, template, MODES[channel], dayOf(this.clock.now()), delay, undefined, { highlight });
+      return written.refusal === undefined
+        ? { html: written.html, refusal: null, amount: written.total }
+        : { html: null, refusal: letterPreview.shape.refusal.catch('NOT_AVAILABLE').parse(written.refusal), amount: null };
+    } catch (error) {
+      if (error instanceof TryLater && error.code === 'FIRM_INCOMPLETE') return { html: null, refusal: 'FIRM_INCOMPLETE', amount: null };
+      throw error;
+    }
+  }
+
+  /** What a letter quotes of each of these cases, the most recent first. */
+  private async offeredTo(ids: string[]): Promise<ComposeData['recipients']> {
+    const { tx } = this.database;
     const found = await tx.case.findMany({
-      where: { id: { in: ids.map((row) => row.id) } },
+      where: { id: { in: ids } },
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       select: {
         id: true,
@@ -133,11 +205,7 @@ export class ComposeService {
             : null,
       });
     }
-    return {
-      firm: { name: firm('name'), address: firm('address'), phone: firm('phone'), siren: firm('siren') },
-      recipients,
-      batch: (await this.sendsBatches()) ? await this.batch(query) : null,
-    };
+    return recipients;
   }
 
   /**

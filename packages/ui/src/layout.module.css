@@ -516,7 +516,8 @@
 }
 .chip[aria-pressed='true'] {
   border-color: var(--marine);
-  background: var(--bleu-pale);
+  box-shadow: inset 0 0 0 1px var(--marine);
+  background: var(--surface);
   color: var(--marine-text);
 }
 .thread {
@@ -571,13 +572,13 @@ li:nth-child(even) > .rowButton {
   background: none;
 }
 .rowButton.rowButton:hover {
-  background: var(--bleu-pale);
+  background: var(--surface-3);
 }
 .rowButton.rowButton[aria-pressed='true'] {
-  background: var(--bleu-pale);
+  background: var(--surface-3);
 }
 .rowButton.rowButton[aria-current='true'] {
-  background: var(--bleu-pale);
+  background: var(--surface);
   box-shadow: inset 3px 0 0 var(--marine-text);
 }
 .scroll {

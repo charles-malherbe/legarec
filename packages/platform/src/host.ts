@@ -6,6 +6,12 @@ export interface CallCase {
   reference: string;
   creditor: string;
 }
+/** A line of a menu of the system; without an identifier, a separator. */
+export interface MenuEntry {
+  id: string;
+  label: string;
+  off?: boolean;
+}
 /**
  * What the desktop application (apps/desktop, Tauri) does in place of the browser: the network, whose session stays in the
  * native side, the phone, the notifications, the files and the links. Nothing is set on the portals: the browser does it all.
@@ -19,6 +25,10 @@ export interface NativeHost {
   notify: (title: string, body: string) => Promise<boolean>;
   saveFile: (blob: Blob, fileName: string) => void;
   openExternal: (url: string) => void;
+  /** The menu of a right click, drawn by the system: the line chosen, or null. */
+  menu: (entries: MenuEntry[]) => Promise<string | null>;
+  /** Saves a file as `saveFile` does, then opens it with the program of the computer: Word, the PDF reader. */
+  openFile: (blob: Blob, fileName: string) => Promise<void>;
   /** Opens the print window of the system for what the page shows in print (`@media print`). */
   print: () => Promise<void>;
   /** « Rester connecté »: the « Identifiant » to propose at the next sign-in on this computer; null forgets it. */

@@ -42,6 +42,15 @@ export function installHost(known: string | null = null): void {
         .then((content) => native.saveFile(name, new Uint8Array(content)))
         .then(savedHere, () => savedHere(undefined)),
     print: native.print,
+    menu: (entries) => native.choose(entries).catch(() => null),
+    openFile: async (blob, name) => {
+      try {
+        const file = await native.saveFile(name, new Uint8Array(await blob.arrayBuffer()));
+        if (file) native.openFile(file.id);
+      } catch {
+        savedHere(undefined);
+      }
+    },
   });
   window.BroadcastChannel = WindowChannel as unknown as typeof BroadcastChannel;
 }

@@ -64,18 +64,20 @@
 .table tr[data-clickable] {
   cursor: pointer;
 }
-/* The lightest grey: the pastel badges stay in sight on it. The row under the pointer turns blue, as neither of the two. */
+/* The lightest grey: the pastel badges stay in sight on it. The row under the pointer is a shade darker than both. */
 .table tr[data-striped] {
   background: var(--surface-2);
 }
 @media (hover: hover) {
   .root[data-striped] .table tbody tr[data-clickable]:hover,
   .root[data-striped] .table tbody tr[data-row-opens][data-row-opens]:not([data-active]):hover {
-    background: var(--bleu-pale);
+    background: var(--surface-3);
   }
 }
+/* The row chosen: white, a bar in the brand colour at its edge, never blue under blue texts (26/12/2026). */
 .table tr[data-active][data-active] {
-  background: var(--bleu-pale);
+  background: var(--surface);
+  box-shadow: inset 3px 0 0 var(--marine-text);
 }
 .check {
   width: 1%;
@@ -422,7 +424,7 @@
   border-bottom-color: transparent;
 }
 .table .detailRow {
-  background: var(--bleu-pale);
+  background: var(--surface-3);
 }
 .root .table.table.table.table .detail {
   grid-column: 1 / -1;

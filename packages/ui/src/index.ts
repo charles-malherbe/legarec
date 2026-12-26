@@ -66,6 +66,7 @@ export * from './FormulaireConnexion';
 export * from './PagesMotDePasse';
 export * from './EntetePublique';
 export * from './Embleme';
+export * from './Initiale';
 export * from './Logo';
 export * from './Marque';
 export * from './DepotFichiers';

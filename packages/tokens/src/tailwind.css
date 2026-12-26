@@ -103,8 +103,8 @@
   /* The menu (shadcn « Sidebar », 20/12/2026). */
   --color-sidebar: var(--surface);
   --color-sidebar-foreground: var(--text);
-  --color-sidebar-accent: var(--bleu-pale);
-  --color-sidebar-accent-foreground: var(--marine-text);
+  --color-sidebar-accent: var(--surface-3);
+  --color-sidebar-accent-foreground: var(--text);
   --color-sidebar-border: var(--border);
 
   /* The colours of the brand and the tones of tokens.css, under their own names. */
