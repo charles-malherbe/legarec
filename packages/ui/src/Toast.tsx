@@ -1,3 +1,4 @@
+import { nativeHost } from '@legarec/platform';
 import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icone } from './Icone';
 import { TexteIdentifiants } from './Identifiant';
@@ -21,7 +22,7 @@ export function Toast({ open, message, tone = 'success', actionLabel, onAction, 
   if (!open) return null;
   return (
     <div className={css.wrap}>
-      <div role={tone === 'danger' ? 'alert' : 'status'} className={css.root} data-tone={tone}>
+      <div role={tone === 'danger' ? 'alert' : 'status'} className={css.root} data-tone={tone} data-application={!!nativeHost() || undefined}>
         <span className={css.icon}>
           <Icone icon={ICON[tone]} size={18} />
         </span>

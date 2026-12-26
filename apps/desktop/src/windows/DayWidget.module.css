@@ -1,10 +1,14 @@
 .root {
   --target: 28px;
+  /* A true light grey: those of the theme lean to blue. */
+  --ground: color-mix(in srgb, var(--surface) 93%, var(--text));
+  /* The lines on it, where those of the white pages would not be seen. */
+  --line: color-mix(in srgb, var(--border-strong) 45%, var(--ground));
   box-sizing: border-box;
   overflow: hidden;
   border: 1px solid var(--border-strong);
   border-radius: var(--r-lg);
-  background: var(--surface);
+  background: var(--ground);
   color: var(--text);
   font-size: var(--fs-sm);
 }
@@ -17,7 +21,7 @@
   align-items: center;
   gap: var(--sp-1);
   padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 .title {
   flex: 1;
@@ -37,7 +41,7 @@
 }
 .more,
 .foot {
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: var(--fs-xs);
 }
 .facts {
@@ -47,7 +51,7 @@
   margin: var(--sp-1) 0 0;
 }
 .facts dt {
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: var(--fs-xs);
 }
 .facts dd {
@@ -59,8 +63,8 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 1px;
-  border-block: 1px solid var(--border);
-  background: var(--border);
+  border-block: 1px solid var(--line);
+  background: var(--line);
 }
 .todo button {
   display: flex;
@@ -69,7 +73,7 @@
   gap: var(--sp-0h);
   padding: var(--sp-2h) var(--sp-3);
   border: 0;
-  background: var(--surface);
+  background: var(--ground);
   color: var(--text-2);
   font: inherit;
   font-size: var(--fs-xs);
@@ -80,7 +84,7 @@
   grid-column: span 2;
 }
 .todo button:hover {
-  background: var(--surface-2);
+  background: var(--surface);
 }
 .todo strong {
   color: var(--text);
@@ -88,9 +92,13 @@
   font-variant-numeric: tabular-nums;
 }
 .todo [data-none] strong {
-  color: var(--text-3);
+  color: var(--text-2);
   font-weight: 400;
 }
 .foot {
   padding: var(--sp-2) var(--sp-4);
+}
+/* The empty part of the bar is this same light grey elsewhere. */
+.month :global([role='progressbar']) {
+  background: var(--line);
 }

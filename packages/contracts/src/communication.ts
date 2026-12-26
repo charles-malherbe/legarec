@@ -176,9 +176,10 @@ export const incomingCall = z.object({
     .nullable(),
 });
 
-export const CALL_OUTCOMES: { code: CallOutcome; label: string }[] = [
-  { code: 'PROMISE_TO_PAY', label: 'Promesse de paiement' },
-  { code: 'PAYMENT_PLAN', label: 'Demande d’échéancier' },
+/** `button`: shorter on the buttons of a call (26/12/2026, request of the user); the whole name everywhere else. */
+export const CALL_OUTCOMES: { code: CallOutcome; label: string; button?: string }[] = [
+  { code: 'PROMISE_TO_PAY', label: 'Promesse de paiement', button: 'Promesse' },
+  { code: 'PAYMENT_PLAN', label: 'Demande d’échéancier', button: 'Échéancier' },
   { code: 'CALLBACK', label: 'Rappel demandé' },
   { code: 'DISPUTE', label: 'Litige' },
   { code: 'ALREADY_PAID', label: 'Déjà payé' },

@@ -208,6 +208,8 @@ describe('the sign-in', () => {
     expect(screen.queryByText(/partenaires\.legarec\.fr/u)).toBeNull();
     expect(screen.queryByText('Appels, relances et dossiers, au même endroit.')).toBeNull();
     expect(screen.queryByText('Mentions légales')).toBeNull();
+    // The time and the date belong to the lock screen.
+    expect(document.querySelector('time')).toBeNull();
   });
   const signedOut = (path: string, known: string | null = null) => {
     setAccount('none');
@@ -334,11 +336,10 @@ describe('the window of a call', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Décrocher' }));
     expect(commands('take_call')).toEqual([{ answered: true }]);
     await userEvent.click(screen.getByRole('button', { name: 'Raccrocher' }));
-    expect(screen.getByRole('button', { name: 'Absent' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Absent/u })).toBeDisabled();
     await userEvent.click(screen.getByRole('checkbox', { name: /Annonce de l’enregistrement/u }));
-    expect(screen.getByRole('button', { name: 'Absent' })).toBeEnabled();
-    // A promise is detailed in the case.
-    await userEvent.click(screen.getByRole('button', { name: 'Promesse de paiement' }));
+    expect(screen.getByRole('button', { name: /^Absent/u })).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Noter dans le dossier' }));
     expect(commands('open_page')).toEqual([{ page: '/debiteurs/1' }]);
     expect(commands('end_call')).toHaveLength(1);
   });
@@ -371,7 +372,7 @@ describe('the calls with the 3CX of this computer', () => {
     expect(commands('open_page')).toEqual([{ page: '/debiteurs/1' }]);
     expect(commands('take_call')).toEqual([{ answered: true }]);
     await userEvent.click(screen.getByRole('button', { name: 'Appel terminé' }));
-    expect(screen.getByRole('button', { name: 'Promesse de paiement' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /^Promesse/u })).toBeEnabled();
   });
   it('leaves a call alone without telling 3CX anything', async () => {
     answers.current_call = () => ({ ...told, source: 'extension' });
@@ -394,8 +395,52 @@ describe('the calls with the 3CX of this computer', () => {
     expect(await screen.findByRole('alertdialog', { name: 'Bâtiplus SAS' })).toHaveTextContent('Appel sortant');
     await userEvent.click(screen.getByRole('button', { name: 'Appel terminé' }));
     // Nobody answered: nothing could be announced. A wrong number did answer.
-    expect(screen.getByRole('button', { name: 'Mauvais numéro' })).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Pas de réponse' }));
+    expect(screen.getByRole('button', { name: /^Mauvais numéro/u })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: /^Pas de réponse/u }));
+    await waitFor(() => expect(commands('end_call')).toHaveLength(1));
+  });
+  it('notes any result from its own window, by its key, and sends nothing', async () => {
+    const sent: unknown[] = [];
+    answers.current_call = () => ({ ...told, source: 'placed' });
+    answers.request = (body: Uint8Array, options) => {
+      if (!options?.headers['x-path']?.endsWith('/qualification')) return answerOf(204);
+      sent.push(JSON.parse(new TextDecoder().decode(body)));
+      return answerOf(204);
+    };
+    render(<CallWindow />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Appel terminé' }));
+    await userEvent.keyboard('3');
+    const sheet = within(await screen.findByRole('form', { name: 'Rappel demandé' }));
+    expect(sheet.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('checkbox', { name: /Annonce de l’enregistrement/u }));
+    // A figure typed in the notes chooses no other result.
+    await userEvent.type(sheet.getByRole('textbox', { name: "Notes d'appel" }), 'Après 14 h');
+    await userEvent.click(sheet.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(commands('end_call')).toHaveLength(1));
+    expect(sent).toEqual([expect.objectContaining({ outcome: 'CALLBACK', recall: 'tomorrow', notes: 'Après 14 h', announced: true, sendRecap: false })]);
+  });
+  it('notes a promise with the invoices of the case, and keeps what is typed when it is refused', async () => {
+    let status = 500;
+    answers.current_call = () => ({ ...told, caseId: 'demo', source: 'placed' });
+    answers.request = async (_: Uint8Array, options) => {
+      const path = options?.headers['x-path'] ?? '';
+      if (path === '/cases/demo') return answerOf(200, await (await fetch('/api/cases/demo')).json());
+      return answerOf(path.endsWith('/qualification') ? status : 204);
+    };
+    render(<CallWindow />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Appel terminé' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /Annonce de l’enregistrement/u }));
+    await userEvent.click(screen.getByRole('button', { name: /^Promesse/u }));
+    const amount = await screen.findByRole('textbox', { name: /Montant promis/u });
+    expect(within(screen.getByRole('group', { name: 'Factures concernées' })).getAllByRole('checkbox', { checked: true })).toHaveLength(1);
+    await userEvent.clear(amount);
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+    await userEvent.type(amount, '500');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('n’a pas été enregistré');
+    expect(amount).toHaveValue('500');
+    status = 204;
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(commands('end_call')).toHaveLength(1));
   });
   it('gives the number and its case to the native side', () => {

@@ -1,14 +1,15 @@
-import { CALL_OUTCOMES, companyName, fullName, phoneText, TCX_CODES, type CallOutcome, type CallQualification } from '@legarec/contracts';
+import { CALL_OUTCOMES, companyName, fullName, phoneText, type CallOutcome, type CallQualification } from '@legarec/contracts';
 import { api } from '@legarec/platform';
 import { Bouton } from '@legarec/ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { z } from 'zod';
 import { useCall } from '../frame/about';
 import { native, type Call } from '../native/bridge';
+import { CallSheet, emptySheet } from './CallSheet';
 import css from './CallWindow.module.css';
 import { useFit } from './fit';
 
-/** The results that need nothing more: saved from here, once the announcement is confirmed. The others open the case, where they are detailed. */
+/** The results that need nothing more: saved from here, once the announcement is confirmed. The others are detailed first (CallSheet). */
 const ALONE: readonly CallOutcome[] = ['ABSENT', 'NO_ANSWER', 'WRONG_NUMBER'];
 /** Nobody answered a call placed from here: there was no one to announce the recording to. */
 const UNANSWERED: readonly CallOutcome[] = ['ABSENT', 'NO_ANSWER'];
@@ -59,6 +60,12 @@ function Ringing({ call }: { call: Call }) {
   const [seconds, setSeconds] = useState(0);
   const [announced, setAnnounced] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<CallOutcome | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  // Its keys answer at once, without a click in the window first.
+  useEffect(() => {
+    if (step === 'result' && !outcome) box.current?.focus();
+  }, [step, outcome]);
   useEffect(() => {
     if (step !== 'talking') return;
     const started = Date.now();
@@ -86,25 +93,8 @@ function Ringing({ call }: { call: Call }) {
       ),
     );
   };
-  const result = async (outcome: CallOutcome) => {
-    if (!ALONE.includes(outcome)) {
-      openCase();
-      return native.endCall();
-    }
-    const sheet: CallQualification = {
-      outcome,
-      tcxCode: TCX_CODES[outcome],
-      interlocutor: call.name.slice(0, 120),
-      notes: '',
-      promise: null,
-      alreadyPaid: null,
-      dispute: null,
-      absent: null,
-      months: null,
-      recall: null,
-      announced,
-      sendRecap: false,
-    };
+  const save = async (sheet: CallQualification) => {
+    setFailed(null);
     try {
       await post(`/calls/${call.caseId}/qualification`, sheet);
       native.endCall();
@@ -112,8 +102,25 @@ function Ringing({ call }: { call: Call }) {
       setFailed('Le résultat n’a pas été enregistré. Réessayez, ou notez-le dans le dossier.');
     }
   };
+  const blocked = (code: CallOutcome) => ALONE.includes(code) && !announced && !(source === 'placed' && UNANSWERED.includes(code));
+  const pick = (code: CallOutcome) => (ALONE.includes(code) ? void save(emptySheet(code, call, announced)) : setOutcome(code));
+  // The keys of the page « Appels »: 1 to 8, but while something is typed.
+  const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (step !== 'result' || outcome || event.ctrlKey || event.metaKey || event.altKey) return;
+    const code = CALL_OUTCOMES[Number(event.key) - 1]?.code;
+    if (code && !blocked(code)) pick(code);
+  };
   return (
-    <div data-dark role="alertdialog" aria-labelledby="appel" className={css.root}>
+    <div
+      ref={box}
+      tabIndex={-1}
+      // The call is over: a sheet to fill in, on the light ground of every other one.
+      {...(step === 'result' ? { 'data-light': '' } : { 'data-dark': '' })}
+      role="alertdialog"
+      aria-labelledby="appel"
+      className={css.root}
+      onKeyDown={onKey}
+    >
       <div className={css.head}>
         <span className={css.kind}>
           <span aria-hidden className={css.dot} />
@@ -162,20 +169,36 @@ function Ringing({ call }: { call: Call }) {
           <Bouton full size="sm" variant="danger" label={source === 'pbx' ? 'Raccrocher' : 'Appel terminé'} onPress={hangUp} />
         </div>
       )}
-      {step === 'result' && (
-        <div className={css.pair}>
-          {CALL_OUTCOMES.map(({ code, label }) => (
-            <Bouton
-              key={code}
-              full
-              size="sm"
-              variant="dark"
-              label={label}
-              disabled={ALONE.includes(code) && !announced && !(source === 'placed' && UNANSWERED.includes(code))}
-              onPress={() => void result(code)}
-            />
-          ))}
-        </div>
+      {step === 'result' && !outcome && (
+        <>
+          <div className={css.pair}>
+            {CALL_OUTCOMES.map(({ code, label, button }, index) => (
+              <Bouton
+                key={code}
+                full
+                size="sm"
+                variant="secondary"
+                label={button ?? label}
+                kbd={String(index + 1)}
+                disabled={blocked(code)}
+                onPress={() => pick(code)}
+              />
+            ))}
+          </div>
+          <Bouton
+            full
+            size="sm"
+            variant="ghost"
+            label="Noter dans le dossier"
+            onPress={() => {
+              openCase();
+              native.endCall();
+            }}
+          />
+        </>
+      )}
+      {step === 'result' && outcome && (
+        <CallSheet key={outcome} call={call} outcome={outcome} announced={announced} onSave={save} onBack={() => setOutcome(null)} />
       )}
       {failed && (
         <p role="alert" className={css.failed}>

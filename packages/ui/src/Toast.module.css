@@ -88,3 +88,26 @@
   align-items: center;
   justify-content: center;
 }
+/* The desktop application (26/12/2026, request of the user): on light grey, as its widget. The sites keep the navy. */
+.root[data-application] {
+  --accent: var(--success-fg);
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--accent);
+  /* A true light grey: those of the theme lean to blue. */
+  background: color-mix(in srgb, var(--surface) 93%, var(--text));
+  color: var(--text);
+}
+.root[data-application][data-tone='danger'] {
+  --accent: var(--danger-fg);
+}
+.root[data-application][data-tone='info'] {
+  --accent: var(--info-fg);
+}
+.root[data-application] .action {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+.root[data-application] .close {
+  color: var(--text-2);
+}

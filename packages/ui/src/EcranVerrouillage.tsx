@@ -126,7 +126,7 @@ export function EcranVerrouillage({ firstName, initials, lockedAt, onUnlock, onS
   };
   const describedBy = error ? ids.error : `${ids.intro} ${busy ? ids.busy : ids.hint}`;
   return (
-    <CadreMarine>
+    <CadreMarine clock>
       {/* Nothing else is left on the page: Tab goes round the card, from the code to « Se déconnecter ». */}
       <PiegeFocus>
         <main className={cadre.panel} aria-labelledby={ids.title}>

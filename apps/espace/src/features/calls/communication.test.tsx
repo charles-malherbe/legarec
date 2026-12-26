@@ -49,6 +49,8 @@ describe('call machine', () => {
     expect(qualificationErrors({ ...idle(), outcome: 'PROMISE_TO_PAY' }, { ...complete, promise: 0, invoices: [] })).toHaveLength(2);
     expect(qualificationErrors({ ...idle(), outcome: 'ABSENT', secs: 3 }, complete)[0]).toMatch(/annonce/);
     expect(qualificationErrors({ ...idle(), outcome: 'ABSENT', secs: 3, announced: true }, complete)).toEqual([]);
+    // Nobody answered: nothing to announce, and nothing false to tick.
+    expect(qualificationErrors({ ...idle(), outcome: 'NO_ANSWER', secs: 3 }, complete)).toEqual([]);
   });
 });
 
