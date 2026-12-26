@@ -59,16 +59,19 @@ describe('the queue of calls (26/12/2026)', () => {
     expect(startCall).not.toHaveBeenCalled();
   });
 
-  it('shows the day as the API gives it, and nothing made up', async () => {
+  it('shows the figures of the day when asked for, as the API gives them, and nothing made up', async () => {
     callState.active = false;
     openAs('cl', '/appels');
-    // Put away until asked for (request of the user, 26/12/2026), then put away again.
-    const figures = await screen.findByRole('button', { name: 'Statistiques' });
+    const asked = await screen.findByRole('button', { name: 'Statistiques' });
+    expect(asked).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('region', { name: "Ma session d'appels" })).toBeNull();
-    await userEvent.click(figures);
-    const day = within(await screen.findByRole('region', { name: "Ma session d'appels" }));
-    expect(day.getByText(/restants aujourd’hui/u)).toBeVisible();
+    await userEvent.click(asked);
+    expect(asked).toHaveAttribute('aria-expanded', 'true');
+    const day = within(screen.getByRole('region', { name: "Ma session d'appels" }));
+    expect(day.getByText(/appels restants/u)).toBeVisible();
     expect(day.queryByText(/18:00|Équipe|à contrôler|dont 1 e-mail/u)).toBeNull();
+    await userEvent.click(asked);
+    expect(screen.queryByRole('region', { name: "Ma session d'appels" })).toBeNull();
   });
 });
 

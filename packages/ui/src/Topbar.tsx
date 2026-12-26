@@ -9,6 +9,7 @@ import { BandeauDelegation } from './BandeauDelegation';
 import { Bouton } from './Bouton';
 import { CadreFenetre } from './CadreFenetre';
 import { Icone } from './Icone';
+import { lignesEgales } from './lignesEgales';
 import { NonLus, unreadText } from './NonLus';
 import { PaletteRecherche, type SearchHit } from './PaletteRecherche';
 import { toggledLowVision } from './BoutonMalvoyant';
@@ -346,7 +347,7 @@ export function Topbar(props: TopbarProps) {
                     {onlyUnread ? 'Aucune notification non lue' : 'Aucune notification'}
                   </p>
                 )}
-                <ul className={css.notifs}>
+                <ul ref={lignesEgales} className={css.notifs}>
                   {shown.map((item) => (
                     <li key={item.id}>
                       <Link

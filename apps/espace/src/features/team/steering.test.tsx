@@ -572,7 +572,7 @@ describe('what the API answers before the telephony', () => {
       expect(screen.queryByText(text)).toBeNull();
     expect(screen.queryByRole('heading', { name: "Points d'attention" })).toBeNull();
     expect(screen.queryByRole('table', { name: 'Appels passés' })).toBeNull();
-    expect(screen.getAllByText('avec la téléphonie (3CX)')).toHaveLength(4);
+    expect(screen.getAllByText('avec la téléphonie (3CX)')).toHaveLength(3);
     // No column of dashes: the book in their place, and the search finds a manager (06/12/2026).
     const managers = screen.getByRole('table', { name: 'Gestionnaires' });
     expect(within(managers).getByRole('columnheader', { name: 'Portefeuille suivi' })).toBeVisible();
@@ -612,9 +612,11 @@ describe('what the API answers before the telephony', () => {
     server.use(http.get('/api/team', () => HttpResponse.json(answer)));
     const { container } = openAs('cl', '/equipe');
     expect(await screen.findByText(/non connectée : statuts et appels s’afficheront avec 3CX/)).toBeVisible();
-    // By manager only: four figures above the list, none for the promises (request of the user, 26/12/2026).
-    expect(screen.getAllByText(figureText(/^3 · 1\s500(,00)?\s€$/u))).toHaveLength(1);
-    expect(screen.queryByText('Promesses obtenues')).toBeNull();
+    // On the line of the manager, and no longer among the figures of the page: four, not five (26/12/2026).
+    expect(screen.getAllByText(figureText(/^3 · 1\s500(,00)?\s€$/u))).not.toHaveLength(0);
+    const figures = within(screen.getByRole('region', { name: "Activité de l'équipe" }));
+    for (const name of ['Appels passés', 'Taux de joignabilité', 'Encaissé', 'Durée moyenne']) expect(figures.getByText(name)).toBeVisible();
+    expect(figures.queryByText('Promesses obtenues')).toBeNull();
     expect(screen.getByText('Promesses tenues (30 j)')).toBeVisible();
     expect(screen.getByText(figureText('67 %'))).toBeVisible();
     // The goal is monthly: shown against the 30 days only.
@@ -629,6 +631,7 @@ describe('what the API answers before the telephony', () => {
   it('shows the figures of the telephony only when the answer says it is connected, and takes them from it', async () => {
     const { container } = openAs('cl', '/equipe');
     expect(await screen.findByText('4 min 05')).toBeVisible();
+    expect(screen.queryByText('78 % tenues sur 30 jours')).toBeNull();
     expect(screen.getByText(/synchronisés avec 3CX/)).toBeVisible();
     // The calls of each hour as Mantine bars (13/12/2026): said to screen readers, each hour and its calls written.
     const hours = screen.getByRole('img', {
@@ -648,7 +651,7 @@ describe('what the API answers before the telephony', () => {
       }),
     );
     const first = openAs('cl', '/equipe');
-    // Loading: the frames of the five figures, and no word under them.
+    // Loading: the frames of the four figures, and no word under them.
     expect(await screen.findByRole('region', { name: "Activité de l'équipe" })).toBeVisible();
     const shown = () => {
       for (const text of INVENTED) expect(screen.queryByText(text)).toBeNull();

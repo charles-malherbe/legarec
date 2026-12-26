@@ -1,15 +1,11 @@
-import { firmSignatureText, mailSignature, type MailSignature } from '@legarec/contracts';
-import { Signature, signatory, type SignatureProps } from '@legarec/documents/emails/Signature.tsx';
+import { firmSignatureText, mailSignature } from '@legarec/contracts';
+import { Signature, signatory } from '@legarec/documents/emails/Signature.tsx';
 import { Alerte, Bouton, Carte, Squelette, useToast } from '@legarec/ui';
 import { useRef } from 'react';
 import { useApi } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
 import css from './Account.module.css';
-
-const signed = (data: MailSignature): SignatureProps => ({
-  sender: { full_name: data.name, job_title: data.role, email: data.address, extension: data.extension ?? undefined },
-  config: { phone: data.phone, phone_href: data.phoneHref, firm_address: data.firmAddress },
-});
+import { signed } from './mailSignature';
 
 /**
  * « Signature e-mail » (26/12/2026): the signature of the messages of Legarec, drawn by the component that signs them, to be

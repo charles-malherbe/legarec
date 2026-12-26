@@ -8,10 +8,10 @@ import { useChange } from '../../app/data';
 import { DOCUMENT_WORDS, type DocumentToSend } from '../billing/billingPdf';
 import layout from '@legarec/ui/layout.module.css';
 import css from './Emails.module.css';
+import { MessageSignature } from './MessageSignature';
 import { RECAP, withRecap } from './recap';
 import { refusalText } from './refusals';
 import { sendWithKeys } from './sendKeys';
-import { SignedEnd } from './SignedEnd';
 import { SubjectAssistant, type SubjectDraft } from './SubjectAssistant';
 import { draftSaved, useDraft } from './useDraft';
 
@@ -344,7 +344,7 @@ export function StaffMessageForm({
               value={text}
               help={`Votre signature est ajoutée d’office.${caseId ? ' Les mentions du recouvrement amiable (article L111-8) suivent, en bas du message.' : ''} Ctrl + Entrée envoie.`}
               onChange={setText}
-              end={<SignedEnd sender={sender} />}
+              end={<MessageSignature />}
             />
           </div>
           <aside aria-label="Aides et pièce jointe" className={css.beside}>

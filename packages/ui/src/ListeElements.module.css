@@ -28,8 +28,9 @@
   background: var(--surface-2);
 }
 .item[data-unread] {
-  background: var(--bleu-pale);
-  box-shadow: inset 3px 0 0 var(--marine);
+  /* White, a bar at its edge and a bold title: on pale blue, the blue marks of a message or a creditor were lost (26/12/2026). */
+  background: var(--surface);
+  box-shadow: inset 3px 0 0 var(--marine-text);
 }
 /* The whole line is the link: its gutters are inside it. */
 .item:has(> .link) {
@@ -64,6 +65,10 @@
   border-radius: var(--r-md);
   background: var(--surface-3);
   color: var(--text-2);
+}
+/* Grey on a grey line: its edge keeps it in sight. */
+.media[data-icon][data-tone='neutral'] {
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 .list[data-dense] .media[data-icon] {
   width: var(--sp-8);

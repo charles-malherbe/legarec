@@ -86,6 +86,9 @@
   overflow-wrap: anywhere;
   outline: none;
 }
+.end {
+  padding: 0 var(--sp-3) var(--sp-3);
+}
 .content p {
   margin: 0 0 var(--sp-2) 0;
 }

@@ -234,6 +234,33 @@
   max-width: 100%;
   text-decoration: inherit;
 }
+.signature {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  color: var(--text);
+}
+.signature > p {
+  margin: 0;
+}
+/* Drawn for an e-mail read on white: in light it is one with the text; in dark its own colours give way to those of the theme,
+   the gold line kept. The rows of its tables are no list: nothing changes under the mouse. */
+.signatureCard {
+  overflow-wrap: anywhere;
+}
+.signatureCard tr:hover {
+  background: none;
+}
+:global(:root[data-theme='dark']) .signatureCard :is(table, td:not([width])) {
+  background: transparent !important;
+  color: var(--text-2) !important;
+}
+:global(:root[data-theme='dark']) .signatureCard span {
+  color: var(--marine-text) !important;
+}
+:global(:root:is([data-contrast='enhanced'], [data-contrast='high'])) .signatureCard :is(td, span) {
+  color: var(--text) !important;
+}
 .body {
   white-space: pre-line;
   line-height: 1.7;
@@ -518,16 +545,4 @@
 }
 .writing [role='textbox'][aria-multiline='true'] {
   min-height: clamp(5rem, 100dvh - 47rem, 16rem);
-}
-.signedEnd {
-  padding: 0 var(--sp-3) var(--sp-2);
-}
-.signedEnd > p {
-  margin: 0;
-}
-/* Drawn on white, as in the mailbox of who receives it. */
-.signedDrawing {
-  max-width: max-content;
-  background: var(--brand-blanc);
-  border-radius: var(--r-sm);
 }

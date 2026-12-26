@@ -43,7 +43,7 @@ const PERIODS = [
   ['month', '30 jours', '30 derniers jours', 'sur 30 jours'],
 ] as const;
 
-/** Four figures on one row (request of the user, 26/12/2026): the promises are read by manager, in the list below. */
+/** Four figures (request of the user, 26/12/2026): the promises stay on the line of each manager. */
 const STATS = ['Appels passés', 'Taux de joignabilité', 'Encaissé', 'Durée moyenne'];
 /** The calls of an hour, in the colour the hand-drawn bars had. */
 const HOURS = [{ name: 'Appels', color: 'var(--data-2)' }];
@@ -81,7 +81,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
   // Without the calls, the search finds a manager (06/12/2026).
   const shownAgents = telephony ? agents : agents.filter((item) => matches(query, item.name, item.scope));
   const current = agents.find((item) => item.id === selected) ?? shownAgents[0] ?? agents[0];
-  const total = (key: 'calls' | 'goal' | 'reached' | 'promises' | 'promisedAmount' | 'cashed') => agents.reduce((sum, item) => sum + item[key], 0);
+  const total = (key: 'calls' | 'goal' | 'reached' | 'cashed') => agents.reduce((sum, item) => sum + item[key], 0);
   const calls = (data?.calls ?? []).filter(
     (item) =>
       (who === 'all' || item.agentId === who) &&
@@ -225,8 +225,8 @@ function Activity({ sections }: { sections?: ReactNode }) {
                 <Tableau
                   caption="Gestionnaires"
                   hideCaption
-                  tight
-                  narrowCards
+                  tight="fit"
+                  narrowCards="medium"
                   bordered={false}
                   rows={shownAgents}
                   rowId={(row) => row.id}

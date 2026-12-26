@@ -1,4 +1,3 @@
-import { nativeHost } from '@legarec/platform';
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Icone } from './Icone';
 import { Button } from './shadcn/button';
@@ -25,7 +24,7 @@ export function Toast({ open, message, times = 1, tone = 'success', actionLabel,
   if (!open) return null;
   return (
     <div className={css.wrap}>
-      <div role={tone === 'danger' ? 'alert' : 'status'} className={css.root} data-tone={tone} data-application={!!nativeHost() || undefined}>
+      <div role={tone === 'danger' ? 'alert' : 'status'} className={css.root} data-tone={tone}>
         <span className={css.icon}>
           <Icone icon={ICON[tone]} size={18} />
         </span>

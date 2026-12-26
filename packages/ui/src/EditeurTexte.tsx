@@ -162,7 +162,7 @@ const TABLE_CONTROLS: { label: string; full?: (size: { rows: number; columns: nu
  * and takes text with marks, never HTML: the API reads it and the template of the e-mail escapes every word
  * (DECISIONS.md, 28/11/2026). Ctrl+B and Ctrl+I as in a word processor; « - » or « 1. » at the start of a line opens a list.
  */
-export function EditeurTexte({ label, value, onChange, help, error, required, disabled, layout, end }: EditeurTexteProps) {
+export function EditeurTexte({ label, value, onChange, help, error, required, disabled, end, layout }: EditeurTexteProps) {
   const id = useId();
   const written = useRef(value);
   const describedBy = error ? `${id}-err` : help ? `${id}-help` : undefined;
@@ -386,7 +386,7 @@ export function EditeurTexte({ label, value, onChange, help, error, required, di
             }}
           >
             <EditorContent editor={editor} className={css.area} />
-            {end}
+            <div className={css.end}>{end}</div>
           </div>
         ) : (
           <EditorContent editor={editor} className={css.area} />
