@@ -496,6 +496,8 @@ it('ignores shortcuts while typing', async () => {
 
 it('only names the creditor in the footer when it is given', () => {
   renderUi(<PiedDePage />);
+  // The credit of the maker of the sites (26/12/2026).
+  expect(screen.getByRole('link', { name: 'Charles MALHERBE' })).toHaveAttribute('href', 'https://charles-malherbe.com');
   expect(screen.queryByText(/pour le compte de/)).toBeNull();
   expect(document.body.textContent).not.toMatch(/carte/i);
 });

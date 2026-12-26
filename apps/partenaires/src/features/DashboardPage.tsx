@@ -9,7 +9,22 @@ import {
   type PlanApproval,
   type PortalStatus,
 } from '@legarec/contracts';
-import { LigneChiffres, Alerte, Bouton, Chiffre, EtatListe, HistogrammeMensuel, Jauge, Repartition, useConfirm, useToast, PageHeader } from '@legarec/ui';
+import {
+  Alerte,
+  Bouton,
+  Carte,
+  Chiffre,
+  ElementListe,
+  EtatListe,
+  HistogrammeMensuel,
+  Jauge,
+  LigneChiffres,
+  ListeElements,
+  PageHeader,
+  Repartition,
+  useConfirm,
+  useToast,
+} from '@legarec/ui';
 import css from '../app/Portal.module.css';
 import { useApi, useChange, usePartner } from '../app/data';
 
@@ -41,7 +56,7 @@ export function DashboardPage() {
             .map((item) => (
               <Approval key={item.id} item={item} />
             ))}
-          <LigneChiffres label="Indicateurs">
+          <LigneChiffres label="Indicateurs" cards>
             <div className={css.kpis}>
               {data.kpis.map((item) => (
                 <div key={item.label} className={css.kpi}>
@@ -64,8 +79,7 @@ export function DashboardPage() {
             </div>
           </LigneChiffres>
           <div className={css.two}>
-            <section aria-labelledby="rep-titre" className={css.panel}>
-              <h2 id="rep-titre">Vos {total} dossiers par statut</h2>
+            <Carte region fill title={`Vos ${total} dossiers par statut`}>
               <Repartition
                 label="Dossiers par statut"
                 data={data.statuses.map((item) => ({
@@ -75,31 +89,32 @@ export function DashboardPage() {
                   href: `/dossiers?statut=${item.status}`,
                 }))}
               />
-            </section>
-            <section aria-labelledby="mois-titre" className={css.panel}>
-              <h2 id="mois-titre">Sommes recouvrées par mois</h2>
+            </Carte>
+            <Carte region fill title="Sommes recouvrées par mois">
               <HistogrammeMensuel
                 label="Recouvré par mois"
                 data={data.months}
                 valueFormatter={(amount) => `${Math.round(amount / 100_000)} k€`}
                 describeValue={(amount) => formatCents(amount, { decimals: 'never' })}
               />
-            </section>
+            </Carte>
           </div>
-          <section aria-labelledby="act-titre" className={css.panel} data-flush>
-            <h2 id="act-titre">Dernières actions sur vos dossiers</h2>
-            <ul className={css.activity}>
+          <Carte region padding="none" title="Dernières actions sur vos dossiers">
+            <ListeElements>
               {data.activity.map((item) => (
-                <li key={item.id}>
-                  <span aria-hidden className={css.round} style={{ background: `var(--${item.tone})` }} />
-                  <span>
-                    <strong>{item.who}</strong> · {item.what}
-                  </span>
-                  <span className={css.when}>{item.when}</span>
-                </li>
+                <ElementListe
+                  key={item.id}
+                  media={<span aria-hidden className={css.round} style={{ background: `var(--${item.tone})` }} />}
+                  title={
+                    <>
+                      <strong>{item.who}</strong> · {item.what}
+                    </>
+                  }
+                  actions={item.when}
+                />
               ))}
-            </ul>
-          </section>
+            </ListeElements>
+          </Carte>
         </>
       )}
     </>

@@ -1,20 +1,19 @@
 import { notificationItem, type NotificationItem } from '@legarec/contracts';
-import { Bouton, Case, EtatListe, Icone, PageHeader, usePages, useToast, type IconName, BoutonLibre } from '@legarec/ui';
+import { Bouton, BoutonLibre, Case, ElementListe, EtatListe, ListeElements, PageHeader, usePages, useToast, type IconName, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
 import styles from './Notifications.module.css';
 
-// Each kind as the mockup draws it: its name, written again under the text, and the icon of its round mark (colours in
-// Notifications.module.css). The mark only repeats the name, so screen readers skip it.
-const KIND: Record<NotificationItem['kind'], { label: string; plural: string; icon: IconName }> = {
-  PAYMENT: { label: 'Paiement', plural: 'Paiements', icon: 'euro' },
-  MESSAGE: { label: 'Message', plural: 'Messages', icon: 'mail' },
-  REMINDER: { label: 'Échéance', plural: 'Échéances et relances', icon: 'agenda' },
-  LITIGATION: { label: 'Contentieux', plural: 'Contentieux', icon: 'gavel' },
-  CREDITOR: { label: 'Créancier', plural: 'Créanciers', icon: 'building' },
-  SYSTEM: { label: 'Système', plural: 'Système', icon: 'info' },
+// Each kind: its name, written again under the text, and the icon of its mark, which only repeats the name.
+const KIND: Record<NotificationItem['kind'], { label: string; plural: string; icon: IconName; tone: Tone }> = {
+  PAYMENT: { label: 'Paiement', plural: 'Paiements', icon: 'euro', tone: 'success' },
+  MESSAGE: { label: 'Message', plural: 'Messages', icon: 'mail', tone: 'info' },
+  REMINDER: { label: 'Échéance', plural: 'Échéances et relances', icon: 'agenda', tone: 'warning' },
+  LITIGATION: { label: 'Contentieux', plural: 'Contentieux', icon: 'gavel', tone: 'danger' },
+  CREDITOR: { label: 'Créancier', plural: 'Créanciers', icon: 'building', tone: 'marine' },
+  SYSTEM: { label: 'Système', plural: 'Système', icon: 'info', tone: 'neutral' },
 };
 const DAYS = [
   ['TODAY', 'Aujourd’hui'],
@@ -82,41 +81,42 @@ export function NotificationsPage() {
             return items.length === 0 ? null : (
               <section key={id} className={styles.day}>
                 <h2 className={styles.dayTitle}>{label}</h2>
-                <ul className={styles.items}>
+                <ListeElements framed label={label}>
                   {items.map((item) => (
-                    <li key={item.id} data-unread={item.unread || undefined}>
-                      <span className={styles.mark} data-kind={item.kind} aria-hidden="true">
-                        <Icone icon={KIND[item.kind].icon} size={16} />
-                      </span>
-                      <span className={styles.text}>
-                        <span className={styles.title}>
+                    <ElementListe
+                      key={item.id}
+                      unread={item.unread}
+                      icon={KIND[item.kind].icon}
+                      tone={KIND[item.kind].tone}
+                      title={
+                        <>
                           {item.text}
                           {item.unread && <span className={layout.hidden}> (non lue)</span>}
-                        </span>
-                        <span className={styles.meta}>
-                          {KIND[item.kind].label} · {item.meta} · {item.time}
-                        </span>
-                      </span>
-                      <span className={layout.inline}>
-                        <Bouton
-                          variant="secondary"
-                          size="sm"
-                          label={item.cta}
-                          ariaLabel={`${item.cta} : ${item.text}`}
-                          href={item.href}
-                          onPress={() => void set([item.id], false)}
-                        />
-                        <Bouton
-                          variant="link"
-                          size="sm"
-                          label={item.unread ? 'Marquer comme lue' : 'Marquer comme non lue'}
-                          ariaLabel={`${item.unread ? 'Marquer comme lue' : 'Marquer comme non lue'} : ${item.text}`}
-                          onPress={() => void set([item.id], !item.unread)}
-                        />
-                      </span>
-                    </li>
+                        </>
+                      }
+                      description={`${KIND[item.kind].label} · ${item.meta} · ${item.time}`}
+                      actions={
+                        <>
+                          <Bouton
+                            variant="secondary"
+                            size="sm"
+                            label={item.cta}
+                            ariaLabel={`${item.cta} : ${item.text}`}
+                            href={item.href}
+                            onPress={() => void set([item.id], false)}
+                          />
+                          <Bouton
+                            variant="link"
+                            size="sm"
+                            label={item.unread ? 'Marquer comme lue' : 'Marquer comme non lue'}
+                            ariaLabel={`${item.unread ? 'Marquer comme lue' : 'Marquer comme non lue'} : ${item.text}`}
+                            onPress={() => void set([item.id], !item.unread)}
+                          />
+                        </>
+                      }
+                    />
                   ))}
-                </ul>
+                </ListeElements>
               </section>
             );
           })}

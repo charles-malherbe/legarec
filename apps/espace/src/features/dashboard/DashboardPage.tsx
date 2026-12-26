@@ -18,13 +18,15 @@ import {
   Avis,
   Badge,
   Bouton,
+  Carte,
   Case,
   ChiffresCles,
+  ElementListe,
   EtatListe,
-  Icone,
   HistogrammeMensuel,
   Identifiant,
   Jauge,
+  ListeElements,
   PageHeader,
   Progression,
   Repartition,
@@ -38,7 +40,7 @@ import {
   TexteIdentifiants,
 } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { use, useState, type CSSProperties } from 'react';
+import { Fragment, use, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { z } from 'zod';
 import { api } from '../../app/api';
@@ -194,13 +196,14 @@ export function DashboardPage() {
         <div className={css.board}>
           {compact && figures}
           <div className={css.today}>
-            <section aria-labelledby="actions-titre" className={css.card}>
-              <div className={css.head}>
-                <div className={css.heading}>
-                  <h2 id="actions-titre">Priorités du jour</h2>
-                  <span className={css.sub}>Classées par montant et par urgence</span>
-                </div>
-                <div className={css.progress}>
+            <Carte
+              region
+              fill
+              padding="none"
+              title="Priorités du jour"
+              description="Classées par montant et par urgence"
+              tools={
+                <>
                   <span>
                     {done} / {data.priorities.length} faites
                   </span>
@@ -211,95 +214,93 @@ export function DashboardPage() {
                     label="Priorités faites"
                     layout={{ width: 96 }}
                   />
-                </div>
-              </div>
+                </>
+              }
+            >
               {data.priorities.length === 0 ? (
                 <EtatListe kind="empty" title="Aucune priorité aujourd’hui" />
               ) : (
-                <ul className={css.list}>
+                <ListeElements>
                   {data.priorities.map((item) => (
-                    <li key={item.id} className={css.priority} data-done={item.done || undefined}>
-                      <Case hideLabel label={`Marquer « ${item.title} » comme fait`} checked={item.done} onToggle={(next) => void toggle(item.id, next)} />
-                      <div className={css.text}>
-                        <span className={css.title}>
-                          <TexteIdentifiants text={item.title} />
-                        </span>
-                        <span className={css.meta}>
-                          <TexteIdentifiants text={item.meta} />
-                        </span>
-                      </div>
-                      <span className={css.tag}>
-                        <Badge label={item.tag} tone={STATUS_TONE[item.tone]} />
-                      </span>
-                      <Bouton
-                        // The first one still to do stands out: where the day goes on (20/12/2026).
-                        variant={item.id === next ? 'primary' : 'secondary'}
-                        size="sm"
-                        label={item.cta}
-                        ariaLabel={`${item.cta} : ${item.title}`}
-                        href={item.href}
-                        soon={soonAt(item.href)}
-                      />
-                    </li>
+                    <ElementListe
+                      key={item.id}
+                      done={item.done}
+                      media={
+                        <Case hideLabel label={`Marquer « ${item.title} » comme fait`} checked={item.done} onToggle={(next) => void toggle(item.id, next)} />
+                      }
+                      title={<TexteIdentifiants text={item.title} />}
+                      description={<TexteIdentifiants text={item.meta} />}
+                      actions={
+                        <>
+                          <span className={css.tag}>
+                            <Badge label={item.tag} tone={STATUS_TONE[item.tone]} />
+                          </span>
+                          <Bouton
+                            // The first one still to do stands out: where the day goes on (20/12/2026).
+                            variant={item.id === next ? 'primary' : 'secondary'}
+                            size="sm"
+                            label={item.cta}
+                            ariaLabel={`${item.cta} : ${item.title}`}
+                            href={item.href}
+                            soon={soonAt(item.href)}
+                          />
+                        </>
+                      }
+                    />
                   ))}
-                </ul>
+                </ListeElements>
               )}
-            </section>
-            <section aria-labelledby="flux-titre" className={css.card}>
-              <div className={css.head}>
-                <h2 id="flux-titre">En direct</h2>
-                <Statut label="Mis à jour à l'instant" tone="success" />
-              </div>
-              <ol className={css.feed} data-scrolls={compact || undefined} tabIndex={compact ? 0 : undefined}>
+            </Carte>
+            <Carte
+              region
+              fill
+              padding="none"
+              title="En direct"
+              tools={<Statut label="Mis à jour à l'instant" tone="success" />}
+              footer={
+                <Link to="/notifications" className={css.more}>
+                  Toutes les notifications →
+                </Link>
+              }
+            >
+              <ListeElements dense scrolls={compact}>
                 {data.feed.map((item) => (
-                  <li key={item.id}>
-                    <span aria-hidden className={css.symbol} data-tone={FEED[item.kind].tone}>
-                      <Icone icon={FEED[item.kind].icon} size={14} />
-                    </span>
-                    <span className={css.text}>
-                      <span className={css.feedText}>{item.text}</span>
-                      <span className={css.hint}>{item.meta}</span>
-                    </span>
-                    <span className={css.hint}>{item.time}</span>
-                  </li>
+                  <ElementListe
+                    key={item.id}
+                    icon={FEED[item.kind].icon}
+                    tone={FEED[item.kind].tone}
+                    title={item.text}
+                    description={item.meta}
+                    actions={item.time}
+                  />
                 ))}
-              </ol>
-              <Link to="/notifications" className={css.more}>
-                Toutes les notifications →
-              </Link>
-            </section>
+              </ListeElements>
+            </Carte>
           </div>
           {!compact && figures}
           <div className={css.pair}>
             <MonthlyChart data={data} />
-            <section aria-labelledby="balance-titre" className={css.card}>
-              <div className={css.head}>
-                <div className={css.heading}>
-                  <h2 id="balance-titre">Balance âgée</h2>
-                  <span className={css.sub}>Encours de {formatCents(data.outstanding, { decimals: 'never' })} par ancienneté</span>
-                </div>
-              </div>
-              <div className={css.body}>
-                <Repartition
-                  variant="bar"
-                  label="Encours par ancienneté"
-                  data={data.aging.map((item, index) => ({ name: item.label, value: item.amount, color: AGES[index] ?? AGES.at(-1)! }))}
-                  // Two buckets of the same amount have the same share: the share of a value is that of its bucket.
-                  valueFormatter={(value) =>
-                    `${formatCents(value, { decimals: 'never' })} (${data.aging.find((item) => item.amount === value)?.percent ?? 0}\u00a0%)`
-                  }
-                />
-              </div>
-            </section>
+            <Carte region fill title="Balance âgée" description={`Encours de ${formatCents(data.outstanding, { decimals: 'never' })} par ancienneté`}>
+              <Repartition
+                variant="bar"
+                label="Encours par ancienneté"
+                data={data.aging.map((item, index) => ({ name: item.label, value: item.amount, color: AGES[index] ?? AGES.at(-1)! }))}
+                // Two buckets of the same amount have the same share: the share of a value is that of its bucket.
+                valueFormatter={(value) =>
+                  `${formatCents(value, { decimals: 'never' })} (${data.aging.find((item) => item.amount === value)?.percent ?? 0}\u00a0%)`
+                }
+              />
+            </Carte>
           </div>
-          <section aria-labelledby="mandants-titre" className={css.card}>
-            <div className={css.head}>
-              <div className={css.heading}>
-                <h2 id="mandants-titre">Encours par créancier</h2>
-                <span className={css.sub}>Part de chacun dans l’encours de {formatCents(data.outstanding, { decimals: 'never' })}</span>
-              </div>
-              <Link to="/creanciers">Tous les créanciers →</Link>
-            </div>
+          <Carte
+            region
+            padding="none"
+            title="Encours par créancier"
+            description={`Part de chacun dans l’encours de ${formatCents(data.outstanding, { decimals: 'never' })}`}
+            actionLabel="Tous les créanciers →"
+            actionVariant="link"
+            actionHref="/creanciers"
+          >
             <Tableau
               caption="Encours par créancier"
               opens="name"
@@ -362,59 +363,60 @@ export function DashboardPage() {
                 },
               ]}
             />
-          </section>
+          </Carte>
           <div className={css.pair}>
-            <section aria-labelledby="top-titre" className={css.card}>
-              <div className={css.head}>
-                <h2 id="top-titre">Principaux débiteurs</h2>
-                <Link to="/debiteurs">Tous →</Link>
-              </div>
-              <ul className={css.list}>
+            <Carte region fill padding="none" title="Principaux débiteurs" actionLabel="Tous →" actionVariant="link" actionHref="/debiteurs">
+              <ListeElements>
                 {data.topDebtors.map((item) => (
-                  <li key={item.id}>
-                    <Link to={`/debiteurs/${item.id}`} className={css.debtor}>
-                      <span className={css.text}>
-                        <span className={css.strong}>{companyName(item.name)}</span>
-                        {/* Three lines (22/12/2026): the name, the creditor, the SIRET. */}
-                        <span className={css.meta}>{companyName(item.creditor)}</span>
-                        <span className={css.meta}>
-                          SIRET <Identifiant value={siretText(item.siret)} />
-                        </span>
-                      </span>
+                  <ElementListe
+                    key={item.id}
+                    href={`/debiteurs/${item.id}`}
+                    title={companyName(item.name)}
+                    // Three lines (22/12/2026): the name, the creditor, the SIRET.
+                    description={[
+                      companyName(item.creditor),
+                      <Fragment key="siret">
+                        SIRET <Identifiant value={siretText(item.siret)} />
+                      </Fragment>,
+                    ]}
+                    actions={
                       <span className={css.amount}>
                         <strong>{formatCents(item.amount, { decimals: 'never' })}</strong>
                         <Badge label={`${item.statusLabel} · ${item.daysLate} j`} tone={STATUS_TONE[item.status]} />
                       </span>
-                    </Link>
-                  </li>
+                    }
+                  />
                 ))}
-              </ul>
-            </section>
+              </ListeElements>
+            </Carte>
             {data.scope !== 'PERSONAL' && (
-              <section aria-labelledby="team-titre" className={css.card}>
-                <div className={css.head}>
-                  <h2 id="team-titre">Équipe aujourd&apos;hui</h2>
-                  <Link to="/rapports?onglet=equipe">Suivi détaillé →</Link>
-                </div>
-                <ul className={css.team}>
+              <Carte
+                region
+                fill
+                padding="none"
+                title="Équipe aujourd'hui"
+                actionLabel="Suivi détaillé →"
+                actionVariant="link"
+                actionHref="/rapports?onglet=equipe"
+              >
+                <ListeElements>
                   {data.team.map((item) => (
-                    <li key={item.id}>
-                      <Avatar title={fullName(item.name)} size={32} presence={PRESENCE[item.presence]} />
-                      <span className={css.text}>
-                        <span className={css.teamRow}>
-                          <span>{fullName(item.name)}</span>
-                          <span className={css.hint}>{item.calls === null ? 'En congé' : `${item.calls} / ${item.target}`}</span>
-                        </span>
+                    <ElementListe
+                      key={item.id}
+                      media={<Avatar title={fullName(item.name)} size={32} presence={PRESENCE[item.presence]} />}
+                      title={fullName(item.name)}
+                      description={
                         <Progression
                           value={item.calls === null ? 0 : (item.calls / item.target) * 100}
                           tone={item.calls !== null && item.calls / item.target >= 0.75 ? 'success' : 'marine'}
                           label={`Appels de ${fullName(item.name)}`}
                         />
-                      </span>
-                    </li>
+                      }
+                      actions={item.calls === null ? 'En congé' : `${item.calls} / ${item.target}`}
+                    />
                   ))}
-                </ul>
-              </section>
+                </ListeElements>
+              </Carte>
             )}
           </div>
         </div>
@@ -429,26 +431,23 @@ function MonthlyChart({ data }: { data: Dashboard }) {
   // Without a goal in the settings, none is drawn (question 97).
   const ratio = last && data.monthlyTarget ? Math.round((last.amount / data.monthlyTarget) * 100) : null;
   return (
-    <section aria-labelledby="mois-titre" className={css.card}>
-      <div className={css.head}>
-        <div className={css.heading}>
-          <h2 id="mois-titre">Montants recouvrés</h2>
-          <span className={css.sub}>
-            6 derniers mois{data.monthlyTarget ? ` · objectif mensuel ${formatCents(data.monthlyTarget, { decimals: 'never' })}` : ''}
-          </span>
-        </div>
-        {ratio !== null && (
+    <Carte
+      region
+      fill
+      title="Montants recouvrés"
+      description={`6 derniers mois${data.monthlyTarget ? ` · objectif mensuel ${formatCents(data.monthlyTarget, { decimals: 'never' })}` : ''}`}
+      tools={
+        ratio !== null && (
           // Beyond the goal, the arc goes on and a line marks where it was reached.
           <Jauge value={ratio} max={Math.max(100, ratio)} target={ratio > 100 ? 100 : undefined} label={`Objectif mensuel atteint à ${ratio} %`}>
             <span className={css.target}>
               {last?.label} : {ratio} % de l&apos;objectif
             </span>
           </Jauge>
-        )}
-      </div>
-      <div className={css.body}>
-        <HistogrammeMensuel label="Recouvré par mois" data={data.months} target={data.monthlyTarget} valueFormatter={thousands} />
-      </div>
-    </section>
+        )
+      }
+    >
+      <HistogrammeMensuel label="Recouvré par mois" data={data.months} target={data.monthlyTarget} valueFormatter={thousands} />
+    </Carte>
   );
 }

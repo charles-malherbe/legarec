@@ -17,6 +17,8 @@ import {
   DepotFichiers,
   Droit,
   Embleme,
+  ElementListe,
+  ListeElements,
   EtatListe,
   FilMessages,
   HistogrammeGroupe,
@@ -92,7 +94,7 @@ export function LibraryPage() {
         description="En développement seulement"
         status={{ label: 'À jour', tone: 'success' }}
         stats={[
-          { label: 'Composants', value: '36' },
+          { label: 'Composants', value: '37' },
           { label: 'Erreurs axe', value: '0', tone: 'success' },
         ]}
         actions={[{ label: 'Action principale', primary: true, onPress: () => toast({ message: 'Action effectuée.', undo: () => undefined }) }]}
@@ -239,6 +241,19 @@ export function LibraryPage() {
             ]}
           />
         </div>
+      </Carte>
+      <Carte title="ListeElements" description="Une ligne par chose à lire ou à faire : icône, titre, détail, actions" padding="none">
+        <ListeElements>
+          <ElementListe
+            unread
+            icon="euro"
+            tone="success"
+            title="Virement reçu"
+            description="Paiement · 11:07"
+            actions={<Bouton size="sm" variant="secondary" label="Rapprocher" />}
+          />
+          <ElementListe done icon="phone" tone="marine" title="Rappeler le débiteur" description="Fait ce matin" actions="09:51" />
+        </ListeElements>
       </Carte>
       <Carte title="Pastille" description="Un statut en pastille colorée, une couleur par type (statuts des factures)">
         <div className={layout.stack}>

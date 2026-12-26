@@ -73,8 +73,8 @@ export interface ChiffresClesProps {
 /** The row of key figures of a page header, drawn on its own where a page places it lower (the dashboard, 14/12/2026). */
 export function ChiffresCles({ label, stats, loading, size }: ChiffresClesProps) {
   return (
-    <LigneChiffres label={label} className={css.frame}>
-      <div className={css.stats}>
+    <LigneChiffres label={label} cards>
+      <div>
         {stats.map((stat) => (
           <Indicateur key={stat.label} {...stat} size={stat.size ?? size} variant="cell" loading={loading} />
         ))}
