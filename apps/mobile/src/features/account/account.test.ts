@@ -38,7 +38,14 @@ describe('activity', () => {
 });
 
 describe('vault', () => {
-  const entry = { id: 'v1', name: 'Impôts', site: 'https://www.impots.gouv.fr/accueil', login: 'cabinet', updatedOn: '2026-12-24T09:00:00.000Z' };
+  const entry = {
+    id: 'v1',
+    kind: 'LOGIN' as const,
+    name: 'Impôts',
+    site: 'https://www.impots.gouv.fr/accueil',
+    login: 'cabinet',
+    updatedOn: '2026-12-24T09:00:00.000Z',
+  };
   it('finds an entry by its name, its address or its login, without the accents', () => {
     for (const query of ['', 'impots', ' IMPÔTS ', 'gouv', 'Cabinet']) expect(foundIn([entry], query)).toEqual([entry]);
     expect(foundIn([entry], 'infogreffe')).toEqual([]);
@@ -52,6 +59,15 @@ describe('vault', () => {
     });
     expect(Object.keys(checkedEntry({ ...EMPTY, site: 'https://a:b@exemple.fr' }).errors ?? {}).sort()).toEqual(['name', 'password', 'site']);
   });
+  it('keeps a note without a password, and nothing of what was typed before', () => {
+    expect(checkedEntry({ ...EMPTY, kind: 'NOTE', name: 'Alarme', login: 'moi', password: 'oublié', note: 'Un texte' }).body).toMatchObject({
+      kind: 'NOTE',
+      login: '',
+      password: '',
+      note: 'Un texte',
+    });
+    expect(Object.keys(checkedEntry({ ...EMPTY, kind: 'NOTE', name: 'Alarme' }).errors ?? {})).toEqual(['note']);
+  });
   it('asks once more for a password whose answer was lost, and only then', async () => {
     const lost = vi.fn().mockRejectedValueOnce(new ApiError(409, null)).mockResolvedValue('secret');
     await expect(opened(lost)).resolves.toBe('secret');
@@ -61,7 +77,7 @@ describe('vault', () => {
     expect(refused).toHaveBeenCalledTimes(1);
   });
   it('says why nothing was kept', () => {
-    expect(vaultFailure(new ApiError(409, { code: 'VAULT_FULL' }))).toContain('300 accès au plus');
+    expect(vaultFailure(new ApiError(409, { code: 'VAULT_FULL' }))).toContain('300 éléments au plus');
     expect(vaultFailure(new ApiError(404, null))).toBe(GONE);
     expect(vaultFailure(new Error('network'))).toContain('ne répond pas');
   });

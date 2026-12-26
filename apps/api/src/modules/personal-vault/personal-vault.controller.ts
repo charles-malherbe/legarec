@@ -16,12 +16,13 @@ import { Vault } from '../vault/vault';
 
 const bodies = REQUEST_BODIES.staff;
 const TABLE = 'personal_vault_entries';
-type Details = Pick<VaultEntryBody, 'name' | 'site' | 'login'>;
+/** The lines written before the kinds (26/12/2026) name none: they are sign-ins. */
+type Details = Pick<VaultEntryBody, 'name' | 'site' | 'login' | 'kind'>;
 const me = () => (currentActor() as StaffActor).userId;
 const french = new Intl.Collator('fr', { sensitivity: 'base', numeric: true });
 
 /**
- * Mon compte › Coffre (24/12/2026): the sign-ins of the sites a member of the team uses. The policies of the table give each
+ * Mon compte › Coffre (24/12/2026): the sign-ins, codes and notes a member of the team keeps. The policies of the table give each
  * one their own lines alone, whatever the role. The list never holds a password; one is opened at a time, after a proof of
  * identity, and the audit log says that it was, never which site nor what.
  */
@@ -39,11 +40,10 @@ export class PersonalVaultController {
   @ApiOkResponse({ standardSchema: vaultEntries })
   async list(): Promise<z.infer<typeof vaultEntries>> {
     const found = await this.database.tx.$queryRaw<{ id: string; details_cipher: Uint8Array; updated_at: Date }[]>`SELECT * FROM app.my_vault()`;
-    const items = found.map(({ id, details_cipher: cipher, updated_at: updatedAt }) => ({
-      id,
-      ...(JSON.parse(this.vault.openFor({ table: TABLE, id, column: 'details_cipher' }, cipher)) as Details),
-      updatedOn: updatedAt.toISOString(),
-    }));
+    const items = found.map(({ id, details_cipher: cipher, updated_at: updatedAt }) => {
+      const { kind = 'LOGIN', name, site, login } = this.details(id, cipher);
+      return { id, kind, name, site, login, updatedOn: updatedAt.toISOString() };
+    });
     return { items: items.sort((one, other) => french.compare(one.name, other.name)) };
   }
 
@@ -63,9 +63,10 @@ export class PersonalVaultController {
   @HttpCode(204)
   @ApiNoContentResponse()
   async change(@Param('id') id: string, @Body({ schema: bodies['PUT /account/vault/:id'] }) body: VaultEntryBody): Promise<void> {
+    const kind = body.kind ?? (await this.kindOf(id));
     const { count } = await this.database.tx.personalVaultEntry.updateMany({
       where: { id, userId: me() },
-      data: { ...this.seal(id, body), updatedAt: new Date() },
+      data: { ...this.seal(id, { ...body, kind }), updatedAt: new Date() },
     });
     if (!count) throw notFound();
     await this.log('VAULT_ENTRY_CHANGED', id);
@@ -92,8 +93,18 @@ export class PersonalVaultController {
     await this.log('VAULT_ENTRY_REMOVED', id);
   }
 
-  private seal(id: string, { name, site, login, password, note }: VaultEntryBody) {
-    const details: Details = { name, site, login };
+  /** What the entry already is, for an application that does not know the kinds: changed there, a note stays a note. */
+  private async kindOf(id: string) {
+    const [found] = await this.database.tx.$queryRaw<{ cipher: Uint8Array }[]>`SELECT details_cipher AS cipher FROM app.my_vault() WHERE id = ${id}::uuid`;
+    return found && this.details(id, found.cipher).kind;
+  }
+
+  private details(id: string, cipher: Uint8Array) {
+    return JSON.parse(this.vault.openFor({ table: TABLE, id, column: 'details_cipher' }, cipher)) as Details;
+  }
+
+  private seal(id: string, { kind = 'LOGIN', name, site, login, password, note }: VaultEntryBody) {
+    const details: Details = { kind, name, site, login };
     const secret: VaultSecretValue = { password, note };
     return {
       detailsCipher: new Uint8Array(this.vault.sealFor({ table: TABLE, id, column: 'details_cipher' }, JSON.stringify(details))),

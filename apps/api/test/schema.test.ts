@@ -296,7 +296,7 @@ describe('rights of the roles inside', () => {
       'email_subject_asks SELECT (asked_by, case_id, created_at, id)',
       'sealed_letters SELECT (case_id, created_at, creditor_id, document_id, id)',
       // The proof of a signature (question 449), never the digest of a code.
-      'plan_signatures SELECT (case_id, code_channel, code_destination_masked, consent_text, consent_version, creditor_id, document_id, document_sha256, id, ip, plan_id, seal, signed_at, signed_document_id, signer_name, user_agent)',
+      'plan_signatures SELECT (case_id, code_channel, code_destination_masked, consent_text, consent_version, creditor_id, document_id, document_sha256, id, ip, plan_id, seal, signed_at, signed_document_id, signer_name, signer_phone, user_agent)',
       'support_tickets SELECT (created_at, id, message, number, status, subject, user_id)',
       'users SELECT (absent_from, absent_until, anonymized_at, auto_reply, created_at, creditor_id, daily_summary, density, disabled_at, email, extension, first_name, id, invited_at, last_name, last_seen_at, login, menu_closed_groups, menu_collapsed, password_changed_at, quiet_hours, role, status, substitute_id, theme, two_factor_required)',
       // One's own line: never the role, the address, the status nor the credentials.
@@ -467,7 +467,7 @@ describe('rights of the roles inside', () => {
       // The code of a signature, drawn when it leaves (question 449); the signed PDF, written once.
       'plan_signature_codes SELECT (case_id, channel, closed_at, code_hmac, contact_id, creditor_id, expires_at, id, plan_id, sent_at, used_at)',
       'plan_signature_codes UPDATE (code_hmac, sent_at)',
-      'plan_signatures SELECT (case_id, code_channel, code_destination_masked, consent_text, consent_version, creditor_id, document_id, document_sha256, id, ip, plan_id, seal, signed_at, signed_document_id, signer_name, user_agent)',
+      'plan_signatures SELECT (case_id, code_channel, code_destination_masked, consent_text, consent_version, creditor_id, document_id, document_sha256, id, ip, plan_id, seal, signed_at, signed_document_id, signer_name, signer_phone, user_agent)',
       'plan_signatures UPDATE (signed_document_id)',
       // The links leave with the e-mails that it sends, and are kept nowhere.
       'auth_tokens INSERT (expires_at, purpose, token_hash, user_id)',
@@ -994,7 +994,7 @@ describe('rights of the roles inside', () => {
       'plan_signature_codes INSERT (case_id, channel, contact_id, creditor_id, destination_masked, expires_at, plan_id)',
       'plan_signature_codes SELECT (*)',
       'plan_signature_codes UPDATE (attempts, closed_at, used_at, verified_at)',
-      'plan_signatures INSERT (case_id, code_channel, code_destination_masked, consent_text, consent_version, creditor_id, document_id, document_sha256, ip, plan_id, signer_name, user_agent)',
+      'plan_signatures INSERT (case_id, code_channel, code_destination_masked, consent_text, consent_version, creditor_id, document_id, document_sha256, ip, plan_id, signer_name, signer_phone, user_agent)',
       'plan_signatures SELECT (*)',
       'plan_signatures UPDATE (seal)',
       'conversations INSERT (case_id, counterpart, counterpart_name, creditor_id, id, kind, mailbox_id, subject, unread)',

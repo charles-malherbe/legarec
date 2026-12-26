@@ -39,9 +39,10 @@ export class PlanSignatureProofs {
         document_sha256: string;
         seal: Uint8Array | null;
         signed_document_id: string | null;
+        signer_phone: string | null;
       }[]
     >`SELECT s.id, s.plan_id, s.case_id, s.creditor_id, s.signer_name, s.signed_at, host(s.ip) AS ip, s.user_agent, s.code_channel,
-        s.code_destination_masked, s.consent_text, s.consent_version, s.document_id, s.document_sha256, s.seal, s.signed_document_id
+        s.code_destination_masked, s.consent_text, s.consent_version, s.document_id, s.document_sha256, s.seal, s.signed_document_id, s.signer_phone
       FROM plan_signatures s WHERE s.plan_id = ${planId}::uuid`;
     if (!row) throw notFound();
     const facts = {
@@ -58,6 +59,7 @@ export class PlanSignatureProofs {
       consentText: row.consent_text,
       consentVersion: row.consent_version,
       documentSha256: row.document_sha256,
+      signerPhone: row.signer_phone,
     };
     const document = await tx.document.findFirst({ where: { id: row.document_id, purgedAt: null }, select: { storageKey: true } });
     let documentValid = false;
@@ -79,6 +81,7 @@ export class PlanSignatureProofs {
       userAgent: row.user_agent,
       channel: row.code_channel === 'SMS' ? 'SMS' : 'EMAIL',
       destination: row.code_destination_masked,
+      phone: row.signer_phone,
       consentText: row.consent_text,
       consentVersion: row.consent_version,
       documentSha256: row.document_sha256,

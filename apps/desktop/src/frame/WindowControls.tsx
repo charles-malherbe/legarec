@@ -7,15 +7,16 @@ type Place = [number, number, number, number];
 
 /**
  * The buttons of the window on Windows, above everything, the sign-in page and a dialog included: a window can always be
- * moved, reduced and closed. macOS draws its own, on the left.
+ * reduced and closed. macOS draws its own, on the left. `whole`: the main window, which has one size, all of the screen
+ * (26/12/2026, request of the user): nothing to move nor to enlarge.
  */
-export function WindowControls({ mac }: { mac: boolean }) {
+export function WindowControls({ mac, whole = false }: { mac: boolean; whole?: boolean }) {
   const [maximized, setMaximized] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   // On Windows 11, a window of the system lies over « Agrandir » (snap.rs): it says what the mouse does there.
   const [mouse, setMouse] = useState('');
   useEffect(() => {
-    if (mac) return;
+    if (mac || whole) return;
     const read = () => {
       void appWindow().isMaximized().then(setMaximized);
       const place = button.current?.getBoundingClientRect();
@@ -33,26 +34,28 @@ export function WindowControls({ mac }: { mac: boolean }) {
       sized.disconnect();
       stop();
     };
-  }, [mac]);
+  }, [mac, whole]);
   return (
     <div className={css.root} data-mac={mac || undefined}>
-      <div data-tauri-drag-region className={css.strip} />
+      {!whole && <div data-tauri-drag-region className={css.strip} />}
       {!mac && (
         <div role="group" aria-label="Fenêtre" className={css.buttons}>
           {/* Out of the way of the keyboard, as in every window: Alt + Espace, Alt + F4. */}
           <button type="button" tabIndex={-1} aria-label="Réduire" onClick={() => void appWindow().minimize()}>
             <Icone icon="minus" size={14} />
           </button>
-          <button
-            ref={button}
-            data-mouse={mouse || undefined}
-            type="button"
-            tabIndex={-1}
-            aria-label={maximized ? 'Restaurer' : 'Agrandir'}
-            onClick={() => void appWindow().toggleMaximize()}
-          >
-            <Icone icon={maximized ? 'window-restore' : 'window-maximize'} size={13} />
-          </button>
+          {!whole && (
+            <button
+              ref={button}
+              data-mouse={mouse || undefined}
+              type="button"
+              tabIndex={-1}
+              aria-label={maximized ? 'Restaurer' : 'Agrandir'}
+              onClick={() => void appWindow().toggleMaximize()}
+            >
+              <Icone icon={maximized ? 'window-restore' : 'window-maximize'} size={13} />
+            </button>
+          )}
           <button type="button" tabIndex={-1} aria-label="Fermer" data-close onClick={() => void appWindow().close()}>
             <Icone icon="x" size={15} />
           </button>

@@ -51,9 +51,9 @@
     padding-left: 128px;
   }
 }
-/* Before the three buttons of Windows. */
+/* Before « Réduire » and « Fermer », on Windows. */
 .root:not([data-mac]) > :global([data-desktop]) header {
-  padding-right: 138px;
+  padding-right: 92px;
 }
 .body {
   display: flex;

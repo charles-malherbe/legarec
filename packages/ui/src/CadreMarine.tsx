@@ -51,18 +51,16 @@ function Horloge() {
 /**
  * The navy of the firm all around a card (14/12/2026, the lock screen; 25/12/2026, the sign-in screens of the desktop
  * application): one column in the middle, the brand over the card (26/12/2026). With `clock`, the lock screen: the time and the
- * date between them, in large when the window is high enough, else beside the brand. In the
- * application, the window is moved by any empty place of it, as by a title bar.
+ * date between them, in large when the window is high enough, else beside the brand.
  */
 export function CadreMarine({ children, clock }: { children: ReactNode; clock?: boolean }) {
   const native = !!nativeHost();
-  const drag = { 'data-tauri-drag-region': native ? '' : undefined };
   return (
-    <div data-brand data-application={native || undefined} data-clock={clock || undefined} {...drag} className={css.root}>
-      <header className={css.side} data-dark {...drag}>
+    <div data-brand data-application={native || undefined} data-clock={clock || undefined} className={css.root}>
+      <header className={css.side} data-dark>
         <Marque size="lg" />
         {clock && (
-          <div className={css.moment} {...drag}>
+          <div className={css.moment}>
             <Horloge />
           </div>
         )}

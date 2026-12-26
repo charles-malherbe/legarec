@@ -384,7 +384,7 @@ describe('payment plans', () => {
     const shown = planSimulation.parse((await call('officerA', 'GET', `/payment-plans/simulation/${id}`)).body);
     expect(shown).toMatchObject({ balance: 100_050, ownedByDirector: false });
     expect((await call('officerA', 'POST', '/payment-plans', { caseId: id, months: 3, method: 'TRANSFER', expected: 99_000 })).status).toBe(409);
-    expect((await call('officerA', 'POST', '/payment-plans', { caseId: id, months: 3, method: 'TRANSFER', expected: 100_050 })).status).toBe(204);
+    expect((await call('officerA', 'POST', '/payment-plans', { caseId: id, months: 3, method: 'TRANSFER', expected: 100_050 })).status).toBe(200);
     expect((await call('officerA', 'POST', '/payment-plans', { caseId: id, months: 3, method: 'TRANSFER', expected: 100_050 })).status).toBe(409);
     const plan = (await plans('officerA')).plans.find((item) => item.caseId === id)!;
     expect(plan).toMatchObject({ state: 'WAITING_DEBTOR', total: 100_050, canAct: true });
@@ -396,7 +396,7 @@ describe('payment plans', () => {
 
   it('is in default once an installment stays unpaid beyond the tolerance of 8 days, never « late » (17/12/2026)', async () => {
     const id = await makeCase(test.s.officerA, [90_000], 'INDIVIDUAL');
-    expect((await call('officerA', 'POST', '/payment-plans', { caseId: id, months: 3, method: 'TRANSFER', expected: 90_000 })).status).toBe(204);
+    expect((await call('officerA', 'POST', '/payment-plans', { caseId: id, months: 3, method: 'TRANSFER', expected: 90_000 })).status).toBe(200);
     await rows("UPDATE payment_plans SET status = 'ACTIVE' WHERE case_id = $1", [id]);
     expect((await plans('officerA')).plans.find((item) => item.caseId === id)?.state).toBe('ON_TRACK');
     const before = (await plans('officerA')).stats.defaults;
@@ -424,7 +424,7 @@ describe('payment plans', () => {
 
   it('a long plan waits for the manager, who is the only one to decide, then for the creditor', async () => {
     const id = await makeCase(test.s.officerA, [100_000], 'INDIVIDUAL');
-    expect((await call('officerA', 'POST', '/payment-plans', { caseId: id, months: 8, method: 'CHEQUE', expected: 100_000 })).status).toBe(204);
+    expect((await call('officerA', 'POST', '/payment-plans', { caseId: id, months: 8, method: 'CHEQUE', expected: 100_000 })).status).toBe(200);
     expect((await plans('officerA')).requests).toEqual([]);
     const request = (await plans('manager')).requests.find((item) => item.debtor.startsWith('Débiteur'))!;
     expect(request).toMatchObject({ flag: 'Au-delà de 6 mois', version: 1 });
@@ -443,7 +443,7 @@ describe('payment plans', () => {
 
   it('a long plan on a case of the Director goes to the creditor at once', async () => {
     const id = await makeCase(test.s.director, [100_000], 'INDIVIDUAL');
-    expect((await call('director', 'POST', '/payment-plans', { caseId: id, months: 12, method: 'TRANSFER', expected: 100_000 })).status).toBe(204);
+    expect((await call('director', 'POST', '/payment-plans', { caseId: id, months: 12, method: 'TRANSFER', expected: 100_000 })).status).toBe(200);
     expect(await rows('SELECT status, owned_by_director FROM payment_plans WHERE case_id = $1', [id])).toEqual([
       { status: 'WAITING_CREDITOR', owned_by_director: true },
     ]);
@@ -515,7 +515,7 @@ describe('the Developer, in his own name (19/12/2026)', () => {
         balance: 90_000,
         ownedByDirector: false,
       });
-      expect((await call('developer', 'POST', '/payment-plans', { caseId: id, months: 3, method: 'TRANSFER', expected: 90_000 })).status).toBe(204);
+      expect((await call('developer', 'POST', '/payment-plans', { caseId: id, months: 3, method: 'TRANSFER', expected: 90_000 })).status).toBe(200);
       expect(await rows('SELECT status, requested_by, on_behalf_of_id FROM payment_plans WHERE case_id = $1', [id])).toEqual([
         { status: 'WAITING_DEBTOR', requested_by: test.s.developer, on_behalf_of_id: null },
       ]);
@@ -532,7 +532,7 @@ describe('the Developer, in his own name (19/12/2026)', () => {
     }
     // Above the threshold: the manager validates it (question 86), never the Developer who asked for it.
     const id = await makeCase(test.s.officerA, [100_000], 'INDIVIDUAL');
-    expect((await call('developer', 'POST', '/payment-plans', { caseId: id, months: 8, method: 'CHEQUE', expected: 100_000 })).status).toBe(204);
+    expect((await call('developer', 'POST', '/payment-plans', { caseId: id, months: 8, method: 'CHEQUE', expected: 100_000 })).status).toBe(200);
     const [plan] = await rows<{ id: string; status: string }>('SELECT id, status FROM payment_plans WHERE case_id = $1', [id]);
     expect(plan!.status).toBe('PENDING_MANAGER');
     expect((await plans('developer')).canValidate).toBe(false);
@@ -555,7 +555,7 @@ describe('the Developer, in his own name (19/12/2026)', () => {
       { id: received!.id, status: 'CASHED' },
       { id: recorded!.id, status: 'CASHED' },
     ]);
-    expect((await call('developer', 'POST', '/payment-plans', { caseId: theirs, months: 3, method: 'TRANSFER', expected: 98_000 })).status).toBe(204);
+    expect((await call('developer', 'POST', '/payment-plans', { caseId: theirs, months: 3, method: 'TRANSFER', expected: 98_000 })).status).toBe(200);
     expect(await rows('SELECT requested_by, on_behalf_of_id FROM payment_plans WHERE case_id = $1', [theirs])).toEqual([
       { requested_by: test.s.developer, on_behalf_of_id: null },
     ]);
@@ -607,7 +607,7 @@ describe('follow-up of the plans (17/12/2026)', () => {
     expect(
       (await call(officer ? 'officerA' : 'manager', 'POST', '/payment-plans', { caseId: id, months: count, method: 'TRANSFER', expected: count * 30_000 }))
         .status,
-    ).toBe(204);
+    ).toBe(200);
     await rows("UPDATE payment_plans SET status = 'ACTIVE' WHERE case_id = $1", [id]);
     await rows("UPDATE installments SET due_on = (now() AT TIME ZONE 'Europe/Paris')::date + $2::int + (number - 1) * 30 WHERE case_id = $1", [id, first]);
     await rows("UPDATE cases SET first_letter_reference = $2, first_letter_on = (now() AT TIME ZONE 'Europe/Paris')::date - 60 WHERE id = $1", [
@@ -644,7 +644,7 @@ describe('follow-up of the plans (17/12/2026)', () => {
     );
     const shown = planSimulation.parse((await call('officerA', 'GET', `/payment-plans/simulation/${made!.id}`)).body);
     expect(shown.thresholdMonths).toBe(3);
-    expect((await call('officerA', 'POST', '/payment-plans', { caseId: made!.id, months: 4, method: 'TRANSFER', expected: shown.balance })).status).toBe(204);
+    expect((await call('officerA', 'POST', '/payment-plans', { caseId: made!.id, months: 4, method: 'TRANSFER', expected: shown.balance })).status).toBe(200);
     expect(await rows('SELECT status, threshold_months FROM payment_plans WHERE case_id = $1', [made!.id])).toEqual([
       { status: 'PENDING_MANAGER', threshold_months: 3 },
     ]);
@@ -709,7 +709,7 @@ describe('follow-up of the plans (17/12/2026)', () => {
     expect(closed).toMatchObject({ state: 'CANCELLED', canDelete: false });
     expect((await call('officerA', 'POST', `/payment-plans/${closed.id}/deletion`, { version: closed.version })).status).toBe(409);
     const balance = planSimulation.parse((await call('officerA', 'GET', `/payment-plans/simulation/${id}`)).body).balance;
-    expect((await call('officerA', 'POST', '/payment-plans', { caseId: id, months: 4, method: 'CHEQUE', expected: balance })).status).toBe(204);
+    expect((await call('officerA', 'POST', '/payment-plans', { caseId: id, months: 4, method: 'CHEQUE', expected: balance })).status).toBe(200);
     const draft = (await listed()).find((item) => item.state === 'WAITING_DEBTOR')!;
     expect(draft.canDelete).toBe(true);
     // The Director reads it, and does not act on the case of someone else.
@@ -732,7 +732,7 @@ describe('follow-up of the plans (17/12/2026)', () => {
     const path = `/payment-plans/${plan.id}/revision`;
     expect((await call('director', 'POST', path, { months: 4, method: 'CHEQUE', expected: balance, version: plan.version })).status).toBe(403);
     expect((await call('officerA', 'POST', path, { months: 4, method: 'CHEQUE', expected: balance + 1, version: plan.version })).status).toBe(409);
-    expect((await call('officerA', 'POST', path, { months: 4, method: 'CHEQUE', expected: balance, version: plan.version })).status).toBe(204);
+    expect((await call('officerA', 'POST', path, { months: 4, method: 'CHEQUE', expected: balance, version: plan.version })).status).toBe(200);
     const after = await rows<{ id: string; status: string; replaces_id: string | null; months: number }>(
       'SELECT id, status, replaces_id, months FROM payment_plans WHERE case_id = $1 ORDER BY created_at',
       [id],
@@ -743,13 +743,13 @@ describe('follow-up of the plans (17/12/2026)', () => {
     ]);
     const listed = (await plans('officerA')).plans.filter((item) => item.caseId === id);
     expect(listed).toHaveLength(1);
-    expect(listed[0]).toMatchObject({ state: 'WAITING_DEBTOR', replacesOn: today, expiresOn: addDays(today, 15) });
+    expect(listed[0]).toMatchObject({ state: 'WAITING_DEBTOR', replacesOn: today, expiresOn: addDays(today, 5) });
     // Beyond the months of the mandate, the new version waits for the manager, as any plan.
     const again = listed[0]!;
     expect(
       (await call('officerA', 'POST', `/payment-plans/${again.id}/revision`, { months: 8, method: 'CHEQUE', expected: balance, version: again.version }))
         .status,
-    ).toBe(204);
+    ).toBe(200);
     expect(await statusOf(id)).toBe('PENDING_MANAGER');
   });
 
@@ -775,24 +775,24 @@ describe('follow-up of the plans (17/12/2026)', () => {
     expect((await plans('officerA')).plans.find((item) => item.caseId === id)?.state).toBe('DONE');
   });
 
-  it('a plan proposed and not signed within 15 days expires, the officer is told, and another plan may be asked', async () => {
+  it('a plan proposed and not signed within 5 days expires (26/12/2026; 15 before), the officer is told, and another plan may be asked', async () => {
     const id = await makeCase(test.s.officerA, [60_000], 'INDIVIDUAL');
-    expect((await call('officerA', 'POST', '/payment-plans', { caseId: id, months: 2, method: 'TRANSFER', expected: 60_000 })).status).toBe(204);
-    // By the calendar of Paris, as the application counts: across a change of hour, 15 times 24 hours may be 16 days ago.
+    expect((await call('officerA', 'POST', '/payment-plans', { caseId: id, months: 2, method: 'TRANSFER', expected: 60_000 })).status).toBe(200);
+    // By the calendar of Paris, as the application counts: across a change of hour, 5 times 24 hours may be 6 days ago.
     const proposed = (days: number) =>
       rows(
         "UPDATE payment_plans SET proposed_at = (now() AT TIME ZONE 'Europe/Paris' - make_interval(days => $2)) AT TIME ZONE 'Europe/Paris' WHERE case_id = $1",
         [id, days],
       );
-    await proposed(15);
+    await proposed(5);
     await follow();
     expect(await statusOf(id)).toBe('WAITING_DEBTOR');
-    await proposed(16);
+    await proposed(6);
     await follow();
     expect(await statusOf(id)).toBe('EXPIRED');
     expect(await rows("SELECT user_id FROM notifications WHERE case_id = $1 AND kind = 'PLAN_EXPIRED'", [id])).toEqual([{ user_id: test.s.officerA }]);
     expect(JSON.stringify((await call('officerA', 'GET', '/notifications')).body)).toContain('a expiré sans signature');
-    expect((await call('officerA', 'POST', '/payment-plans', { caseId: id, months: 2, method: 'TRANSFER', expected: 60_000 })).status).toBe(204);
+    expect((await call('officerA', 'POST', '/payment-plans', { caseId: id, months: 2, method: 'TRANSFER', expected: 60_000 })).status).toBe(200);
   });
 
   it('reminds each installment once, before its date, then tells it unpaid the day after; never twice, never during a maintenance', async () => {
@@ -828,7 +828,7 @@ describe('follow-up of the plans (17/12/2026)', () => {
     const disputed = await running(2);
     await rows("UPDATE cases SET status = 'DISPUTE' WHERE id = $1", [disputed]);
     const waiting = await makeCase(test.s.officerA, [60_000], 'INDIVIDUAL');
-    expect((await call('officerA', 'POST', '/payment-plans', { caseId: waiting, months: 2, method: 'TRANSFER', expected: 60_000 })).status).toBe(204);
+    expect((await call('officerA', 'POST', '/payment-plans', { caseId: waiting, months: 2, method: 'TRANSFER', expected: 60_000 })).status).toBe(200);
     await rows("UPDATE installments SET due_on = (now() AT TIME ZONE 'Europe/Paris')::date + 2 + (number - 1) * 30 WHERE case_id = $1", [waiting]);
     await follow();
     expect(await sendingsOf(disputed)).toEqual([]);

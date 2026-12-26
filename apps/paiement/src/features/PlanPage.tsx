@@ -147,7 +147,7 @@ const signedText = (iso: string) => {
   return `${formatDate(iso.slice(0, 10))} à ${time}`;
 };
 const ERRORS: Record<string, string> = {
-  CODE_CLOSED: 'Ce code est désactivé après 5 essais. Demandez un nouveau code.',
+  CODE_CLOSED: 'Ce code est désactivé après 10 essais. Demandez un nouveau code.',
   NO_CODE: 'Ce code a expiré ou a déjà servi. Demandez un nouveau code.',
   NO_CONTACT: 'Aucune coordonnée ne permet de vous envoyer un code par ce moyen.',
   TOO_MANY: 'Trop de codes demandés : réessayez dans une heure ou appelez le cabinet.',

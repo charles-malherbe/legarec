@@ -114,7 +114,7 @@ export const planAcceptance = z.object({
 export const PLAN_CONSENT = { text: 'J’ai lu l’échéancier et j’accepte de le respecter.', version: '2026-12-12' } as const;
 /** How long a code of signature holds, and how many wrong tries close it. */
 export const PLAN_CODE_MINUTES = 10;
-export const PLAN_CODE_TRIES = 5;
+export const PLAN_CODE_TRIES = 10;
 /** « Recevoir un code de signature »: by SMS or by e-mail, to a contact the case already knows. */
 export const planSignatureCode = z.object({ channel: signatureChannel });
 export const planSignatureCodeSent = z.object({ destination: z.string(), minutes: z.number().int() });

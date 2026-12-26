@@ -5,6 +5,7 @@ import { useState } from 'react';
 import layout from '@legarec/ui/layout.module.css';
 import { matches } from '../../shared/listState';
 import { mergeFieldsText, WRITING_RULES, WRITTEN_FIELDS } from './mergeFieldsText';
+import css from './Templates.module.css';
 
 export function MergeFieldsPage() {
   const [query, setQuery] = useState('');
@@ -40,7 +41,7 @@ export function MergeFieldsPage() {
             rows={rows.filter((item) => item.group === group)}
             rowId={(row) => row.code}
             columns={[
-              { key: 'code', label: 'Champ', width: '26%', render: (row) => <code>{`{{${row.code}}}`}</code> },
+              { key: 'code', label: 'Champ', width: '26%', render: (row) => <code className={css.fieldCode}>{`{{${row.code}}}`}</code> },
               { key: 'label', label: 'Description', width: '34%', render: (row) => row.label },
               // An amount of the example as the firm writes it (« Séparateur des centimes », 14/12/2026).
               { key: 'example', label: 'Exemple', width: '20%', render: (row) => <TexteIdentifiants text={withCentsMark(row.example)} /> },
