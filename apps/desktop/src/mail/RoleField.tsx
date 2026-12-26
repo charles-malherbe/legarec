@@ -1,9 +1,10 @@
+import { ROLE_LABELS } from '@legarec/contracts';
 import { Champ } from '@legarec/ui';
 import { useState } from 'react';
 import css from './OwnMailbox.module.css';
 
-/** The usual functions in a company (26/12/2026, request of the user), as they are written in a signature. */
-const ROLES = [
+/** The usual functions in a company (26/12/2026, request of the user) and those of the firm, as they are written in a signature. */
+const USUAL = [
   'Assistant de direction',
   'Assistante de direction',
   'Associé',
@@ -36,6 +37,7 @@ const ROLES = [
   'Technicien',
   'Technicienne',
 ];
+const ROLES = [...new Set([...USUAL, ...Object.values(ROLE_LABELS)])].sort((a, b) => a.localeCompare(b, 'fr'));
 const OTHER = 'autre';
 
 /** « Fonction »: chosen in a list, or written when it is not there. */
