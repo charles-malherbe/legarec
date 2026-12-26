@@ -25,6 +25,7 @@ import { CreditorScopeProvider } from './creditorScope';
 import { ready } from './features';
 import { lazyPage } from './lazyPage';
 import { SoonPage } from '../features/soon/SoonPage';
+import { Ouverture } from './Ouverture';
 import { CurrentUser, isLocked, SESSION_KEY, useSession, useSessionEnd, useUnlock } from './session';
 import { Shell } from './Shell';
 
@@ -68,7 +69,7 @@ function RequireSession() {
   const client = useQueryClient();
   const { unlock, signOut } = useUnlock();
   useSessionEnd();
-  if (isPending) return null;
+  if (isPending) return <Ouverture />;
   // A single answer that fails changes nothing: what is on screen stays. Without any answer yet, the page says that the
   // service does not answer (14/12/2026); the session is asked again every 10 seconds, and « Réessayer » asks at once.
   if (data === undefined) return <PageErreur portal="espace" kind="session" reference={referenceErreur(error)} onRetry={() => void refetch()} />;

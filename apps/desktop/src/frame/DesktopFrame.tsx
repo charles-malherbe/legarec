@@ -164,7 +164,7 @@ export function DesktopFrame({ sidebar, topbar, density, children }: FrameProps)
   useLockWithComputer(topbar.onLock);
   useSavedFiles();
   const lead = (
-    <span data-dark data-tauri-drag-region="deep" className={css.brand} data-mac={mac || undefined}>
+    <span data-dark className={css.brand} data-mac={mac || undefined}>
       <Initiale size="lg" />
     </span>
   );

@@ -641,7 +641,7 @@ describe('case file', () => {
     openAs('cl', '/debiteurs/demo');
     const contacts = await screen.findByRole('group', { name: 'Contacts du débiteur' });
     expect(within(contacts).getByText('Adresse invalide')).toBeVisible();
-    expect(within(contacts).getByText('· rebond Resend le 12/11')).toBeVisible();
+    expect(within(contacts).getByText('Rebond Resend le 12/11')).toBeVisible();
     // Never offered to write to.
     expect(within(contacts).queryByRole('button', { name: 'Écrire à j.ferrand@batiplus.fr' })).toBeNull();
     await userEvent.click(screen.getByRole('tab', { name: /Échanges/ }));
@@ -652,7 +652,7 @@ describe('case file', () => {
     checkedEmails.set('demo/e2', '2026-12-13');
     openAs('cl', '/debiteurs/demo');
     const contacts = await screen.findByRole('group', { name: 'Contacts du débiteur' });
-    expect(within(contacts).getByText('· vérification Hunter.io le 13/12')).toBeVisible();
+    expect(within(contacts).getByText('Vérification Hunter.io le 13/12')).toBeVisible();
     expect(within(contacts).getAllByText('Adresse invalide')).toHaveLength(2);
     // A bounce is not offered back from here.
     expect(within(contacts).getAllByRole('button', { name: /^Utiliser quand même/ })).toHaveLength(1);

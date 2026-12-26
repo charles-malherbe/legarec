@@ -10,7 +10,10 @@
      too, and follow the very legible one. The fixed-width font stays where a letter must never be taken for another or
      where lines must match: a password shown, recovery codes, the source of a template. */
   --font-mono: var(--font-text);
-  --font-code: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-code: ui-monospace, SFMono-Regular, Menlo, 'Cascadia Mono', Consolas, monospace;
+  /* Fields marked on the preview of a letter: the sheet is white in both themes, so are its marks (26/12/2026). */
+  --champ-repere: #eef2f8;
+  --champ-repere-trait: #d6e0f0;
   /* Ink of the sign-in and lock screens (DECISIONS.md, 17/12/2026), not in the mockup. */
   --encre: #16233b;
   /* Sign-in and lock screens (18/12/2026): the navy of the logo lights the ink from the top left, the gold of the

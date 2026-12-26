@@ -98,3 +98,9 @@
   justify-content: flex-end;
   gap: var(--sp-3);
 }
+/* The longest role, « Responsable du recouvrement », in full. */
+.identity {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: var(--sp-4);
+}

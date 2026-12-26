@@ -45,7 +45,7 @@ export function PortalWindow({ about, detached }: { about: About; detached: bool
           </div>
         </HostContext>
       </BrowserRouter>
-      <WindowControls mac={about.mac} />
+      <WindowControls mac={about.mac} whole={!detached} />
       {!detached && <UpdateWindow />}
     </AboutContext>
   );

@@ -95,7 +95,7 @@ describe('Exporter, on each list', () => {
 
   it('keeps the search of Débiteurs in the body, never in the URL', async () => {
     openAs('ad', '/debiteurs');
-    await userEvent.type(await screen.findByPlaceholderText('Débiteur, SIRET, n° de facture…'), 'Bâtiplus');
+    await userEvent.type(await screen.findByPlaceholderText('Débiteur, SIRET, facture…'), 'Bâtiplus');
     await new Promise((resolve) => setTimeout(resolve, 300));
     await userEvent.click(screen.getByRole('button', { name: 'Exporter' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Fichier Excel' }));

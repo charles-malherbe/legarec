@@ -202,7 +202,7 @@ export function Topbar(props: TopbarProps) {
 
   return (
     <div ref={root} className={css.wrap} data-desktop={props.desktop ? '' : undefined}>
-      <header className={css.root} data-tauri-drag-region={props.desktop ? '' : undefined}>
+      <header className={css.root}>
         {props.desktop?.lead}
         <nav aria-label="Fil d'Ariane" className={css.crumbs}>
           <ol>
