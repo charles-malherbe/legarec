@@ -11,14 +11,13 @@ const label = (url: string) => url.replace(/^https?:\/\//u, '').replace(/\/$/u, 
 
 /**
  * The `config` object of the templates, from Paramètres du cabinet. What the firm has not typed yet stays between brackets.
- * No `logo_url`: the header writes the name of the firm (26/12/2026, request of the user).
+ * Neither `logo_url` nor `firm_tagline`: the header writes the name of the firm, alone (26/12/2026, request of the user).
  */
 export function emailConfigOf(values: SettingValues, { DEBTOR_PORTAL_URL }: Pick<Config, 'DEBTOR_PORTAL_URL'>): EmailConfig {
   const firm = (field: string) => values.text('firm', 'cabinet', field);
   const phone = formatPhone(firm('phone'));
   return emailConfig.parse({
     firm_name: firm('name'),
-    firm_tagline: 'Cabinet de recouvrement amiable',
     firm_siren: firm('siren'),
     phone: phone.national,
     phone_href: phone.international,

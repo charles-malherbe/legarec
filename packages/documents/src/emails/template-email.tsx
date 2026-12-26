@@ -33,7 +33,7 @@ export function TemplateEmail({ data }: { data: RecoveryData }): ReactElement {
       subject={withoutMarks(data.subject)}
       preview={withoutMarks(data.paragraphs.find((paragraph) => !/^(?:bonjour|madame)/iu.test(withoutMarks(paragraph))) ?? '').slice(0, 140)}
       barColor={colors.navy}
-      header={<FirmHeader config={{ firm_name: firm, firm_tagline: 'Cabinet de recouvrement amiable' } as Parameters<typeof FirmHeader>[0]['config']} />}
+      header={<FirmHeader config={{ firm_name: firm } as Parameters<typeof FirmHeader>[0]['config']} />}
       footer={
         <RecoveryFooter mentions={<Mentions />} reference={v('dossier.reference')} name={firm} siren={v('cabinet.siren')} phone={v('cabinet.telephone')} />
       }

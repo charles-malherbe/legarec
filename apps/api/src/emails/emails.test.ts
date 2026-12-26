@@ -34,7 +34,6 @@ for (const sample of Object.values(SAMPLES)) {
 // Fictitious configuration: the firm's values stay out of the repository's code.
 const config = emailConfig.parse({
   firm_name: 'LEGAREC',
-  firm_tagline: 'Cabinet de recouvrement',
   firm_siren: '[SIREN]',
   phone: '01 87 88 02 98',
   phone_href: '+33187880298',

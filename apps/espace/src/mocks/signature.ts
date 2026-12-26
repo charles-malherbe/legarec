@@ -7,7 +7,7 @@ export const signatureOf = ({ firstName, lastName, role, email, extension }: Ses
     jobTitle: ROLE_LABELS[role],
     phone: '01 87 88 02 98',
     phoneHref: '+33187880298',
-    extension,
+    extension: extension ?? undefined,
     email,
     address: '42 rue Monge, 75005 Paris',
   });
