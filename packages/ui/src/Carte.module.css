@@ -45,7 +45,7 @@
   flex: 1 1 auto;
   width: min-content;
 }
-.head[data-action='link'] .named {
+.named {
   display: flex;
   align-items: center;
   gap: var(--sp-1);
