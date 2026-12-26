@@ -261,15 +261,6 @@ describe('Champ, password', () => {
 });
 
 describe('PageLegale', () => {
-  it('says who made the site on « Mentions légales » alone (26/12/2026)', () => {
-    const { unmount } = renderUi(<PageLegale page="mentions" />);
-    expect(document.body).toHaveTextContent(`© ${new Date().getFullYear()} Tous droits réservés | Site réalisé par Charles MALHERBE`);
-    expect(screen.queryByRole('link', { name: /MALHERBE/u })).toBeNull();
-    unmount();
-    renderUi(<PageLegale page="cookies" />);
-    expect(document.body).not.toHaveTextContent('Charles MALHERBE');
-  });
-
   it('lays out a legal page like the sign-in help, in the frame of the sign-in pages', () => {
     renderUi(<PageLegale page="confidentialite" connexion />);
     expect(screen.getByRole('region', { name: 'Présentation' })).toBeVisible();

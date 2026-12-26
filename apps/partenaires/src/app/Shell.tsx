@@ -13,6 +13,7 @@ import {
   useConfirm,
   useIdle,
   BandeauMaintenance,
+  BoutonLibre,
 } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
@@ -95,9 +96,9 @@ export function Shell() {
           <Avatar title={personName(user.firstName, user.lastName)} size={40} />
           <span className={css.lines}>
             <strong>{personName(user.firstName, user.lastName)}</strong>
-            <button type="button" className={css.logout} onClick={askLogout}>
+            <BoutonLibre className={css.logout} onClick={askLogout}>
               Se déconnecter
-            </button>
+            </BoutonLibre>
           </span>
         </span>
       </EntetePublique>

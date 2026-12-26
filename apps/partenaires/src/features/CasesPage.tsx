@@ -14,7 +14,7 @@ import {
   type PortalStatus,
 } from '@legarec/contracts';
 import { saveFile } from '@legarec/platform';
-import { Alerte, Badge, Bouton, EtatListe, Identifiant, Tableau, usePages, type Tone, PageHeader } from '@legarec/ui';
+import { Alerte, Badge, Bouton, EtatListe, Identifiant, Tableau, usePages, type Tone, PageHeader, BoutonLibre } from '@legarec/ui';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import css from '../app/Portal.module.css';
@@ -151,13 +151,13 @@ export function CasesPage() {
       ) : (
         <>
           <div role="group" aria-label="Filtrer par statut" className={css.chips}>
-            <button type="button" aria-pressed={!filter} onClick={() => pick({})}>
+            <BoutonLibre aria-pressed={!filter} onClick={() => pick({})}>
               Tous <span>{all}</span>
-            </button>
+            </BoutonLibre>
             {portalStatus.options.map((status) => (
-              <button key={status} type="button" aria-pressed={filter === status} onClick={() => pick({ statut: status })}>
+              <BoutonLibre key={status} aria-pressed={filter === status} onClick={() => pick({ statut: status })}>
                 {PORTAL_STATUS_LABELS[status]} <span>{data.counts[status] ?? 0}</span>
-              </button>
+              </BoutonLibre>
             ))}
           </div>
           {!current ? (
@@ -181,12 +181,12 @@ export function CasesPage() {
                       key: 'debtor',
                       label: 'Débiteur',
                       render: (row) => (
-                        <button type="button" className={css.pick} aria-pressed={row.id === current.id} onClick={() => setSelected(row.id)}>
+                        <BoutonLibre className={css.pick} aria-pressed={row.id === current.id} onClick={() => setSelected(row.id)}>
                           {row.debtor}
                           <small>
                             Réf. client <Identifiant value={row.externalReference} />
                           </small>
-                        </button>
+                        </BoutonLibre>
                       ),
                     },
                     { key: 'entrusted', label: 'Confié', align: 'right', render: (row) => formatCents(row.entrusted, { decimals: 'never' }) },

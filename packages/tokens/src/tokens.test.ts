@@ -62,6 +62,7 @@ it('draws « Mode malvoyant » of 13/12/2026 before the page: the former « Aa �
   };
   const preset = {
     'data-theme': 'light',
+    'data-low-vision': 'true',
     'data-text-size': '110',
     'data-contrast': 'enhanced',
     'data-spacing': 'standard',

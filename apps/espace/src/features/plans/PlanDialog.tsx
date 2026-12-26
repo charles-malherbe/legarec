@@ -14,7 +14,7 @@ import {
   type PaymentPlan,
   type PlanSimulation,
 } from '@legarec/contracts';
-import { Alerte, Bouton, Champ, ChoixCartes, EtatListe, FenetreModale, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Champ, ChoixCartes, EtatListe, FenetreModale, useConfirm, useToast, BoutonLibre, Depliant } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { useApi, useChange } from '../../app/data';
@@ -204,18 +204,17 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
         {/* The usual durations in one click (20/12/2026); beyond the threshold they ask the creditor too. */}
         <div className={css.durations} role="group" aria-label="Durées courantes">
           {[3, 6, 10, 12].map((count) => (
-            <button key={count} type="button" className={css.duration} aria-pressed={months === count} onClick={() => setMonths(count)}>
+            <BoutonLibre key={count} className={css.duration} aria-pressed={months === count} onClick={() => setMonths(count)}>
               <strong>{count} mois</strong>
               <span>{formatExact(splitPlan(simulation.balance, count)[0] ?? 0)} / mois</span>
               {count > threshold && <span>Accord du créancier</span>}
-            </button>
+            </BoutonLibre>
           ))}
         </div>
         <span className={layout.hint}>Jusqu’à {threshold} mois, sans accord du créancier.</span>
       </div>
       {/* Every installment, as the debtor will read it (20/12/2026). */}
-      <details className={css.schedule}>
-        <summary>Voir les {months} échéances</summary>
+      <Depliant className={css.schedule} title={`Voir les ${months} échéances`}>
         <ol aria-label="Échéances du plan">
           {dates.map((day, index) => (
             <li key={day}>
@@ -224,7 +223,7 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
             </li>
           ))}
         </ol>
-      </details>
+      </Depliant>
       {needs && (
         <Alerte
           tone="warning"

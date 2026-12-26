@@ -102,18 +102,14 @@
   background: var(--surface-2);
 }
 .announce {
+  position: relative;
   display: flex;
   gap: var(--sp-2h);
   font-size: var(--fs-sm);
   cursor: pointer;
 }
-.announce input {
-  width: 18px;
-  height: 18px;
+.announce [role='checkbox'] {
   flex-shrink: 0;
-  /* Centred on the first line, which is lower than the box. */
-  margin: calc(var(--sp-0h) * -1) 0 0;
-  accent-color: var(--marine);
 }
 .entry strong {
   overflow-wrap: anywhere;

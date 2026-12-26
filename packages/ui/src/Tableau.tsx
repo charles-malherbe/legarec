@@ -11,11 +11,13 @@ import {
 import { useVirtualizer, useWindowVirtualizer } from '@tanstack/react-virtual';
 import { Fragment, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Badge } from './Badge';
+import { Button } from './shadcn/button';
 import { Case } from './Case';
 import { EtatListe, type EtatListeProps } from './EtatListe';
 import { Icone } from './Icone';
 import { Identifiant, TexteIdentifiants } from './Identifiant';
 import { ligneCliquable } from './ligneCliquable';
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from './shadcn/table';
 import { Statut } from './Statut';
 import css from './Tableau.module.css';
 import type { LayoutProps, Tone } from './types';
@@ -159,126 +161,129 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
   const span = columns.length + (selection ? 1 : 0);
 
   return (
-    <div
-      ref={place}
-      role="group"
-      aria-label={props.caption}
-      tabIndex={0}
-      data-table-scroll={props.sticky === false ? undefined : ''}
-      className={css.root}
-      data-bordered={props.bordered !== false || undefined}
-      data-dense={props.dense || undefined}
-      data-striped={striped || undefined}
-      data-tight={props.tight === 'fit' ? 'fit' : props.tight || undefined}
-      data-narrow-cards={props.narrowCards && !compact && !virtual ? (props.narrowCards === true ? '' : props.narrowCards) : undefined}
-      data-compact-cards={compact || undefined}
-      // From 150 % of text, a table of a few rows becomes one card per row (styles below); a long one keeps scrolling.
-      data-cards={virtual || compact ? undefined : ''}
-      style={props.layout}
+    <Table
+      className={css.table}
+      aria-rowcount={virtual ? body.length + 1 : undefined}
+      container={{
+        ref: place,
+        role: 'group',
+        'aria-label': props.caption,
+        tabIndex: 0,
+        className: css.root,
+        style: props.layout,
+        'data-table-scroll': props.sticky === false ? undefined : '',
+        'data-bordered': props.bordered !== false || undefined,
+        'data-dense': props.dense || undefined,
+        'data-striped': striped || undefined,
+        'data-tight': props.tight === 'fit' ? 'fit' : props.tight || undefined,
+        'data-narrow-cards': props.narrowCards && !compact && !virtual ? (props.narrowCards === true ? '' : props.narrowCards) : undefined,
+        'data-compact-cards': compact || undefined,
+        // From 150 % of text, a table of a few rows becomes one card per row (styles below); a long one keeps scrolling.
+        'data-cards': virtual || compact ? undefined : '',
+      }}
+      after={empty && (state ? <EtatListe compact {...state} /> : <EtatListe kind="empty" title={props.emptyTitle ?? 'Aucun élément'} compact />)}
     >
-      <table className={css.table} aria-rowcount={virtual ? body.length + 1 : undefined}>
-        {props.caption && <caption className={props.hideCaption ? css.hidden : css.caption}>{props.caption}</caption>}
-        <thead>
-          <tr aria-rowindex={virtual ? 1 : undefined}>
-            {selection && (
-              <th scope="col" className={css.check}>
-                <Case
-                  hideLabel
-                  label="Tout sélectionner"
-                  checked={table.getIsAllRowsSelected()}
-                  indeterminate={table.getIsSomeRowsSelected()}
-                  onToggle={(next) => table.toggleAllRowsSelected(next)}
-                />
-              </th>
-            )}
-            {table.getFlatHeaders().map((header) => {
-              const column = byKey.get(header.column.id);
-              const sorted = header.column.getIsSorted();
-              return (
-                <th
-                  key={header.id}
-                  scope="col"
-                  style={{ width: column?.width }}
-                  data-align={column?.align}
-                  aria-sort={sorted ? (sorted === 'asc' ? 'ascending' : 'descending') : undefined}
+      {props.caption && <TableCaption className={props.hideCaption ? css.hidden : css.caption}>{props.caption}</TableCaption>}
+      <TableHeader>
+        <TableRow aria-rowindex={virtual ? 1 : undefined}>
+          {selection && (
+            <TableHead scope="col" className={css.check}>
+              <Case
+                hideLabel
+                label="Tout sélectionner"
+                checked={table.getIsAllRowsSelected()}
+                indeterminate={table.getIsSomeRowsSelected()}
+                onToggle={(next) => table.toggleAllRowsSelected(next)}
+              />
+            </TableHead>
+          )}
+          {table.getFlatHeaders().map((header) => {
+            const column = byKey.get(header.column.id);
+            const sorted = header.column.getIsSorted();
+            return (
+              <TableHead
+                key={header.id}
+                scope="col"
+                style={{ width: column?.width }}
+                data-align={column?.align}
+                aria-sort={sorted ? (sorted === 'asc' ? 'ascending' : 'descending') : undefined}
+              >
+                {column?.sortValue ? (
+                  <Button variant="bare" className={css.sort} onClick={header.column.getToggleSortingHandler()}>
+                    {column.label}
+                    <Icone icon={sorted ? 'chevron-down' : 'selector'} size={12} layout={sorted === 'asc' ? { transform: 'rotate(180deg)' } : undefined} />
+                  </Button>
+                ) : (
+                  column?.label
+                )}
+              </TableHead>
+            );
+          })}
+        </TableRow>
+      </TableHeader>
+      {!empty && (
+        <TableBody>
+          {before > 0 && (
+            <TableRow aria-hidden className={css.spacer}>
+              <TableCell colSpan={span} style={{ height: before }} />
+            </TableRow>
+          )}
+          {shown.map(({ row, index }) => {
+            const detail = virtual ? null : props.detail?.(row.original);
+            return (
+              <Fragment key={row.id}>
+                <TableRow
+                  data-index={virtual ? index : undefined}
+                  ref={virtual ? virtualizer.measureElement : undefined}
+                  aria-rowindex={virtual ? index + 2 : undefined}
+                  data-state={row.getIsSelected() ? 'selected' : undefined}
+                  data-active={row.id === props.activeRowId || undefined}
+                  data-striped={(striped && index % 2 === 1) || undefined}
+                  data-clickable={onRow ? true : undefined}
+                  {...(props.opens ? ligneCliquable : { onClick: onRow ? () => onRow(row.original) : undefined })}
+                  onDoubleClick={props.onRowOpen ? () => props.onRowOpen?.(row.original) : undefined}
                 >
-                  {column?.sortValue ? (
-                    <button type="button" className={css.sort} onClick={header.column.getToggleSortingHandler()}>
-                      {column.label}
-                      <Icone icon={sorted ? 'chevron-down' : 'selector'} size={12} layout={sorted === 'asc' ? { transform: 'rotate(180deg)' } : undefined} />
-                    </button>
-                  ) : (
-                    column?.label
+                  {selection && (
+                    <TableCell className={css.check} onClick={(event) => event.stopPropagation()}>
+                      <Case
+                        hideLabel
+                        label={`Sélectionner ${props.rowLabel?.(row.original) ?? row.id}`}
+                        checked={row.getIsSelected()}
+                        disabled={!row.getCanSelect()}
+                        onToggle={(next) => row.toggleSelected(next)}
+                      />
+                    </TableCell>
                   )}
-                </th>
-              );
-            })}
-          </tr>
-        </thead>
-        {!empty && (
-          <tbody>
-            {before > 0 && (
-              <tr aria-hidden className={css.spacer}>
-                <td colSpan={span} style={{ height: before }} />
-              </tr>
-            )}
-            {shown.map(({ row, index }) => {
-              const detail = virtual ? null : props.detail?.(row.original);
-              return (
-                <Fragment key={row.id}>
-                  <tr
-                    data-index={virtual ? index : undefined}
-                    ref={virtual ? virtualizer.measureElement : undefined}
-                    aria-rowindex={virtual ? index + 2 : undefined}
-                    data-active={row.id === props.activeRowId || undefined}
-                    data-striped={(striped && index % 2 === 1) || undefined}
-                    data-clickable={onRow ? true : undefined}
-                    {...(props.opens ? ligneCliquable : { onClick: onRow ? () => onRow(row.original) : undefined })}
-                    onDoubleClick={props.onRowOpen ? () => props.onRowOpen?.(row.original) : undefined}
-                  >
-                    {selection && (
-                      <td className={css.check} onClick={(event) => event.stopPropagation()}>
-                        <Case
-                          hideLabel
-                          label={`Sélectionner ${props.rowLabel?.(row.original) ?? row.id}`}
-                          checked={row.getIsSelected()}
-                          disabled={!row.getCanSelect()}
-                          onToggle={(next) => row.toggleSelected(next)}
-                        />
-                      </td>
-                    )}
-                    {columns.map((column) => (
-                      <td
-                        key={column.key}
-                        data-align={column.align}
-                        data-label={column.label}
-                        data-opens={column.key === props.opens ? '' : undefined}
-                        data-card={column.card}
-                      >
-                        {column.render ? column.render(row.original) : <Cell value={column.value?.(row.original) ?? '—'} type={column.type} />}
-                      </td>
-                    ))}
-                  </tr>
-                  {detail && (
-                    <tr className={css.detailRow}>
-                      <td colSpan={span} className={css.detail}>
-                        {detail}
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
-              );
-            })}
-            {after > 0 && (
-              <tr aria-hidden className={css.spacer}>
-                <td colSpan={span} style={{ height: after }} />
-              </tr>
-            )}
-          </tbody>
-        )}
-      </table>
-      {empty && (state ? <EtatListe compact {...state} /> : <EtatListe kind="empty" title={props.emptyTitle ?? 'Aucun élément'} compact />)}
-    </div>
+                  {columns.map((column) => (
+                    <TableCell
+                      key={column.key}
+                      data-align={column.align}
+                      data-label={column.label}
+                      data-opens={column.key === props.opens ? '' : undefined}
+                      data-card={column.card}
+                    >
+                      {column.render ? column.render(row.original) : <Cell value={column.value?.(row.original) ?? '—'} type={column.type} />}
+                    </TableCell>
+                  ))}
+                </TableRow>
+                {detail && (
+                  <TableRow className={css.detailRow}>
+                    <TableCell colSpan={span} className={css.detail}>
+                      {detail}
+                    </TableCell>
+                  </TableRow>
+                )}
+              </Fragment>
+            );
+          })}
+          {after > 0 && (
+            <TableRow aria-hidden className={css.spacer}>
+              <TableCell colSpan={span} style={{ height: after }} />
+            </TableRow>
+          )}
+        </TableBody>
+      )}
+    </Table>
   );
 }
 

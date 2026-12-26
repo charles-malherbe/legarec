@@ -1,5 +1,27 @@
 /* What makes the screens those of an application (24/12/2026, request of the user): nothing to select in what is pressed,
    the arrow of the system, thin scroll bars, and no page that bounces. The amounts, names and texts stay selectable. */
+/* The scale of an application (26/12/2026, request of the user): what is read all day, lists, fields and details, 1 px larger
+   than on the site, and calmer titles. In rem, as styles.css writes it: « Taille du texte » of the preferences still applies on top. */
+html:root {
+  --fs-xs: 0.8125rem;
+  --fs-sm: 0.875rem;
+  --fs-base: 0.9375rem;
+  --fs-2xl: 1.5rem;
+  --fs-3xl: 1.875rem;
+}
+/* « Mode malvoyant » in large letters (26/12/2026, request of the user): a list at 18 px, no text under 16, with the 110 % of
+   the preset. The sizes grow more at the bottom of the scale, where reading is hard, than in the titles. */
+html:root[data-low-vision='true'] {
+  --fs-2xs: 0.9375rem;
+  --fs-xs: 0.9375rem;
+  --fs-sm: 1.0625rem;
+  --fs-base: 1.125rem;
+  --fs-md: 1.1875rem;
+  --fs-lg: 1.3125rem;
+  --fs-xl: 1.4375rem;
+  --fs-2xl: 1.625rem;
+  --fs-3xl: 2rem;
+}
 html,
 body,
 #root {

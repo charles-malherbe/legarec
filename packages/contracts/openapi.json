@@ -2909,10 +2909,6 @@
                         "type": "string"
                       }
                     },
-                    "signatureHtml": {
-                      "nullable": true,
-                      "type": "string"
-                    },
                     "absence": {
                       "type": "object",
                       "properties": {
@@ -3089,6 +3085,64 @@
                     "dailySummary",
                     "quietHours",
                     "unlockCode"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "account"
+        ],
+        "x-access": {
+          "portal": "staff"
+        }
+      }
+    },
+    "/staff/account/signature": {
+      "get": {
+        "operationId": "AccountController_signature",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "string"
+                    },
+                    "address": {
+                      "type": "string"
+                    },
+                    "extension": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "phone": {
+                      "type": "string"
+                    },
+                    "phoneHref": {
+                      "type": "string"
+                    },
+                    "firmAddress": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "role",
+                    "address",
+                    "extension",
+                    "phone",
+                    "phoneHref",
+                    "firmAddress"
                   ],
                   "additionalProperties": false
                 }

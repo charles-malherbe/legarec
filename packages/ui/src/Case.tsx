@@ -1,6 +1,6 @@
 import css from './Case.module.css';
-import { Icone } from './Icone';
 import { TexteIdentifiants } from './Identifiant';
+import { Checkbox } from './shadcn/checkbox';
 import type { LayoutProps } from './types';
 
 export interface CaseProps extends LayoutProps {
@@ -15,26 +15,23 @@ export interface CaseProps extends LayoutProps {
   identifiers?: string[];
 }
 
-/** A box to tick, drawn as the checkbox of shadcn/ui in the blue of Legarec (20/12/2026), over the box of the browser. */
+/** A box to tick: the checkbox of shadcn/ui (26/12/2026) in the blue of Legarec. */
+/** The box alone, inside a `<label>` whose words the screen draws. */
+export function CaseSeule({ checked, onToggle }: { checked: boolean; onToggle: (next: boolean) => void }) {
+  return <Checkbox className={css.input} checked={checked} onCheckedChange={(next) => onToggle(next === true)} />;
+}
+
 export function Case({ checked, label, description, disabled, hideLabel, indeterminate, onToggle, identifiers, layout }: CaseProps) {
   return (
     <label className={css.root} data-alone={hideLabel || undefined} style={layout}>
-      <input
-        type="checkbox"
+      <Checkbox
         className={css.input}
-        checked={checked}
+        checked={indeterminate ? 'indeterminate' : checked}
         disabled={disabled}
         aria-label={hideLabel ? label : undefined}
-        ref={(node) => {
-          if (node) node.indeterminate = !!indeterminate;
-        }}
-        onChange={(event) => onToggle?.(event.currentTarget.checked)}
+        // Some ticked, some not: a click ticks them all.
+        onCheckedChange={(next) => onToggle?.(next === true)}
       />
-      {(checked || indeterminate) && (
-        <span className={css.mark}>
-          <Icone icon={indeterminate ? 'minus' : 'check'} size={14} stroke={3} />
-        </span>
-      )}
       {!hideLabel && (
         <span className={css.text}>
           <span className={css.label}>

@@ -731,6 +731,12 @@
 .bellLabel {
   order: 1;
 }
+/* The pill of the bell stands out of its corner: the word leaves it its place. */
+.indicator:has([data-corner]) {
+  :global(:root[data-icon-labels='true']) & {
+    margin-right: var(--sp-3);
+  }
+}
 
 /* The title bar of the desktop application (24/12/2026): on navy, the search in its middle. The breadcrumb, « Créer » and
    the help are in the menus of the application and in the search. */

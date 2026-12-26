@@ -1,10 +1,9 @@
 import { toPlainText } from '@react-email/render';
-import { firmSignatureHtml, type EmailConfig, type StaffMessageData } from '@legarec/contracts';
+import type { EmailConfig, StaffMessageData } from '@legarec/contracts';
 import { ADDITION_EMAILS } from './additions';
 import { renderToEmail } from './firm/render';
 import { KIT_EMAILS } from './kit';
 import { REMINDER_EMAILS } from './reminders';
-import { signatory } from './Signature';
 // The firm's HTML attributes of the mail clients (`bgcolor`, `border`, `msoHide`), for whoever compiles these sources.
 import type {} from './firm/react-email-attributes';
 
@@ -43,9 +42,6 @@ export async function renderEmail(name: EmailName, data: unknown, config: EmailC
   const { html, text } = await renderToEmail(element);
   return { subject, html: doctype(markers(html)), text };
 }
-
-/** The signature of a colleague alone (a table, no document around it), as their messages carry it: what « Mon compte » shows. */
-export const renderSignature = (sender: StaffMessageData['sender'], config: EmailConfig): string => firmSignatureHtml(signatory(sender, config));
 
 /** The text part of an HTML written elsewhere (a version of an e-mail published by the firm), read as React Email reads its own. */
 export const plainTextOf = (html: string): string => toPlainText(html);

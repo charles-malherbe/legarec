@@ -10,7 +10,7 @@ import {
   type DebtorIdentifier,
 } from '@legarec/contracts';
 import { api, ApiError, signedIn } from '@legarec/platform';
-import { Alerte, Bouton, Case, ChampCases, ChampCode, Icone, keptOf, LienTelephone, useConfirm, type MotifCases } from '@legarec/ui';
+import { Alerte, Bouton, Case, ChampCases, ChampCode, Icone, keptOf, LienTelephone, useConfirm, type MotifCases, BoutonRadio, GroupeRadio } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
@@ -140,32 +140,32 @@ function AccessForm({ initial, unknownLink, next }: { initial?: { kind: DebtorId
           </div>
           <p>Vous les trouvez dans le courrier, l’e-mail ou le SMS reçu ; le code d’accès a 4 lettres.</p>
           {unknownLink && <Alerte tone="warning" text="Ce lien n’est plus valable. Saisissez votre identifiant." />}
-          <fieldset className={css.who}>
+          <fieldset role="presentation" className={css.who}>
             <legend>Vous êtes</legend>
-            {WHO.map((option) => (
-              <label key={option.kind} data-checked={kind === option.kind || undefined}>
-                <input
-                  type="radio"
-                  name="qui"
-                  value={option.kind}
-                  checked={kind === option.kind}
-                  onChange={() => {
-                    setKind(option.kind);
-                    setErrors({});
-                  }}
-                />
-                <span className={css.whoIcon} aria-hidden>
-                  <Icone icon={option.icon} size={20} />
-                </span>
-                <span className={css.whoText}>
-                  <strong>{option.label}</strong>
-                  <span>{option.hint}</span>
-                </span>
-                <span className={css.whoCheck} aria-hidden>
-                  <Icone icon="check" size={14} />
-                </span>
-              </label>
-            ))}
+            <GroupeRadio
+              label="Vous êtes"
+              value={kind}
+              onChange={(next: typeof kind) => {
+                setKind(next);
+                setErrors({});
+              }}
+            >
+              {WHO.map((option) => (
+                <label key={option.kind} data-checked={kind === option.kind || undefined}>
+                  <BoutonRadio value={option.kind} />
+                  <span className={css.whoIcon} aria-hidden>
+                    <Icone icon={option.icon} size={20} />
+                  </span>
+                  <span className={css.whoText}>
+                    <strong>{option.label}</strong>
+                    <span>{option.hint}</span>
+                  </span>
+                  <span className={css.whoCheck} aria-hidden>
+                    <Icone icon="check" size={14} />
+                  </span>
+                </label>
+              ))}
+            </GroupeRadio>
           </fieldset>
           <ChampCases
             key={kind}

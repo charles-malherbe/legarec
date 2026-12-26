@@ -1,5 +1,5 @@
 import { useCurrentUser } from '@legarec/espace/src/app/session';
-import { Alerte, Avatar, Bouton, Champ, EtatListe, Onglets, PageHeader, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Avatar, Bouton, Champ, EtatListe, Onglets, PageHeader, useConfirm, useToast, BoutonLibre } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { native, type MailAccount, type MailLogin, type MailMessage, type MailRow, type Tried } from '../native/bridge';
@@ -410,8 +410,7 @@ function Boxes({ owner, accounts, start, onAdd, onChanged, onRemoved }: BoxesPro
                   <ul>
                     {group.rows.map((row) => (
                       <li key={row.uid}>
-                        <button
-                          type="button"
+                        <BoutonLibre
                           className={css.row}
                           aria-current={row.uid === selected && !draft}
                           data-unread={row.unread || undefined}
@@ -433,7 +432,7 @@ function Boxes({ owner, accounts, start, onAdd, onChanged, onRemoved }: BoxesPro
                               {row.unread && <span aria-hidden className={css.dot} />}
                             </span>
                           </span>
-                        </button>
+                        </BoutonLibre>
                       </li>
                     ))}
                   </ul>

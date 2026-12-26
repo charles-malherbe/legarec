@@ -8,7 +8,7 @@ import {
   formatDate,
   type DocumentItem,
 } from '@legarec/contracts';
-import { Badge, Bouton, Tableau, useConfirm, useToast, type EtatListeProps, TexteIdentifiants } from '@legarec/ui';
+import { Badge, Bouton, Tableau, useConfirm, useToast, type EtatListeProps, TexteIdentifiants, BoutonLibre } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { Link } from 'react-router';
@@ -128,9 +128,8 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
     return (
       <div data-tiles className={css.tiles} {...asFiles}>
         {items.map((item) => (
-          <button
+          <BoutonLibre
             key={item.id}
-            type="button"
             className={css.tile}
             data-document={item.id}
             aria-pressed={item.id === current?.id}
@@ -146,7 +145,7 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
             <span className={layout.hint}>
               {companyName(item.debtor)} · {formatDate(item.date)}
             </span>
-          </button>
+          </BoutonLibre>
         ))}
       </div>
     );
@@ -172,14 +171,7 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
             width: '38%',
             card: 'title',
             render: (row) => (
-              <button
-                type="button"
-                className={css.pick}
-                data-document={row.id}
-                aria-pressed={row.id === current?.id}
-                onClick={() => onPick(row.id)}
-                onKeyDown={browse}
-              >
+              <BoutonLibre className={css.pick} data-document={row.id} aria-pressed={row.id === current?.id} onClick={() => onPick(row.id)} onKeyDown={browse}>
                 <Badge label={row.kind} tone={CATEGORY_TONE[row.category]} />
                 <span className={layout.text}>
                   <span className={layout.strong}>
@@ -189,7 +181,7 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
                     {DOCUMENT_CATEGORIES[row.category]} · {row.size}
                   </span>
                 </span>
-              </button>
+              </BoutonLibre>
             ),
           },
           inCase

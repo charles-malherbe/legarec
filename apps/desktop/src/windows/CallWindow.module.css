@@ -65,9 +65,9 @@
   font-size: var(--fs-xs);
 }
 .announce input {
-  width: 16px;
-  min-width: 0;
-  height: 16px;
+  flex: none;
+  width: max(16px, 1.25em);
+  height: max(16px, 1.25em);
   margin: 0;
   accent-color: var(--marine);
 }

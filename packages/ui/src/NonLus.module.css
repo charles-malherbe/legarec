@@ -5,8 +5,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 20px;
-  height: 20px;
+  min-width: max(20px, 1.4em);
+  height: max(20px, 1.4em);
   padding: 0 var(--sp-1h);
   border-radius: var(--r-full);
   background: var(--marine);
@@ -29,8 +29,8 @@
   position: absolute;
   bottom: calc(100% - 11px);
   left: calc(100% - 9px);
-  min-width: 18px;
-  height: 18px;
+  min-width: max(18px, 1.3em);
+  height: max(18px, 1.3em);
   padding: 0 var(--sp-1);
   font-size: var(--fs-2xs);
   box-shadow: 0 0 0 2px var(--pill-ring, var(--surface));

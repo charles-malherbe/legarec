@@ -101,7 +101,7 @@ it('opens the file of an individual: one box per character, « LGR- » and « - 
 });
 it('asks who signs in, a company being chosen first', async () => {
   open();
-  const group = await screen.findByRole('group', { name: 'Vous êtes' });
+  const group = await screen.findByRole('radiogroup', { name: 'Vous êtes' });
   expect(within(group).getByRole('radio', { name: /Une entreprise/u })).toBeChecked();
   await userEvent.click(within(group).getByRole('radio', { name: /Un particulier/u }));
   expect(within(group).getByRole('radio', { name: /Un particulier/u })).toBeChecked();

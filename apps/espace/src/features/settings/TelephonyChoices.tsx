@@ -1,5 +1,5 @@
 import { TCX_LICENCES, type SettingsSection } from '@legarec/contracts';
-import { Badge, Carte, Icone } from '@legarec/ui';
+import { Badge, Carte, Icone, BoutonRadio, GroupeRadio } from '@legarec/ui';
 import { useId } from 'react';
 import css from './TelephonyChoices.module.css';
 
@@ -114,19 +114,11 @@ function Choices({
 }) {
   const id = useId();
   return (
-    <div role="radiogroup" aria-label={field.label} className={css.choices}>
+    <GroupeRadio label={field.label} value={value} disabled={disabled} className={css.choices} onChange={(next) => onChange(field.id, next)}>
       {choices.map((choice, index) => (
         <div key={choice.value} className={css.choice} data-chosen={choice.value === value || undefined}>
           <label className={css.head}>
-            <input
-              type="radio"
-              name={id}
-              value={choice.value}
-              checked={choice.value === value}
-              disabled={disabled}
-              aria-describedby={`${id}-${index}`}
-              onChange={() => onChange(field.id, choice.value)}
-            />
+            <BoutonRadio value={choice.value} describedBy={`${id}-${index}`} />
             <span className={css.title}>{choice.title}</span>
             {choice.value === field.value && <Badge label="En place" tone="success" />}
           </label>
@@ -149,6 +141,6 @@ function Choices({
           </div>
         </div>
       ))}
-    </div>
+    </GroupeRadio>
   );
 }

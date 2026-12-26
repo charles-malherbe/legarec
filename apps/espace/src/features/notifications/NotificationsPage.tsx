@@ -1,5 +1,5 @@
 import { notificationItem, type NotificationItem } from '@legarec/contracts';
-import { Bouton, Case, EtatListe, Icone, PageHeader, usePages, useToast, type IconName } from '@legarec/ui';
+import { Bouton, Case, EtatListe, Icone, PageHeader, usePages, useToast, type IconName, BoutonLibre } from '@legarec/ui';
 import { useState } from 'react';
 import { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
@@ -44,9 +44,9 @@ export function NotificationsPage() {
     toast({ message: 'Toutes les notifications sont lues.', undo: () => void set(ids, true) });
   };
   const chip = (id: typeof kind, label: string, count: number) => (
-    <button key={id} type="button" className={`${layout.chip} ${styles.chip}`} aria-pressed={kind === id} onClick={() => setKind(id)}>
+    <BoutonLibre key={id} className={`${layout.chip} ${styles.chip}`} aria-pressed={kind === id} onClick={() => setKind(id)}>
       {label} <span className={`${layout.num} ${styles.count}`}>{count}</span>
-    </button>
+    </BoutonLibre>
   );
   return (
     <>

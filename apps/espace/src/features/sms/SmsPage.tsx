@@ -16,6 +16,7 @@ import {
   useToast,
   type Tone,
   TexteIdentifiants,
+  BoutonLibre,
 } from '@legarec/ui';
 import { use, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../app/api';
@@ -280,7 +281,7 @@ export function SmsPage() {
               {paged.shown.map((item) => {
                 const last = item.messages.at(-1);
                 return (
-                  <button key={item.id} type="button" className={layout.rowButton} aria-current={item.id === current?.id} onClick={() => pick(item)}>
+                  <BoutonLibre key={item.id} className={layout.rowButton} aria-current={item.id === current?.id} onClick={() => pick(item)}>
                     <Avatar title={companyName(item.name)} size={40} />
                     <span className={`${layout.text} ${layout.grow}`}>
                       <span className={layout.between}>
@@ -294,7 +295,7 @@ export function SmsPage() {
                       </span>
                     </span>
                     {item.unread > 0 && <Badge label={String(item.unread)} tone="or" title={`${item.unread} non lus`} />}
-                  </button>
+                  </BoutonLibre>
                 );
               })}
             </div>
@@ -366,9 +367,8 @@ export function SmsPage() {
                   <div className={layout.chips}>
                     <span className={layout.muted}>Réponses rapides :</span>
                     {QUICK.map(([label, text]) => (
-                      <button
+                      <BoutonLibre
                         key={label}
-                        type="button"
                         className={layout.chip}
                         onClick={() => {
                           setDraft(text);
@@ -377,7 +377,7 @@ export function SmsPage() {
                         }}
                       >
                         {label}
-                      </button>
+                      </BoutonLibre>
                     ))}
                   </div>
                   {current.ai?.draft ? (

@@ -512,6 +512,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/account/signature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AccountController_signature"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/account/profile": {
         parameters: {
             query?: never;
@@ -7037,7 +7053,6 @@ export interface operations {
                 content: {
                     "application/json": {
                         signature: string[];
-                        signatureHtml?: string | null;
                         absence: {
                             substituteId: string;
                             from: string;
@@ -7077,6 +7092,33 @@ export interface operations {
                             set: boolean;
                             since: string | null;
                         };
+                    };
+                };
+            };
+        };
+    };
+    AccountController_signature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
+                        role: string;
+                        address: string;
+                        extension: string | null;
+                        phone: string;
+                        phoneHref: string;
+                        firmAddress: string;
                     };
                 };
             };

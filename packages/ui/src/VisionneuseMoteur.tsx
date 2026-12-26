@@ -6,6 +6,7 @@ import 'pdfjs-dist/web/pdf_viewer.css';
 import worker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Bouton } from './Bouton';
+import { Button } from './shadcn/button';
 import { Champ } from './Champ';
 import { clearPrint, printImage, printPdf } from './impression';
 import './impression.css';
@@ -123,15 +124,16 @@ function Zoom({ scale, onScale, onFit }: { scale: number; onScale: (scale: numbe
   return (
     <span className={css.group}>
       <Bouton variant="ghost" size="sm" iconOnly icon="search-minus" label="Réduire" disabled={!smaller} onPress={() => smaller && onScale(smaller)} />
-      <button
-        type="button"
+      <Button
+        variant="bare"
+
         className={css.percent}
         title="Revenir à 100 %"
         aria-label={`Zoom ${Math.round(scale * 100)} %, revenir à 100 %`}
         onClick={() => onScale(1)}
       >
         {Math.round(scale * 100)} %
-      </button>
+      </Button>
       <Bouton variant="ghost" size="sm" iconOnly icon="search-plus" label="Agrandir" disabled={!larger} onPress={() => larger && onScale(larger)} />
       {onFit && (
         <>

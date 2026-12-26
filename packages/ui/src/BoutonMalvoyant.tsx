@@ -1,5 +1,6 @@
 import { LOW_VISION_PRESET, LOW_VISION_THEME, STANDARD_DISPLAY } from '@legarec/contracts';
 import type { Affichage } from './affichage';
+import { Button } from './shadcn/button';
 import { Icone } from './Icone';
 
 export interface BoutonMalvoyantProps {
@@ -26,8 +27,9 @@ export function toggledLowVision(value: Affichage): Affichage {
 export function BoutonMalvoyant({ value, onChange, className, textClassName }: BoutonMalvoyantProps) {
   const on = value.display.lowVision;
   return (
-    <button
-      type="button"
+    <Button
+      variant="bare"
+
       className={className}
       aria-pressed={on}
       aria-label="Mode malvoyant"
@@ -37,6 +39,6 @@ export function BoutonMalvoyant({ value, onChange, className, textClassName }: B
     >
       <Icone icon="eye" size={18} stroke={1.7} />
       {textClassName ? <span className={textClassName}>Mode malvoyant</span> : <span data-icon-label>Mode malvoyant</span>}
-    </button>
+    </Button>
   );
 }

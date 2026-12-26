@@ -37,6 +37,8 @@ import {
   useToast,
   ChampEmail,
   useDebouncedValue,
+  BoutonRadio,
+  GroupeRadio,
 } from '@legarec/ui';
 import { checkEmail } from '../../app/emailCheck';
 import layout from '@legarec/ui/layout.module.css';
@@ -359,17 +361,19 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
       </Carte>
       <Carte title="2. Débiteur">
         <div className={layout.stack}>
-          <fieldset className={css.kinds}>
+          <fieldset role="presentation" className={css.kinds}>
             <legend>Type de débiteur</legend>
-            {(Object.keys(DEBTOR_KIND_LABELS) as Kind[]).map((kind) => (
-              <label key={kind} className={css.kind} data-on={form.kind === kind || undefined}>
-                <input type="radio" name="kind" checked={form.kind === kind} onChange={() => set({ kind, nameConfirmed: false })} />
-                <span className={layout.text}>
-                  <span className={layout.strong}>{DEBTOR_KIND_LABELS[kind]}</span>
-                  <span className={layout.hint}>{KIND_HELP[kind]}</span>
-                </span>
-              </label>
-            ))}
+            <GroupeRadio label="Type de débiteur" value={form.kind} onChange={(kind: Kind) => set({ kind, nameConfirmed: false })}>
+              {(Object.keys(DEBTOR_KIND_LABELS) as Kind[]).map((kind) => (
+                <label key={kind} className={css.kind} data-on={form.kind === kind || undefined}>
+                  <BoutonRadio value={kind} />
+                  <span className={layout.text}>
+                    <span className={layout.strong}>{DEBTOR_KIND_LABELS[kind]}</span>
+                    <span className={layout.hint}>{KIND_HELP[kind]}</span>
+                  </span>
+                </label>
+              ))}
+            </GroupeRadio>
           </fieldset>
           <div className={layout.form}>
             {!individual && field('number', 'SIRET', { required: true, mask: 'siret' })}
@@ -493,10 +497,16 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
                     )}
                   </div>
                   <div className={layout.between}>
-                    <label className={css.radio}>
-                      <input type="radio" name={`primary-${contact.kind}`} checked={contact.primary} onChange={() => changeContact(index, { primary: true })} />
-                      Principal
-                    </label>
+                    <GroupeRadio
+                      label={`Principal : ${kind.toLowerCase()} ${index + 1}`}
+                      value={contact.primary ? 'primary' : ''}
+                      onChange={() => changeContact(index, { primary: true })}
+                    >
+                      <label className={css.radio}>
+                        <BoutonRadio value="primary" />
+                        Principal
+                      </label>
+                    </GroupeRadio>
                     <Bouton
                       variant="ghost"
                       size="sm"

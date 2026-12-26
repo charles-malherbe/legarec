@@ -16,6 +16,8 @@ import {
   useConfirm,
   useToast,
   type PageAction,
+  BoutonLibre,
+  CaseSeule,
 } from '@legarec/ui';
 import { use, useCallback, useEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent as KeyPress, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -682,7 +684,7 @@ function Workspace({
             </div>
           )}
           <label className={css.announce}>
-            <input type="checkbox" checked={state.announced} onChange={announce} />
+            <CaseSeule checked={state.announced} onToggle={announce} />
             <span>
               Annonce de l’enregistrement faite au débiteur{' '}
               <span className={layout.muted}>
@@ -697,16 +699,10 @@ function Workspace({
           {noKey && <p className={layout.muted}>Muet, attente et transfert se font dans l’application 3CX : sans clé API, Legarec ne pilote pas l’appel.</p>}
         </section>
         {collapsed ? (
-          <button
-            type="button"
-            className={css.rail}
-            aria-expanded={false}
-            aria-label={`${rows.length} Afficher la file d'appels`}
-            onClick={() => setCollapsed(false)}
-          >
+          <BoutonLibre className={css.rail} aria-expanded={false} aria-label={`${rows.length} Afficher la file d'appels`} onClick={() => setCollapsed(false)}>
             <Icone icon="chevron-right" size={16} />
             <strong>{rows.length}</strong>
-          </button>
+          </BoutonLibre>
         ) : (
           <section aria-labelledby="file-titre" className={layout.card} onKeyDown={onQueueKey}>
             <div className={layout.between} style={{ padding: 'var(--sp-3) var(--sp-4)', borderBottom: '1px solid var(--border)' }}>
@@ -733,9 +729,8 @@ function Workspace({
               />
             ) : (
               rows.map((item) => (
-                <button
+                <BoutonLibre
                   key={item.caseId}
-                  type="button"
                   data-line
                   className={`${layout.rowButton} ${css.entry}`}
                   aria-current={item.caseId === current.caseId}
@@ -771,7 +766,7 @@ function Workspace({
                       )}
                     </span>
                   </span>
-                </button>
+                </BoutonLibre>
               ))
             )}
           </section>

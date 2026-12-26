@@ -1,18 +1,18 @@
 # Application de bureau (Windows et Mac)
 
-`apps/desktop` : l'espace des collaborateurs dans une application pour ordinateur (`fr.legarec.bureau`), faite avec Tauri 2, d'après la maquette « Application de bureau (Tauri) ». Elle affiche **les mêmes écrans que l'espace** (`apps/espace`, le vrai `App`) : tout changement du site y arrive avec la version suivante.
+`apps/desktop` : l'espace des collaborateurs dans une application pour ordinateur (`fr.legarec.bureau`), faite avec Tauri 2, d'après la maquette « Application de bureau (Tauri) ». Elle affiche **les mêmes écrans que l'espace** (`apps/espace`, le vrai `App`) : tout changement de l'application web y arrive avec la version suivante.
 
 ## Qui fait quoi
-- **Partie écran** (`apps/desktop/src`) : la fenêtre (barre de titre, menu, volet du dossier, barre d'état), la recherche rapide, la fenêtre d'appel, la mise à jour. Elle entoure l'espace par `HostContext` (`apps/espace/src/app/host.tsx`) ; le site, lui, n'a pas d'hôte et ne change pas.
+- **Partie écran** (`apps/desktop/src`) : la fenêtre (barre de titre, menu, volet du dossier, barre d'état), la recherche rapide, la fenêtre d'appel, la mise à jour. Elle entoure l'espace par `HostContext` (`apps/espace/src/app/host.tsx`) ; l'application web, lui, n'a pas d'hôte et ne change pas.
 - **Partie native** (`apps/desktop/src-tauri`, Rust) : réseau, session, notifications, fenêtres, menus, zone de notification, fichiers, mises à jour. Les règles sans système (adresses permises, cookie, noms de fichiers, nouveautés) sont dans `core`, avec leurs tests.
 
 ## Lien avec le serveur
 - Une seule adresse : `https://api.legarec.fr/staff` (`net.rs`). La page ne parle jamais elle-même à l'API : elle demande à la partie native, qui refuse toute autre adresse.
-- **Session** : le cookie de l'API reste dans la partie native, jamais lisible par la page. En mémoire, donc oublié à la fermeture ; avec « Rester connecté », dans le gestionnaire d'identification de Windows ou le trousseau de macOS. Durées et verrouillage du site.
+- **Session** : le cookie de l'API reste dans la partie native, jamais lisible par la page. En mémoire, donc oublié à la fermeture ; avec « Rester connecté », dans le gestionnaire d'identification de Windows ou le trousseau de macOS. Durées et verrouillage de l'application web.
 - Chaque requête porte `LegarecDesktop/<version>` : la session s'appelle « Application Legarec · Windows » ou « · macOS » dans Mon compte.
 - **Version minimale** : `DESKTOP_MINIMUM` (`packages/contracts/src/desktop.ts`) ; une version plus ancienne reçoit 426. À augmenter après la mise à disposition de la nouvelle version, jamais avant.
 
-## Une application, pas un site
+## Une vraie application de bureau
 - **Notifications** : celles du système (centre de notifications de Windows, de macOS), au nom et à l'icône de Legarec. Un clic, ou « Ouvrir le dossier », ouvre la page, même plus tard. « Ne pas déranger » les range sans bruit. Retirées à la déconnexion et au verrouillage.
 - **Une notification par sujet** (26/12/2026) : celles des e-mails, de « Mes messageries » et « n nouvelles notifications » portent un nom (`tag`) ; sur Windows, la suivante prend la place de la précédente, et celle des e-mails est reprise quand tout est lu. macOS garde chacune : la bibliothèque employée ne sait pas les nommer. Windows les oublie au redémarrage.
 - **Son** : celui du système ; les e-mails ont le leur (`Notification.Mail` sur Windows, « Glass » sur macOS). « Son des notifications », dans le menu de l'icône, le coupe et garde les bannières (`sounds`). Aucun avec « Ne pas déranger » ni pendant un appel.
@@ -21,10 +21,12 @@
 - Fermer la fenêtre laisse Legarec dans la zone de notification ; « Quitter Legarec » arrête l'application.
 - Ni menu du navigateur au clic droit, ni zoom, ni rechargement de page, ni adresse au survol, ni sélection des menus et des boutons. Clic droit : menu du système (Copier, Coller, ou « Ouvrir le dossier » sur une ligne). F5 ou Ctrl+R relit les données.
 - **Ouverture** : une fenêtre reste cachée jusqu'à son premier écran dessiné (`ready`), et prend la couleur du thème (`paint`). Seule la fenêtre principale est créée au démarrage ; la recherche rapide est préparée cinq secondes après, la fenêtre d'appel au premier appel.
-- **Connexion** : le cadre de l'écran verrouillé (`CadreMarine`) sur une seule colonne : logo, carte, aide et règles de sécurité. L'heure et la date, sous le logo (à côté dans une fenêtre basse), restent propres à l'écran verrouillé, sans la présentation, l'autre portail ni le pied de page du site (`PagePresentation`, quand un hôte natif est là). Le curseur est dans le premier champ vide ; la fenêtre se déplace par tout le fond marine. Une carte plus haute que la fenêtre défile seule.
+- **Connexion** : le cadre de l'écran verrouillé (`CadreMarine`) sur une seule colonne : logo, carte, aide et règles de sécurité. L'heure et la date, sous le logo (à côté dans une fenêtre basse), restent propres à l'écran verrouillé, sans la présentation, l'autre portail ni le pied de page de l'application web (`PagePresentation`, quand un hôte natif est là). Le curseur est dans le premier champ vide ; la fenêtre se déplace par tout le fond marine. Une carte plus haute que la fenêtre défile seule.
 - **Identifiant retenu** : avec « Rester connecté », l'identifiant (jamais le mot de passe) est gardé dans `preferences.json`, le fichier de réglages de l'application, et proposé à la connexion suivante ; une connexion sans la case l'efface.
 - **Mot de passe oublié** : l'identifiant déjà saisi suit d'un écran à l'autre, dans l'état de la page et jamais dans l'adresse. Après l'envoi, l'écran donne les trois étapes à faire et propose un nouvel envoi au bout d'une minute ; il ne dit jamais si le compte existe.
-- **Affichage** : pas de « Mode malvoyant » ni de lune avant la connexion. Le thème se choisit une fois connecté ; il est donné au système (`theme`), dont les menus suivent, et « Système » suit Windows ou macOS sans rien recharger (`followTheTheme`). Un profil en Mode malvoyant garde ce mode sur le site ; l'application montre l'affichage standard (`affichageVisible`).
+- **Taille des textes** : l'application a sa propre échelle (`natif.css`), en `rem`. Listes, champs et détails ont 1 px de plus que sur l'application web, les grands titres sont un peu plus petits. « Taille du texte » s'applique par-dessus.
+- **Mode malvoyant** : dans le menu du compte et dans Mon compte › Préférences, comme sur l'application web. L'application y écrit en gros caractères : listes à près de 20 px, aucun texte sous 16 px (`data-low-vision`, posé par `applyDisplay`).
+- **Affichage** : ni « Mode malvoyant » ni lune avant la connexion ; le dernier affichage de l'ordinateur est gardé. Le thème se choisit une fois connecté ; il est donné au système (`theme`), dont les menus suivent, et « Système » suit Windows ou macOS sans rien recharger (`followTheTheme`).
 - La barre des tâches et Alt + Tab portent le nom de la page ; l'icône signale un appel et l'avancée d'une mise à jour.
 - Touches sur Windows : Alt + ← et → (page précédente, suivante), Ctrl + W (fermer la fenêtre), Ctrl + , (préférences). Sur Mac, elles sont dans la barre des menus.
 - Edge ne garde ni ne propose ce qui est tapé dans un formulaire.
@@ -43,7 +45,7 @@
 ## Pages dans l'application (25/12/2026)
 **Référence visuelle**, choisie par l'utilisateur le 25/12/2026 : [`application-bureau-reference.png`](application-bureau-reference.png) (Débiteurs, 1280 × 800, données de démonstration). En cas de doute ou de défaut d'affichage, revenir à elle : une seule barre et un seul logo, menu à gauche, liste au centre, dossier choisi à droite, barre d'état en bas. Sous 1024 px (à la taille du texte), faute de place, le menu se replie derrière son bouton et le volet du dossier disparaît.
 
-Les écrans restent ceux de l'espace ; le site n'est pas modifié. Quatre moyens, à reprendre pour un nouvel écran :
+Les écrans restent ceux de l'espace ; l'application web n'est pas modifié. Quatre moyens, à reprendre pour un nouvel écran :
 - `AffichageCompact` (`packages/ui`), vrai dans l'application : `Toolbar` réunit trois filtres ou plus sous « Filtres » et ne répète pas « Tous les créanciers » ; `Pagination` n'écrit que le compte quand tout tient sur une page ; une page y choisit `Avis` (une ligne) à la place d'une grande alerte.
 - `data-panes` sur le conteneur des volets d'une page : ils remplissent la fenêtre et défilent chacun (`any` : toujours ; `wide` : à partir de 1280 px). Les styles de la page sont sous `:global(html[data-frame])`.
 - `SidePane` de l'hôte : le détail d'une ligne au bord de la fenêtre dès 87,5rem, à sa place dans la page sinon.
@@ -87,7 +89,7 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 `copySecret` (`packages/platform`) : dans l'application, un mot de passe ou un jeton copié n'entre ni dans l'historique du presse-papiers (Windows + V) ni dans celui partagé entre appareils, et s'efface après une minute s'il y est encore. Dans un navigateur, la copie reste ordinaire.
 
 ## Documents (26/12/2026)
-- **Tous les documents** : à la taille courante (contenu de 62 à 84 rem), les catégories passent au-dessus et l'aperçu se place à côté de la liste (`html[data-frame]`, `Documents.module.css`) ; le site garde l'aperçu dessous. Flèches, Début et Fin dans la liste ; un fichier déposé n'importe où rejoint l'import (`DepotFichiers`, `wholePage`).
+- **Tous les documents** : à la taille courante (contenu de 62 à 84 rem), les catégories passent au-dessus et l'aperçu se place à côté de la liste (`html[data-frame]`, `Documents.module.css`) ; l'application web garde l'aperçu dessous. Flèches, Début et Fin dans la liste ; un fichier déposé n'importe où rejoint l'import (`DepotFichiers`, `wholePage`).
 - Menu du système au clic droit, double-clic, Ctrl + O et Suppr (`useDocumentActions.ts`) : `NativeHost.menu` (commande `choose`, `menus::choice`) dessine le menu dont un écran donne les lignes et rend celle choisie ; `NativeHost.openFile` enregistre le fichier puis l'ouvre avec le programme de l'ordinateur. Rien de tout cela dans un navigateur.
 - **Rédiger un courrier** : la barre d'envoi reste au bas des étapes ; `?dossier=<id>` choisit le débiteur, sans jamais le remplacer par un autre s'il manque à la liste. L'aperçu vient de l'API (`POST /documents/compose/preview`, `letterWriter`) : la page même qui devient le PDF, sans le code d'accès ni l'image de la signature. La recherche du destinataire porte sur tous les dossiers (`POST /documents/compose/recipients`). Les deux demandent l'API déployée ; sans elle, l'envoi reste possible.
 
@@ -103,7 +105,7 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 
 ## Widget (26/12/2026)
 - Fenêtre `widget` (`DayWidget.tsx`) : `/dashboard` et `/shell`, demandés chaque minute comme questions d'arrière-plan (elles ne prolongent pas la session). L'API choisit les chiffres selon le rôle : cabinet, équipe ou dossiers de la personne.
-- Fond gris clair neutre, comme les messages affichés dans l'application (`Toast`, `data-application`) ; ceux des trois sites restent marine.
+- Fond gris clair neutre, comme les messages affichés dans l'application (`Toast`, `data-application`) ; ceux des trois applications web restent marine.
 - Montants masqués au départ, aucun nom de débiteur, rien sur le disque. `preferences.json` garde seulement : ouvert ou non, devant ou non, montants ou non, position.
 - `windows::widget` l'ouvre quand la session s'ouvre ; `signals::close` le détruit au verrouillage et à la déconnexion, au lieu de le cacher. La position gardée est ramenée sur un écran présent.
 
@@ -116,7 +118,7 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 ## Limites connues
 - **Clé de sécurité** : non proposée. À la connexion, prendre le code de l'application d'authentification ou un code de secours.
 - **Appels** : sans l'API de 3CX, Legarec ne décroche ni ne raccroche, et ne sait pas quand un appel cesse de sonner (la fenêtre se ferme après 45 secondes). « Muet » et « Attente » de la maquette n'existent pas dans l'API : absents. Le montant et le retard de l'appelant non plus : la fenêtre montre la référence et le créancier.
-- Après 30 minutes sans activité, la session se ferme comme sur le site : ni appel ni notification jusqu'à la reconnexion (question 533).
+- Après 30 minutes sans activité, la session se ferme comme sur l'application web : ni appel ni notification jusqu'à la reconnexion (question 533).
 - **Windows et macOS avertissent à l'installation** tant que les fichiers ne sont pas signés par un certificat du cabinet (question 532).
 
 ## Travailler dessus

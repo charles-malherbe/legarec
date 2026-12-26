@@ -1,5 +1,6 @@
 import { companyName } from '@legarec/contracts';
-import { Popover } from 'radix-ui';
+import { Popover, PopoverContent, PopoverTrigger } from './shadcn/popover';
+import { Button } from './shadcn/button';
 import { use, useRef, type ReactNode } from 'react';
 import { Bouton } from './Bouton';
 import { AffichageCompact } from './compact';
@@ -7,6 +8,7 @@ import { Icone } from './Icone';
 import { Onglets, type OngletItem } from './Onglets';
 import { useShortcut } from './shortcuts';
 import boutons from './Bouton.module.css';
+import { Input, NativeSelect } from './shadcn/input';
 import css from './Toolbar.module.css';
 import selection from './Selection.module.css';
 
@@ -54,22 +56,26 @@ const inUse = ({ value, options: [first] }: ToolbarFilter) => first !== undefine
 function GroupedFilters({ filters }: { filters: ToolbarFilter[] }) {
   const count = filters.filter(inUse).length;
   return (
-    <Popover.Root>
-      <Popover.Trigger className={boutons.root} data-variant="secondary" data-size="md">
+    <Popover>
+      <PopoverTrigger className={boutons.root} data-variant="secondary" data-size="md">
         <Icone icon="filter" size={16} />
         <span>Filtres{count > 0 && ` (${count})`}</span>
-      </Popover.Trigger>
-      <Popover.Content className={css.grouped} aria-label="Filtres" align="end" sideOffset={4} collisionPadding={8} style={{ zIndex: 300 }}>
+      </PopoverTrigger>
+      <PopoverContent portal={false} className={css.grouped} aria-label="Filtres" align="end" sideOffset={4} collisionPadding={8} style={{ zIndex: 300 }}>
         {filters.map((filter) => (
           <label key={filter.label} className={css.groupedFilter}>
             {filter.label}
-            <select value={filter.value} className={`${css.select} ${selection.selection}`} onChange={(event) => filter.onChange(event.currentTarget.value)}>
+            <NativeSelect
+              value={filter.value}
+              className={`${css.select} ${selection.selection} w-auto`}
+              onChange={(event) => filter.onChange(event.currentTarget.value)}
+            >
               {optionsOf(filter)}
-            </select>
+            </NativeSelect>
           </label>
         ))}
-      </Popover.Content>
-    </Popover.Root>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -125,7 +131,8 @@ export function Toolbar({
         <label className={css.search}>
           <Icone icon="search" size={16} />
           <span className={css.hidden}>{placeholder.replace(/…$/, '')}</span>
-          <input
+          <Input
+            bare
             ref={input}
             type="search"
             value={query}
@@ -152,23 +159,23 @@ export function Toolbar({
         }
         {grouped && <GroupedFilters filters={filters} />}
         {(grouped ? [] : filters).map((filter) => (
-          <select
+          <NativeSelect
             key={filter.label}
             aria-label={filter.label}
             value={filter.value}
-            className={`${css.select} ${selection.selection}`}
+            className={`${css.select} ${selection.selection} w-auto`}
             onChange={(event) => filter.onChange(event.currentTarget.value)}
           >
             {optionsOf(filter)}
-          </select>
+          </NativeSelect>
         ))}
         {note && <span className={css.note}>{note}</span>}
         {views.length > 0 && (
           <div role="group" aria-label="Affichage" className={css.views}>
             {views.map((view) => (
-              <button key={view.label} type="button" aria-pressed={view.selected} className={css.view} onClick={view.pick}>
+              <Button variant="bare" key={view.label} aria-pressed={view.selected} className={css.view} onClick={view.pick}>
                 {view.label}
-              </button>
+              </Button>
             ))}
           </div>
         )}

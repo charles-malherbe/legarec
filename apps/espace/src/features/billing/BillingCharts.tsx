@@ -1,5 +1,5 @@
 import { type BillingStatistics, companyName, monthText } from '@legarec/contracts';
-import { Bouton, Carte, Progression, Tableau } from '@legarec/ui';
+import { Bouton, Carte, Progression, Tableau, Depliant } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, XAxis, YAxis } from 'recharts';
@@ -78,8 +78,7 @@ export default function BillingCharts({ data, onCreditor }: { data: BillingStati
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-              <details className={layout.details}>
-                <summary>Voir les données par mois</summary>
+              <Depliant className={layout.details} title="Voir les données par mois">
                 <Tableau
                   caption="Facturé et encaissé par mois"
                   hideCaption
@@ -93,7 +92,7 @@ export default function BillingCharts({ data, onCreditor }: { data: BillingStati
                   rows={data.months}
                   rowId={(row) => row.month}
                 />
-              </details>
+              </Depliant>
             </>
           )}
         </Carte>
@@ -118,8 +117,7 @@ export default function BillingCharts({ data, onCreditor }: { data: BillingStati
               </div>
             ))}
             {data.creditors.length > 0 && (
-              <details className={layout.details}>
-                <summary>Voir tous les créanciers</summary>
+              <Depliant className={layout.details} title="Voir tous les créanciers">
                 <Tableau
                   caption={`Facturation par créancier ${data.inLabel}, montants TTC`}
                   hideCaption
@@ -135,7 +133,7 @@ export default function BillingCharts({ data, onCreditor }: { data: BillingStati
                   rows={data.creditors}
                   rowId={(row) => row.id}
                 />
-              </details>
+              </Depliant>
             )}
             <dl className={`${layout.facts} ${css.periodFacts}`}>
               <div>

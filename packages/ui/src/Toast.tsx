@@ -1,6 +1,7 @@
 import { nativeHost } from '@legarec/platform';
 import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icone } from './Icone';
+import { Button } from './shadcn/button';
 import { TexteIdentifiants } from './Identifiant';
 import css from './Toast.module.css';
 
@@ -33,23 +34,23 @@ export function Toast({ open, message, times = 1, tone = 'success', actionLabel,
           {times > 1 && <span className={css.times}> {times} fois</span>}
           {actionLabel && moreLabel && (
             <span className={css.actions}>
-              <button type="button" className={css.action} onClick={onAction}>
+              <Button variant="bare" className={css.action} onClick={onAction}>
                 {actionLabel}
-              </button>
-              <button type="button" className={css.action} onClick={onMore}>
+              </Button>
+              <Button variant="bare" className={css.action} onClick={onMore}>
                 {moreLabel}
-              </button>
+              </Button>
             </span>
           )}
         </span>
         {actionLabel && !moreLabel && (
-          <button type="button" className={css.action} onClick={onAction}>
+          <Button variant="bare" className={css.action} onClick={onAction}>
             {actionLabel}
-          </button>
+          </Button>
         )}
-        <button type="button" className={css.close} aria-label="Fermer la notification" onClick={onClose}>
+        <Button variant="bare" className={css.close} aria-label="Fermer la notification" onClick={onClose}>
           <Icone icon="x" size={16} />
-        </button>
+        </Button>
       </div>
     </div>
   );

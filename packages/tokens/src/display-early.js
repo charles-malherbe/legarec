@@ -81,6 +81,7 @@
   if (!kept && !display.contrast && device('(prefers-contrast: more)')) display.contrast = 'enhanced';
   root.setAttribute('data-theme', dark ? 'dark' : 'light');
   var names = {
+    lowVision: 'low-vision',
     textSize: 'text-size',
     contrast: 'contrast',
     spacing: 'spacing',

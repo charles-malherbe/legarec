@@ -1,4 +1,5 @@
 import { TexteIdentifiants } from './Identifiant';
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableRow } from './shadcn/table';
 import css from './TicketMontants.module.css';
 
 /** One line of the ticket: its label, its amount already written (`formatCents`), and the sign that adds it up. */
@@ -42,23 +43,23 @@ export function TicketMontants({ caption, hideCaption, lines, list }: TicketMont
       </dl>
     );
   return (
-    <table className={css.ticket}>
-      <caption className={hideCaption ? css.hidden : css.caption}>
+    <Table className={css.ticket}>
+      <TableCaption className={hideCaption ? css.hidden : css.caption}>
         <TexteIdentifiants text={caption} />
-      </caption>
-      <tbody>
+      </TableCaption>
+      <TableBody>
         {lines.map((line) => (
-          <tr key={line.label} data-total={line.total || undefined}>
-            <th scope="row" className={css.label}>
+          <TableRow key={line.label} data-total={line.total || undefined}>
+            <TableHead scope="row" className={`${css.label} p-0`}>
               {line.label}
-            </th>
-            <td className={css.sign} aria-hidden={line.sign === '=' || undefined}>
+            </TableHead>
+            <TableCell className={`${css.sign} p-0`} aria-hidden={line.sign === '=' || undefined}>
               {line.sign ?? ''}
-            </td>
-            <td className={css.amount}>{line.value}</td>
-          </tr>
+            </TableCell>
+            <TableCell className={`${css.amount} p-0`}>{line.value}</TableCell>
+          </TableRow>
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   );
 }

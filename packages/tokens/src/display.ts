@@ -20,8 +20,8 @@ export interface DisplayAttributes {
 /** The copy kept on the device, read before the page draws by display-early.js: the display only, never a token. */
 export const DEVICE_DISPLAY = 'lg-display';
 
-/** `textSize` becomes data-text-size, and so on; `lowVision` only says that the preset was applied, nothing shows it. */
-const ATTRIBUTES = ['textSize', 'contrast', 'spacing', 'font', 'underlineLinks', 'strongFocus', 'iconLabels', 'messages', 'motion'] as const;
+/** `textSize` becomes data-text-size, and so on; `lowVision` says that the preset was applied: the desktop application writes it in larger letters. */
+const ATTRIBUTES = ['lowVision', 'textSize', 'contrast', 'spacing', 'font', 'underlineLinks', 'strongFocus', 'iconLabels', 'messages', 'motion'] as const;
 
 /** Applies the theme and the display settings on <html>, and keeps a copy on the device for the next load. */
 export function applyDisplay(choice: ThemeChoice, display: DisplayAttributes): void {

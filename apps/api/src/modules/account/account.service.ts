@@ -1,17 +1,14 @@
-import { NOTIFICATION_KINDS, phoneE164, phoneText, ROLE_LABELS, type AccountData, type EmailConfig } from '@legarec/contracts';
-import { renderSignature } from '@legarec/documents';
+import { NOTIFICATION_KINDS, phoneE164, phoneText, ROLE_LABELS, type AccountData, type MailSignature } from '@legarec/contracts';
+import { emailConfigOf } from '../../emails/config';
 import { Inject, Injectable } from '@nestjs/common';
 import { requireProof } from '../../platform/access/proof';
-import { emailConfigOf } from '../../emails/config';
-import { signatoryOf, type StaffSender } from '../../emails/staff-messages.service';
 import { Audit } from '../../platform/audit/audit';
-import { CONFIG, type Config } from '../../platform/config/config';
 import { PASSWORDS, type Passwords } from '../../platform/crypto/passwords';
 import type { Actor } from '../../platform/database/actor';
+import { CONFIG, type Config } from '../../platform/config/config';
 import { Database, type Transaction } from '../../platform/database/database';
 import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
 import { ago, dayOf } from '../../platform/format';
-import { PLACEHOLDER } from '../../platform/pdf/pdf';
 import { Accounts } from '../auth/accounts';
 import { AuthKeys } from '../auth/keys';
 import { refuseAddress } from '../auth/links';
@@ -49,6 +46,26 @@ export class AccountService {
     @Inject(CONFIG) private readonly config: Config,
   ) {}
 
+  /** As the worker signs the messages of the mailbox (`StaffMessagesService`): the name, the box, the numbers of the firm. */
+  async signature(actor: StaffActor): Promise<MailSignature> {
+    const { tx } = this.database;
+    const user = await tx.user.findUniqueOrThrow({
+      where: { id: actor.userId },
+      select: { firstName: true, lastName: true, email: true, role: true, extension: true },
+    });
+    const [box] = await tx.$queryRaw<{ address: string }[]>`SELECT address FROM app.my_mailbox()`;
+    const firm = emailConfigOf(await SettingValues.read(tx), this.config);
+    return {
+      name: `${user.firstName} ${user.lastName.toLocaleUpperCase('fr-FR')}`,
+      role: ROLE_LABELS[user.role],
+      address: box?.address ?? user.email,
+      extension: user.extension,
+      phone: firm.phone,
+      phoneHref: firm.phone_href,
+      firmAddress: firm.firm_address,
+    };
+  }
+
   async data(actor: StaffActor): Promise<AccountData> {
     const id = actor.userId;
     const own = await this.accounts.signedIn(actor, async (tx) => ({
@@ -59,7 +76,6 @@ export class AccountService {
           lastName: true,
           email: true,
           role: true,
-          extension: true,
           createdAt: true,
           passwordChangedAt: true,
           twoFactorRequired: true,
@@ -72,7 +88,6 @@ export class AccountService {
         },
       }),
       substitutes: await this.substitutes(tx, id),
-      settings: await SettingValues.read(tx),
       chosen: await tx.notificationPreference.findMany({ where: { userId: id }, select: { kind: true, inApp: true, email: true } }),
       mobiles: await tx.$queryRaw<{ user_id: string; mobile: string }[]>`SELECT * FROM app.personal_mobiles()`,
     }));
@@ -98,7 +113,6 @@ export class AccountService {
     const chosenFor = new Map(chosen.map(({ kind, inApp, email }) => [kind, { inApp, email }]));
     return {
       signature: [name(me), ROLE_LABELS[me.role], me.email],
-      signatureHtml: this.signature(me, own.settings),
       absence: { substituteId: me.substituteId ?? '', from: day(me.absentFrom), to: day(me.absentUntil), autoReply: me.autoReply },
       substitutes: own.substitutes,
       passwordChangedOn: dayOf(me.passwordChangedAt ?? me.createdAt),
@@ -125,18 +139,6 @@ export class AccountService {
       personalMobile: phoneText(own.mobiles.find((row) => row.user_id === id)?.mobile),
       unlockCode: { set: proofs.unlockCode !== null, since: proofs.unlockCode ? dayOf(proofs.unlockCode) : null },
     };
-  }
-
-  /** As their messages carry it; nothing while the firm has not typed its telephone or its address. */
-  private signature(me: StaffSender, settings: SettingValues): string | null {
-    let firm: EmailConfig;
-    try {
-      firm = emailConfigOf(settings, this.config);
-    } catch {
-      return null;
-    }
-    if ([firm.phone, firm.firm_address].some((value) => PLACEHOLDER.test(value))) return null;
-    return renderSignature(signatoryOf(me), firm);
   }
 
   // ---------------------------------------------------------------- Profile, in the transaction of the request

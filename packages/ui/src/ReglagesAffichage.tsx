@@ -1,8 +1,10 @@
 import { LOW_VISION_PRESET, LOW_VISION_THEME, presetChanges, STANDARD_DISPLAY, TEXT_SIZES, type DisplaySettings, type ThemeChoice } from '@legarec/contracts';
 import { nativeHost } from '@legarec/platform';
-import { useId } from 'react';
 import type { Affichage } from './affichage';
+import { Button } from './shadcn/button';
 import { Case } from './Case';
+import { BoutonRadio, GroupeRadio } from './BoutonRadio';
+import { Depliant } from './Depliant';
 import css from './ReglagesAffichage.module.css';
 
 export interface ReglagesAffichageProps {
@@ -46,7 +48,7 @@ const isStandard = (display: DisplaySettings) => KEYS.every((key) => display[key
  * The display settings (docs/propositions/malvoyants.md, 3.1), in Mon compte › Préférences. Simplified on 13/12/2026:
  * « Mode malvoyant », which applies its preset in one click, and « Thème » stay in sight; each setting goes under
  * « Réglages détaillés », opened by itself when the display differs from the standard one and from the preset. The desktop
- * application has no « Mode malvoyant » (25/12/2026).
+ * application writes the mode in larger letters still (26/12/2026, `natif.css`).
  */
 export function ReglagesAffichage({ value, onChange, layout = 'panel' }: ReglagesAffichageProps) {
   const { display, theme } = value;
@@ -56,34 +58,33 @@ export function ReglagesAffichage({ value, onChange, layout = 'panel' }: Reglage
   const custom = !isStandard(display) && !(display.lowVision && presetChanges(display) === 0);
   return (
     <div className={css.root} data-layout={layout}>
-      {!nativeHost() && (
-        <div className={css.preset}>
-          {/* Two buttons, « Activé » and « Désactivé », like « Densité des tableaux » (17/12/2026), rather than a switch. */}
-          <Choix
-            size="md"
-            label="Mode malvoyant"
-            value={display.lowVision ? 'on' : 'off'}
-            options={[
-              ['on', 'Activé'],
-              ['off', 'Désactivé'],
-            ]}
-            onChange={(on) => onChange(on === 'on' ? { theme: LOW_VISION_THEME, display: LOW_VISION_PRESET } : { theme, display: STANDARD_DISPLAY })}
-          />
-          <span className={css.hint} aria-live="polite">
-            {display.lowVision
-              ? changes > 0
-                ? `Mode malvoyant · ${changes} réglage${changes > 1 ? 's' : ''} modifié${changes > 1 ? 's' : ''}`
-                : 'Thème clair, texte à 110 %, contraste renforcé, police très lisible, repères, messages persistants et animations réduites.'
-              : 'Applique en un clic un affichage complet, à ajuster ensuite.'}
-          </span>
-        </div>
-      )}
+      <div className={css.preset}>
+        {/* Two buttons, « Activé » and « Désactivé », like « Densité des tableaux » (17/12/2026), rather than a switch. */}
+        <Choix
+          size="md"
+          label="Mode malvoyant"
+          value={display.lowVision ? 'on' : 'off'}
+          options={[
+            ['on', 'Activé'],
+            ['off', 'Désactivé'],
+          ]}
+          onChange={(on) => onChange(on === 'on' ? { theme: LOW_VISION_THEME, display: LOW_VISION_PRESET } : { theme, display: STANDARD_DISPLAY })}
+        />
+        <span className={css.hint} aria-live="polite">
+          {display.lowVision
+            ? changes > 0
+              ? `Mode malvoyant · ${changes} réglage${changes > 1 ? 's' : ''} modifié${changes > 1 ? 's' : ''}`
+              : `Thème clair, ${nativeHost() ? 'gros caractères' : 'texte à 110 %'}, contraste renforcé, police très lisible, repères, messages persistants et animations réduites.`
+            : 'Applique en un clic un affichage complet, à ajuster ensuite.'}
+        </span>
+      </div>
       <Choix size="md" label="Thème" value={theme} options={THEMES} onChange={(next) => onChange({ theme: next, display })} />
-      <details className={css.details} open={custom || undefined}>
-        <summary>
-          Réglages détaillés
-          <span className={css.hint}>Taille du texte, contraste, espacement, police, repères, messages, animations</span>
-        </summary>
+      <Depliant
+        className={css.details}
+        defaultOpen={custom}
+        title="Réglages détaillés"
+        hint="Taille du texte, contraste, espacement, police, repères, messages, animations"
+      >
         <div className={css.detailed}>
           <Choix
             label="Taille du texte"
@@ -103,19 +104,21 @@ export function ReglagesAffichage({ value, onChange, layout = 'panel' }: Reglage
           <Choix label="Messages" value={display.messages} options={MESSAGES} onChange={(messages) => set({ messages })} />
           <Choix label="Animations" value={display.motion} options={MOTIONS} onChange={(motion) => set({ motion })} />
         </div>
-      </details>
-      <button
-        type="button"
+      </Depliant>
+      <Button
+        variant="bare"
+
         className={css.reset}
         disabled={isStandard(display)}
         onClick={(event) => {
           // Disabled once done: the focus goes back to « Mode malvoyant », or to the theme, rather than out of the settings.
-          event.currentTarget.closest(`.${css.root}`)?.querySelector<HTMLElement>('input[type="radio"]')?.focus();
+          const root = event.currentTarget.closest(`.${css.root}`);
+          (root?.querySelector<HTMLElement>('[role="radio"][value="off"]') ?? root?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]'))?.focus();
           onChange({ theme, display: STANDARD_DISPLAY });
         }}
       >
         Réinitialiser
-      </button>
+      </Button>
     </div>
   );
 }
@@ -133,18 +136,17 @@ function Choix<T extends string>({
   onChange: (value: T) => void;
   size?: 'md';
 }) {
-  const name = useId();
   return (
-    <fieldset className={css.group} data-size={size}>
+    <fieldset role="presentation" className={css.group} data-size={size}>
       <legend>{label}</legend>
-      <div className={css.options}>
+      <GroupeRadio label={label} value={value} onChange={onChange} className={css.options}>
         {options.map(([id, text]) => (
           <label key={id} className={css.option} data-checked={id === value || undefined}>
-            <input type="radio" name={name} value={id} checked={id === value} onChange={() => onChange(id)} />
+            <BoutonRadio value={id} />
             {text}
           </label>
         ))}
-      </div>
+      </GroupeRadio>
     </fieldset>
   );
 }

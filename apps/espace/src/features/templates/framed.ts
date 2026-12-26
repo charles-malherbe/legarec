@@ -25,6 +25,3 @@ export const framed = (html: string) => {
 const EMAIL_POLICY = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src https://media.legarec.fr; font-src https://media.legarec.fr"><base target="_blank">`;
 export const framedEmail = (html: string) =>
   /<head[^>]*>/iu.test(html) ? html.replace(/<head[^>]*>/iu, (head) => `${head}${EMAIL_POLICY}`) : `${EMAIL_POLICY}${html}`;
-/** The signature of a colleague, a table on its own: the page around it is written here. */
-export const framedSignature = (table: string) =>
-  framedEmail(`<!DOCTYPE html><html lang="fr"><head><style>body{margin:8px}</style></head><body>${table}</body></html>`);

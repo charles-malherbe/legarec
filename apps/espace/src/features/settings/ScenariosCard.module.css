@@ -53,13 +53,6 @@
 .details {
   padding: 0 var(--sp-5) var(--sp-3);
 }
-.details > summary {
-  cursor: pointer;
-  width: fit-content;
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  color: var(--marine-text);
-}
 
 /* A timeline: the day on the left, a line joining the channels, the step, its state on the right. */
 .steps {

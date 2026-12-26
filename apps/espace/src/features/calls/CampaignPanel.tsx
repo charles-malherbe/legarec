@@ -1,6 +1,6 @@
 import { callCampaigns, DAY_CALLS, formatCents, newCallCampaign, parseCents, type CallCampaign } from '@legarec/contracts';
 import { ApiError } from '../../app/api';
-import { Alerte, Bouton, Champ, ChampChoix, ChampNombre, EtatListe, FenetreModale, Icone, Information, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Champ, ChampChoix, ChampNombre, EtatListe, FenetreModale, Icone, Information, useToast, BoutonLibre } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { z } from 'zod';
@@ -56,17 +56,17 @@ export function CampaignPanel({ current, onChoose, onClose }: { current: string 
         <div className={layout.stack}>
           <ul className={layout.list} aria-label="Campagnes d’appels">
             <li>
-              <button type="button" className={layout.rowButton} aria-pressed={current === null} onClick={() => onChoose(null)}>
+              <BoutonLibre className={layout.rowButton} aria-pressed={current === null} onClick={() => onChoose(null)}>
                 <span className={layout.text}>
                   <strong>{DAY_CALLS}</strong>
                   <span className={layout.hint}>Appels manqués, appels prévus dans l’agenda, promesses non tenues et appels du jour, sans campagne.</span>
                 </span>
                 {current === null && <Chosen />}
-              </button>
+              </BoutonLibre>
             </li>
             {data.campaigns.map((item) => (
               <li key={item.id} className={layout.between}>
-                <button type="button" className={`${layout.rowButton} ${layout.grow}`} aria-pressed={current === item.id} onClick={() => onChoose(item.id)}>
+                <BoutonLibre className={`${layout.rowButton} ${layout.grow}`} aria-pressed={current === item.id} onClick={() => onChoose(item.id)}>
                   <span className={layout.text}>
                     <strong>{item.name}</strong>
                     <span className={layout.hint}>{campaignRule(item)}</span>
@@ -75,7 +75,7 @@ export function CampaignPanel({ current, onChoose, onClose }: { current: string 
                     </span>
                   </span>
                   {current === item.id && <Chosen />}
-                </button>
+                </BoutonLibre>
                 {data.canManage && (
                   <Bouton label={`Archiver la campagne ${item.name}`} icon="box" iconOnly variant="ghost" size="xs" onPress={() => void archive(item)} />
                 )}

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import css from './Matrice.module.css';
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from './shadcn/table';
 import type { LayoutProps } from './types';
 
 export interface MatriceColumn {
@@ -40,62 +41,60 @@ export interface MatriceProps extends LayoutProps {
 export function Matrice({ caption, hideCaption, rowHeader, columns, groups, highlight, layout }: MatriceProps) {
   return (
     <div className={css.root} style={layout}>
-      <div role="group" aria-label={caption} tabIndex={0} className={css.scroll}>
-        <table className={css.table}>
-          <caption className={hideCaption ? css.hidden : css.caption}>{caption}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{rowHeader}</th>
-              {columns.map((column) => (
-                <th key={column.key} scope="col" data-highlight={column.key === highlight || undefined}>
-                  <span className={css.head}>
-                    <span>{column.label}</span>
-                    {column.note && (
+      <Table className={css.table} container={{ role: 'group', 'aria-label': caption, tabIndex: 0, className: css.scroll }}>
+        <TableCaption className={hideCaption ? css.hidden : css.caption}>{caption}</TableCaption>
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col">{rowHeader}</TableHead>
+            {columns.map((column) => (
+              <TableHead key={column.key} scope="col" data-highlight={column.key === highlight || undefined}>
+                <span className={css.head}>
+                  <span>{column.label}</span>
+                  {column.note && (
+                    <>
+                      {' '}
+                      <span className={css.note}>{column.note}</span>
+                    </>
+                  )}
+                </span>
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        {groups.map((group) => (
+          <TableBody key={group.key}>
+            <TableRow className={css.group}>
+              <TableHead scope="rowgroup" colSpan={columns.length + 1}>
+                <span>{group.title}</span>
+              </TableHead>
+            </TableRow>
+            {group.rows.map((row) => (
+              <TableRow key={row.key}>
+                <TableHead scope="row">
+                  <span className={css.action}>
+                    <span>{row.label}</span>
+                    {row.detail && (
                       <>
                         {' '}
-                        <span className={css.note}>{column.note}</span>
+                        <span className={css.detail}>{row.detail}</span>
                       </>
                     )}
                   </span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          {groups.map((group) => (
-            <tbody key={group.key}>
-              <tr className={css.group}>
-                <th scope="rowgroup" colSpan={columns.length + 1}>
-                  <span>{group.title}</span>
-                </th>
-              </tr>
-              {group.rows.map((row) => (
-                <tr key={row.key}>
-                  <th scope="row">
-                    <span className={css.action}>
-                      <span>{row.label}</span>
-                      {row.detail && (
-                        <>
-                          {' '}
-                          <span className={css.detail}>{row.detail}</span>
-                        </>
-                      )}
-                    </span>
-                  </th>
-                  {columns.map((column) => (
-                    <td
-                      key={column.key}
-                      data-label={column.note ? `${column.label} · ${column.note}` : column.label}
-                      data-highlight={column.key === highlight || undefined}
-                    >
-                      {row.cells[column.key]}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          ))}
-        </table>
-      </div>
+                </TableHead>
+                {columns.map((column) => (
+                  <TableCell
+                    key={column.key}
+                    data-label={column.note ? `${column.label} · ${column.note}` : column.label}
+                    data-highlight={column.key === highlight || undefined}
+                  >
+                    {row.cells[column.key]}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        ))}
+      </Table>
     </div>
   );
 }

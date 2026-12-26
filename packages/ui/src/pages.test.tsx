@@ -26,17 +26,17 @@ function List({ count }: { count: number }) {
 
 it('shows no bar while a list fits on one page', () => {
   render(<List count={25} />);
-  expect(screen.getAllByRole('listitem')).toHaveLength(25);
+  expect(screen.getAllByText(/^Ligne \d+$/u)).toHaveLength(25);
   expect(screen.queryByRole('navigation', { name: 'Pagination des lignes' })).not.toBeInTheDocument();
 });
 
 it('cuts a long list into pages, and goes back to the first one when a filter changes', async () => {
   const user = userEvent.setup();
   render(<List count={60} />);
-  expect(screen.getAllByRole('listitem')).toHaveLength(25);
+  expect(screen.getAllByText(/^Ligne \d+$/u)).toHaveLength(25);
   expect(screen.getByText('1–25 sur 60 lignes')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Page 3' }));
-  expect(screen.getAllByRole('listitem')).toHaveLength(10);
+  expect(screen.getAllByText(/^Ligne \d+$/u)).toHaveLength(10);
   expect(screen.getByText('Ligne 51')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Filtrer' }));
   expect(screen.getByText('Ligne 1')).toBeInTheDocument();

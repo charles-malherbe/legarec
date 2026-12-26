@@ -1,6 +1,7 @@
-import { Popover } from 'radix-ui';
+import { Popover, PopoverAnchor, PopoverContent } from './shadcn/popover';
 import { useEffect, useId, useRef, useState } from 'react';
 import champ from './Champ.module.css';
+import { Input } from './shadcn/input';
 import css from './ChampChoix.module.css';
 import { Icone } from './Icone';
 import { TexteIdentifiants } from './Identifiant';
@@ -121,10 +122,10 @@ export function ChampChoix(props: ChampChoixProps) {
         </label>
       )}
       <div className={champ.row}>
-        <Popover.Root open={open} onOpenChange={(next) => (next ? liste.show() : liste.close())}>
-          <Popover.Anchor asChild>
+        <Popover open={open} onOpenChange={(next) => (next ? liste.show() : liste.close())}>
+          <PopoverAnchor asChild>
             <div ref={anchor} className={champ.wrapper}>
-              <input
+              <Input
                 id={id}
                 {...liste.fieldProps('combobox')}
                 className={`${champ.input} ${css.input}`}
@@ -155,51 +156,49 @@ export function ChampChoix(props: ChampChoixProps) {
                 onBlur={leave}
               />
             </div>
-          </Popover.Anchor>
+          </PopoverAnchor>
           {/* Out of the card, which hides what overflows it, and above a confirmation; as wide as the field. */}
-          <Popover.Portal>
-            <Popover.Content
-              // A list under a field, not a window: the role of the list is the listbox inside.
-              role="presentation"
-              className={`${champ.dropdown} ${css.popover}`}
-              align="start"
-              sideOffset={4}
-              collisionPadding={8}
-              style={{ zIndex: 450, width: 'var(--radix-popper-anchor-width)' }}
-              onOpenAutoFocus={(event) => event.preventDefault()}
-              onCloseAutoFocus={(event) => event.preventDefault()}
-              onInteractOutside={(event) => {
-                if (anchor.current?.contains(event.target as Node)) event.preventDefault();
-              }}
-            >
-              <div id={liste.listId} role={shown.length === 0 ? 'presentation' : 'listbox'} aria-label={`Choix : ${label}`}>
-                {shown.map((option, index) => (
-                  <div
-                    key={option.value}
-                    {...liste.optionProps(index)}
-                    aria-selected={option.value === value}
-                    data-combobox-active={option.value === value || undefined}
-                    className={champ.option}
-                  >
-                    <span>
-                      <TexteIdentifiants text={option.label} />
+          <PopoverContent
+            // A list under a field, not a window: the role of the list is the listbox inside.
+            role="presentation"
+            className={`${champ.dropdown} ${css.popover}`}
+            align="start"
+            sideOffset={4}
+            collisionPadding={8}
+            style={{ zIndex: 450, width: 'var(--radix-popper-anchor-width)' }}
+            onOpenAutoFocus={(event) => event.preventDefault()}
+            onCloseAutoFocus={(event) => event.preventDefault()}
+            onInteractOutside={(event) => {
+              if (anchor.current?.contains(event.target as Node)) event.preventDefault();
+            }}
+          >
+            <div id={liste.listId} role={shown.length === 0 ? 'presentation' : 'listbox'} aria-label={`Choix : ${label}`}>
+              {shown.map((option, index) => (
+                <div
+                  key={option.value}
+                  {...liste.optionProps(index)}
+                  aria-selected={option.value === value}
+                  data-combobox-active={option.value === value || undefined}
+                  className={champ.option}
+                >
+                  <span>
+                    <TexteIdentifiants text={option.label} />
+                  </span>
+                  {option.hint && (
+                    <span className={champ.optionHint}>
+                      <TexteIdentifiants text={option.hint} />
                     </span>
-                    {option.hint && (
-                      <span className={champ.optionHint}>
-                        <TexteIdentifiants text={option.hint} />
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-              {note && (
-                <div aria-hidden className={css.note}>
-                  {note}
+                  )}
                 </div>
-              )}
-            </Popover.Content>
-          </Popover.Portal>
-        </Popover.Root>
+              ))}
+            </div>
+            {note && (
+              <div aria-hidden className={css.note}>
+                {note}
+              </div>
+            )}
+          </PopoverContent>
+        </Popover>
         <span aria-hidden className={css.chevron}>
           <Icone icon="chevron-down" size={16} />
         </span>

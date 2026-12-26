@@ -1,6 +1,6 @@
 import { dashboard, formatCents, shellData, type Dashboard, type ShellData } from '@legarec/contracts';
 import { api } from '@legarec/platform';
-import { Bouton, Initiale, Progression } from '@legarec/ui';
+import { Bouton, Initiale, Progression, BoutonLibre } from '@legarec/ui';
 import { useEffect, useState } from 'react';
 import { useKept } from '../frame/about';
 import { native, type About } from '../native/bridge';
@@ -127,10 +127,10 @@ export function DayWidget({ about }: { about: About }) {
           </section>
           <nav aria-label="À traiter" className={css.todo}>
             {todoOf(read).map(({ label, count, page }) => (
-              <button key={page} type="button" data-none={count === 0 || undefined} onClick={() => native.openPage(page)}>
+              <BoutonLibre key={page} data-none={count === 0 || undefined} onClick={() => native.openPage(page)}>
                 <strong>{count.toLocaleString('fr-FR')}</strong>
                 <span>{label}</span>
-              </button>
+              </BoutonLibre>
             ))}
           </nav>
           <p role="status" className={css.foot}>

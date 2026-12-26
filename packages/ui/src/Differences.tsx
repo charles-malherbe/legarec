@@ -1,6 +1,7 @@
 import { diffLines, diffWordsWithSpace } from 'diff';
 import { Fragment, useState, type ReactNode } from 'react';
 import css from './Differences.module.css';
+import { Button } from './shadcn/button';
 import type { LayoutProps } from './types';
 
 export interface DifferencesProps extends LayoutProps {
@@ -88,13 +89,14 @@ export function Differences({ label, previous, current, layout }: DifferencesPro
       const start = index;
       rows.push(
         <div key={`fold-${start}`} className={css.fold}>
-          <button
-            type="button"
+          <Button
+            variant="bare"
+
             className={css.expand}
             onClick={() => setOpened((now) => new Set([...now, ...Array.from({ length: hidden }, (_, at) => start + at)]))}
           >
             Afficher {hidden} ligne{hidden > 1 ? 's' : ''} sans changement
-          </button>
+          </Button>
         </div>,
       );
       index = end;

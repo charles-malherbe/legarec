@@ -1,5 +1,5 @@
 import { caseLabel, companyName, formatCents, fullName, letterRecipients, letterTotals, type LetterRecipient } from '@legarec/contracts';
-import { Champ, TexteIdentifiants, useDebouncedValue } from '@legarec/ui';
+import { Champ, TexteIdentifiants, useDebouncedValue, BoutonLibre } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -62,13 +62,7 @@ export function RecipientPicker({
       <Champ label="Rechercher un débiteur" hideLabel type="search" value={query} placeholder="Débiteur, créancier, référence ou facture" onChange={setQuery} />
       <div className={css.rows}>
         {shown.map((item) => (
-          <button
-            key={item.caseId}
-            type="button"
-            aria-pressed={item.caseId === chosen?.caseId}
-            className={`${css.choice} ${css.row}`}
-            onClick={() => onChoose(item)}
-          >
+          <BoutonLibre key={item.caseId} aria-pressed={item.caseId === chosen?.caseId} className={`${css.choice} ${css.row}`} onClick={() => onChoose(item)}>
             <span className={css.recipient}>
               <span className={layout.text}>
                 <strong>{debtorName(item)}</strong>
@@ -79,7 +73,7 @@ export function RecipientPicker({
               </span>
               <strong className={layout.num}>{formatCents(letterTotals(item, false).principal)}</strong>
             </span>
-          </button>
+          </BoutonLibre>
         ))}
       </div>
       <p className={layout.hint} role="status">

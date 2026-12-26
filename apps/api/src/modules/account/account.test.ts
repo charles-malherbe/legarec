@@ -1,4 +1,4 @@
-import { accountData, backupCodes, LOW_VISION_PRESET, NOTIFICATION_KINDS, STANDARD_DISPLAY, totpSetup } from '@legarec/contracts';
+import { accountData, backupCodes, LOW_VISION_PRESET, NOTIFICATION_KINDS, STANDARD_DISPLAY, totpSetup, mailSignature } from '@legarec/contracts';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -45,8 +45,6 @@ describe('Mon compte', () => {
       dailySummary: true,
       quietHours: true,
     });
-    // Drawn as the e-mails carry it once the firm has its telephone and its address, nothing half filled before.
-    expect(data.signatureHtml).toBeNull();
     expect(data.notifications).toEqual(NOTIFICATION_KINDS);
     // Those who handle cases, never oneself nor the Developer.
     expect(data.substitutes.map((person) => person.name)).toEqual(expect.arrayContaining(['Alba Test', 'Beno Test', 'Dora Test', 'Remi Test']) as unknown);
@@ -54,24 +52,11 @@ describe('Mon compte', () => {
     expect(data.passwordChangedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
   });
 
-  it('draws the signature of the e-mails with the colours and the links of the firm', async () => {
-    const { email, id } = await newAccount(test);
-    const browser = await signedIn(email);
-    for (const [key, value] of [
-      ['firm.cabinet.phone', '01 87 88 02 98'],
-      ['firm.cabinet.address', '10 rue de la Paix, 75002 Paris'],
-    ])
-      await rows('INSERT INTO settings (key, value, updated_by) VALUES ($1, to_jsonb($2::text), $3) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [
-        key,
-        value,
-        test.s.director,
-      ]);
-    await rows("UPDATE users SET extension = '104' WHERE id = $1", [id]);
-    const { signatureHtml } = await read(browser);
-    for (const said of ['Nora TEST', 'Gestionnaire de créances', 'poste 104', 'href="tel:+33187880298,104"', `href="mailto:${email}"`, '#FCBE03'])
-      expect(signatureHtml).toContain(said);
-    expect(signatureHtml).not.toMatch(/<img|www/u);
-    await rows("DELETE FROM settings WHERE key IN ('firm.cabinet.phone', 'firm.cabinet.address')");
+  it('gives the signature of one’s own messages, as the worker writes it', async () => {
+    const { email } = await newAccount(test);
+    const signature = mailSignature.parse((await (await signedIn(email)).get('/account/signature')).body);
+    expect(signature).toMatchObject({ name: 'Nora TEST', role: 'Gestionnaire de créances', address: email, extension: null });
+    expect(signature.phoneHref).toMatch(/^\+33\d{9}$/u);
   });
 
   it('counts no second factor that is only being set up, and names the application before the key', async () => {

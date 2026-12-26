@@ -564,9 +564,9 @@ describe('dashboard', () => {
   it('offers the same settings in Mon compte › Préférences, the detail folded under « Réglages détaillés » (13/12/2026)', async () => {
     setAccount('cl');
     open('/compte?onglet=preferences');
-    expect(await screen.findByRole('group', { name: 'Thème' })).toBeVisible();
+    expect(await screen.findByRole('radiogroup', { name: 'Thème' })).toBeVisible();
     await userEvent.click(screen.getByText('Réglages détaillés'));
-    const contrast = await screen.findByRole('group', { name: 'Contraste' });
+    const contrast = await screen.findByRole('radiogroup', { name: 'Contraste' });
     await userEvent.click(within(contrast).getByRole('radio', { name: 'Renforcé' }));
     await waitFor(() => expect(document.documentElement.dataset.contrast).toBe('enhanced'));
     expect(state.preferences.get(currentSession()!.userId)).toMatchObject({ display: { contrast: 'enhanced', lowVision: false } });
