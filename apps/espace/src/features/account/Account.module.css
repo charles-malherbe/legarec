@@ -6,11 +6,11 @@
   background: var(--brand-blanc);
   overflow-wrap: anywhere;
 }
-/* « Mode malvoyant »: its greys read darker and its links are easier to reach. The copy keeps the colours of the e-mail. */
-:global(:root[data-a11y='malvoyant']) .signature td {
+/* With more contrast (« Mode malvoyant » included): its greys read darker and its links are easier to reach. The copy keeps the colours of the e-mail. */
+:global(:root:is([data-contrast='enhanced'], [data-contrast='high'])) .signature td {
   color: var(--brand-marine) !important;
 }
-:global(:root[data-a11y='malvoyant']) .signature a {
+:global(:root:is([data-contrast='enhanced'], [data-contrast='high'])) .signature a {
   display: inline-flex;
   align-items: center;
   min-height: 28px;
