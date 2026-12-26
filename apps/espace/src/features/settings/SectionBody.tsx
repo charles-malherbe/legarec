@@ -16,7 +16,22 @@ import {
   type SettingTable,
 } from '@legarec/contracts';
 import { api, ApiError, saveFile } from '@legarec/platform';
-import { Badge, Bouton, Carte, Champ, ChampDateHeure, EtatListe, PAGE_SIZES, Pagination, Reglage, Statut, Tableau, useConfirm, useToast, explained } from '@legarec/ui';
+import {
+  Badge,
+  Bouton,
+  Carte,
+  Champ,
+  ChampDateHeure,
+  EtatListe,
+  PAGE_SIZES,
+  Pagination,
+  Reglage,
+  Statut,
+  Tableau,
+  useConfirm,
+  useToast,
+  explained,
+} from '@legarec/ui';
 import { Fragment, useState } from 'react';
 import { useApi, useChange } from '../../app/data';
 import { toCsv } from '../../shared/csv';
