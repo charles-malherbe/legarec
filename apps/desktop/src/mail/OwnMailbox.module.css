@@ -93,6 +93,7 @@
   color: var(--text-2);
   font-size: var(--fs-xs);
   font-weight: 600;
+  letter-spacing: normal;
 }
 .row strong {
   color: var(--text);
@@ -166,6 +167,16 @@
 .actions {
   display: flex;
   gap: var(--sp-2);
+}
+/* « Envoyer » stays in sight under a long message. */
+.reader > .actions {
+  position: sticky;
+  bottom: calc(-1 * var(--sp-5));
+  z-index: 1;
+  margin: auto calc(-1 * var(--sp-5)) calc(-1 * var(--sp-5));
+  padding: var(--sp-3) var(--sp-5);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
 }
 /* The settings of a mailbox. */
 .settings {
