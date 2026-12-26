@@ -31,17 +31,31 @@ pub enum Trouble {
     Invalid,
 }
 
+/// What each server answered: nothing when it takes the account.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Tried {
+    pub imap: Option<Trouble>,
+    pub smtp: Option<Trouble>,
+}
+
 #[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Account {
     pub address: String,
-    /// How the messages are signed: « Camille Laurent ».
-    pub name: String,
+    pub first_name: String,
+    pub last_name: String,
     pub password: String,
     pub imap: String,
     pub smtp: String,
 }
 
 impl Account {
+    /// Who writes, as the correspondents see it: « Camille LAURENT ». Either part may be missing.
+    pub fn name(&self) -> Option<String> {
+        let name = format!("{} {}", self.first_name.trim(), self.last_name.trim()).trim().to_owned();
+        Some(name).filter(|name| !name.is_empty())
+    }
+
     /// The servers are names, never an address with a port or a path; the rest holds on one line.
     pub fn is_valid(&self) -> bool {
         let host = |name: &str| {
@@ -52,7 +66,13 @@ impl Account {
                     .all(|part| !part.is_empty() && !part.starts_with('-') && part.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-'))
         };
         let line = |text: &str, length: usize| text.chars().count() <= length && !text.contains(char::is_control);
-        is_email(&self.address) && host(&self.imap) && host(&self.smtp) && line(&self.name, 120) && line(&self.password, 256) && !self.password.is_empty()
+        is_email(&self.address)
+            && host(&self.imap)
+            && host(&self.smtp)
+            && line(&self.first_name, 60)
+            && line(&self.last_name, 60)
+            && line(&self.password, 256)
+            && !self.password.is_empty()
     }
 }
 
@@ -78,18 +98,58 @@ pub fn open(account: &Account) -> Result<Inbox<Secure>, Trouble> {
     Inbox::sign_in(secure(&account.imap, 993)?, &account.address, &account.password)
 }
 
+/// Both servers at once, each with its answer; nothing is sent. The inbox comes with them when it opened.
+pub fn try_out(account: &Account) -> Result<(Tried, Option<Inbox<Secure>>), Trouble> {
+    if !account.is_valid() {
+        return Err(Trouble::Invalid);
+    }
+    let (inbox, smtp) = std::thread::scope(|scope| {
+        let smtp = scope.spawn(|| check(account));
+        (open(account), smtp.join().unwrap_or(Err(Trouble::Failed)))
+    });
+    let (imap, inbox) = match inbox {
+        Ok(inbox) => (None, Some(inbox)),
+        Err(trouble) => (Some(trouble), None),
+    };
+    Ok((Tried { imap, smtp: smtp.err() }, inbox))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn refuses_what_is_not_an_account() {
-        let good = Account { address: "a@b.fr".into(), name: "Camille".into(), password: "x".into(), imap: "imap.b.fr".into(), smtp: "smtp.b.fr".into() };
+        let good = Account {
+            address: "a@b.fr".into(),
+            first_name: "Camille".into(),
+            last_name: String::new(),
+            password: "x".into(),
+            imap: "imap.b.fr".into(),
+            smtp: "smtp.b.fr".into(),
+        };
         assert!(good.is_valid());
+        assert_eq!(good.name().as_deref(), Some("Camille"));
         for host in ["", "localhost", "imap.b.fr:993", "imap.b.fr/x", "-a.fr", "a..fr", "a b.fr"] {
             assert!(!Account { imap: host.into(), ..good.clone() }.is_valid(), "{host}");
         }
         assert!(!Account { password: "a\r\nb".into(), ..good.clone() }.is_valid());
         assert!(!Account { address: "a".into(), ..good }.is_valid());
+    }
+
+    #[test]
+    fn says_what_each_server_answered() {
+        // « .invalid » is never a computer (RFC 2606): neither answers.
+        let account = Account {
+            address: "a@b.fr".into(),
+            first_name: String::new(),
+            last_name: String::new(),
+            password: "x".into(),
+            imap: "imap.invalid".into(),
+            smtp: "smtp.invalid".into(),
+        };
+        let (tried, inbox) = try_out(&account).expect("an account");
+        assert_eq!((tried, inbox.is_none()), (Tried { imap: Some(Trouble::Unreachable), smtp: Some(Trouble::Unreachable) }, true));
+        assert_eq!(try_out(&Account { password: String::new(), ..account }).err(), Some(Trouble::Invalid));
     }
 }

@@ -54,6 +54,9 @@ fn changed(app: &AppHandle) {
 pub fn toggle_quiet(app: &AppHandle) {
     keep(app, |preferences| preferences.do_not_disturb = !preferences.do_not_disturb);
 }
+pub fn toggle_sounds(app: &AppHandle) {
+    keep(app, |preferences| preferences.sounds = !preferences.sounds);
+}
 pub fn toggle_ask_where(app: &AppHandle) {
     keep(app, |preferences| preferences.ask_where = !preferences.ask_where);
 }

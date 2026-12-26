@@ -8,6 +8,8 @@ type ToastTone = 'success' | 'danger' | 'info';
 export interface ToastProps {
   open: boolean;
   message: string;
+  /** How many times it was said in a row: « 2 fois ». */
+  times?: number;
   tone?: ToastTone;
   actionLabel?: string;
   onAction?: () => void;
@@ -18,7 +20,7 @@ export interface ToastProps {
 }
 const ICON = { success: 'check-circle', danger: 'alert', info: 'info' } as const;
 
-export function Toast({ open, message, tone = 'success', actionLabel, onAction, moreLabel, onMore, onClose }: ToastProps) {
+export function Toast({ open, message, times = 1, tone = 'success', actionLabel, onAction, moreLabel, onMore, onClose }: ToastProps) {
   if (!open) return null;
   return (
     <div className={css.wrap}>
@@ -28,6 +30,7 @@ export function Toast({ open, message, tone = 'success', actionLabel, onAction, 
         </span>
         <span className={css.message}>
           <TexteIdentifiants text={message} />
+          {times > 1 && <span className={css.times}> {times} fois</span>}
           {actionLabel && moreLabel && (
             <span className={css.actions}>
               <button type="button" className={css.action} onClick={onAction}>
@@ -67,14 +70,19 @@ const SHOWN = 3;
 
 interface Shown {
   id: number;
+  times: number;
   request: ToastRequest;
   /** « Messages persistants » (panel « Affichage »): kept until closed, at the top of the page, to be read with a magnifier. */
   persistent: boolean;
 }
 
+/** The same words again, with nothing to press: one message counts them. An action stays with what it is about. */
+const repeats = (before: ToastRequest, next: ToastRequest) =>
+  before.message === next.message && before.tone === next.tone && ![before, next].some((request) => request.undo ?? request.action);
+
 /** One message on screen: closed after `duration`, the time stopped while the mouse or the focus is on it. */
 function ShownToast({ shown, duration, onClose }: { shown: Shown; duration: number; onClose: (id: number) => void }) {
-  const { request, persistent, id } = shown;
+  const { request, persistent, id, times } = shown;
   const [held, setHeld] = useState(false);
   const left = useRef(duration);
   useEffect(() => {
@@ -100,6 +108,7 @@ function ShownToast({ shown, duration, onClose }: { shown: Shown; duration: numb
       <Toast
         open
         message={request.message}
+        times={times}
         tone={request.tone}
         actionLabel={button?.label}
         onAction={() => {
@@ -129,11 +138,13 @@ export function ToastProvider({ children, duration = 8000 }: { children: ReactNo
   const show = useCallback((request: ToastRequest) => {
     const persistent = document.documentElement.dataset.messages === 'persistent';
     const id = (count.current += 1);
-    setList((now) => {
+    setList((shown) => {
+      const same = shown.find((other) => repeats(other.request, request));
+      const now = shown.filter((other) => other !== same);
       // The latest is read at once: it takes the place of the oldest, which would otherwise make it wait. A persistent one
       // keeps its place until it is closed.
       const kept = !persistent && now.length >= SHOWN ? now.slice(now.length - SHOWN + 1) : now;
-      return [...kept, { id, request, persistent }];
+      return [...kept, { id, times: (same?.times ?? 0) + 1, request, persistent }];
     });
   }, []);
   const at = (persistent: boolean) => list.filter((shown) => shown.persistent === persistent);

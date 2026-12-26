@@ -96,6 +96,8 @@ pub fn run() {
             mail::mail_accounts,
             mail::mail_add,
             mail::mail_change,
+            mail::mail_test,
+            mail::mail_unread,
             mail::mail_remove,
             mail::mail_page,
             mail::mail_message,

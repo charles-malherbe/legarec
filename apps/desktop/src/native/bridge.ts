@@ -48,7 +48,8 @@ export interface Goal {
 /** A personal mailbox of whoever is signed in: its password never comes back to a screen. */
 export interface MailAccount {
   address: string;
-  name: string;
+  firstName: string;
+  lastName: string;
   imap: string;
   smtp: string;
   /** Under what is written from this mailbox; empty without one. */
@@ -63,12 +64,18 @@ export interface MailRow {
   date: number | null;
   unread: boolean;
 }
+export type MailLogin = Pick<MailAccount, 'address' | 'firstName' | 'lastName' | 'imap' | 'smtp'> & { password: string };
 export interface MailMessage extends Omit<MailRow, 'unread'> {
   replyTo: string;
   to: string;
   text: string;
   pieces: { name: string; size: number }[];
   messageId: string | null;
+}
+/** What each server answered: null when it takes the account. */
+export interface Tried {
+  imap: string | null;
+  smtp: string | null;
 }
 export interface Phone {
   /** The application that opens the numbers of this computer. */
@@ -119,11 +126,15 @@ export const native = {
   phone: () => invoke<Phone>('phone'),
   tryCall: (phone: string) => invoke<'case' | 'unknown' | 'refused'>('try_call', { phone }),
   mailAccounts: (owner: string) => invoke<MailAccount[]>('mail_accounts', { owner }),
-  mailAdd: (owner: string, account: Pick<MailAccount, 'address' | 'name' | 'imap' | 'smtp'> & { password: string }) =>
-    invoke<void>('mail_add', { owner, account }),
+  /** Added only when both servers take it. */
+  mailAdd: (owner: string, account: MailLogin) => invoke<Tried>('mail_add', { owner, account }),
+  /** Nothing is kept. An empty password: the one kept for this address. */
+  mailTest: (owner: string, account: MailLogin) => invoke<Tried>('mail_test', { owner, account }),
+  /** The messages not read, of the mailboxes that answer. */
+  mailUnread: (owner: string) => invoke<{ address: string; unread: number }[] | null>('mail_unread', { owner }),
   /** No password: the one kept stays. */
   mailChange: (owner: string, address: string, change: Omit<MailAccount, 'address'> & { password: string | null }) =>
-    invoke<void>('mail_change', { owner, address, change }),
+    invoke<Tried>('mail_change', { owner, address, change }),
   mailRemove: (owner: string, address: string) => invoke<boolean>('mail_remove', { owner, address }),
   mailPage: (owner: string, address: string, page: number) => invoke<{ total: number; rows: MailRow[] }>('mail_page', { owner, address, page }),
   mailMessage: (owner: string, address: string, uid: number) => invoke<MailMessage>('mail_message', { owner, address, uid }),

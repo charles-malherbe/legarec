@@ -93,6 +93,13 @@ impl<T: Read + Write> Inbox<T> {
         Ok(Mailbox { total, rows: rows.into_iter().map(|(_, row)| row).collect() })
     }
 
+    /// How many messages of the inbox are not read.
+    pub fn unread(&mut self) -> Result<u32, Trouble> {
+        self.session.select("INBOX").map_err(|error| trouble(&error))?;
+        let found = self.session.search("UNSEEN").map_err(|error| trouble(&error))?;
+        Ok(u32::try_from(found.len()).unwrap_or(u32::MAX))
+    }
+
     /// Read here, it is read everywhere, as in any mail application.
     pub fn message(&mut self, uid: u32) -> Result<Message, Trouble> {
         let content = self.content(uid)?;
@@ -206,6 +213,8 @@ mod tests {
             } else {
                 let body = if command.starts_with("SELECT") {
                     format!("* {} EXISTS\r\n* 0 RECENT\r\n", self.count)
+                } else if command == "SEARCH UNSEEN" {
+                    "* SEARCH 2 5 9\r\n".to_owned()
                 } else if command.starts_with("FETCH") {
                     let (first, last) = command.split(' ').nth(1).and_then(|set| set.split_once(':')).expect("a set");
                     let (first, last): (u32, u32) = (first.parse().expect("first"), last.parse().expect("last"));
@@ -274,6 +283,11 @@ mod tests {
         assert_eq!(inbox.page(2).expect("a page").rows.len(), 15);
         assert!(inbox.page(3).expect("a page").rows.is_empty());
         assert!(super::tests::inbox(Server::new(0)).page(1).expect("a page").rows.is_empty());
+    }
+
+    #[test]
+    fn counts_those_not_read() {
+        assert_eq!(inbox(Server::new(9)).unread(), Ok(3));
     }
 
     #[test]

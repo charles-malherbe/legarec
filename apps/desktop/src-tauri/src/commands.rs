@@ -229,7 +229,7 @@ pub fn open_external(app: AppHandle, url: String) {
 
 #[tauri::command]
 pub fn notify(app: AppHandle, title: String, body: String) -> bool {
-    notices::show(&app, &Notice { title, body, page: None, silent: false })
+    notices::show(&app, &Notice { title, body, ..Notice::default() })
 }
 
 #[tauri::command]

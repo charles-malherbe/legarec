@@ -1,5 +1,5 @@
 //! What the application keeps while it runs. Nothing of a debtor is written on the disk.
-use crate::mail::Line;
+use crate::mail::{Line, Watched};
 use legarec_core::{
     jar::Jar,
     letters::Letter,
@@ -7,6 +7,7 @@ use legarec_core::{
 };
 use serde::{Deserialize, Serialize};
 use std::{
+    collections::BTreeMap,
     path::PathBuf,
     sync::{Mutex, MutexGuard, PoisonError, atomic::AtomicBool},
     time::{Instant, SystemTime, UNIX_EPOCH},
@@ -19,6 +20,8 @@ use tokio::sync::oneshot;
 #[serde(default)]
 pub struct Preferences {
     pub do_not_disturb: bool,
+    /// The notifications are heard, when they are shown.
+    pub sounds: bool,
     /// Each file asks where it goes, in place of « Téléchargements ».
     pub ask_where: bool,
     /// The « Identifiant » of whoever chose « Rester connecté », as typed.
@@ -41,6 +44,7 @@ impl Default for Preferences {
     fn default() -> Self {
         Self {
             do_not_disturb: false,
+            sounds: true,
             ask_where: false,
             identifier: None,
             lock_after: LONGEST,
@@ -94,6 +98,8 @@ pub struct App {
     pub menu: Mutex<Option<oneshot::Sender<String>>>,
     /// The lines to the personal mailboxes of whoever is signed in.
     pub mail: Mutex<Vec<Line>>,
+    /// What is known of each of them, by address.
+    pub watched: Mutex<BTreeMap<String, Watched>>,
     pub update: Mutex<Option<(Update, Option<Vec<u8>>)>>,
     pub told_still_active: Mutex<bool>,
     /// The page asked by a menu, a link or a notification, until the main window takes it: once signed in, at the latest.
@@ -113,6 +119,7 @@ impl App {
             files: Mutex::default(),
             menu: Mutex::default(),
             mail: Mutex::default(),
+            watched: Mutex::default(),
             update: Mutex::default(),
             told_still_active: Mutex::default(),
             page: Mutex::default(),

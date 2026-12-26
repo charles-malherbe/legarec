@@ -386,7 +386,7 @@ export function Shell() {
       id: 'com',
       label: 'Communication',
       items: [
-        { href: '/e-mails', label: 'E-mails', icon: 'mail', count: counts?.unreadEmails, countLabel: 'e-mails non lus' },
+        { href: '/e-mails', label: 'E-mails', icon: 'mail', count: counts?.unreadEmails, countTone: 'new', countLabel: 'e-mails non lus' },
         { href: '/sms', label: 'Conversations SMS', icon: 'sms', count: counts?.unreadSms, countLabel: 'SMS non lus' },
         { href: '/documents/courriers', label: 'Suivi des courriers', icon: 'lrar' },
         { href: '/documents', label: 'Tous les documents', icon: 'file' },

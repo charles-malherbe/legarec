@@ -166,6 +166,7 @@
 }
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--sp-2);
 }
 /* « Envoyer » stays in sight under a long message. */
@@ -177,6 +178,34 @@
   padding: var(--sp-3) var(--sp-5);
   border-top: 1px solid var(--border);
   background: var(--surface);
+}
+/* « Tester la connexion »: one line for each server. */
+.tried {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+  list-style: none;
+}
+.tried li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+.tried svg {
+  flex: none;
+  margin-top: 1px;
+}
+.tried [data-tone='success'] svg {
+  color: var(--success-fg);
+}
+.tried [data-tone='danger'] svg {
+  color: var(--danger-fg);
 }
 /* The settings of a mailbox. */
 .settings {
@@ -204,4 +233,10 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);
+}
+/* What the correspondents see, under the two fields of the name. */
+.seen {
+  margin: calc(-1 * var(--sp-2)) 0 0;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
 }

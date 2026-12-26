@@ -29,6 +29,7 @@ pub struct Entry {
 /// The switches shown in the menus: the same ones everywhere.
 pub struct Switches {
     quiet: CheckMenuItem<tauri::Wry>,
+    sounds: CheckMenuItem<tauri::Wry>,
     startup: CheckMenuItem<tauri::Wry>,
     ask_where: CheckMenuItem<tauri::Wry>,
     widget: CheckMenuItem<tauri::Wry>,
@@ -53,6 +54,7 @@ fn tray_picture() -> tauri::Result<tauri::image::Image<'static>> {
 
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let quiet = CheckMenuItemBuilder::with_id("quiet", "Ne pas déranger").checked(lock(&app.state::<App>().preferences).do_not_disturb).build(app)?;
+    let sounds = CheckMenuItemBuilder::with_id("sounds", "Son des notifications").checked(lock(&app.state::<App>().preferences).sounds).build(app)?;
     let startup = CheckMenuItemBuilder::with_id("startup", "Lancer au démarrage").checked(app.autolaunch().is_enabled().unwrap_or(false)).build(app)?;
     let ask_where =
         CheckMenuItemBuilder::with_id("where", "Demander où enregistrer les fichiers").checked(lock(&app.state::<App>().preferences).ask_where).build(app)?;
@@ -60,7 +62,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let menu = MenuBuilder::new(app)
         .items(&[&entry(app, "open", "Ouvrir Legarec")?, &entry(app, "quick", "Recherche rapide")?])
         .separator()
-        .items(&[&widget, &quiet, &ask_where, &startup])
+        .items(&[&widget, &quiet, &sounds, &ask_where, &startup])
         .separator()
         .items(&[&entry(app, "do:lock", "Verrouiller")?, &entry(app, "do:update", "Rechercher une mise à jour…")?, &entry(app, "quit", "Quitter Legarec")?])
         .build()?;
@@ -78,7 +80,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
         })
         .build(app)?;
     app.on_menu_event(chosen);
-    app.manage(Switches { quiet, startup, ask_where, widget });
+    app.manage(Switches { quiet, sounds, startup, ask_where, widget });
     #[cfg(target_os = "macos")]
     app.set_menu(bar(app)?)?;
     Ok(())
@@ -117,6 +119,7 @@ pub fn refresh(app: &AppHandle) {
     let Some(switches) = app.try_state::<Switches>() else { return };
     let preferences = lock(&app.state::<App>().preferences).clone();
     let _ = switches.quiet.set_checked(preferences.do_not_disturb);
+    let _ = switches.sounds.set_checked(preferences.sounds);
     let _ = switches.ask_where.set_checked(preferences.ask_where);
     let _ = switches.widget.set_checked(preferences.widget);
     let _ = switches.startup.set_checked(app.autolaunch().is_enabled().unwrap_or(false));
@@ -135,6 +138,7 @@ fn chosen(app: &AppHandle, event: MenuEvent) {
         "open" => windows::show_main(app),
         "quick" => windows::toggle_search(app),
         "quiet" => preferences::toggle_quiet(app),
+        "sounds" => preferences::toggle_sounds(app),
         "where" => preferences::toggle_ask_where(app),
         "startup" => preferences::toggle_startup(app),
         "widget" => preferences::toggle_widget(app),

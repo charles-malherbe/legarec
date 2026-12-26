@@ -57,17 +57,47 @@ impl Seen {
     }
 }
 
-/// How many e-mails came since the last time, from the count of those not read; nothing the first time.
+/// The messages of a mailbox, from the count of those not read: how many came that nobody has seen yet. Nothing the first time.
 #[derive(Debug, Default)]
-pub struct Unread(Option<u32>);
+pub struct Unread {
+    last: Option<u32>,
+    waiting: u32,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Mail {
+    Same,
+    /// Some came: as many wait in all.
+    Came(u32),
+    /// Those told of were read since.
+    Read,
+}
 
 impl Unread {
-    pub fn came(&mut self, unread: u32) -> u32 {
-        self.0.replace(unread).map_or(0, |before| unread.saturating_sub(before))
+    /// `looking`: the mailbox is on screen, in front. What comes is seen there.
+    pub fn count(&mut self, unread: u32, looking: bool) -> Mail {
+        let Some(before) = self.last.replace(unread) else { return Mail::Same };
+        let was = self.waiting;
+        self.waiting = if looking {
+            0
+        } else if unread >= before {
+            was.saturating_add(unread - before)
+        } else {
+            was.saturating_sub(before - unread)
+        };
+        match self.waiting {
+            waiting if waiting > was => Mail::Came(waiting),
+            0 if was > 0 => Mail::Read,
+            _ => Mail::Same,
+        }
+    }
+
+    pub fn waiting(&self) -> u32 {
+        self.waiting
     }
 
     pub fn forget(&mut self) {
-        self.0 = None;
+        *self = Self::default();
     }
 }
 
@@ -150,9 +180,20 @@ mod tests {
     #[test]
     fn says_the_emails_that_came() {
         let mut unread = Unread::default();
-        assert_eq!([12, 12, 14, 9, 10].map(|count| unread.came(count)), [0, 0, 2, 0, 1]);
+        assert_eq!(
+            [12, 12, 14, 15, 9, 10].map(|count| unread.count(count, false)),
+            [Mail::Same, Mail::Same, Mail::Came(2), Mail::Came(3), Mail::Read, Mail::Came(1)]
+        );
         unread.forget();
-        assert_eq!(unread.came(30), 0);
+        assert_eq!(unread.count(30, false), Mail::Same);
+    }
+
+    #[test]
+    fn says_nothing_of_what_is_seen() {
+        let mut unread = Unread::default();
+        assert_eq!([3, 4, 6].map(|count| unread.count(count, true)), [Mail::Same, Mail::Same, Mail::Same]);
+        assert_eq!(unread.count(7, false), Mail::Came(1));
+        assert_eq!((unread.count(7, true), unread.waiting()), (Mail::Read, 0));
     }
 
     #[test]

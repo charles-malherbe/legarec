@@ -192,6 +192,12 @@ pub fn show_main(app: &AppHandle) {
     }
 }
 
+/// Whether somebody looks at the e-mails now, `own`: at those of their personal mailboxes. What comes is seen there.
+pub fn reads_emails(app: &AppHandle, own: bool) -> bool {
+    let Some(main) = app.get_webview_window(MAIN).filter(|main| main.is_focused().unwrap_or_default()) else { return false };
+    main.url().is_ok_and(|url| url.path() == "/e-mails" && url.query().is_some_and(|asked| asked.contains("messagerie=personnelle")) == own)
+}
+
 /// Opens a page of the portal in the main window, which takes it at once, or as soon as somebody is signed in.
 pub fn go(app: &AppHandle, page: &str) {
     if is_page(page) {
@@ -405,5 +411,5 @@ fn still_active(app: &AppHandle) {
         return;
     }
     let body = "Les appels et les paiements continuent de vous être signalés.".into();
-    notices::show(app, &Notice { title: "Legarec reste actif".into(), body, page: None, silent: false });
+    notices::show(app, &Notice { title: "Legarec reste actif".into(), body, ..Notice::default() });
 }

@@ -41,8 +41,10 @@ export interface PortalHost {
   hasCasePane?: () => boolean;
   /** What is chosen in a page, beside it where the window is wide enough, else where the page draws it. */
   SidePane?: ComponentType<{ label: string; children: ReactNode }>;
-  /** « Boîtes personnelles », beside that of the firm in E-mails: the application alone can reach it. */
+  /** « Mes messageries », beside that of the firm in E-mails: the application alone can reach it. */
   OwnMailbox?: ComponentType;
+  /** The messages not read of those mailboxes. */
+  ownUnread?: number;
   /** Minutes without activity before the lock screen, chosen on this computer: 30 in a browser, as the API. */
   lockAfter?: number;
   /** That choice, in Mon compte › Sécurité et connexion, under the code; `code`: whether one is set. */

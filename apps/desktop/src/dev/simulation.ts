@@ -80,7 +80,8 @@ export async function simulate(): Promise<void> {
 function mailbox(count: number) {
   let accounts = ['camille.laurent@exemple.fr', 'famille.laurent@exemple.org', 'association@exemple.net'].slice(0, count).map((address) => ({
     address,
-    name: 'Camille Laurent',
+    firstName: 'Camille',
+    lastName: 'LAURENT',
     imap: `imap.${address.split('@')[1]!}`,
     smtp: `smtp.${address.split('@')[1]!}`,
     signature: 'Camille Laurent\n06 00 00 00 00',
@@ -101,20 +102,32 @@ function mailbox(count: number) {
     switch (command) {
       case 'mail_accounts':
         return accounts;
+      case 'mail_unread':
+        return accounts.map(({ address }, at) => ({ address, unread: [2, 0, 5][at] ?? 0 }));
+      case 'mail_test':
       case 'mail_add': {
-        const asked = args.account as { address: string; name: string; password: string; imap: string; smtp: string };
-        if (asked.password === 'refus') throw 'REFUSED';
+        const asked = args.account as { address: string; firstName: string; lastName: string; password: string; imap: string; smtp: string };
+        const tried = { imap: asked.password === 'refus' ? 'REFUSED' : null, smtp: ['refus', 'envoi'].includes(asked.password) ? 'REFUSED' : null };
+        if (command === 'mail_test' || tried.imap || tried.smtp) return tried;
         accounts = [
           ...accounts.filter((known) => known.address !== asked.address),
-          { address: asked.address, name: asked.name, imap: asked.imap, smtp: asked.smtp, signature: '', signReplies: false },
+          {
+            address: asked.address,
+            firstName: asked.firstName,
+            lastName: asked.lastName,
+            imap: asked.imap,
+            smtp: asked.smtp,
+            signature: '',
+            signReplies: false,
+          },
         ];
-        return null;
+        return tried;
       }
       case 'mail_change': {
         const { password, ...change } = args.change as (typeof accounts)[number] & { password: string | null };
-        if (password === 'refus') throw 'REFUSED';
+        if (password === 'refus') return { imap: 'REFUSED', smtp: 'REFUSED' };
         accounts = accounts.map((known) => (known.address === args.address ? { ...known, ...change } : known));
-        return null;
+        return { imap: null, smtp: null };
       }
       case 'mail_remove':
         accounts = accounts.filter((known) => known.address !== args.address);

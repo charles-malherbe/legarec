@@ -1,12 +1,16 @@
 import { Alerte, Bouton, Case, Champ, PageHeader } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState, type FormEvent } from 'react';
-import { native, type MailAccount } from '../native/bridge';
+import { native, type MailAccount, type Tried } from '../native/bridge';
+import { NameFields, trimmed } from './NameFields';
 import css from './OwnMailbox.module.css';
 import { providerOf, troubleText } from './providers';
+import { isGood, TriedServers } from './Tried';
 
 /** `SIGNATURE` of mail.rs. */
 const SIGNATURE = 800;
+const refusal = (error: unknown) =>
+  error === 'INVALID' ? 'Une information n’est pas valable. Vérifiez le nom, le prénom et les serveurs.' : troubleText(error);
 const host = (value: string) => value.trim().toLowerCase();
 
 /**
@@ -26,14 +30,20 @@ export function MailSettings({
   onRemove: () => void;
   onClose: () => void;
 }) {
-  const [name, setName] = useState(account.name);
+  const [name, setName] = useState({ firstName: account.firstName, lastName: account.lastName });
   const [signature, setSignature] = useState(account.signature);
   const [signReplies, setSignReplies] = useState(account.signReplies);
   const [imap, setImap] = useState(account.imap);
   const [smtp, setSmtp] = useState(account.smtp);
   const [password, setPassword] = useState('');
   const [failure, setFailure] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [tried, setTried] = useState<Tried | null>(null);
+  const [pending, setPending] = useState<'test' | 'save' | null>(null);
+  /** What was tried is no longer what is typed. */
+  const server = (set: (value: string) => void) => (value: string) => {
+    set(value);
+    setTried(null);
+  };
   const usual = providerOf(account.address);
   const moved = !!usual && (host(imap) !== usual.imap || host(smtp) !== usual.smtp);
   const ready = !!host(imap) && !!host(smtp);
@@ -41,15 +51,29 @@ export function MailSettings({
     event.preventDefault();
     if (!ready || pending) return;
     setFailure(null);
-    setPending(true);
-    const next = { name: name.trim(), imap: host(imap), smtp: host(smtp), signature: signature.trimEnd(), signReplies };
+    setTried(null);
+    setPending('save');
+    const next = { ...trimmed(name), imap: host(imap), smtp: host(smtp), signature: signature.trimEnd(), signReplies };
     try {
-      await native.mailChange(owner, account.address, { ...next, password: password.trim() || null });
-      onSaved({ address: account.address, ...next });
+      const answer = await native.mailChange(owner, account.address, { ...next, password: password.trim() || null });
+      if (isGood(answer)) return onSaved({ address: account.address, ...next });
+      setTried(answer);
+      setFailure('Les deux serveurs doivent accepter la connexion. Vos réglages précédents restent en place.');
     } catch (error) {
-      setFailure(error === 'INVALID' ? 'Une information n’est pas valable. Vérifiez le nom et les serveurs.' : troubleText(error));
-      setPending(false);
+      setFailure(refusal(error));
     }
+    setPending(null);
+  };
+  const test = async () => {
+    setFailure(null);
+    setTried(null);
+    setPending('test');
+    try {
+      setTried(await native.mailTest(owner, { address: account.address, ...trimmed(name), imap: host(imap), smtp: host(smtp), password: password.trim() }));
+    } catch (error) {
+      setFailure(refusal(error));
+    }
+    setPending(null);
   };
   return (
     <>
@@ -57,14 +81,7 @@ export function MailSettings({
       <form className={css.settings} aria-label="Réglages de la boîte" onSubmit={(event) => void save(event)}>
         <section className={layout.card} aria-labelledby="boite-envoi">
           <h2 id="boite-envoi">Nom et signature</h2>
-          <Champ
-            label="Nom affiché"
-            value={name}
-            onChange={setName}
-            maxLength={120}
-            autocomplete="off"
-            help="Vos correspondants le voient à côté de votre adresse."
-          />
+          <NameFields value={name} onChange={setName} />
           <Champ
             label="Signature"
             type="textarea"
@@ -79,8 +96,8 @@ export function MailSettings({
         <section className={layout.card} aria-labelledby="boite-serveurs">
           <h2 id="boite-serveurs">Connexion à votre fournisseur</h2>
           <div className={css.servers}>
-            <Champ label="Serveur de réception (IMAP)" value={imap} onChange={setImap} help="Connexion chiffrée, port 993" />
-            <Champ label="Serveur d’envoi (SMTP)" value={smtp} onChange={setSmtp} help="Connexion chiffrée, port 465 ou 587" />
+            <Champ label="Serveur de réception (IMAP)" value={imap} onChange={server(setImap)} help="Connexion chiffrée, port 993" />
+            <Champ label="Serveur d’envoi (SMTP)" value={smtp} onChange={server(setSmtp)} help="Connexion chiffrée, port 465 ou 587" />
           </div>
           {moved && (
             <div>
@@ -89,6 +106,7 @@ export function MailSettings({
                 size="sm"
                 label="Reprendre les serveurs proposés"
                 onPress={() => {
+                  setTried(null);
                   setImap(usual.imap);
                   setSmtp(usual.smtp);
                 }}
@@ -99,18 +117,29 @@ export function MailSettings({
             label="Nouveau mot de passe"
             type="password"
             value={password}
-            onChange={setPassword}
+            onChange={server(setPassword)}
             autocomplete="off"
             help="Laissez vide pour garder celui enregistré. À remplir s’il a changé chez votre fournisseur."
           />
+          <div>
+            <Bouton
+              variant="secondary"
+              size="sm"
+              label="Tester la connexion"
+              loading={pending === 'test'}
+              disabled={!ready || pending !== null}
+              onPress={() => void test()}
+            />
+          </div>
+          {tried && <TriedServers tried={tried} />}
         </section>
-        {failure && <Alerte tone="danger" title="Réglages non enregistrés" text={failure} />}
+        {failure && <Alerte tone="danger" title={tried || pending !== 'test' ? 'Réglages non enregistrés' : 'Test impossible'} text={failure} />}
         <div className={css.leave}>
           <div className={css.actions}>
-            <Bouton type="submit" label="Enregistrer" loading={pending} disabled={!ready} />
-            <Bouton variant="secondary" label="Annuler" disabled={pending} onPress={onClose} />
+            <Bouton type="submit" label="Enregistrer" loading={pending === 'save'} disabled={!ready || pending === 'test'} />
+            <Bouton variant="secondary" label="Annuler" disabled={pending !== null} onPress={onClose} />
           </div>
-          <Bouton variant="danger-outline" label="Retirer cette boîte" disabled={pending} onPress={onRemove} />
+          <Bouton variant="danger-outline" label="Retirer cette boîte" disabled={pending !== null} onPress={onRemove} />
         </div>
       </form>
     </>

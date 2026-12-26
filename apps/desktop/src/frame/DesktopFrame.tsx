@@ -7,6 +7,8 @@ import { use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } fro
 import { useLocation, useNavigate } from 'react-router';
 import { appWindow, native, onNative } from '../native/bridge';
 import { caseOf } from '../native/feel';
+import { useCurrentUser } from '@legarec/espace/src/app/session';
+import { useWatchUnread } from '../mail/unread';
 import { onSaved } from '../native/host';
 import { AboutContext } from './about';
 import css from './Frame.module.css';
@@ -14,16 +16,19 @@ import { PaneSlot } from './pane';
 import { StatusBar } from './StatusBar';
 
 /** The title bar is navy: the buttons of the window are white on it. */
-function useFrame(height: number): void {
+function useFrame(height: number, foot = 0): void {
   useLayoutEffect(() => {
     const { dataset, style } = document.documentElement;
     dataset.frame = '';
     style.setProperty('--title-bar', `${height}px`);
+    // The messages stand above the status bar.
+    style.setProperty('--status-bar', `${foot}px`);
     return () => {
       delete dataset.frame;
       style.removeProperty('--title-bar');
+      style.removeProperty('--status-bar');
     };
-  }, [height]);
+  }, [height, foot]);
 }
 
 /** « Actualiser » reads the data again, never the page: what is being typed stays. */
@@ -152,7 +157,8 @@ export function DesktopFrame({ sidebar, topbar, density, children }: FrameProps)
   const { delegation, ...bar } = topbar;
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const lock = lockOf(topbar);
-  useFrame(44);
+  useFrame(44, 28);
+  useWatchUnread(useCurrentUser().userId);
   useMenus(useRefresh(), lock);
   useKeys(mac, lock);
   useLockWithComputer(topbar.onLock);

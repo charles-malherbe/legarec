@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { answers, asked as commands, forgetNative } from '../testing/native';
 import { OwnMailbox } from './OwnMailbox';
 import { isMicrosoft, providerOf } from './providers';
+import { useWatchUnread } from './unread';
 
 vi.mock('@legarec/espace/src/app/session', () => ({ useCurrentUser: () => ({ userId: 'u-1', firstName: 'Camille', lastName: 'Laurent' }) }));
 vi.mock('@tauri-apps/api/core', async () => ({ invoke: (await import('../testing/native')).invoke }));
@@ -17,9 +18,11 @@ const show = () =>
       </ConfirmProvider>
     </ToastProvider>,
   );
+const good = { imap: null, smtp: null };
 const account = (address: string, more: object = {}) => ({
   address,
-  name: 'Camille Laurent',
+  firstName: 'Camille',
+  lastName: 'LAURENT',
   imap: `imap.${address.split('@')[1]!}`,
   smtp: `smtp.${address.split('@')[1]!}`,
   signature: '',
@@ -58,27 +61,54 @@ describe('the personal mailbox', () => {
     answers.mail_accounts = () => [account('moi@exemple.fr')];
     answers.mail_page = ({ page }: { page: number }) => (page === 2 ? { total: 3, rows: [row(8), row(7)] } : { total: 3, rows: [row(9, true), row(8)] });
     answers.mail_message = () => message;
+    answers.mail_add = answers.mail_change = () => good;
   });
 
   it('is added once both servers took it, under who is signed in', async () => {
     answers.mail_accounts = () => [];
     let refused = true;
-    answers.mail_add = () => {
-      if (refused) throw 'REFUSED';
-      return null;
-    };
+    answers.mail_test = answers.mail_add = () => (refused ? { imap: null, smtp: 'REFUSED' } : good);
     show();
     await userEvent.type(await screen.findByLabelText(/Adresse e-mail/), 'Moi@Gmail.com');
     await userEvent.type(screen.getByLabelText(/Mot de passe/), 'abcd efgh');
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter ma boîte' }));
-    expect(await screen.findByText(/est refusé par votre fournisseur/)).toBeVisible();
+    // Which server refuses is said, and nothing is added.
+    const result = await screen.findByRole('status', { name: 'Résultat du test' });
+    expect(result).toHaveTextContent('Réception (IMAP) : connexion réussie.');
+    expect(result).toHaveTextContent('Envoi (SMTP) : l’adresse ou le mot de passe est refusé par votre fournisseur.');
+    expect(screen.getByText('Boîte non ajoutée')).toBeVisible();
+    // Another password: what was tried says nothing of it.
+    await userEvent.type(screen.getByLabelText(/Mot de passe/), ' ');
+    expect(screen.queryByRole('status', { name: 'Résultat du test' })).toBeNull();
     refused = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Tester la connexion' }));
+    expect(await screen.findByText(/^Envoi/)).toBeVisible();
+    expect(screen.getAllByText(/connexion réussie/)).toHaveLength(2);
+    expect(screen.queryByText('Boîte non ajoutée')).toBeNull();
+    expect(asked('mail_test')).toHaveLength(1);
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter ma boîte' }));
     expect(await screen.findByText('Objet 9')).toBeVisible();
     expect(asked('mail_add').at(-1)).toEqual({
       owner: 'u-1',
-      account: { address: 'moi@gmail.com', name: 'Camille Laurent', password: 'abcd efgh', imap: 'imap.gmail.com', smtp: 'smtp.gmail.com' },
+      account: { address: 'moi@gmail.com', firstName: 'Camille', lastName: 'LAURENT', password: 'abcd efgh', imap: 'imap.gmail.com', smtp: 'smtp.gmail.com' },
     });
+  });
+
+  it('writes the name in capitals and the first name with one, wherever the caret is', async () => {
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: 'Réglages de la boîte' }));
+    const [last, first] = [screen.getByLabelText('Nom'), screen.getByLabelText('Prénom')] as HTMLInputElement[];
+    await userEvent.clear(last!);
+    await userEvent.type(last!, 'lefèvre  du bois');
+    expect(last).toHaveValue('LEFÈVRE DU BOIS');
+    await userEvent.type(last!, 'x', { initialSelectionStart: 1, initialSelectionEnd: 1 });
+    expect(last).toHaveValue('LXEFÈVRE DU BOIS');
+    expect(last!.selectionStart).toBe(2);
+    await userEvent.clear(first!);
+    await userEvent.type(first!, 'jEAN-pierre ');
+    expect(screen.getByText('Vos correspondants verront « Jean-Pierre LXEFÈVRE DU BOIS » à côté de votre adresse.')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(asked('mail_change')).toMatchObject([{ change: { firstName: 'Jean-Pierre', lastName: 'LXEFÈVRE DU BOIS' } }]));
   });
 
   it('says that Outlook is not possible, before any password', async () => {
@@ -110,7 +140,7 @@ describe('the personal mailbox', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Répondre' }));
     expect(screen.getByLabelText(/Destinataire/)).toHaveValue('bureau@exemple.fr');
     expect(screen.getByLabelText(/Objet/)).toHaveValue('Re: Objet 9');
-    const form = screen.getByRole('form', { name: 'Nouveau message personnel' });
+    const form = screen.getByRole('form', { name: 'Nouveau message' });
     const send = async () => {
       await userEvent.click(within(form).getByRole('button', { name: 'Envoyer' }));
       const dialog = await screen.findByRole('alertdialog');
@@ -122,7 +152,7 @@ describe('the personal mailbox', () => {
     expect(await screen.findByText(/Regardez vos messages envoyés avant de recommencer/)).toBeVisible();
     fails = false;
     await send();
-    await waitFor(() => expect(screen.queryByRole('form', { name: 'Nouveau message personnel' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Nouveau message' })).toBeNull());
     expect(asked('mail_send').at(-1)).toMatchObject({
       owner: 'u-1',
       address: 'moi@exemple.fr',
@@ -211,10 +241,8 @@ describe('the personal mailbox', () => {
 
   it('keeps the settings of a mailbox, its password staying where it is unless another is typed', async () => {
     let refused = true;
-    answers.mail_change = () => {
-      if (refused) throw 'REFUSED';
-      return null;
-    };
+    answers.mail_change = () => (refused ? { imap: 'REFUSED', smtp: null } : good);
+    answers.mail_test = () => good;
     show();
     await screen.findByText('Objet 9');
     await userEvent.click(screen.getByRole('button', { name: 'Réglages de la boîte' }));
@@ -224,13 +252,18 @@ describe('the personal mailbox', () => {
     await userEvent.clear(screen.getByLabelText(/Serveur d’envoi/));
     await userEvent.type(screen.getByLabelText(/Serveur d’envoi/), 'Mail.exemple.fr');
     expect(screen.getByRole('button', { name: 'Reprendre les serveurs proposés' })).toBeVisible();
+    // The password kept serves for the test: the screen never has it.
+    await userEvent.click(screen.getByRole('button', { name: 'Tester la connexion' }));
+    expect(await screen.findAllByText(/connexion réussie/)).toHaveLength(2);
+    expect(asked('mail_test')).toMatchObject([{ account: { address: 'moi@exemple.fr', smtp: 'mail.exemple.fr', password: '' } }]);
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText(/est refusé par votre fournisseur/)).toBeVisible();
+    expect(screen.getByText('Réglages non enregistrés')).toBeVisible();
     refused = false;
     await userEvent.type(screen.getByLabelText(/Nouveau mot de passe/), 'abcd');
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText('Objet 9')).toBeVisible();
-    const change = { name: 'Camille Laurent', imap: 'imap.exemple.fr', smtp: 'mail.exemple.fr', signature: 'Camille', signReplies: true };
+    const change = { firstName: 'Camille', lastName: 'LAURENT', imap: 'imap.exemple.fr', smtp: 'mail.exemple.fr', signature: 'Camille', signReplies: true };
     expect(asked('mail_change')).toEqual([
       { owner: 'u-1', address: 'moi@exemple.fr', change: { ...change, password: null } },
       { owner: 'u-1', address: 'moi@exemple.fr', change: { ...change, password: 'abcd' } },
@@ -238,5 +271,36 @@ describe('the personal mailbox', () => {
     // What was kept serves at once.
     await userEvent.click(screen.getByRole('button', { name: /^Rédiger/ }));
     expect(screen.getByRole('textbox', { name: /Message/ })).toHaveValue('\n\nCamille');
+  });
+
+  it('counts what is not read on each mailbox, and brings what has just come', async () => {
+    answers.mail_accounts = () => ['moi@exemple.fr', 'asso@exemple.org'].map((address) => account(address));
+    let [mine, theirs] = [1, 120];
+    answers.mail_unread = () => [
+      { address: 'moi@exemple.fr', unread: mine },
+      { address: 'asso@exemple.org', unread: theirs },
+    ];
+    const Watch = () => {
+      useWatchUnread('u-1');
+      return <OwnMailbox />;
+    };
+    render(
+      <ToastProvider>
+        <ConfirmProvider>
+          <Watch />
+        </ConfirmProvider>
+      </ToastProvider>,
+    );
+    expect(await screen.findByRole('tab', { name: /^moi@exemple.fr\s*1\s*non lu$/ })).toBeVisible();
+    expect(screen.getByRole('tab', { name: /^asso@exemple.org\s*99\+\s*non lus$/ })).toBeVisible();
+    await userEvent.click(await screen.findByRole('button', { name: /Personne 9/ }));
+    expect(screen.getByRole('tab', { name: 'moi@exemple.fr' })).toBeVisible();
+    // One came while the list is open: it goes above, once.
+    answers.mail_page = () => ({ total: 4, rows: [row(10, true), row(9), row(8)] });
+    [mine, theirs] = [1, 0];
+    await userEvent.click(screen.getByRole('button', { name: 'Actualiser' }));
+    expect(await screen.findByText('Objet 10')).toBeVisible();
+    expect(screen.getAllByText('Objet 9', { selector: 'button *' })).toHaveLength(1);
+    expect(screen.getByRole('tab', { name: 'asso@exemple.org' })).toBeVisible();
   });
 });

@@ -28,9 +28,8 @@ pub fn draw(account: &Account, outgoing: &Outgoing) -> Result<Message, Trouble> 
         return Err(Trouble::Invalid);
     }
     let address = |text: &str| text.parse().map_err(|_| Trouble::Invalid);
-    let name = Some(account.name.clone()).filter(|name| !name.trim().is_empty());
     let mut message = Message::builder()
-        .from(Mailbox::new(name, address(&account.address)?))
+        .from(Mailbox::new(account.name(), address(&account.address)?))
         .to(Mailbox::new(None, address(&outgoing.to)?))
         .message_id(None)
         .subject(&outgoing.subject);
@@ -82,7 +81,8 @@ mod tests {
     fn account() -> Account {
         Account {
             address: "moi@exemple.fr".into(),
-            name: "Camille Laurent".into(),
+            first_name: "Camille".into(),
+            last_name: "LAURENT".into(),
             password: "x".into(),
             imap: "imap.exemple.fr".into(),
             smtp: "smtp.exemple.fr".into(),
@@ -96,7 +96,7 @@ mod tests {
     fn writes_an_answer() {
         let drawn = String::from_utf8(draw(&account(), &outgoing("andre@exemple.fr", "Re: Déjà vu")).expect("a message").formatted()).expect("text");
         for part in [
-            "From: \"Camille Laurent\" <moi@exemple.fr>",
+            "From: \"Camille LAURENT\" <moi@exemple.fr>",
             "To: andre@exemple.fr",
             "In-Reply-To: <1@exemple.fr>",
             "Message-ID: <",

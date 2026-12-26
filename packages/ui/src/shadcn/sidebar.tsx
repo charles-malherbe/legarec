@@ -153,8 +153,8 @@ export function SidebarMenuButton({ asChild = false, isActive = false, tooltip, 
 }
 
 export interface SidebarMenuBadgeProps extends ComponentProps<'span'> {
-  /** `action`: it waits for someone of the firm, in gold; `plain`: a figure, no more. */
-  tone?: 'action' | 'plain';
+  /** `action`: it waits for someone of the firm, in gold; `new`: it has just come, in blue; `plain`: a figure, no more. */
+  tone?: 'action' | 'new' | 'plain';
 }
 /** The count of an entry: inside its link, which says it too. */
 export function SidebarMenuBadge({ className, tone = 'plain', ...props }: SidebarMenuBadgeProps) {
@@ -165,6 +165,7 @@ export function SidebarMenuBadge({ className, tone = 'plain', ...props }: Sideba
       className={cn(
         'pointer-events-none ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full text-xs font-medium text-text-3 tabular-nums select-none',
         'data-[tone=action]:bg-or data-[tone=action]:px-1.5 data-[tone=action]:font-bold data-[tone=action]:text-brand-marine',
+        'data-[tone=new]:bg-marine data-[tone=new]:px-1.5 data-[tone=new]:font-bold data-[tone=new]:text-primary-foreground',
         className,
       )}
       {...props}

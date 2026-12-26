@@ -6,6 +6,8 @@ import type { LayoutProps } from './types';
 export interface OngletItem {
   label: string;
   count?: string | number;
+  /** What the count is, for a screen reader: « non lus ». */
+  countLabel?: string;
   selected: boolean;
   tip?: string;
   controls?: string;
@@ -50,7 +52,12 @@ export function Onglets({ items, variant = 'segment', label = 'Filtrer', layout 
           onClick={item.pick}
         >
           {item.label}
-          {item.count !== undefined && item.count !== '' && <span className={css.count}>{item.count}</span>}
+          {item.count !== undefined && item.count !== '' && (
+            <span className={css.count}>
+              {item.count}
+              {item.countLabel && <span className={css.hidden}> {item.countLabel}</span>}
+            </span>
+          )}
         </UnstyledButton>
       ))}
     </div>

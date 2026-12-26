@@ -29,8 +29,8 @@ export interface SidebarItem {
   label: string;
   icon: IconName;
   count?: number;
-  /** `action`: it waits for someone of the firm, in gold; `plain` (by default): a figure, no more. */
-  countTone?: 'action' | 'plain';
+  /** `action`: it waits for someone of the firm, in gold; `new`: it has just come, in blue; `plain` (by default): a figure, no more. */
+  countTone?: 'action' | 'new' | 'plain';
   countLabel?: string;
   /** A page not finished yet: greyed with « Bientôt », still a link to it (DECISIONS.md, 28/11/2026). */
   soon?: boolean;
@@ -158,7 +158,9 @@ export function Sidebar({
                 <span className={css.hidden}> {entry.countLabel}</span>
               </SidebarMenuBadge>
             )}
-            {!expanded && has && entry.countTone === 'action' && <span aria-hidden className={css.dot} />}
+            {!expanded && has && (entry.countTone === 'action' || entry.countTone === 'new') && (
+              <span aria-hidden className={css.dot} data-tone={entry.countTone} />
+            )}
           </Link>
         </SidebarMenuButton>
       </SidebarMenuItem>

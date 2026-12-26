@@ -1,12 +1,15 @@
 import { useCurrentUser } from '@legarec/espace/src/app/session';
 import { Alerte, Avatar, Bouton, Champ, EtatListe, Onglets, PageHeader, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
-import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
-import { native, type MailAccount, type MailMessage, type MailRow } from '../native/bridge';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { native, type MailAccount, type MailLogin, type MailMessage, type MailRow, type Tried } from '../native/bridge';
 import { savedHere } from '../native/host';
 import { MailSettings } from './MailSettings';
+import { NameFields, startingName, trimmed } from './NameFields';
 import css from './OwnMailbox.module.css';
 import { isMicrosoft, providerOf, troubleText } from './providers';
+import { isGood, TriedServers } from './Tried';
+import { countUnread, forgetUnread, oneRead, pill, useUnread } from './unread';
 
 const today = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
 const day = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -68,7 +71,7 @@ const answer = (mail: MailMessage): Draft => ({
 });
 
 /**
- * « Boîtes personnelles » (26/12/2026, request of the user), one or several: only in the application, whose native side speaks to the
+ * « Mes messageries » (26/12/2026, request of the user), one or several: only in the application, whose native side speaks to the
  * provider directly. Neither the firm, its API nor the assistant sees any of it, and it is never filed with a case.
  */
 export function OwnMailbox() {
@@ -101,6 +104,7 @@ export function OwnMailbox() {
           change({ ...accounts.find((known) => known.address === account.address)!, ...account });
         else setAccounts([...accounts, { ...account, signature: '', signReplies: false }]);
         setAdded(account.address);
+        void countUnread(userId);
         setAdding(false);
       }}
       onClose={() => setAdding(false)}
@@ -120,18 +124,27 @@ export function OwnMailbox() {
 interface AddAccountProps {
   owner: string;
   known: MailAccount[];
-  onAdded: (account: Pick<MailAccount, 'address' | 'name' | 'imap' | 'smtp'>) => void;
+  onAdded: (account: Omit<MailLogin, 'password'>) => void;
   onClose: () => void;
 }
 function AddAccount({ owner, known, onAdded, onClose }: AddAccountProps) {
   const user = useCurrentUser();
   const [address, setAddress] = useState('');
-  const [name, setName] = useState(`${user.firstName} ${user.lastName}`.trim());
+  const [name, setName] = useState(() => startingName(user));
   const [password, setPassword] = useState('');
   /** Typed by hand; else those of the provider. */
   const [servers, setServers] = useState<{ imap?: string; smtp?: string }>({});
   const [failure, setFailure] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [tried, setTried] = useState<Tried | null>(null);
+  const [pending, setPending] = useState<'test' | 'add' | null>(null);
+  /** What was tried is no longer what is typed. */
+  const typing =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      set(value);
+      setTried(null);
+      setFailure(null);
+    };
   const provider = providerOf(address);
   const microsoft = isMicrosoft(address);
   const imap = servers.imap ?? provider?.imap ?? '';
@@ -139,30 +152,39 @@ function AddAccount({ owner, known, onAdded, onClose }: AddAccountProps) {
   /** Already there: its password changed at the provider. */
   const again = known.some((account) => account.address === address.trim().toLowerCase());
   const ready = !!provider && !microsoft && !!password && !!imap && !!smtp;
-  const add = async (event: FormEvent) => {
-    event.preventDefault();
+  const ask = async (what: 'test' | 'add') => {
     if (!ready || pending) return;
     setFailure(null);
-    setPending(true);
-    const account = { address: address.trim().toLowerCase(), name: name.trim(), imap: imap.trim().toLowerCase(), smtp: smtp.trim().toLowerCase() };
+    setTried(null);
+    setPending(what);
+    const account = { address: address.trim().toLowerCase(), ...trimmed(name), imap: imap.trim().toLowerCase(), smtp: smtp.trim().toLowerCase() };
     try {
-      await native.mailAdd(owner, { ...account, password: password.trim() });
-      onAdded(account);
+      const answer = await (what === 'add' ? native.mailAdd : native.mailTest)(owner, { ...account, password: password.trim() });
+      if (what === 'add' && isGood(answer)) return onAdded(account);
+      setTried(answer);
+      if (what === 'add') setFailure('Les deux serveurs doivent accepter la connexion avant l’ajout.');
     } catch (error) {
       setFailure(troubleText(error));
-      setPending(false);
     }
+    setPending(null);
   };
   return (
     <>
-      <PageHeader title="Boîtes personnelles" description="Votre messagerie privée, visible de vous seul sur cet ordinateur" />
-      <form className={`${layout.card} ${css.add}`} onSubmit={(event) => void add(event)}>
+      <PageHeader title="Mes messageries" description="Vos autres adresses e-mail, visibles de vous seul sur cet ordinateur" />
+      <form
+        className={`${layout.card} ${css.add}`}
+        aria-label="Ajouter une boîte"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void ask('add');
+        }}
+      >
         <h2>{known.length > 0 ? 'Ajouter une autre adresse' : 'Ajouter mon adresse'}</h2>
         <p className={layout.muted}>
           Vos messages viennent directement de votre fournisseur. Ils ne passent pas par les serveurs de Legarec, et le cabinet ne les voit pas. Le mot de passe
           est gardé par le coffre de votre ordinateur.
         </p>
-        <Champ label="Adresse e-mail" type="email" required value={address} onChange={setAddress} autocomplete="off" />
+        <Champ label="Adresse e-mail" type="email" required value={address} onChange={typing(setAddress)} autocomplete="off" />
         {microsoft ? (
           <Alerte
             tone="warning"
@@ -171,21 +193,34 @@ function AddAccount({ owner, known, onAdded, onClose }: AddAccountProps) {
           />
         ) : (
           <>
-            <Champ label="Nom affiché" value={name} onChange={setName} maxLength={120} autocomplete="off" />
-            <Champ label="Mot de passe" type="password" required value={password} onChange={setPassword} help={provider?.help} autocomplete="off" />
+            <NameFields value={name} onChange={setName} />
+            <Champ label="Mot de passe" type="password" required value={password} onChange={typing(setPassword)} help={provider?.help} autocomplete="off" />
             {provider && !provider.known && (
               <div className={css.servers}>
-                <Champ label="Serveur de réception (IMAP)" value={imap} onChange={(value) => setServers({ ...servers, imap: value })} />
-                <Champ label="Serveur d’envoi (SMTP)" value={smtp} onChange={(value) => setServers({ ...servers, smtp: value })} />
+                <Champ label="Serveur de réception (IMAP)" value={imap} onChange={typing((value) => setServers({ ...servers, imap: value }))} />
+                <Champ label="Serveur d’envoi (SMTP)" value={smtp} onChange={typing((value) => setServers({ ...servers, smtp: value }))} />
               </div>
             )}
           </>
         )}
         {again && <Alerte tone="info" compact text="Cette adresse est déjà dans vos boîtes : son mot de passe sera remplacé." />}
+        {tried && <TriedServers tried={tried} />}
         {failure && <Alerte tone="danger" title="Boîte non ajoutée" text={failure} />}
         <div className={css.actions}>
-          <Bouton type="submit" label={again ? 'Remplacer le mot de passe' : 'Ajouter ma boîte'} loading={pending} disabled={!ready} />
-          {known.length > 0 && <Bouton variant="secondary" label="Annuler" disabled={pending} onPress={onClose} />}
+          <Bouton
+            type="submit"
+            label={again ? 'Remplacer le mot de passe' : 'Ajouter ma boîte'}
+            loading={pending === 'add'}
+            disabled={!ready || pending === 'test'}
+          />
+          <Bouton
+            variant="secondary"
+            label="Tester la connexion"
+            loading={pending === 'test'}
+            disabled={!ready || pending === 'add'}
+            onPress={() => void ask('test')}
+          />
+          {known.length > 0 && <Bouton variant="secondary" label="Annuler" disabled={pending !== null} onPress={onClose} />}
         </div>
       </form>
     </>
@@ -204,6 +239,7 @@ interface BoxesProps {
 function Boxes({ owner, accounts, start, onAdd, onChanged, onRemoved }: BoxesProps) {
   const confirm = useConfirm();
   const toast = useToast();
+  const unread = useUnread();
   const [address, setAddress] = useState(start.address);
   const [rows, setRows] = useState<MailRow[] | null>(null);
   const [total, setTotal] = useState(0);
@@ -249,6 +285,25 @@ function Boxes({ owner, accounts, start, onAdd, onChanged, onRemoved }: BoxesPro
       asked.current += 1;
     };
   }, []);
+  /** The latest, put above those already there: what is being read, and the older ones asked for, stay. */
+  const renew = useEffectEvent(() => {
+    const turn = asked.current;
+    native.mailPage(owner, address, 1).then(
+      (found) => {
+        if (turn !== asked.current) return;
+        setRows((before) => before && [...found.rows.filter((row) => !before.some((known) => known.uid === row.uid)), ...before]);
+        setTotal(found.total);
+      },
+      () => undefined,
+    );
+  });
+  const waiting = unread[address];
+  const counted = useRef({ address, waiting });
+  useEffect(() => {
+    const before = counted.current;
+    counted.current = { address, waiting };
+    if (before.address === address && before.waiting !== undefined && waiting !== undefined && waiting > before.waiting) renew();
+  }, [address, waiting]);
   const leave = (then: () => void, sure = false) => {
     const go = () => {
       typed.current = false;
@@ -274,6 +329,7 @@ function Boxes({ owner, accounts, start, onAdd, onChanged, onRemoved }: BoxesPro
   };
   const read = (uid: number) => {
     setSelected(uid);
+    if (rows?.some((row) => row.uid === uid && row.unread)) oneRead(address);
     setRows((before) => before?.map((row) => (row.uid === uid ? { ...row, unread: false } : row)) ?? null);
   };
   const remove = () =>
@@ -285,7 +341,8 @@ function Boxes({ owner, accounts, start, onAdd, onChanged, onRemoved }: BoxesPro
       details: [{ k: 'Adresse', v: address }],
       onConfirm: async () => {
         if (!(await native.mailRemove(owner, address))) throw new Error('vault');
-        toast({ message: 'Boîte personnelle retirée.' });
+        toast({ message: 'Boîte retirée.' });
+        forgetUnread(address);
         setSetting(false);
         const next = accounts.find((account) => account.address !== address);
         if (next) leave(() => open(next.address), true);
@@ -312,10 +369,10 @@ function Boxes({ owner, accounts, start, onAdd, onChanged, onRemoved }: BoxesPro
   return (
     <>
       <PageHeader
-        title="Boîtes personnelles"
+        title="Mes messageries"
         description={`${address}, visible de vous seul sur cet ordinateur`}
         actions={[
-          { label: 'Actualiser', icon: 'refresh', loading: loading && rows !== null, onPress: () => load(1) },
+          { label: 'Actualiser', icon: 'refresh', loading: loading && rows !== null, onPress: () => (load(1), void countUnread(owner)) },
           ...(accounts.length < MOST ? [{ label: 'Ajouter une boîte', icon: 'plus' as const, onPress: () => leave(onAdd) }] : []),
           { label: 'Réglages de la boîte', icon: 'sliders', onPress: () => leave(() => setSetting(true)) },
           { label: 'Rédiger', primary: true, kbd: 'N', onPress: () => setDraft((current) => current ?? BLANK) },
@@ -327,6 +384,8 @@ function Boxes({ owner, accounts, start, onAdd, onChanged, onRemoved }: BoxesPro
           variant="underline"
           items={accounts.map((account) => ({
             label: account.address,
+            count: pill(unread[account.address]),
+            countLabel: unread[account.address] === 1 ? 'non lu' : 'non lus',
             selected: account.address === address,
             pick: () => account.address !== address && leave(() => open(account.address)),
           }))}
@@ -540,7 +599,7 @@ function Write({
   const send = () =>
     confirm({
       title: 'Envoyer ce message ?',
-      body: 'Il part de votre boîte personnelle, pas de celle du cabinet. Il n’est lié à aucun dossier.',
+      body: 'Il part de votre propre boîte, pas de celle du cabinet. Il n’est lié à aucun dossier.',
       confirmLabel: 'Envoyer',
       details: [
         { k: 'De', v: from },
@@ -555,7 +614,7 @@ function Write({
           setFailure({ sure: error !== 'FAILED', text: troubleText(error) });
           return;
         }
-        toast({ message: 'Message envoyé depuis votre boîte personnelle.' });
+        toast({ message: 'Message envoyé depuis votre propre boîte.' });
         onSent();
       },
     });
@@ -567,7 +626,7 @@ function Write({
     <form
       ref={form}
       className={css.reader}
-      aria-label="Nouveau message personnel"
+      aria-label="Nouveau message"
       onSubmit={(event) => {
         event.preventDefault();
         if (ready) send();

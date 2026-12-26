@@ -1,6 +1,6 @@
-import { companyName, EMAIL_CATEGORIES, emailCategory, shellData, type EmailDraft, type EmailThread } from '@legarec/contracts';
+import { companyName, EMAIL_CATEGORIES, emailCategory, mailboxData, shellData, type EmailDraft, type EmailThread } from '@legarec/contracts';
 import { Onglets, PageHeader, Toolbar, useToast } from '@legarec/ui';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { use, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { api } from '../../app/api';
@@ -46,6 +46,26 @@ interface Composer {
   draft?: EmailDraft;
 }
 
+/** The counters of the menu, already read by the shell. */
+const useCounters = () => useQuery({ queryKey: ['shell'], queryFn: () => api(shellData, '/shell'), enabled: false }).data;
+/** « 7 », « 99+ », as in the menu; nothing at zero. */
+const pill = (count: number | undefined) => (count ? { count: count > 99 ? '99+' : count, countLabel: count === 1 ? 'non lu' : 'non lus' } : {});
+
+/** An e-mail came while the page is open: the list is read again. Not an action of the person: it keeps no session alive. */
+function useNewEmails(unread: number | undefined) {
+  const client = useQueryClient();
+  const last = useRef(unread);
+  useEffect(() => {
+    const before = last.current;
+    last.current = unread;
+    if (before === undefined || unread === undefined || unread <= before) return;
+    void api(mailboxData, '/emails', { background: true }).then(
+      (next) => client.setQueryData(['/emails'], next),
+      () => undefined,
+    );
+  }, [client, unread]);
+}
+
 /** The figures of the head: none while the mailbox could not be read, rather than empty ones. */
 function headStats(data: Mailbox | undefined, failed: boolean) {
   if (failed && !data) return undefined;
@@ -69,7 +89,8 @@ function syncStatus(minutes: number | null) {
  * message opened in its place with « Retour à la liste ».
  */
 export function EmailsPage() {
-  const { OwnMailbox } = use(HostContext);
+  const { OwnMailbox, ownUnread } = use(HostContext);
+  const unread = useCounters()?.counts.unreadEmails;
   const [box, setBox] = useTabParam({ firm: 'cabinet', own: 'personnelle' }, 'firm', 'messagerie');
   const { state } = useLocation() as { state: Handover | null };
   if (!OwnMailbox) return <FirmMailbox />;
@@ -81,8 +102,8 @@ export function EmailsPage() {
         variant="underline"
         label="Messagerie"
         items={[
-          { label: 'Messagerie du cabinet', selected: !own, pick: () => setBox('firm') },
-          { label: 'Boîtes personnelles', selected: own, pick: () => setBox('own') },
+          { label: 'Messagerie du cabinet', ...pill(unread), selected: !own, pick: () => setBox('firm') },
+          { label: 'Mes messageries', ...pill(ownUnread), selected: own, pick: () => setBox('own') },
         ]}
       />
       {own ? <OwnMailbox /> : <FirmMailbox />}
@@ -151,8 +172,9 @@ function FirmMailbox() {
     if (data.threads.find((item) => item.id === handover.conversation)?.archived) setFolder('archive');
   }, [data, handover.conversation, setFolder]);
 
-  // The creditors of the menu, already read by the shell: the name of the one active.
-  const { data: shell } = useQuery({ queryKey: ['shell'], queryFn: () => api(shellData, '/shell'), enabled: false });
+  // The creditors of the menu: the name of the one active.
+  const shell = useCounters();
+  useNewEmails(shell?.counts.unreadEmails);
   const inScope = (item: { creditorId: string }) => scope.id === 'all' || item.creditorId === scope.id;
   const threads = data?.threads ?? [];
   const test = FILTERS.find((item) => item.id === filter)?.test ?? (() => true);

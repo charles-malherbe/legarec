@@ -338,8 +338,10 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Paiements et messages arrivent dans le centre de notifications de Windows ou de macOS. Cliquez sur la notification, ou sur « Ouvrir le dossier », pour aller à la page.',
-              'Fermer la fenêtre ne quitte pas Legarec : l’icône reste dans la zone de notification, en bas à droite sur Windows, en haut sur Mac. Son menu porte « Recherche rapide », « Ne pas déranger », « Demander où enregistrer les fichiers », « Lancer au démarrage », « Rechercher une mise à jour… » et « Quitter Legarec ».',
+              'Fermer la fenêtre ne quitte pas Legarec : l’icône reste dans la zone de notification, en bas à droite sur Windows, en haut sur Mac. Son menu porte « Recherche rapide », « Ne pas déranger », « Son des notifications », « Demander où enregistrer les fichiers », « Lancer au démarrage », « Rechercher une mise à jour… » et « Quitter Legarec ».',
+              'Pour les e-mails, une seule notification compte ceux que vous n’avez pas encore vus. Rien ne s’affiche si vous êtes déjà sur la page [E-mails](/e-mails) : la liste se met à jour. Sur Windows, la notification disparaît quand vous avez tout lu.',
               '« Ne pas déranger » range les notifications sans bruit ni bannière.',
+              'Les notifications ont le son de Windows ou de macOS ; les e-mails ont le leur. Pour garder les bannières sans le son, décochez « Son des notifications » dans le menu de l’icône Legarec, près de l’heure. Aucun son pendant un appel.',
               '« Me le rappeler dans 10 minutes » fait revenir une notification plus tard (sur Mac, dans son menu « Options »). Elle ne revient pas si vous vous êtes déconnecté ou si l’écran a été verrouillé entre-temps.',
               'Un clic droit sur l’icône de Legarec, dans la barre des tâches ou le Dock, mène à « Rechercher », « Nouveau débiteur », « Appels » et « Relances ».',
             ],
@@ -385,14 +387,16 @@ export const ARTICLES: Article[] = [
       },
       {
         id: 'boite-personnelle',
-        title: 'Ajouter mes boîtes personnelles',
+        title: 'Ajouter mes autres messageries',
         blocks: [
           {
             kind: 'list',
             items: [
-              'Dans [E-mails](/e-mails), ouvrez l’onglet « Boîtes personnelles », saisissez votre adresse et son mot de passe, puis cliquez sur « Ajouter ma boîte ». Cet onglet n’existe que dans l’application.',
+              'Dans [E-mails](/e-mails), ouvrez l’onglet « Mes messageries », saisissez votre adresse et son mot de passe, puis cliquez sur « Ajouter ma boîte ». Cet onglet n’existe que dans l’application.',
+              '« Tester la connexion » essaie la réception (IMAP) et l’envoi (SMTP), et dit lequel est refusé ou ne répond pas. Rien n’est enregistré ni envoyé. « Ajouter ma boîte » refait ce test : la boîte n’est ajoutée que si les deux réussissent. Le même bouton se trouve dans « Réglages de la boîte ».',
+              'Une pastille montre les messages non lus de chaque adresse, relevés toutes les deux minutes. Une notification annonce les nouveaux, sans dire qui écrit.',
               '« Ajouter une boîte » en ajoute d’autres, huit au plus. Un onglet par adresse choisit celle à lire ; en écrivant, « De » choisit celle qui envoie.',
-              '« Réglages de la boîte » règle, pour chaque adresse, le nom affiché, la signature et les serveurs. La signature se place sous vos nouveaux messages ; cochez « Ajouter aussi la signature aux réponses » pour l’avoir partout. Vous pouvez toujours la modifier avant l’envoi.',
+              '« Réglages de la boîte » règle, pour chaque adresse, votre nom et votre prénom (tels que vos correspondants les voient), la signature et les serveurs. La signature se place sous vos nouveaux messages ; cochez « Ajouter aussi la signature aux réponses » pour l’avoir partout. Vous pouvez toujours la modifier avant l’envoi.',
               'Votre mot de passe a changé chez votre fournisseur ? Saisissez-le dans « Réglages de la boîte », sous « Nouveau mot de passe ».',
               'Vous seul voyez ces messages. Ils viennent directement de votre fournisseur, sans passer par Legarec, et ne sont liés à aucun dossier.',
               'Gmail, iCloud et Yahoo refusent votre mot de passe habituel : créez un « mot de passe d’application » dans les réglages de sécurité de votre compte. Les adresses Outlook et Hotmail ne sont pas encore possibles.',
@@ -426,6 +430,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
+              'Dans le menu, une pastille bleue à côté de « E-mails » compte les messages non lus de la messagerie du cabinet. « Mes messageries » a la sienne dans leur onglet.',
               'Une notification annonce les nouveaux e-mails de la messagerie du cabinet, sans montrer qui écrit. Cliquez dessus pour ouvrir [E-mails](/e-mails).',
               'Pour écrire : clic droit sur l’icône de Legarec dans la barre des tâches ou le Dock, puis « Écrire un e-mail ». Une adresse tapée dans la recherche rapide, ou sélectionnée puis cliquée à droite, ouvre aussi un nouveau message.',
               'Legarec peut s’ouvrir quand vous cliquez sur une adresse e-mail dans une autre application. Windows : Paramètres › Applications › Applications par défaut, puis Legarec. Mac : Mail › Réglages › Général, « Logiciel de courrier par défaut ». Le message est prêt, et ne part que si vous l’envoyez.',

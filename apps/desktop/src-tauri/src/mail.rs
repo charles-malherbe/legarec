@@ -1,13 +1,18 @@
-//! « Boîtes personnelles » (26/12/2026, request of the user): the mailboxes of the person themself, beside that of the firm,
+//! « Mes messageries » (26/12/2026, request of the user): the mailboxes of the person themself, beside that of the firm,
 //! in this application only. The computer speaks to the provider directly: nothing goes through the API of Legarec, and
 //! nothing but the accounts is kept, by the vault of the system. Closed with the session.
 use crate::{
     commands::{Saved, store},
+    notices::{self, Notice, OWN_EMAILS},
+    signals,
     state::{App, lock},
-    vault,
+    vault, windows,
 };
-use legarec_core::files::safe_name;
-use legarec_mail::{Account, Inbox, Mailbox, Message, Outgoing, Secure, Trouble, check, open, send};
+use legarec_core::{
+    files::safe_name,
+    signals::{Mail, Unread},
+};
+use legarec_mail::{Account, Inbox, Mailbox, Message, Outgoing, Secure, Tried, Trouble, open, send, try_out};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, WebviewWindow};
 
@@ -18,12 +23,21 @@ pub struct Line {
     inbox: Inbox<Secure>,
 }
 
+/// What is known of a mailbox while the session is open.
+#[derive(Default)]
+pub struct Watched {
+    unread: Unread,
+    /// Its password was refused: not tried again by itself, a provider blocks an account that insists.
+    refused: bool,
+}
+
 /// What the screens know of the account: never its password.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Shown {
     address: String,
-    name: String,
+    first_name: String,
+    last_name: String,
     imap: String,
     smtp: String,
     #[serde(flatten)]
@@ -63,7 +77,8 @@ impl Signature {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Change {
-    name: String,
+    first_name: String,
+    last_name: String,
     imap: String,
     smtp: String,
     password: Option<String>,
@@ -121,7 +136,9 @@ async fn away<T: Send + 'static>(app: &AppHandle, work: impl FnOnce(&AppHandle) 
 }
 
 pub fn close(app: &AppHandle) -> Trouble {
-    hang_up(std::mem::take(&mut *lock(&app.state::<App>().mail)));
+    let state = app.state::<App>();
+    hang_up(std::mem::take(&mut *lock(&state.mail)));
+    lock(&state.watched).clear();
     Trouble::Refused
 }
 
@@ -131,7 +148,11 @@ fn ask<T>(app: &AppHandle, owner: &str, address: &str, question: impl Fn(&mut In
     let kept = taken(app, owner, address).and_then(|mut line| line.inbox.answers().then_some(line));
     let mut current = match kept {
         Some(line) => line,
-        None => Line { owner: owner.to_owned(), address: address.to_owned(), inbox: open(&account(owner, address)?)? },
+        None => {
+            let inbox = open(&account(owner, address)?);
+            lock(&app.state::<App>().watched).entry(address.to_owned()).or_default().refused = matches!(inbox, Err(Trouble::Refused));
+            Line { owner: owner.to_owned(), address: address.to_owned(), inbox: inbox? }
+        }
     };
     let answer = question(&mut current.inbox);
     if !matches!(answer, Err(Trouble::Unreachable)) {
@@ -144,53 +165,75 @@ fn ask<T>(app: &AppHandle, owner: &str, address: &str, question: impl Fn(&mut In
 
 #[tauri::command]
 pub async fn mail_accounts(owner: String) -> Vec<Shown> {
-    let shown = |(entry, Account { address, name, imap, smtp, .. }): (String, Account)| Shown { address, name, imap, smtp, signature: Signature::of(&entry) };
+    let shown = |(entry, Account { address, first_name, last_name, imap, smtp, .. }): (String, Account)| Shown { address, first_name, last_name, imap, smtp, signature: Signature::of(&entry) };
     accounts(&owner).map(shown).collect()
 }
 
-/// Both servers are tried before anything is kept. An address already there takes the new password.
+/// The line just opened takes the place of the one before, and its messages are counted afresh.
+fn hold(app: &AppHandle, owner: String, address: String, inbox: Inbox<Secure>) {
+    hang_up(taken(app, &owner, &address).into_iter().collect());
+    let state = app.state::<App>();
+    lock(&state.watched).remove(&address);
+    lock(&state.mail).push(Line { owner, address, inbox });
+}
+
+/// « Tester la connexion »: both servers, and nothing kept. Without a password, the one kept for this address.
 #[tauri::command]
-pub async fn mail_add(app: AppHandle, owner: String, account: Account) -> Result<(), Trouble> {
+pub async fn mail_test(app: AppHandle, owner: String, account: Account) -> Result<Tried, Trouble> {
+    away(&app, move |_| {
+        let password = if account.password.is_empty() { self::account(&owner, &account.address)?.password } else { account.password.clone() };
+        let (tried, inbox) = try_out(&Account { password, ..account })?;
+        if let Some(inbox) = inbox {
+            inbox.close();
+        }
+        Ok(tried)
+    })
+    .await
+}
+
+/// Both servers are tried before anything is kept: it is only when both take the account. An address already there takes the
+/// new password.
+#[tauri::command]
+pub async fn mail_add(app: AppHandle, owner: String, account: Account) -> Result<Tried, Trouble> {
     away(&app, move |app| {
         let same = accounts(&owner).find(|(_, known)| known.address == account.address).map(|(entry, _)| entry);
         let entry = same.or_else(|| entries(&owner).into_iter().find(|entry| vault::text(entry).is_none())).ok_or(Trouble::Invalid)?;
-        let inbox = open(&account)?;
-        check(&account)?;
+        let (tried, inbox) = try_out(&account)?;
+        let (Some(inbox), None) = (inbox, tried.smtp) else { return Ok(tried) };
         let text = serde_json::to_string(&account).map_err(|_| Trouble::Failed)?;
         if !vault::keep(&entry, Some(&text)) {
             return Err(Trouble::Failed);
         }
-        hang_up(taken(app, &owner, &account.address).into_iter().collect());
-        lock(&app.state::<App>().mail).push(Line { owner, address: account.address, inbox });
-        Ok(())
+        hold(app, owner, account.address, inbox);
+        Ok(tried)
     })
     .await
 }
 
 /// The servers are tried again only when they or the password change: a name or a signature is kept without a network.
 #[tauri::command]
-pub async fn mail_change(app: AppHandle, owner: String, address: String, change: Change) -> Result<(), Trouble> {
+pub async fn mail_change(app: AppHandle, owner: String, address: String, change: Change) -> Result<Tried, Trouble> {
     away(&app, move |app| {
         let (entry, known) = accounts(&owner).find(|(_, known)| known.address == address).ok_or(Trouble::Invalid)?;
-        let Change { name, imap, smtp, password, signature } = change;
+        let Change { first_name, last_name, imap, smtp, password, signature } = change;
         let moved = password.is_some() || imap != known.imap || smtp != known.smtp;
-        let account = Account { name, imap, smtp, password: password.unwrap_or_else(|| known.password.clone()), address: known.address.clone() };
+        let account =
+            Account { first_name, last_name, imap, smtp, password: password.unwrap_or_else(|| known.password.clone()), address: known.address.clone() };
         if !account.is_valid() || !signature.is_valid() {
             return Err(Trouble::Invalid);
         }
-        let inbox = if moved { Some(open(&account)?) } else { None };
-        if moved {
-            check(&account)?;
+        let (tried, inbox) = if moved { try_out(&account)? } else { Default::default() };
+        if tried != Tried::default() {
+            return Ok(tried);
         }
         let text = serde_json::to_string(&account).map_err(|_| Trouble::Failed)?;
         if !signature.keep(&entry) || !vault::keep(&entry, Some(&text)) {
             return Err(Trouble::Failed);
         }
         if let Some(inbox) = inbox {
-            hang_up(taken(app, &owner, &address).into_iter().collect());
-            lock(&app.state::<App>().mail).push(Line { owner, address, inbox });
+            hold(app, owner, address, inbox);
         }
-        Ok(())
+        Ok(tried)
     })
     .await
 }
@@ -199,9 +242,54 @@ pub async fn mail_change(app: AppHandle, owner: String, address: String, change:
 #[tauri::command]
 pub async fn mail_remove(app: AppHandle, owner: String, address: String) -> bool {
     hang_up(taken(&app, &owner, &address).into_iter().collect());
+    lock(&app.state::<App>().watched).remove(&address);
     accounts(&owner)
         .find(|(_, account)| account.address == address)
         .is_some_and(|(entry, _)| vault::keep(&Signature::name(&entry), None) && vault::keep(&entry, None))
+}
+
+#[derive(Serialize)]
+pub struct Count {
+    address: String,
+    unread: u32,
+}
+
+/// The messages not read of each mailbox that answers, asked by the main window from time to time. Those that came are told
+/// of once, by one notification for all of them.
+#[tauri::command]
+pub async fn mail_unread(app: AppHandle, owner: String) -> Result<Vec<Count>, Trouble> {
+    let (counts, came, waiting) = away(&app, move |app| {
+        let looking = windows::reads_emails(app, true);
+        let state = app.state::<App>();
+        let (mut counts, mut came, mut read) = (Vec::new(), false, false);
+        for (_, Account { address, .. }) in accounts(&owner) {
+            if !lock(&state.session).open || lock(&state.watched).get(&address).is_some_and(|known| known.refused) {
+                continue;
+            }
+            let Ok(unread) = ask(app, &owner, &address, Inbox::unread) else { continue };
+            match lock(&state.watched).entry(address.clone()).or_default().unread.count(unread, looking) {
+                Mail::Came(_) => came = true,
+                Mail::Read => read = true,
+                Mail::Same => {}
+            }
+            counts.push(Count { address, unread });
+        }
+        let waiting: u32 = lock(&state.watched).values().map(|known| known.unread.waiting()).sum();
+        Ok((counts, came, (came || read).then_some(waiting)))
+    })
+    .await?;
+    match waiting {
+        Some(count) if came => {
+            // Neither who writes nor to which address: it shows over the lock screen too.
+            let title = if count == 1 { "Nouveau message".into() } else { format!("{count} nouveaux messages") };
+            let page = Some("/e-mails?messagerie=personnelle".into());
+            let silent = signals::silent(&app);
+            notices::show(&app, &Notice { title, body: "Dans « Mes messageries ».".into(), page, silent, tag: Some(OWN_EMAILS) });
+        }
+        Some(0) => notices::withdraw(&app, OWN_EMAILS),
+        _ => {}
+    }
+    Ok(counts)
 }
 
 #[tauri::command]

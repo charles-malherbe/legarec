@@ -325,6 +325,9 @@
   border: 2px solid var(--surface);
   background: var(--or);
 }
+.dot[data-tone='new'] {
+  background: var(--marine);
+}
 .nav[data-collapsed] :is(.head, .switch) {
   justify-content: center;
 }
