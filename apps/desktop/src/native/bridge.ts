@@ -56,10 +56,8 @@ export interface MailAccount {
   /** Under what is written from this mailbox; empty without one. */
   signature: string;
   signReplies: boolean;
-  /** The signature with a logo and two colours, whose words are `signature`; null for a plain one. */
+  /** The signature with two colours, whose words are `signature`; null for a plain one. */
   card: MailCard | null;
-  /** A PNG, written in its address. */
-  logo: string | null;
 }
 export interface MailCard {
   role: string;

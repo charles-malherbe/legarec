@@ -39,7 +39,6 @@ const account = (address: string, more: object = {}) => ({
   signature: '',
   signReplies: false,
   card: null,
-  logo: null,
   ...more,
 });
 const row = (uid: number, unread = false) => ({
@@ -284,7 +283,6 @@ describe('the personal mailbox', () => {
       signature: 'Camille',
       signReplies: true,
       card: null,
-      logo: null,
     };
     expect(asked('mail_change')).toEqual([
       { owner: 'u-1', address: 'moi@exemple.fr', change: { ...change, password: null } },
@@ -298,7 +296,7 @@ describe('the personal mailbox', () => {
   it('makes a signature with colours, seen before it is kept, and sends it drawn', async () => {
     show();
     await userEvent.click(await screen.findByRole('button', { name: 'Réglages de la boîte' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Créer une signature avec logo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Créer ma signature' }));
     const window = within(await screen.findByRole('dialog', { name: 'Créer ma signature' }));
     const seen = () => window.getByTitle<HTMLIFrameElement>('Aperçu de la signature').srcdoc;
     expect(seen()).toContain('Camille LAURENT');
@@ -322,14 +320,14 @@ describe('the personal mailbox', () => {
     await userEvent.type(window.getByRole('textbox', { name: 'Couleur principale' }), 'fcbe03');
     expect(window.getByText(/^Trop claire/)).toBeVisible();
     expect(seen()).toContain('color:#FCBE03">Camille LAURENT');
-    // A file that is not a picture is said, and adds nothing.
-    await userEvent.upload(window.getByLabelText('Logo'), new File(['x'], 'logo.png', { type: 'image/png' }));
-    expect(await window.findByText('Logo non ajouté')).toBeVisible();
+    // No picture in a signature.
+    expect(seen()).not.toContain('<img');
+    expect(window.queryByLabelText('Logo')).toBeNull();
     await userEvent.click(window.getByRole('button', { name: 'Enregistrer la signature' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     const signature = 'Camille LAURENT\nTél. 06 39 98 12 34, poste 12\nmoi@exemple.fr\n20 Avenue de Segur, 75007 Paris';
     expect(asked('mail_change')).toMatchObject([
-      { address: 'moi@exemple.fr', change: { signature, card: { extension: '12', main: '#FCBE03', accent: '#FCBE03' }, logo: null, password: null } },
+      { address: 'moi@exemple.fr', change: { signature, card: { extension: '12', main: '#FCBE03', accent: '#FCBE03' }, password: null } },
     ]);
     // The settings stay open, with the signature drawn.
     expect(screen.getByTitle('Aperçu de la signature')).toBeVisible();
@@ -340,7 +338,7 @@ describe('the personal mailbox', () => {
     const text = screen.getByRole('textbox', { name: /Message/ });
     expect(text).toHaveValue(`\n\n${signature}`);
     await userEvent.type(text, 'À midi.', { initialSelectionStart: 0, initialSelectionEnd: 0 });
-    expect(screen.getByText('Votre signature partira avec son logo et ses couleurs.')).toBeVisible();
+    expect(screen.getByText('Votre signature partira avec ses couleurs.')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer' }));
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: /Envoyer/ }));
     await waitFor(() => expect(asked('mail_send')).toHaveLength(1));
@@ -362,7 +360,7 @@ describe('the personal mailbox', () => {
       <QueryClientProvider client={new QueryClient()}>
         <SignatureWindow
           address="cl@legarec.fr"
-          start={{ name: { firstName: 'Camille', lastName: 'LAURENT' }, card: null, logo: null }}
+          start={{ name: { firstName: 'Camille', lastName: 'LAURENT' }, card: null }}
           onSave={onSave}
           onClose={vi.fn()}
         />
@@ -371,20 +369,17 @@ describe('the personal mailbox', () => {
     const seen = () => screen.getByTitle<HTMLIFrameElement>('Aperçu de la signature').srcdoc;
     await waitFor(() => expect(screen.getByLabelText(/^Adresse(?! e-mail)/)).toHaveValue('42 rue Monge, 75005 Paris'));
     register.mockRestore();
-    // The very drawing of the e-mails: the emblem opens the site, which is written nowhere.
+    // The very drawing of the e-mails, without a picture.
     const drawn = (extension: string) =>
-      firmSignatureHtml(
-        {
-          ...sender,
-          name: 'Camille LAURENT',
-          jobTitle: 'Gestionnaire',
-          phoneHref: '+33187880298',
-          extension,
-          email: 'cl@legarec.fr',
-          address: '42 rue Monge, 75005 Paris',
-        },
-        /src="(data:image\/png;base64,[^"]+)"/u.exec(seen())![1],
-      );
+      firmSignatureHtml({
+        ...sender,
+        name: 'Camille LAURENT',
+        jobTitle: 'Gestionnaire',
+        phoneHref: '+33187880298',
+        extension,
+        email: 'cl@legarec.fr',
+        address: '42 rue Monge, 75005 Paris',
+      });
     expect(seen()).toContain(drawn('101'));
     for (const name of [/^SIREN/, /^Site web/, /^Couleur/, /^Logo/]) expect(screen.queryByLabelText(name)).toBeNull();
     // What is typed wins over what the firm knows.
@@ -403,7 +398,7 @@ describe('the personal mailbox', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Revenir à une signature en texte' }));
     expect(screen.getByLabelText(/^Signature/)).toHaveValue('Camille LAURENT\nmoi@exemple.fr');
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    await waitFor(() => expect(asked('mail_change')).toMatchObject([{ change: { signature: 'Camille LAURENT\nmoi@exemple.fr', card: null, logo: null } }]));
+    await waitFor(() => expect(asked('mail_change')).toMatchObject([{ change: { signature: 'Camille LAURENT\nmoi@exemple.fr', card: null } }]));
   });
 
   it('counts what is not read on each mailbox, and brings what has just come', async () => {

@@ -266,17 +266,3 @@
   border-radius: var(--r-md);
   background: #fff;
 }
-.logo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-4);
-}
-.logo img {
-  max-width: 10rem;
-  max-height: 5rem;
-  padding: var(--sp-2);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: #fff;
-}

@@ -3,7 +3,7 @@ use crate::{Account, Trouble};
 use legarec_core::letters::is_email;
 use lettre::{
     Message, SmtpTransport, Transport,
-    message::{Attachment, Mailbox, MultiPart, SinglePart, header::ContentType},
+    message::{Mailbox, MultiPart, SinglePart, header::ContentType},
     transport::smtp::{SmtpTransportBuilder, authentication::Credentials},
 };
 use serde::Deserialize;
@@ -23,18 +23,6 @@ pub struct Outgoing {
     /// The same words, drawn by the screens for a signature with colours; without it, a plain message.
     #[serde(default)]
     pub html: Option<String>,
-    /// The picture that `html` shows, travelling inside the message: nothing is fetched to read it.
-    #[serde(skip)]
-    pub logo: Option<Vec<u8>>,
-}
-
-/// `LOGO` of the screens.
-const LOGO: &str = "logo@legarec";
-
-impl Outgoing {
-    pub fn shows_logo(&self) -> bool {
-        self.html.as_deref().is_some_and(|html| html.contains(&format!("cid:{LOGO}")))
-    }
 }
 
 pub fn draw(account: &Account, outgoing: &Outgoing) -> Result<Message, Trouble> {
@@ -53,20 +41,10 @@ pub fn draw(account: &Account, outgoing: &Outgoing) -> Result<Message, Trouble> 
         message = message.in_reply_to(answered.clone()).references(answered);
     }
     let text = outgoing.text.clone();
-    // A logo that is no longer there would leave a hole: the message goes with its words only.
-    let drawn = outgoing.html.clone().filter(|html| html.len() <= 600_000 && (outgoing.logo.is_some() || !outgoing.shows_logo()));
-    let Some(html) = drawn else {
+    let Some(html) = outgoing.html.clone().filter(|html| html.len() <= 600_000) else {
         return message.header(ContentType::TEXT_PLAIN).body(text).map_err(|_| Trouble::Invalid);
     };
-    let both = MultiPart::alternative().singlepart(SinglePart::plain(text));
-    let both = match outgoing.logo.clone().filter(|_| outgoing.shows_logo()) {
-        Some(logo) => {
-            let kind = ContentType::parse("image/png").map_err(|_| Trouble::Failed)?;
-            let picture = Attachment::new_inline(LOGO.into()).body(logo, kind);
-            both.multipart(MultiPart::related().singlepart(SinglePart::html(html)).singlepart(picture))
-        }
-        None => both.singlepart(SinglePart::html(html)),
-    };
+    let both = MultiPart::alternative().singlepart(SinglePart::plain(text)).singlepart(SinglePart::html(html));
     message.multipart(both).map_err(|_| Trouble::Invalid)
 }
 
@@ -119,14 +97,7 @@ mod tests {
         }
     }
     fn outgoing(to: &str, subject: &str) -> Outgoing {
-        Outgoing {
-            to: to.into(),
-            subject: subject.into(),
-            text: "Bonjour,\nÀ demain.".into(),
-            in_reply_to: Some("1@exemple.fr".into()),
-            html: None,
-            logo: None,
-        }
+        Outgoing { to: to.into(), subject: subject.into(), text: "Bonjour,\nÀ demain.".into(), in_reply_to: Some("1@exemple.fr".into()), html: None }
     }
 
     #[test]
@@ -144,18 +115,12 @@ mod tests {
     }
 
     #[test]
-    fn carries_the_signature_with_its_logo() {
-        let html = |logo: Option<Vec<u8>>| {
-            let signed = Outgoing { html: Some(format!("<p>Bonjour</p><img src=\"cid:{LOGO}\">")), logo, ..outgoing("andre@exemple.fr", "Objet") };
-            String::from_utf8(draw(&account(), &signed).expect("a message").formatted()).expect("text")
-        };
-        let drawn = html(Some(vec![1, 2, 3]));
-        for part in
-            ["multipart/alternative", "text/plain", "multipart/related", "text/html", "image/png", "Content-ID: <logo@legarec>", "Content-Disposition: inline"]
-        {
+    fn carries_the_signature_with_its_colours() {
+        let signed = Outgoing { html: Some("<p>Bonjour</p>".into()), ..outgoing("andre@exemple.fr", "Objet") };
+        let drawn = String::from_utf8(draw(&account(), &signed).expect("a message").formatted()).expect("text");
+        for part in ["multipart/alternative", "text/plain", "text/html"] {
             assert!(drawn.contains(part), "{part}: {drawn}");
         }
-        assert!(!html(None).contains("multipart"), "without its logo, the words only");
     }
 
     #[test]
