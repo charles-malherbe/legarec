@@ -290,6 +290,7 @@ export const uncertainSendings = z.object({
       id: z.string(),
       caseId: z.string(),
       reference: z.string(),
+      siret: z.string().nullable().optional(),
       debtor: z.string(),
       channel: z.enum(['EMAIL', 'REGISTERED_LETTER']),
       /** Level of an e-mail; null for the reminder of an installment (question 221), and for a letter. */

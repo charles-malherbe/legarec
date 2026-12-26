@@ -35,6 +35,7 @@ export interface Call {
   company: string;
   phone: string;
   reference: string;
+  siret?: string | null;
   creditor: string;
   last: string;
   /** Told by the API of 3CX, by its application on this computer (answered there), or placed from a case. */

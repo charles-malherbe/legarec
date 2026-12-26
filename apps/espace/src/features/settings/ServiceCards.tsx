@@ -487,7 +487,7 @@ function SmsMeter() {
   const [text, setText] = useState(EXAMPLE);
   const measure = measureSms(text);
   return (
-    <Carte title="Mesurer un SMS" description="Collez un texte pour savoir combien de SMS il compte. Rien n’est envoyé, ni enregistré.">
+    <Carte title="Mesurer un SMS" info="Collez un texte pour savoir combien de SMS il compte. Rien n’est envoyé, ni enregistré.">
       <div className={layout.stack}>
         <Champ type="textarea" label="Texte à mesurer" value={text} rows={3} onChange={setText} />
         <p role="status" className={css.measure}>
@@ -576,7 +576,7 @@ function BankGuide() {
           ]}
         />
       </Carte>
-      <Carte title="Comment un virement est pointé" description="Les cas, du plus sûr au moins sûr, quand le pointage est actif." padding="none">
+      <Carte title="Comment un virement est pointé" info="Les cas, du plus sûr au moins sûr, quand le pointage est actif." padding="none">
         <Cases
           caption="Pointage d’un virement selon le cas"
           heads={['Cas', 'Ce qui se passe']}

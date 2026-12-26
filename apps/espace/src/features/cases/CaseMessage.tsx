@@ -19,7 +19,7 @@ export function CaseMessage({ data, to, onClose }: { data: CaseDetail; to: strin
       sender={mailbox.data.sender}
       templates={mailbox.data.templates}
       subjectAi={mailbox.data.subjectAi}
-      recipient={{ email: to ?? email, name, isDebtor: true, caseId: data.id, reference: data.reference }}
+      recipient={{ email: to ?? email, name, isDebtor: true, caseId: data.id, reference: data.reference, siret: data.identifier }}
       onClose={onClose}
     />
   );

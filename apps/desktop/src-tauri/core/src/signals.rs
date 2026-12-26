@@ -126,6 +126,8 @@ pub struct Call {
     pub company: String,
     pub phone: String,
     pub reference: String,
+    #[serde(default)]
+    pub siret: Option<String>,
     pub creditor: String,
     pub last: String,
     #[serde(default)]
@@ -140,6 +142,7 @@ impl Call {
             company: String::new(),
             phone: number.to_owned(),
             reference: String::new(),
+            siret: None,
             creditor: String::new(),
             last: String::new(),
             source: Source::Extension,

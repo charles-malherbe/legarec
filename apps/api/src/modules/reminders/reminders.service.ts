@@ -166,9 +166,17 @@ export class RemindersService {
       },
       orderBy: { reference: 'asc' },
       take: 2000,
-      select: { id: true, reference: true, depositedName: true, debtor: { select: { name: true } }, creditor: { select: { name: true } } },
+      select: { id: true, reference: true, debtorSiret: true, depositedName: true, debtor: { select: { name: true } }, creditor: { select: { name: true } } },
     });
-    return { items: rows.map((row) => ({ id: row.id, name: row.depositedName ?? row.debtor.name, creditor: row.creditor.name, reference: row.reference })) };
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        name: row.depositedName ?? row.debtor.name,
+        creditor: row.creditor.name,
+        reference: row.reference,
+        siret: row.debtorSiret,
+      })),
+    };
   }
 
   /** Over a cap of the debtor, whatever the creditor, or outside the hours: planned all the same, with the warning. */

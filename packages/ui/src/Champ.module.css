@@ -13,6 +13,11 @@
   font-weight: 500;
   color: var(--text);
 }
+.labelRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
 .required {
   color: var(--danger-fg);
 }

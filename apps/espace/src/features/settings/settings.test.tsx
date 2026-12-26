@@ -1192,6 +1192,7 @@ describe('account and help', () => {
   it('says what a substitute receives', async () => {
     openAs('cl', '/compte');
     await userEvent.click(await screen.findByRole('tab', { name: 'Profil' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Informations : Absence et remplacement' }));
     expect(await screen.findByText(/notifications neutres, sans accès à vos dossiers/)).toBeVisible();
   });
   it('cannot switch off the second factor of the Developer', async () => {

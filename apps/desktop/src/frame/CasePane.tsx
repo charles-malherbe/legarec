@@ -1,4 +1,4 @@
-import { caseDetail, companyName, formatCents, fullName, type CaseListItem } from '@legarec/contracts';
+import { caseDetail, caseLabel, companyName, formatCents, fullName, type CaseListItem } from '@legarec/contracts';
 import { api } from '@legarec/espace/src/app/api';
 import { startCall } from '@legarec/platform';
 import { Bouton, TexteIdentifiants, useDebouncedValue, useToast } from '@legarec/ui';
@@ -32,7 +32,8 @@ export function CasePane({ row, name, chosen }: { row: CaseListItem; name: strin
     setDialling(true);
     try {
       const { phone, name: contact } = (await client.ensureQueryData(query)).mainContact;
-      if (phone) startCall(phone, { caseId: row.id, name: contact || name, company: name, reference: row.reference, creditor: row.creditor });
+      if (phone)
+        startCall(phone, { caseId: row.id, name: contact || name, company: name, reference: row.reference, siret: row.identifier, creditor: row.creditor });
       else toast({ message: 'Ce dossier n’a pas de numéro de téléphone.', tone: 'info' });
     } catch {
       toast({ message: 'Le numéro n’a pas pu être lu. Réessayez.', tone: 'danger' });
@@ -46,10 +47,10 @@ export function CasePane({ row, name, chosen }: { row: CaseListItem; name: strin
       <div className={css.head}>
         <div className={css.title}>
           <h2>{name}</h2>
-          <span className={css.soft}>{row.reference}</span>
           <span className={css.soft}>
-            <TexteIdentifiants text={row.identifier} />
+            <TexteIdentifiants text={caseLabel(row.identifier, row.reference)} />
           </span>
+          {caseLabel(row.identifier, '') === '' && <span className={css.soft}>{row.identifier}</span>}
         </div>
         <Bouton
           variant="secondary"

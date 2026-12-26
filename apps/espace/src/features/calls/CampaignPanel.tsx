@@ -1,6 +1,6 @@
 import { callCampaigns, DAY_CALLS, formatCents, newCallCampaign, parseCents, type CallCampaign } from '@legarec/contracts';
 import { ApiError } from '../../app/api';
-import { Alerte, Bouton, Champ, ChampChoix, ChampNombre, EtatListe, FenetreModale, Icone, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Champ, ChampChoix, ChampNombre, EtatListe, FenetreModale, Icone, Information, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { z } from 'zod';
@@ -176,10 +176,16 @@ function NewCampaign({ creditors, onCancel, onCreated }: { creditors: { id: stri
           onChange={setCreditor}
         />
       </div>
-      <p className={layout.hint}>
-        Seuls les dossiers ouverts dont le premier courrier est parti y entrent, hors litige, contentieux, échéancier en cours et promesse de paiement à venir.
-        Les plafonds d’appels et les procédures collectives s’appliquent comme pour le reste de la file.
-      </p>
+      <div className={layout.inline}>
+        <span className={layout.hint}>Quels dossiers entrent dans la campagne ?</span>
+        <Information title="Dossiers de la campagne">
+          <p>
+            Seuls les dossiers ouverts dont le premier courrier est parti y entrent, hors litige, contentieux, échéancier en cours et promesse de paiement à
+            venir.
+          </p>
+          <p>Les plafonds d’appels et les procédures collectives s’appliquent comme pour le reste de la file.</p>
+        </Information>
+      </div>
       {failure && <Alerte tone="danger" text={failure} />}
       <div className={layout.inline}>
         <Bouton label="Créer la campagne" variant="primary" size="sm" loading={saving} onPress={() => void save()} />

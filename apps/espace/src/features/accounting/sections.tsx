@@ -80,7 +80,7 @@ export function Commission({ query }: { query: CommissionQuery }) {
       {data.drafts.map((draft) => (
         <Draft key={draft.id} draft={draft} />
       ))}
-      <Carte title="Factures de commission émises" description="Dans Facturation comme toute facture : PDF, envoi, avoir, « Marquer réglée »." padding="none">
+      <Carte title="Factures de commission émises" info="Dans Facturation comme toute facture : PDF, envoi, avoir, « Marquer réglée »." padding="none">
         <Tableau
           caption="Factures de commission émises"
           hideCaption
@@ -445,7 +445,7 @@ function StatementImport({ csv }: { csv: boolean }) {
   return (
     <Carte
       title="Importer un relevé"
-      description={`Sans connexion, ou pour compléter : relevé du compte dédié au format ${csv ? 'CAMT.053 (XML), OFX ou CSV' : 'CAMT.053 (XML) ou OFX'}. Une opération déjà connue n’est jamais ajoutée deux fois.`}
+      info={`Sans connexion, ou pour compléter : relevé du compte dédié au format ${csv ? 'CAMT.053 (XML), OFX ou CSV' : 'CAMT.053 (XML) ou OFX'}. Une opération déjà connue n’est jamais ajoutée deux fois.`}
     >
       <div className={layout.stack}>
         <DepotFichiers
@@ -478,7 +478,7 @@ function ReconciliationExport() {
   return (
     <Carte
       title="Exporter le rapprochement"
-      description="Pour l’expert-comptable : chaque opération de la période, son dossier, ses factures, la règle suivie, qui l’a pointée et quand. Fichier CSV, sans numéro de compte."
+      info="Pour l’expert-comptable : chaque opération de la période, son dossier, ses factures, la règle suivie, qui l’a pointée et quand. Fichier CSV, sans numéro de compte."
     >
       <div className={layout.inline}>
         <Champ label="Du" type="date" value={from} onChange={setFrom} />

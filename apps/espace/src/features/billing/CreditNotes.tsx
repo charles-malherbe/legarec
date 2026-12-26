@@ -122,7 +122,7 @@ export function CreditNoteCreator({
   const shell = (body: ReactNode) => (
     <Carte
       title="Créer depuis un modèle"
-      description="Choisissez le type, le modèle et le client : l'aperçu se met à jour au fur et à mesure."
+      info="Choisissez le type, le modèle et le client : l'aperçu se met à jour au fur et à mesure."
       actionLabel="Fermer"
       onAction={onClose}
     >
@@ -334,7 +334,7 @@ function Form({
   return (
     <Carte
       title="Créer depuis un modèle"
-      description="Choisissez le type, le modèle et le client : l'aperçu se met à jour au fur et à mesure."
+      info="Choisissez le type, le modèle et le client : l'aperçu se met à jour au fur et à mesure."
       actionLabel="Fermer"
       onAction={onClose}
     >

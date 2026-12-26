@@ -45,8 +45,17 @@
   flex: 1 1 auto;
   width: min-content;
 }
-.head[data-action='link'] .title {
+.named {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
   min-width: 0;
+}
+.title {
+  min-width: 0;
+}
+/* Stronger than the `anywhere` of every title (styles.css). */
+.head[data-action='link'] .title {
   overflow-wrap: break-word;
 }
 /* « Suivi détaillé → » keeps its arrow on its line (13/12/2026). */

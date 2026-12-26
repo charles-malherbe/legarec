@@ -45,7 +45,15 @@ export const newReminder = z.object({
 });
 /** Cases the user may act on, and the reminders that would exceed the limits. */
 export const reminderTargets = z.object({
-  items: z.array(z.object({ id: z.string(), name: z.string(), creditor: z.string(), /** Searched too (11/12/2026). */ reference: z.string().optional() })),
+  items: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      creditor: z.string(),
+      /** Searched too (11/12/2026). */ reference: z.string().optional(),
+      siret: z.string().nullable().optional(),
+    }),
+  ),
 });
 export const reminderPlanned = z.object({ id: z.string(), limit: z.string().nullable() });
 

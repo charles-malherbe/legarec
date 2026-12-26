@@ -1,4 +1,4 @@
-import { companyName, newReminder, REMINDER_LABELS, reminderPlanned, reminderTargets } from '@legarec/contracts';
+import { companyName, newReminder, REMINDER_LABELS, reminderPlanned, reminderTargets, caseLabel, siretText } from '@legarec/contracts';
 import { Alerte, Bouton, Carte, Champ, EtatListe, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
@@ -69,7 +69,7 @@ export function PlanReminder({ date: picked, today, onDone }: { date: string; to
     chosen && search === labelOf(chosen)
       ? []
       : data.items.filter((item) => {
-          const text = plain(`${item.name} ${item.creditor} ${item.reference ?? ''}`);
+          const text = plain(`${item.name} ${item.creditor} ${item.reference ?? ''} ${item.siret ?? ''} ${siretText(item.siret)}`);
           return words.length > 0 && words.every((word) => text.includes(word));
         });
   const pickType = (type: Type) => setForm({ ...form, type, title: titleTyped ? form.title : TITLES[type] });
@@ -111,17 +111,17 @@ export function PlanReminder({ date: picked, today, onDone }: { date: string; to
           label="Débiteur"
           type="search"
           value={search}
-          placeholder="Nom du débiteur, du créancier ou référence du dossier"
+          placeholder="Nom du débiteur, du créancier, SIRET ou référence"
           help={
             chosen
-              ? [chosen.reference && `Dossier ${chosen.reference}`, companyName(chosen.creditor)].filter(Boolean).join(' · ')
+              ? [caseLabel(chosen.siret, chosen.reference ? `Dossier ${chosen.reference}` : ''), companyName(chosen.creditor)].filter(Boolean).join(' · ')
               : `${data.items.length} dossier${data.items.length > 1 ? 's' : ''} sur lesquels vous agissez : tapez un nom ou une référence`
           }
           error={errors.caseId}
           autoFocus
           suggestions={{
             label: 'Débiteurs trouvés',
-            items: found.slice(0, SHOWN).map((item) => ({ value: item.id, label: labelOf(item), hint: item.reference })),
+            items: found.slice(0, SHOWN).map((item) => ({ value: item.id, label: labelOf(item), hint: caseLabel(item.siret, item.reference ?? '') })),
             onPick: (id) => {
               const item = data.items.find((entry) => entry.id === id);
               if (!item) return;

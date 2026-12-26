@@ -90,6 +90,7 @@ type Incoming = z.infer<typeof incomingCall>;
 /** What the window of a call shows of its case. */
 const CALLER = {
   reference: true,
+  debtorSiret: true,
   contactName: true,
   depositedName: true,
   debtor: { select: { name: true } },
@@ -97,6 +98,7 @@ const CALLER = {
 } as const;
 interface ShownCase {
   reference: string;
+  debtorSiret: string | null;
   contactName: string | null;
   depositedName: string | null;
   debtor: { name: string };
@@ -907,6 +909,7 @@ export class CallsService {
       company,
       phone: formatPhone(phone),
       reference: found.reference,
+      siret: found.debtorSiret,
       creditor: found.creditor.name,
       last: last ? `Dernier échange : ${last.title.toLowerCase()} le ${short(last.occurredAt)}, ${timeOf(last.occurredAt)}` : 'Aucun échange',
     };
