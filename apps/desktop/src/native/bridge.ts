@@ -41,7 +41,7 @@ export interface Goal {
   page: string;
   letter: { to: string; subject: string; text: string } | null;
 }
-/** The personal mailbox of whoever is signed in: its password never comes back to a screen. */
+/** A personal mailbox of whoever is signed in: its password never comes back to a screen. */
 export interface MailAccount {
   address: string;
   name: string;
@@ -108,14 +108,14 @@ export const native = {
   dial: (phone: string, call: Call | null) => tell('dial', { phone, call }),
   phone: () => invoke<Phone>('phone'),
   tryCall: (phone: string) => invoke<'case' | 'unknown' | 'refused'>('try_call', { phone }),
-  mailAccount: (owner: string) => invoke<MailAccount | null>('mail_account', { owner }),
+  mailAccounts: (owner: string) => invoke<MailAccount[]>('mail_accounts', { owner }),
   mailAdd: (owner: string, account: MailAccount & { password: string; imap: string; smtp: string }) => invoke<void>('mail_add', { owner, account }),
-  mailRemove: (owner: string) => invoke<boolean>('mail_remove', { owner }),
-  mailPage: (owner: string, page: number) => invoke<{ total: number; rows: MailRow[] }>('mail_page', { owner, page }),
-  mailMessage: (owner: string, uid: number) => invoke<MailMessage>('mail_message', { owner, uid }),
-  mailPiece: (owner: string, uid: number, at: number) => invoke<Saved | null>('mail_piece', { owner, uid, at }),
-  mailSend: (owner: string, outgoing: { to: string; subject: string; text: string; inReplyTo: string | null }) =>
-    invoke<void>('mail_send', { owner, outgoing }),
+  mailRemove: (owner: string, address: string) => invoke<boolean>('mail_remove', { owner, address }),
+  mailPage: (owner: string, address: string, page: number) => invoke<{ total: number; rows: MailRow[] }>('mail_page', { owner, address, page }),
+  mailMessage: (owner: string, address: string, uid: number) => invoke<MailMessage>('mail_message', { owner, address, uid }),
+  mailPiece: (owner: string, address: string, uid: number, at: number) => invoke<Saved | null>('mail_piece', { owner, address, uid, at }),
+  mailSend: (owner: string, address: string, outgoing: { to: string; subject: string; text: string; inReplyTo: string | null }) =>
+    invoke<void>('mail_send', { owner, address, outgoing }),
   choosePhoneApp: () => tell('choose_phone_app'),
   checkUpdate: () => invoke<{ version: string } | null>('check_update'),
   downloadUpdate: () => invoke('download_update'),

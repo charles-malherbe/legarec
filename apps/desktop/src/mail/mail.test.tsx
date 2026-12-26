@@ -46,13 +46,13 @@ describe('the providers', () => {
 describe('the personal mailbox', () => {
   beforeEach(() => {
     forgetNative();
-    answers.mail_account = () => ({ address: 'moi@exemple.fr', name: 'Camille Laurent' });
+    answers.mail_accounts = () => [{ address: 'moi@exemple.fr', name: 'Camille Laurent' }];
     answers.mail_page = ({ page }: { page: number }) => (page === 2 ? { total: 3, rows: [row(8), row(7)] } : { total: 3, rows: [row(9, true), row(8)] });
     answers.mail_message = () => message;
   });
 
   it('is added once both servers took it, under who is signed in', async () => {
-    answers.mail_account = () => null;
+    answers.mail_accounts = () => [];
     let refused = true;
     answers.mail_add = () => {
       if (refused) throw 'REFUSED';
@@ -73,7 +73,7 @@ describe('the personal mailbox', () => {
   });
 
   it('says that Outlook is not possible, before any password', async () => {
-    answers.mail_account = () => null;
+    answers.mail_accounts = () => [];
     show();
     await userEvent.type(await screen.findByLabelText(/Adresse e-mail/), 'moi@outlook.fr');
     expect(screen.getByText('Outlook et Hotmail ne sont pas encore possibles')).toBeVisible();
@@ -114,7 +114,53 @@ describe('the personal mailbox', () => {
     fails = false;
     await send();
     await waitFor(() => expect(screen.queryByRole('form', { name: 'Nouveau message personnel' })).toBeNull());
-    expect(asked('mail_send').at(-1)).toMatchObject({ owner: 'u-1', outgoing: { to: 'bureau@exemple.fr', inReplyTo: '1@exemple.fr' } });
+    expect(asked('mail_send').at(-1)).toMatchObject({
+      owner: 'u-1',
+      address: 'moi@exemple.fr',
+      outgoing: { to: 'bureau@exemple.fr', inReplyTo: '1@exemple.fr' },
+    });
+  });
+
+  it('holds several: the one to read is chosen, and the one that sends', async () => {
+    answers.mail_accounts = () => ['moi@exemple.fr', 'asso@exemple.org'].map((address) => ({ address, name: 'Camille Laurent' }));
+    answers.mail_page = ({ address }: { address: string }) => ({ total: 1, rows: [row(address === 'moi@exemple.fr' ? 9 : 4)] });
+    answers.mail_remove = () => true;
+    show();
+    await screen.findByText('Objet 9');
+    await userEvent.click(screen.getByRole('tab', { name: 'asso@exemple.org' }));
+    expect(await screen.findByText('Objet 4')).toBeVisible();
+    expect(screen.queryByText('Objet 9')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /^Rédiger/ }));
+    const from = screen.getByLabelText('De');
+    expect(from).toHaveValue('asso@exemple.org');
+    await userEvent.selectOptions(from, 'moi@exemple.fr');
+    await userEvent.type(screen.getByLabelText(/Destinataire/), 'ami@exemple.fr');
+    await userEvent.type(screen.getByLabelText(/Objet/), 'Dimanche');
+    await userEvent.type(screen.getByRole('textbox', { name: /Message/ }), 'À midi.');
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText('moi@exemple.fr')).toBeVisible();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Envoyer' }));
+    await waitFor(() => expect(asked('mail_send')).toMatchObject([{ owner: 'u-1', address: 'moi@exemple.fr' }]));
+    // Taken away, the other one opens.
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer cette boîte' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Retirer' }));
+    expect(await screen.findByText('Objet 9')).toBeVisible();
+    expect(asked('mail_remove')).toEqual([{ owner: 'u-1', address: 'asso@exemple.org' }]);
+    expect(screen.queryByRole('tab')).toBeNull();
+  });
+
+  it('opens the mailbox just added, and replaces the password of one already there', async () => {
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: /Ajouter une boîte/ }));
+    await userEvent.type(screen.getByLabelText(/Adresse e-mail/), 'moi@exemple.fr');
+    expect(screen.getByRole('button', { name: 'Remplacer le mot de passe' })).toBeDisabled();
+    await userEvent.clear(screen.getByLabelText(/Adresse e-mail/));
+    await userEvent.type(screen.getByLabelText(/Adresse e-mail/), 'asso@gmail.com');
+    await userEvent.type(screen.getByLabelText(/Mot de passe/), 'abcd');
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter ma boîte' }));
+    expect(await screen.findByRole('tab', { name: 'asso@gmail.com' })).toHaveAttribute('aria-selected', 'true');
+    expect(asked('mail_page').at(-1)).toMatchObject({ address: 'asso@gmail.com', page: 1 });
   });
 
   it('never drops a message under way without asking', async () => {

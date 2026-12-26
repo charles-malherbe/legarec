@@ -1,5 +1,5 @@
 import { useCurrentUser } from '@legarec/espace/src/app/session';
-import { Alerte, Bouton, Champ, EtatListe, PageHeader, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Champ, EtatListe, Onglets, PageHeader, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
 import { native, type MailAccount, type MailMessage, type MailRow } from '../native/bridge';
@@ -19,6 +19,8 @@ const sizeText = (bytes: number) =>
   bytes < 1_000_000
     ? `${Math.max(1, Math.round(bytes / 1000)).toLocaleString('fr-FR')} Ko`
     : `${(bytes / 1_000_000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`;
+/** `MOST` of mail.rs. */
+const MOST = 8;
 const subjectOf = (subject: string) => subject || '(sans objet)';
 
 interface Draft {
@@ -39,28 +41,57 @@ const answer = (mail: MailMessage): Draft => ({
 });
 
 /**
- * « Ma boîte personnelle » (26/12/2026, request of the user): only in the application, whose native side speaks to the
+ * « Boîtes personnelles » (26/12/2026, request of the user), one or several: only in the application, whose native side speaks to the
  * provider directly. Neither the firm, its API nor the assistant sees any of it, and it is never filed with a case.
  */
 export function OwnMailbox() {
   const { userId } = useCurrentUser();
-  /** Undefined while it is asked for, null without any. */
-  const [account, setAccount] = useState<MailAccount | null>();
+  /** Undefined while they are asked for. */
+  const [accounts, setAccounts] = useState<MailAccount[]>();
+  const [adding, setAdding] = useState(false);
+  /** The mailbox just added opens first. */
+  const [added, setAdded] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    native.mailAccount(userId).then(
-      (found) => live && setAccount(found),
-      () => live && setAccount(null),
+    native.mailAccounts(userId).then(
+      (found) => live && setAccounts(found),
+      () => live && setAccounts([]),
     );
     return () => {
       live = false;
     };
   }, [userId]);
-  if (account === undefined) return null;
-  return account ? <Box owner={userId} account={account} onRemoved={() => setAccount(null)} /> : <AddAccount owner={userId} onAdded={setAccount} />;
+  if (!accounts) return null;
+  const others = (address: string) => accounts.filter((account) => account.address !== address);
+  return accounts.length === 0 || adding ? (
+    <AddAccount
+      owner={userId}
+      known={accounts}
+      onAdded={(account) => {
+        setAccounts(others(account.address).length === accounts.length ? [...accounts, account] : accounts);
+        setAdded(account.address);
+        setAdding(false);
+      }}
+      onClose={() => setAdding(false)}
+    />
+  ) : (
+    <Boxes
+      owner={userId}
+      accounts={accounts}
+      start={accounts.find((account) => account.address === added) ?? accounts[0]!}
+      onAdd={() => setAdding(true)}
+      onRemoved={(address) => setAccounts(others(address))}
+    />
+  );
 }
 
-function AddAccount({ owner, onAdded }: { owner: string; onAdded: (account: MailAccount) => void }) {
+interface AddAccountProps {
+  owner: string;
+  known: MailAccount[];
+  onAdded: (account: MailAccount) => void;
+  onClose: () => void;
+}
+function AddAccount({ owner, known, onAdded, onClose }: AddAccountProps) {
   const user = useCurrentUser();
   const [address, setAddress] = useState('');
   const [name, setName] = useState(`${user.firstName} ${user.lastName}`.trim());
@@ -73,6 +104,8 @@ function AddAccount({ owner, onAdded }: { owner: string; onAdded: (account: Mail
   const microsoft = isMicrosoft(address);
   const imap = servers.imap ?? provider?.imap ?? '';
   const smtp = servers.smtp ?? provider?.smtp ?? '';
+  /** Already there: its password changed at the provider. */
+  const again = known.some((account) => account.address === address.trim().toLowerCase());
   const ready = !!provider && !microsoft && !!password && !!imap && !!smtp;
   const add = async (event: FormEvent) => {
     event.preventDefault();
@@ -90,9 +123,9 @@ function AddAccount({ owner, onAdded }: { owner: string; onAdded: (account: Mail
   };
   return (
     <>
-      <PageHeader title="Ma boîte personnelle" description="Votre messagerie privée, visible de vous seul sur cet ordinateur" />
+      <PageHeader title="Boîtes personnelles" description="Votre messagerie privée, visible de vous seul sur cet ordinateur" />
       <form className={`${layout.card} ${css.add}`} onSubmit={(event) => void add(event)}>
-        <h2>Ajouter mon adresse</h2>
+        <h2>{known.length > 0 ? 'Ajouter une autre adresse' : 'Ajouter mon adresse'}</h2>
         <p className={layout.muted}>
           Vos messages viennent directement de votre fournisseur. Ils ne passent pas par les serveurs de Legarec, et le cabinet ne les voit pas. Le mot de passe
           est gardé par le coffre de votre ordinateur.
@@ -116,18 +149,29 @@ function AddAccount({ owner, onAdded }: { owner: string; onAdded: (account: Mail
             )}
           </>
         )}
+        {again && <Alerte tone="info" compact text="Cette adresse est déjà dans vos boîtes : son mot de passe sera remplacé." />}
         {failure && <Alerte tone="danger" title="Boîte non ajoutée" text={failure} />}
-        <div>
-          <Bouton type="submit" label="Ajouter ma boîte" loading={pending} disabled={!ready} />
+        <div className={css.actions}>
+          <Bouton type="submit" label={again ? 'Remplacer le mot de passe' : 'Ajouter ma boîte'} loading={pending} disabled={!ready} />
+          {known.length > 0 && <Bouton variant="secondary" label="Annuler" disabled={pending} onPress={onClose} />}
         </div>
       </form>
     </>
   );
 }
 
-function Box({ owner, account, onRemoved }: { owner: string; account: MailAccount; onRemoved: () => void }) {
+interface BoxesProps {
+  owner: string;
+  accounts: MailAccount[];
+  start: MailAccount;
+  onAdd: () => void;
+  onRemoved: (address: string) => void;
+}
+/** One mailbox read at a time, chosen by its address when there are several. */
+function Boxes({ owner, accounts, start, onAdd, onRemoved }: BoxesProps) {
   const confirm = useConfirm();
   const toast = useToast();
+  const [address, setAddress] = useState(start.address);
   const [rows, setRows] = useState<MailRow[] | null>(null);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -139,14 +183,14 @@ function Box({ owner, account, onRemoved }: { owner: string; account: MailAccoun
   const typed = useRef(false);
   /** The last question asked: an answer that comes after another question is left. */
   const asked = useRef(0);
-  const ask = (next: number) => {
+  const ask = (next: number, from = address) => {
     const turn = ++asked.current;
     const current = (then: () => void) => {
       if (turn !== asked.current) return;
       then();
       setLoading(false);
     };
-    native.mailPage(owner, next).then(
+    native.mailPage(owner, from, next).then(
       (found) =>
         current(() => {
           // A message that came meanwhile moves the pages by one: none is shown twice.
@@ -171,13 +215,13 @@ function Box({ owner, account, onRemoved }: { owner: string; account: MailAccoun
       asked.current += 1;
     };
   }, []);
-  const leave = (then: () => void) => {
+  const leave = (then: () => void, sure = false) => {
     const go = () => {
       typed.current = false;
       setDraft(null);
       then();
     };
-    if (!typed.current) return go();
+    if (sure || !typed.current) return go();
     confirm({
       title: 'Fermer sans envoyer ?',
       body: 'Ce message n’est pas gardé dans les brouillons.',
@@ -185,6 +229,14 @@ function Box({ owner, account, onRemoved }: { owner: string; account: MailAccoun
       cancelLabel: 'Continuer à écrire',
       onConfirm: go,
     });
+  };
+  const open = (next: string) => {
+    setAddress(next);
+    setRows(null);
+    setSelected(null);
+    setLoading(true);
+    setFailure(null);
+    ask(1, next);
   };
   const read = (uid: number) => {
     setSelected(uid);
@@ -196,24 +248,38 @@ function Box({ owner, account, onRemoved }: { owner: string; account: MailAccoun
       title: 'Retirer cette boîte ?',
       body: 'Elle disparaît de Legarec sur cet ordinateur. Vos messages restent chez votre fournisseur.',
       confirmLabel: 'Retirer',
-      details: [{ k: 'Adresse', v: account.address }],
+      details: [{ k: 'Adresse', v: address }],
       onConfirm: async () => {
-        if (!(await native.mailRemove(owner))) throw new Error('vault');
+        if (!(await native.mailRemove(owner, address))) throw new Error('vault');
         toast({ message: 'Boîte personnelle retirée.' });
-        onRemoved();
+        const next = accounts.find((account) => account.address !== address);
+        if (next) leave(() => open(next.address), true);
+        onRemoved(address);
       },
     });
   return (
     <>
       <PageHeader
-        title="Ma boîte personnelle"
-        description={`${account.address}, visible de vous seul sur cet ordinateur`}
+        title="Boîtes personnelles"
+        description={`${address}, visible de vous seul sur cet ordinateur`}
         actions={[
           { label: 'Actualiser', icon: 'refresh', loading: loading && rows !== null, onPress: () => load(1) },
+          ...(accounts.length < MOST ? [{ label: 'Ajouter une boîte', icon: 'plus' as const, onPress: () => leave(onAdd) }] : []),
           { label: 'Retirer cette boîte', onPress: remove },
           { label: 'Rédiger', primary: true, kbd: 'N', onPress: () => setDraft((current) => current ?? BLANK) },
         ]}
       />
+      {accounts.length > 1 && (
+        <Onglets
+          label="Boîte à lire"
+          variant="underline"
+          items={accounts.map((account) => ({
+            label: account.address,
+            selected: account.address === address,
+            pick: () => account.address !== address && leave(() => open(account.address)),
+          }))}
+        />
+      )}
       {failure && rows && <Alerte tone="danger" title="Messages non relevés" text={failure} actionLabel="Réessayer" onAction={() => load(1)} />}
       <div data-panes="any" className={`${layout.card} ${css.panes}`}>
         <section aria-label="Mes messages" className={css.list}>
@@ -257,7 +323,8 @@ function Box({ owner, account, onRemoved }: { owner: string; account: MailAccoun
           <Write
             key={draft.inReplyTo ?? 'new'}
             owner={owner}
-            account={account}
+            accounts={accounts}
+            address={address}
             draft={draft}
             onTyped={() => {
               typed.current = true;
@@ -271,28 +338,28 @@ function Box({ owner, account, onRemoved }: { owner: string; account: MailAccoun
         ) : selected === null ? (
           <div className={css.blank}>{rows && rows.length > 0 && 'Choisissez un message pour le lire.'}</div>
         ) : (
-          <Read key={selected} owner={owner} uid={selected} onAnswer={(mail) => setDraft(answer(mail))} />
+          <Read key={`${address} ${String(selected)}`} owner={owner} address={address} uid={selected} onAnswer={(mail) => setDraft(answer(mail))} />
         )}
       </div>
     </>
   );
 }
 
-function Read({ owner, uid, onAnswer }: { owner: string; uid: number; onAnswer: (mail: MailMessage) => void }) {
+function Read({ owner, address, uid, onAnswer }: { owner: string; address: string; uid: number; onAnswer: (mail: MailMessage) => void }) {
   const [mail, setMail] = useState<MailMessage | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState<number | null>(null);
   useEffect(() => {
     let live = true;
-    native.mailMessage(owner, uid).then(
+    native.mailMessage(owner, address, uid).then(
       (found) => live && setMail(found),
       (error: unknown) => live && setFailure(troubleText(error)),
     );
     return () => {
       live = false;
     };
-  }, [owner, uid, attempt]);
+  }, [owner, address, uid, attempt]);
   if (!mail)
     return (
       <div className={css.reader}>
@@ -313,7 +380,7 @@ function Read({ owner, uid, onAnswer }: { owner: string; uid: number; onAnswer: 
   const save = async (at: number) => {
     setSaving(at);
     try {
-      savedHere(await native.mailPiece(owner, uid, at));
+      savedHere(await native.mailPiece(owner, address, uid, at));
     } catch {
       savedHere(undefined);
     }
@@ -354,14 +421,17 @@ function Read({ owner, uid, onAnswer }: { owner: string; uid: number; onAnswer: 
 
 function Write({
   owner,
-  account,
+  accounts,
+  address,
   draft,
   onTyped,
   onSent,
   onClose,
 }: {
   owner: string;
-  account: MailAccount;
+  accounts: MailAccount[];
+  /** The mailbox being read: it writes, unless another is chosen. */
+  address: string;
   draft: Draft;
   onTyped: () => void;
   onSent: () => void;
@@ -369,6 +439,7 @@ function Write({
 }) {
   const confirm = useConfirm();
   const toast = useToast();
+  const [from, setFrom] = useState(address);
   const [to, setTo] = useState(draft.to);
   const [subject, setSubject] = useState(draft.subject);
   const [text, setText] = useState(draft.text);
@@ -380,14 +451,14 @@ function Write({
       body: 'Il part de votre boîte personnelle, pas de celle du cabinet. Il n’est lié à aucun dossier.',
       confirmLabel: 'Envoyer',
       details: [
-        { k: 'De', v: account.address },
+        { k: 'De', v: from },
         { k: 'À', v: to.trim() },
         { k: 'Objet', v: subject },
       ],
       onConfirm: async () => {
         setFailure(null);
         try {
-          await native.mailSend(owner, { to: to.trim(), subject: subject.trim(), text, inReplyTo: draft.inReplyTo });
+          await native.mailSend(owner, from, { to: to.trim(), subject: subject.trim(), text, inReplyTo: draft.inReplyTo });
         } catch (error) {
           setFailure({ sure: error !== 'FAILED', text: troubleText(error) });
           return;
@@ -409,6 +480,7 @@ function Write({
         if (ready) send();
       }}
     >
+      {accounts.length > 1 && <Champ label="De" type="select" value={from} options={accounts.map((account) => account.address)} onChange={setFrom} />}
       <Champ label="Destinataire" type="email" required value={to} onChange={change(setTo)} autocomplete="off" />
       <Champ label="Objet" required value={subject} maxLength={250} onChange={change(setSubject)} />
       <Champ label="Message" type="textarea" rows={12} required value={text} onChange={change(setText)} />

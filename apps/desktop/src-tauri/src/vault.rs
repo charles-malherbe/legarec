@@ -1,5 +1,5 @@
 //! « Rester connecté »: the cookies that the API gave a duration, in the Credential Manager of Windows or the Keychain of
-//! macOS; the personal mailbox of a colleague, under another name. Refused by the system, the session ends with the application: never a file instead.
+//! macOS; the personal mailboxes of a colleague, under other names. Refused by the system, the session ends with the application: never a file instead.
 use legarec_core::jar::Jar;
 
 const SERVICE: &str = "fr.legarec.bureau";

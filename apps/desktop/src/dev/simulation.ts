@@ -13,7 +13,7 @@ export async function simulate(): Promise<void> {
   const calls: { command: string; args: unknown }[] = [];
   const mac = asked.has('mac');
   let call: unknown = null;
-  const mail = mailbox(asked.has('boite'));
+  const mail = mailbox(asked.has('boite') ? Number(asked.get('boite')) || 1 : 0);
   mockIPC(
     (command, args) => {
       calls.push({ command, args });
@@ -68,9 +68,11 @@ export async function simulate(): Promise<void> {
   });
 }
 
-/** A personal mailbox that keeps nothing: `?boite` starts with one; the password « refus » is refused. */
-function mailbox(added: boolean) {
-  let account = added ? { address: 'camille.laurent@exemple.fr', name: 'Camille Laurent' } : null;
+/** Personal mailboxes that keep nothing: `?boite` starts with one, `?boite=3` with three; the password « refus » is refused. */
+function mailbox(count: number) {
+  let accounts = ['camille.laurent@exemple.fr', 'famille.laurent@exemple.org', 'association@exemple.net']
+    .slice(0, count)
+    .map((address) => ({ address, name: 'Camille Laurent' }));
   const now = Math.round(Date.now() / 1000);
   const people = ['Hélène Martin', 'Bibliothèque du quartier', 'Paul Renaud', 'Club de randonnée', 'Agence des Lilas'];
   const subjects = ['Dimanche midi', 'Votre réservation est prête', 'Photos du week-end', 'Sortie de samedi : horaires', 'Attestation annuelle'];
@@ -84,23 +86,23 @@ function mailbox(added: boolean) {
   });
   return (command: string, args: Record<string, unknown>) => {
     switch (command) {
-      case 'mail_account':
-        return account;
+      case 'mail_accounts':
+        return accounts;
       case 'mail_add': {
         const asked = args.account as { address: string; name: string; password: string };
         if (asked.password === 'refus') throw 'REFUSED';
-        account = { address: asked.address, name: asked.name };
+        accounts = [...accounts.filter((known) => known.address !== asked.address), { address: asked.address, name: asked.name }];
         return null;
       }
       case 'mail_remove':
-        account = null;
+        accounts = accounts.filter((known) => known.address !== args.address);
         return true;
       case 'mail_page':
         return { total: 42, rows: Array.from({ length: args.page === 1 ? 30 : 12 }, (_, at) => row(at + (Number(args.page) - 1) * 30)) };
       case 'mail_message': {
         const { unread: _, ...head } = row(100 - Number(args.uid));
         const text = 'Bonjour Camille,\n\nTout est prêt pour dimanche. On se retrouve à 12 h 30, devant la gare.\n\nÀ bientôt,\n' + head.from;
-        return { ...head, replyTo: head.address, to: account?.address, text, pieces: [{ name: 'plan.pdf', size: 184_000 }], messageId: 'x@exemple.fr' };
+        return { ...head, replyTo: head.address, to: args.address, text, pieces: [{ name: 'plan.pdf', size: 184_000 }], messageId: 'x@exemple.fr' };
       }
       case 'mail_piece':
         return { id: 0, downloads: true };

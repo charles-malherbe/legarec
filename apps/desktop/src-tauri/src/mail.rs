@@ -1,6 +1,6 @@
-//! « Ma boîte personnelle » (26/12/2026, request of the user): the mailbox of the person themself, beside that of the firm,
+//! « Boîtes personnelles » (26/12/2026, request of the user): the mailboxes of the person themself, beside that of the firm,
 //! in this application only. The computer speaks to the provider directly: nothing goes through the API of Legarec, and
-//! nothing but the account is kept, by the vault of the system. Closed with the session.
+//! nothing but the accounts is kept, by the vault of the system. Closed with the session.
 use crate::{
     commands::{Saved, store},
     state::{App, lock},
@@ -11,9 +11,10 @@ use legarec_mail::{Account, Inbox, Mailbox, Message, Outgoing, Secure, Trouble, 
 use serde::Serialize;
 use tauri::{AppHandle, Manager, WebviewWindow};
 
-/// Whose mailbox is open, and the line to its server, kept between two questions.
+/// Whose mailbox is open, which one, and the line to its server, kept between two questions.
 pub struct Line {
     owner: String,
+    address: String,
     inbox: Inbox<Secure>,
 }
 
@@ -24,14 +25,38 @@ pub struct Shown {
     name: String,
 }
 
+/// How many mailboxes one person may add (`MOST` of the screens): the vault takes a short text under each name, not a list.
+const MOST: usize = 8;
+
 /// Each colleague has their own, on a computer they share: filed under who is signed in.
-fn entry(owner: &str) -> Option<String> {
+fn entries(owner: &str) -> Vec<String> {
     let plain = !owner.is_empty() && owner.len() <= 64 && owner.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-');
-    plain.then(|| format!("courrier:{owner}"))
+    if plain { (1..=MOST).map(|place| format!("courrier:{owner}:{place}")).collect() } else { Vec::new() }
 }
 
-fn account(owner: &str) -> Option<Account> {
-    serde_json::from_str(&vault::text(&entry(owner)?)?).ok()
+fn accounts(owner: &str) -> impl Iterator<Item = (String, Account)> {
+    entries(owner).into_iter().filter_map(|entry| {
+        let account = serde_json::from_str(&vault::text(&entry)?).ok()?;
+        Some((entry, account))
+    })
+}
+
+fn account(owner: &str, address: &str) -> Result<Account, Trouble> {
+    accounts(owner).map(|(_, account)| account).find(|account| account.address == address).ok_or(Trouble::Invalid)
+}
+
+/// The line to a mailbox, taken from those kept.
+fn taken(app: &AppHandle, owner: &str, address: &str) -> Option<Line> {
+    let state = app.state::<App>();
+    let mut lines = lock(&state.mail);
+    let at = lines.iter().position(|line| line.owner == owner && line.address == address)?;
+    Some(lines.swap_remove(at))
+}
+
+fn hang_up(lines: Vec<Line>) {
+    if !lines.is_empty() {
+        std::thread::spawn(move || lines.into_iter().for_each(|line| line.inbox.close()));
+    }
 }
 
 /// Off the thread of the windows: a server may take its time. Refused once the session is closed or locked.
@@ -50,46 +75,46 @@ async fn away<T: Send + 'static>(app: &AppHandle, work: impl FnOnce(&AppHandle) 
 }
 
 pub fn close(app: &AppHandle) -> Trouble {
-    if let Some(line) = lock(&app.state::<App>().mail).take() {
-        std::thread::spawn(move || line.inbox.close());
-    }
+    hang_up(std::mem::take(&mut *lock(&app.state::<App>().mail)));
     Trouble::Refused
 }
 
 /// Asks the open line, else a new one: a server closes what stays silent for a few minutes.
-fn ask<T>(app: &AppHandle, owner: &str, question: impl Fn(&mut Inbox<Secure>) -> Result<T, Trouble>) -> Result<T, Trouble> {
-    let state = app.state::<App>();
+fn ask<T>(app: &AppHandle, owner: &str, address: &str, question: impl Fn(&mut Inbox<Secure>) -> Result<T, Trouble>) -> Result<T, Trouble> {
     // Taken for the time of the question: signing out never waits for a server.
-    let line = lock(&state.mail).take();
-    let kept = line.filter(|line| line.owner == owner).and_then(|mut line| line.inbox.answers().then_some(line));
+    let kept = taken(app, owner, address).and_then(|mut line| line.inbox.answers().then_some(line));
     let mut current = match kept {
         Some(line) => line,
-        None => Line { owner: owner.to_owned(), inbox: open(&account(owner).ok_or(Trouble::Invalid)?)? },
+        None => Line { owner: owner.to_owned(), address: address.to_owned(), inbox: open(&account(owner, address)?)? },
     };
     let answer = question(&mut current.inbox);
     if !matches!(answer, Err(Trouble::Unreachable)) {
-        *lock(&state.mail) = Some(current);
+        // Two questions at once each had their line: one is enough.
+        hang_up(taken(app, owner, address).into_iter().collect());
+        lock(&app.state::<App>().mail).push(current);
     }
     answer
 }
 
 #[tauri::command]
-pub async fn mail_account(owner: String) -> Option<Shown> {
-    account(&owner).map(|Account { address, name, .. }| Shown { address, name })
+pub async fn mail_accounts(owner: String) -> Vec<Shown> {
+    accounts(&owner).map(|(_, Account { address, name, .. })| Shown { address, name }).collect()
 }
 
-/// Both servers are tried before anything is kept.
+/// Both servers are tried before anything is kept. An address already there takes the new password.
 #[tauri::command]
 pub async fn mail_add(app: AppHandle, owner: String, account: Account) -> Result<(), Trouble> {
     away(&app, move |app| {
-        let entry = entry(&owner).ok_or(Trouble::Invalid)?;
+        let same = accounts(&owner).find(|(_, known)| known.address == account.address).map(|(entry, _)| entry);
+        let entry = same.or_else(|| entries(&owner).into_iter().find(|entry| vault::text(entry).is_none())).ok_or(Trouble::Invalid)?;
         let inbox = open(&account)?;
         check(&account)?;
         let text = serde_json::to_string(&account).map_err(|_| Trouble::Failed)?;
         if !vault::keep(&entry, Some(&text)) {
             return Err(Trouble::Failed);
         }
-        *lock(&app.state::<App>().mail) = Some(Line { owner, inbox });
+        hang_up(taken(app, &owner, &account.address).into_iter().collect());
+        lock(&app.state::<App>().mail).push(Line { owner, address: account.address, inbox });
         Ok(())
     })
     .await
@@ -97,25 +122,25 @@ pub async fn mail_add(app: AppHandle, owner: String, account: Account) -> Result
 
 /// Forgotten here; the messages stay with the provider.
 #[tauri::command]
-pub async fn mail_remove(app: AppHandle, owner: String) -> bool {
-    close(&app);
-    entry(&owner).is_some_and(|entry| vault::keep(&entry, None))
+pub async fn mail_remove(app: AppHandle, owner: String, address: String) -> bool {
+    hang_up(taken(&app, &owner, &address).into_iter().collect());
+    accounts(&owner).find(|(_, account)| account.address == address).is_some_and(|(entry, _)| vault::keep(&entry, None))
 }
 
 #[tauri::command]
-pub async fn mail_page(app: AppHandle, owner: String, page: u32) -> Result<Mailbox, Trouble> {
-    away(&app, move |app| ask(app, &owner, |inbox| inbox.page(page))).await
+pub async fn mail_page(app: AppHandle, owner: String, address: String, page: u32) -> Result<Mailbox, Trouble> {
+    away(&app, move |app| ask(app, &owner, &address, |inbox| inbox.page(page))).await
 }
 
 #[tauri::command]
-pub async fn mail_message(app: AppHandle, owner: String, uid: u32) -> Result<Message, Trouble> {
-    away(&app, move |app| ask(app, &owner, |inbox| inbox.message(uid))).await
+pub async fn mail_message(app: AppHandle, owner: String, address: String, uid: u32) -> Result<Message, Trouble> {
+    away(&app, move |app| ask(app, &owner, &address, |inbox| inbox.message(uid))).await
 }
 
 /// A file of a message, written as any other of the application.
 #[tauri::command]
-pub async fn mail_piece(app: AppHandle, window: WebviewWindow, owner: String, uid: u32, at: usize) -> Result<Option<Saved>, Trouble> {
-    let (name, content) = away(&app, move |app| ask(app, &owner, |inbox| inbox.piece(uid, at))).await?;
+pub async fn mail_piece(app: AppHandle, window: WebviewWindow, owner: String, address: String, uid: u32, at: usize) -> Result<Option<Saved>, Trouble> {
+    let (name, content) = away(&app, move |app| ask(app, &owner, &address, |inbox| inbox.piece(uid, at))).await?;
     let saved = store(&app, &window, &safe_name(&name), &content).await.map_err(|_| Trouble::Failed)?;
     if let Some(path) = saved.as_ref().and_then(|file| lock(&app.state::<App>().files).get(file.id).cloned()) {
         came_from_outside(&path);
@@ -141,13 +166,13 @@ fn came_from_outside(_: &std::path::Path) {}
 
 /// Sent after the confirmation of the screen. Gmail files what it sends by itself; the others are given a copy.
 #[tauri::command]
-pub async fn mail_send(app: AppHandle, owner: String, outgoing: Outgoing) -> Result<(), Trouble> {
+pub async fn mail_send(app: AppHandle, owner: String, address: String, outgoing: Outgoing) -> Result<(), Trouble> {
     away(&app, move |app| {
-        let account = account(&owner).ok_or(Trouble::Invalid)?;
+        let account = account(&owner, &address)?;
         let sent = send(&account, &outgoing)?;
         if !account.smtp.ends_with(".gmail.com") {
             // It has left: a copy that cannot be filed is not a refusal.
-            let _ = ask(app, &owner, |inbox| inbox.file_sent(&sent));
+            let _ = ask(app, &owner, &address, |inbox| inbox.file_sent(&sent));
         }
         Ok(())
     })

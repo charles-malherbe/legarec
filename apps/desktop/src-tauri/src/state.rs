@@ -77,8 +77,8 @@ pub struct App {
     pub files: Mutex<Vec<PathBuf>>,
     /// Whoever waits for the choice made in a menu of a right click; a new menu forgets the one before.
     pub menu: Mutex<Option<oneshot::Sender<String>>>,
-    /// The line to the personal mailbox of whoever is signed in.
-    pub mail: Mutex<Option<Line>>,
+    /// The lines to the personal mailboxes of whoever is signed in.
+    pub mail: Mutex<Vec<Line>>,
     pub update: Mutex<Option<(Update, Option<Vec<u8>>)>>,
     pub told_still_active: Mutex<bool>,
     /// The page asked by a menu, a link or a notification, until the main window takes it: once signed in, at the latest.
