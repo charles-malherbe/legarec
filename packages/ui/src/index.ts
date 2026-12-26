@@ -50,6 +50,7 @@ export * from './Pagination';
 export * from './PiedDePage';
 export * from './Tableau';
 export * from './ligneCliquable';
+export * from './lignesEgales';
 export * from './Toast';
 export * from './Confirm';
 export * from './FenetreModale';

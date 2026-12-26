@@ -17,6 +17,7 @@ import {
   Tableau,
   useConfirm,
   useToast,
+  lignesEgales,
 } from '@legarec/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { z } from 'zod';
@@ -581,7 +582,7 @@ function Manage({ item, canEdit, attempt, onIssued, onClose }: { item: Mailbox; 
               {item.redirections.length === 0 ? (
                 <p className={layout.muted}>Aucune redirection : les messages restent dans la boîte.</p>
               ) : (
-                <ul className={css.manageList}>
+                <ul ref={lignesEgales} className={css.manageList}>
                   {item.redirections.map((entry) => (
                     <li key={entry.id}>
                       <EmailLink address={entry.to} className={layout.strong} />
@@ -672,7 +673,7 @@ function Manage({ item, canEdit, attempt, onIssued, onClose }: { item: Mailbox; 
                   Départ du collaborateur
                 </h3>
                 <p className={layout.muted}>Trois étapes, chacune confirmée. Le compte se désactive ensuite depuis Équipe.</p>
-                <ol className={css.manageList}>
+                <ol ref={lignesEgales} className={css.manageList}>
                   {steps.map((step, index) => (
                     <li key={step.id}>
                       <span className={layout.strong}>

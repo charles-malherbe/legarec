@@ -5,6 +5,7 @@ import { cn } from './cn';
 import { Icone } from './Icone';
 import type { IconName } from './icons';
 import css from './ListeElements.module.css';
+import { lignesEgales } from './lignesEgales';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from './shadcn/item';
 import type { Tone } from './types';
 
@@ -24,6 +25,7 @@ export interface ListeElementsProps {
 export function ListeElements({ label, framed, dense, scrolls, onKeyDown, className, children }: ListeElementsProps) {
   return (
     <ItemGroup
+      ref={lignesEgales}
       aria-label={label}
       className={cn(css.list, className)}
       data-framed={framed || undefined}
@@ -76,7 +78,7 @@ export function ElementListe({ icon, tone = 'neutral', media, title, description
     </>
   );
   return (
-    <Item className={css.item} data-unread={unread || undefined} data-done={done || undefined}>
+    <Item className={css.item} data-free={children ? '' : undefined} data-unread={unread || undefined} data-done={done || undefined}>
       {href ? (
         <Link to={href} className={css.link}>
           {content}
