@@ -91,6 +91,10 @@
   font-size: var(--fs-3xl);
   line-height: 1.2;
 }
+/* On the ink of the dark theme, a pale blue title made everything blue (26/12/2026). */
+:root[data-theme='dark'] .card .title {
+  color: var(--text);
+}
 /* Gold for a rule only, never for a text (media kit). */
 .rule {
   width: 44px;

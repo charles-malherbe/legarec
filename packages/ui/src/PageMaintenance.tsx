@@ -39,7 +39,7 @@ function CompteARebours({ endsAt, onRetry }: { endsAt: string; onRetry: () => vo
     if (over) onRetry();
   }, [over, onRetry]);
   const sameDay = day.format(end) === day.format(now);
-  const when = `${sameDay ? 'aujourd’hui' : `le ${day.format(end)}`} vers ${time.format(end).replace(':', ' h ')}`;
+  const when = `${sameDay ? 'aujourd’hui' : `le ${day.format(end)}`} vers ${time.format(end).replace(':', '\u00a0h\u00a0')}`;
   if (over)
     return (
       <div className={own.countdown}>
