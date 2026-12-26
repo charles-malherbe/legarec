@@ -78,7 +78,8 @@
   background: var(--surface-3);
 }
 .day {
-  font-family: var(--font-mono);
+  font-family: var(--font-text);
+  font-variant-numeric: tabular-nums;
   font-size: var(--fs-sm);
   font-weight: 700;
   color: var(--marine);
@@ -249,7 +250,8 @@
   background: var(--bleu-pale);
 }
 .chipDay {
-  font-family: var(--font-mono);
+  font-family: var(--font-text);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
 .chip[data-off] {

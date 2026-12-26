@@ -6,8 +6,11 @@ import { soonAt } from '../../app/features';
 import { ARTICLES, categoryLabel, readingTime, type Article, type Block } from './articles';
 import css from './Help.module.css';
 
+/** French signs stay with their word: no « alone at the end of a line, no » nor « : » at the start of the next one. */
+const bound = (text: string) => text.replace(/« /gu, '«\u00a0').replace(/ (?=[»:;?!])/gu, '\u00a0');
 /** `[words](/route)` → a link inside the espace; the rest stays text. */
-export function RichText({ text }: { text: string }) {
+export function RichText({ text: written }: { text: string }) {
+  const text = bound(written);
   const parts: ReactNode[] = [];
   let last = 0;
   for (const match of text.matchAll(/\[([^\]]+)\]\(([^)]+)\)/gu)) {

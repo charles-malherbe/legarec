@@ -4,13 +4,13 @@
  */
 const PREVIEW_POLICY = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data: https://media.legarec.fr">`;
 /**
- * The page rendered by the API, as the frame shows it: its policy first, then the marks of « Repérer les champs » in the
- * colours of the theme (the frame reads none of the espace's styles).
+ * The page rendered by the API, as the frame shows it: its policy first, then the marks of « Repérer les champs » in
+ * colours of their own (the frame reads none of the espace's styles): the sheet is white in the dark theme too.
  */
 export const framed = (html: string) => {
   const root = getComputedStyle(document.documentElement);
   const token = (name: string) => root.getPropertyValue(name).trim();
-  const marks = `<style>mark.champ{background:${token('--bleu-pale')};color:inherit;border-bottom:1px solid ${token('--bleu-200')};border-radius:${token('--r-xs')}}</style>`;
+  const marks = `<style>mark.champ{background:${token('--champ-repere')};color:inherit;border-bottom:1px solid ${token('--champ-repere-trait')};border-radius:${token('--r-xs')}}</style>`;
   const head = `${PREVIEW_POLICY}${marks}`;
   // After the doctype, never before it: the page keeps its standards mode.
   if (/<head[^>]*>/iu.test(html)) return html.replace(/<head[^>]*>/iu, (tag) => `${tag}${head}`);

@@ -257,7 +257,7 @@ export function LitigationPage() {
       <Toolbar
         label="Filtrer les procédures"
         tabsLabel="Étape de la procédure"
-        placeholder="Débiteur, SIRET, juridiction…"
+        placeholder="Débiteur, juridiction…"
         query={query}
         onQuery={setQuery}
         tabs={[

@@ -111,9 +111,6 @@
 .value[data-strong] {
   font-weight: 600;
 }
-.value[data-mono] {
-  font-family: var(--font-mono);
-}
 /* A number, a reference or an account is read in one piece (24/12/2026): « FA-2026-0117 » never on three lines. */
 .table code,
 .value[data-mono] {

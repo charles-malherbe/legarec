@@ -97,7 +97,7 @@ export function CreditorsPage() {
       )}
       <Toolbar
         label="Filtrer les créanciers"
-        placeholder="Rechercher un créancier, SIREN, secteur…"
+        placeholder="Créancier, SIREN, secteur…"
         query={query}
         onQuery={setQuery}
         views={SORTS.map(([id, label]) => ({ label, selected: id === sort, pick: () => setSort(id) }))}

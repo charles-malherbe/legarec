@@ -88,7 +88,8 @@
 }
 .rib dd {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-text);
+  font-variant-numeric: tabular-nums;
   font-size: var(--fs-sm);
   color: var(--text);
 }
