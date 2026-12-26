@@ -103,19 +103,6 @@
 .category[aria-pressed='true'] {
   outline: 2px solid var(--marine);
 }
-.article {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-3);
-  color: var(--text-3);
-  text-decoration: none;
-}
-.article > :nth-child(2) {
-  flex: 1 1 180px;
-}
 .empty {
   margin: 0;
   padding: var(--sp-5);

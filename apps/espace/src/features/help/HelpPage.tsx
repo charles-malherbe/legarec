@@ -1,5 +1,5 @@
 import { emailText, supportTicket, ticketSent } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, Icone, LienEmail, useConfirm, BoutonLibre } from '@legarec/ui';
+import { Faits, ListeElements, ElementListe, Alerte, Badge, Bouton, Carte, Champ, Icone, LienEmail, useConfirm, BoutonLibre } from '@legarec/ui';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { ApiError } from '../../app/api';
@@ -19,7 +19,7 @@ const KEYS = [
   ['Aller aux relances', 'G puis R'],
   ['Aller aux débiteurs', 'G puis B'],
   ['Liste des raccourcis', '?'],
-];
+] as const;
 const MESSAGE_MAX = 5000;
 const SUBJECTS = ['Question sur une fonctionnalité', 'Signaler un problème', 'Accès et compte', 'Facturation'];
 
@@ -121,24 +121,23 @@ export function HelpPage() {
                 , nous vous répondons sous un jour ouvré.
               </p>
             )}
-            <ul className={layout.list}>
+            <ListeElements>
               {shown.map((item) => (
-                <li key={item.slug}>
-                  <Link to={`/aide/${item.slug}`} className={css.article}>
-                    <Icone icon="file" size={18} />
-                    <span className={`${layout.text} ${layout.grow}`}>
-                      <span className={layout.strong}>{item.title}</span>
-                      <span className={layout.muted}>{item.summary}</span>
-                      <span className={layout.hint}>
-                        {categoryLabel(item.category)} · {readingTime(item)} de lecture
-                      </span>
-                    </span>
-                    {item.role && <Badge label={`Rôle ${item.role}`} tone="marine" />}
-                    <Icone icon="chevron-right" size={16} />
-                  </Link>
-                </li>
+                <ElementListe
+                  key={item.slug}
+                  href={`/aide/${item.slug}`}
+                  icon="file"
+                  title={item.title}
+                  description={[item.summary, `${categoryLabel(item.category)} · ${readingTime(item)} de lecture`]}
+                  actions={
+                    <>
+                      {item.role && <Badge label={`Rôle ${item.role}`} tone="marine" />}
+                      <Icone icon="chevron-right" size={16} />
+                    </>
+                  }
+                />
               ))}
-            </ul>
+            </ListeElements>
           </Carte>
           <section aria-labelledby="sommaire-titre" className={css.block}>
             <h2 id="sommaire-titre">Tous les articles, par thème</h2>
@@ -165,27 +164,25 @@ export function HelpPage() {
         <aside className={layout.aside}>
           <Support message={message} setMessage={setMessage} />
           <Carte title="Raccourcis clavier">
-            <dl className={layout.facts}>
-              {KEYS.map(([label, key]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>
-                    <kbd className={css.kbd}>{key}</kbd>
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <Faits
+              items={KEYS.map(
+                ([label, key]) =>
+                  [
+                    label,
+                    <kbd key={label} className={css.kbd}>
+                      {key}
+                    </kbd>,
+                  ] as const,
+              )}
+            />
           </Carte>
           <ServicesStatusCard />
           <Carte title="Nouveautés" padding="none">
-            <ul className={layout.list}>
+            <ListeElements dense>
               {['Conversations SMS avec les débiteurs', 'Espace créancier et dépôt de créances en lot', 'Espace de paiement débiteur'].map((label) => (
-                <li key={label}>
-                  <span className={`${layout.strong} ${layout.grow}`}>{label}</span>
-                  <span className={layout.hint}>Novembre 2026</span>
-                </li>
+                <ElementListe key={label} title={label} actions="Novembre 2026" />
               ))}
-            </ul>
+            </ListeElements>
           </Carte>
         </aside>
       </div>

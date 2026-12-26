@@ -39,7 +39,7 @@ export function ArticlePage() {
       <>
         <Bouton label="Centre d’aide" icon="arrow-left" variant="link" size="sm" href="/aide" layout={{ alignSelf: 'flex-start' }} />
         <PageHeader title="Article introuvable" description="Cherchez-le dans le centre d’aide" />
-        <div className={layout.card}>
+        <Carte padding="none">
           <EtatListe
             kind="empty"
             title="Article introuvable"
@@ -47,7 +47,7 @@ export function ArticlePage() {
             actionLabel="Contacter le support"
             onAction={() => void navigate('/aide#contact')}
           />
-        </div>
+        </Carte>
       </>
     );
   // A new key per article: the vote and the open questions do not follow to the next one.

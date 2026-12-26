@@ -41,12 +41,6 @@
   border-radius: var(--r-lg);
   background: var(--surface-3);
 }
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--sp-3);
-}
 .registered {
   align-self: flex-start;
   padding: var(--sp-1) var(--sp-2);
@@ -99,9 +93,6 @@
   }
 }
 /* Paramètres › Modèles: four actions on each row, which wrap below the name on a narrow screen, and the preview under it. */
-.row {
-  flex-wrap: wrap;
-}
 .apercu {
   flex-basis: 100%;
   min-width: 0;
@@ -146,9 +137,6 @@
   text-align: right;
 }
 /* Narrow, or a large text: the button of an e-mail goes under its text, which keeps the whole width of the row. */
-.mailRow > .mailText {
-  flex: 1 1 18em;
-}
 /* A long word (an address, « Réinitialisation ») wraps rather than leave the card, whose overflow is hidden. */
 .wraps {
   overflow-wrap: anywhere;

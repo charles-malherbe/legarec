@@ -18,6 +18,8 @@ import {
   directs,
 } from '@legarec/contracts';
 import {
+  ListeElements,
+  ElementListe,
   Alerte,
   Badge,
   Bouton,
@@ -30,7 +32,6 @@ import {
   ChampTelephone,
   CodesSecours,
   EtatListe,
-  Icone,
   OFFLINE,
   Onglets,
   PageHeader,
@@ -113,9 +114,9 @@ export function AccountPage() {
       <PageHeader title="Mon compte" description={`${personName(user.firstName, user.lastName)} · ${ROLE_LABELS[user.role]}`} />
       <Onglets variant="underline" label="Sections du compte" items={tabs.map(([id, label]) => ({ label, selected: id === tab, pick: () => setTab(id) }))} />
       {!data ? (
-        <div className={layout.card}>
+        <Carte padding="none">
           <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
-        </div>
+        </Carte>
       ) : (
         <>
           {tab === 'profil' && <Profile data={data} />}
@@ -422,22 +423,29 @@ function Security({ data }: { data: AccountData }) {
       </div>
       <div className={layout.aside}>
         <Carte title="Sessions actives" padding="none">
-          <ul className={layout.list}>
+          <ListeElements>
             {data.sessions.map((item) => (
-              <li key={item.id}>
-                <Icone icon={item.mobile ? 'phone' : 'layers'} size={18} />
-                <span className={`${layout.text} ${layout.grow}`}>
-                  <span className={layout.strong}>{item.device}</span>
-                  <span className={layout.hint}>{item.meta}</span>
-                </span>
-                {item.current ? (
-                  <Badge label="Cette session" tone="success" />
-                ) : (
-                  <Bouton variant="secondary" size="sm" label="Déconnecter" ariaLabel={`Déconnecter : ${item.device}`} onPress={() => signOut([item], false)} />
-                )}
-              </li>
+              <ElementListe
+                key={item.id}
+                icon={item.mobile ? 'phone' : 'layers'}
+                title={item.device}
+                description={item.meta}
+                actions={
+                  item.current ? (
+                    <Badge label="Cette session" tone="success" />
+                  ) : (
+                    <Bouton
+                      variant="secondary"
+                      size="sm"
+                      label="Déconnecter"
+                      ariaLabel={`Déconnecter : ${item.device}`}
+                      onPress={() => signOut([item], false)}
+                    />
+                  )
+                }
+              />
             ))}
-          </ul>
+          </ListeElements>
           {others.length > 0 && (
             <div className={css.pad}>
               <Bouton variant="danger-outline" size="sm" label="Déconnecter les autres sessions" onPress={() => signOut(others, true)} />

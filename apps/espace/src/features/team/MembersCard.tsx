@@ -99,9 +99,9 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
   };
   if (!data) {
     const state = (
-      <div className={layout.card}>
+      <Carte padding="none">
         <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
-      </div>
+      </Carte>
     );
     const stats = error ? [] : ['Équipe active', 'Accès créanciers', '2FA à activer', 'Invitations'].map((label) => ({ label, value: '' }));
     return children ? children({ actions: [], toolbar, figures: { label: 'Synthèse des comptes', stats, loading: true }, content: state }) : state;
