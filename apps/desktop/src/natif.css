@@ -5,6 +5,14 @@
 html:root {
   --fs-2xl: 1.5rem;
   --fs-3xl: 1.875rem;
+  /* What floats over the work, the widget and the notifications: white tiles on a true light grey, those of the theme
+     leaning to blue (request of the user, 26/12/2026). */
+  --ground: color-mix(in srgb, var(--surface) 95%, var(--text));
+  --line: color-mix(in srgb, var(--surface) 88%, var(--text));
+}
+html:root[data-theme='dark'] {
+  --ground: var(--surface-2);
+  --line: var(--border);
 }
 html,
 body,

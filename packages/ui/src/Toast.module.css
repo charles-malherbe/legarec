@@ -14,7 +14,8 @@
   pointer-events: none;
 }
 .region[data-place='bottom'] {
-  right: 0;
+  /* Beside the notification centre of the desktop application, never over it. */
+  right: var(--messages-right, 0px);
   /* Above the status bar of the desktop application. */
   bottom: var(--status-bar, 0px);
 }
@@ -96,17 +97,16 @@
   align-items: center;
   justify-content: center;
 }
-/* The desktop application (26/12/2026, request of the user): on light grey, as its widget. The sites keep the navy. */
+/* The desktop application (rewritten on 26/12/2026): a message and a notification are the same card, white on the page. */
 .root[data-application] {
   --accent: var(--success-fg);
   --tint: var(--success-bg);
   align-items: flex-start;
-  width: min(400px, 100%);
+  width: 100%;
   padding: var(--sp-3h);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
-  /* A true light grey: those of the theme lean to blue. */
-  background: color-mix(in srgb, var(--surface) 93%, var(--text));
+  background: var(--surface);
   color: var(--text);
 }
 .root[data-application][data-tone='danger'] {
@@ -121,8 +121,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: var(--sp-8);
+  height: var(--sp-8);
   border-radius: var(--r-full);
   background: var(--tint);
 }
@@ -134,17 +134,6 @@
   opacity: 1;
   color: var(--text-2);
 }
-/* It slides in; never faded, so that its text is readable from the first instant. */
-@media (prefers-reduced-motion: no-preference) {
-  .region:has([data-application]) .item {
-    animation: arrive 180ms ease-out;
-  }
-}
-@keyframes arrive {
-  from {
-    transform: translateY(var(--sp-3));
-  }
-}
 .root[data-application] .action {
   flex: none;
   border-color: var(--border-strong);
@@ -152,5 +141,19 @@
   color: var(--text);
 }
 .root[data-application] .close {
-  color: var(--text-2);
+  color: var(--text-3);
+}
+:global(html[data-frame]) .region {
+  width: min(calc(400px + 2 * var(--sp-4)), 100vw);
+}
+/* It slides in; never faded, so that its text is readable from the first instant. */
+@media (prefers-reduced-motion: no-preference) {
+  :global(html[data-frame]) .item {
+    animation: arrive 180ms ease-out;
+  }
+}
+@keyframes arrive {
+  from {
+    transform: translateY(var(--sp-3));
+  }
 }

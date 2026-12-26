@@ -1,12 +1,12 @@
-//! What the API says while nobody looks: the counters of the icon, the notifications just received and the ringing call.
+//! What the API says while nobody looks: the counters of the icon, the e-mails just received and the ringing call.
+use crate::notices::Item;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 
 #[derive(Debug, Deserialize)]
 pub struct Shell {
     pub counts: Counts,
     #[serde(default)]
-    pub notifications: Vec<Notice>,
+    pub notifications: Vec<Item>,
 }
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -16,47 +16,6 @@ pub struct Counts {
     #[serde(default)]
     pub unread_emails: Option<u32>,
 }
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
-pub struct Notice {
-    pub id: String,
-    pub text: String,
-    #[serde(default)]
-    pub meta: String,
-    pub href: String,
-    #[serde(default)]
-    pub unread: bool,
-}
-
-/// Beyond these, one notification says how many there are, as in the portal.
-const SAID: usize = 3;
-
-/// The notifications already there when the session opens say nothing; the next ones are said once each.
-#[derive(Debug, Default)]
-pub struct Seen(Option<BTreeSet<String>>);
-
-#[derive(Debug, PartialEq, Eq)]
-pub enum News {
-    Each(Vec<Notice>),
-    Many(usize),
-}
-
-impl Seen {
-    pub fn fresh(&mut self, notices: &[Notice]) -> Option<News> {
-        let known = self.0.replace(self.0.iter().flatten().cloned().chain(notices.iter().map(|notice| notice.id.clone())).collect())?;
-        let fresh: Vec<Notice> = notices.iter().filter(|notice| notice.unread && !known.contains(&notice.id)).cloned().collect();
-        match fresh.len() {
-            0 => None,
-            count if count > SAID => Some(News::Many(count)),
-            _ => Some(News::Each(fresh)),
-        }
-    }
-
-    /// Another person, or nobody: what is there next was already there.
-    pub fn forget(&mut self) {
-        self.0 = None;
-    }
-}
-
 /// The messages of a mailbox, from the count of those not read: how many came that nobody has seen yet. Nothing the first time.
 #[derive(Debug, Default)]
 pub struct Unread {
@@ -162,23 +121,6 @@ pub fn badge(count: u32) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn notice(id: &str, unread: bool) -> Notice {
-        Notice { id: id.into(), text: id.into(), meta: String::new(), href: "/".into(), unread }
-    }
-
-    #[test]
-    fn says_each_notification_once() {
-        let mut seen = Seen::default();
-        assert_eq!(seen.fresh(&[notice("a", true)]), None);
-        assert_eq!(seen.fresh(&[notice("a", true)]), None);
-        assert_eq!(seen.fresh(&[notice("b", true), notice("c", false), notice("a", true)]), Some(News::Each(vec![notice("b", true)])));
-        assert_eq!(seen.fresh(&[notice("b", true)]), None);
-        let many: Vec<Notice> = (0..5).map(|id| notice(&id.to_string(), true)).collect();
-        assert_eq!(seen.fresh(&many), Some(News::Many(5)));
-        seen.forget();
-        assert_eq!(seen.fresh(&[notice("z", true)]), None);
-    }
 
     #[test]
     fn says_the_emails_that_came() {

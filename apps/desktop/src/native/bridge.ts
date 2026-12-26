@@ -13,8 +13,33 @@ export interface About {
   /** Somebody may be signed in: the native side holds a session, the API alone knows whether it still stands. */
   signedIn: boolean;
 }
+/** The subjects of `Kind` (src-tauri/core/src/notices.rs). */
+export type NoticeKind = 'PAYMENT' | 'MESSAGE' | 'DEADLINE' | 'CREDITOR' | 'EMAIL' | 'OWN_EMAIL' | 'CALL' | 'SYSTEM';
+/** By a banner; in the notification centre of the system alone; or in the bell of Legarec alone. */
+export type NoticeWay = 'banner' | 'centre' | 'off';
+export type NoticeAct = 'open' | 'read' | 'later';
+export interface NoticeChoices {
+  ways: Partial<Record<NoticeKind, NoticeWay>>;
+  sound: boolean;
+  /** The names and the amounts are shown. */
+  details: boolean;
+  /** Minutes before « Plus tard » says it again. */
+  later: number;
+}
+export interface Notice {
+  id: string;
+  kind: NoticeKind;
+  title: string;
+  body: string;
+  page: string | null;
+  /** Those of the bell it tells of. */
+  reads: string[];
+}
 export interface Preferences {
   doNotDisturb: boolean;
+  /** When it ends, in seconds; null until it is turned off. */
+  quietUntil: number | null;
+  notices: NoticeChoices;
   startup: boolean;
   /** Minutes without activity before the lock screen, on this computer. */
   lockAfter: number;
@@ -119,6 +144,14 @@ export const native = {
   print: () => invoke<void>('print_page'),
   openExternal: (url: string) => tell('open_external', { url }),
   notify: (title: string, body: string) => invoke<boolean>('notify', { title, body }),
+  noticeAct: (id: string, act: NoticeAct) => tell('notice_act', { id, act }),
+  noticeChoices: (choices: NoticeChoices) => tell('notice_choices', { choices }),
+  noticeTry: () => invoke<boolean>('notice_try'),
+  /** Null when the system does not say. */
+  noticeAllowed: () => invoke<boolean | null>('notice_allowed'),
+  noticeSettings: () => tell('notice_settings'),
+  /** « Ne pas déranger »; `until` in seconds, null until it is turned off. */
+  quiet: (on: boolean, until: number | null) => tell('quiet', { on, until }),
   openCase: (key: string) => tell('open_case', { key }),
   openPage: (page: string) => tell('open_page', { page }),
   takePage: () => invoke<Goal | null>('take_page'),

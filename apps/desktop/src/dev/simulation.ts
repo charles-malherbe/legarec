@@ -23,6 +23,8 @@ export async function simulate(): Promise<void> {
           mac,
           preferences: {
             doNotDisturb: false,
+            quietUntil: null,
+            notices: { ways: { CALL: 'centre' }, sound: true, details: true, later: 10 },
             startup: true,
             lockAfter: 30,
             locksWithComputer: true,
@@ -35,7 +37,8 @@ export async function simulate(): Promise<void> {
         };
       if (command === 'current_call') return call;
       if (command === 'check_update') return null;
-      if (command === 'notify') return true;
+      if (command === 'notify' || command === 'notice_try') return true;
+      if (command === 'notice_allowed') return !asked.has('bloquees');
       if (command === 'phone')
         return { handler: asked.get('telephone') ?? '3CX', program: mac ? null : 'C:\\Users\\Accueil\\AppData\\Local\\Legarec\\Legarec.exe', toldAt: null };
       if (command === 'try_call') return 'case';

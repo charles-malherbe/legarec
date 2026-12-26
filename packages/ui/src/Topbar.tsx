@@ -1,6 +1,6 @@
 import { emailText, fullName } from '@legarec/contracts';
 import { Button } from './shadcn/button';
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { nativeHost } from '@legarec/platform';
 import type { Affichage } from './affichage';
@@ -27,6 +27,10 @@ export interface TopbarNotification {
   icon: IconName;
   tone: Tone;
   unread: boolean;
+}
+/** The notification centre of the application, in place of the list under the bell. */
+export interface CentreProps {
+  onClose: () => void;
 }
 export interface TopbarProps {
   trail: { label: string; href?: string }[];
@@ -65,7 +69,7 @@ export interface TopbarProps {
   /** Without a code yet, the same entry leads where it is chosen (13/12/2026). */
   lockHref?: string;
   /** The title bar of the desktop application (24/12/2026): on navy, the search in its middle, no breadcrumb. */
-  desktop?: { lead: ReactNode; searchKeys: string };
+  desktop?: { lead: ReactNode; searchKeys: string; Centre?: ComponentType<CentreProps> };
 }
 const PRESENCE = {
   dispo: ['Disponible', 'Reçoit les appels de la file'],
@@ -87,7 +91,9 @@ export function Topbar(props: TopbarProps) {
   const root = useRef<HTMLDivElement>(null);
   const accountButton = useRef<HTMLButtonElement>(null);
   const accountPanel = useRef<HTMLElement>(null);
+  const bell = useRef<HTMLButtonElement>(null);
   const goAt = useRef(0);
+  const Centre = props.desktop?.Centre;
   const { account, presence, display, notifications, search } = props;
   const unread = notifications.items.filter((item) => item.unread).length;
   const shown = notifications.items.filter((item) => !onlyUnread || item.unread);
@@ -289,6 +295,7 @@ export function Topbar(props: TopbarProps) {
           <div className={css.anchor}>
             <Named name="Notifications" keys="Maj N">
               <Button
+                ref={bell}
                 variant="bare"
 
                 className={css.iconButton}
@@ -309,7 +316,15 @@ export function Topbar(props: TopbarProps) {
                 </span>
               </Button>
             </Named>
-            {panel === 'notif' && (
+            {panel === 'notif' && Centre && (
+              <Centre
+                onClose={() => {
+                  close();
+                  bell.current?.focus();
+                }}
+              />
+            )}
+            {panel === 'notif' && !Centre && (
               <section aria-label="Notifications" className={css.panel} data-width="notif">
                 <div className={css.notifHead}>
                   <span className={css.strong}>Notifications</span>

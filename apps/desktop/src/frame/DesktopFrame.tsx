@@ -10,6 +10,8 @@ import { caseOf } from '../native/feel';
 import { useCurrentUser } from '@legarec/espace/src/app/session';
 import { useWatchUnread } from '../mail/unread';
 import { onSaved } from '../native/host';
+import { NoticeCentre } from '../notices/NoticeCentre';
+import { useNotices } from '../notices/useNotices';
 import { AboutContext } from './about';
 import css from './Frame.module.css';
 import { PaneSlot } from './pane';
@@ -167,6 +169,7 @@ export function DesktopFrame({ sidebar, topbar, density, children }: FrameProps)
   useKeys(mac, lock);
   useLockWithComputer(topbar.onLock);
   useSavedFiles();
+  useNotices();
   const lead = (
     <span data-dark className={css.brand} data-mac={mac || undefined}>
       <Initiale size="lg" />
@@ -177,7 +180,7 @@ export function DesktopFrame({ sidebar, topbar, density, children }: FrameProps)
       <a href="#contenu" className={css.skip}>
         Aller au contenu
       </a>
-      <Topbar {...bar} desktop={{ lead, searchKeys: mac ? '⌘ K' : 'Ctrl K' }} />
+      <Topbar {...bar} desktop={{ lead, searchKeys: mac ? '⌘ K' : 'Ctrl K', Centre: NoticeCentre }} />
       <div className={css.body}>
         <Sidebar {...sidebar} desktop />
         <PaneSlot value={slot}>

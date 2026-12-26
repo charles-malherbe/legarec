@@ -4,13 +4,13 @@
 use crate::{
     card::{self, Card},
     commands::{Saved, store},
-    notices::{self, Notice, OWN_EMAILS},
-    signals,
+    notices::{self, OWN_EMAILS},
     state::{App, lock},
     vault, windows,
 };
 use legarec_core::{
     files::safe_name,
+    notices::{Kind, Notice},
     signals::{Mail, Unread},
 };
 use legarec_mail::{Account, Inbox, Mailbox, Message, Outgoing, Secure, Tried, Trouble, open, send, try_out};
@@ -297,8 +297,8 @@ pub async fn mail_unread(app: AppHandle, owner: String) -> Result<Vec<Count>, Tr
             // Neither who writes nor to which address: it shows over the lock screen too.
             let title = if count == 1 { "Nouveau message".into() } else { format!("{count} nouveaux messages") };
             let page = Some("/e-mails?messagerie=personnelle".into());
-            let silent = signals::silent(&app);
-            notices::show(&app, &Notice { title, body: "Dans « Mes messageries ».".into(), page, silent, tag: Some(OWN_EMAILS) });
+            let (id, kind, body) = (OWN_EMAILS.into(), Kind::OwnEmail, "Dans « Mes messageries ».".into());
+            notices::say(&app, Notice { id, kind, title, body, page, reads: Vec::new() });
         }
         Some(0) => notices::withdraw(&app, OWN_EMAILS),
         _ => {}

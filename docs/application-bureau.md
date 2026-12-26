@@ -13,9 +13,7 @@
 - **Version minimale** : `DESKTOP_MINIMUM` (`packages/contracts/src/desktop.ts`) ; une version plus ancienne reçoit 426. À augmenter après la mise à disposition de la nouvelle version, jamais avant.
 
 ## Une vraie application de bureau
-- **Notifications** : celles du système (centre de notifications de Windows, de macOS), au nom et à l'icône de Legarec. Un clic, ou « Ouvrir le dossier », ouvre la page, même plus tard. « Ne pas déranger » les range sans bruit. Retirées à la déconnexion et au verrouillage.
-- **Une notification par sujet** (26/12/2026) : celles des e-mails, de « Mes messageries » et « n nouvelles notifications » portent un nom (`tag`) ; sur Windows, la suivante prend la place de la précédente, et celle des e-mails est reprise quand tout est lu. macOS garde chacune : la bibliothèque employée ne sait pas les nommer. Windows les oublie au redémarrage.
-- **Son** : celui du système ; les e-mails ont le leur (`Notification.Mail` sur Windows, « Glass » sur macOS). « Son des notifications », dans le menu de l'icône, le coupe et garde les bannières (`sounds`). Aucun avec « Ne pas déranger » ni pendant un appel.
+- **Notifications** : voir « Notifications » plus bas.
 - **Messages de l'application** (`Toast`) : au-dessus de la barre d'état (`--status-bar`), icône dans une pastille ronde, entrée glissée sauf « réduire les animations ». Le même message répété est compté (« 2 fois ») ; un message avec un bouton reste seul.
 - Pastille du nombre de notifications sur l'icône de la barre des tâches ou du Dock.
 - Fermer la fenêtre laisse Legarec dans la zone de notification ; « Quitter Legarec » arrête l'application.
@@ -37,7 +35,6 @@
 - **Liens `legarec://`** : `legarec://debiteurs/<identifiant>`, `legarec://relances`, `legarec://rechercher`. N'importe qui peut en écrire un : il ouvre une page et ne fait rien d'autre, sans paramètre (sauf `accuse`), règles dans `core/src/addresses.rs`. Déclarés par l'installateur (`plugins.deep-link` de `tauri.conf.json`), donnés à l'application déjà ouverte ; une page demandée avant la connexion attend dans `App.page`, puis `take_page`.
 - **Copier le lien** (clic droit sur un dossier) : le lien de l'application et l'adresse de l'espace, sans aucun nom.
 - **Menu de l'icône** (`shortcuts.rs`) : quatre liens `legarec://`, dans les « Tâches » de la barre des tâches et dans le menu du Dock.
-- **Rappel d'une notification** : dix minutes, dans la mémoire de l'application seulement ; oublié à la déconnexion et au verrouillage. Le rappel intégré de Windows n'est pas employé : il montrerait la notification après la déconnexion.
 - **Impression** : « Imprimer » de `VisionneuseDocument`, seulement quand l'hôte natif donne `print`. Les pages sont dessinées à 200 points par pouce dans `[data-print]` (`packages/ui/src/impression.ts`), seules visibles sur le papier, puis la fenêtre d'impression du système s'ouvre. Rien n'est écrit sur le disque.
 - **Fenêtre principale à taille unique** (`whole` dans `windows.rs`, demande du 26/12/2026) : tout l'écran, sauf la barre des tâches ou le Dock. Ni « Agrandir » ni déplacement à la souris ; restaurée, déplacée ou mise de côté par les touches du système, elle reprend sa place après 150 ms. Elle se réduit et se ferme comme avant. Sur deux écrans, Windows + Maj + flèche la fait passer de l'un à l'autre. Les dossiers ouverts à part, le widget, la recherche et l'appel gardent leur taille.
 - **Dispositions de Windows 11** (`snap.rs`), pour un dossier dans sa propre fenêtre : une fenêtre sans dessin, posée sur « Agrandir », dit au système que c'est le bouton. Rien ne change sur Windows 10. GitHub ne l'essaie plus : il faut être connecté pour ouvrir un dossier.
@@ -56,13 +53,27 @@ Les écrans restent ceux de l'espace ; l'application web n'est pas modifié. Qua
 La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applications du poste se parlent directement.
 - **Appel entrant** : l'application 3CX de Windows lance un programme quand un appel sonne. Programme : `Legarec.exe` ; paramètres : `legarec://appel/%CallerNumber%`. `Link::Call` ne garde que 6 à 20 chiffres (un `+` devant) : numéro masqué ou poste interne, rien ne se passe. Le lien ne fait jamais passer la fenêtre principale devant.
 - `signals::told` demande le dossier à `POST /staff/calls/incoming` (droits de la personne connectée ; numéro dans le corps, jamais dans une adresse web ni un journal). Dossier trouvé : fenêtre d'appel en haut à droite, celle de 3CX étant en bas. Numéro inconnu : « Rechercher » ou « Fermer ». API plus ancienne, rôle sans appels, session fermée ou écran verrouillé : rien.
-- « Ouvrir le dossier » note l'appel (`PUT /staff/calls/incoming` avec `caseId`, `app.note_incoming_call`). Sans réponse de votre part, une notification silencieuse « Appel reçu » reste dans le centre de notifications. « Ne pas déranger » : cette notification seulement.
+- « Ouvrir le dossier » note l'appel (`PUT /staff/calls/incoming` avec `caseId`, `app.note_incoming_call`). Sans réponse de votre part, « Appel reçu » suit le choix fait pour « Appels sans réponse » (par défaut, sans bandeau). « Ne pas déranger » : cette notification seulement.
 - **Appel sortant** depuis un dossier : `startCall(numéro, dossier)` ouvre `tel:` puis la fenêtre d'appel, son chronomètre et son résultat. La page Appels garde les siens.
 - **Réglages** : clic sur « 3CX » dans la barre d'état (Mac : menu Appel). `phone.rs` lit l'application qui ouvre `tel:` ; « Essayer » suit le même chemin qu'un vrai appel.
 - Les notifications sont silencieuses pendant un appel suivi par Legarec.
 - **Résultat de l'appel** (`CallSheet.tsx`) : les huit résultats se notent dans la fenêtre d'appel, par clic ou par leur touche, avec la même route que la page « Appels ». Les factures d'une promesse sont lues dans le dossier. Aucun envoi depuis cette fenêtre.
 - **Page « Appels »** (réécrite) : l'appel en cours en haut, la fiche à droite sur toute la hauteur, la file et le script dessous. L'état suit le débiteur par son dossier, jamais par sa place dans une file relue pendant l'appel ; la fin du compte à rebours compose vraiment le numéro ; quitter une fiche non enregistrée demande une confirmation. Clic droit de la file : menu du système (`nativeHost().menu`).
 - Le nom exact des réglages de 3CX reste à vérifier sur un vrai poste.
+
+## Notifications (réécrites le 26/12/2026)
+- **Règles** : `core/src/notices.rs`, sans système, testé partout. `Desk` retient ce qui est connu, affiché ou remis à plus tard ; `place` choisit un seul endroit : bandeau du système, son centre, la fenêtre de Legarec, ou la cloche seule.
+- **Une seule porte** : `notices::say`. Fenêtre principale devant : événement `notice`, carte `NoticeCard` tenue par `useCards` (`Toast.tsx`). Sinon, le système. Jamais les deux.
+- **Choix d'une notification** : `notices::act` (`open`, `read`, `later`), le même depuis Windows, macOS ou la carte. Ouvrir ou « Marquer comme lue » envoie `POST /staff/notifications/read`, puis `notices-read` fait relire la cloche. Lue ailleurs, elle est retirée de Windows et de la fenêtre (`notice-gone`).
+- **Au-delà de trois** à la fois : une seule, qui compte par sujet (« 3 paiements · 1 réponse »).
+- **Réglages de l'ordinateur** : `Choices`, dans `preferences.json`. Un choix par sujet, son, noms et montants, durée de « Plus tard ». L'ancien `sounds` est repris une fois. « Ne pas déranger » : `do_not_disturb` (sans limite) ou `quiet_until`.
+- **Windows** : `core/src/toast.rs`. Groupe par sujet (`header`, qui ouvre `legarec://notifications`), icône du sujet, nom (`tag`) pour remplacer ou retirer. `notice_allowed` lit si Windows les bloque. Oubliées au redémarrage de l'ordinateur.
+- **macOS** : `mac-notification-sys` ne sait ni nommer ni retirer une notification, et ne dit pas si elles sont permises. Le centre de notifications récent d'Apple demande un certificat (question 532).
+- **Vie privée** : retirées à la déconnexion et au verrouillage, avec celles remises à plus tard. Rien n'est écrit sur le disque. Les e-mails ne donnent ni expéditeur ni objet.
+- **Couleurs du widget et des notifications** : fond gris clair `--ground` et lignes `--line` (`natif.css`), tuiles blanches, une couleur par sujet (`tones.module.css`), la même dans la carte, le centre et le widget. Barre marine en haut du widget.
+- **Icônes** : `node scripts/icones-avis.mjs`, mêmes couleurs que `apps/desktop/src/notices/kinds.ts`.
+- **Lecture** : `/shell` toutes les 30 secondes. L'API n'envoie rien d'elle-même : une notification peut avoir ce retard.
+- **Centre** : `NoticeCentre`, à la place de la liste sous la cloche (`Topbar`, `desktop.Centre`). L'application web garde sa liste.
 
 ## E-mails (26/12/2026)
 - **Liens `mailto:`** : `core/src/letters.rs` lit la première adresse, l'objet et le texte (longueurs du formulaire) ; copies et fichiers demandés par le lien sont ignorés. `windows::write` ouvre le formulaire dans E-mails : le contenu passe par `take_page` puis l'état de l'historique, jamais par une adresse. Rien ne part sans « Envoyer » et sa confirmation. Un message en cours n'est jamais remplacé.
