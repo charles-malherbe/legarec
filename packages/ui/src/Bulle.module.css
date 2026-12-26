@@ -20,49 +20,6 @@
 .trigger[data-state='open'] svg {
   transform: rotate(180deg);
 }
-/* « i »: a round target of 32 px, whose icon stays on the line of the title. */
-.info {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  margin: -6px 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--r-full);
-  background: none;
-  color: var(--text-3);
-  cursor: pointer;
-}
-/* On a phone every button is 44 px high at least: as wide, to stay round, and no further from its title. */
-@media (max-width: 767px) {
-  .info {
-    width: 44px;
-    height: 44px;
-    margin: -12px -6px;
-  }
-}
-.info:hover,
-.info[data-state='open'] {
-  background: var(--surface-3);
-  color: var(--text);
-}
-.text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  line-height: 1.5;
-  color: var(--text-2);
-}
-.text p {
-  margin: 0;
-}
-.text a {
-  color: var(--marine-text);
-  font-weight: 600;
-}
 .content {
   z-index: 50;
   box-sizing: border-box;

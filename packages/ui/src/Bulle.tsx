@@ -26,32 +26,14 @@ export function Bulle({ label, ariaLabel, title, children, onOpenChange }: Bulle
         {label}
         <Icone icon="chevron-down" size={14} />
       </Popover.Trigger>
-      <Contenu title={title}>{children}</Contenu>
+      <Popover.Portal>
+        <Popover.Content className={css.content} align="start" sideOffset={6} collisionPadding={12} aria-label={title}>
+          <strong className={css.title}>
+            <TexteIdentifiants text={title} />
+          </strong>
+          {children}
+        </Popover.Content>
+      </Popover.Portal>
     </Popover.Root>
   );
 }
-
-/** What only some need to read, behind an « i » beside a title (26/12/2026): the same bubble, for paragraphs. */
-export function BulleInfo({ title, children }: Pick<BulleProps, 'title' | 'children'>) {
-  return (
-    <Popover.Root>
-      <Popover.Trigger className={css.info} aria-label={`Informations : ${title}`} title="Informations">
-        <Icone icon="info" size={18} />
-      </Popover.Trigger>
-      <Contenu title={title}>
-        <div className={css.text}>{children}</div>
-      </Contenu>
-    </Popover.Root>
-  );
-}
-
-const Contenu = ({ title, children }: Pick<BulleProps, 'title' | 'children'>) => (
-  <Popover.Portal>
-    <Popover.Content className={css.content} align="start" sideOffset={6} collisionPadding={12} aria-label={title}>
-      <strong className={css.title}>
-        <TexteIdentifiants text={title} />
-      </strong>
-      {children}
-    </Popover.Content>
-  </Popover.Portal>
-);
