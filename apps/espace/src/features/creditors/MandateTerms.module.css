@@ -44,7 +44,7 @@
   border-bottom: 1px solid var(--surface-3);
   font-size: var(--fs-sm);
   font-weight: 600;
-  color: var(--text);
+  color: var(--marine-text);
 }
 
 /* The commissions, as key figures: the rate large, what it applies to under it. Three side by side; when they are narrow

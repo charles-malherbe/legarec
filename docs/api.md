@@ -555,7 +555,7 @@ Extensions : `citext`, `pg_trgm`, `unaccent`, `btree_gist`. Index partiels, EXCL
 | Jetons des comptes de service (256 bits) | HMAC-SHA-256, clé dérivée de `VAULT_MASTER_KEY` (et de la précédente pendant un renouvellement) : renouveler `SESSION_SIGNING_KEY` ne coupe pas n8n |
 | Jetons de session et d'invitation (256 bits) | HMAC-SHA-256, clé dérivée de `SESSION_SIGNING_KEY` (fichier du serveur) : une copie de la base seule ne permet pas de les retrouver |
 | Liens des courriers et SMS (60 bits), identifiants inconnus, anciens codes | HMAC-SHA-256, clé interne `LOOKUP_KEY` : renouveler `SESSION_SIGNING_KEY` ferme les sessions sans effacer un blocage ni casser un lien déjà envoyé |
-| Codes de signature d'un échéancier (6 chiffres, 10 minutes, 5 essais) et sceau de chaque signature | HMAC-SHA-256 sous deux clés dérivées de la clé interne `PLAN_SEAL_KEY` (« plan-code », « plan-seal ») ; le code est lié à son dossier ; un renouvellement garde les anciennes valeurs, qui vérifient toujours les sceaux déjà écrits |
+| Codes de signature d'un échéancier (6 chiffres, 10 minutes, 10 essais) et sceau de chaque signature | HMAC-SHA-256 sous deux clés dérivées de la clé interne `PLAN_SEAL_KEY` (« plan-code », « plan-seal ») ; le code est lié à son dossier ; un renouvellement garde les anciennes valeurs, qui vérifient toujours les sceaux déjà écrits |
 
 Une clé dérivée par usage (HKDF). La version de clé est dans l'en-tête de chaque `*_cipher` ; données liées : table, identifiant, colonne. Une ancienne clé se garde aussi longtemps que les sauvegardes qu'elle ouvre.
 

@@ -227,6 +227,7 @@ export class DebtorViews {
         consent_text: string;
         consent_version: string;
         document_sha256: string;
+        signer_phone: string | null;
       }[]
     >`SELECT * FROM app.debtor_sign_plan(${id}::uuid, ${body.fingerprint}, ${body.total}::integer, ${body.months}::integer, ${body.signerName.trim()},
         ${userAgent().slice(0, 300)}, ${PLAN_CONSENT.text}, ${PLAN_CONSENT.version})`;
@@ -246,6 +247,7 @@ export class DebtorViews {
       consentText: row.consent_text,
       consentVersion: row.consent_version,
       documentSha256: row.document_sha256,
+      signerPhone: row.signer_phone,
     });
     await tx.$executeRaw`SELECT app.seal_plan_signature(${row.id}::uuid, ${seal})`;
   }

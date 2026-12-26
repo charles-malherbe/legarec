@@ -139,6 +139,7 @@ export const planJobs = (storage: Storage, pdf: PdfRenderer, templates: string):
               consentText: true,
               consentVersion: true,
               documentSha256: true,
+              signerPhone: true,
               seal: true,
               signedDocumentId: true,
               plan: {

@@ -226,6 +226,8 @@ model PlanSignature {
   documentSha256        String   @map("document_sha256")
   seal                  Bytes?
   signedDocumentId      String?  @map("signed_document_id") @db.Uuid
+  /// The number the code went to, for the team alone (26/12/2026); null for a code by e-mail.
+  signerPhone           String?  @map("signer_phone")
 
   case Case        @relation(fields: [caseId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
   plan PaymentPlan @relation(fields: [planId, caseId], references: [id, caseId], onDelete: NoAction, onUpdate: NoAction)
