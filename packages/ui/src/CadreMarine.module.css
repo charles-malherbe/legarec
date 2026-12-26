@@ -83,9 +83,6 @@
   width: 100%;
   max-width: var(--card);
 }
-.place[data-wide] {
-  max-width: calc(var(--control-lg) * 15);
-}
 .place > .panel {
   max-width: none;
 }
