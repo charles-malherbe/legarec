@@ -42,9 +42,6 @@ export const FOLDER_SLUGS = Object.fromEntries(FOLDERS.map((item) => [item.id, i
 /** The folders that list conversations, with their labels and the reading pane; the others list their own rows. */
 export const isThreadFolder = (folder: Folder) => folder === 'inbox' || folder === 'sent' || folder === 'archive';
 
-/** The labels offered under the folders, in their validated order. */
-export const LABELS = ['PAYMENT', 'PAYMENT_PLAN', 'DISPUTE', 'BOUNCE'] as const;
-
 /** What became of an automatic e-mail: delivered only once Resend says so (neither opening nor clicks are followed). */
 export const AUTO_STATUS: Record<AutomaticEmail['status'], readonly [string, Tone]> = {
   PENDING: ['En attente', 'neutral'],
@@ -68,6 +65,20 @@ export const PORTAL_TEXT = 5000;
 
 /** The draft is there, or the assistant will not write one (refused by a guard, budget spent): nothing more to wait for. */
 export const settled = (item: EmailThread | undefined) => !item?.ai || item.ai.draft !== null || item.ai.draftable === false;
+
+/** An answer being written, kept while another message is read (26/12/2026): in memory only, as long as the page is open. */
+export interface KeptReply {
+  text: string;
+  drafted: boolean;
+}
+export function replyKeeper() {
+  const kept = new Map<string, KeptReply>();
+  return {
+    of: (id: string) => kept.get(id),
+    keep: (id: string, reply: KeptReply) => void (reply.text.trim() ? kept.set(id, reply) : kept.delete(id)),
+  };
+}
+export type ReplyKeeper = ReturnType<typeof replyKeeper>;
 
 /** The conversations of a folder; the drafts and the automatic e-mails are not conversations. */
 export function threadsOf(threads: EmailThread[], folder: Folder): EmailThread[] {
