@@ -27,7 +27,7 @@ class PhoneModule : Module() {
     }
     Function("dialWithTcx") { number: String ->
       // The two ways an application says that it takes a number.
-      listOf(Intent.ACTION_DIAL, Intent.ACTION_VIEW).any { action -> open(Intent(action, Uri.fromParts("tel", number, null)).setPackage(TCX)) }
+      listOf(Intent.ACTION_DIAL, Intent.ACTION_VIEW).any { action -> open(Intent(action, Uri.parse("tel:$number")).setPackage(TCX)) }
     }
     Function("openTcx") {
       context.packageManager.getLaunchIntentForPackage(TCX)?.let { open(it) } ?: false

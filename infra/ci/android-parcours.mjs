@@ -191,7 +191,8 @@ const STEPS = {
       async () => {
         adb('install', '/tmp/3cx.apk');
         await tap('Appeler le');
-        await see('reçu : tel:');
+        // The « + » as it is: written %2B, an application that reads the address as a text would dial a wrong number.
+        await see('reçu : tel:+33472184590');
         picture('3cx-numero');
         start();
         await see('Noter l’appel');
