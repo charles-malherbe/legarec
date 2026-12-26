@@ -1,6 +1,19 @@
 import { callCampaigns, DAY_CALLS, formatCents, newCallCampaign, parseCents, type CallCampaign } from '@legarec/contracts';
 import { ApiError } from '../../app/api';
-import { Alerte, Bouton, Champ, ChampChoix, ChampNombre, EtatListe, FenetreModale, Icone, Information, useToast, BoutonLibre } from '@legarec/ui';
+import {
+  Alerte,
+  Bouton,
+  Champ,
+  ChampChoix,
+  ChampNombre,
+  EtatListe,
+  FenetreModale,
+  Icone,
+  Information,
+  useToast,
+  ElementChoix,
+  ListeElements,
+} from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { z } from 'zod';
@@ -54,34 +67,30 @@ export function CampaignPanel({ current, onChoose, onClose }: { current: string 
         <EtatListe kind="error" compact onAction={() => void refetch()} />
       ) : (
         <div className={layout.stack}>
-          <ul className={layout.list} aria-label="Campagnes d’appels">
-            <li>
-              <BoutonLibre className={layout.rowButton} aria-pressed={current === null} onClick={() => onChoose(null)}>
-                <span className={layout.text}>
-                  <strong>{DAY_CALLS}</strong>
-                  <span className={layout.hint}>Appels manqués, appels prévus dans l’agenda, promesses non tenues et appels du jour, sans campagne.</span>
-                </span>
-                {current === null && <Chosen />}
-              </BoutonLibre>
-            </li>
+          <ListeElements framed label="Campagnes d’appels">
+            <ElementChoix aria-pressed={current === null} onClick={() => onChoose(null)} title={DAY_CALLS} end={current === null && <Chosen />}>
+              <span className={layout.hint}>Appels manqués, appels prévus dans l’agenda, promesses non tenues et appels du jour, sans campagne.</span>
+            </ElementChoix>
             {data.campaigns.map((item) => (
-              <li key={item.id} className={layout.between}>
-                <BoutonLibre className={`${layout.rowButton} ${layout.grow}`} aria-pressed={current === item.id} onClick={() => onChoose(item.id)}>
-                  <span className={layout.text}>
-                    <strong>{item.name}</strong>
-                    <span className={layout.hint}>{campaignRule(item)}</span>
-                    <span className={layout.muted}>
-                      Créée par {item.author} le {item.created}
-                    </span>
-                  </span>
-                  {current === item.id && <Chosen />}
-                </BoutonLibre>
-                {data.canManage && (
-                  <Bouton label={`Archiver la campagne ${item.name}`} icon="box" iconOnly variant="ghost" size="xs" onPress={() => void archive(item)} />
-                )}
-              </li>
+              <ElementChoix
+                key={item.id}
+                aria-pressed={current === item.id}
+                onClick={() => onChoose(item.id)}
+                title={item.name}
+                end={current === item.id && <Chosen />}
+                actions={
+                  data.canManage && (
+                    <Bouton label={`Archiver la campagne ${item.name}`} icon="box" iconOnly variant="ghost" size="xs" onPress={() => void archive(item)} />
+                  )
+                }
+              >
+                <span className={layout.hint}>{campaignRule(item)}</span>
+                <span className={layout.muted}>
+                  Créée par {item.author} le {item.created}
+                </span>
+              </ElementChoix>
             ))}
-          </ul>
+          </ListeElements>
           {data.campaigns.length === 0 && (
             <p className={layout.hint}>
               {data.canManage

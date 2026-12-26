@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, KeyboardEventHandler, ReactNode } from 'react';
 import { Link } from 'react-router';
+import { BoutonLibre } from './Bouton';
 import { cn } from './cn';
 import { Icone } from './Icone';
 import type { IconName } from './icons';
@@ -15,11 +16,12 @@ export interface ListeElementsProps {
   dense?: boolean;
   /** The page makes it scroll in its card: reached with the keyboard. */
   scrolls?: boolean;
+  onKeyDown?: KeyboardEventHandler<HTMLUListElement>;
   className?: string;
   children: ReactNode;
 }
 /** A list of things to read or to do: shadcn's « Item », one row in two on light grey (26/12/2026). */
-export function ListeElements({ label, framed, dense, scrolls, className, children }: ListeElementsProps) {
+export function ListeElements({ label, framed, dense, scrolls, onKeyDown, className, children }: ListeElementsProps) {
   return (
     <ItemGroup
       aria-label={label}
@@ -28,6 +30,7 @@ export function ListeElements({ label, framed, dense, scrolls, className, childr
       data-dense={dense || undefined}
       data-scrolls={scrolls || undefined}
       tabIndex={scrolls ? 0 : undefined}
+      onKeyDown={onKeyDown}
     >
       {children}
     </ItemGroup>
@@ -81,6 +84,41 @@ export function ElementListe({ icon, tone = 'neutral', media, title, description
       ) : (
         content
       )}
+    </Item>
+  );
+}
+
+export interface ElementChoixProps extends Pick<ComponentProps<'button'>, 'aria-current' | 'aria-pressed' | 'onClick'> {
+  /** Before the text: the initials, a dot. */
+  media?: ReactNode;
+  title: ReactNode;
+  /** At the right end of the first line: an amount, a time. */
+  aside?: ReactNode;
+  /** Under the first line, one line each. */
+  children?: ReactNode;
+  /** At the right end of the row: a count. */
+  end?: ReactNode;
+  /** Beside the row, not part of what it opens. */
+  actions?: ReactNode;
+  /** Found by the arrows of the list. */
+  'data-id'?: string;
+}
+/** A row to pick: the page shows beside the list what it holds (a call, a message, a conversation; 26/12/2026). */
+export function ElementChoix({ media, title, aside, children, end, actions, ...button }: ElementChoixProps) {
+  return (
+    <Item className={cn(css.item, css.pick)}>
+      <BoutonLibre className={css.choice} {...button}>
+        {media}
+        <ItemContent className={css.lines}>
+          <span className={css.first}>
+            <ItemTitle className={css.title}>{title}</ItemTitle>
+            {aside}
+          </span>
+          {children}
+        </ItemContent>
+        {end}
+      </BoutonLibre>
+      {actions}
     </Item>
   );
 }

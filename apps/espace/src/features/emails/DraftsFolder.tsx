@@ -1,10 +1,8 @@
 import type { EmailDraft } from '@legarec/contracts';
-import { Bouton, EtatListe, useToast } from '@legarec/ui';
-import layout from '@legarec/ui/layout.module.css';
+import { Bouton, ElementListe, EtatListe, ListeElements, useToast } from '@legarec/ui';
 import { z } from 'zod';
 import { useChange } from '../../app/data';
 import { counted } from '../../shared/groupAction';
-import css from './Emails.module.css';
 import { Address, ListHead } from './parts';
 
 export interface FolderRowsProps<T> {
@@ -44,25 +42,28 @@ export function DraftsFolder({ items, failed, onRetry, searching, onClear, onOpe
           <EtatListe kind="empty" title="Aucun brouillon" text="Les messages enregistrés sans être envoyés apparaissent ici." />
         )
       ) : (
-        <ul className={`${layout.list} ${css.rows}`}>
+        <ListeElements>
           {items.map((item) => {
             const subject = item.subject || 'sans objet';
             return (
-              <li key={item.id}>
-                <span className={`${layout.text} ${layout.grow}`}>
-                  <span className={`${layout.strong} ${css.wraps}`}>{item.subject || '(sans objet)'}</span>
-                  <span className={layout.hint}>
+              <ElementListe
+                key={item.id}
+                title={item.subject || '(sans objet)'}
+                description={
+                  <>
                     {item.to ? <Address value={item.to} /> : 'Sans destinataire'} · {item.updated}
-                  </span>
-                </span>
-                <span className={css.rowActions}>
-                  <Bouton variant="secondary" size="sm" label="Reprendre" ariaLabel={`Reprendre : ${subject}`} onPress={() => onOpen(item)} />
-                  <Bouton variant="ghost" size="sm" label="Supprimer" ariaLabel={`Supprimer : ${subject}`} onPress={() => void remove(item)} />
-                </span>
-              </li>
+                  </>
+                }
+                actions={
+                  <>
+                    <Bouton variant="secondary" size="sm" label="Reprendre" ariaLabel={`Reprendre : ${subject}`} onPress={() => onOpen(item)} />
+                    <Bouton variant="ghost" size="sm" label="Supprimer" ariaLabel={`Supprimer : ${subject}`} onPress={() => void remove(item)} />
+                  </>
+                }
+              />
             );
           })}
-        </ul>
+        </ListeElements>
       )}
     </section>
   );

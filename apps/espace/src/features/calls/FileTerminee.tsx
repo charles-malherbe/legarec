@@ -1,5 +1,5 @@
 import { agenda, callCampaigns, companyName, dashboard, formatDate, type callsData } from '@legarec/contracts';
-import { Badge, Bouton, Carte, EtatListe } from '@legarec/ui';
+import { Badge, Bouton, Carte, ElementListe, EtatListe, ListeElements } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -35,22 +35,18 @@ export function FileTerminee({ data, onChoose }: { data: z.infer<typeof callsDat
   const { calls: placed, reached, promises } = data.stats;
   return (
     <>
-      <section aria-labelledby="file-terminee" className={`${layout.card} ${css.head}`}>
-        <span className={layout.text}>
-          <h2 id="file-terminee" className={css.title}>
-            File d’appels terminée
-          </h2>
-          <span className={layout.muted}>
-            {placed > 0
-              ? `Aujourd’hui : ${plural(placed, 'appel')}, ${plural(reached, 'débiteur joint', 'débiteurs joints')}, promesses : ${promises}.`
-              : data.campaignId
-                ? `Aucun appel à passer pour la campagne « ${data.campaign} ».`
-                : 'Aucun appel à passer pour le moment.'}{' '}
-            Les rappels du jour s’ajouteront automatiquement.
-          </span>
-        </span>
-        {data.campaignId && <Bouton variant="secondary" label="Revenir aux appels du jour" onPress={() => onChoose(null)} />}
-      </section>
+      <Carte
+        region
+        title="File d’appels terminée"
+        description={`${
+          placed > 0
+            ? `Aujourd’hui : ${plural(placed, 'appel')}, ${plural(reached, 'débiteur joint', 'débiteurs joints')}, promesses : ${promises}.`
+            : data.campaignId
+              ? `Aucun appel à passer pour la campagne « ${data.campaign} ».`
+              : 'Aucun appel à passer pour le moment.'
+        } Les rappels du jour s’ajouteront automatiquement.`}
+        tools={data.campaignId ? <Bouton variant="secondary" label="Revenir aux appels du jour" onPress={() => onChoose(null)} /> : undefined}
+      />
       <div className={css.columns}>
         <ClavierAppel down={data.tcx === 'DOWN'} />
         <div className={css.grid}>
@@ -61,13 +57,14 @@ export function FileTerminee({ data, onChoose }: { data: z.infer<typeof callsDat
             empty={others.length === 0 && 'Aucune autre campagne en cours.'}
           >
             {others.slice(0, SHOWN).map((item) => (
-              <li key={item.id}>
-                <span className={`${layout.text} ${layout.grow}`}>
-                  <strong>{item.name}</strong>
-                  <span className={layout.hint}>{campaignRule(item)}</span>
-                </span>
-                <Bouton variant="secondary" size="sm" label="Appeler" ariaLabel={`Appeler la campagne ${item.name}`} onPress={() => onChoose(item.id)} />
-              </li>
+              <ElementListe
+                key={item.id}
+                title={item.name}
+                description={campaignRule(item)}
+                actions={
+                  <Bouton variant="secondary" size="sm" label="Appeler" ariaLabel={`Appeler la campagne ${item.name}`} onPress={() => onChoose(item.id)} />
+                }
+              />
             ))}
           </Block>
           <Block
@@ -78,25 +75,28 @@ export function FileTerminee({ data, onChoose }: { data: z.infer<typeof callsDat
             more={{ label: 'Ouvrir l’agenda', to: '/relances' }}
           >
             {calls.slice(0, SHOWN).map((item) => (
-              <li key={item.id}>
-                <span className={`${layout.text} ${layout.grow}`}>
-                  {item.caseId ? (
+              <ElementListe
+                key={item.id}
+                title={
+                  item.caseId ? (
                     <Link to={`/debiteurs/${item.caseId}`} className={layout.link}>
                       {companyName(item.debtor)}
                     </Link>
                   ) : (
-                    <strong>{companyName(item.debtor)}</strong>
-                  )}
-                  <span className={layout.hint}>{item.title}</span>
-                </span>
-                <span className={css.when}>
-                  <span>{weekday(item.date)}</span>
-                  <span className={layout.hint}>
-                    {formatDate(item.date)}
-                    {item.time && ` · ${item.time}`}
+                    companyName(item.debtor)
+                  )
+                }
+                description={item.title}
+                actions={
+                  <span className={css.when}>
+                    <span>{weekday(item.date)}</span>
+                    <span className={layout.hint}>
+                      {formatDate(item.date)}
+                      {item.time && ` · ${item.time}`}
+                    </span>
                   </span>
-                </span>
-              </li>
+                }
+              />
             ))}
           </Block>
           <Block
@@ -107,16 +107,14 @@ export function FileTerminee({ data, onChoose }: { data: z.infer<typeof callsDat
             more={{ label: 'Voir le tableau de bord', to: '/' }}
           >
             {tasks.slice(0, SHOWN).map((item) => (
-              <li key={item.id}>
-                <span className={`${layout.text} ${layout.grow}`}>
-                  <strong>{item.title}</strong>
-                  <span className={layout.hint}>{item.meta}</span>
-                  <span>
-                    <Badge label={item.tag} tone="neutral" />
-                  </span>
-                </span>
-                <Bouton variant="secondary" size="sm" label={item.cta} ariaLabel={`${item.cta} : ${item.title}`} href={item.href} soon={soonAt(item.href)} />
-              </li>
+              <ElementListe
+                key={item.id}
+                title={item.title}
+                description={[item.meta, <Badge key="tag" label={item.tag} tone="neutral" />]}
+                actions={
+                  <Bouton variant="secondary" size="sm" label={item.cta} ariaLabel={`${item.cta} : ${item.title}`} href={item.href} soon={soonAt(item.href)} />
+                }
+              />
             ))}
           </Block>
         </div>
@@ -148,9 +146,9 @@ function Block({
       ) : empty ? (
         <p className={css.none}>{empty}</p>
       ) : (
-        <ul className={layout.list} aria-label={title}>
+        <ListeElements dense label={title}>
           {children}
-        </ul>
+        </ListeElements>
       )}
       {more && (
         <Link to={more.to} className={`${layout.link} ${css.more}`}>

@@ -92,7 +92,7 @@ describe('the page Appels while the telephony is « Simulé » in production (11
     expect(track).toHaveAttribute('aria-valuetext', '0 s sur 4 min 32 s');
     act(() => track.focus());
     await userEvent.keyboard('{PageUp>6/}{ArrowRight>5/}');
-    await userEvent.click(screen.getByRole('button', { name: 'Avancer de 10 secondes' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Avancer 10 s' }));
     expect(track).toHaveAttribute('aria-valuetext', '1 min 15 s sur 4 min 32 s');
     await userEvent.click(screen.getByRole('button', { name: 'Vitesse 1 ×, passer à 1,25 ×' }));
     expect(screen.getByRole('button', { name: 'Vitesse 1,25 ×, passer à 1,5 ×' })).toBeVisible();

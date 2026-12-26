@@ -127,3 +127,7 @@
   font-size: var(--fs-sm);
   color: var(--text-3);
 }
+/* A title alone sits on the line of what is at its right. */
+.head:has(> .tools):not(:has(.description)) {
+  align-items: center;
+}

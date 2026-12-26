@@ -18,6 +18,7 @@ import {
   DepotFichiers,
   Droit,
   Embleme,
+  ElementChoix,
   ElementListe,
   ListeElements,
   EtatListe,
@@ -96,7 +97,7 @@ export function LibraryPage() {
         description="En développement seulement"
         status={{ label: 'À jour', tone: 'success' }}
         stats={[
-          { label: 'Composants', value: '39' },
+          { label: 'Composants', value: '40' },
           { label: 'Erreurs axe', value: '0', tone: 'success' },
         ]}
         actions={[{ label: 'Action principale', primary: true, onPress: () => toast({ message: 'Action effectuée.', undo: () => undefined }) }]}
@@ -255,6 +256,16 @@ export function LibraryPage() {
             actions={<Bouton size="sm" variant="secondary" label="Rapprocher" />}
           />
           <ElementListe done icon="phone" tone="marine" title="Rappeler le débiteur" description="Fait ce matin" actions="09:51" />
+        </ListeElements>
+      </Carte>
+      <Carte title="ElementChoix" description="Une ligne à choisir, dont le détail s’affiche à côté" padding="none">
+        <ListeElements label="Exemple de lignes à choisir">
+          <ElementChoix aria-current title="Exemple SAS" aside="48 200 €">
+            Promesse à contrôler
+          </ElementChoix>
+          <ElementChoix title="Exemple SARL" aside="6 240 €">
+            Premier contact téléphonique
+          </ElementChoix>
         </ListeElements>
       </Carte>
       <Carte title="Faits" description="Un libellé et sa valeur par ligne">
