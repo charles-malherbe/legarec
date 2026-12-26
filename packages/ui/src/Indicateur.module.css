@@ -83,7 +83,7 @@
 }
 .root[data-line] > .value {
   font-size: var(--fs-lg);
-  white-space: nowrap;
+  text-align: right;
 }
 .root[data-line] > .skeleton {
   width: 2.5rem;
