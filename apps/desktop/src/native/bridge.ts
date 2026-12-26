@@ -9,6 +9,8 @@ export interface About {
   preferences: Preferences;
   /** Whoever chose « Rester connecté » here last. */
   identifier: string | null;
+  /** Somebody may be signed in: the native side holds a session, the API alone knows whether it still stands. */
+  signedIn: boolean;
 }
 export interface Preferences {
   doNotDisturb: boolean;
@@ -68,7 +70,7 @@ export interface Phone {
 const tell = (command: string, args?: Record<string, unknown>) => void invoke(command, args).catch(() => undefined);
 
 export const native = {
-  about: () => invoke<About>('about'),
+  about: () => invoke<Omit<About, 'signedIn'> & { signed_in: boolean }>('about').then(({ signed_in: signedIn, ...about }) => ({ ...about, signedIn })),
   ready: () => tell('ready'),
   placeMaximize: (place: [number, number, number, number]) => tell('place_maximize', { place }),
   paint: ([red, green, blue]: [number, number, number]) => tell('paint', { red, green, blue }),

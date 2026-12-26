@@ -74,6 +74,12 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 ## Mots de passe copiés (26/12/2026)
 `copySecret` (`packages/platform`) : dans l'application, un mot de passe ou un jeton copié n'entre ni dans l'historique du presse-papiers (Windows + V) ni dans celui partagé entre appareils, et s'efface après une minute s'il y est encore. Dans un navigateur, la copie reste ordinaire.
 
+## Démarrage et rapidité (26/12/2026)
+- **Au démarrage, tout part ensemble** (`src/main.tsx`) : les fichiers de l'écran, la réponse de la partie native et, si une session est gardée, `/auth/session`, `/shell` et la première page (`askEarly`, `src/native/transport.ts`). Une réponse demandée d'avance sert une fois, dans les 10 secondes, et s'oublie à la connexion ou à la moindre modification.
+- **Une page dont le fichier est déjà lu s'affiche aussitôt** (`lazyPage`, `lazyPart`) : `lazy` de React laissait la place vide 300 ms. Les autres pages et les graphiques sont lus en arrière-plan après l'ouverture ; seule la visionneuse de documents attend d'être demandée (`heavy`).
+- Une page quittée depuis moins de 30 minutes revient telle quelle, puis se met à jour. Tout s'efface au verrouillage et à la déconnexion.
+- Mesures sur la version compilée, réponses à 120 ms : tableau de bord complet en 0,58 s au lieu de 1,00 s, première ouverture de Facturation en 0,4 s au lieu de 1,6 s (son graphique mesurait chaque étiquette dans la page : `BillingCharts.tsx` les écrit sans mesure). Ce temps ne compte ni l'ouverture de la fenêtre par le système ni la lenteur propre du serveur.
+
 ## Limites connues
 - **Clé de sécurité** : non proposée. À la connexion, prendre le code de l'application d'authentification ou un code de secours.
 - **Appels** : sans l'API de 3CX, Legarec ne décroche ni ne raccroche, et ne sait pas quand un appel cesse de sonner (la fenêtre se ferme après 45 secondes). « Muet » et « Attente » de la maquette n'existent pas dans l'API : absents. Le montant et le retard de l'appelant non plus : la fenêtre montre la référence et le créancier.

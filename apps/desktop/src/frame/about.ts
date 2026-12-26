@@ -2,7 +2,13 @@ import { createContext, use, useEffect, useState, useSyncExternalStore } from 'r
 import { native, onNative, type About, type Call, type Preferences } from '../native/bridge';
 import { linkNow, onLink } from '../native/transport';
 
-export const AboutContext = createContext<About>({ version: '', mac: false, preferences: { doNotDisturb: false, startup: false }, identifier: null });
+export const AboutContext = createContext<About>({
+  version: '',
+  mac: false,
+  preferences: { doNotDisturb: false, startup: false },
+  identifier: null,
+  signedIn: false,
+});
 
 /** « Ne pas déranger » and « Lancer au démarrage », as the menu of the notification area leaves them. */
 export function usePreferences(): Preferences {
