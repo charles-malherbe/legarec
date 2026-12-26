@@ -53,7 +53,7 @@ describe('« E-mails transactionnels » of Paramètres › Modèles (13/12/2026)
     // The doctype first, then the policy of the frame: no script, images of the firm's media only.
     expect(document.startsWith('<!DOCTYPE html>')).toBe(true);
     expect(document).toContain(
-      `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src https://media.legarec.fr">`,
+      `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src https://media.legarec.fr; font-src https://media.legarec.fr">`,
     );
     // The case of the demonstration, never a real one.
     expect(document).toContain('<strong>LGR-2026-04812</strong>, ouvert pour le compte de <strong>Matériaux Delta</strong>');

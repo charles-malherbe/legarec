@@ -80,6 +80,7 @@ expect 200 https://media.legarec.fr/e-mails/v1/legarec-logo-en-tete.png
 expect 200 https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete.png
 expect 200 https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete-negatif.png
 expect 200 https://media.legarec.fr/marque/legarec-kit-media.zip
+[ "$(get --head https://media.legarec.fr/e-mails/v3/poppins-latin-700-normal.woff | tr -d '\r' | grep -ci '^access-control-allow-origin: \*$')" = 1 ] || fail 'typeface of the e-mails'
 headers="$(get --head https://media.legarec.fr/e-mails/v1/legarec-logo-en-tete-negatif.png | tr -d '\r')"
 for header in 'content-type: image/png' 'cache-control: public, max-age=31536000, immutable' "content-security-policy: default-src 'none'" 'strict-transport-security: ' 'x-content-type-options: nosniff'; do
   [ "$(grep -ci "^$header" <<< "$headers")" = 1 ] || fail "media copy: $header, once"

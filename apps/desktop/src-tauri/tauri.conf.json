@@ -19,7 +19,7 @@
         "style-src": "'self' 'unsafe-inline'",
         "img-src": "'self' data: blob: https://media.legarec.fr",
         "media-src": "blob:",
-        "font-src": "'self'",
+        "font-src": "'self' https://media.legarec.fr",
         "worker-src": "'self' blob:",
         "connect-src": "'self' ipc: http://ipc.localhost https://data.geopf.fr https://geo.api.gouv.fr https://recherche-entreprises.api.gouv.fr https://data-api.ecb.europa.eu https://calendrier.api.gouv.fr",
         "frame-src": "'self' blob:",

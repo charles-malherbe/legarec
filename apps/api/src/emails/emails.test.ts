@@ -35,9 +35,6 @@ for (const sample of Object.values(SAMPLES)) {
 const config = emailConfig.parse({
   firm_name: 'LEGAREC',
   firm_tagline: 'Cabinet de recouvrement',
-  logo_url: 'https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete.png',
-  logo_width: 260,
-  logo_dark_url: 'https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete-negatif.png',
   firm_siren: '[SIREN]',
   phone: '01 87 88 02 98',
   phone_href: '+33187880298',
@@ -429,9 +426,9 @@ describe('staff message', () => {
     expect(full).toContain('Responsable du recouvrement');
     expect(full).toContain('poste 101');
     expect(full).toContain('tel:+33187880298,101');
-    // The three of them open with a click, beside the emblem of the firm.
-    for (const link of ['mailto:cl@legarec.fr', config.website_url]) expect(full).toContain(`href="${link}"`);
-    expect(full).toContain('https://media.legarec.fr/marque/legarec-embleme-couleur.png');
+    expect(full).toContain('href="mailto:cl@legarec.fr"');
+    // Neither picture nor site in what is sent (26/12/2026, requests of the user).
+    expect(full).not.toMatch(/<img|www\.legarec\.fr/u);
     const bare = (await service.build({ ...sender, role: null, extension: null, phone: null }, input)).html;
     expect(bare).not.toContain('Responsable du recouvrement');
     expect(bare).not.toContain('poste');
@@ -499,7 +496,7 @@ it('reads the configuration from the settings of the firm, what it has not typed
     firm_siren: '[À COMPLÉTER]',
     plan_approval_threshold: '6 mois',
     portal_label: 'paiement.legarec.fr',
-    logo_url: 'https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete.png',
   });
+  expect(emailConfigOf(values(known), portals).logo_url).toBeUndefined();
   expect(() => emailConfigOf(values({ ...known, 'cabinet.phone': 'bientôt' }), portals)).toThrow();
 });

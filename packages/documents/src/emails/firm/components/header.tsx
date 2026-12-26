@@ -1,5 +1,5 @@
 import type { FirmConfig } from '../config';
-import { colors, font, hidden, margin, RECOVERY_LOGO_URL } from '../theme';
+import { colors, font, hidden, margin, nameFont, RECOVERY_LOGO_URL } from '../theme';
 import { has } from './utils';
 
 /**
@@ -56,7 +56,7 @@ export function FirmHeader({ config }: { config: FirmConfig }) {
       <p
         style={{
           ...margin(0, 0, 0, 0),
-          fontFamily: font,
+          fontFamily: nameFont,
           fontSize: 34,
           lineHeight: 1.1,
           fontWeight: 'bold',
@@ -72,7 +72,7 @@ export function FirmHeader({ config }: { config: FirmConfig }) {
         <p
           style={{
             ...margin(8, 0, 0, 0),
-            fontFamily: font,
+            fontFamily: nameFont,
             fontSize: 12,
             lineHeight: 1.4,
             fontWeight: 'bold',

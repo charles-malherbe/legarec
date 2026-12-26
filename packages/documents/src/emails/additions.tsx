@@ -340,7 +340,7 @@ function StaffMessage({ data, config, subject }: EmailProps<StaffMessageData>) {
         <P mb={0}>{data.message.closing || 'Bien cordialement,'}</P>
       </Block>
       <tr>
-        <td style={padding(8, 22, 28, 22)}>
+        <td style={padding(8, 30, 28, 30)}>
           <Signature sender={data.sender} config={config} />
         </td>
       </tr>

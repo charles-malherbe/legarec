@@ -54,7 +54,7 @@ describe('Mon compte', () => {
     expect(data.passwordChangedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
   });
 
-  it('draws the signature of the e-mails with the emblem, the colours and the links of the firm', async () => {
+  it('draws the signature of the e-mails with the colours and the links of the firm', async () => {
     const { email, id } = await newAccount(test);
     const browser = await signedIn(email);
     for (const [key, value] of [
@@ -68,16 +68,9 @@ describe('Mon compte', () => {
       ]);
     await rows("UPDATE users SET extension = '104' WHERE id = $1", [id]);
     const { signatureHtml } = await read(browser);
-    for (const said of [
-      'Nora TEST',
-      'Gestionnaire de créances',
-      'poste 104',
-      'href="tel:+33187880298,104"',
-      `href="mailto:${email}"`,
-      'https://media.legarec.fr/marque/legarec-embleme-couleur.png',
-      '#FCBE03',
-    ])
+    for (const said of ['Nora TEST', 'Gestionnaire de créances', 'poste 104', 'href="tel:+33187880298,104"', `href="mailto:${email}"`, '#FCBE03'])
       expect(signatureHtml).toContain(said);
+    expect(signatureHtml).not.toMatch(/<img|www/u);
     await rows("DELETE FROM settings WHERE key IN ('firm.cabinet.phone', 'firm.cabinet.address')");
   });
 

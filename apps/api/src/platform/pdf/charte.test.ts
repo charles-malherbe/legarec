@@ -96,10 +96,11 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
   const assets = charteAssets(templates);
 
   it('lays an e-mail of Modèles on the React Email layout of the firm, with the mentions of a letter (19/12/2026)', () => {
-    const { html } = renderRecovery(facts({ kind: 'EMAIL', mode: 'E-mail', logo: 'https://media.legarec.fr/logo.png' }), assets);
+    const { html } = renderRecovery(facts({ kind: 'EMAIL', mode: 'E-mail' }), assets);
     expect(html).toContain('<!--[if mso]>');
-    expect(html).toContain('src="https://media.legarec.fr/logo.png"');
-    expect(html).not.toContain('data:');
+    // The name of the firm in its header, no picture (26/12/2026, request of the user).
+    expect(html).toMatch(/Poppins[^>]*>LEGAREC</u);
+    expect(html).not.toContain('<img');
     for (const said of [
       'DÉTAIL DE LA CRÉANCE',
       'Moyens de paiement',
@@ -111,8 +112,6 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
       expect(html, said).toContain(said);
     // Cheque and transfer only: never a button to pay.
     expect(html).not.toMatch(/>\s*Payer\s*</u);
-    // A preview carries the logo itself: its frame fetches nothing.
-    expect(renderRecovery(facts({ kind: 'EMAIL' }), assets).html).toContain('src="data:image/png;base64,');
   });
 
   it('prints the legal identity of the firm at the foot of every page, whatever is typed in it', () => {

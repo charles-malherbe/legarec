@@ -5,8 +5,6 @@ import { EMAIL_NAMES, renderEmail } from './render';
 
 const config = emailConfig.parse({
   firm_name: 'LEGAREC',
-  logo_url: 'https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete.png',
-  logo_dark_url: 'https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete-negatif.png',
   firm_siren: '[SIREN]',
   phone: '01 87 88 02 98',
   phone_href: '+33187880298',

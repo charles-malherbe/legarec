@@ -1,11 +1,13 @@
-import { personName, ROLE_LABELS, type Session } from '@legarec/contracts';
+import { firmSignatureHtml, personName, ROLE_LABELS, type Session } from '@legarec/contracts';
 
-/** What `renderSignature` of `@legarec/documents` writes, as the API gives it: the demo renders no e-mail. */
-export function signatureOf(session: Session): string {
-  const name = personName(session.firstName, session.lastName);
-  const role = ROLE_LABELS[session.role];
-  const { email, extension } = session;
-  const tel = `+33187880298${extension ? `,${extension}` : ''}`;
-  const phone = `01 87 88 02 98${extension ? `, poste ${extension}` : ''}`;
-  return `<table role="presentation" cellPadding="0" cellSpacing="0" border="0" bgcolor="#FFFFFF" style="border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;background-color:#FFFFFF"><tbody><tr><td bgcolor="#FFFFFF" style="padding:14px 10px 14px 10px;background-color:#FFFFFF"><table role="presentation" cellPadding="0" cellSpacing="0" border="0" style="border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt"><tbody><tr><td width="72" style="width:72px;padding:0 14px 0 0;vertical-align:middle"><img alt="LEGAREC" height="79" src="https://media.legarec.fr/marque/legarec-embleme-couleur.png" style="display:block;outline:none;border:none;text-decoration:none;width:72px;height:79px;font-family:Arial, Helvetica, sans-serif;font-size:13px;font-weight:bold;color:#002B74" width="72"/></td><td width="3" bgcolor="#FCBE03" style="width:3px;background-color:#FCBE03;font-size:1px;line-height:1px;mso-line-height-rule:exactly">&nbsp;</td><td style="padding:0 0 0 14px;vertical-align:middle"><table role="presentation" cellPadding="0" cellSpacing="0" border="0" style="border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt"><tbody><tr><td style="padding:0;font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:22px;mso-line-height-rule:exactly;font-weight:bold;color:#002B74">${name}</td></tr><tr><td style="padding:0;font-family:Arial, Helvetica, sans-serif;font-size:13px;line-height:20px;mso-line-height-rule:exactly;color:#5D7087;vertical-align:top">${role}</td></tr><tr><td style="padding:0;font-family:Arial, Helvetica, sans-serif;font-size:13px;line-height:20px;mso-line-height-rule:exactly;color:#16233B;vertical-align:top">Tél. <a href="tel:${tel}" style="color:#002B74;text-decoration-line:none;text-decoration:none" target="_blank">${phone}</a></td></tr><tr><td style="padding:0;font-family:Arial, Helvetica, sans-serif;font-size:13px;line-height:20px;mso-line-height-rule:exactly;color:#16233B;vertical-align:top"><a href="mailto:${email}" style="color:#002B74;text-decoration-line:none;text-decoration:none" target="_blank">${email}</a></td></tr><tr><td style="padding:0;font-family:Arial, Helvetica, sans-serif;font-size:13px;line-height:20px;mso-line-height-rule:exactly;color:#16233B;vertical-align:top"><a href="https://www.legarec.fr" style="color:#002B74;text-decoration-line:none;text-decoration:none" target="_blank">www.legarec.fr</a></td></tr><tr><td style="padding:0;font-family:Arial, Helvetica, sans-serif;font-size:13px;line-height:20px;mso-line-height-rule:exactly;color:#16233B;vertical-align:top">42 rue Monge, 75005 Paris</td></tr></tbody></table></td></tr><tr><td colSpan="3" style="padding:12px 0 0 0;font-family:Arial, Helvetica, sans-serif;font-size:11px;line-height:15px;mso-line-height-rule:exactly;color:#5D7087">Ce message est confidentiel. S’il ne vous est pas destiné, merci de le signaler à l’expéditeur et de le supprimer.</td></tr></tbody></table></td></tr></tbody></table>`;
-}
+/** As the API gives it (`renderSignature` of `@legarec/documents`): the same drawing, with the firm of the demo. */
+export const signatureOf = ({ firstName, lastName, role, email, extension }: Session): string =>
+  firmSignatureHtml({
+    name: personName(firstName, lastName),
+    jobTitle: ROLE_LABELS[role],
+    phone: '01 87 88 02 98',
+    phoneHref: '+33187880298',
+    extension,
+    email,
+    address: '42 rue Monge, 75005 Paris',
+  });

@@ -24,14 +24,14 @@ const open = () => {
   );
 };
 
-it('shows the signature as the messages carry it: emblem, colours of the firm, three links, and nothing that runs', async () => {
+it('shows the signature as the messages carry it: colours of the firm, links, no picture, and nothing that runs', async () => {
   open();
   const frame = await screen.findByTitle('Votre signature e-mail');
   expect(frame).toHaveAttribute('sandbox', '');
   const html = frame.getAttribute('srcdoc') ?? '';
   expect(html).toMatch(/^<!DOCTYPE html>/u);
-  for (const said of ['Content-Security-Policy', 'https://media.legarec.fr/marque/legarec-embleme-couleur.png', '#FCBE03', 'href="tel:', 'href="mailto:', 'href="https://www.legarec.fr"'])
-    expect(html).toContain(said);
+  for (const said of ['Content-Security-Policy', '#FCBE03', 'href="tel:', 'href="mailto:']) expect(html).toContain(said);
+  expect(html).not.toMatch(/<img|www/u);
 });
 
 it('keeps the text of the signature while the firm has not given its telephone or its address', async () => {

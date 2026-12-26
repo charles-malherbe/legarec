@@ -98,7 +98,7 @@ export class AccountService {
     const chosenFor = new Map(chosen.map(({ kind, inApp, email }) => [kind, { inApp, email }]));
     return {
       signature: [name(me), ROLE_LABELS[me.role], me.email],
-      signatureHtml: await this.signature(me, own.settings),
+      signatureHtml: this.signature(me, own.settings),
       absence: { substituteId: me.substituteId ?? '', from: day(me.absentFrom), to: day(me.absentUntil), autoReply: me.autoReply },
       substitutes: own.substitutes,
       passwordChangedOn: dayOf(me.passwordChangedAt ?? me.createdAt),
@@ -128,7 +128,7 @@ export class AccountService {
   }
 
   /** As their messages carry it; nothing while the firm has not typed its telephone or its address. */
-  private async signature(me: StaffSender, settings: SettingValues): Promise<string | null> {
+  private signature(me: StaffSender, settings: SettingValues): string | null {
     let firm: EmailConfig;
     try {
       firm = emailConfigOf(settings, this.config);

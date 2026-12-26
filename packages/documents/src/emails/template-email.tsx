@@ -2,7 +2,7 @@ import { withoutMarks } from '@legarec/contracts/templateRender';
 import { Fragment, type ReactElement } from 'react';
 import type { RecoveryData } from '../pdf/Letter';
 import { DataTable, DetailsTable, InfoCard, PaymentMethods } from './firm/components/blocks';
-import { FirmHeader, RecoveryLogo } from './firm/components/header';
+import { FirmHeader } from './firm/components/header';
 import { Block, EmailLayout } from './firm/components/layout';
 import { RecoveryFooter } from './firm/components/signoffs';
 import { Eyebrow, P, Small } from './firm/components/text';
@@ -23,10 +23,9 @@ function Words({ text }: { text: string }) {
  * An e-mail of Paramètres › Modèles (« Rappel avant échéance », « Relance e-mail niveau 1 » to 3, those the firm adds), on
  * the firm's React Email layout since 19/12/2026, as every other e-mail: the words of the firm, then what Legarec lays out
  * around them, as before: the references, the claim invoice by invoice and its sums, the means of payment (transfer and
- * cheque only), the mentions of the article R. 124-4 and the legal reminder. `logo`: the address of the kit's logo in what
- * is sent, the logo itself (a data URL) in a preview; without one, the name of the firm.
+ * cheque only), the mentions of the article R. 124-4 and the legal reminder.
  */
-export function TemplateEmail({ data, logo }: { data: RecoveryData; logo?: string }): ReactElement {
+export function TemplateEmail({ data }: { data: RecoveryData }): ReactElement {
   const v = (code: string) => data.values[code] ?? '';
   const firm = v('cabinet.nom');
   return (
@@ -34,13 +33,7 @@ export function TemplateEmail({ data, logo }: { data: RecoveryData; logo?: strin
       subject={withoutMarks(data.subject)}
       preview={withoutMarks(data.paragraphs.find((paragraph) => !/^(?:bonjour|madame)/iu.test(withoutMarks(paragraph))) ?? '').slice(0, 140)}
       barColor={colors.navy}
-      header={
-        logo ? (
-          <RecoveryLogo alt={withoutMarks(firm)} src={logo} />
-        ) : (
-          <FirmHeader config={{ firm_name: firm, firm_tagline: 'Cabinet de recouvrement amiable' } as Parameters<typeof FirmHeader>[0]['config']} />
-        )
-      }
+      header={<FirmHeader config={{ firm_name: firm, firm_tagline: 'Cabinet de recouvrement amiable' } as Parameters<typeof FirmHeader>[0]['config']} />}
       footer={
         <RecoveryFooter mentions={<Mentions />} reference={v('dossier.reference')} name={firm} siren={v('cabinet.siren')} phone={v('cabinet.telephone')} />
       }
