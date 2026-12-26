@@ -16,10 +16,9 @@
   padding: var(--sp-3h) var(--sp-5);
 }
 .item {
-  box-sizing: border-box;
-  min-width: 0;
-  /* In a list that scrolls, a row never gives up a line of its text. */
+  /* In a list that scrolls, a line never gets smaller than its text. */
   flex-shrink: 0;
+  min-width: 0;
   border-top: 1px solid var(--border);
 }
 .list[data-framed] > .item:first-child {
