@@ -6,17 +6,15 @@
 }
 .head {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  gap: var(--sp-4);
+  gap: var(--sp-3);
 }
-/* Beside the avatar while there is room for the title; under it with large text on a small screen. */
 .titles {
-  flex: 1 1 calc(var(--control-lg) * 4.5);
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
-  min-width: 0;
+  text-align: center;
 }
 .titles h1 {
   margin: 0;
@@ -39,6 +37,7 @@
   margin: 0;
   font-size: var(--fs-md);
   line-height: 1.5;
+  text-align: center;
   color: var(--text-2);
 }
 /* The person, framed by a gold rule of the media kit, and the lock on the avatar. */
@@ -76,14 +75,16 @@
 .label {
   font-size: var(--fs-sm);
   font-weight: 600;
+  text-align: center;
   color: var(--text);
 }
-/* Four large boxes side by side at every width, as wide as the button under them: they narrow on a small screen rather
-   than wrap, and stay large enough for a thumb. */
+/* Four large boxes side by side at every width, in the middle of the card: they narrow on a small screen rather than wrap,
+   and stay large enough for a thumb. */
 .pin {
   --pin-size: calc(var(--control-lg) + var(--sp-5));
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, var(--pin-size)));
+  justify-content: center;
   gap: var(--sp-3);
 }
 .cell {
@@ -159,6 +160,7 @@
 .error {
   display: flex;
   align-items: flex-start;
+  justify-content: center;
   gap: var(--sp-1h);
   margin: 0;
   font-size: var(--fs-sm);
@@ -176,27 +178,14 @@
 .error > svg {
   margin-top: var(--sp-0h);
 }
-/* « Code oublié ? » and its link, then « Se déconnecter », apart from the code. */
-.other {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--sp-3);
-  padding-top: var(--sp-5);
-  border-top: 1px solid var(--border);
-  font-size: var(--fs-sm);
-  line-height: 1.5;
-  color: var(--text-2);
-}
-.other p {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--sp-1);
-  margin: 0;
-}
-/* Large text: the link wraps under « Code oublié ? ». */
-.other p > button[data-variant] {
-  max-width: 100%;
-  text-align: start;
+/* A low window: the person beside the title, so that the whole card stays in view. */
+@media (min-width: 768px) and (max-height: 759px) {
+  .head {
+    flex-direction: row;
+    gap: var(--sp-4);
+  }
+  .titles,
+  .greeting {
+    text-align: start;
+  }
 }

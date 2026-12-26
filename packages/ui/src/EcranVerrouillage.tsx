@@ -42,10 +42,10 @@ const sinceText = (from: string, now: number) => {
 /**
  * Lock screen of the espace (12/12/2026): shown in place of the whole page, which is unmounted and whose data are
  * forgotten, down to the title of the tab. Four digits open the session again; they never stand for a proof of identity.
- * Laid out as the brand screens (13/12/2026; 14/12/2026, `lot/ecran-verrouille-14-12`): the navy of the sign-in all
- * around and, on a wide screen, the brand, the time and the date on the left as on the sign-in page, the card on the
- * right; on a phone, the brand and the time in a thin band, the card at once under it, so that the four boxes stay in view
- * above the keyboard. The card: the person, the time of the lock and how long ago, the four digits, the ways out.
+ * Laid out as the brand screens (13/12/2026): the navy of the sign-in all around and one column in the middle (26/12/2026):
+ * the brand, the time and the date, the card, then the ways out; on a phone, the brand and the time in a thin band, the card
+ * at once under it, so that the four boxes stay in view above the keyboard. The card: the person, the time of the lock and
+ * how long ago, the four digits.
  */
 export function EcranVerrouillage({ firstName, initials, lockedAt, onUnlock, onSignOut }: EcranVerrouillageProps) {
   const id = useId();
@@ -129,117 +129,119 @@ export function EcranVerrouillage({ firstName, initials, lockedAt, onUnlock, onS
     <CadreMarine clock>
       {/* Nothing else is left on the page: Tab goes round the card, from the code to « Se déconnecter ». */}
       <PiegeFocus>
-        <main className={cadre.panel} aria-labelledby={ids.title}>
-          <div className={css.intro}>
-            <div className={css.head}>
-              <span className={css.avatar}>
-                <Avatar title={firstName} initials={initials} size={48} />
-                <span aria-hidden className={css.badge}>
-                  <Icone icon="lock" size={12} stroke={2.5} />
+        <div className={cadre.place}>
+          <main className={cadre.panel} aria-labelledby={ids.title}>
+            <div className={css.intro}>
+              <div className={css.head}>
+                <span className={css.avatar}>
+                  <Avatar title={firstName} initials={initials} size={48} />
+                  <span aria-hidden className={css.badge}>
+                    <Icone icon="lock" size={12} stroke={2.5} />
+                  </span>
                 </span>
-              </span>
-              <div className={css.titles}>
-                <h1 id={ids.title}>Espace verrouillé</h1>
-                <p className={css.when}>
-                  Verrouillé le <time dateTime={at}>{`${formatDate(at)} à ${timeText(at)}`}</time>, <span className={css.since}>{sinceText(at, now)}</span>
-                </p>
-              </div>
-            </div>
-            <p id={ids.intro} className={css.greeting}>
-              Bonjour {firstName}. Saisissez votre code de verrouillage à <span className={css.nowrap}>4 chiffres</span> pour reprendre là où vous en étiez.
-            </p>
-          </div>
-          <form
-            className={css.form}
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (sending.current) return;
-              if (typed.current.length === LENGTH) {
-                void unlock(typed.current);
-                return;
-              }
-              // Not four digits yet: said, and the first empty box takes the focus.
-              setError(`Saisissez les ${LENGTH} chiffres de votre code.`);
-              focus(next(typed.current.length));
-            }}
-          >
-            <span id={ids.label} className={css.label}>
-              Code de verrouillage
-            </span>
-            {/* Four boxes, a single stop for Tab: the one that takes the next digit. Typing goes to the next box, Retour
-                arrière back to the one before, a paste fills them; the fourth digit sends the code. */}
-            <div role="group" aria-labelledby={ids.label} aria-describedby={describedBy} className={css.pin} data-busy={busy || undefined}>
-              {Array.from({ length: LENGTH }, (_, index) => (
-                <span key={index} className={css.cell} data-filled={code[index] ? true : undefined}>
-                  <input
-                    ref={(element) => {
-                      boxes.current[index] = element;
-                    }}
-                    className={css.digit}
-                    // Never shown, never kept by the browser, the keypad of the digits on a phone.
-                    type="password"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    aria-label={`Chiffre ${index + 1} du code de verrouillage`}
-                    aria-invalid={error ? true : undefined}
-                    tabIndex={index === next(code.length) ? 0 : -1}
-                    // The screen is there for this field alone.
-                    autoFocus={index === 0}
-                    readOnly={busy}
-                    value={code[index] ?? ''}
-                    onFocus={(event) => {
-                      // A box chosen out of turn gives the focus to the one that takes the next digit.
-                      const turn = next(typed.current.length);
-                      if (index !== turn) focus(turn);
-                      else event.currentTarget.select();
-                    }}
-                    onChange={(event) => {
-                      const value = event.currentTarget.value;
-                      // Emptied by the keyboard of a phone, which may send no « Retour arrière »: as one.
-                      if (!value) removeLast();
-                      else add(value.replace(typed.current[index] ?? '', ''));
-                    }}
-                    onKeyDown={onKeyDown}
-                    onPaste={onPaste}
-                  />
-                </span>
-              ))}
-            </div>
-            {/* Under the boxes, the line that goes with them: the rule before a refusal, the check under way (said in a
-                region that stays on the page, so that it is read each time), then the refusal and the attempts left. */}
-            <div className={css.message}>
-              <div aria-live="polite">
-                {error ? null : busy ? (
-                  <p id={ids.busy} className={css.hint}>
-                    <Icone icon="clock" size={14} />
-                    <span>Vérification du code…</span>
+                <div className={css.titles}>
+                  <h1 id={ids.title}>Espace verrouillé</h1>
+                  <p className={css.when}>
+                    Verrouillé le <time dateTime={at}>{`${formatDate(at)} à ${timeText(at)}`}</time>, <span className={css.since}>{sinceText(at, now)}</span>
                   </p>
-                ) : (
-                  <p id={ids.hint} className={css.hint}>
-                    <Icone icon="info" size={14} />
-                    <span>Après {ATTEMPTS} codes incorrects, la session se ferme.</span>
+                </div>
+              </div>
+              <p id={ids.intro} className={css.greeting}>
+                Bonjour {firstName}. Saisissez votre code de verrouillage à <span className={css.nowrap}>4 chiffres</span> pour reprendre là où vous en étiez.
+              </p>
+            </div>
+            <form
+              className={css.form}
+              noValidate
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (sending.current) return;
+                if (typed.current.length === LENGTH) {
+                  void unlock(typed.current);
+                  return;
+                }
+                // Not four digits yet: said, and the first empty box takes the focus.
+                setError(`Saisissez les ${LENGTH} chiffres de votre code.`);
+                focus(next(typed.current.length));
+              }}
+            >
+              <span id={ids.label} className={css.label}>
+                Code de verrouillage
+              </span>
+              {/* Four boxes, a single stop for Tab: the one that takes the next digit. Typing goes to the next box, Retour
+                arrière back to the one before, a paste fills them; the fourth digit sends the code. */}
+              <div role="group" aria-labelledby={ids.label} aria-describedby={describedBy} className={css.pin} data-busy={busy || undefined}>
+                {Array.from({ length: LENGTH }, (_, index) => (
+                  <span key={index} className={css.cell} data-filled={code[index] ? true : undefined}>
+                    <input
+                      ref={(element) => {
+                        boxes.current[index] = element;
+                      }}
+                      className={css.digit}
+                      // Never shown, never kept by the browser, the keypad of the digits on a phone.
+                      type="password"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      aria-label={`Chiffre ${index + 1} du code de verrouillage`}
+                      aria-invalid={error ? true : undefined}
+                      tabIndex={index === next(code.length) ? 0 : -1}
+                      // The screen is there for this field alone.
+                      autoFocus={index === 0}
+                      readOnly={busy}
+                      value={code[index] ?? ''}
+                      onFocus={(event) => {
+                        // A box chosen out of turn gives the focus to the one that takes the next digit.
+                        const turn = next(typed.current.length);
+                        if (index !== turn) focus(turn);
+                        else event.currentTarget.select();
+                      }}
+                      onChange={(event) => {
+                        const value = event.currentTarget.value;
+                        // Emptied by the keyboard of a phone, which may send no « Retour arrière »: as one.
+                        if (!value) removeLast();
+                        else add(value.replace(typed.current[index] ?? '', ''));
+                      }}
+                      onKeyDown={onKeyDown}
+                      onPaste={onPaste}
+                    />
+                  </span>
+                ))}
+              </div>
+              {/* Under the boxes, the line that goes with them: the rule before a refusal, the check under way (said in a
+                region that stays on the page, so that it is read each time), then the refusal and the attempts left. */}
+              <div className={css.message}>
+                <div aria-live="polite">
+                  {error ? null : busy ? (
+                    <p id={ids.busy} className={css.hint}>
+                      <Icone icon="clock" size={14} />
+                      <span>Vérification du code…</span>
+                    </p>
+                  ) : (
+                    <p id={ids.hint} className={css.hint}>
+                      <Icone icon="info" size={14} />
+                      <span>Après {ATTEMPTS} codes incorrects, la session se ferme.</span>
+                    </p>
+                  )}
+                </div>
+                {error && (
+                  <p id={ids.error} role="alert" className={css.error}>
+                    <Icone icon="x-circle" size={16} />
+                    <span>{error}</span>
                   </p>
                 )}
               </div>
-              {error && (
-                <p id={ids.error} role="alert" className={css.error}>
-                  <Icone icon="x-circle" size={16} />
-                  <span>{error}</span>
-                </p>
-              )}
-            </div>
-            <Bouton type="submit" size="lg" full label="Déverrouiller" loading={busy} />
-          </form>
-          <div className={css.other}>
+              <Bouton type="submit" size="lg" full label="Déverrouiller" loading={busy} />
+            </form>
+          </main>
+          <div data-dark className={cadre.foot}>
             <p>
               Code oublié ? <Bouton variant="link" size="sm" label="Reconnectez-vous avec votre mot de passe" onPress={onSignOut} />
             </p>
-            <Bouton variant="secondary" full icon="logout" label="Se déconnecter" onPress={onSignOut} />
+            <Bouton variant="link" size="sm" icon="logout" label="Se déconnecter" onPress={onSignOut} />
           </div>
-        </main>
+        </div>
       </PiegeFocus>
     </CadreMarine>
   );
