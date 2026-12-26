@@ -12,7 +12,7 @@ export function ThemeProvider({ choice = 'system', children }: { choice?: Sessio
 }
 export const useMode = () => use(Theme);
 /** The letters of the phone are enlarged enough for what stands side by side to go one under the other. */
-export const useBigText = () => useWindowDimensions().fontScale >= 1.3;
+export const useBigText = () => useWindowDimensions().fontScale > 1.3;
 export const useColors = (): Record<Color, string> => PALETTES[use(Theme)];
 
 export type Tone = 'neutral' | 'success' | 'warning' | 'danger' | 'info' | 'violet' | 'teal' | 'marine';
