@@ -134,7 +134,7 @@ export function sheetOf(draft: Draft, target: CallTarget, outcome: CallOutcome):
     absent: outcome === 'ABSENT' ? { voicemail: draft.voicemail, smsLink: draft.smsLink } : null,
     months: outcome === 'PAYMENT_PLAN' ? Number(draft.months) : null,
     recall: outcome === 'CALLBACK' ? draft.recall : null,
-    // A call placed from the phone is not recorded by the firm: nothing to announce, and no recording to look for.
+    // What 3CX records, and says of it to the debtor, is set in 3CX: nothing was announced from here.
     announced: false,
     sendRecap: recapTo !== null,
     ...(recapTo ? { recapRecipient: recapTo } : {}),

@@ -9,7 +9,7 @@ import { Button } from '../../ui/kit';
 import type { Panel } from './Actions';
 import { nameOf } from './shared';
 
-/** Calls with the phone, then tells when the person comes back from it: Android says nothing of the call itself. */
+/** Hands the number to 3CX or to the phone, then tells when the person comes back from it: Android says nothing of the call itself. */
 export function useCallBack() {
   const [back, setBack] = useState(false);
   const step = useRef<'none' | 'dialling' | 'away'>('none');
@@ -27,7 +27,10 @@ export function useCallBack() {
     forget: () => setBack(false),
     dial: (phone: string) => {
       step.current = 'dialling';
-      void call(phone);
+      void call(phone).then((left) => {
+        // Given up, or gone to install 3CX: coming back is not the end of a call.
+        if (!left) step.current = 'none';
+      });
     },
   };
 }

@@ -36,7 +36,7 @@ import { transactionalEmailHandlers } from './routes/transactionalEmails';
 import { scenarioHandlers } from './routes/scenarios';
 import { callHandlers } from './routes/calls';
 import { messageHandlers } from './routes/messages';
-import { caseHandlers, readable } from './routes/cases';
+import { calledAt, caseHandlers, readable } from './routes/cases';
 import { collectionHandlers } from './routes/collection';
 import { canSeeCreditor, creditorHandlers } from './routes/creditors';
 import { mayRead } from './visibility';
@@ -399,14 +399,20 @@ export const handlers: HttpHandler[] = [
   http.post('/api/search', async ({ request }) => {
     const session = currentSession();
     if (!session) return unauthorized();
-    const query = normalize(((await request.json()) as { query: string }).query);
+    const typed = ((await request.json()) as { query: string }).query;
+    const query = normalize(typed);
+    const callers = new Set(readable(session).flatMap((item) => (calledAt(session, item, typed) ? [`d:${item.id}`] : [])));
     const digits = query.replace(/\s/g, '');
     const visible = searchIndex(session);
     return HttpResponse.json(
       visible.filter((item) => {
         const text = normalize(`${item.title} ${item.sub}`);
         // As the API: every word typed, in any order (19/12/2026).
-        return query.split(/\s+/u).every((word) => text.includes(word)) || (/^\d{3,}$/.test(digits) && text.replace(/\s/g, '').includes(digits));
+        return (
+          query.split(/\s+/u).every((word) => text.includes(word)) ||
+          (/^\d{3,}$/.test(digits) && text.replace(/\s/g, '').includes(digits)) ||
+          callers.has(item.id)
+        );
       }),
     );
   }),

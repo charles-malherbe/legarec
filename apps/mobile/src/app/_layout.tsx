@@ -10,6 +10,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Arrivals } from '../features/Arrivals';
 import { ProofOfIdentity } from '../features/ProofOfIdentity';
 import { Offline } from '../features/Offline';
+import { WithoutTcx } from '../features/calls/WithoutTcx';
 import { WidgetFeed } from '../features/HomeWidget';
 import { LockScreen } from '../features/LockScreen';
 import { SignIn } from '../features/SignIn';
@@ -60,6 +61,7 @@ function Gate() {
             <Offline />
             <Arrivals />
             <WidgetFeed />
+            <WithoutTcx />
             <ProofOfIdentity />
           </FeedbackProvider>
         </SessionProvider>

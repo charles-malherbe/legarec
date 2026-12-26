@@ -2,13 +2,15 @@ import { callsData, companyName, type CallTarget } from '@legarec/contracts';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { useTcx } from '../../features/calls/CallsWith';
 import { CampaignSheet } from '../../features/calls/CampaignSheet';
+import { Dialler } from '../../features/calls/Dialler';
 import { KIND, outcomeLabel, phoneOf, PRIORITY } from '../../features/calls/sheet';
 import { Line } from '../../features/Line';
 import { PagedList } from '../../features/PagedList';
 import { count, euros, late } from '../../lib/cases';
 import { useApi } from '../../lib/data';
-import { call } from '../../lib/links';
+import { call, openTcx } from '../../lib/links';
 import { matches } from '../../lib/text';
 import { Badge, Button, Chips, css, Notice, SearchField, Stat, Txt } from '../../ui/kit';
 
@@ -26,6 +28,7 @@ export default function Calls() {
   const [tab, setTab] = useState<Tab>('all');
   const [query, setQuery] = useState('');
   const { data, error, isPending, isRefetching, refetch } = useApi(callsData, campaign ? `/calls?campaign=${encodeURIComponent(campaign)}` : '/calls');
+  const tcx = useTcx();
   const targets = data?.targets ?? [];
   // Without the API of 3CX, no missed call is known.
   const tabs = (Object.keys(TABS) as Tab[]).filter((id) => id !== 'missed' || data?.licence !== 'WITHOUT_API');
@@ -63,8 +66,12 @@ export default function Calls() {
                     text="La téléphonie est en mode « Simulé » (Paramètres techniques › Téléphonie) : la file d’appels n’est pas tenue. L’espace web n’en montre que des exemples."
                   />
                 )}
-                <Button look="secondary" label="Changer de campagne" onPress={() => setChoosing(true)} />
+                <View style={css.wrap}>
+                  <Button look="secondary" label="Changer de campagne" onPress={() => setChoosing(true)} />
+                  {tcx && <Button look="secondary" icon="external" label="Ouvrir 3CX" onPress={() => void openTcx()} />}
+                </View>
                 {!!data.campaignId && <Button look="link" label="Revenir aux appels du jour" onPress={() => setCampaign(null)} />}
+                {!data.demo && targets.length === 0 && <Dialler />}
                 <SearchField value={query} onChange={setQuery} placeholder="Débiteur, SIRET, numéro…" />
               </View>
             )}
@@ -114,7 +121,7 @@ function CallLine({ target, campaign }: { target: CallTarget; campaign: string |
         .join(', ')}
       hint="Ouvre l’appel et sa fiche"
       onPress={open}
-      // The sheet opens under the phone: it is there to be filled in once the call is over.
+      // The sheet opens under 3CX: it is there to be filled in once the call is over.
       shortcut={
         phone && !done
           ? {

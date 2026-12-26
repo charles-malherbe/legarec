@@ -48,14 +48,20 @@ export default function Search() {
         recent.length > 0 ? (
           <Hits title="Derniers dossiers ouverts" items={recent} />
         ) : (
-          <Empty icon="search" title="Que cherchez-vous ?" text="Un nom, un SIRET, un SIREN, une référence de dossier ou un numéro de facture." />
+          <Empty
+            icon="search"
+            title="Que cherchez-vous ?"
+            text="Un nom, un SIRET, un SIREN, une référence de dossier, un numéro de facture, ou le numéro de téléphone de la personne qui vous appelle."
+          />
         )
       ) : error ? (
         <Failure error={error} onRetry={() => void refetch()} />
       ) : !data ? (
         isFetching && <Loading />
       ) : data.length === 0 ? (
-        screens.length === 0 && <Empty title="Aucun résultat" text="Vérifiez l’orthographe, ou cherchez par SIRET ou numéro de facture." />
+        screens.length === 0 && (
+          <Empty title="Aucun résultat" text="Vérifiez l’orthographe, ou cherchez par SIRET, numéro de facture ou numéro de téléphone entier." />
+        )
       ) : (
         (Object.keys(KINDS) as SearchResult['kind'][]).map((kind) => {
           const items = data.filter((hit) => hit.kind === kind);

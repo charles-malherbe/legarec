@@ -35,6 +35,15 @@ const swipeTo = async (wanted) => {
   }
   await tap(wanted);
 };
+/** Scrolls down until it shows well above the bottom of the screen: at the very edge, a finger would touch the bar of the phone. */
+const reveal = async (wanted) => {
+  for (let tries = 0; tries < 10; tries += 1) {
+    if (look().some(({ text, y }) => text.includes(wanted) && y < 2000)) return;
+    shell('input', 'swipe', '500', '1500', '500', '900', '400');
+    await wait(800);
+  }
+  await see(wanted);
+};
 /** The home screen of the phone, on its first page or the next one. */
 const home = async (wanted) => {
   for (let tries = 0; tries < 3 && !shows(wanted); tries += 1) {
@@ -149,15 +158,44 @@ const STEPS = {
       },
     ],
     [
+      // Without 3CX, the line of the colleague is offered, never taken in silence.
+      'sans-3cx',
+      async () => {
+        await tap('Appeler le');
+        await see('3CX n’est pas installé');
+        picture('3cx-absent');
+        back();
+        await see('Appeler le');
+        await wait(1500);
+        if (shows('Noter l’appel')) throw new Error('A call given up is not a call to note.');
+      },
+    ],
+    [
       // The dialler opens with the number; back from it, the application offers to write what was said.
       'apres-appel',
       async () => {
         await tap('Appeler le');
+        await tap('Utiliser le téléphone');
         await gone();
         start();
         await see('Noter l’appel');
         await see('Ajouter une note');
         picture('noter-appel');
+        await tap('Rien à noter');
+        await see('Reste à payer');
+      },
+    ],
+    [
+      // Once 3CX is there, it receives the number at once, whatever application the phone uses for its calls.
+      'avec-3cx',
+      async () => {
+        adb('install', '/tmp/3cx.apk');
+        await tap('Appeler le');
+        // The « + » as it is: written %2B, an application that reads the address as a text would dial a wrong number.
+        await see('reçu : tel:+33472184590');
+        picture('3cx-numero');
+        start();
+        await see('Noter l’appel');
         await tap('Rien à noter');
         await see('Reste à payer');
       },
@@ -303,6 +341,7 @@ const STEPS = {
       async () => {
         await choose('Appels');
         await see('Objectif du jour');
+        await see('Ouvrir 3CX');
       },
     ],
     [
@@ -566,10 +605,9 @@ const STEPS = {
       async () => {
         await choose('Mon compte');
         await swipeTo('Préférences');
-        for (let tries = 0; tries < 6 && !shows('Ajouter le widget'); tries += 1) {
-          shell('input', 'swipe', '500', '1500', '500', '900', '400');
-          await wait(800);
-        }
+        await see('Appeler avec');
+        picture('3cx-preference');
+        await reveal('Ajouter le widget');
         picture('widget-propose');
         await tap('Ajouter le widget');
         await tap('Add to home screen');
