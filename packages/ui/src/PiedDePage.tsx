@@ -12,9 +12,6 @@ export interface PiedDePageProps {
   maxWidth?: string;
 }
 
-/** The year given by the user (26/12/2026); the ones after it follow by themselves. */
-const SINCE = 2027;
-
 export function PiedDePage({ variant = 'barre', mandant, note, helpHref, maxWidth = '1080px' }: PiedDePageProps) {
   return (
     <footer className={css.root} data-variant={variant}>
@@ -22,7 +19,8 @@ export function PiedDePage({ variant = 'barre', mandant, note, helpHref, maxWidt
         {note && <span>{note}</span>}
         <div className={css.row}>
           <span>
-            Legarec · Cabinet de recouvrement amiable, Paris{mandant ? `, agissant pour le compte de ${companyName(mandant)}` : ''} ·{' '}
+            © {new Date().getFullYear()} Legarec · Cabinet de recouvrement amiable, Paris{mandant ? `, agissant pour le compte de ${companyName(mandant)}` : ''}{' '}
+            ·{' '}
             <a href={toTelHref('01 87 88 02 98')} aria-label="Appeler Legarec au 01 87 88 02 98" className={css.phone}>
               01 87 88 02 98
             </a>
@@ -34,19 +32,6 @@ export function PiedDePage({ variant = 'barre', mandant, note, helpHref, maxWidt
             {helpHref && <Link to={helpHref}>Aide</Link>}
           </nav>
         </div>
-        {/* Who made the site (26/12/2026, request of the user). */}
-        <span className={css.last}>
-          © {Math.max(SINCE, new Date().getFullYear())} Tous droits réservés | Site réalisé par{' '}
-          <a
-            href="https://charles-malherbe.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Charles MALHERBE, dans un nouvel onglet"
-            className={css.credit}
-          >
-            Charles MALHERBE
-          </a>
-        </span>
       </div>
     </footer>
   );

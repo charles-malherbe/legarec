@@ -31,6 +31,13 @@
   line-height: 1.5;
   color: var(--text-2);
 }
+/* Not underlined: its weight and its colour tell the link from the text around it. */
+.credit {
+  color: var(--marine-text);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
 .contact {
   margin: 0;
   padding-top: var(--sp-4);
