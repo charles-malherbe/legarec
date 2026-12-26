@@ -674,6 +674,47 @@ const STEPS = {
       },
     ],
     [
+      // The dark theme of the account, then the light one again.
+      'sombre',
+      async () => {
+        const theme = async (from, to) => {
+          await choose('Mon compte');
+          await swipeTo('Préférences');
+          await see('Préférences d’affichage');
+          await tap(from);
+          await tap(to);
+          await see('Préférence enregistrée');
+        };
+        await theme('Clair', 'Sombre');
+        picture('sombre-preferences');
+        for (const [entry, sign] of [
+          ['Relances', 'Planifier une relance'],
+          ['E-mails', 'Rédiger'],
+          ['Rapports', 'Recouvrement'],
+        ]) {
+          await choose(entry);
+          await see(sign);
+          await wait(1500);
+          picture(`sombre-${entry.toLowerCase()}`);
+        }
+        back();
+        await tap('Accueil');
+        await see('Bonjour');
+        picture('sombre-accueil');
+        await tap('Débiteurs');
+        await see('Bâtiplus SAS');
+        picture('sombre-debiteurs');
+        await tap('Bâtiplus SAS');
+        await see('Enregistrer un paiement');
+        picture('sombre-fiche');
+        await tap('Enregistrer un paiement');
+        await see('Moyen de paiement');
+        picture('sombre-fenetre');
+        back();
+        await theme('Sombre', 'Clair');
+      },
+    ],
+    [
       'sortie',
       async () => {
         await choose('Se déconnecter');

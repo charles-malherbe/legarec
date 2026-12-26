@@ -239,8 +239,8 @@ function UnlockCode({ data: { unlockCode } }: { data: AccountData }) {
     <Card title="Code de verrouillage" action={<Badge label={unlockCode.set ? 'Activé' : 'Non activé'} tone={unlockCode.set ? 'success' : 'neutral'} />}>
       <Txt kind="small">
         {unlockCode.set && unlockCode.since
-          ? `Choisi le ${formatDate(unlockCode.since)}. Après 30 minutes d’inactivité, l’espace se verrouille au lieu de vous déconnecter.`
-          : 'Choisissez un code à 4 chiffres : après 30 minutes d’inactivité, l’espace se verrouillera au lieu de vous déconnecter.'}
+          ? `Choisi le ${formatDate(unlockCode.since)}. Après 30 minutes d’inactivité, l’application se verrouille au lieu de vous déconnecter.`
+          : 'Choisissez un code à 4 chiffres : après 30 minutes d’inactivité, l’application se verrouillera au lieu de vous déconnecter.'}
       </Txt>
       <Button look="secondary" label={unlockCode.set ? 'Changer le code' : 'Choisir un code'} onPress={() => setOpen(true)} />
       {unlockCode.set && <Button look="danger" label="Retirer le code" onPress={remove} />}

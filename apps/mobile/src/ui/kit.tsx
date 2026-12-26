@@ -1,4 +1,4 @@
-import { useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -49,14 +49,11 @@ interface TxtProps {
 // React Compiler leaves alone a function whose default values are computed: here and in `Row`, they are not.
 export function Txt({ kind = 'body', color, lines, heading, selectable, style, children }: TxtProps) {
   const colors = useColors();
-  const ink = color ?? (kind === 'small' ? 'text-3' : 'text');
+  const header = heading ?? (kind === 'title' || kind === 'heading');
+  // Titles are in the marine of the brand, as on the web application.
+  const ink = color ?? (kind === 'small' ? 'text-3' : header && kind !== 'strong' ? 'marine-text' : 'text');
   return (
-    <Text
-      numberOfLines={lines}
-      selectable={selectable}
-      accessibilityRole={(heading ?? (kind === 'title' || kind === 'heading')) ? 'header' : undefined}
-      style={[KINDS[kind], { color: colors[ink] }, style]}
-    >
+    <Text numberOfLines={lines} selectable={selectable} accessibilityRole={header ? 'header' : undefined} style={[KINDS[kind], { color: colors[ink] }, style]}>
       {children}
     </Text>
   );
@@ -113,7 +110,12 @@ export function Button(props: {
     danger: { bg: colors['danger-bg'], border: colors['danger-fg'], fg: 'danger-fg' },
     dark: { bg: 'transparent', border: colors['border-strong'], fg: 'on-primary' },
   } satisfies Record<Look, { bg: string; border: string; fg: Color }>;
-  const { bg, border, fg } = LOOKS[look];
+  // What cannot be pressed yet stays readable: its own colours, not those of the button made transparent.
+  const plain = look === 'link' || look === 'dark';
+  const { bg, border, fg } =
+    disabled && look !== 'dark'
+      ? { bg: plain ? 'transparent' : colors['surface-3'], border: plain ? 'transparent' : colors.border, fg: 'text-3' as const }
+      : LOOKS[look];
   return (
     <Pressable
       accessibilityRole="button"
@@ -125,7 +127,7 @@ export function Button(props: {
       android_ripple={{ color: 'rgba(125,141,161,0.25)' }}
       style={({ pressed }) => [
         css.button,
-        { backgroundColor: bg, borderColor: border, opacity: disabled ? 0.45 : busy || (pressed && Platform.OS === 'ios') ? 0.7 : 1 },
+        { backgroundColor: bg, borderColor: border, opacity: disabled && look === 'dark' ? 0.6 : busy || (pressed && Platform.OS === 'ios') ? 0.7 : 1 },
         style,
       ]}
     >
@@ -214,8 +216,29 @@ export interface Choice<T extends string> {
 }
 export function Chips<T extends string>({ label, value, choices, onChange }: { label: string; value: T; choices: Choice<T>[]; onChange: (value: T) => void }) {
   const colors = useColors();
+  const box = useRef<ComponentRef<typeof ScrollView>>(null);
+  const places = useRef(new Map<T, { x: number; width: number }>());
+  const [width, setWidth] = useState(0);
+  // The one chosen shows whole, with a piece of its neighbour: its name is never cut by the edge.
+  const show = useCallback(
+    (animated: boolean) => {
+      const place = places.current.get(value);
+      if (place && width > 0) box.current?.scrollTo({ x: Math.max(0, place.x - Math.max(16, (width - place.width) / 2)), animated });
+    },
+    [value, width],
+  );
+  useEffect(() => show(true), [show]);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={label} style={css.chipsBox} contentContainerStyle={css.chips}>
+    <ScrollView
+      ref={box}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      accessibilityLabel={label}
+      onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
+      onContentSizeChange={() => show(false)}
+      style={css.chipsBox}
+      contentContainerStyle={css.chips}
+    >
       {choices.map((choice) => {
         const selected = choice.value === value;
         return (
@@ -223,6 +246,7 @@ export function Chips<T extends string>({ label, value, choices, onChange }: { l
             key={choice.value}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
+            onLayout={({ nativeEvent }) => places.current.set(choice.value, nativeEvent.layout)}
             onPress={() => onChange(choice.value)}
             hitSlop={{ top: 4, bottom: 4 }}
             style={[css.chip, { backgroundColor: selected ? colors.marine : colors.surface, borderColor: selected ? colors.marine : colors.border }]}

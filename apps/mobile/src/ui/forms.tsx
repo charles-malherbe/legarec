@@ -142,7 +142,17 @@ export function Toggle(props: { label: string; description?: string; value: bool
         {!!description && <Txt kind="small">{description}</Txt>}
       </View>
       <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <Switch value={value} disabled={disabled} trackColor={{ true: colors.marine, false: colors['border-strong'] }} thumbColor={colors['on-primary']} />
+        {/* On Android the button is wider than its track: white, it was lost on the white of the card. */}
+        {Platform.OS === 'android' ? (
+          <Switch
+            value={value}
+            disabled={disabled}
+            trackColor={{ true: `${colors['marine-text']}66`, false: colors.border }}
+            thumbColor={colors[value ? 'marine-text' : 'border-strong']}
+          />
+        ) : (
+          <Switch value={value} disabled={disabled} trackColor={{ true: colors.marine, false: colors['border-strong'] }} />
+        )}
       </View>
     </Pressable>
   );
