@@ -53,8 +53,8 @@ fn tray_picture() -> tauri::Result<tauri::image::Image<'static>> {
 }
 
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
-    let quiet = CheckMenuItemBuilder::with_id("quiet", "Ne pas déranger").checked(lock(&app.state::<App>().preferences).do_not_disturb).build(app)?;
-    let sounds = CheckMenuItemBuilder::with_id("sounds", "Son des notifications").checked(lock(&app.state::<App>().preferences).sounds).build(app)?;
+    let quiet = CheckMenuItemBuilder::with_id("quiet", "Ne pas déranger").checked(lock(&app.state::<App>().preferences).quiet()).build(app)?;
+    let sounds = CheckMenuItemBuilder::with_id("sounds", "Son des notifications").checked(lock(&app.state::<App>().preferences).notices.sound).build(app)?;
     let startup = CheckMenuItemBuilder::with_id("startup", "Lancer au démarrage").checked(app.autolaunch().is_enabled().unwrap_or(false)).build(app)?;
     let ask_where =
         CheckMenuItemBuilder::with_id("where", "Demander où enregistrer les fichiers").checked(lock(&app.state::<App>().preferences).ask_where).build(app)?;
@@ -118,8 +118,8 @@ pub fn context(window: &WebviewWindow, kind: &str, key: Option<&str>) -> tauri::
 pub fn refresh(app: &AppHandle) {
     let Some(switches) = app.try_state::<Switches>() else { return };
     let preferences = lock(&app.state::<App>().preferences).clone();
-    let _ = switches.quiet.set_checked(preferences.do_not_disturb);
-    let _ = switches.sounds.set_checked(preferences.sounds);
+    let _ = switches.quiet.set_checked(preferences.quiet());
+    let _ = switches.sounds.set_checked(preferences.notices.sound);
     let _ = switches.ask_where.set_checked(preferences.ask_where);
     let _ = switches.widget.set_checked(preferences.widget);
     let _ = switches.startup.set_checked(app.autolaunch().is_enabled().unwrap_or(false));

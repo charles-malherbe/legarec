@@ -2,7 +2,7 @@
 use crate::{
     menus,
     net::{self, Ask, Refusal},
-    notices::{self, Notice},
+    notices,
     preferences::{self, Shown},
     signals,
     state::{App, Goal, lock},
@@ -12,6 +12,7 @@ use legarec_core::{
     addresses::{is_external, is_phone, portal_page},
     files::{numbered, safe_name},
     letters::{Letter, is_email},
+    notices::Notice,
     signals::{Call, Source},
 };
 use serde::Serialize;
@@ -229,7 +230,8 @@ pub fn open_external(app: AppHandle, url: String) {
 
 #[tauri::command]
 pub fn notify(app: AppHandle, title: String, body: String) -> bool {
-    notices::show(&app, &Notice { title, body, ..Notice::default() })
+    let id = title.clone();
+    notices::say(&app, Notice { id, title, body, ..Notice::default() })
 }
 
 #[tauri::command]
@@ -365,10 +367,6 @@ pub fn dial(app: AppHandle, phone: String, call: Option<Call>) {
     }
 }
 
-#[tauri::command]
-pub fn toggle_quiet(app: AppHandle) {
-    preferences::toggle_quiet(&app);
-}
 #[tauri::command]
 pub fn toggle_startup(app: AppHandle) {
     preferences::toggle_startup(&app);

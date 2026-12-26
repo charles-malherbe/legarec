@@ -1,9 +1,10 @@
 //! « Ne pas déranger », « Lancer au démarrage », and when this computer locks Legarec.
 use crate::{
     menus,
-    state::{App, LONGEST, Preferences, lock},
+    state::{App, LONGEST, Preferences, lock, now},
     windows,
 };
+use legarec_core::notices::Choices;
 use serde::Serialize;
 use std::{fs, path::PathBuf};
 use tauri::{AppHandle, Emitter, Manager};
@@ -14,14 +15,22 @@ fn file(app: &AppHandle) -> Option<PathBuf> {
 }
 
 pub fn read(app: &AppHandle) -> Preferences {
-    file(app).and_then(|path| fs::read(path).ok()).and_then(|text| serde_json::from_slice(&text).ok()).unwrap_or_default()
+    let mut kept: Preferences = file(app).and_then(|path| fs::read(path).ok()).and_then(|text| serde_json::from_slice(&text).ok()).unwrap_or_default();
+    if let Some(sound) = kept.sounds.take() {
+        kept.notices.sound = sound;
+    }
+    kept.notices = kept.notices.sound_of_mind();
+    kept
 }
 
 /// What the screens show of them.
-#[derive(Clone, Copy, Serialize)]
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Shown {
     pub do_not_disturb: bool,
+    /// When it ends, in seconds; none, when it is turned off.
+    pub quiet_until: Option<u64>,
+    pub notices: Choices,
     pub startup: bool,
     pub lock_after: u8,
     pub locks_with_computer: bool,
@@ -36,7 +45,9 @@ pub fn shown(app: &AppHandle) -> Shown {
     // A file changed by hand asks for nothing the screens do not offer.
     let lock_after = if DELAYS.contains(&kept.lock_after) { kept.lock_after } else { LONGEST };
     Shown {
-        do_not_disturb: kept.do_not_disturb,
+        do_not_disturb: kept.quiet(),
+        quiet_until: kept.quiet_until.filter(|until| !kept.do_not_disturb && *until > now()),
+        notices: kept.notices,
         startup,
         lock_after,
         locks_with_computer: kept.locks_with_computer,
@@ -52,10 +63,25 @@ fn changed(app: &AppHandle) {
 }
 
 pub fn toggle_quiet(app: &AppHandle) {
-    keep(app, |preferences| preferences.do_not_disturb = !preferences.do_not_disturb);
+    let on = lock(&app.state::<App>().preferences).quiet();
+    quiet(app, !on, None);
+}
+/// `until`: in seconds; none, until it is turned off.
+pub fn quiet(app: &AppHandle, on: bool, until: Option<u64>) {
+    keep(app, |preferences| (preferences.do_not_disturb, preferences.quiet_until) = (on && until.is_none(), until.filter(|_| on)));
+}
+/// Its hour has passed: the menus and the screens say so.
+pub fn expire(app: &AppHandle) {
+    let over = lock(&app.state::<App>().preferences).quiet_until.is_some_and(|until| until <= now());
+    if over {
+        keep(app, |preferences| preferences.quiet_until = None);
+    }
+}
+pub fn notices(app: &AppHandle, choices: Choices) {
+    keep(app, |preferences| preferences.notices = choices.sound_of_mind());
 }
 pub fn toggle_sounds(app: &AppHandle) {
-    keep(app, |preferences| preferences.sounds = !preferences.sounds);
+    keep(app, |preferences| preferences.notices.sound = !preferences.notices.sound);
 }
 pub fn toggle_ask_where(app: &AppHandle) {
     keep(app, |preferences| preferences.ask_where = !preferences.ask_where);

@@ -12,6 +12,7 @@ import { SidePane } from '../frame/SidePane';
 import { AboutContext, useKept } from '../frame/about';
 import { LockSettings } from '../frame/LockSettings';
 import type { About } from '../native/bridge';
+import { NoticeSettings } from '../notices/NoticeSettings';
 import { OwnMailbox } from '../mail/OwnMailbox';
 import { totalOf, useUnread } from '../mail/unread';
 import { UpdateWindow } from './UpdateWindow';
@@ -24,11 +25,11 @@ export function PortalWindow({ about, detached }: { about: About; detached: bool
     () => ({
       Frame: detached ? CaseFrame : DesktopFrame,
       pageClassName: frame.page,
-      ...(detached ? {} : { CasePane, SidePane, hasCasePane, OwnMailbox, LockSettings }),
+      ...(detached ? {} : { CasePane, SidePane, hasCasePane, OwnMailbox, LockSettings, NoticeSettings }),
       ownUnread,
       lockAfter,
       ownIncomingCall: true,
-      // The notifications of the system say it, whatever window is in front.
+      // The native side says what has just come, by a banner of the system or a card (notices.rs).
       quiet: true,
     }),
     [detached, lockAfter, ownUnread],

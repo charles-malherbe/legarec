@@ -49,6 +49,8 @@ export interface PortalHost {
   lockAfter?: number;
   /** That choice, in Mon compte › Sécurité et connexion, under the code; `code`: whether one is set. */
   LockSettings?: ComponentType<{ code: boolean }>;
+  /** How this computer says what has just come, in Mon compte › Notifications. */
+  NoticeSettings?: ComponentType;
   /** The window of an incoming call is drawn by the application, above the other ones. */
   ownIncomingCall?: boolean;
   /** A window that is not the main one: what has just been received is said there. */

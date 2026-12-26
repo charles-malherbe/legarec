@@ -480,7 +480,7 @@ describe('the calls with the 3CX of this computer', () => {
     const program = String.raw`C:\Users\Accueil\AppData\Local\Legarec\Legarec.exe`;
     answers.phone = () => ({ handler: 'Microsoft Teams', program, toldAt: null });
     answers.try_call = () => 'unknown';
-    render(<StatusBar extension="104" presence="dispo" />);
+    render(<StatusBar extension="104" presence="dispo" page={null} />);
     await userEvent.click(screen.getByRole('button', { name: /3CX · poste 104/u }));
     const settings = await screen.findByRole('dialog', { name: 'Appels avec 3CX' });
     expect(await within(settings).findByText('Vos appels s’ouvrent avec « Microsoft Teams »')).toBeVisible();

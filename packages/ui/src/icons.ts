@@ -6,6 +6,7 @@ import {
   IconArrowsHorizontal,
   IconArrowsMaximize,
   IconBell,
+  IconBellOff,
   IconBold,
   IconBox,
   IconBrandAndroid,
@@ -165,6 +166,7 @@ export const ICONS = {
   'check-circle': IconCircleCheck,
   'x-circle': IconCircleX,
   bell: IconBell,
+  'bell-off': IconBellOff,
   refresh: IconRefresh,
   link: IconLink,
   dashboard: IconLayoutDashboard,
@@ -275,7 +277,7 @@ export const ICON_FAMILIES: { label: string; icons: IconName[] }[] = [
       'sparkle',
     ],
   },
-  { label: 'Canaux', icons: ['phone', 'phone-off', 'mic-off', 'transfer', 'mail', 'sms', 'lrar', 'bell'] },
+  { label: 'Canaux', icons: ['phone', 'phone-off', 'mic-off', 'transfer', 'mail', 'sms', 'lrar', 'bell', 'bell-off'] },
   {
     label: 'Recouvrement',
     icons: [
