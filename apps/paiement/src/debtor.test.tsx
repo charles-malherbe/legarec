@@ -307,7 +307,7 @@ it('signs the proposed plan with a one-time code, its name and a confirmation, a
   let dialog = await inDialog();
   await userEvent.click(dialog.getByRole('checkbox', { name: /J’ai lu l’échéancier/ }));
   await userEvent.click(dialog.getByRole('button', { name: 'Signer l’échéancier' }));
-  expect(await screen.findByText('Code incorrect. Il vous reste 4 essais.')).toBeVisible();
+  expect(await screen.findByText('Code incorrect. Il vous reste 9 essais.')).toBeVisible();
   // A paste replaces the six boxes.
   await userEvent.click(await first('Code reçu'));
   await userEvent.paste('123 456');
