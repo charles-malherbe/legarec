@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import QRCode from 'qrcode';
 import { MemoryRouter } from 'react-router';
 import { expect, it } from 'vitest';
@@ -14,12 +15,14 @@ it('leads to the application in Google Play, by its button as by its QR code, an
   expect(screen.getByRole('link', { name: 'Retour à la connexion' })).toHaveAttribute('href', '/connexion');
 });
 
-it('gives the installers of Windows and Mac with what each system will ask (24/12/2026)', () => {
+it('gives the installers of Windows and Mac with what each system will ask behind an « i » (26/12/2026)', async () => {
   render(<ApplicationPage />, { wrapper: MemoryRouter });
   const desktop = within(screen.getByRole('region', { name: 'Ordinateur' }));
   expect(desktop.getByRole('link', { name: 'Télécharger pour Windows' })).toHaveAttribute('href', DESKTOP.windows);
   expect(desktop.getByRole('link', { name: 'Télécharger pour Mac' })).toHaveAttribute('href', DESKTOP.mac);
   for (const address of Object.values(DESKTOP)) expect(address).toMatch(/^https:\/\/github\.com\/charles-malherbe\/legarec\/releases\/download\/bureau-v/u);
-  expect(desktop.getByText(/Exécuter quand même/u)).toBeVisible();
+  expect(screen.queryByText(/Exécuter quand même/u)).toBeNull();
+  await userEvent.click(desktop.getByRole('button', { name: 'Informations : Ordinateur' }));
+  expect(await screen.findByRole('dialog', { name: 'Ordinateur' })).toHaveTextContent(/Exécuter quand même/u);
   expect(screen.queryByText(/iPhone/u)).toBeNull();
 });

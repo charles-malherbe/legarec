@@ -1,4 +1,4 @@
-import { Bouton, PageConnexion } from '@legarec/ui';
+import { Bouton, BulleInfo, PageConnexion } from '@legarec/ui';
 import page from '@legarec/ui/PageConnexion.module.css';
 import { useEffect, useState } from 'react';
 import css from './ApplicationPage.module.css';
@@ -26,26 +26,34 @@ export function ApplicationPage() {
         <section aria-labelledby="android" className={css.section}>
           <div className={css.row}>
             <div>
-              <h2 id="android">Téléphone Android</h2>
+              <div className={css.title}>
+                <h2 id="android">Téléphone Android</h2>
+                <BulleInfo title="Téléphone Android">
+                  <p>Android 8 et plus.</p>
+                  <p>
+                    Page introuvable sur Google Play ? Demandez votre invitation à{' '}
+                    <a href={`mailto:${SUPPORT}?subject=Invitation%20%C3%A0%20l%E2%80%99application%20Android`}>{SUPPORT}</a>.
+                  </p>
+                </BulleInfo>
+              </div>
               <p>Scannez le code avec votre téléphone.</p>
             </div>
             <CodeQr />
           </div>
           <Bouton full size="lg" icon="download" label="Télécharger sur Google Play" href={GOOGLE_PLAY} />
-          <p>
-            Page introuvable ? Demandez votre invitation à{' '}
-            <a href={`mailto:${SUPPORT}?subject=Invitation%20%C3%A0%20l%E2%80%99application%20Android`}>{SUPPORT}</a>.
-          </p>
         </section>
         <section aria-labelledby="ordinateur" className={css.section}>
-          <h2 id="ordinateur">Ordinateur</h2>
+          <div className={css.title}>
+            <h2 id="ordinateur">Ordinateur</h2>
+            {/* The installers have no certificate of the firm yet (question 532): what each system says, and where to click. */}
+            <BulleInfo title="Ordinateur">
+              <p>Windows 10 et 11, macOS 12.3 et plus.</p>
+              <p>Windows affiche un avertissement ? Cliquez sur «&nbsp;Informations complémentaires&nbsp;», puis «&nbsp;Exécuter quand même&nbsp;».</p>
+              <p>Mac refuse l’ouverture ? Autorisez Legarec dans Réglages Système › Confidentialité et sécurité.</p>
+            </BulleInfo>
+          </div>
           <Bouton full variant="secondary" icon="windows" label="Télécharger pour Windows" href={DESKTOP.windows} />
           <Bouton full variant="secondary" icon="apple" label="Télécharger pour Mac" href={DESKTOP.mac} />
-          {/* The installers have no certificate of the firm yet (question 532): what each system says, and where to click. */}
-          <p>
-            Un avertissement s’affiche ? Windows : «&nbsp;Informations complémentaires&nbsp;», puis «&nbsp;Exécuter quand même&nbsp;». Mac : Réglages Système ›
-            Confidentialité et sécurité.
-          </p>
         </section>
       </div>
     </PageConnexion>
