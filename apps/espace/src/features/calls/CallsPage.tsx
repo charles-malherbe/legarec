@@ -535,7 +535,7 @@ function Workspace({
             </dl>
             <div className={css.live}>
               <span className={css.timer} role="timer">
-                {clock(state.inCall ? state.secs : 0)}
+                {clock(state.secs)}
               </span>
               <span role="status">
                 <Badge

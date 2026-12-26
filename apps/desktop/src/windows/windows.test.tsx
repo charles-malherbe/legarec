@@ -334,9 +334,9 @@ describe('the window of a call', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Décrocher' }));
     expect(commands('take_call')).toEqual([{ answered: true }]);
     await userEvent.click(screen.getByRole('button', { name: 'Raccrocher' }));
-    expect(screen.getByRole('button', { name: 'Absent' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Absent/u })).toBeDisabled();
     await userEvent.click(screen.getByRole('checkbox', { name: /Annonce de l’enregistrement/u }));
-    expect(screen.getByRole('button', { name: 'Absent' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /^Absent/u })).toBeEnabled();
     await userEvent.click(screen.getByRole('button', { name: 'Noter dans le dossier' }));
     expect(commands('open_page')).toEqual([{ page: '/debiteurs/1' }]);
     expect(commands('end_call')).toHaveLength(1);
@@ -370,7 +370,7 @@ describe('the calls with the 3CX of this computer', () => {
     expect(commands('open_page')).toEqual([{ page: '/debiteurs/1' }]);
     expect(commands('take_call')).toEqual([{ answered: true }]);
     await userEvent.click(screen.getByRole('button', { name: 'Appel terminé' }));
-    expect(screen.getByRole('button', { name: 'Promesse de paiement' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /^Promesse de paiement/u })).toBeEnabled();
   });
   it('leaves a call alone without telling 3CX anything', async () => {
     answers.current_call = () => ({ ...told, source: 'extension' });
@@ -393,8 +393,8 @@ describe('the calls with the 3CX of this computer', () => {
     expect(await screen.findByRole('alertdialog', { name: 'Bâtiplus SAS' })).toHaveTextContent('Appel sortant');
     await userEvent.click(screen.getByRole('button', { name: 'Appel terminé' }));
     // Nobody answered: nothing could be announced. A wrong number did answer.
-    expect(screen.getByRole('button', { name: 'Mauvais numéro' })).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Pas de réponse' }));
+    expect(screen.getByRole('button', { name: /^Mauvais numéro/u })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: /^Pas de réponse/u }));
     await waitFor(() => expect(commands('end_call')).toHaveLength(1));
   });
   it('notes any result from its own window, by its key, and sends nothing', async () => {
@@ -428,7 +428,7 @@ describe('the calls with the 3CX of this computer', () => {
     render(<CallWindow />);
     await userEvent.click(await screen.findByRole('button', { name: 'Appel terminé' }));
     await userEvent.click(screen.getByRole('checkbox', { name: /Annonce de l’enregistrement/u }));
-    await userEvent.click(screen.getByRole('button', { name: 'Promesse de paiement' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Promesse de paiement/u }));
     const amount = await screen.findByRole('textbox', { name: /Montant promis/u });
     expect(within(screen.getByRole('group', { name: 'Factures concernées' })).getAllByRole('checkbox', { checked: true })).toHaveLength(1);
     await userEvent.clear(amount);
