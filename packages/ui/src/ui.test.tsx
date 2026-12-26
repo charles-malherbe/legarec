@@ -261,6 +261,17 @@ describe('Champ, password', () => {
 });
 
 describe('PageLegale', () => {
+  it('credits the creator of the site in the legal notice, and nowhere else', async () => {
+    const { container, unmount } = renderUi(<PageLegale page="mentions" />);
+    expect(container.textContent).toContain(`© ${new Date().getFullYear()} Tous droits réservés | Site réalisé par Charles MALHERBE`);
+    // No link while the address of the creator does not answer (request of the user, 26/12/2026).
+    expect(screen.queryByRole('link', { name: /MALHERBE/ })).toBeNull();
+    expect(await axeViolations(container)).toEqual([]);
+    unmount();
+    renderUi(<PageLegale page="cookies" />);
+    expect(screen.queryByText(/Site réalisé par/)).toBeNull();
+  });
+
   it('lays out a legal page like the sign-in help, in the frame of the sign-in pages', () => {
     renderUi(<PageLegale page="confidentialite" connexion />);
     expect(screen.getByRole('region', { name: 'Présentation' })).toBeVisible();
@@ -498,14 +509,6 @@ it('only names the creditor in the footer when it is given', () => {
   renderUi(<PiedDePage />);
   expect(screen.queryByText(/pour le compte de/)).toBeNull();
   expect(document.body.textContent).not.toMatch(/carte/i);
-});
-
-it('credits the creator in the footer, without giving away the page left', () => {
-  renderUi(<PiedDePage />);
-  expect(document.body.textContent).toContain(`© ${new Date().getFullYear()} Tous droits réservés | Site réalisé par Charles MALHERBE`);
-  const link = screen.getByRole('link', { name: 'Charles MALHERBE (nouvel onglet)' });
-  expect(link.getAttribute('href')).toBe('https://charles-malherbe.com');
-  expect(link.getAttribute('rel')).toBe('noopener noreferrer');
 });
 
 describe('Sidebar', () => {

@@ -19,7 +19,8 @@ export function PiedDePage({ variant = 'barre', mandant, note, helpHref, maxWidt
         {note && <span>{note}</span>}
         <div className={css.row}>
           <span>
-            Legarec · Cabinet de recouvrement amiable, Paris{mandant ? `, agissant pour le compte de ${companyName(mandant)}` : ''} ·{' '}
+            © {new Date().getFullYear()} Legarec · Cabinet de recouvrement amiable, Paris{mandant ? `, agissant pour le compte de ${companyName(mandant)}` : ''}{' '}
+            ·{' '}
             <a href={toTelHref('01 87 88 02 98')} aria-label="Appeler Legarec au 01 87 88 02 98" className={css.phone}>
               01 87 88 02 98
             </a>
@@ -31,12 +32,6 @@ export function PiedDePage({ variant = 'barre', mandant, note, helpHref, maxWidt
             {helpHref && <Link to={helpHref}>Aide</Link>}
           </nav>
         </div>
-        <p className={css.credit}>
-          © {new Date().getFullYear()} Tous droits réservés | Site réalisé par{' '}
-          <a href="https://charles-malherbe.com" target="_blank" rel="noopener noreferrer" aria-label="Charles MALHERBE (nouvel onglet)">
-            Charles MALHERBE
-          </a>
-        </p>
       </div>
     </footer>
   );
