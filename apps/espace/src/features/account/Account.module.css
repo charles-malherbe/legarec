@@ -9,6 +9,17 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+/* White, as the messages are read, in the dark theme too. */
+.framed {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 13.5rem;
+  margin-top: var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: #fff;
+}
 .pad {
   padding: var(--sp-4) var(--sp-5);
 }

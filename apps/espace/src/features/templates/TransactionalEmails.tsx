@@ -17,6 +17,7 @@ import { ApiError } from '../../app/api';
 import { useApi } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import css from '../settings/Settings.module.css';
+import { framedEmail } from './framed';
 import templates from './Templates.module.css';
 
 const ICONS: Record<TransactionalEmailGroup, IconName> = { DEBTOR: 'user', CREDITOR: 'building', STAFF: 'users', SEVERAL: 'mail' };
@@ -27,12 +28,6 @@ const STATES: Partial<Record<TransactionalEmail['status'], { label: string; tone
   RESTORED: { label: 'Version restaurée, à soumettre', tone: 'warning' },
   WAITING: { label: 'En attente de validation', tone: 'info' },
 };
-/**
- * The e-mail in a frame with neither script nor origin of its own (`sandbox=""`), and its own policy first: its images from
- * the media of the firm only, nothing else fetched; its links open nothing. The doctype stays first.
- */
-const POLICY = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src https://media.legarec.fr"><base target="_blank">`;
-export const framedEmail = (html: string) => (/<head[^>]*>/iu.test(html) ? html.replace(/<head[^>]*>/iu, (head) => `${head}${POLICY}`) : `${POLICY}${html}`);
 /** A value of Paramètres › Cabinet missing or unreadable: no e-mail can be rendered, as none could leave. */
 export const firmIncomplete = (error: unknown) =>
   error instanceof ApiError && error.status === 409 && (error.body as { code?: unknown } | null)?.code === 'FIRM_INCOMPLETE';

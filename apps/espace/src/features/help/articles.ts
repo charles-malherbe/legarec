@@ -3050,6 +3050,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Profil, ouvert en premier : prénom et nom (non modifiables : une correction se demande au Directeur), « Identifiant » de connexion (prénom.nom, modifiable par qui gère l’équipe), fonction, poste 3CX, « Mobile personnel » (facultatif, modifiable, puis « Enregistrer » ; lu par vous, les Directeurs et le Responsable du recouvrement ; il n’est pas affiché dans la liste de l’équipe ; jamais lu par un collègue, un créancier ou un débiteur ; aucun SMS n’y part ; effacé quand le compte est désactivé), langue et fuseau horaire.',
+              'Profil › « Signature e-mail » : la signature que portent vos messages envoyés depuis Legarec, aux couleurs du cabinet, avec son emblème. Un clic sur le téléphone (votre poste compris), l’adresse e-mail ou le site l’ouvre chez votre correspondant. Elle se remplit seule avec votre nom, votre fonction et votre poste ; le téléphone et l’adresse du cabinet viennent de Paramètres › Cabinet.',
               'Directeur, carte « Mon rôle » du Profil : « Changer mon rôle » vous fait passer Responsable du recouvrement, Gestionnaire de créances ou Développeur, après confirmation et une nouvelle preuve d’identité. Refusé si vous êtes le seul Directeur actif, ou si le rôle de Responsable est déjà tenu. Vos dossiers reviennent sans gestionnaire, toutes vos sessions se ferment et vous vous reconnectez avec le nouveau rôle ; seul un autre Directeur pourra vous nommer de nouveau Directeur. Le journal d’audit le note. Aucun autre rôle ne change le sien.',
               'Activité : un calendrier de ce que vous avez fait jour par jour depuis six mois (appels qualifiés, relances et messages envoyés, paiements enregistrés) et la part atteinte de vos objectifs (appels du mois, promesses tenues sur 30 jours, encaissements du mois sur vos dossiers). Le Développeur, qui ne voit aucun dossier, n’a pas cet onglet.',
               'Sécurité et connexion : mot de passe, double authentification, [code de verrouillage](/aide/double-authentification), sessions actives.',
@@ -3128,7 +3129,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['double-authentification', 'regler-l-affichage'],
-    updated: '24/12/2026',
+    updated: '26/12/2026',
   },
   {
     slug: 'roles-et-permissions',

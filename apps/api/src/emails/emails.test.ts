@@ -272,7 +272,10 @@ describe('the additions to the kit and the messages of colleagues, rendered with
     const { subject, html } = await (render as (data: object, config: EmailConfig) => Promise<{ subject: string; html: string }>).call(kit, data, config);
     const kitted = reference(name, data);
     expect(subject).toBe(kitted.subject);
-    expect(visibleText(html)).toBe(visibleText(kitted.html));
+    // The signature of a colleague follows the model of the user since 26/12/2026: everything around it stays the kit's.
+    const body = (text: string) => (name === 'staff-message' ? text.replace(/Camille LAURENT[\s\S]*?le supprimer\./u, '[signature]') : text);
+    if (name === 'staff-message') expect(visibleText(html)).not.toBe(body(visibleText(html)));
+    expect(body(visibleText(html))).toBe(body(visibleText(kitted.html)));
   });
 });
 
@@ -426,6 +429,9 @@ describe('staff message', () => {
     expect(full).toContain('Responsable du recouvrement');
     expect(full).toContain('poste 101');
     expect(full).toContain('tel:+33187880298,101');
+    // The three of them open with a click, beside the emblem of the firm.
+    for (const link of ['mailto:cl@legarec.fr', config.website_url]) expect(full).toContain(`href="${link}"`);
+    expect(full).toContain('https://media.legarec.fr/marque/legarec-embleme-couleur.png');
     const bare = (await service.build({ ...sender, role: null, extension: null, phone: null }, input)).html;
     expect(bare).not.toContain('Responsable du recouvrement');
     expect(bare).not.toContain('poste');

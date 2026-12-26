@@ -14,3 +14,14 @@ export const framed = (html: string) => {
   if (/<html[^>]*>/iu.test(html)) return html.replace(/<html[^>]*>/iu, (tag) => `${tag}<head>${head}</head>`);
   return `${head}${html}`;
 };
+
+/**
+ * The e-mail in a frame with neither script nor origin of its own (`sandbox=""`), and its own policy first: its images from
+ * the media of the firm only, nothing else fetched; its links open nothing. The doctype stays first.
+ */
+const EMAIL_POLICY = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src https://media.legarec.fr"><base target="_blank">`;
+export const framedEmail = (html: string) =>
+  /<head[^>]*>/iu.test(html) ? html.replace(/<head[^>]*>/iu, (head) => `${head}${EMAIL_POLICY}`) : `${EMAIL_POLICY}${html}`;
+/** The signature of a colleague, a table on its own: the page around it is written here. */
+export const framedSignature = (table: string) =>
+  framedEmail(`<!DOCTYPE html><html lang="fr"><head><style>body{margin:8px}</style></head><body>${table}</body></html>`);

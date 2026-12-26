@@ -53,6 +53,7 @@ import { SESSION_KEY, useCurrentUser, useUpdatePreferences } from '../../app/ses
 import { useTabParam } from '../../app/tabs';
 import layout from '@legarec/ui/layout.module.css';
 import { MemberActivity } from '../team/MemberActivity';
+import { framedSignature } from '../templates/framed';
 import css from './Account.module.css';
 import { MediaKit } from './MediaKit';
 import { PersonalVault } from './PersonalVault';
@@ -249,7 +250,11 @@ function Profile({ data }: { data: AccountData }) {
             </div>
             <div>
               <span className={layout.hint}>Signature e-mail, ajoutée automatiquement à vos messages</span>
-              <p className={css.signature}>{data.signature.join('\n')}</p>
+              {data.signatureHtml ? (
+                <iframe className={css.framed} title="Votre signature e-mail" sandbox="" srcDoc={framedSignature(data.signatureHtml)} />
+              ) : (
+                <p className={css.signature}>{data.signature.join('\n')}</p>
+              )}
             </div>
             <div className={layout.end}>
               <Bouton type="submit" label="Enregistrer" />

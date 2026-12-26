@@ -45,11 +45,40 @@ describe('Mon compte', () => {
       dailySummary: true,
       quietHours: true,
     });
+    // Drawn as the e-mails carry it once the firm has its telephone and its address, nothing half filled before.
+    expect(data.signatureHtml).toBeNull();
     expect(data.notifications).toEqual(NOTIFICATION_KINDS);
     // Those who handle cases, never oneself nor the Developer.
     expect(data.substitutes.map((person) => person.name)).toEqual(expect.arrayContaining(['Alba Test', 'Beno Test', 'Dora Test', 'Remi Test']) as unknown);
     expect(data.substitutes.map((person) => person.name)).not.toContain('Devon Test');
     expect(data.passwordChangedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+  });
+
+  it('draws the signature of the e-mails with the emblem, the colours and the links of the firm', async () => {
+    const { email, id } = await newAccount(test);
+    const browser = await signedIn(email);
+    for (const [key, value] of [
+      ['firm.cabinet.phone', '01 87 88 02 98'],
+      ['firm.cabinet.address', '10 rue de la Paix, 75002 Paris'],
+    ])
+      await rows('INSERT INTO settings (key, value, updated_by) VALUES ($1, to_jsonb($2::text), $3) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [
+        key,
+        value,
+        test.s.director,
+      ]);
+    await rows("UPDATE users SET extension = '104' WHERE id = $1", [id]);
+    const { signatureHtml } = await read(browser);
+    for (const said of [
+      'Nora TEST',
+      'Gestionnaire de créances',
+      'poste 104',
+      'href="tel:+33187880298,104"',
+      `href="mailto:${email}"`,
+      'https://media.legarec.fr/marque/legarec-embleme-couleur.png',
+      '#FCBE03',
+    ])
+      expect(signatureHtml).toContain(said);
+    await rows("DELETE FROM settings WHERE key IN ('firm.cabinet.phone', 'firm.cabinet.address')");
   });
 
   it('counts no second factor that is only being set up, and names the application before the key', async () => {

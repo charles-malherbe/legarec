@@ -21,4 +21,4 @@ export {
 } from './pdf/Letter';
 export { addressSize, ENVELOPE, RECIPIENT_BOX } from './pdf/window';
 export { filledZones, renderBilling, renderRecovery, smsText, type BillingFacts, type RecoveryFacts, type Values } from './templates';
-export { EMAIL_NAMES, isEmailName, plainTextOf, renderEmail, type EmailName, type RenderedEmail } from './emails/render';
+export { EMAIL_NAMES, isEmailName, plainTextOf, renderEmail, renderSignature, type EmailName, type RenderedEmail } from './emails/render';

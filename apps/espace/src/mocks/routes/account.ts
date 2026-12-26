@@ -15,12 +15,14 @@ import {
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { done, forbidden, guarded, notFound } from '../http';
+import { signatureOf } from '../signature';
 import { ALL_DELEGATIONS, currentSession, settingReads, state, type DelegationSlot } from '../state';
 
 type Info = { request: Request; params: Record<string, unknown> };
 const staff = (session: Session) => session.role !== 'CREDITOR';
 const seed = (session: Session): AccountData => ({
   signature: [],
+  signatureHtml: signatureOf(session),
   absence: { substituteId: '', from: '', to: '', autoReply: false },
   substitutes: [
     { id: 'hb', name: 'Hugo Benali' },

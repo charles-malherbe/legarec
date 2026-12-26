@@ -1,12 +1,17 @@
-import { NOTIFICATION_KINDS, phoneE164, phoneText, ROLE_LABELS, type AccountData } from '@legarec/contracts';
+import { NOTIFICATION_KINDS, phoneE164, phoneText, ROLE_LABELS, type AccountData, type EmailConfig } from '@legarec/contracts';
+import { renderSignature } from '@legarec/documents';
 import { Inject, Injectable } from '@nestjs/common';
 import { requireProof } from '../../platform/access/proof';
+import { emailConfigOf } from '../../emails/config';
+import { signatoryOf, type StaffSender } from '../../emails/staff-messages.service';
 import { Audit } from '../../platform/audit/audit';
+import { CONFIG, type Config } from '../../platform/config/config';
 import { PASSWORDS, type Passwords } from '../../platform/crypto/passwords';
 import type { Actor } from '../../platform/database/actor';
 import { Database, type Transaction } from '../../platform/database/database';
 import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
 import { ago, dayOf } from '../../platform/format';
+import { PLACEHOLDER } from '../../platform/pdf/pdf';
 import { Accounts } from '../auth/accounts';
 import { AuthKeys } from '../auth/keys';
 import { refuseAddress } from '../auth/links';
@@ -14,6 +19,7 @@ import { Locks } from '../auth/locks';
 import { SecondFactors } from '../auth/second-factors';
 import { Sessions } from '../auth/sessions';
 import { SignIn } from '../auth/sign-in';
+import { SettingValues } from '../settings/values';
 
 export type StaffActor = Extract<Actor, { kind: 'staff' }>;
 /** With a code of the lock screen, a session idle for thirty minutes is locked, not closed: still open until its twelve hours. */
@@ -40,6 +46,7 @@ export class AccountService {
     @Inject(PASSWORDS) private readonly passwords: Passwords,
     @Inject(Audit) private readonly audit: Audit,
     @Inject(Locks) private readonly locks: Locks,
+    @Inject(CONFIG) private readonly config: Config,
   ) {}
 
   async data(actor: StaffActor): Promise<AccountData> {
@@ -52,6 +59,7 @@ export class AccountService {
           lastName: true,
           email: true,
           role: true,
+          extension: true,
           createdAt: true,
           passwordChangedAt: true,
           twoFactorRequired: true,
@@ -64,6 +72,7 @@ export class AccountService {
         },
       }),
       substitutes: await this.substitutes(tx, id),
+      settings: await SettingValues.read(tx),
       chosen: await tx.notificationPreference.findMany({ where: { userId: id }, select: { kind: true, inApp: true, email: true } }),
       mobiles: await tx.$queryRaw<{ user_id: string; mobile: string }[]>`SELECT * FROM app.personal_mobiles()`,
     }));
@@ -89,6 +98,7 @@ export class AccountService {
     const chosenFor = new Map(chosen.map(({ kind, inApp, email }) => [kind, { inApp, email }]));
     return {
       signature: [name(me), ROLE_LABELS[me.role], me.email],
+      signatureHtml: await this.signature(me, own.settings),
       absence: { substituteId: me.substituteId ?? '', from: day(me.absentFrom), to: day(me.absentUntil), autoReply: me.autoReply },
       substitutes: own.substitutes,
       passwordChangedOn: dayOf(me.passwordChangedAt ?? me.createdAt),
@@ -115,6 +125,18 @@ export class AccountService {
       personalMobile: phoneText(own.mobiles.find((row) => row.user_id === id)?.mobile),
       unlockCode: { set: proofs.unlockCode !== null, since: proofs.unlockCode ? dayOf(proofs.unlockCode) : null },
     };
+  }
+
+  /** As their messages carry it; nothing while the firm has not typed its telephone or its address. */
+  private async signature(me: StaffSender, settings: SettingValues): Promise<string | null> {
+    let firm: EmailConfig;
+    try {
+      firm = emailConfigOf(settings, this.config);
+    } catch {
+      return null;
+    }
+    if ([firm.phone, firm.firm_address].some((value) => PLACEHOLDER.test(value))) return null;
+    return renderSignature(signatoryOf(me), firm);
   }
 
   // ---------------------------------------------------------------- Profile, in the transaction of the request

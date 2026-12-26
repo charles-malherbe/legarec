@@ -19,6 +19,8 @@ export const NOTIFICATION_KINDS = [
 export const notificationPreference = z.object({ id: z.string(), label: z.string(), detail: z.string(), inApp: z.boolean(), email: z.boolean() });
 export const accountData = z.object({
   signature: z.array(z.string()),
+  /** The same as the e-mails carry it, with its emblem and its colours; null while a value of the firm is missing (26/12/2026). */
+  signatureHtml: z.string().nullable().optional(),
   absence: z.object({ substituteId: z.string(), from: z.string(), to: z.string(), autoReply: z.boolean() }),
   substitutes: z.array(z.object({ id: z.string(), name: z.string() })),
   passwordChangedOn: z.string(),
