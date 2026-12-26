@@ -53,7 +53,7 @@ export function AiSection({ blocks, form }: { blocks: Block[]; form: SectionForm
 
 /** Leads to Paramètres techniques, for whoever may open them. */
 function Technical({ label }: { label: string }) {
-  return canAccessTechnicalSettings(useUser()) ? <Button look="link" icon="sliders" label={label} onPress={() => open(ASSISTANT)} /> : null;
+  return canAccessTechnicalSettings(useUser()) ? <Button look="link" label={label} onPress={() => open(ASSISTANT)} /> : null;
 }
 
 /** The state of the service, its provider and what the month has cost are kept by the API to the Director and the Developer. */

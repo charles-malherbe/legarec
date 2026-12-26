@@ -67,11 +67,11 @@ function Plan({ plan, onRevise }: { plan: PaymentPlan; onRevise: () => void }) {
         <>
           {plan.state === 'WAITING_DEBTOR' && <Button look="secondary" label="Prévenir le débiteur" onPress={() => notify(plan)} />}
           {remindable(plan) && <Button look="secondary" label="Envoyer un rappel" onPress={() => remind(plan)} />}
-          <Button look="secondary" icon="edit" label="Modifier le plan" onPress={onRevise} />
+          <Button look="secondary" label="Modifier le plan" onPress={onRevise} />
           {!plan.canDelete && <Button look="danger" label="Annuler le plan" onPress={() => cancel(plan)} />}
         </>
       )}
-      {plan.canDelete && <Button look="danger" icon="trash" label="Supprimer l’échéancier" onPress={() => discard(plan)} />}
+      {plan.canDelete && <Button look="danger" label="Supprimer l’échéancier" onPress={() => discard(plan)} />}
     </Card>
   );
 }

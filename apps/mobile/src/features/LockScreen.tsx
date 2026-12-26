@@ -79,7 +79,7 @@ export function LockScreen({ locked }: { locked: LockedSession }) {
         autoComplete="off"
         maxLength={UNLOCK_CODE_LENGTH}
       />
-      {finger && <Button look="secondary" icon="finger" label="Empreinte ou visage" busy={busy} onPress={() => void byFinger()} />}
+      {finger && <Button look="secondary" label="Empreinte ou visage" busy={busy} onPress={() => void byFinger()} />}
       {finger === false && biometrics.available() && (
         <Toggle label="Utiliser l’empreinte ou le visage la prochaine fois" value={wanted} onChange={setWanted} disabled={busy} />
       )}

@@ -74,13 +74,7 @@ export function ReportComment({ creditor, period }: { creditor: string; period: 
           {last ? FAILURES[last.outcome] : 'L’IA rédige une proposition à partir des seuls montants, nombres et taux : aucun nom n’est envoyé.'}
         </Txt>
       )}
-      <Button
-        look="secondary"
-        icon="sparkle"
-        label={last ? 'Proposer un autre commentaire' : 'Proposer un commentaire'}
-        busy={waiting || busy}
-        onPress={() => void ask()}
-      />
+      <Button look="secondary" label={last ? 'Proposer un autre commentaire' : 'Proposer un commentaire'} busy={waiting || busy} onPress={() => void ask()} />
     </Card>
   );
 }

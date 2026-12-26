@@ -67,7 +67,7 @@ export default function Reminders() {
                   {todays.filter((item) => item.automatic).length}, faites : {todays.filter((item) => item.done).length}
                 </Txt>
               )}
-              <Button icon="plus" label="Planifier une relance" disabled={!data} onPress={() => setPlanning(true)} />
+              <Button label="Planifier une relance" disabled={!data} onPress={() => setPlanning(true)} />
               <SearchField value={query} onChange={setQuery} placeholder="Débiteur, créancier, objet…" />
             </View>
             <Chips<Period>

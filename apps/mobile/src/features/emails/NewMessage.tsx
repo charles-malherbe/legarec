@@ -237,7 +237,7 @@ export function NewMessage(props: { sender: Sender; templates: MessageTemplate[]
             }}
           />
         )}
-        <Button icon="send" label="Envoyer" disabled={quota.left <= 0} onPress={send} />
+        <Button label="Envoyer" disabled={quota.left <= 0} onPress={send} />
         {/* A draft keeps no attachment: the document is sent at once, or again from Facturation. */}
         {!attachment && (
           <Button look="secondary" label="Enregistrer le brouillon" busy={busy} disabled={!text.trim() && !subject.trim()} onPress={() => void save()} />

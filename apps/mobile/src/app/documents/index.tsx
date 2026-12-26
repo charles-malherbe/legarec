@@ -101,14 +101,8 @@ export default function Documents() {
             <View style={{ paddingHorizontal: 16, gap: 10 }}>
               <SearchField value={query} onChange={(value) => narrow(() => setQuery(value))} placeholder="Nom, débiteur, n° de facture…" />
               <View style={css.wrap}>
-                <Button
-                  look="secondary"
-                  icon="settings"
-                  label={active ? `Filtres · ${active}` : 'Filtres'}
-                  style={css.grow}
-                  onPress={() => setPanel('filters')}
-                />
-                <Button look="secondary" icon="more" label="Actions" busy={imports.sending} style={css.grow} onPress={() => setPanel('more')} />
+                <Button look="secondary" label={active ? `Filtres · ${active}` : 'Filtres'} style={css.grow} onPress={() => setPanel('filters')} />
+                <Button look="secondary" label="Actions" busy={imports.sending} style={css.grow} onPress={() => setPanel('more')} />
               </View>
             </View>
             <Chips
@@ -154,12 +148,11 @@ export default function Documents() {
       )}
       {panel === 'more' && (
         <Sheet title="Documents" onClose={() => setPanel(null)}>
-          <Button icon="edit" label="Nouveau courrier" onPress={() => leave('/documents/rediger')} />
-          <Button look="secondary" icon="mail" label="Suivi des courriers" onPress={() => leave('/documents/courriers')} />
-          <Button look="secondary" icon="camera" label="Ajouter un document à un dossier" onPress={() => leave('/documents/ajouter')} />
+          <Button label="Nouveau courrier" onPress={() => leave('/documents/rediger')} />
+          <Button look="secondary" label="Suivi des courriers" onPress={() => leave('/documents/courriers')} />
+          <Button look="secondary" label="Ajouter un document à un dossier" onPress={() => leave('/documents/ajouter')} />
           <Button
             look="secondary"
-            icon="upload"
             label="Importer des fichiers"
             hint="PDF, Word, images, 25 Mo au plus"
             onPress={() => {
@@ -170,7 +163,6 @@ export default function Documents() {
           {groups && (
             <Button
               look="secondary"
-              icon="check"
               label="Sélectionner des documents"
               onPress={() => {
                 setPanel(null);
@@ -178,14 +170,13 @@ export default function Documents() {
               }}
             />
           )}
-          {trashes && <Button look="secondary" icon="trash" label="Corbeille" onPress={() => leave('/documents/corbeille')} />}
+          {trashes && <Button look="secondary" label="Corbeille" onPress={() => leave('/documents/corbeille')} />}
         </Sheet>
       )}
       {panel === 'group' && (
         <Sheet title={counted(chosen.length, 'document')} onClose={() => setPanel(null)}>
           <Button
             look="secondary"
-            icon="users"
             label="Partager au créancier"
             onPress={() => {
               setPanel(null);
@@ -195,7 +186,6 @@ export default function Documents() {
           {chosen.some((item) => item.trash === 'ALLOWED') && (
             <Button
               look="danger"
-              icon="trash"
               label="Supprimer"
               onPress={() => {
                 setPanel(null);

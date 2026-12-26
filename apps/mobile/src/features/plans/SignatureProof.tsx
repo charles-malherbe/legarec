@@ -16,7 +16,7 @@ export function Signature({ planId, signature }: { planId: string; signature: No
       <Txt kind="small">
         Signé le {signedText(signature.signedAt)} par {signature.signer} · code par {signature.channel === 'SMS' ? 'SMS' : 'e-mail'}
       </Txt>
-      {open ? <Proof planId={planId} /> : <Button look="secondary" icon="shield" label="Vérifier la signature" onPress={() => setOpen(true)} />}
+      {open ? <Proof planId={planId} /> : <Button look="secondary" label="Vérifier la signature" onPress={() => setOpen(true)} />}
     </View>
   );
 }

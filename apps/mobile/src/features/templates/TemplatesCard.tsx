@@ -69,8 +69,8 @@ export function TemplatesCard() {
           Courriers, LRAR, e-mails et SMS de recouvrement, factures, devis et contrats du cabinet. Chaque modification est validée par le Directeur avant d’être
           utilisée.
         </Txt>
-        {edits && tab !== 'e-mails-transactionnels' && <Button look="secondary" icon="plus" label="Ajouter un modèle" onPress={() => setAdding(true)} />}
-        <Button look="link" icon="list" label="Liste des champs de fusion" onPress={() => open('/parametres/champs-de-fusion')} />
+        {edits && tab !== 'e-mails-transactionnels' && <Button look="secondary" label="Ajouter un modèle" onPress={() => setAdding(true)} />}
+        <Button look="link" label="Liste des champs de fusion" onPress={() => open('/parametres/champs-de-fusion')} />
       </Card>
       <View style={{ marginHorizontal: -16 }}>
         <Chips<Tab> label="Catégorie de modèles" value={tab} onChange={pick} choices={[...TABS]} />

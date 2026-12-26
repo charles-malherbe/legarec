@@ -190,7 +190,7 @@ function ToValidate(props: {
             .filter(Boolean)
             .join(' ')}
         </Txt>
-        {ready.length > 0 && <Button icon="check" label="Valider le lot" onPress={validate} />}
+        {ready.length > 0 && <Button label="Valider le lot" onPress={validate} />}
       </Card>
       {open && (
         <Sheet
@@ -220,7 +220,7 @@ function Clawbacks() {
     return (
       <Card title="Reprises">
         <Problem text="La liste des chèques impayés après reversement n’a pas pu être lue." />
-        <Button look="secondary" icon="refresh" label="Réessayer" onPress={() => void refetch()} />
+        <Button look="secondary" label="Réessayer" onPress={() => void refetch()} />
       </Card>
     );
   const items = data?.items ?? [];

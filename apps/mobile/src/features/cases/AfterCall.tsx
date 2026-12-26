@@ -45,12 +45,10 @@ export function AfterCall({ data, onClose, open }: { data: CaseDetail; onClose: 
   };
   return (
     <Sheet title="Noter l’appel ?" description={nameOf(data)} onClose={onClose}>
-      {listed && (
-        <Button icon="phone" label="Remplir la fiche d’appel" onPress={choose(() => router.push({ pathname: '/appels/[id]', params: { id: data.id } }))} />
-      )}
-      <Button look={listed ? 'secondary' : 'primary'} icon="note" label="Ajouter une note" onPress={choose(() => open('note'))} />
-      <Button look="secondary" icon="calendar" label="Proposer un échéancier" onPress={choose(() => open('plan'))} />
-      <Button look="secondary" icon="euro" label="Enregistrer un paiement" onPress={choose(() => open('payment'))} />
+      {listed && <Button label="Remplir la fiche d’appel" onPress={choose(() => router.push({ pathname: '/appels/[id]', params: { id: data.id } }))} />}
+      <Button look={listed ? 'secondary' : 'primary'} label="Ajouter une note" onPress={choose(() => open('note'))} />
+      <Button look="secondary" label="Proposer un échéancier" onPress={choose(() => open('plan'))} />
+      <Button look="secondary" label="Enregistrer un paiement" onPress={choose(() => open('payment'))} />
       <Button look="link" label="Rien à noter" onPress={onClose} />
     </Sheet>
   );

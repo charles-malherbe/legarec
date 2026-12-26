@@ -90,7 +90,7 @@ export function AuditTable({ table }: { table: SettingTable }) {
         <>
           <Lines table={table} rows={rows.slice(0, shown)} />
           {rows.length > shown && <Button look="secondary" label={`Afficher plus d’actions (${rows.length - shown})`} onPress={() => setShown(shown + STEP)} />}
-          <Button look="secondary" icon="download" label="Exporter (CSV)" onPress={() => void csv()} />
+          <Button look="secondary" label="Exporter (CSV)" onPress={() => void csv()} />
         </>
       )}
     </Card>

@@ -163,7 +163,7 @@ function Change({ file, managers }: { file: CreditorFile; managers: { id: string
             title="Cette fiche a changé"
             text={`${file.updatedBy ? fullName(file.updatedBy) : 'Quelqu’un'} l’a modifiée (${file.updatedAt.toLowerCase()}). Rechargez avant d’enregistrer : votre saisie reste à l’écran.`}
           />
-          <Button look="secondary" icon="refresh" label="Recharger" onPress={() => setBase(file)} />
+          <Button look="secondary" label="Recharger" onPress={() => setBase(file)} />
         </>
       )}
       {current && !current.hasContract && (

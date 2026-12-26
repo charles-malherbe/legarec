@@ -605,7 +605,7 @@ const STEPS = {
       async () => {
         await choose('Mon compte');
         await swipeTo('Préférences');
-        await see('Appeler avec');
+        await reveal('Appeler avec');
         picture('3cx-preference');
         await reveal('Ajouter le widget');
         picture('widget-propose');
@@ -643,6 +643,34 @@ const STEPS = {
         await home('dépôts à valider');
         await tap('dépôts à valider');
         await see('Dépôts à valider');
+      },
+    ],
+    [
+      // The letters of the phone enlarged, as many people set them: nothing is cut on the pages read most.
+      'grand-texte',
+      async () => {
+        shell('settings', 'put', 'system', 'font_scale', '1.3');
+        try {
+          await wait(2500);
+          start();
+          for (let tries = 0; tries < 5 && !shows('Débiteurs', 'Créanciers', 'Menu'); tries += 1) {
+            back();
+            await wait(800);
+          }
+          await tap('Accueil');
+          await see('Bonjour');
+          picture('grand-texte-accueil');
+          await tap('Débiteurs');
+          await see('Bâtiplus SAS');
+          picture('grand-texte-debiteurs');
+          await tap('Bâtiplus SAS');
+          await see('Enregistrer un paiement');
+          picture('grand-texte-fiche');
+        } finally {
+          shell('settings', 'put', 'system', 'font_scale', '1.0');
+          await wait(2500);
+          start();
+        }
       },
     ],
     [

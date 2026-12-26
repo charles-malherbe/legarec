@@ -90,7 +90,6 @@ function ContactActions(props: { caseId: string; contact: Contact; dial: (phone:
   return (
     <Sheet title={written(contact)} description={contact.label} busy={busy} onClose={onClose}>
       <Button
-        icon={phone ? 'phone' : 'mail'}
         label={phone ? 'Appeler' : 'Écrire avec l’application du téléphone'}
         disabled={busy}
         onPress={() => {

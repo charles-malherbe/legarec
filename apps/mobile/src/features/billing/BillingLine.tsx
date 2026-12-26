@@ -70,8 +70,8 @@ export function DraftSheet({ row, onClose }: { row: BillingRow; onClose: () => v
       onClose={onClose}
       foot={
         <>
-          <Button icon="edit" label="Reprendre" onPress={resume} />
-          <Button look="danger" icon="trash" label="Supprimer" onPress={remove} />
+          <Button label="Reprendre" onPress={resume} />
+          <Button look="danger" label="Supprimer" onPress={remove} />
         </>
       }
     >

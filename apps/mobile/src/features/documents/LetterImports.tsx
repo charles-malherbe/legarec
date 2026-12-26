@@ -86,7 +86,7 @@ export function LetterImports({ onClose }: { onClose: () => void }) {
         <>
           {state && <Notice {...state} />}
           <DateField label="Importer depuis le" value={since} min={LETTER_IMPORT_FIRST_DAY} max={today} onChange={setSince} />
-          <Button look="secondary" icon="download" label="Importer…" disabled={running} onPress={ask} />
+          <Button look="secondary" label="Importer…" disabled={running} onPress={ask} />
           <Txt kind="heading">Courriers importés à rattacher ({data.total})</Txt>
           <Txt kind="small">Rattachez chacun au dossier de son destinataire, ou ignorez-le. Un courrier rattaché ne vaut pas premier courrier.</Txt>
           {data.items.map((one) => (

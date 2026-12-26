@@ -269,17 +269,11 @@ export function DocumentForm(props: { data: BillingData; type: BillingType; copy
                 label={`Total HT, ligne ${index + 1}`}
                 value={money(Math.round((read.lines[index]?.quantity ?? 0) * (read.lines[index]?.unitPrice ?? 0)))}
               />
-              <Button
-                look="link"
-                icon="trash"
-                label={`Supprimer la ligne ${index + 1}`}
-                onPress={() => edit(setLines)(lines.filter((_, position) => position !== index))}
-              />
+              <Button look="link" label={`Supprimer la ligne ${index + 1}`} onPress={() => edit(setLines)(lines.filter((_, position) => position !== index))} />
             </View>
           ))}
           <Button
             look="secondary"
-            icon="plus"
             label="Ajouter une ligne"
             onPress={() => edit(setLines)([...lines, { label: 'Nouvelle ligne', quantity: '1', unitPrice: '0' }])}
           />
@@ -293,7 +287,7 @@ export function DocumentForm(props: { data: BillingData; type: BillingType; copy
           <Fact label={quote ? 'Valable jusqu’au' : 'Échéance'} value={formatDate(dueOn)} />
         </Card>
       )}
-      <Txt kind="small">Le document se relit en PDF une fois émis ; l’aperçu au fil de la saisie est sur l’espace web.</Txt>
+      <Txt kind="small">Le document se relit en PDF une fois émis ; l’aperçu au fil de la saisie est dans l’application web.</Txt>
     </FormPage>
   );
 }

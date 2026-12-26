@@ -45,7 +45,7 @@ export function CampaignSheet({ current, onChoose, onClose }: { current: string 
       title="Changer de campagne"
       description="Les dossiers de la campagne suivent, dans la file, les appels du jour."
       onClose={onClose}
-      foot={data?.canManage && <Button look="secondary" icon="plus" label="Nouvelle campagne" onPress={() => setCreating(true)} />}
+      foot={data?.canManage && <Button look="secondary" label="Nouvelle campagne" onPress={() => setCreating(true)} />}
     >
       {isPending ? (
         <Loading />
@@ -68,14 +68,7 @@ export function CampaignSheet({ current, onChoose, onClose }: { current: string 
                 onPress={() => onChoose(item.id)}
               />
               {data.canManage && (
-                <Button
-                  look="link"
-                  icon="archive"
-                  label="Archiver"
-                  spoken={`Archiver la campagne ${item.name}`}
-                  disabled={busy}
-                  onPress={() => void archive(item)}
-                />
+                <Button look="link" label="Archiver" spoken={`Archiver la campagne ${item.name}`} disabled={busy} onPress={() => void archive(item)} />
               )}
             </View>
           ))}

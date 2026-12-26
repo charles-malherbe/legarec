@@ -38,7 +38,6 @@ export default function MergeFields() {
         <BlockView block={{ kind: 'list', items: [...WRITING_RULES] }} />
         <Button
           look="secondary"
-          icon="download"
           label="Télécharger la liste (.txt)"
           onPress={() => void shareFile('champs-de-fusion.txt', 'text/plain', `\uFEFF${mergeFieldsText()}`)}
         />

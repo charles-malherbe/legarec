@@ -82,9 +82,8 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
                   {!request.taken && (
                     <Button
                       look="secondary"
-                      icon="external"
-                      label="Créer la boîte dans l’espace web"
-                      spoken={`Créer la boîte dans l’espace web : ${request.local}@legarec.fr`}
+                      label="Créer la boîte dans l’application web"
+                      spoken={`Créer la boîte dans l’application web : ${request.local}@legarec.fr`}
                       onPress={onWeb}
                     />
                   )}
@@ -97,7 +96,7 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
       )}
       <Card title="Boîtes e-mail">
         <Txt kind="small">Boîtes OVH MX Plan du domaine legarec.fr. Toute action est inscrite à l’historique.</Txt>
-        {canEdit && <Button look="secondary" icon="external" label="Créer une boîte dans l’espace web" onPress={onWeb} />}
+        {canEdit && <Button look="secondary" label="Créer une boîte dans l’application web" onPress={onWeb} />}
         <View>
           {items.map((item, index) => (
             <Row
@@ -256,7 +255,7 @@ function Manage({ item, canEdit, onClose }: { item: Mailbox; canEdit: boolean; o
         }
       />
       <Meter label="Espace utilisé" value={`${share} %`} percent={share} detail={`${size(item.usedMb)} sur ${size(item.sizeMb)}`} tone={spaceTone(share)} />
-      {acts && !item.protected && <Button look="secondary" icon="external" label="Changer le mot de passe dans l’espace web" onPress={onWeb} />}
+      {acts && !item.protected && <Button look="secondary" label="Changer le mot de passe dans l’application web" onPress={onWeb} />}
       <Txt kind="heading">Redirections</Txt>
       {item.redirections.length === 0 && <Txt color="text-2">Aucune redirection : les messages restent dans la boîte.</Txt>}
       {item.redirections.map((entry) => (
@@ -332,7 +331,7 @@ function Manage({ item, canEdit, onClose }: { item: Mailbox; canEdit: boolean; o
         <>
           <Txt kind="heading">Départ du collaborateur</Txt>
           <Txt color="text-2">Trois étapes, chacune confirmée. Le compte se désactive ensuite depuis Équipe.</Txt>
-          <Button look="secondary" icon="external" label="Suivre les étapes dans l’espace web" onPress={onWeb} />
+          <Button look="secondary" label="Suivre les étapes dans l’application web" onPress={onWeb} />
         </>
       )}
       {acts && !item.protected && (

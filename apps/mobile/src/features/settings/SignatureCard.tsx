@@ -146,8 +146,8 @@ export function SignatureCard() {
           {own.latest && <Notice tone={own.latest.status === 'PENDING' ? 'info' : 'warning'} text={LATEST[own.latest.status]} />}
           <Txt kind="small">PNG ou JPEG · 2 Mo max. Signature sur fond blanc, bien cadrée. Une seule pour tous les Directeurs.</Txt>
           {!!problem && <Problem text={problem} />}
-          <Button look="secondary" icon="upload" label={own.shown ? 'Remplacer l’image' : 'Déposer l’image'} onPress={() => void put()} />
-          {own.shown && <Button look="link" icon="trash" label="Retirer" spoken="Retirer la signature du cabinet" onPress={withdraw} />}
+          <Button look="secondary" label={own.shown ? 'Remplacer l’image' : 'Déposer l’image'} onPress={() => void put()} />
+          {own.shown && <Button look="link" label="Retirer" spoken="Retirer la signature du cabinet" onPress={withdraw} />}
         </>
       )}
     </Card>

@@ -75,7 +75,7 @@ export function SmsComposer({ thread, portalLink, stopNotice }: { thread: SmsThr
         {!!blank && <Problem text={`Remplacez ${blank} avant l’envoi.`} />}
       </View>
       {capped !== null && <ContactCap what="Ce SMS" details={detailsOf(capped)} onOverride={(reason) => post(capped, reason)} />}
-      <Button icon="send" label="Envoyer" disabled={!draft.trim() || !!blank} onPress={send} />
+      <Button label="Envoyer" disabled={!draft.trim() || !!blank} onPress={send} />
     </Card>
   );
 }

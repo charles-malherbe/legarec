@@ -49,9 +49,9 @@ export function CallsWithCard() {
         <Notice tone="warning" text="3CX n’est pas installé sur ce téléphone. Installez-le, puis connectez-y votre poste." />
       )}
       {there ? (
-        <Button look="secondary" icon="external" label="Ouvrir 3CX" onPress={() => void openTcx()} />
+        <Button look="secondary" label="Ouvrir 3CX" onPress={() => void openTcx()} />
       ) : (
-        <Button look="secondary" icon="external" label="Installer 3CX" onPress={() => void installTcx()} />
+        <Button look="secondary" label="Installer 3CX" onPress={() => void installTcx()} />
       )}
     </Card>
   );

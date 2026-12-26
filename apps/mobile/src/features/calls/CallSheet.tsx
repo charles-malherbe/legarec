@@ -150,7 +150,7 @@ export function CallSheet({ target }: { target: CallTarget }) {
         onChange={(recap) => set({ recap })}
       />
       {!!failed && <Problem text={failed} />}
-      <Button label="Enregistrer la fiche" icon="check" busy={busy} onPress={() => void save()} />
+      <Button label="Enregistrer la fiche" busy={busy} onPress={() => void save()} />
     </Card>
   );
 }

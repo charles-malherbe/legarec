@@ -50,13 +50,7 @@ function Help({ target }: { target: CallTarget }) {
   const [open, setOpen] = useState<'script' | 'invoices' | 'history' | null>(null);
   const part = (id: NonNullable<typeof open>, title: string, lines: { key: string; title: string; text: string }[]) => (
     <Card>
-      <Button
-        look="link"
-        icon={open === id ? 'minus' : 'plus'}
-        label={title}
-        spoken={`${title}, ${open === id ? 'affiché' : 'masqué'}`}
-        onPress={() => setOpen(open === id ? null : id)}
-      />
+      <Button look="link" label={`${title} · ${open === id ? 'Masquer' : 'Afficher'}`} onPress={() => setOpen(open === id ? null : id)} />
       {open === id &&
         (lines.length ? (
           lines.map((line) => (

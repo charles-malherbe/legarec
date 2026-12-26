@@ -91,7 +91,7 @@ function Batch() {
         <Fact label="Paiements jusqu’au" value={formatDate(data.until)} />
         <Fact label="Validé par" value={data.validatedBy} />
         <Fact strong label={counted(data.transfers, 'virement')} value={formatExact(data.total)} />
-        {!paid && <Button icon="check" label="Marquer comme versés" onPress={markPaid} />}
+        {!paid && <Button label="Marquer comme versés" onPress={markPaid} />}
       </Card>
       <Card title="Créanciers">
         <Shortened
@@ -110,7 +110,6 @@ function Batch() {
                 {index >= 0 && (
                   <Button
                     look="secondary"
-                    icon="file"
                     label="Relevé en PDF"
                     spoken={`Relevé en PDF : reversement de ${companyName(open.creditor)}`}
                     busy={pending === open.creditorId}
@@ -118,13 +117,7 @@ function Batch() {
                   />
                 )}
                 {!!open.invoice && (
-                  <Button
-                    look="secondary"
-                    icon="edit"
-                    label="Préparer l’avoir"
-                    spoken={`Préparer l’avoir sur ${open.invoice}`}
-                    onPress={() => creditNote(open)}
-                  />
+                  <Button look="secondary" label="Préparer l’avoir" spoken={`Préparer l’avoir sur ${open.invoice}`} onPress={() => creditNote(open)} />
                 )}
               </>
             )

@@ -25,7 +25,7 @@ export function Dialler() {
           setNumber(next);
         }}
       />
-      <Button icon="phone" label="Appeler" onPress={dial} />
+      <Button label="Appeler" onPress={dial} />
       <Txt kind="small">Cet appel n’est noté dans aucun dossier. Pour garder une trace, utilisez « Ajouter une note » sur la page du débiteur.</Txt>
     </Card>
   );

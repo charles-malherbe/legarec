@@ -41,7 +41,7 @@ export function Members({ sections }: { sections: ReactNode }) {
       ) : (
         <>
           <Stats items={memberFigures(members)} />
-          {data.canInvite && <Button icon="plus" label="Créer un compte" onPress={() => router.push('/equipe/nouveau')} />}
+          {data.canInvite && <Button label="Créer un compte" onPress={() => router.push('/equipe/nouveau')} />}
           <SearchField value={query} onChange={setQuery} placeholder="Collaborateur, e-mail, identifiant…" />
           <Card title="Collaborateurs">
             <Txt kind="small">Rôle unique : Responsable du recouvrement</Txt>

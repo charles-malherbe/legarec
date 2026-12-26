@@ -49,9 +49,9 @@ export function CaseActions(props: { data: CaseDetail; phone: string | undefined
   ];
   return (
     <>
-      {!!phone && <Button icon="phone" label={`Appeler le ${formatPhone(phone)}`} onPress={() => dial(phone)} />}
-      <Button look="secondary" icon="euro" label="Enregistrer un paiement" onPress={() => open('payment')} />
-      <Button look="secondary" icon="more" label="Autres actions" onPress={() => setListed(true)} />
+      {!!phone && <Button label={`Appeler le ${formatPhone(phone)}`} onPress={() => dial(phone)} />}
+      <Button look="secondary" label="Enregistrer un paiement" onPress={() => open('payment')} />
+      <Button look="secondary" label="Autres actions" onPress={() => setListed(true)} />
       {listed && (
         <Sheet title="Actions du dossier" onClose={() => setListed(false)}>
           <View>

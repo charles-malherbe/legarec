@@ -63,12 +63,12 @@ export default function Calls() {
                   <Notice
                     tone="info"
                     title="Téléphonie simulée"
-                    text="La téléphonie est en mode « Simulé » (Paramètres techniques › Téléphonie) : la file d’appels n’est pas tenue. L’espace web n’en montre que des exemples."
+                    text="La téléphonie est en mode « Simulé » (Paramètres techniques › Téléphonie) : la file d’appels n’est pas tenue. L’application web n’en montre que des exemples."
                   />
                 )}
                 <View style={css.wrap}>
                   <Button look="secondary" label="Changer de campagne" onPress={() => setChoosing(true)} />
-                  {tcx && <Button look="secondary" icon="external" label="Ouvrir 3CX" onPress={() => void openTcx()} />}
+                  {tcx && <Button look="secondary" label="Ouvrir 3CX" onPress={() => void openTcx()} />}
                 </View>
                 {!!data.campaignId && <Button look="link" label="Revenir aux appels du jour" onPress={() => setCampaign(null)} />}
                 {!data.demo && targets.length === 0 && <Dialler />}
@@ -126,7 +126,7 @@ function CallLine({ target, campaign }: { target: CallTarget; campaign: string |
         phone && !done
           ? {
               label: 'Appeler',
-              icon: 'phone',
+
               onPress: () => {
                 open();
                 void call(phone);

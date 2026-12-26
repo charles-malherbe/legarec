@@ -74,7 +74,7 @@ export function Connection({ data }: { data: Bank }) {
       {current?.status === 'PENDING' && current.link && (
         <>
           <Notice tone="info" title="Accord de la banque attendu" text="Le Directeur donne son accord sur la page de la banque, puis revient ici." />
-          <Button look="secondary" icon="external" label="Ouvrir la page de la banque" onPress={() => void Linking.openURL(current.link!)} />
+          <Button look="secondary" label="Ouvrir la page de la banque" onPress={() => void Linking.openURL(current.link!)} />
         </>
       )}
       {current?.status === 'ACTIVE' && (
@@ -89,7 +89,7 @@ export function Connection({ data }: { data: Bank }) {
       {live ? (
         <>
           {data.matching !== 'OFF' && current.status === 'ACTIVE' && (
-            <Button look="secondary" icon="refresh" label="Synchroniser maintenant" busy={busy} onPress={() => void sync()} />
+            <Button look="secondary" label="Synchroniser maintenant" busy={busy} onPress={() => void sync()} />
           )}
           <Button look="danger" label="Déconnecter" onPress={() => disconnect(current.id, current.institution)} />
         </>
@@ -160,7 +160,6 @@ export function ReconciliationExport() {
       <DateField label="Au" value={to} error={problem} onChange={setTo} />
       <Button
         look="secondary"
-        icon="download"
         label="Exporter le rapprochement"
         disabled={!from || !to || !!problem}
         busy={exporting}

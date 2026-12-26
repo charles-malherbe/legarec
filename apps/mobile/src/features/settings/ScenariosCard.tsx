@@ -51,7 +51,7 @@ export function ScenariosCard() {
           Chaque mandat et chaque dossier suit un scénario : ses étapes s’affichent sur la fiche du dossier, comptées depuis l’échéance de la plus ancienne
           facture impayée. Aucune étape ne part toute seule, et aucune relance avant le premier courrier du dossier, toujours une lettre recommandée.
         </Txt>
-        {data.canEdit && !full && <Button look="secondary" icon="plus" label="Nouveau scénario" onPress={() => setDraft(draftOf(null))} />}
+        {data.canEdit && !full && <Button look="secondary" label="Nouveau scénario" onPress={() => setDraft(draftOf(null))} />}
       </Card>
       {data.items.map((item) => (
         <Card key={item.id} title={item.name}>
@@ -199,19 +199,13 @@ function Editor({ start, onClose }: { start: ScenarioDraft; onClose: () => void 
             />
             <Toggle label={`Étape ${number} active`} value={step.active} onChange={(active) => setStep(step.key, { active })} />
             {draft.steps.length > 1 && (
-              <Button
-                look="link"
-                icon="trash"
-                label={`Retirer l’étape ${number}`}
-                onPress={() => set({ steps: draft.steps.filter((other) => other.key !== step.key) })}
-              />
+              <Button look="link" label={`Retirer l’étape ${number}`} onPress={() => set({ steps: draft.steps.filter((other) => other.key !== step.key) })} />
             )}
           </Card>
         );
       })}
       <Button
         look="secondary"
-        icon="plus"
         label="Ajouter une étape"
         disabled={draft.steps.length >= SCENARIO_STEPS_MAX}
         onPress={() => set({ steps: [...draft.steps, stepOf()] })}

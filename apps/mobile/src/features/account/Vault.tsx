@@ -43,7 +43,7 @@ export function Vault() {
       {full ? (
         <Notice tone="warning" text={`Votre coffre est plein : ${VAULT_ENTRIES_MAX} accès au plus. Supprimez ceux qui ne servent plus.`} />
       ) : (
-        <Button icon="plus" label="Ajouter un accès" onPress={() => setForm({ id: null, value: EMPTY })} />
+        <Button label="Ajouter un accès" onPress={() => setForm({ id: null, value: EMPTY })} />
       )}
       {data.items.length > 0 && <SearchField value={query} onChange={setQuery} placeholder="Rechercher un site ou un identifiant" />}
       {rows.length > 0 ? (
@@ -152,8 +152,8 @@ function Access({ entry, onClose, onEdit }: { entry: VaultEntry; onClose: () => 
       onClose={onClose}
       foot={
         <>
-          <Button look="secondary" icon="edit" label="Modifier" busy={busy === 'edit'} disabled={busy !== null} onPress={() => void reveal('edit', onEdit)} />
-          <Button look="danger" icon="trash" label="Supprimer" disabled={busy !== null} onPress={remove} />
+          <Button look="secondary" label="Modifier" busy={busy === 'edit'} disabled={busy !== null} onPress={() => void reveal('edit', onEdit)} />
+          <Button look="danger" label="Supprimer" disabled={busy !== null} onPress={remove} />
         </>
       }
     >
@@ -177,16 +177,11 @@ function Access({ entry, onClose, onEdit }: { entry: VaultEntry; onClose: () => 
             <Txt kind="strong" selectable={visible}>
               {visible ? secret.password : '••••••••••••'}
             </Txt>
-            <Button
-              look="secondary"
-              icon={visible ? 'eyeOff' : 'eye'}
-              label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-              onPress={() => setVisible(!visible)}
-            />
+            <Button look="secondary" label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} onPress={() => setVisible(!visible)} />
             <Button label="Copier le mot de passe" onPress={() => void copy(secret.password, 'Mot de passe copié.', true)} />
           </>
         ) : (
-          <Button icon="key" label="Voir le mot de passe" busy={busy === 'see'} disabled={busy !== null} onPress={() => void reveal('see', setSecret)} />
+          <Button label="Voir le mot de passe" busy={busy === 'see'} disabled={busy !== null} onPress={() => void reveal('see', setSecret)} />
         )}
       </View>
       {!!secret?.note && (
@@ -207,7 +202,6 @@ function Access({ entry, onClose, onEdit }: { entry: VaultEntry; onClose: () => 
       {!!entry.site && problem !== GONE && (
         <Button
           look="secondary"
-          icon="external"
           label="Ouvrir le site"
           spoken={`Ouvrir le site ${hostOf(entry.site)}`}
           onPress={() => void Linking.openURL(entry.site).catch(() => setProblem('Aucune application de ce téléphone n’ouvre cette adresse.'))}
@@ -289,7 +283,7 @@ function AccessForm({ id, initial, onClose }: { id: string | null; initial: Vaul
         error={errors.password}
         onChangeText={set('password')}
       />
-      <Button look="secondary" icon="refresh" label="Générer un mot de passe" onPress={() => set('password')(generatePassword())} />
+      <Button look="secondary" label="Générer un mot de passe" onPress={() => set('password')(generatePassword())} />
       <Field label="Note (facultatif)" multiline value={value.note} error={errors.note} onChangeText={set('note')} />
     </Sheet>
   );

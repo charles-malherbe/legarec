@@ -18,8 +18,7 @@ export function Sirene({ number, onUse }: { number: string; onUse: (record: Comp
     setFound({ number: typed, record });
     setAsking(false);
   };
-  if (found?.number !== typed)
-    return <Button look="secondary" icon="search" label="Chercher dans le répertoire Sirene" busy={asking} onPress={() => void ask()} />;
+  if (found?.number !== typed) return <Button look="secondary" label="Chercher dans le répertoire Sirene" busy={asking} onPress={() => void ask()} />;
   const { record } = found;
   if (!record)
     return <Notice tone="warning" text="Aucune entreprise trouvée pour ce numéro dans le répertoire Sirene : vérifiez-le, ou saisissez la fiche à la main." />;

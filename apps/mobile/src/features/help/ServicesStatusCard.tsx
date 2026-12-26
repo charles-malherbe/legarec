@@ -70,7 +70,7 @@ export function ServicesStatusCard() {
               })}
             </View>
           ))}
-          <Button look="link" icon="refresh" label="Actualiser" busy={isFetching} onPress={again} />
+          <Button look="link" label="Actualiser" busy={isFetching} onPress={again} />
         </>
       )}
     </Card>

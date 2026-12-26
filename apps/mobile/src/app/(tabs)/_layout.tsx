@@ -75,5 +75,5 @@ export default function TabsLayout() {
 const css = StyleSheet.create({
   pill: { width: 60, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 3, right: 13, width: 12, height: 12, borderRadius: 6, borderWidth: 2 },
-  name: { fontSize: 12, lineHeight: 16, marginTop: 3 },
+  name: { fontSize: 12.5, lineHeight: 16, marginTop: 3 },
 });

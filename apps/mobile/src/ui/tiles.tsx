@@ -4,7 +4,7 @@ import { open } from '../lib/open';
 import type { Color } from './colors';
 import type { IconName } from './icons';
 import { css, Icon, Txt } from './kit';
-import { toneColors, useColors, type Tone } from './theme';
+import { toneColors, useBigText, useColors, type Tone } from './theme';
 
 /** An icon on a soft disc: the mark of a line or of a tile. */
 export function Disc({ icon, tone = 'marine', size = 40 }: { icon: IconName; tone?: Tone; size?: number }) {
@@ -60,13 +60,16 @@ export const Tiles = ({ items, compact = false }: { items: MenuItem[]; compact?:
 );
 
 /** « Contentieux » with its icon and its count: narrower, a tile takes the whole row rather than cut a word. */
-const LONGEST_WORD = 157;
+const LONGEST_WORD = 163;
 function Tile({ item, compact }: { item: MenuItem; compact: boolean }) {
   const { fontScale } = useWindowDimensions();
+  const big = useBigText();
   const colors = useColors();
   const mark = item.count ? <Counter value={item.count} action={item.action} /> : item.outside && <Icon name="external" size={16} color="text-3" />;
   return (
-    <View style={[local.tile, compact && { minWidth: LONGEST_WORD * fontScale }, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View
+      style={[local.tile, compact ? { minWidth: LONGEST_WORD * fontScale } : big && css.whole, { backgroundColor: colors.surface, borderColor: colors.border }]}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={spoken(item)}

@@ -61,7 +61,7 @@ export function PhoneNotices() {
       {state === 'BLOCKED' && (
         <>
           <Txt color="text-2">Les réglages du téléphone bloquent les notifications de Legarec.</Txt>
-          <Button look="secondary" icon="settings" label="Ouvrir les réglages" onPress={() => void Linking.openSettings()} />
+          <Button look="secondary" label="Ouvrir les réglages" onPress={() => void Linking.openSettings()} />
         </>
       )}
     </Card>
@@ -74,7 +74,7 @@ export function PhoneNoticesOffer() {
   return (
     <Card title="Être prévenu sur ce téléphone">
       <Txt color="text-2">{NEUTRAL} Vous pourrez les arrêter dans Mon compte.</Txt>
-      <Button icon="bell" label="Activer les notifications" busy={busy} onPress={turnOn} />
+      <Button label="Activer les notifications" busy={busy} onPress={turnOn} />
       <Button look="link" label="Plus tard" disabled={busy} onPress={decline} />
     </Card>
   );

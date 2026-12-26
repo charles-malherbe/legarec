@@ -16,7 +16,7 @@ import {
 import { troubleOf } from '../lib/client';
 import type { Color } from './colors';
 import { ICONS, type IconName } from './icons';
-import { toneColors, useColors, type Tone } from './theme';
+import { toneColors, useBigText, useColors, type Tone } from './theme';
 
 /** The smallest thing a finger presses, on both systems. */
 const TARGET = 48;
@@ -27,14 +27,15 @@ export function Icon({ name, size = 22, color = 'text-2' }: { name: IconName; si
   return <Drawing size={size} color={colors[color]} strokeWidth={1.8} />;
 }
 
+/** Sizes raised by a point on 26/12/2026: 16 to read, never below 14 but in the bar at the bottom. */
 const KINDS = {
   title: { fontSize: 24, lineHeight: 30, fontWeight: '700' },
-  heading: { fontSize: 17, lineHeight: 23, fontWeight: '700' },
-  strong: { fontSize: 15, lineHeight: 21, fontWeight: '600' },
-  body: { fontSize: 15, lineHeight: 21, fontWeight: '400' },
-  small: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
-  label: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
-  figure: { fontSize: 22, lineHeight: 28, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  heading: { fontSize: 18, lineHeight: 24, fontWeight: '700' },
+  strong: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  body: { fontSize: 16, lineHeight: 23, fontWeight: '400' },
+  small: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
+  label: { fontSize: 14, lineHeight: 19, fontWeight: '600' },
+  figure: { fontSize: 23, lineHeight: 29, fontWeight: '700', fontVariant: ['tabular-nums'] },
 } satisfies Record<string, TextStyle>;
 interface TxtProps {
   kind?: keyof typeof KINDS;
@@ -91,10 +92,10 @@ export function Badge({ label, tone }: { label: string; tone: Tone }) {
 }
 
 type Look = 'primary' | 'secondary' | 'link' | 'dark' | 'danger';
+/** Its label alone, without an icon (request of the user, 26/12/2026). */
 export function Button(props: {
   label: string;
   onPress: () => void;
-  icon?: IconName;
   look?: Look;
   busy?: boolean;
   disabled?: boolean;
@@ -103,7 +104,7 @@ export function Button(props: {
   spoken?: string;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { label, onPress, icon, look = 'primary', busy = false, disabled = false, hint, spoken, style } = props;
+  const { label, onPress, look = 'primary', busy = false, disabled = false, hint, spoken, style } = props;
   const colors = useColors();
   const LOOKS = {
     primary: { bg: colors.marine, border: colors.marine, fg: 'on-primary' },
@@ -128,8 +129,8 @@ export function Button(props: {
         style,
       ]}
     >
-      {busy ? <ActivityIndicator size="small" color={colors[fg]} /> : icon && <Icon name={icon} size={20} color={fg} />}
-      <Txt kind="strong" color={fg}>
+      {busy && <ActivityIndicator size="small" color={colors[fg]} />}
+      <Txt kind="strong" color={fg} style={css.pressed}>
         {label}
       </Txt>
     </Pressable>
@@ -167,8 +168,9 @@ export interface Figure {
 }
 export function Stat({ label, value, sub, tone, trend }: Figure) {
   const colors = useColors();
+  const big = useBigText();
   return (
-    <View accessible style={[css.stat, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View accessible style={[css.stat, big && css.whole, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Txt kind="small">{label}</Txt>
       <Txt kind="figure" color={tone ? toneColors(tone).fg : 'text'} lines={1} style={css.fit}>
         {value}
@@ -413,7 +415,10 @@ export const css = StyleSheet.create({
   },
   row: { minHeight: TARGET, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   stat: { flexGrow: 1, flexBasis: '45%', borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 14, gap: 2 },
+  whole: { flexBasis: '100%' },
   fit: { flexShrink: 1 },
+  // A long label takes a second line rather than leave the button.
+  pressed: { flexShrink: 1, textAlign: 'center', paddingVertical: 6 },
   fact: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 16 },
   value: { flexShrink: 1, fontVariant: ['tabular-nums'] },
   chipsBox: { flexGrow: 0 },

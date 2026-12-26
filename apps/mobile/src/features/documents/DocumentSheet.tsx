@@ -38,7 +38,6 @@ export function DocumentSheet({ item, onClose }: { item: DocumentItem; onClose: 
       foot={
         item.state !== 'BLOCKED' && (
           <Button
-            icon="eye"
             label="Ouvrir"
             hint="Pour le lire, l’imprimer ou le partager"
             busy={files.busy === item.id}
@@ -66,7 +65,6 @@ export function DocumentSheet({ item, onClose }: { item: DocumentItem; onClose: 
       {item.caseId && (
         <Button
           look="secondary"
-          icon="folder"
           label="Voir le dossier"
           onPress={() => {
             onClose();
@@ -74,12 +72,12 @@ export function DocumentSheet({ item, onClose }: { item: DocumentItem; onClose: 
           }}
         />
       )}
-      {!item.caseId && item.state !== 'BLOCKED' && <Button look="secondary" icon="link" label="Rattacher à un dossier" onPress={() => setPanel('attach')} />}
-      {item.sealedOriginal && <Button look="secondary" icon="lock" label="Original avec code" onPress={() => files.openOriginal(item)} />}
-      {shareable && <Button look="secondary" icon="users" label="Partager au créancier" onPress={() => actions.share([item])} />}
-      {sendable && <Button look="secondary" icon="send" label="Envoyer au débiteur" onPress={() => actions.send(item, setRefusal)} />}
-      <Button look="secondary" icon="clock" label="Historique" onPress={() => setPanel('history')} />
-      {item.trash === 'ALLOWED' && <Button look="danger" icon="trash" label="Supprimer" onPress={() => actions.trash([item], onClose)} />}
+      {!item.caseId && item.state !== 'BLOCKED' && <Button look="secondary" label="Rattacher à un dossier" onPress={() => setPanel('attach')} />}
+      {item.sealedOriginal && <Button look="secondary" label="Original avec code" onPress={() => files.openOriginal(item)} />}
+      {shareable && <Button look="secondary" label="Partager au créancier" onPress={() => actions.share([item])} />}
+      {sendable && <Button look="secondary" label="Envoyer au débiteur" onPress={() => actions.send(item, setRefusal)} />}
+      <Button look="secondary" label="Historique" onPress={() => setPanel('history')} />
+      {item.trash === 'ALLOWED' && <Button look="danger" label="Supprimer" onPress={() => actions.trash([item], onClose)} />}
       {item.trash && item.trash !== 'ALLOWED' && <Txt kind="small">Ne peut pas être supprimé : {DOCUMENT_TRASH_REFUSALS[item.trash]}.</Txt>}
     </Sheet>
   );

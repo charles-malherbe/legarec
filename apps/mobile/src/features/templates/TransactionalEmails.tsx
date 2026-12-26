@@ -40,7 +40,7 @@ export function TransactionalEmails(props: { changes: boolean; onReminders: () =
       <Notice
         tone="info"
         title="Modifiables, sauf les e-mails de sécurité"
-        text={`Les e-mails que Legarec envoie seul. Les e-mails de sécurité (mot de passe, invitations, vérification d’adresse, double authentification, nouvel appareil, code de signature) gardent le texte du kit. Sauf mention contraire, ils partent de « ${AUTOMATIC_SENDER} » et n’acceptent pas de réponse.${changes ? ' Leur texte se modifie dans l’espace web ; la version importée se valide ici.' : ''}`}
+        text={`Les e-mails que Legarec envoie seul. Les e-mails de sécurité (mot de passe, invitations, vérification d’adresse, double authentification, nouvel appareil, code de signature) gardent le texte du kit. Sauf mention contraire, ils partent de « ${AUTOMATIC_SENDER} » et n’acceptent pas de réponse.${changes ? ' Leur texte se modifie dans l’application web ; la version importée se valide ici.' : ''}`}
       />
       {TRANSACTIONAL_EMAIL_GROUPS.map((group) => {
         const items = data.items.filter((item) => item.group === group);

@@ -141,19 +141,13 @@ export default function Cases() {
             <View style={{ paddingHorizontal: 16, gap: 10 }}>
               <SearchField value={query} onChange={(value) => narrow(() => setQuery(value))} placeholder="Débiteur, SIRET, n° de facture…" />
               <View style={css.wrap}>
-                <Button
-                  look="secondary"
-                  icon="settings"
-                  label={active ? `Filtres · ${active}` : 'Filtres'}
-                  style={css.grow}
-                  onPress={() => setPanel('filters')}
-                />
-                <Button look="secondary" icon="more" label="Actions" busy={exporting} style={css.grow} onPress={() => setPanel('more')} />
+                <Button look="secondary" label={active ? `Filtres · ${active}` : 'Filtres'} style={css.grow} onPress={() => setPanel('filters')} />
+                <Button look="secondary" label="Actions" busy={exporting} style={css.grow} onPress={() => setPanel('more')} />
               </View>
               {!!deposits.data?.count && (
                 <>
                   <Notice tone="warning" text={`${counted(deposits.data.count, 'créance')} déposée${deposits.data.count > 1 ? 's' : ''} à valider.`} />
-                  <Button look="secondary" icon="inbox" label="Voir les dépôts à valider" onPress={() => go('/depots')} />
+                  <Button look="secondary" label="Voir les dépôts à valider" onPress={() => go('/depots')} />
                 </>
               )}
             </View>
@@ -197,12 +191,11 @@ export default function Cases() {
       )}
       {panel === 'more' && (
         <Sheet title="Débiteurs" onClose={() => setPanel(null)}>
-          {validates && <Button icon="plus" label="Nouveau débiteur" onPress={() => go('/debiteurs/nouveau')} />}
-          {groups && <Button look="secondary" icon="upload" label="Importer des factures" onPress={() => go('/debiteurs/import')} />}
+          {validates && <Button label="Nouveau débiteur" onPress={() => go('/debiteurs/nouveau')} />}
+          {groups && <Button look="secondary" label="Importer des factures" onPress={() => go('/debiteurs/import')} />}
           {(groups || mayAssign) && (
             <Button
               look="secondary"
-              icon="check"
               label="Sélectionner des dossiers"
               onPress={() => {
                 setPanel(null);
@@ -210,8 +203,8 @@ export default function Cases() {
               }}
             />
           )}
-          <Button look="secondary" icon="download" label="Exporter en Excel" onPress={() => void exportList('xlsx')} />
-          <Button look="secondary" icon="download" label="Exporter en CSV" onPress={() => void exportList('csv')} />
+          <Button look="secondary" label="Exporter en Excel" onPress={() => void exportList('xlsx')} />
+          <Button look="secondary" label="Exporter en CSV" onPress={() => void exportList('csv')} />
           <Txt kind="small">L’export reprend toute la liste, avec la recherche et les filtres en cours.</Txt>
         </Sheet>
       )}
@@ -220,7 +213,6 @@ export default function Cases() {
           {groups && (
             <Button
               look="secondary"
-              icon="send"
               label="Envoyer une relance"
               onPress={() => {
                 setPanel(null);
@@ -228,11 +220,10 @@ export default function Cases() {
               }}
             />
           )}
-          {mayAssign && <Button look="secondary" icon="user" label="Attribuer à…" onPress={() => setPanel('assign')} />}
+          {mayAssign && <Button look="secondary" label="Attribuer à…" onPress={() => setPanel('assign')} />}
           {groups && (
             <Button
               look="danger"
-              icon="scale"
               label="Passer en contentieux"
               onPress={() => {
                 setPanel(null);
@@ -272,8 +263,7 @@ const CaseLine = memo(function CaseLine(props: {
   const colors = useColors();
   const name = debtorName(item);
   const delay = late(item.daysLate);
-  const shortcut: Shortcut | undefined =
-    selected === null && item.canAct ? { label: 'Appeler', icon: 'phone', onPress: () => openCase(item.id, { call: true }) } : undefined;
+  const shortcut: Shortcut | undefined = selected === null && item.canAct ? { label: 'Appeler', onPress: () => openCase(item.id, { call: true }) } : undefined;
   const line = (
     <Pressable
       {...spokenShortcut(shortcut)}

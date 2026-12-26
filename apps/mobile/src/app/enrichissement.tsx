@@ -138,8 +138,8 @@ function SentFile({ job }: { job: EnrichmentJob }) {
         </View>
       )}
       <View style={css.wrap}>
-        <Button icon="download" label="Télécharger" style={css.grow} disabled={!done} busy={loading} onPress={() => void take()} />
-        <Button look="danger" icon="trash" label="Supprimer" onPress={remove} />
+        <Button label="Télécharger" style={css.grow} disabled={!done} busy={loading} onPress={() => void take()} />
+        <Button look="danger" label="Supprimer" onPress={remove} />
       </View>
     </Card>
   );

@@ -64,12 +64,12 @@ export function AiJournalCard({ title, description }: { title: string; descripti
           </View>
           {pages > 1 && (
             <View style={css.between}>
-              <Button look="secondary" icon="previous" label="Précédente" disabled={page === 1} onPress={() => setPage(page - 1)} />
+              <Button look="secondary" label="Précédente" disabled={page === 1} onPress={() => setPage(page - 1)} />
               <Txt kind="small">{`${page} sur ${pages}`}</Txt>
-              <Button look="secondary" icon="next" label="Suivante" disabled={page >= pages} onPress={() => setPage(page + 1)} />
+              <Button look="secondary" label="Suivante" disabled={page >= pages} onPress={() => setPage(page + 1)} />
             </View>
           )}
-          <Button look="secondary" icon="download" label="Exporter le journal" busy={exporting} onPress={() => void exportFile('/ai/journal/export')} />
+          <Button look="secondary" label="Exporter le journal" busy={exporting} onPress={() => void exportFile('/ai/journal/export')} />
         </>
       )}
     </Card>

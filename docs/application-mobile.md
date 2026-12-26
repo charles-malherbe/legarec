@@ -3,8 +3,8 @@
 `apps/mobile` : l'espace des collaborateurs dans une application Android (`fr.legarec.espace`), puis iPhone, faite avec React Native et Expo (SDK 58). Elle a ses propres écrans et parle directement à l'API.
 
 ## Lien avec le serveur
-- Une seule adresse : `https://api.legarec.fr/staff` (`src/lib/api.ts`), jamais PostgreSQL. L'API décide des droits et tient le journal, comme pour le site.
-- **Session** : le cookie HttpOnly de l'API, gardé par Android dans l'espace privé de l'application. Aucune ligne de l'application ne le lit. Mêmes durées que sur le site : 30 minutes sans activité, 12 heures au plus, puis code à 4 chiffres ou connexion. Sans « Rester connecté », c'est cette durée qui ferme la session, pas la fermeture de l'application.
+- Une seule adresse : `https://api.legarec.fr/staff` (`src/lib/api.ts`), jamais PostgreSQL. L'API décide des droits et tient le journal, comme pour l'application web.
+- **Session** : le cookie HttpOnly de l'API, gardé par Android dans l'espace privé de l'application. Aucune ligne de l'application ne le lit. Mêmes durées que dans l'application web : 30 minutes sans activité, 12 heures au plus, puis code à 4 chiffres ou connexion. Sans « Rester connecté », c'est cette durée qui ferme la session, pas la fermeture de l'application.
 - Chaque requête porte l'origine de l'espace, sans laquelle l'API refuse toute modification, et `LegarecApp/<version>` : la session s'appelle « Application Legarec · Android » dans Mon compte.
 - **Réponses** : lues avec les schémas de `packages/contracts`. Une réponse inconnue affiche « Application à mettre à jour ».
 - **Version minimale** : `MOBILE_MINIMUM` (`packages/contracts/src/mobile.ts`). L'augmenter quand un changement de l'API rend illisible une version déjà installée : l'API lui répond alors 426. L'augmenter **après** la mise à disposition de la nouvelle version, jamais avant.
@@ -20,17 +20,17 @@ La clé de sécurité n'est pas lue par l'application : à la connexion, prendre
 
 La barre bleue porte « L. » à droite (`src/ui/Mark.tsx`) : une signature, jamais un bouton, ignorée des lecteurs d'écran.
 
-Le menu (`src/lib/menu.ts`) reprend les groupes, les libellés et l'ordre du site. Une page s'y ouvre dans l'application dès qu'elle est dans `PAGES` (`src/lib/cases.ts`) ; sinon elle porte l'icône de lien extérieur et s'ouvre dans le navigateur, après confirmation.
+Le menu (`src/lib/menu.ts`) reprend les groupes, les libellés et l'ordre de l'application web. Une page s'y ouvre dans l'application dès qu'elle est dans `PAGES` (`src/lib/cases.ts`) ; sinon elle porte l'icône de lien extérieur et s'ouvre dans le navigateur, après confirmation.
 
 ## Modifier
 - Une modification passe par `useChange()` (`src/lib/data.ts`) : une clé d'idempotence, gardée si le résultat est inconnu, puis les données affichées sont relues. Une preuve d'identité demandée par l'API est demandée une fois, puis la modification repart.
-- Formulaires dans `Sheet`, confirmation dans `useConfirm()` (`src/ui/feedback.tsx`), avec les mêmes textes, détails et refus que le site. Un envoi, un paiement ou un changement d'état est toujours confirmé.
+- Formulaires dans `Sheet`, confirmation dans `useConfirm()` (`src/ui/feedback.tsx`), avec les mêmes textes, détails et refus que l'application web. Un envoi, un paiement ou un changement d'état est toujours confirmé.
 - Un document est écrit dans le dossier privé de l'application, ouvert par la feuille de partage d'Android, puis effacé à la fermeture de la session.
 - Le code d'accès du débiteur est lu à part et oublié avec la fiche. Le lien partagé ne le contient jamais.
 
-Restent sur le site pour un dossier : résumé et rédaction par l'IA, demande RGPD, « Préparer le dossier pour le créancier », ajout de factures.
+Restent dans l'application web pour un dossier : résumé et rédaction par l'IA, demande RGPD, « Préparer le dossier pour le créancier », ajout de factures.
 
-Restent sur le site pour le portefeuille : colonnes proposées par l'IA à l'import, téléchargement de plusieurs documents à la fois (Android n'en ouvre qu'un), aperçu fidèle d'un courrier (l'application en montre le texte ; le PDF s'ouvre depuis Documents).
+Restent dans l'application web pour le portefeuille : colonnes proposées par l'IA à l'import, téléchargement de plusieurs documents à la fois (Android n'en ouvre qu'un), aperçu fidèle d'un courrier (l'application en montre le texte ; le PDF s'ouvre depuis Documents).
 
 Le moteur d'Android (Hermes) n'a pas toutes les fonctions d'un navigateur : `src/lib/engine.ts` ajoute celles qui manquent.
 
@@ -39,24 +39,24 @@ Travail du jour (Relances, Échéanciers, Appels, E-mails, SMS, Contentieux) :
 - Un e-mail ou un SMS reçu est affiché en texte : jamais de HTML, jamais d'image chargée.
 - `useKeepTyped()` (`src/features/useKeepTyped.ts`) fait confirmer « Retour » tant qu'un texte n'est ni envoyé ni enregistré.
 
-Y restent sur le site : IA, grille et glisser-déposer du calendrier, exports, relances groupées des échéanciers, journal des enregistrements, commandes de 3CX, mise en forme et tableau récapitulatif d'un e-mail.
+Y restent dans l'application web : IA, grille et glisser-déposer du calendrier, exports, relances groupées des échéanciers, journal des enregistrements, commandes de 3CX, mise en forme et tableau récapitulatif d'un e-mail.
 
 Pilotage (Rapports, Équipe, Facturation, Trésorerie, Enrichissement) :
-- `Allowed` et `canOpen()` (`src/lib/access.ts`) ferment une page au rôle qui n'y a pas droit, comme le site ; `Page` avec `director` affiche « Pour le compte du Directeur ».
-- Enrichissement et Équipe ne sont dans aucun menu, comme sur le site : la recherche les ouvre par leur nom.
+- `Allowed` et `canOpen()` (`src/lib/access.ts`) ferment une page au rôle qui n'y a pas droit, comme l'application web ; `Page` avec `director` affiche « Pour le compte du Directeur ».
+- Enrichissement et Équipe ne sont dans aucun menu, comme dans l'application web : la recherche les ouvre par leur nom.
 - « Préparer l'avoir » passe la facture et le motif en mémoire (`handOver()`), jamais dans une adresse.
 - Les graphiques sont des barres simples (`src/ui/charts.tsx`), avec les chiffres écrits.
 
-Restent sur le site pour le pilotage : calendrier d'activité d'un collaborateur (l'application donne six mois, mois par mois), écoute des enregistrements d'appels, contrôle de l'adresse e-mail d'un invité, objectifs de l'équipe, journal d'audit, délégations (Paramètres), aperçu d'un document de facturation pendant la saisie, virements d'exemple à pointer quand la banque est en mode « Simulé ».
+Restent dans l'application web pour le pilotage : calendrier d'activité d'un collaborateur (l'application donne six mois, mois par mois), écoute des enregistrements d'appels, contrôle de l'adresse e-mail d'un invité, objectifs de l'équipe, journal d'audit, délégations (Paramètres), aperçu d'un document de facturation pendant la saisie, virements d'exemple à pointer quand la banque est en mode « Simulé ».
 
 Réglages (Mon compte, Aide, Paramètres, Paramètres techniques, modèles) :
-- **Aucun secret du cabinet** sur le téléphone. Secrets et clés, comptes de service et mots de passe des boîtes n'y montrent que leur état, avec un lien vers le site. La clé de la double authentification et les codes de secours sont affichés à leur création seulement, gardés en mémoire et perdus dès que l'écran se ferme.
-- **Coffre** (`src/features/account/Vault.tsx`) : les accès personnels du collaborateur, les mêmes que sur le site. La liste ne porte aucun mot de passe. Un mot de passe est demandé à l'API un par un, après une preuve d'identité, gardé par la fenêtre ouverte seulement, masqué après 30 secondes et dès qu'une autre application passe devant ; rien n'est écrit sur le téléphone. Copié, il est marqué « sensible » : Android 13 et plus n'en montre pas l'aperçu. Le générateur prend le hasard du système (`src/lib/random.ts`), que React Native ne fournit pas de lui-même.
-- Les articles d'aide et la liste des champs de fusion sont ceux du site (`apps/espace/src/features/help/articles.ts`, `templates/mergeFieldsText.ts`), importés tels quels. Les autres textes de Paramètres sont recopiés dans `src/features/settings` : un texte changé sur le site se change aussi là.
+- **Aucun secret du cabinet** sur le téléphone. Secrets et clés, comptes de service et mots de passe des boîtes n'y montrent que leur état, avec un lien vers l'application web. La clé de la double authentification et les codes de secours sont affichés à leur création seulement, gardés en mémoire et perdus dès que l'écran se ferme.
+- **Coffre** (`src/features/account/Vault.tsx`) : les accès personnels du collaborateur, les mêmes que dans l'application web. La liste ne porte aucun mot de passe. Un mot de passe est demandé à l'API un par un, après une preuve d'identité, gardé par la fenêtre ouverte seulement, masqué après 30 secondes et dès qu'une autre application passe devant ; rien n'est écrit sur le téléphone. Copié, il est marqué « sensible » : Android 13 et plus n'en montre pas l'aperçu. Le générateur prend le hasard du système (`src/lib/random.ts`), que React Native ne fournit pas de lui-même.
+- Les articles d'aide et la liste des champs de fusion sont ceux de l'application web (`apps/espace/src/features/help/articles.ts`, `templates/mergeFieldsText.ts`), importés tels quels. Les autres textes de Paramètres sont recopiés dans `src/features/settings` : un texte changé dans l'application web se change aussi là.
 - Un modèle se modifie partie par partie, en texte, avec les contrôles de l'API. Son aperçu en montre les mots (`wordsOf`), jamais la page HTML ; la mise en page se voit dans le PDF.
 - Les règles d'enregistrement d'une section (confirmation, « Annuler ») sont dans `src/features/settings/form.ts`.
 
-Y restent sur le site :
+Y restent dans l'application web :
 - **Mon compte** : clé de sécurité, QR code (la clé est donnée en texte), densité des tableaux, « Mode malvoyant » et autres réglages d'affichage.
 - **Aide** : raccourcis clavier.
 - **Paramètres techniques** : saisir, renouveler ou révoquer une clé, comptes de service, créer une boîte, changer son mot de passe, étapes du départ d'un collaborateur.
@@ -69,6 +69,7 @@ Y restent sur le site :
 - **Raccourcis de l'icône** (`withShortcuts`, `app.config.ts`) : appui long sur l'icône, puis Rechercher, Relances, Appels ou Ajouter un document. Ils s'ouvrent comme un lien ; si l'application est verrouillée, la page demandée attend le déverrouillage, 5 minutes au plus (`src/lib/asked.ts`).
 - **Recevoir un fichier** : dans une autre application, « Partager », puis Legarec, pour un PDF ou une image (10 Mo et 10 fichiers au plus). `src/features/Arrivals.tsx` le reçoit une fois la session ouverte et ouvre « Ajouter un document » (`src/app/documents/ajouter.tsx`), où l'on choisit le dossier et confirme. Un texte, une adresse ou un chemin vers les fichiers de l'application est refusé (`src/lib/handed.ts`).
 - **Photographier un document** : l'appareil photo du téléphone, autorisé au premier usage. La photo reste en mémoire, sans le lieu, l'appareil ni l'heure (`src/lib/photo.ts`) ; sa copie est effacée aussitôt.
+- **Taille des textes** (`src/ui/kit.tsx`) : 16 points pour lire, 14 au moins (12,5 pour les noms de la barre du bas). Tout texte passe par `Txt` et suit la taille choisie dans les réglages du téléphone ; l'application n'a ni réglage de taille ni « Mode malvoyant » (décision du 26/12/2026). À partir de 1,3 fois, les chiffres et les tuiles passent l'un sous l'autre (`useBigText`).
 - **Appels par 3CX** (`modules/legarec-phone`, en Kotlin ; `src/lib/links.ts`) : le numéro s'affiche dans l'application 3CX (`com.tcx.sipphone14`), quelle que soit l'application d'appel du téléphone ; la personne y appuie sur « Appeler ». Aucune autorisation, aucun appel lancé par Legarec. Si 3CX est absent ou refuse le numéro, l'application le dit et propose « Installer 3CX » (ou « Ouvrir 3CX ») et « Utiliser le téléphone » : elle ne passe **jamais d'elle-même par la ligne du collaborateur**, dont le débiteur verrait le numéro. Mon compte › Préférences, « Appeler avec », choisit pour ce téléphone. Appels : « Ouvrir 3CX », et « Composer un numéro » quand la file est vide. **Appel entrant** : la licence 4 postes ne prévient pas Legarec ; la recherche trouve le débiteur par son numéro entier. Sur l'Android simulé, `infra/ci/android-3cx.sh` fabrique une application d'essai qui porte l'identifiant de 3CX : le vrai 3CX reste à essayer sur un vrai téléphone.
 - **Après un appel** passé depuis un dossier, l'application propose de noter le résultat (`src/features/cases/AfterCall.tsx`) : fiche d'appel si le débiteur est à appeler aujourd'hui, note, échéancier ou paiement. Android ne dit pas si l'appel a eu lieu : rien n'est écrit sans la personne.
 - **Vibration légère** à la fin d'une action, à un refus et à la sélection par appui long (`src/lib/feel.ts`), selon les réglages du téléphone et sans autorisation.

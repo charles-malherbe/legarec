@@ -233,6 +233,6 @@ function BlockPart({ scope, id, block, form }: { scope: Scope; id: string; block
 const Accounts = () => (
   <Card title="Collaborateurs">
     <Txt>Les comptes de l’équipe, les accès des créanciers et les invitations se gèrent dans Équipe.</Txt>
-    <Button look="secondary" icon="users" label="Ouvrir Équipe" onPress={() => open('/equipe')} />
+    <Button look="secondary" label="Ouvrir Équipe" onPress={() => open('/equipe')} />
   </Card>
 );

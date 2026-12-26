@@ -103,7 +103,6 @@ function Billing() {
           <Loading />
         )}
         <Button
-          icon="plus"
           label="Créer depuis un modèle"
           onPress={() => router.push(kind === 'CREDIT_NOTE' ? '/facturation/avoir' : { pathname: '/facturation/nouveau', params: { type: kind } })}
         />

@@ -45,7 +45,7 @@ export function Activity({ path }: { path: string }) {
                 <Fact key={kind} label={ACTIVITY_LABELS[kind]} value={number(rows.reduce((sum, day) => sum + day[kind], 0))} />
               ))}
             </View>
-            <Button look="link" icon={open ? 'previous' : 'down'} label={open ? 'Masquer les données' : 'Voir les données'} onPress={() => setOpen(!open)} />
+            <Button look="link" label={open ? 'Masquer les données' : 'Voir les données'} onPress={() => setOpen(!open)} />
             {open && (
               <View style={{ gap: 12 }}>
                 {[...rows].reverse().map((row) => (

@@ -32,8 +32,8 @@ export function WithoutTcx() {
       onClose={() => say('cancel')}
       foot={
         <>
-          <Button icon="external" label={installed ? 'Ouvrir 3CX' : 'Installer 3CX'} onPress={() => say('tcx')} />
-          <Button look="secondary" icon="phone" label="Utiliser le téléphone" onPress={() => say('phone')} />
+          <Button label={installed ? 'Ouvrir 3CX' : 'Installer 3CX'} onPress={() => say('tcx')} />
+          <Button look="secondary" label="Utiliser le téléphone" onPress={() => say('phone')} />
           <Button look="link" label="Annuler" onPress={() => say('cancel')} />
         </>
       }

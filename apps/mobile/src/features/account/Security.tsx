@@ -36,7 +36,7 @@ function Password({ data }: { data: AccountData }) {
   return (
     <Card title="Mot de passe">
       <Txt color="text-2">Dernière modification : {formatDate(data.passwordChangedOn)}.</Txt>
-      <Button look="secondary" icon="lock" label="Changer le mot de passe" onPress={() => setOpen(true)} />
+      <Button look="secondary" label="Changer le mot de passe" onPress={() => setOpen(true)} />
       <Txt kind="small">
         {data.unlockCode.set
           ? 'Vos autres sessions seront fermées. Celle-ci se verrouille automatiquement après 30 minutes d’inactivité.'
@@ -205,15 +205,9 @@ function TwoFactor({ data }: { data: AccountData }) {
         </>
       ) : (
         <>
-          <Button
-            look="secondary"
-            icon="shield"
-            label={twoFactor.enabled ? 'Changer d’application' : 'Utiliser une application'}
-            busy={busy}
-            onPress={() => void start()}
-          />
+          <Button look="secondary" label={twoFactor.enabled ? 'Changer d’application' : 'Utiliser une application'} busy={busy} onPress={() => void start()} />
           {twoFactor.enabled && !twoFactor.mandatory && <Button look="danger" label="Désactiver" onPress={disable} />}
-          <Txt kind="small">Une clé de sécurité s’enregistre dans l’espace web : l’application ne la lit pas.</Txt>
+          <Txt kind="small">Une clé de sécurité s’enregistre dans l’application web : l’application ne la lit pas.</Txt>
         </>
       )}
     </Card>
@@ -248,7 +242,7 @@ function UnlockCode({ data: { unlockCode } }: { data: AccountData }) {
           ? `Choisi le ${formatDate(unlockCode.since)}. Après 30 minutes d’inactivité, l’espace se verrouille au lieu de vous déconnecter.`
           : 'Choisissez un code à 4 chiffres : après 30 minutes d’inactivité, l’espace se verrouillera au lieu de vous déconnecter.'}
       </Txt>
-      <Button look="secondary" icon="lock" label={unlockCode.set ? 'Changer le code' : 'Choisir un code'} onPress={() => setOpen(true)} />
+      <Button look="secondary" label={unlockCode.set ? 'Changer le code' : 'Choisir un code'} onPress={() => setOpen(true)} />
       {unlockCode.set && <Button look="danger" label="Retirer le code" onPress={remove} />}
       {open && <UnlockCodeSheet known={unlockCode.set} onClose={() => setOpen(false)} />}
     </Card>

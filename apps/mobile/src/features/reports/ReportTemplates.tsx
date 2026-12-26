@@ -93,9 +93,9 @@ export function ReportTemplates({ templates, ai }: { templates: ReportTemplate[]
           )}
         </View>
       ))}
-      <Button look="secondary" icon="plus" label="Nouveau modèle" onPress={() => setOpened({ kind: 'form' })} />
+      <Button look="secondary" label="Nouveau modèle" onPress={() => setOpened({ kind: 'form' })} />
       {ai ? (
-        <Button look="secondary" icon="sparkle" label="Créer un modèle avec l’IA" onPress={() => setOpened({ kind: 'ai' })} />
+        <Button look="secondary" label="Créer un modèle avec l’IA" onPress={() => setOpened({ kind: 'ai' })} />
       ) : (
         <Txt kind="small">L’assistant IA est désactivé pour les modèles de rapport : créez le modèle vous-même avec « Nouveau modèle ».</Txt>
       )}
@@ -287,7 +287,6 @@ function TemplateAssistant({ onApply, onClose }: { onApply: (template: ReportTem
       onClose={onClose}
       foot={
         <Button
-          icon="sparkle"
           label={last ? 'Proposer un autre modèle' : 'Proposer un modèle'}
           disabled={request.trim().length < 10}
           busy={sending || waiting}

@@ -99,7 +99,7 @@ function Insolvency({ caseId, insolvency }: { caseId: string; insolvency: NonNul
           .filter(Boolean)
           .join(' ')}
       />
-      <Button look="link" icon="external" label="Voir l’avis au BODACC" onPress={() => void Linking.openURL(insolvency.url)} />
+      <Button look="link" label="Voir l’avis au BODACC" onPress={() => void Linking.openURL(insolvency.url)} />
       {insolvency.canLift && <Button look="secondary" label="Lever la suspension" onPress={lift} />}
     </>
   );

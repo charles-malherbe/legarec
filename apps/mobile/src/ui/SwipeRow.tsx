@@ -1,19 +1,18 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { feel } from '../lib/feel';
-import type { IconName } from './icons';
-import { Icon, Txt } from './kit';
+import { Txt } from './kit';
 import { useColors } from './theme';
 
 export interface Shortcut {
   label: string;
-  icon: IconName;
   onPress: () => void;
 }
-const WIDTH = 96;
+/** « Reporter », the longest label, on one line whatever the size of the letters. */
+const widthOf = (grown: number) => Math.max(96, Math.round(64 * grown + 24));
 /** The only line left open: pulling another one closes it. */
 let closeLast: (() => void) | null = null;
 
@@ -23,6 +22,8 @@ let closeLast: (() => void) | null = null;
  */
 export function SwipeRow({ shortcut, children }: { shortcut: Shortcut; children: ReactNode }) {
   const colors = useColors();
+  const { fontScale } = useWindowDimensions();
+  const width = widthOf(fontScale);
   /** Drawn only while the line is pulled: a long list does not carry one more button per line, nor a closed line its corners. */
   const [shown, setShown] = useState(false);
   const [open, setOpen] = useState(false);
@@ -58,13 +59,13 @@ export function SwipeRow({ shortcut, children }: { shortcut: Shortcut; children:
     },
     onUpdate: (event) => {
       'worklet';
-      x.set(Math.min(0, Math.max(-WIDTH, from.get() + event.translationX)));
+      x.set(Math.min(0, Math.max(-width, from.get() + event.translationX)));
     },
     onDeactivate: (event) => {
       'worklet';
-      const stays = x.get() + event.velocityX * 0.1 < -WIDTH / 2;
+      const stays = x.get() + event.velocityX * 0.1 < -width / 2;
       x.set(
-        withTiming(stays ? -WIDTH : 0, undefined, (finished) => {
+        withTiming(stays ? -width : 0, undefined, (finished) => {
           if (finished && !stays) scheduleOnRN(setShown, false);
         }),
       );
@@ -83,10 +84,9 @@ export function SwipeRow({ shortcut, children }: { shortcut: Shortcut; children:
             shortcut.onPress();
           }}
           android_ripple={{ color: 'rgba(255,255,255,0.25)' }}
-          style={[css.shortcut, { backgroundColor: colors.marine }]}
+          style={[css.shortcut, { width: width - 8, backgroundColor: colors.marine }]}
         >
-          <Icon name={shortcut.icon} color="on-primary" />
-          <Txt kind="label" color="on-primary">
+          <Txt kind="label" color="on-primary" style={{ textAlign: 'center' }}>
             {shortcut.label}
           </Txt>
         </Pressable>
@@ -114,11 +114,9 @@ const css = StyleSheet.create({
     top: 0,
     bottom: 0,
     right: 0,
-    width: WIDTH - 8,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
     overflow: 'hidden',
   },
 });

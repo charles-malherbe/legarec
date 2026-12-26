@@ -56,7 +56,7 @@ export function ScheduledReports({ items, recipients, templates }: { items: Sche
           )}
         </View>
       ))}
-      <Button look="secondary" icon="plus" label="Ajouter" spoken="Ajouter un rapport programmé" onPress={() => setEditing('new')} />
+      <Button look="secondary" label="Ajouter" spoken="Ajouter un rapport programmé" onPress={() => setEditing('new')} />
       {editing && (
         <ScheduledForm recipients={recipients} templates={templates} item={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />
       )}

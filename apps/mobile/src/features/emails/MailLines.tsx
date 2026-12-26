@@ -65,12 +65,11 @@ export function DraftLine({ item }: { item: EmailDraft }) {
       <View style={css.wrap}>
         <Button
           look="secondary"
-          icon="edit"
           label="Reprendre"
           spoken={`Reprendre : ${subject}`}
           onPress={() => router.push({ pathname: '/e-mails/nouveau', params: { brouillon: item.id } })}
         />
-        <Button look="link" icon="trash" label="Supprimer" spoken={`Supprimer : ${subject}`} disabled={busy} onPress={() => void remove()} />
+        <Button look="link" label="Supprimer" spoken={`Supprimer : ${subject}`} disabled={busy} onPress={() => void remove()} />
       </View>
     </Card>
   );
