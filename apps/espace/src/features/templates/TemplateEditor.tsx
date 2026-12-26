@@ -202,7 +202,7 @@ export function TemplateEditor<D extends DraftAnswer>({
   return (
     <Carte
       title="Modifier le fichier dans l’espace"
-      description="Chaque modification est contrôlée comme un import. « Enregistrer et contrôler » importe le texte : même contrôle, puis soumission et validation, comme un fichier déposé."
+      info="Chaque modification est contrôlée comme un import. « Enregistrer et contrôler » importe le texte : même contrôle, puis soumission et validation, comme un fichier déposé."
     >
       <div className={layout.stack}>
         <div className={css.editorBar}>

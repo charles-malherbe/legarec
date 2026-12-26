@@ -1,12 +1,14 @@
 import { useId, type ReactNode } from 'react';
 import { Badge } from './Badge';
 import { Champ, type ChampProps } from './Champ';
+import { explained, Information } from './Information';
 import { Interrupteur } from './Interrupteur';
 import css from './Reglage.module.css';
 import type { LayoutProps, Tone } from './types';
 
 export interface ReglageProps extends LayoutProps {
   label: string;
+  /** Two short lines at most on the page: longer, it goes behind an « i » beside the label. */
   description?: string;
   kind?: 'switch' | 'value' | 'text' | 'select' | 'custom';
   checked?: boolean;
@@ -39,22 +41,26 @@ export function Reglage(props: ReglageProps) {
   const id = props.fieldId ?? auto;
   const { kind = 'switch', label } = props;
   const field = kind === 'text' || kind === 'select';
+  const { description, info } = explained(props.description);
   return (
     <div className={css.root} data-first={props.first || undefined} style={props.layout}>
       <div className={css.text}>
         <div className={css.heading}>
-          {field ? (
-            <label htmlFor={id} className={css.label}>
-              {label}
-            </label>
-          ) : (
-            <span className={css.label}>{label}</span>
-          )}
+          <span className={css.named}>
+            {field ? (
+              <label htmlFor={id} className={css.label}>
+                {label}
+              </label>
+            ) : (
+              <span className={css.label}>{label}</span>
+            )}
+            {info && <Information title={label}>{info}</Information>}
+          </span>
           {props.badge && <Badge label={props.badge} tone={props.badgeTone ?? 'neutral'} />}
           {/* A switch always on says why it cannot be turned off, not only in its tooltip. */}
           {!props.badge && kind === 'switch' && props.locked && props.checked && <Badge label="Obligatoire" tone="neutral" />}
         </div>
-        {props.description && <span className={css.description}>{props.description}</span>}
+        {description && <span className={css.description}>{description}</span>}
       </div>
       <div className={css.control} data-field={field || props.wide || undefined} data-wide={props.wide || undefined} data-narrow={props.narrow || undefined}>
         {kind === 'switch' && (

@@ -22,6 +22,12 @@
   align-items: center;
   gap: var(--sp-2);
 }
+.named {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+}
 .label {
   font-size: var(--fs-base);
   font-weight: 500;

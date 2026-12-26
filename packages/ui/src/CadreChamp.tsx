@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Icone } from './Icone';
 import { TexteIdentifiants } from './Identifiant';
+import { Information } from './Information';
 import css from './Champ.module.css';
 import type { LayoutProps } from './types';
 
@@ -20,6 +21,8 @@ export function CadreChamp(props: {
   required?: boolean;
   optional?: boolean;
   help?: string;
+  /** Behind an « i » beside the label, as `info` of `Champ`. */
+  info?: string;
   error?: string;
   /** Label, control and help centred in their column. */
   centered?: boolean;
@@ -31,16 +34,19 @@ export function CadreChamp(props: {
   return (
     <div className={css.root} style={props.layout} data-centered={props.centered || undefined}>
       {!props.hideLabel && (
-        <Label id={`${id}-label`} htmlFor={Label === 'label' ? id : undefined} className={css.label}>
-          {label}
-          {props.required && (
-            <span aria-hidden className={css.required}>
-              {' '}
-              *
-            </span>
-          )}
-          {props.optional && !props.required && <span className={css.optional}> (facultatif)</span>}
-        </Label>
+        <span className={css.labelRow}>
+          <Label id={`${id}-label`} htmlFor={Label === 'label' ? id : undefined} className={css.label}>
+            {label}
+            {props.required && (
+              <span aria-hidden className={css.required}>
+                {' '}
+                *
+              </span>
+            )}
+            {props.optional && !props.required && <span className={css.optional}> (facultatif)</span>}
+          </Label>
+          {props.info && <Information title={label}>{props.info}</Information>}
+        </span>
       )}
       {props.children}
       {help && !error && (

@@ -18,6 +18,8 @@ export interface ChampTelephoneProps extends LayoutProps {
   onChange: (value: string) => void;
   onBlur?: () => void;
   help?: string;
+  /** Who sees the number, behind an « i » beside the label. */
+  info?: string;
   error?: string;
   required?: boolean;
   optional?: boolean;
@@ -215,6 +217,7 @@ export function ChampTelephone(props: ChampTelephoneProps) {
         required={props.required}
         optional={props.optional}
         help={help}
+        info={props.info}
         error={error}
         layout={props.layout}
       >
@@ -238,6 +241,7 @@ export function ChampTelephone(props: ChampTelephoneProps) {
       required={props.required}
       optional={props.optional}
       help={help}
+      info={props.info}
       error={error}
       layout={props.layout}
     >

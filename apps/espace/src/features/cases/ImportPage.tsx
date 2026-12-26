@@ -121,7 +121,8 @@ function Importer({ creditors }: { creditors: { id: string; name: string }[] }) 
         <div className={layout.stack}>
           <DepotFichiers
             label="Déposez votre fichier CSV ou Excel"
-            hint="Une ligne par facture · Plusieurs e-mails ou téléphones d’un débiteur : sur ses différentes lignes, ou dans la même case séparés par « | » · 5 000 lignes au plus"
+            hint="Une ligne par facture · 5 000 lignes au plus"
+            info="Plusieurs e-mails ou téléphones d’un débiteur : sur ses différentes lignes, ou dans la même case séparés par « | »."
             accept=".csv,.xlsx"
             files={files}
             onChange={(next) => void analyse(next)}

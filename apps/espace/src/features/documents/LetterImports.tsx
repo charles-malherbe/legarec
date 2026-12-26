@@ -73,10 +73,7 @@ export function ImportAsk({ id, onClose, onAsked }: { id: string; onClose: () =>
     });
   return (
     <div id={id}>
-      <Carte
-        title="Importer"
-        description="Les courriers envoyés par MySendingBox en dehors de Legarec : avant sa mise en service, ou depuis le site de MySendingBox."
-      >
+      <Carte title="Importer" info="Les courriers envoyés par MySendingBox en dehors de Legarec : avant sa mise en service, ou depuis le site de MySendingBox.">
         <div className={layout.stack}>
           <div className={layout.form}>
             <Champ label="Depuis le" type="date" required value={since} error={error} help="Courriers envoyés à partir de ce jour." onChange={setSince} />
@@ -177,7 +174,7 @@ function PendingList({ data }: { data: { items: LetterImportItem[]; total: numbe
   return (
     <Carte
       title={`Courriers importés à rattacher (${data.total})`}
-      description="Envoyés par MySendingBox en dehors de Legarec : rattachez chacun au dossier de son destinataire, ou ignorez-le. Un courrier rattaché ne vaut pas premier courrier."
+      info="Envoyés par MySendingBox en dehors de Legarec : rattachez chacun au dossier de son destinataire, ou ignorez-le. Un courrier rattaché ne vaut pas premier courrier."
       padding="none"
     >
       <ul className={layout.list} aria-label="Courriers importés à rattacher">

@@ -45,7 +45,13 @@
   flex: 1 1 auto;
   width: min-content;
 }
-.head[data-action='link'] .title {
+.head[data-action='link'] .named {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+.title {
   min-width: 0;
   overflow-wrap: break-word;
 }

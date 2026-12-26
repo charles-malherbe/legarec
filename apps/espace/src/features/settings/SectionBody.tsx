@@ -16,7 +16,7 @@ import {
   type SettingTable,
 } from '@legarec/contracts';
 import { api, ApiError, saveFile } from '@legarec/platform';
-import { Badge, Bouton, Carte, Champ, ChampDateHeure, EtatListe, PAGE_SIZES, Pagination, Reglage, Statut, Tableau, useConfirm, useToast } from '@legarec/ui';
+import { Badge, Bouton, Carte, Champ, ChampDateHeure, EtatListe, PAGE_SIZES, Pagination, Reglage, Statut, Tableau, useConfirm, useToast, explained } from '@legarec/ui';
 import { Fragment, useState } from 'react';
 import { useApi, useChange } from '../../app/data';
 import { toCsv } from '../../shared/csv';
@@ -264,7 +264,7 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
             {telephony && (
               <TelephonyChoices fields={item.fields} valueOf={(fieldId, saved) => String(draft[fieldId] ?? saved)} disabled={!data.canEdit} onChange={set} />
             )}
-            <Carte title={item.title} description={item.description} padding="none">
+            <Carte title={item.title} {...explained(item.description)} padding="none">
               {(telephony ? item.fields.filter((field) => field.kind === 'value') : item.fields).map((field, index) =>
                 scope === 'techniques' && id === 'maintenance' && DATE_FIELDS.includes(field.id) ? (
                   <Reglage key={field.id} first={index === 0} kind="custom" wide label={field.label} description={field.description}>

@@ -3,6 +3,7 @@ import { useId, useState } from 'react';
 import { Bouton } from './Bouton';
 import css from './DepotFichiers.module.css';
 import { Icone } from './Icone';
+import { Information } from './Information';
 import type { IconName } from './icons';
 import { Statut } from './Statut';
 import type { Tone } from './types';
@@ -18,6 +19,8 @@ export interface EtatFichier {
 export interface DepotFichiersProps {
   label: string;
   hint?: string;
+  /** How to fill the file, behind an « i » beside the label. The formats stay in `hint`. */
+  info?: string;
   accept: string;
   multiple?: boolean;
   maxMb?: number;
@@ -43,7 +46,7 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  * files are only listed here: the API reads and checks them (real type, ClamAV). Each refused file says why, a file
  * already listed is not added twice, and the page may show where each file stands once sent (03/12/2026).
  */
-export function DepotFichiers({ label, hint, accept, multiple, maxMb = 10, files, onChange, states, busy }: DepotFichiersProps) {
+export function DepotFichiers({ label, hint, info, accept, multiple, maxMb = 10, files, onChange, states, busy }: DepotFichiersProps) {
   const [problems, setProblems] = useState<string[]>([]);
   const hintId = useId();
   const extensions = accept.split(',').map((item) => item.trim().toLowerCase());
@@ -85,7 +88,10 @@ export function DepotFichiers({ label, hint, accept, multiple, maxMb = 10, files
         <input {...zone.getInputProps({ accept, 'aria-label': label, 'aria-describedby': hint ? hintId : undefined })} />
         <div className={css.inner}>
           <Icone icon={shown === 'accept' ? 'check' : shown === 'reject' ? 'alert' : 'upload'} size={22} />
-          <span className={css.label}>{label}</span>
+          <span className={css.label}>
+            {label}
+            {info && <Information title={label}>{info}</Information>}
+          </span>
           {shown === 'accept' && <span className={css.hint}>Relâchez pour ajouter {multiple ? 'les fichiers' : 'le fichier'}</span>}
           {hint && (
             <span id={hintId} className={css.hint}>

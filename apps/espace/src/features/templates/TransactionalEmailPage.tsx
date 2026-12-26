@@ -238,7 +238,7 @@ function Email({ item }: { item: TransactionalEmailDetail }) {
             {item.editable && (
               <Carte
                 title="Fichier du modèle"
-                description="Modifiez le modèle dans l’espace, contrôlé à mesure que vous écrivez ; ou téléchargez-le, modifiez-le dans votre éditeur, puis importez la nouvelle version. La première ligne donne l’objet ; le texte reste entre {{#> layout}} et {{/layout}}, et les champs s’écrivent {{case.reference}}."
+                info="Modifiez le modèle dans l’espace, contrôlé à mesure que vous écrivez ; ou téléchargez-le, modifiez-le dans votre éditeur, puis importez la nouvelle version. La première ligne donne l’objet ; le texte reste entre {{#> layout}} et {{/layout}}, et les champs s’écrivent {{case.reference}}."
               >
                 <div className={layout.stack}>
                   <div className={css.file}>

@@ -44,10 +44,7 @@ export function MediaKit() {
           <Bouton label="Télécharger le kit (.zip)" icon="download" onPress={() => openExternal(KIT)} />
         </div>
       </Carte>
-      <Carte
-        title="Logos"
-        description="PNG à fond transparent. Couleur et monochrome marine sur fond clair ; négatif et monochrome blanc sur fond marine ou sombre."
-      >
+      <Carte title="Logos" info="PNG à fond transparent. Couleur et monochrome marine sur fond clair ; négatif et monochrome blanc sur fond marine ou sombre.">
         <div className={layout.grid}>
           {LOGOS.map(([name, use, file]) => (
             <article key={file} className={layout.stack}>
@@ -86,7 +83,7 @@ export function MediaKit() {
       </Carte>
       <Carte
         title="Icône adaptative"
-        description="Emblème sur fond bleu nuit, avec la marge que demandent les formes de découpe d’Android. Servie par chaque portail."
+        info="Emblème sur fond bleu nuit, avec la marge que demandent les formes de découpe d’Android. Servie par chaque portail."
       >
         <div className={layout.grid}>
           {ICONS.map(([name, use, file]) => (

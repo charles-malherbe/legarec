@@ -252,7 +252,7 @@ function Clawbacks() {
       title="Reprises"
       badge={waiting.length ? `${waiting.length} à reprendre` : undefined}
       badgeTone="warning"
-      description="Chèques impayés après reversement : repris sur le prochain reversement du créancier. Leur commission se corrige par un avoir."
+      info="Chèques impayés après reversement : repris sur le prochain reversement du créancier. Leur commission se corrige par un avoir."
       padding="none"
     >
       <Tableau
