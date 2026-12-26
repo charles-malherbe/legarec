@@ -53,6 +53,7 @@ import { useTabParam } from '../../app/tabs';
 import layout from '@legarec/ui/layout.module.css';
 import { MemberActivity } from '../team/MemberActivity';
 import css from './Account.module.css';
+import { MailSignatureCard } from './MailSignatureCard';
 import { MediaKit } from './MediaKit';
 import { PersonalVault } from './PersonalVault';
 
@@ -246,15 +247,12 @@ function Profile({ data }: { data: AccountData }) {
                 onChange={setMobile}
               />
             </div>
-            <div>
-              <span className={layout.hint}>Signature e-mail, ajoutée automatiquement à vos messages</span>
-              <p className={css.signature}>{data.signature.join('\n')}</p>
-            </div>
             <div className={layout.end}>
               <Bouton type="submit" label="Enregistrer" />
             </div>
           </form>
         </Carte>
+        <MailSignatureCard />
       </div>
       <div className={layout.aside}>
         {directs(user.role) && <Delegations />}

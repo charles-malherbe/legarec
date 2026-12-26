@@ -1,12 +1,9 @@
+/* As it is read in an e-mail, on white whatever the theme. */
 .signature {
-  margin: var(--sp-2) 0 0;
-  padding: var(--sp-3) var(--sp-4);
+  padding: var(--sp-1);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
-  background: var(--surface-2);
-  font-size: var(--fs-sm);
-  line-height: 1.6;
-  white-space: pre-line;
+  background: var(--white);
   overflow-wrap: anywhere;
 }
 .pad {

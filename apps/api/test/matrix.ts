@@ -674,6 +674,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'PUT /partner/auth/preferences': { body: () => ({ theme: 'light', display: STANDARD_DISPLAY }), expect: only({ partnerA: 204, partnerB: 204 }) },
 
   'GET /staff/account': { expect: staffOf(200) },
+  'GET /staff/account/signature': { expect: staffOf(200) },
   // One's own activity: never the Developer, who sees no case.
   'GET /staff/account/activity': { expect: staffOf(200, { developer: 200 }) },
   'PUT /staff/account/profile': { body: () => ({ personalMobile: '' }), expect: staffOf(204) },
