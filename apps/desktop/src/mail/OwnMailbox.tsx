@@ -139,26 +139,32 @@ function Box({ owner, account, onRemoved }: { owner: string; account: MailAccoun
   const typed = useRef(false);
   /** The last question asked: an answer that comes after another question is left. */
   const asked = useRef(0);
-  const ask = async (next: number) => {
+  const ask = (next: number) => {
     const turn = ++asked.current;
-    try {
-      const found = await native.mailPage(owner, next);
+    const current = (then: () => void) => {
       if (turn !== asked.current) return;
-      // A message that came meanwhile moves the pages by one: none is shown twice.
-      setRows((before) => (next === 1 || !before ? found.rows : [...before, ...found.rows.filter((row) => !before.some((known) => known.uid === row.uid))]));
-      setTotal(found.total);
-      setPage(next);
-    } catch (error) {
-      if (turn === asked.current) setFailure(troubleText(error));
-    }
-    if (turn === asked.current) setLoading(false);
+      then();
+      setLoading(false);
+    };
+    native.mailPage(owner, next).then(
+      (found) =>
+        current(() => {
+          // A message that came meanwhile moves the pages by one: none is shown twice.
+          setRows((before) =>
+            next === 1 || !before ? found.rows : [...before, ...found.rows.filter((row) => !before.some((known) => known.uid === row.uid))],
+          );
+          setTotal(found.total);
+          setPage(next);
+        }),
+      (error: unknown) => current(() => setFailure(troubleText(error))),
+    );
   };
   const load = (next: number) => {
     setLoading(true);
     setFailure(null);
-    return ask(next);
+    ask(next);
   };
-  const first = useEffectEvent(() => void ask(1));
+  const first = useEffectEvent(() => ask(1));
   useEffect(() => {
     first();
     return () => {
@@ -203,16 +209,16 @@ function Box({ owner, account, onRemoved }: { owner: string; account: MailAccoun
         title="Ma boîte personnelle"
         description={`${account.address}, visible de vous seul sur cet ordinateur`}
         actions={[
-          { label: 'Actualiser', icon: 'refresh', loading: loading && rows !== null, onPress: () => void load(1) },
+          { label: 'Actualiser', icon: 'refresh', loading: loading && rows !== null, onPress: () => load(1) },
           { label: 'Retirer cette boîte', onPress: remove },
           { label: 'Rédiger', primary: true, kbd: 'N', onPress: () => setDraft((current) => current ?? BLANK) },
         ]}
       />
-      {failure && rows && <Alerte tone="danger" title="Messages non relevés" text={failure} actionLabel="Réessayer" onAction={() => void load(1)} />}
+      {failure && rows && <Alerte tone="danger" title="Messages non relevés" text={failure} actionLabel="Réessayer" onAction={() => load(1)} />}
       <div data-panes="any" className={`${layout.card} ${css.panes}`}>
         <section aria-label="Mes messages" className={css.list}>
           {!rows ? (
-            <EtatListe kind={failure ? 'error' : 'loading'} text={failure ?? undefined} onAction={failure ? () => void load(1) : undefined} />
+            <EtatListe kind={failure ? 'error' : 'loading'} text={failure ?? undefined} onAction={failure ? () => load(1) : undefined} />
           ) : rows.length === 0 ? (
             <EtatListe title="Boîte vide" text="Aucun message pour le moment." />
           ) : (
@@ -241,7 +247,7 @@ function Box({ owner, account, onRemoved }: { owner: string; account: MailAccoun
               </ul>
               {rows.length < total && (
                 <div className={css.more}>
-                  <Bouton variant="secondary" size="sm" label="Messages plus anciens" loading={loading} onPress={() => void load(page + 1)} />
+                  <Bouton variant="secondary" size="sm" label="Messages plus anciens" loading={loading} onPress={() => load(page + 1)} />
                 </div>
               )}
             </>
