@@ -1,18 +1,20 @@
 import { isValidSiren, mailboxData, phoneE164, sirenGroups } from '@legarec/contracts';
 import { useApi } from '@legarec/espace/src/app/data';
-import { Alerte, Bouton, Champ, ChampCouleur, FenetreModale, FicheSirene } from '@legarec/ui';
+import { Alerte, Bouton, Case, Champ, ChampCouleur, FenetreModale, FicheSirene } from '@legarec/ui';
 import { useState } from 'react';
 import type { MailCard } from '../native/bridge';
 import { cardHtml, isOfFirm, NEW_CARD, readsOnWhite } from './card';
 import { NameFields, trimmed, type Name } from './NameFields';
 import css from './OwnMailbox.module.css';
+import { RoleField } from './RoleField';
 
 /** Nothing from outside, no script. White, as the messages are read. */
-const POLICY = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; ">`;
-export function SignaturePreview({ html }: { html: string }) {
+const POLICY = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">`;
+export function SignaturePreview({ html, firm }: { html: string; firm: boolean }) {
   return (
     <iframe
       className={css.preview}
+      data-firm={firm || undefined}
       title="Aperçu de la signature"
       sandbox=""
       srcDoc={`<!doctype html><html lang="fr"><head><title>Signature</title>${POLICY}</head><body style="margin:16px;background:#ffffff">${html}</body></html>`}
@@ -61,9 +63,16 @@ export function SignatureWindow({
   const firm = isOfFirm(address);
   const known = useKnown(address, firm && !start.card);
   const [typed, setTyped] = useState<Partial<MailCard>>({});
-  const card: MailCard = { ...NEW_CARD, ...known, ...start.card, ...typed };
-  /** Asks the register for the address: neither kept nor shown in the signature. */
-  const [siren, setSiren] = useState('');
+  /** Asks the register for the address; written in the signature, and kept, only when the box is ticked. */
+  const [siren, setSiren] = useState(sirenGroups(start.card?.siren ?? ''));
+  const [sirenShown, setSirenShown] = useState(!!start.card?.siren);
+  const card: MailCard = {
+    ...NEW_CARD,
+    ...known,
+    ...start.card,
+    ...typed,
+    siren: sirenShown && isValidSiren(siren) ? siren.replace(/\s/gu, '') : '',
+  };
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const set = (key: keyof MailCard) => (value: string) => setTyped((current) => ({ ...current, [key]: value }));
@@ -95,11 +104,11 @@ export function SignatureWindow({
       >
         <section className={css.seenBy} aria-labelledby="signature-apercu">
           <h3 id="signature-apercu">Aperçu</h3>
-          <SignaturePreview html={cardHtml({ ...trimmed(name), address }, card)} />
+          <SignaturePreview html={cardHtml({ ...trimmed(name), address }, card)} firm={firm} />
         </section>
         <NameFields value={name} onChange={setName} />
         <div className={css.servers}>
-          <Champ label="Fonction" optional value={card.role} maxLength={80} autocomplete="off" onChange={set('role')} />
+          <RoleField value={card.role} onChange={set('role')} />
           <Champ label="Adresse e-mail" value={address} readOnly />
         </div>
         <div className={css.servers}>
@@ -130,12 +139,13 @@ export function SignatureWindow({
               optional
               mask="siren"
               placeholder="123 456 789"
-              help="Il sert à trouver l’adresse et n’apparaît pas dans la signature."
+              help="Il sert à trouver l’adresse."
               value={siren}
               error={siren.replace(/\s/gu, '').length === 9 && !isValidSiren(siren) ? 'Ce SIREN n’est pas valide : vérifiez les chiffres.' : undefined}
               onChange={setSiren}
               onBlur={() => setSiren(sirenGroups(siren))}
             />
+            <Case label="Afficher le SIREN dans la signature" checked={sirenShown} onToggle={setSirenShown} />
             {isValidSiren(siren) && (
               <FicheSirene
                 number={siren}

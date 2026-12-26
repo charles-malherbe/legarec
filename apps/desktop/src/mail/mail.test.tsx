@@ -300,6 +300,16 @@ describe('the personal mailbox', () => {
     const window = within(await screen.findByRole('dialog', { name: 'Créer ma signature' }));
     const seen = () => window.getByTitle<HTMLIFrameElement>('Aperçu de la signature').srcdoc;
     expect(seen()).toContain('Camille LAURENT');
+    // A function of the list, or one that is written.
+    await userEvent.selectOptions(window.getByLabelText(/^Fonction/), 'Gérante');
+    expect(seen()).toContain('Gérante');
+    expect(window.queryByLabelText('Votre fonction')).toBeNull();
+    await userEvent.selectOptions(window.getByLabelText(/^Fonction/), 'Autre…');
+    expect(seen()).not.toContain('Gérante');
+    await userEvent.type(window.getByLabelText('Votre fonction'), 'Paysagiste');
+    expect(seen()).toContain('Paysagiste');
+    await userEvent.selectOptions(window.getByLabelText(/^Fonction/), 'Aucune');
+    expect(seen()).not.toContain('Paysagiste');
     await userEvent.type(window.getByLabelText(/^Téléphone/), '0639');
     expect(window.getByText('Ce numéro n’est pas complet.')).toBeVisible();
     expect(window.getByRole('button', { name: 'Enregistrer la signature' })).toBeDisabled();
@@ -316,6 +326,10 @@ describe('the personal mailbox', () => {
     await userEvent.click(await window.findByRole('button', { name: /^Reprendre cette adresse/ }));
     register.mockRestore();
     expect(window.getByLabelText(/^Adresse(?! e-mail)/)).toHaveValue('20 Avenue de Segur, 75007 Paris');
+    // The SIREN is written only when asked for.
+    expect(seen()).not.toContain('SIREN');
+    await userEvent.click(window.getByRole('checkbox', { name: 'Afficher le SIREN dans la signature' }));
+    expect(seen()).toContain('SIREN 130 025 265');
     await userEvent.clear(window.getByRole('textbox', { name: 'Couleur principale' }));
     await userEvent.type(window.getByRole('textbox', { name: 'Couleur principale' }), 'fcbe03');
     expect(window.getByText(/^Trop claire/)).toBeVisible();
@@ -325,9 +339,9 @@ describe('the personal mailbox', () => {
     expect(window.queryByLabelText('Logo')).toBeNull();
     await userEvent.click(window.getByRole('button', { name: 'Enregistrer la signature' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    const signature = 'Camille LAURENT\nTél. 06 39 98 12 34, poste 12\nmoi@exemple.fr\n20 Avenue de Segur, 75007 Paris';
+    const signature = 'Camille LAURENT\nTél. 06 39 98 12 34, poste 12\nmoi@exemple.fr\n20 Avenue de Segur, 75007 Paris\nSIREN 130 025 265';
     expect(asked('mail_change')).toMatchObject([
-      { address: 'moi@exemple.fr', change: { signature, card: { extension: '12', main: '#FCBE03', accent: '#FCBE03' }, password: null } },
+      { address: 'moi@exemple.fr', change: { signature, card: { extension: '12', siren: '130025265', main: '#FCBE03', accent: '#FCBE03' }, password: null } },
     ]);
     // The settings stay open, with the signature drawn.
     expect(screen.getByTitle('Aperçu de la signature')).toBeVisible();
@@ -391,7 +405,7 @@ describe('the personal mailbox', () => {
   });
 
   it('goes back to a signature in words', async () => {
-    const card = { role: '', phone: '', extension: '', postal: '', main: '#002B74', accent: '#FCBE03' };
+    const card = { role: '', phone: '', extension: '', postal: '', siren: '', main: '#002B74', accent: '#FCBE03' };
     answers.mail_accounts = () => [account('moi@exemple.fr', { signature: 'Camille LAURENT\nmoi@exemple.fr', card })];
     show();
     await userEvent.click(await screen.findByRole('button', { name: 'Réglages de la boîte' }));

@@ -28,6 +28,13 @@ describe('the signature with colours', () => {
     expect(cardText(who, { ...NEW_CARD, extension: '12' })).toBe('Camille LAURENT\nPoste 12\nmoi@exemple.fr');
   });
 
+  it('writes the SIREN under the address, only when it is asked for', () => {
+    const shown = { ...card, siren: '130025265' };
+    expect(cardText(who, shown)).toBe(`${words}\nSIREN 130 025 265`);
+    expect(cardHtml(who, shown)).toContain('75007 Paris</div><div style="">SIREN 130 025 265</div>');
+    expect(cardHtml(who, card)).not.toContain('SIREN');
+  });
+
   it('shows the colours and the links, and no picture', () => {
     const html = cardHtml(who, { ...card, main: '#112233', accent: '#AABBCC' });
     for (const part of [

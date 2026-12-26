@@ -2,7 +2,7 @@ import { Alerte, Bouton, Case, Champ, PageHeader } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState, type FormEvent } from 'react';
 import { native, type MailAccount, type Tried } from '../native/bridge';
-import { cardHtml, cardText } from './card';
+import { cardHtml, cardText, isOfFirm } from './card';
 import { NameFields, trimmed } from './NameFields';
 import css from './OwnMailbox.module.css';
 import { providerOf, troubleText } from './providers';
@@ -111,7 +111,7 @@ export function MailSettings({
           <NameFields value={name} onChange={setName} />
           {card ? (
             <>
-              <SignaturePreview html={cardHtml(who, card)} />
+              <SignaturePreview html={cardHtml(who, card)} firm={isOfFirm(account.address)} />
               <div className={css.actions}>
                 <Bouton variant="secondary" size="sm" icon="edit" label="Modifier ma signature" onPress={() => setSigning(true)} />
                 <Bouton

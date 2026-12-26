@@ -65,6 +65,8 @@ export interface MailCard {
   extension: string;
   /** « 20 avenue de Ségur, 75007 Paris » */
   postal: string;
+  /** Written under the address when the person asks for it; empty otherwise. */
+  siren: string;
   /** Of an address of the firm only. */
   /** « #002B74 » */
   main: string;

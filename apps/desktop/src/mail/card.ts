@@ -1,8 +1,8 @@
-import { firmSignatureHtml, firmSignatureText, formatPhone, phoneE164, type FirmSignatory } from '@legarec/contracts';
+import { sirenGroups, firmSignatureHtml, firmSignatureText, formatPhone, phoneE164, type FirmSignatory } from '@legarec/contracts';
 import type { MailAccount, MailCard } from '../native/bridge';
 
 /** The colours of Legarec, until others are chosen. */
-export const NEW_CARD: MailCard = { role: '', phone: '', extension: '', postal: '', main: '#002B74', accent: '#FCBE03' };
+export const NEW_CARD: MailCard = { role: '', phone: '', extension: '', postal: '', siren: '', main: '#002B74', accent: '#FCBE03' };
 
 export interface Signatory {
   firstName: string;
@@ -15,6 +15,7 @@ const escaped = (text: string) => text.replace(/&/gu, '&amp;').replace(/</gu, '&
 /** Of the firm: the one signature of `firmSignatureHtml`. The others choose two colours. No picture in either (requests of the user, 26/12/2026). */
 export const isOfFirm = (address: string) => /@legarec\.fr$/iu.test(address.trim());
 
+const sirenLine = ({ siren }: MailCard) => siren && `SIREN ${sirenGroups(siren)}`;
 const phoneLine = ({ phone, extension }: MailCard) =>
   [phone.trim() && `Tél. ${formatPhone(phone.trim())}`, extension && (phone.trim() ? `poste ${extension}` : `Poste ${extension}`)].filter(Boolean).join(', ');
 
@@ -32,7 +33,7 @@ const signatory = (who: Signatory, card: MailCard): FirmSignatory => ({
 export const cardText = (who: Signatory, card: MailCard) =>
   isOfFirm(who.address)
     ? firmSignatureText(signatory(who, card))
-    : [nameOf(who), card.role.trim(), phoneLine(card), who.address, card.postal.trim()].filter(Boolean).join('\n');
+    : [nameOf(who), card.role.trim(), phoneLine(card), who.address, card.postal.trim(), sirenLine(card)].filter(Boolean).join('\n');
 
 /**
  * The signature as the correspondents see it: tables and styles on each element, the only ones that Outlook, Gmail and the others
@@ -51,6 +52,7 @@ export function cardHtml(who: Signatory, card: MailCard): string {
     calls && line(phone ? calls.replace(number, () => link(`tel:${phone}`, formatPhone(card.phone.trim()))) : calls),
     line(link(`mailto:${who.address}`, who.address)),
     card.postal.trim() && line(escaped(card.postal.trim())),
+    card.siren && line(escaped(sirenLine(card))),
   ].filter(Boolean);
   return (
     '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#333333"><tr>' +
