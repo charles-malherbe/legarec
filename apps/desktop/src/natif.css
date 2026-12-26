@@ -10,8 +10,9 @@ html:root {
   --fs-3xl: 1.875rem;
 }
 /* « Mode malvoyant » in large letters (26/12/2026, request of the user): a list at 18 px, no text under 16, with the 110 % of
-   the preset. The sizes grow more at the bottom of the scale, where reading is hard, than in the titles. */
-html:root[data-low-vision='true'] {
+   the preset. The sizes grow more at the bottom of the scale, where reading is hard, than in the titles.
+   Only at 110 %: a preset with a larger text (`lot/taille-police`, 130 %) reaches the same sizes by itself, and both would add up. */
+html:root[data-low-vision='true'][data-text-size='110'] {
   --fs-2xs: 0.9375rem;
   --fs-xs: 0.9375rem;
   --fs-sm: 1.0625rem;
