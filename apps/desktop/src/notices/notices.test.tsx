@@ -3,13 +3,16 @@ import { HostContext } from '@legarec/espace/src/app/host';
 import { setAccount } from '@legarec/espace/src/mocks/state';
 import { mockApi } from '@legarec/espace/src/testing';
 import { setNativeHost } from '@legarec/platform';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { use } from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DesktopFrame } from '../frame/DesktopFrame';
 import type { Notice } from '../native/bridge';
 import { answers, asked, forgetNative, say } from '../testing/native';
+import { AboutContext, useAbout } from '../frame/about';
+import { Quiet } from './NoticeCentre';
 import { quietChoices, quietText } from './kinds';
 import { NoticeSettings } from './NoticeSettings';
 
@@ -116,6 +119,14 @@ describe('the settings of this computer', () => {
     expect(details!.choices.details).toBe(false);
     await userEvent.click(screen.getByRole('button', { name: 'Essayer' }));
     expect(await screen.findByText(/^Notification envoyée/u)).toBeVisible();
+  });
+  it('starts from the latest choices when it opens later', () => {
+    const { result } = renderHook(() => use(AboutContext));
+    const Root = ({ open: shown }: { open: boolean }) => <AboutContext value={useAbout(result.current)}>{shown && <Quiet />}</AboutContext>;
+    const { rerender } = render(<Root open={false} />);
+    act(() => say('preferences', { ...result.current.preferences, doNotDisturb: true }));
+    rerender(<Root open />);
+    expect(screen.getByRole('button', { name: 'Reprendre' })).toBeVisible();
   });
   it('says until when nothing disturbs', () => {
     const now = new Date(2026, 11, 26, 14, 0);

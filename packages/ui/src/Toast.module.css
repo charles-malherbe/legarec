@@ -14,7 +14,8 @@
   pointer-events: none;
 }
 .region[data-place='bottom'] {
-  right: 0;
+  /* Beside the notification centre of the desktop application, never over it. */
+  right: var(--messages-right, 0px);
   /* Above the status bar of the desktop application. */
   bottom: var(--status-bar, 0px);
 }

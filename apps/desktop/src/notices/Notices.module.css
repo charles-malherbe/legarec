@@ -65,6 +65,11 @@
   gap: var(--sp-1h);
 }
 /* The centre: from the title bar to the status bar, on the right of the window. */
+:global(:root):has(.centre) {
+  --centre: min(400px, 100vw);
+  /* A card shows beside the centre, never over it. */
+  --messages-right: var(--centre);
+}
 .centre {
   box-sizing: border-box;
   position: fixed;
@@ -74,7 +79,7 @@
   bottom: var(--status-bar);
   display: flex;
   flex-direction: column;
-  width: min(400px, 100vw);
+  width: var(--centre);
   border-left: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
