@@ -35,7 +35,8 @@ const evenLines = async (name, wanted) => {
   }
   picture(`lignes-${name}`);
   // A line is pressed whole, and read as one: « Bâtiplus SAS, 48 200 €, En retard ».
-  const lines = look().filter(({ text, pressed, height }) => pressed && height > 150 && text.includes(', '));
+  // The bar at the bottom reads « Menu, des actions vous attendent »: it is no line.
+  const lines = look().filter(({ text, pressed, height }) => pressed && height > 150 && text.includes(', ') && !text.startsWith('Menu, '));
   const highest = Math.max(...lines.map(({ height }) => height));
   const uneven = lines.filter(({ height }, index) => highest - height > 2 && index > 0 && index < lines.length - 1);
   if (lines.length < 3 || uneven.length > 0)

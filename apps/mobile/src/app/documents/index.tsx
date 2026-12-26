@@ -200,9 +200,12 @@ export default function Documents() {
   );
 }
 
-/** « Courrier simple · envoyé le 20/11/2026 »: here « Envoyé le 20/11/2026 », on one row; the whole of it is in the window of the document. */
+/**
+ * « Lettre recommandée n° … · avisée le 14/11/2026, en instance au bureau de poste »: here « Avisée le 14/11/2026 », on
+ * one row, so that one letter does not make every line higher. The whole of it is in the window of the document.
+ */
 const stateOf = (tracking: string) => {
-  const state = tracking.slice(tracking.lastIndexOf(' · ') + 1).replace(/^· /u, '');
+  const [state = ''] = (tracking.split(' · ').at(-1) ?? '').split(/, | \(/u);
   return state.charAt(0).toUpperCase() + state.slice(1);
 };
 
