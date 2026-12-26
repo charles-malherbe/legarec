@@ -3,7 +3,7 @@
   padding: var(--sp-1);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
-  background: var(--white);
+  background: var(--brand-blanc);
   overflow-wrap: anywhere;
 }
 .pad {
