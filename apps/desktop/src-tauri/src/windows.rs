@@ -2,9 +2,13 @@
 use crate::{
     commands,
     notices::{self, Notice},
+    signals,
     state::{App, lock},
 };
-use legarec_core::addresses::{Link, is_case_key, is_page, link};
+use legarec_core::{
+    addresses::{Link, is_case_key, is_page, link},
+    signals::Source,
+};
 use std::{sync::atomic::Ordering, time::Duration};
 use tauri::{
     AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, Url, UserAttentionType, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
@@ -196,6 +200,13 @@ pub fn follow(app: &AppHandle, url: &str) {
     match link(url) {
         Some(Link::Page(page)) => go(app, &page),
         Some(Link::Search) => toggle_search(app),
+        // Nothing moves but the window of the call: whoever is on the phone keeps the screen they had.
+        Some(Link::Call(number)) => {
+            if let Some(number) = number {
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move { signals::told(&app, &number).await });
+            }
+        }
         None => show_main(app),
     }
 }
@@ -250,7 +261,8 @@ pub fn toggle_search(app: &AppHandle) {
     bring(&window);
 }
 
-/// At the bottom right of the screen, above the taskbar.
+/// At the bottom right of the screen, above the taskbar; at the top when 3CX is on this computer, whose own window, with its
+/// button to answer, comes at the bottom.
 fn corner(window: &WebviewWindow) {
     let Ok(Some(monitor)) = window.primary_monitor() else { return };
     let Ok(size) = window.outer_size() else { return };
@@ -258,8 +270,9 @@ fn corner(window: &WebviewWindow) {
     #[allow(clippy::cast_possible_truncation)]
     let margin = (MARGIN * monitor.scale_factor()) as i32;
     let right = |start: i32, whole: u32, own: u32| start + i32::try_from(whole).unwrap_or(0) - i32::try_from(own).unwrap_or(0) - margin;
-    let _ =
-        window.set_position(PhysicalPosition::new(right(area.position.x, area.size.width, size.width), right(area.position.y, area.size.height, size.height)));
+    let top = lock(&window.state::<App>().signals).call.as_ref().is_some_and(|call| call.source != Source::Pbx);
+    let y = if top { area.position.y + margin } else { right(area.position.y, area.size.height, size.height) };
+    let _ = window.set_position(PhysicalPosition::new(right(area.position.x, area.size.width, size.width), y));
 }
 
 fn ring(window: &WebviewWindow) {

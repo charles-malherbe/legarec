@@ -1413,7 +1413,7 @@ describe('rights on the functions', () => {
     ['planned_contacts', ['staff']],
     ['sent_contacts', ['staff']],
     ['service_ready', ['staff']],
-    ...['calls_over_cap', 'take_incoming_call', 'telephony_ready'].map((name) => [name, ['staff']] as [string, string[]]),
+    ...['calls_over_cap', 'take_incoming_call', 'note_incoming_call', 'telephony_ready'].map((name) => [name, ['staff']] as [string, string[]]),
     ...['record_incoming_call', 'telephony_key'].map((name) => [name, ['worker']] as [string, string[]]),
     // The presence of the colleagues (question 243): written by the worker from 3CX, read by the team on the page Appels.
     ['record_presence', ['worker']],
@@ -1613,7 +1613,7 @@ describe('rights on the functions', () => {
       'plan_threshold cancel_plan revise_plan discard_plan follow_plans installment_notices_due queue_installment_notice open_plan plan_coverage plan_days plan_proposed forget_plan_reasons',
       // « Signer l'échéancier » (question 449).
       'mask_contact plan_code_contact debtor_proposed_plan debtor_plan_destinations debtor_plan_code debtor_check_plan_code debtor_sign_plan seal_plan_signature require_plan_seal keep_plan_signature forget_plan_signatures share_signed_plan',
-      'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
+      'calls_over_cap record_incoming_call take_incoming_call note_incoming_call telephony_ready telephony_key',
       'record_presence colleague_presence',
       'create_service_account renew_service_account revoke_service_account resume_service_account',
       'dispute_by_call undo_call_dispute lift_dispute hold_case resume_case end_hold',

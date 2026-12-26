@@ -13,6 +13,9 @@ import {
   type Coordinate,
   type Session,
   directs,
+  formatPhone,
+  phoneE164,
+  ringingBody,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { done, forbidden, guarded, notFound, readsCases } from '../http';
@@ -232,6 +235,31 @@ export const callHandlers = [
             : null,
       }),
     ),
+  ),
+  // The number that rings, told by the desktop application (26/12/2026): the case of the queue that has it.
+  http.post(
+    '/api/calls/incoming',
+    guarded(readsCases, async ({ request }) => {
+      const parsed = ringingBody.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const asked = phoneE164(parsed.data.phone);
+      const found =
+        asked &&
+        targets.find((item) => item.coordinates.some((entry) => entry.kind === 'PHONE' && entry.status !== 'INVALID' && phoneE164(entry.value) === asked));
+      return HttpResponse.json({
+        call: found
+          ? {
+              caseId: found.caseId,
+              name: found.debtor,
+              company: found.debtor,
+              phone: formatPhone(asked),
+              reference: 'LGR-2026-00142',
+              creditor: found.creditor,
+              last: 'Aucun échange',
+            }
+          : null,
+      });
+    }),
   ),
   http.put(
     '/api/calls/incoming',

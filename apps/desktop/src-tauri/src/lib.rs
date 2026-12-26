@@ -4,6 +4,7 @@ mod commands;
 mod menus;
 mod net;
 mod notices;
+mod phone;
 mod preferences;
 mod shortcuts;
 mod signals;
@@ -77,12 +78,17 @@ pub fn run() {
             commands::open_page,
             commands::take_page,
             commands::dismiss,
+            commands::search,
             commands::fit,
             commands::tell,
             commands::current_call,
             commands::context_menu,
             commands::take_call,
             commands::end_call,
+            commands::dial,
+            phone::phone,
+            phone::try_call,
+            phone::choose_phone_app,
             commands::toggle_quiet,
             commands::toggle_startup,
             update::check_update,

@@ -46,9 +46,19 @@ Les écrans restent ceux de l'espace ; le site n'est pas modifié. Quatre moyens
 - `SidePane` de l'hôte : le détail d'une ligne au bord de la fenêtre dès 87,5rem, à sa place dans la page sinon.
 - Bandeau « Pour le compte du Directeur » : au-dessus de la page, le menu ne descend plus.
 
+## Appels avec 3CX (26/12/2026)
+La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applications du poste se parlent directement.
+- **Appel entrant** : l'application 3CX de Windows lance un programme quand un appel sonne. Programme : `Legarec.exe` ; paramètres : `legarec://appel/%CallerNumber%`. `Link::Call` ne garde que 6 à 20 chiffres (un `+` devant) : numéro masqué ou poste interne, rien ne se passe. Le lien ne fait jamais passer la fenêtre principale devant.
+- `signals::told` demande le dossier à `POST /staff/calls/incoming` (droits de la personne connectée ; numéro dans le corps, jamais dans une adresse web ni un journal). Dossier trouvé : fenêtre d'appel en haut à droite, celle de 3CX étant en bas. Numéro inconnu : « Rechercher » ou « Fermer ». API plus ancienne, rôle sans appels, session fermée ou écran verrouillé : rien.
+- « Ouvrir le dossier » note l'appel (`PUT /staff/calls/incoming` avec `caseId`, `app.note_incoming_call`). Sans réponse de votre part, une notification silencieuse « Appel reçu » reste dans le centre de notifications. « Ne pas déranger » : cette notification seulement.
+- **Appel sortant** depuis un dossier : `startCall(numéro, dossier)` ouvre `tel:` puis la fenêtre d'appel, son chronomètre et son résultat. La page Appels garde les siens.
+- **Réglages** : clic sur « 3CX » dans la barre d'état (Mac : menu Appel). `phone.rs` lit l'application qui ouvre `tel:` ; « Essayer » suit le même chemin qu'un vrai appel.
+- Les notifications sont silencieuses pendant un appel suivi par Legarec.
+- Le nom exact des réglages de 3CX reste à vérifier sur un vrai poste.
+
 ## Limites connues
 - **Clé de sécurité** : non proposée. À la connexion, prendre le code de l'application d'authentification ou un code de secours.
-- **Fenêtre d'appel** : elle dépend de l'API de 3CX, que la licence actuelle ne donne pas. « Muet » et « Attente » de la maquette n'existent pas dans l'API : absents. Le montant et le retard de l'appelant non plus : la fenêtre montre la référence et le créancier.
+- **Appels** : sans l'API de 3CX, Legarec ne décroche ni ne raccroche, et ne sait pas quand un appel cesse de sonner (la fenêtre se ferme après 45 secondes). « Muet » et « Attente » de la maquette n'existent pas dans l'API : absents. Le montant et le retard de l'appelant non plus : la fenêtre montre la référence et le créancier.
 - Après 30 minutes sans activité, la session se ferme comme sur le site : ni appel ni notification jusqu'à la reconnexion (question 533).
 - **Windows et macOS avertissent à l'installation** tant que les fichiers ne sont pas signés par un certificat du cabinet (question 532).
 

@@ -29,6 +29,7 @@ import { RateLimits } from '../../platform/limits/rate-limits';
 import { Outbox } from '../../platform/queue/outbox';
 import { ArchiveError, Recordings } from '../../platform/storage/recordings';
 import type { StaffActor } from '../account/account.service';
+import { normalized } from '../cases/cases.service';
 import { askCreditor, creditorAccountsOf } from '../cases/creditor-requests';
 import { PaymentLinks } from '../cases/payment-links';
 import { lateDays } from '../creditors/late';
@@ -86,6 +87,21 @@ const SPEAKERS = { COLLABORATEUR: 'Vous', INTERLOCUTEUR: 'Interlocuteur' } as co
 
 type Data = z.infer<typeof callsData>;
 type Incoming = z.infer<typeof incomingCall>;
+/** What the window of a call shows of its case. */
+const CALLER = {
+  reference: true,
+  contactName: true,
+  depositedName: true,
+  debtor: { select: { name: true } },
+  creditor: { select: { name: true } },
+} as const;
+interface ShownCase {
+  reference: string;
+  contactName: string | null;
+  depositedName: string | null;
+  debtor: { name: string };
+  creditor: { name: string };
+}
 interface Entry {
   caseId: string;
   kind: CallTarget['kind'];
@@ -857,22 +873,42 @@ export class CallsService {
       select: {
         caseId: true,
         phone: true,
-        case: { select: { reference: true, contactName: true, depositedName: true, debtor: { select: { name: true } }, creditor: { select: { name: true } } } },
+        case: { select: CALLER },
       },
     });
     if (!call) return { call: null };
-    const last = await tx.caseEvent.findFirst({ where: { caseId: call.caseId }, orderBy: { occurredAt: 'desc' }, select: { title: true, occurredAt: true } });
-    const company = call.case.depositedName ?? call.case.debtor.name;
+    return { call: await this.shown(call.caseId, call.phone ?? '', call.case) };
+  }
+
+  /**
+   * The case of a number that rings, told by the extension itself (26/12/2026): the licence of 4 extensions gives no API, but
+   * the application of 3CX starts Legarec with the number. By the rule of `app.record_incoming_call`: a case still open, one's
+   * own first, then the last one the number was added to. PostgreSQL gives only the cases the caller reads.
+   */
+  async told(actor: StaffActor, phone: string): Promise<Incoming> {
+    const caller = normalized('PHONE', phone);
+    const { tx } = this.database;
+    const contacts = await tx.caseContact.findMany({
+      where: { kind: 'PHONE', status: { not: 'INVALID' }, valueNormalized: caller, case: { closedOn: null, anonymizedAt: null } },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+      select: { caseId: true, case: { select: { ...CALLER, officerId: true } } },
+    });
+    const found = contacts.find((item) => item.case.officerId === actor.userId) ?? contacts[0];
+    return { call: found ? await this.shown(found.caseId, caller, found.case) : null };
+  }
+
+  private async shown(caseId: string, phone: string, found: ShownCase): Promise<NonNullable<Incoming['call']>> {
+    const last = await this.database.tx.caseEvent.findFirst({ where: { caseId }, orderBy: { occurredAt: 'desc' }, select: { title: true, occurredAt: true } });
+    const company = found.depositedName ?? found.debtor.name;
     return {
-      call: {
-        caseId: call.caseId,
-        name: call.case.contactName ?? company,
-        company,
-        phone: formatPhone(call.phone ?? ''),
-        reference: call.case.reference,
-        creditor: call.case.creditor.name,
-        last: last ? `Dernier échange : ${last.title.toLowerCase()} le ${short(last.occurredAt)}, ${timeOf(last.occurredAt)}` : 'Aucun échange',
-      },
+      caseId,
+      name: found.contactName ?? company,
+      company,
+      phone: formatPhone(phone),
+      reference: found.reference,
+      creditor: found.creditor.name,
+      last: last ? `Dernier échange : ${last.title.toLowerCase()} le ${short(last.occurredAt)}, ${timeOf(last.occurredAt)}` : 'Aucun échange',
     };
   }
 
@@ -880,8 +916,13 @@ export class CallsService {
    * The window was answered or declined: it does not open again. Answered, the call is the caller's; the delegated Developer's
    * is taken for the Director (question 410).
    */
-  async takeIncoming(answered: boolean): Promise<void> {
-    await this.database.tx.$queryRaw`SELECT app.take_incoming_call(${answered}) AS taken`;
+  async takeIncoming(actor: StaffActor, answered: boolean, caseId?: string): Promise<void> {
+    const { tx } = this.database;
+    const [row] = await tx.$queryRaw<{ taken: boolean }[]>`SELECT app.take_incoming_call(${answered}) AS taken`;
+    if (!answered || !caseId || row?.taken) return;
+    // Told by the extension (`told`): noted as received, so that it does not count in the caps of the calls placed.
+    const found = await this.acting(actor, caseId);
+    await tx.$queryRaw`SELECT app.note_incoming_call(${found.id}::uuid) AS noted`;
   }
 }
 

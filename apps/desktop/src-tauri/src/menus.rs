@@ -4,7 +4,7 @@ use crate::{
     state::{App, lock},
     windows,
 };
-use legarec_core::addresses::{PORTAL, is_case_key};
+use legarec_core::addresses::{PORTAL, is_case_key, is_phone};
 use tauri::{
     AppHandle, Emitter, Manager, WebviewWindow,
     menu::{CheckMenuItem, CheckMenuItemBuilder, Menu, MenuBuilder, MenuEvent, MenuItem, MenuItemBuilder},
@@ -86,6 +86,9 @@ pub fn context(window: &WebviewWindow, kind: &str, key: Option<&str>) -> tauri::
             .separator()
             .select_all_with_text("Tout sélectionner")
             .build()?,
+        ("phone", Some(number)) if is_phone(number) => {
+            MenuBuilder::new(app).item(&entry(app, &format!("tel:{number}"), "Appeler ce numéro")?).separator().copy_with_text("Copier").build()?
+        }
         ("text", _) => MenuBuilder::new(app).copy_with_text("Copier").build()?,
         _ => return Ok(()),
     };
@@ -121,6 +124,8 @@ fn chosen(app: &AppHandle, event: MenuEvent) {
         id => {
             if id.starts_with("legarec:") {
                 windows::follow(app, id);
+            } else if id.starts_with("tel:") {
+                commands::open_outside(app, id);
             } else if let Some(page) = id.strip_prefix("go:") {
                 windows::go(app, page);
             } else if let Some(key) = id.strip_prefix("case:") {
@@ -189,7 +194,8 @@ fn bar(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .separator()
         .item(&entry(app, "do:window", "Ouvrir le dossier dans sa propre fenêtre")?)
         .build()?;
-    let call = SubmenuBuilder::new(app, "Appel").item(&entry(app, "go:/appels", "File d’appels")?).build()?;
+    let call =
+        SubmenuBuilder::new(app, "Appel").item(&entry(app, "go:/appels", "File d’appels")?).item(&entry(app, "do:phone", "Réglages des appels…")?).build()?;
     let view = SubmenuBuilder::new(app, "Présentation")
         .items(&[
             &entry(app, "go:/", "Tableau de bord")?,

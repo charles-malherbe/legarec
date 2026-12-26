@@ -59,7 +59,19 @@ impl Seen {
 pub struct Incoming {
     pub call: Option<Call>,
 }
-/// A ringing call, as `GET /staff/calls/incoming` gives it.
+/// Who told of a call: it says what Legarec can do with it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Source {
+    /// The API of 3CX, with its licence of 8 extensions: Legarec answers and hangs up.
+    #[default]
+    Pbx,
+    /// The application of 3CX on this computer, which starts Legarec with the number: answered in 3CX.
+    Extension,
+    /// Placed from a case.
+    Placed,
+}
+/// A call, as `GET /staff/calls/incoming` gives it.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Call {
@@ -70,6 +82,23 @@ pub struct Call {
     pub reference: String,
     pub creditor: String,
     pub last: String,
+    #[serde(default)]
+    pub source: Source,
+}
+impl Call {
+    /// No case has this number, among those this person reads.
+    pub fn unknown(number: &str) -> Self {
+        Self {
+            case_id: String::new(),
+            name: String::new(),
+            company: String::new(),
+            phone: number.to_owned(),
+            reference: String::new(),
+            creditor: String::new(),
+            last: String::new(),
+            source: Source::Extension,
+        }
+    }
 }
 
 /// « 7 », « 99+ »: what the icon says of the reminders of the day; nothing at zero.
@@ -112,7 +141,9 @@ mod tests {
         assert_eq!(shell.notifications.len(), 1);
         assert!(serde_json::from_str::<Incoming>(r#"{"call":null}"#).expect("no call").call.is_none());
         let ringing = r#"{"call":{"caseId":"1","name":"n","company":"c","phone":"p","reference":"r","creditor":"k","last":"l"}}"#;
-        assert_eq!(serde_json::from_str::<Incoming>(ringing).expect("a call").call.map(|call| call.case_id), Some("1".into()));
+        assert_eq!(serde_json::from_str::<Incoming>(ringing).expect("a call").call.map(|call| (call.case_id, call.source)), Some(("1".into(), Source::Pbx)));
+        let placed = ringing.replace(r#""last":"l""#, r#""last":"l","source":"placed""#);
+        assert_eq!(serde_json::from_str::<Incoming>(&placed).expect("a call").call.map(|call| call.source), Some(Source::Placed));
     }
 
     #[test]

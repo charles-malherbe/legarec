@@ -4185,7 +4185,7 @@ export interface paths {
         };
         get: operations["CallsController_incoming"];
         put: operations["CallsController_takeIncoming"];
-        post?: never;
+        post: operations["CallsController_told"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14771,6 +14771,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    CallsController_told: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        call: {
+                            caseId: string;
+                            name: string;
+                            company: string;
+                            phone: string;
+                            reference: string;
+                            creditor: string;
+                            last: string;
+                        } | null;
+                    };
+                };
             };
         };
     };

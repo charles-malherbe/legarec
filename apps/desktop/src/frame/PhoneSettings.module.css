@@ -1,0 +1,58 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2h);
+}
+.part :is(h3, p) {
+  margin: 0;
+}
+.part p {
+  font-size: var(--fs-base);
+}
+.part h3 {
+  font-size: var(--fs-md);
+}
+.part .soft {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+}
+.lines dt {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.lines dd {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+}
+.lines code {
+  flex: 1;
+  min-width: 0;
+  padding: var(--sp-1h) var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.attempt {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-2);
+}
+.attempt > :first-child {
+  flex: 1;
+}

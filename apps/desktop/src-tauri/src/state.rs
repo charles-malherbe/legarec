@@ -42,6 +42,8 @@ pub struct Signals {
     pub call: Option<Call>,
     /// A call answered here: its window stays open until its result.
     pub answered: bool,
+    /// When 3CX last told of a number, in seconds: the settings of the calls say that it does.
+    pub told_at: Option<u64>,
 }
 
 pub struct App {

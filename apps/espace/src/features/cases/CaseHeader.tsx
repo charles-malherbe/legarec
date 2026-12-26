@@ -1,5 +1,5 @@
 import { companyName, emailText, fullName, type CaseDetail } from '@legarec/contracts';
-import { startCall } from '@legarec/platform';
+import { startCall, type CallCase } from '@legarec/platform';
 import { LigneChiffres, Badge, Bouton, Icone, LienTelephone, MenuActions, Statut, Identifiant, TexteIdentifiants } from '@legarec/ui';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -18,6 +18,14 @@ export type HeaderPanel = 'reminder' | 'payment' | 'debtor' | 'link' | 'hold' | 
 const RISK_TONE: Record<NonNullable<CaseDetail['risk']>['level'], string | undefined> = { HIGH: layout.danger, MEDIUM: layout.warning, LOW: undefined };
 
 /** « Bâtiplus SAS » → « BS ». */
+/** The case a call is placed from: the desktop application follows the call and notes its result on it. */
+export const callCase = (data: CaseDetail): CallCase => ({
+  caseId: data.id,
+  name: data.mainContact.name || data.name,
+  company: data.name,
+  reference: data.reference,
+  creditor: data.creditor,
+});
 export const initialsOf = (name: string) =>
   name
     .split(' ')
@@ -98,7 +106,12 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
             <span className={css.wide}>
               <Bouton variant="secondary" label="Envoyer un lien de paiement" onPress={() => open('link')} expanded={panel === 'link'} />
             </span>
-            <Bouton label="Appeler" icon="phone" title="Appeler le contact principal via 3CX" onPress={() => startCall(data.mainContact.phone)} />
+            <Bouton
+              label="Appeler"
+              icon="phone"
+              title="Appeler le contact principal via 3CX"
+              onPress={() => startCall(data.mainContact.phone, callCase(data))}
+            />
             {hold.length > 0 && (
               <span className={css.wide}>
                 <MenuActions label="Autres actions" items={hold} />

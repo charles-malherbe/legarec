@@ -1,3 +1,4 @@
+import { phoneText } from '@legarec/contracts';
 import { setNativeHost, toTelHref } from '@legarec/platform';
 import { native, type Saved } from './bridge';
 import { WindowChannel } from './channel';
@@ -23,7 +24,8 @@ export function installHost(known: string | null = null): void {
       native.keepIdentifier(value);
     },
     portalOrigin: 'https://espace.legarec.fr',
-    startCall: (phone) => native.openExternal(toTelHref(phone)),
+    startCall: (phone, from) =>
+      native.dial(toTelHref(phone).slice('tel:'.length), from ? { ...from, phone: phoneText(phone), last: '', source: 'placed' } : null),
     notify: (title, body) => native.notify(title, body).catch(() => false),
     openExternal: native.openExternal,
     saveFile: (blob, name) =>

@@ -3,7 +3,7 @@ import { HostContext } from '@legarec/espace/src/app/host';
 import { LOW_VISION_PRESET } from '@legarec/contracts';
 import { currentSession, setAccount, state } from '@legarec/espace/src/mocks/state';
 import { mockApi } from '@legarec/espace/src/testing';
-import { setNativeHost } from '@legarec/platform';
+import { setNativeHost, startCall } from '@legarec/platform';
 import { AffichageCompact } from '@legarec/ui';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -13,6 +13,7 @@ import { CasePane } from '../frame/CasePane';
 import { DesktopFrame } from '../frame/DesktopFrame';
 import { hasCasePane } from '../frame/pane';
 import { SidePane } from '../frame/SidePane';
+import { StatusBar } from '../frame/StatusBar';
 import { WindowControls } from '../frame/WindowControls';
 import { installHost } from '../native/host';
 import { answerOf, answers, asked, forgetNative, say } from '../testing/native';
@@ -308,6 +309,100 @@ describe('the window of a call', () => {
     render(<CallWindow />);
     await userEvent.click(await screen.findByRole('button', { name: 'Refuser' }));
     expect(commands('take_call')).toEqual([{ answered: false }]);
+  });
+});
+
+describe('the calls with the 3CX of this computer', () => {
+  const told = {
+    caseId: '1',
+    name: 'Julien Ferrand',
+    company: 'Bâtiplus SAS',
+    phone: '04 72 18 45 90',
+    reference: 'LGR-1',
+    creditor: 'Delta',
+    last: 'Aucun échange',
+  };
+  beforeEach(() => installHost());
+
+  it('opens the case of a number that rings, answered in 3CX', async () => {
+    answers.current_call = () => ({ ...told, source: 'extension' });
+    render(<CallWindow />);
+    expect(await screen.findByRole('alertdialog', { name: 'Bâtiplus SAS' })).toHaveTextContent('Décrochez dans 3CX');
+    expect(screen.queryByRole('button', { name: 'Décrocher' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir le dossier' }));
+    expect(commands('open_page')).toEqual([{ page: '/debiteurs/1' }]);
+    expect(commands('take_call')).toEqual([{ answered: true }]);
+    await userEvent.click(screen.getByRole('button', { name: 'Appel terminé' }));
+    expect(screen.getByRole('button', { name: 'Promesse de paiement' })).toBeEnabled();
+  });
+  it('leaves a call alone without telling 3CX anything', async () => {
+    answers.current_call = () => ({ ...told, source: 'extension' });
+    render(<CallWindow />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Ignorer' }));
+    expect(commands('take_call')).toHaveLength(0);
+    expect(commands('end_call')).toHaveLength(1);
+  });
+  it('says a number that no case has, and looks for it', async () => {
+    answers.current_call = () => ({ ...told, caseId: '', company: '', name: '', phone: '+33612345678', source: 'extension' });
+    render(<CallWindow />);
+    expect(await screen.findByRole('alertdialog', { name: '06 12 34 56 78' })).toHaveTextContent('Aucun dossier ne porte ce numéro.');
+    await userEvent.click(screen.getByRole('button', { name: 'Rechercher' }));
+    expect(commands('search')).toHaveLength(1);
+  });
+  it('follows a call placed from a case, from its first second', async () => {
+    answers.current_call = () => ({ ...told, source: 'placed' });
+    answers.request = () => answerOf(204);
+    render(<CallWindow />);
+    expect(await screen.findByRole('alertdialog', { name: 'Bâtiplus SAS' })).toHaveTextContent('Appel sortant');
+    await userEvent.click(screen.getByRole('button', { name: 'Appel terminé' }));
+    // Nobody answered: nothing could be announced. A wrong number did answer.
+    expect(screen.getByRole('button', { name: 'Mauvais numéro' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Pas de réponse' }));
+    await waitFor(() => expect(commands('end_call')).toHaveLength(1));
+  });
+  it('gives the number and its case to the native side', () => {
+    const from = { caseId: '1', name: 'Julien Ferrand', company: 'Bâtiplus SAS', reference: 'LGR-1', creditor: 'Delta' };
+    startCall('04 72 18 45 90', from);
+    startCall('0612345678');
+    expect(commands('dial')).toEqual([
+      { phone: '+33472184590', call: { ...from, phone: '04 72 18 45 90', last: '', source: 'placed' } },
+      { phone: '+33612345678', call: null },
+    ]);
+  });
+  it('finds a case by its number, and dials it', async () => {
+    answers.request = (_, options) =>
+      options?.headers['x-path'] === '/calls/incoming' ? answerOf(200, { call: { ...told, reference: 'LGR-2026-00142' } }) : answerOf(200, []);
+    render(<QuickSearch mac={false} />);
+    await userEvent.type(screen.getByRole('combobox'), '0472184590');
+    expect(await screen.findByRole('option', { name: /Bâtiplus SAS/u, selected: true })).toBeVisible();
+    await userEvent.click(screen.getByRole('option', { name: /Appeler le 04 72 18 45 90/u }));
+    expect(commands('dial')).toMatchObject([{ phone: '+33472184590', call: { caseId: '1', source: 'placed' } }]);
+    expect(commands('dismiss')).toHaveLength(1);
+  });
+  it('dials a number no case has, even when the API does not know the question', async () => {
+    answers.request = () => answerOf(404, { code: 'NOT_FOUND' });
+    render(<QuickSearch mac={false} />);
+    await userEvent.type(screen.getByRole('combobox'), '0612345678');
+    expect(await screen.findByRole('option', { name: /Appeler le 06 12 34 56 78/u, selected: true })).toBeVisible();
+    await userEvent.keyboard('{Enter}');
+    expect(commands('dial')).toEqual([{ phone: '+33612345678', call: null }]);
+  });
+  it('says what 3CX needs, and tries a number', async () => {
+    const program = String.raw`C:\Users\Accueil\AppData\Local\Legarec\Legarec.exe`;
+    answers.phone = () => ({ handler: 'Microsoft Teams', program, toldAt: null });
+    answers.try_call = () => 'unknown';
+    render(<StatusBar extension="104" presence="dispo" />);
+    await userEvent.click(screen.getByRole('button', { name: /3CX · poste 104/u }));
+    const settings = await screen.findByRole('dialog', { name: 'Appels avec 3CX' });
+    expect(await within(settings).findByText('Vos appels s’ouvrent avec « Microsoft Teams »')).toBeVisible();
+    expect(within(settings).getByText(program)).toBeVisible();
+    expect(within(settings).getByText('legarec://appel/%CallerNumber%')).toBeVisible();
+    await userEvent.click(within(settings).getByRole('button', { name: 'Ouvrir les réglages de Windows' }));
+    expect(commands('choose_phone_app')).toHaveLength(1);
+    await userEvent.type(within(settings).getByLabelText(/Numéro d’un débiteur/u), '0612345678');
+    await userEvent.click(within(settings).getByRole('button', { name: 'Essayer' }));
+    expect(await within(settings).findByText(/Aucun dossier ouvert ne porte ce numéro/u)).toBeVisible();
+    expect(commands('try_call')).toEqual([{ phone: '+33612345678' }]);
   });
 });
 

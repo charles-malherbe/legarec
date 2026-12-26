@@ -175,7 +175,8 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     ],
     'PUT /delegations/:holder/:kind': [{ active: false }],
     'POST /support-tickets': [{ subject: 'Question sur une fonctionnalité', message: 'Comment exporter la liste des dossiers ?' }],
-    'PUT /calls/incoming': [{ answered: true }],
+    'PUT /calls/incoming': [{ answered: true }, { answered: true, caseId: '0193b1f2-7c1a-7000-8000-000000000001' }],
+    'POST /calls/incoming': [{ phone: '+33612345678' }, { phone: '0612345678' }],
     'POST /calls/:id/qualification': [
       { ...qualification, outcome: 'ABSENT', absent: { voicemail: true, smsLink: false } },
       {

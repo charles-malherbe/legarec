@@ -1,6 +1,6 @@
 /** Only module allowed to open phone calls, system notifications, generated files and external links. */
 
-import { nativeHost } from './host';
+import { nativeHost, type CallCase } from './host';
 
 /** « 01 87 88 02 98 » → tel:+33187880298; « 0033 1… » and « +32 2 123 45 67 » keep their country. */
 export const toTelHref = (phone: string): string =>
@@ -10,10 +10,10 @@ export const toTelHref = (phone: string): string =>
     .replace(/^00/, '+')
     .replace(/^0/, '+33')}`;
 
-/** Click-to-call through the 3CX client registered for tel: links. */
-export function startCall(phone: string): void {
+/** Click-to-call through the 3CX client registered for tel: links. From a case, the desktop application follows the call. */
+export function startCall(phone: string, from?: CallCase): void {
   const native = nativeHost();
-  if (native) return native.startCall(phone);
+  if (native) return native.startCall(phone, from);
   window.location.assign(toTelHref(phone));
 }
 

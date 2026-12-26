@@ -136,7 +136,10 @@ export const accountPreferencesBody = z
   })
   .partial();
 
-export const incomingCallBody = z.object({ answered: z.boolean() });
+/** `caseId`: the case found by `POST /calls/incoming`, when the extension told the call rather than the API of 3CX (26/12/2026). */
+export const incomingCallBody = z.object({ answered: z.boolean(), caseId: id.optional() });
+/** The number that rings on the extension, as 3CX writes it: « +33612345678 », « 0612345678 ». */
+export const ringingBody = z.object({ phone: z.string().regex(/^\+?\d{6,20}$/u) });
 export const aiDecisionBody = z.object({ decision: z.enum(['ACCEPTED', 'IGNORED']) });
 export const newCoordinateBody = z.object({
   kind: coordinateKind,
@@ -409,6 +412,7 @@ export const REQUEST_BODIES = {
     'PUT /delegations/:holder/:kind': activeBody,
     'POST /support-tickets': supportTicket,
     'PUT /calls/incoming': incomingCallBody,
+    'POST /calls/incoming': ringingBody,
     'POST /calls/:id/qualification': callQualification,
     'POST /calls/:id/ai-decision': aiDecisionBody,
     // Campaigns of calls (question 242): created and archived by the Director and the Responsable du recouvrement.

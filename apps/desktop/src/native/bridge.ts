@@ -27,6 +27,16 @@ export interface Call {
   reference: string;
   creditor: string;
   last: string;
+  /** Told by the API of 3CX, by its application on this computer (answered there), or placed from a case. */
+  source?: 'pbx' | 'extension' | 'placed';
+}
+export interface Phone {
+  /** The application that opens the numbers of this computer. */
+  handler: string | null;
+  /** Where Legarec is, for 3CX to start it; null on a Mac. */
+  program: string | null;
+  /** When 3CX last told of a number, in seconds. */
+  toldAt: number | null;
 }
 
 /** Nothing here waits for an answer that a screen would show: a refusal is that of the system, already said by it. */
@@ -50,12 +60,18 @@ export const native = {
   openPage: (page: string) => tell('open_page', { page }),
   takePage: () => invoke<string | null>('take_page'),
   dismiss: () => tell('dismiss'),
+  search: () => tell('search'),
   fit: (height: number) => tell('fit', { height }),
   tellWindows: (channel: string) => tell('tell', { channel }),
-  contextMenu: (kind: 'text' | 'edit' | 'case', key?: string) => tell('context_menu', { kind, key }),
+  contextMenu: (kind: 'text' | 'edit' | 'case' | 'phone', key?: string) => tell('context_menu', { kind, key }),
   currentCall: () => invoke<Call | null>('current_call'),
   takeCall: (answered: boolean) => invoke('take_call', { answered }),
   endCall: () => tell('end_call'),
+  /** « +33612345678 », and the case whose window of a call opens. */
+  dial: (phone: string, call: Call | null) => tell('dial', { phone, call }),
+  phone: () => invoke<Phone>('phone'),
+  tryCall: (phone: string) => invoke<'case' | 'unknown' | 'refused'>('try_call', { phone }),
+  choosePhoneApp: () => tell('choose_phone_app'),
   checkUpdate: () => invoke<{ version: string } | null>('check_update'),
   downloadUpdate: () => invoke('download_update'),
   installUpdate: () => invoke('install_update'),

@@ -31,8 +31,8 @@ export function CasePane({ row, name, chosen }: { row: CaseListItem; name: strin
   const call = async () => {
     setDialling(true);
     try {
-      const { phone } = (await client.ensureQueryData(query)).mainContact;
-      if (phone) startCall(phone);
+      const { phone, name: contact } = (await client.ensureQueryData(query)).mainContact;
+      if (phone) startCall(phone, { caseId: row.id, name: contact || name, company: name, reference: row.reference, creditor: row.creditor });
       else toast({ message: 'Ce dossier n’a pas de numéro de téléphone.', tone: 'info' });
     } catch {
       toast({ message: 'Le numéro n’a pas pu être lu. Réessayez.', tone: 'danger' });

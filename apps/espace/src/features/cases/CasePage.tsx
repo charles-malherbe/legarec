@@ -16,7 +16,7 @@ import { euros } from './amounts';
 import { ContactAddress, ContactPerson } from './MainContact';
 import { ContactsTab } from './ContactsTab';
 import { CaseDocumentsTab } from './CaseDocumentsTab';
-import { CaseHeader, DebtorContacts, initialsOf } from './CaseHeader';
+import { callCase, CaseHeader, DebtorContacts, initialsOf } from './CaseHeader';
 import { CaseInvoices } from './CaseInvoices';
 import { CaseMessage } from './CaseMessage';
 import { CaseNote } from './CaseNote';
@@ -258,7 +258,7 @@ function CaseView({ data }: { data: CaseDetail }) {
             {tab === 'exchanges' && panel === 'message' && <CaseMessage key={to ?? 'main'} data={data} to={to} onClose={() => setPanel(null)} />}
             {tab === 'exchanges' && <ExchangesCard data={data} />}
             {tab === 'documents' && <CaseDocumentsTab data={data} />}
-            {tab === 'contacts' && <ContactsTab data={data} writeEmail={writeEmail} call={startCall} />}
+            {tab === 'contacts' && <ContactsTab data={data} writeEmail={writeEmail} call={(phone) => startCall(phone, callCase(data))} />}
             {tab === 'plan' && (
               <CasePlans
                 data={data}
