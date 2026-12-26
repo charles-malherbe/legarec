@@ -1,6 +1,5 @@
-/* In place of the whole page: nothing of what was on screen stays behind it. Laid out as the brand screens: the navy of
-   the sign-in all around (13/12/2026); on a wide screen, the brand, the time and the date on the left as on the sign-in
-   page, the card on the right (14/12/2026). Narrower, the brand and the time over the card, as wide as it. */
+/* In place of the whole page: nothing of what was on screen stays behind it. The navy of the sign-in all around
+   (13/12/2026), and one column in the middle (26/12/2026): the brand, the time and the date of the lock screen, the card. */
 .root {
   /* The card: as wide as eleven controls, so that it grows with the text size. */
   --card: calc(var(--control-lg) * 11);
@@ -46,9 +45,6 @@
   align-items: flex-end;
   gap: var(--sp-1);
   text-align: end;
-}
-.kicker {
-  display: none;
 }
 .clock {
   margin: 0;
@@ -123,51 +119,30 @@
   font-weight: 600;
   color: var(--on-dark);
 }
-/* Wide: two columns on the navy, as the sign-in page, held together in the middle of the page: on the left, the brand,
-   the portal, the time and the date in large; on the right, the card. */
-@media (min-width: 960px) {
-  .root[data-clock] {
-    display: grid;
-    grid-template-columns: minmax(0, max-content) minmax(0, var(--card));
-    justify-content: center;
-    align-items: center;
-    column-gap: calc(var(--sp-12) * 2);
-    padding: var(--sp-10) var(--sp-12);
-  }
+.foot button[data-variant='link'] {
+  --c-fg: var(--on-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* High enough: the time in large over the card, as on the lock screen of a computer. */
+@media (min-width: 768px) and (min-height: 760px) {
   .root[data-clock] .side {
-    max-width: none;
+    flex: none;
     flex-direction: column;
     flex-wrap: nowrap;
-    align-items: flex-start;
-    justify-content: flex-start;
-    gap: var(--sp-12);
+    justify-content: center;
+    gap: var(--sp-4);
   }
   .moment {
-    align-items: flex-start;
-    gap: var(--sp-3);
-    text-align: start;
-  }
-  /* As on the sign-in page: a gold rule (never gold text), then the portal. */
-  .kicker {
-    display: flex;
     align-items: center;
-    gap: var(--sp-2h);
-    font-size: var(--fs-xs);
-    font-weight: 600;
-    color: var(--on-dark-accent);
-  }
-  .kicker::before {
-    content: '';
-    flex-shrink: 0;
-    width: var(--sp-6);
-    height: var(--sp-0h);
-    background: var(--or);
+    text-align: center;
   }
   .clock {
-    font-size: calc(var(--fs-3xl) * 2.25);
+    font-size: calc(var(--fs-3xl) * 2);
   }
   .today {
-    font-size: var(--fs-lg);
+    font-size: var(--fs-md);
   }
 }
 /* Phone: a thin band with the brand and the time, then the card at once, so that the boxes stay in view above the

@@ -267,7 +267,7 @@ describe('the sign-in', () => {
     expect(sent.filter(([route]) => route === '/auth/forgot-password')).toHaveLength(1);
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
     expect(screen.getByRole('button', { name: /^Renvoyer le lien dans \d+ s$/u })).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: 'corrigez l’identifiant' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Corriger l’identifiant' }));
     expect(screen.getByLabelText(/^Identifiant/u)).toHaveFocus();
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer le lien' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Revenir à la connexion' }));

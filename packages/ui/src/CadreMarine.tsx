@@ -50,8 +50,8 @@ function Horloge() {
 
 /**
  * The navy of the firm all around a card (14/12/2026, the lock screen; 25/12/2026, the sign-in screens of the desktop
- * application). With `clock`, the lock screen: on a wide screen, the brand, the portal, the time and the date on the left, the card
- * on the right. Without it, to sign in: one column in the middle, the brand over the card (26/12/2026). In the
+ * application): one column in the middle, the brand over the card (26/12/2026). With `clock`, the lock screen: the time and the
+ * date between them, in large when the window is high enough, else beside the brand. In the
  * application, the window is moved by any empty place of it, as by a title bar.
  */
 export function CadreMarine({ children, clock }: { children: ReactNode; clock?: boolean }) {
@@ -63,7 +63,6 @@ export function CadreMarine({ children, clock }: { children: ReactNode; clock?: 
         <Marque size="lg" />
         {clock && (
           <div className={css.moment} {...drag}>
-            <span className={css.kicker}>Portail interne Legarec</span>
             <Horloge />
           </div>
         )}
