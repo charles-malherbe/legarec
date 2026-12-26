@@ -4,10 +4,12 @@ import {
   interestRates,
   planSignatureProof,
   planSimulation,
+  planProposed,
   plansBlocks,
   plansData,
   plansExportQuery,
   REQUEST_BODIES,
+  type PlanProposed,
 } from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
@@ -108,23 +110,29 @@ export class PlansController {
     return this.plans.simulation(id);
   }
 
+  /** Proposed, the debtor is told by e-mail at once when it may sign (26/12/2026); the answer says whether it left. */
   @Post()
   @WithCases()
   @Commits()
-  @HttpCode(204)
-  @ApiNoContentResponse()
-  create(@Body({ schema: bodies['POST /payment-plans'] }) body: In<'POST /payment-plans'>) {
-    return this.plans.create(body);
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: planProposed })
+  async create(@Body({ schema: bodies['POST /payment-plans'] }) body: In<'POST /payment-plans'>) {
+    return this.told(body.caseId, await this.plans.create(body));
+  }
+
+  private async told(caseId: string, proposed: boolean): Promise<PlanProposed> {
+    return { notice: proposed ? ((await this.sendings.noticeOfPlan(caseId)) ?? 'SENT') : null };
   }
 
   /** « Modifier le plan » (17/12/2026): a new version that replaces the open one, never beside it. */
   @Post(':id/revision')
   @WithCases()
   @Commits()
-  @HttpCode(204)
-  @ApiNoContentResponse()
-  revise(@Param('id') id: string, @Body({ schema: bodies['POST /payment-plans/:id/revision'] }) body: In<'POST /payment-plans/:id/revision'>) {
-    return this.plans.revise(id, body);
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: planProposed })
+  async revise(@Param('id') id: string, @Body({ schema: bodies['POST /payment-plans/:id/revision'] }) body: In<'POST /payment-plans/:id/revision'>) {
+    const { caseId, proposed } = await this.plans.revise(id, body);
+    return this.told(caseId, proposed);
   }
 
   /** « Annuler le plan » (17/12/2026): whoever acts on the case, with a reason; PostgreSQL checks it again. */

@@ -1030,6 +1030,38 @@ describe('the reminder leaves by the provider', () => {
     expect((await compose(await proposed(await eligible(test.s.officerA, { firstLetter: false })))).body).toEqual({ code: 'NO_FIRST_LETTER' });
   });
 
+  it('sends that notice by itself once a plan is proposed, and never stops the plan (26/12/2026)', async () => {
+    const propose = async (made: Made, months = 3) => {
+      const { balance } = (await call('officerA', 'GET', `/payment-plans/simulation/${made.id}`)).body as { balance: number };
+      return call('officerA', 'POST', '/payment-plans', { caseId: made.id, months, method: 'TRANSFER', expected: balance });
+    };
+    const plans = (made: Made) =>
+      rows<{ id: string; status: string; version: number }>('SELECT id, status, version FROM payment_plans WHERE case_id = $1 ORDER BY created_at', [made.id]);
+    const queued = (made: Made) => rows('SELECT template, status FROM sendings WHERE case_id = $1', [made.id]);
+    const made = await eligible(test.s.officerA);
+    expect(await propose(made)).toMatchObject({ status: 200, body: { notice: 'SENT' } });
+    expect(await queued(made)).toEqual([{ template: 'PAYMENT_PLAN', status: 'QUEUED' }]);
+    // Replaced while the first e-mail is on its way: one e-mail is enough, it opens the plan in force.
+    const [plan] = await plans(made);
+    const { balance } = (await call('officerA', 'GET', `/payment-plans/simulation/${made.id}`)).body as { balance: number };
+    expect(
+      await call('officerA', 'POST', `/payment-plans/${plan!.id}/revision`, { months: 4, method: 'TRANSFER', expected: balance, version: plan!.version }),
+    ).toMatchObject({
+      status: 200,
+      body: { notice: 'REMINDER_PENDING' },
+    });
+    expect(await queued(made)).toHaveLength(1);
+    // A rule holds the e-mail back, never the plan.
+    const individual = await eligible(test.s.officerA, { kind: 'INDIVIDUAL' });
+    expect(await propose(individual)).toMatchObject({ status: 200, body: { notice: 'INDIVIDUAL' } });
+    expect(await plans(individual)).toMatchObject([{ status: 'WAITING_DEBTOR' }]);
+    expect(await queued(individual)).toEqual([]);
+    // Beyond the mandate, nothing leaves: the plan waits for its approvals.
+    const long = await eligible(test.s.officerA);
+    expect(await propose(long, 8)).toMatchObject({ status: 200, body: { notice: null } });
+    expect(await queued(long)).toEqual([]);
+  });
+
   it('tells the debtor a message waits once a colleague has answered in their space, outside the cap (question 241)', async () => {
     const answer = (made: Made, text = 'Nous avons bien reçu votre justificatif.') => call('officerA', 'POST', `/cases/${made.id}/portal-messages`, { text });
     const notices = (caseId: string) =>

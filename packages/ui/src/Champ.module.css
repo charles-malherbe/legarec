@@ -84,6 +84,7 @@ textarea.input {
 }
 .input[data-mono] {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 .input[data-invalid] {
   border-color: var(--danger-fg);

@@ -1683,7 +1683,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
       return '/staff/payment-plans';
     },
     body: () => planned,
-    expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
+    expect: only({ director: 403, manager: 200, managerAlone: 200, officerA: 404, officerB: 404, liar: 404 }),
   },
   // A plan of a case held by nobody: whoever may act on it is let in, then told the installment has changed (409).
   'POST /staff/payment-plans/:id/reminder': {
@@ -1717,7 +1717,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'POST /staff/payment-plans/:id/revision': {
     path: async (test) => `/staff/payment-plans/${await runningPlan(test)}/revision`,
     body: () => ({ months: 2, method: 'CHEQUE', expected: 10000, version: 1 }),
-    expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }),
+    expect: withCases(404, { director: 403, manager: 200, managerAlone: 200 }),
   },
   // « Vérifier la signature » (question 449), of a plan on a case held by nobody: whoever reads it.
   'GET /staff/payment-plans/:id/signature': {
@@ -2233,11 +2233,11 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/gdpr/requests': 204,
   'POST /staff/litigation/:id/consent': 204,
   'POST /staff/litigation/:id/stage': 204,
-  'POST /staff/payment-plans': 204,
+  'POST /staff/payment-plans': 200,
   'POST /staff/payment-plans/:id/reminder': 409,
   'POST /staff/payment-plans/:id/cancellation': 204,
   'POST /staff/payment-plans/:id/deletion': 204,
-  'POST /staff/payment-plans/:id/revision': 204,
+  'POST /staff/payment-plans/:id/revision': 200,
   'POST /staff/reminders': 200,
   'POST /staff/sms/:id/ai-draft': 409,
   'POST /staff/sms/:id/link': 404,

@@ -23,7 +23,7 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--r-sm);
   background: var(--surface);
-  font-family: var(--font-mono);
+  font-family: var(--font-code);
   font-size: var(--fs-xs);
   line-height: 1.6;
 }

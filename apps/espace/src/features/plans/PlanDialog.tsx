@@ -6,9 +6,11 @@ import {
   PLAN_STATE_LABELS,
   planApprovals,
   planDates,
+  planProposed,
   planSimulation,
   plansData,
   OPEN_PLAN_STATES,
+  SENDING_REFUSALS,
   splitPlan,
   todayInParis,
   type PaymentPlan,
@@ -113,8 +115,8 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
           : `Proposer cet échéancier à ${companyName(simulation.debtor)} ?`,
       body: `${revising ? 'L’échéancier en cours est annulé et remplacé par celui-ci, à signer de nouveau par le débiteur. ' : ''}${
         needs
-          ? `Le plan dépasse ${threshold} mois : ${approvals.includes('COLLECTION_MANAGER') ? 'il part en validation chez le Responsable du recouvrement, puis' : 'il part'} chez le créancier, puis chez le débiteur.`
-          : 'Le débiteur reçoit le plan par e-mail avec un lien pour le signer dans son espace.'
+          ? `Le plan dépasse ${threshold} mois : ${approvals.includes('COLLECTION_MANAGER') ? 'il part en validation chez le Responsable du recouvrement, puis' : 'il part'} chez le créancier. Une fois accepté, « Prévenir le débiteur » l’envoie à la signature.`
+          : 'Un e-mail part au débiteur : son bouton ouvre l’espace paiement, où l’échéancier se lit et se signe. Si une règle d’envoi l’empêche, le message suivant le dit.'
       }`,
       confirmLabel: revising ? 'Remplacer le plan' : needs ? 'Envoyer la demande' : 'Envoyer au débiteur',
       details: [
@@ -129,15 +131,26 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
         { k: 'Mode de paiement', v: METHOD[method] },
       ],
       onConfirm: async () => {
-        if (revising)
-          await change(`/payment-plans/${revising.id}/revision`, { body: { months, method, expected: simulation.balance, version: revising.version } });
-        else await change('/payment-plans', { body: { caseId: simulation.caseId, months, method, expected: simulation.balance } });
+        const { notice } = revising
+          ? await change(`/payment-plans/${revising.id}/revision`, {
+              body: { months, method, expected: simulation.balance, version: revising.version },
+              schema: planProposed,
+            })
+          : await change('/payment-plans', {
+              body: { caseId: simulation.caseId, months, method, expected: simulation.balance },
+              schema: planProposed,
+            });
+        // The plan is proposed whatever becomes of its e-mail (26/12/2026): held back, « Prévenir le débiteur » sends it later.
+        const held = notice !== null && notice !== 'SENT' ? notice : null;
+        const told = held ? ` L’e-mail au débiteur n’est pas parti : ${SENDING_REFUSALS[held]}.` : notice === 'SENT' ? ' E-mail envoyé au débiteur.' : '';
         toast({
-          message: revising
-            ? `Échéancier de ${companyName(simulation.debtor)} remplacé par la nouvelle version.`
-            : needs
-              ? `Demande d’accord envoyée à ${companyName(simulation.creditor)}.`
-              : `Échéancier proposé à ${companyName(simulation.debtor)}, en attente de signature.`,
+          tone: held ? 'info' : 'success',
+          message:
+            (revising
+              ? `Échéancier de ${companyName(simulation.debtor)} remplacé par la nouvelle version.`
+              : needs
+                ? `Demande d’accord envoyée à ${companyName(simulation.creditor)}.`
+                : `Échéancier proposé à ${companyName(simulation.debtor)}, en attente de signature.`) + told,
         });
         onDone();
       },

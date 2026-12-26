@@ -236,3 +236,11 @@
     overflow-y: auto;
   }
 }
+
+/* On a phone the table turns into cards: a long field breaks inside its card rather than be cut off. */
+@media (max-width: 40rem) {
+  td code.fieldCode {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

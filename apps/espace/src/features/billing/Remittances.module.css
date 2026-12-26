@@ -29,7 +29,7 @@
 }
 .step[aria-current='step'] .number {
   background: var(--marine);
-  color: var(--surface);
+  color: var(--on-primary);
 }
 .step strong {
   display: block;
