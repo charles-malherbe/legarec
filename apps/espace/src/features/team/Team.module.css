@@ -10,10 +10,6 @@
   cursor: pointer;
 }
 /* The four figures of Paramètres › Comptes utilisateurs: each one opens the list it counts. */
-.figures {
-  gap: 1px;
-  background: var(--surface-3);
-}
 .figure {
   min-width: 0;
   margin: 0;
@@ -29,9 +25,6 @@ button.figure {
 }
 button.figure:is(:hover, :focus-visible) > div {
   background: var(--surface-2);
-}
-button.figure[aria-pressed='true'] {
-  box-shadow: inset 0 -2px 0 var(--marine-text);
 }
 
 /* « Gérer » an account: four titled blocks side by side when the card is wide, stacked when it is narrow (rem: follows the text size). */

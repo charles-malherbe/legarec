@@ -1,5 +1,5 @@
 import { toPlainText } from '@react-email/render';
-import type { EmailConfig, StaffMessageData } from '@legarec/contracts';
+import type { EmailConfig } from '@legarec/contracts';
 import { ADDITION_EMAILS } from './additions';
 import { renderToEmail } from './firm/render';
 import { KIT_EMAILS } from './kit';

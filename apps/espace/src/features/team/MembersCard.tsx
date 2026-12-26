@@ -274,8 +274,8 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
         </Alerte>
       )}
       {!children && (
-        <LigneChiffres label="Synthèse des comptes" className={layout.card}>
-          <div className={css.figures}>
+        <LigneChiffres label="Synthèse des comptes" cards>
+          <div>
             {figures.map(({ opens, ...figure }) =>
               opens ? (
                 <BoutonLibre key={figure.label} className={css.figure} aria-pressed={kind === opens} onClick={() => show(opens)}>

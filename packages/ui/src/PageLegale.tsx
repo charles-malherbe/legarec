@@ -127,6 +127,14 @@ export function PageLegale({ page: name, homeHref = '/', connexion = false }: { 
           <p>{linked(text)}</p>
         </section>
       ))}
+      {/* The credit of the maker of the sites, on this page only (asked by the user, 26/12/2026). Plain text: charles-malherbe.com
+          does not answer; the name links there again once it does. */}
+      {name === 'mentions' && (
+        <section className={css.section}>
+          <h2>Crédits</h2>
+          <p>© {new Date().getFullYear()} Tous droits réservés. Site réalisé par Charles MALHERBE</p>
+        </section>
+      )}
       <p className={css.contact}>{linked(CONTACT)}</p>
     </div>
   );

@@ -412,3 +412,8 @@ figcaption {
     outline: none !important;
   }
 }
+/* The name of the page alone is in marine: the titles of its cards are in the colour of the text, as shadcn/ui (26/12/2026). */
+h2,
+:root[data-theme='dark'] h2 {
+  color: var(--text);
+}

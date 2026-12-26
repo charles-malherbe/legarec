@@ -151,7 +151,7 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
           </div>
         </dl>
       </div>
-      <LigneChiffres label="Chiffres du dossier" className={layout.framed}>
+      <LigneChiffres label="Chiffres du dossier" cards>
         <dl className={layout.figures}>
           <div>
             <dt>Relances envoyées</dt>

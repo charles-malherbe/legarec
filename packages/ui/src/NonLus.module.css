@@ -17,8 +17,11 @@
   line-height: 1;
   white-space: nowrap;
 }
+/* Pastel, as every pill: the bell calls, without shouting. */
 .root[data-tone='alert'] {
-  background: var(--solid-danger);
+  border: 1px solid var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger-fg);
 }
 .root[data-tone='action'] {
   background: var(--or);

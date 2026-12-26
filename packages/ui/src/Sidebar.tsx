@@ -156,7 +156,7 @@ export function Sidebar({
               </span>
             )}
             {expanded && has && (
-              <SidebarMenuBadge>
+              <SidebarMenuBadge tone={tone}>
                 {tone ? <NonLus count={entry.count} label={entry.countLabel} tone={tone} /> : unreadText(entry.count ?? 0)}
                 {!tone && <span className={css.hidden}> {entry.countLabel}</span>}
               </SidebarMenuBadge>

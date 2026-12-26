@@ -166,8 +166,8 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
           </div>
         </Alerte>
       )}
-      <LigneChiffres label="Synthèse des boîtes" className={layout.card}>
-        <div className={css.figures}>
+      <LigneChiffres label="Synthèse des boîtes" cards>
+        <div>
           {figures.map((figure) => (
             <div key={figure.label} className={css.figure}>
               <Indicateur variant="cell" {...figure} />

@@ -132,7 +132,7 @@ export function SidebarMenuButton({ asChild = false, isActive = false, tooltip, 
         'data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold data-[active=true]:text-sidebar-accent-foreground!',
         'data-soon:text-text-3!',
         'group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0',
-        '[&>svg]:size-[1.125rem] [&>svg]:shrink-0 [&>svg]:text-text-3 data-[active=true]:[&>svg]:text-marine-text',
+        '[&>svg]:size-[1.125rem] [&>svg]:shrink-0 [&>svg]:text-text-3 data-[active=true]:[&>svg]:text-sidebar-accent-foreground',
         className,
       )}
       {...props}
@@ -152,13 +152,19 @@ export function SidebarMenuButton({ asChild = false, isActive = false, tooltip, 
   );
 }
 
-/** The count of an entry: inside its link, which says it too. What is new or waits is a `NonLus` in it. */
-export function SidebarMenuBadge({ className, ...props }: ComponentProps<'span'>) {
+export interface SidebarMenuBadgeProps extends ComponentProps<'span'> {
+  /** `action` or `new`: a `NonLus` is in it, which draws its own ground; without it, a figure, on grey. */
+  tone?: 'action' | 'new';
+}
+/** The count of an entry: inside its link, which says it too. */
+export function SidebarMenuBadge({ className, tone, ...props }: SidebarMenuBadgeProps) {
   return (
     <span
       data-slot="sidebar-menu-badge"
+      data-tone={tone}
       className={cn(
-        'pointer-events-none ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full text-xs font-medium text-text-3 tabular-nums select-none',
+        'pointer-events-none ml-auto inline-flex h-5 min-w-6 shrink-0 items-center justify-center rounded-full bg-surface-3 px-1.5 text-xs font-medium text-text-2 tabular-nums select-none',
+        'data-[tone]:bg-transparent data-[tone]:px-0',
         className,
       )}
       {...props}

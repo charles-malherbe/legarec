@@ -212,11 +212,17 @@
   margin: 0;
 }
 .figures > div {
-  padding: var(--sp-3h) var(--sp-6);
-  border-left: 1px solid var(--surface-3);
+  padding: var(--sp-3h) var(--sp-5);
 }
-.figures > div:first-child {
-  border-left: 0;
+@media (max-width: 1199px) {
+  .figures > div {
+    padding-inline: var(--sp-4);
+  }
+}
+@media (max-width: 767px) {
+  .figures > div {
+    padding-inline: var(--sp-3);
+  }
 }
 .figures dt {
   font-size: var(--fs-xs);
@@ -242,27 +248,6 @@
   display: inline-block;
   max-width: 100%;
 }
-/* Framed as the key figures of every page header, when they lie on the page itself. */
-.framed {
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-}
-.framed > .figures > div {
-  padding-inline: var(--sp-5);
-}
-@media (max-width: 1199px) {
-  .framed > .figures > div {
-    padding-inline: var(--sp-4);
-  }
-}
-@media (max-width: 767px) {
-  .framed > .figures > div {
-    padding-inline: var(--sp-3);
-  }
-}
-
 /* The head of a debtor or of a creditor, on the page itself since the redesign (20/12/2026): the name and the actions, the
    facts, the figures in their frame, the tabs. */
 .record {
