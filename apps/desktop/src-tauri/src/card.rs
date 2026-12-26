@@ -34,12 +34,7 @@ impl Card {
     pub fn is_valid(&self) -> bool {
         let line = |text: &str, length: usize| text.chars().count() <= length && !text.contains(char::is_control);
         let colour = |text: &str| text.strip_prefix('#').is_some_and(|hex| hex.len() == 6 && hex.bytes().all(|byte| byte.is_ascii_hexdigit()));
-        line(&self.role, 80)
-            && line(&self.phone, 30)
-            && line(&self.extension, 6)
-            && line(&self.postal, 160)
-            && colour(&self.main)
-            && colour(&self.accent)
+        line(&self.role, 80) && line(&self.phone, 30) && line(&self.extension, 6) && line(&self.postal, 160) && colour(&self.main) && colour(&self.accent)
     }
 }
 
